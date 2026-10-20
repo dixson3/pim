@@ -1,0 +1,29 @@
+# Architecture Decision Records
+
+Decision records for pim. Each experiment epic in
+[plan-001](../plans/plan-001-james-dixson-c3af0a/plan.md) ends in one record here. Numbers are
+allocated by the plan; a record is never deleted, only superseded.
+
+## Index
+
+| Number | Title | Status | Date |
+| :-- | :-- | :-- | :-- |
+| [0000](0000-template.md) | Template | n/a | 2026-10-20 |
+| [0001](0001-journal-is-truth.md) | The journal of iotas is the source of truth; the projection is disposable | accepted | 2026-10-20 |
+| [0002](0002-content-hash-ids-and-namespaces.md) | Content-hash node ids, a display prefix for humans, and a namespace on every iota | accepted | 2026-10-20 |
+| [0003](0003-open-kind-and-appspec.md) | Open node `kind` plus labels; memory apps are declarative AppSpecs validated at `apply` | accepted | 2026-10-20 |
+| [0004](0004-first-class-edges.md) | Edges are first-class, carry `props`, are removed by tombstone, and blocking types are AppSpec-declared and cycle-checked at write | accepted | 2026-10-20 |
+| [0005](0005-queries-in-rust-no-duckdb.md) | Queries run in Rust over the in-memory projection; DuckDB is dropped; SPARQL stays a research question | accepted | 2026-10-20 |
+| 0006 | Storage backends (benchmark and default per deployment shape) | planned — Issue 2.6 | |
+| 0007 | AppSpec rule layer (config validator vs ascent vs rhai) | planned — Issue 3.4 | |
+| 0008 | Formula model | planned — Issue 4.3 | |
+| 0009 | Gates and loops | planned — Issue 5.3 | |
+| 0010 | Embedding architecture | planned — Issue 6.4 | |
+| 0011 | DSL and ontology verdicts | planned — Issue 7.3 | |
+
+## Decision
+
+Every record uses [0000-template.md](0000-template.md): the H2 sections `Context`, `Decision`,
+`Consequences`, `Evidence`, in that order. `Evidence` cites finding lines as GFM links and
+quotes the finding's own text; inferred claims are marked *inferred*. Status values:
+`proposed`, `accepted`, `superseded by ADR NNNN`, `deprecated`.
