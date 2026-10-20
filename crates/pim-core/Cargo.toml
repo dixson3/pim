@@ -7,5 +7,16 @@ license.workspace = true
 authors.workspace = true
 repository.workspace = true
 
+[features]
+default = []
+# Derive `schemars::JsonSchema` on the public model types (Node, Edge,
+# ExternalRef, Iota, Op) for bindings that need a JSON schema.
+schema = ["dep:schemars"]
+
 [dependencies]
 thiserror = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+hex = { workspace = true }
+schemars = { workspace = true, optional = true }
