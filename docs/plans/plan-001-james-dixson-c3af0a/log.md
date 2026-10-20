@@ -1,6 +1,9 @@
 # Log
 
 ## 2026-10-20
+- executing: start gate resolved
+- intake: epic pim-mol-m2f poured
+- autonomy: per-invocation override resolved to 'autonomous' (source: flag) — overrides the configured/default level
 - approved: operator approved
 - ready-for-approval: ready-check green — pass-3 APPROVE (execution) + audit pass
 - review-pass: pass 3 (execution) — APPROVE, 1 low inferred concern

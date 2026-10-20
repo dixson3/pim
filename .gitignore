@@ -15,3 +15,5 @@
 
 # Skill runtime state + local config (yf-plan; Surface Convention §6)
 /.beads/formulas/
+
+/.worktrees/
