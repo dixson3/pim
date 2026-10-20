@@ -267,6 +267,6 @@ Prior-vault inputs: `~/Documents/Obsidian/Primary/Incubator/{ystack/ybeads,git-w
 | SC8b | gix + bundled sqlite link as napi and pyo3 cdylibs on this host (or the failure is recorded) | `grep -q 'exit' docs/plans/plan-001-james-dixson-c3af0a/findings/exp-010-cdylib-link.md` → exit 0 | 1.4 |
 | SC8c | The S6 tracking issue exists and is stamped on the epic | `gh issue list --search "plan-001-james-dixson-c3af0a execution tracking" --json number \| grep -q number` → exit 0 | 1.5 |
 | SC9 | napi and pyo3 bindings build and round-trip a node | `cargo build -p pim-node && cargo test -p pim-node roundtrip -- --list \| grep -q roundtrip && cargo test -p pim-node roundtrip && uv run --with maturin --with pydantic --with pytest pytest crates/pim-py/tests` → exit 0 | 6.2, 6.3 |
-| SC10 | Every experiment has a decision record | `test "$(ls docs/adr/*.md 2>/dev/null \| wc -l)" -ge 11` → exit 0 | 1.3, 2.6, 3.4, 4.3, 5.3, 6.4, 7.3 |
+| SC10 | Every experiment has a decision record with a Decision section | `test "$(ls docs/adr/*.md 2>/dev/null \| wc -l)" -ge 11 && test "$(grep -L '^## Decision' docs/adr/*.md \| wc -l)" -eq 0` → exit 0 | 1.3, 2.6, 3.4, 4.3, 5.3, 6.4, 7.3 |
 | SC11 | Both research tracks produce a verdict | `grep -q 'status: packaged' docs/research/001-memory-dsl/index.md && grep -q 'status: packaged' docs/research/002-memory-ontology/index.md` → exit 0 | 7.1, 7.2 |
 | SC12 | Architecture synthesis exists and names the follow-on plan objective | `grep -q "Follow-on plan" docs/architecture.md` → exit 0 | 8.1 |
