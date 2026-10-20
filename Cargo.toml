@@ -1,6 +1,13 @@
 [workspace]
 resolver = "2"
-members = ["crates/pim-core", "crates/pim-cli"]
+members = [
+    "crates/pim-core",
+    "crates/pim-cli",
+    "crates/pim-sqlite",
+    "crates/pim-git",
+    "crates/pim-formula",
+]
+exclude = ["crates/pim-linkprobe"]
 
 [workspace.package]
 version = "0.1.0"
@@ -17,3 +24,10 @@ clap = { version = "4", features = ["derive"] }
 sha2 = "0.10"
 hex = "0.4"
 schemars = "1"
+toml = "0.9"
+rusqlite = { version = "0.40", features = ["bundled"] }
+gix = "0.89"
+tempfile = "3"
+serde_cbor_2 = "0.13"
+blake2 = "0.10"
+pim-core = { path = "crates/pim-core" }
