@@ -1,6 +1,7 @@
 # Log
 
 ## 2026-10-20
+- review-pass: pass 2 (reading) — REVISE, 5 concerns (ready-check smoke)
 - review-pass: pass 1 (reading) — REVISE, 9 concerns
 - review: plan v1 presented
 - drafting: synthesizing plan from 4 findings
