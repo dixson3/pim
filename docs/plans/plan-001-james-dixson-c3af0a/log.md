@@ -1,6 +1,7 @@
 # Log
 
 ## 2026-10-20
+- executing: paused by operator — 10 beads closed (1.1,1.2,1.3,1.4,2.1,2.2,3.1,4.1,7.1,7.2); 0 in_progress; worktree head 74d348c; docs/research/00{1,2}-* uncommitted in primary
 - executing: start gate resolved
 - intake: epic pim-mol-m2f poured
 - autonomy: per-invocation override resolved to 'autonomous' (source: flag) — overrides the configured/default level
