@@ -10,8 +10,13 @@ records the machine and date of capture._
 
 ## Project environment
 
-Describe the project this plan belongs to: what it does, what stack it uses,
-any non-obvious setup. A cold reader should not need to infer this from code.
+`pim` is a greenfield Rust agent-memory system (library + CLI). At plan time the repo
+contains only `README.md`, `AGENTS.md`, `CLAUDE.md`, `.beads/` and this plan bundle — no
+`Cargo.toml` yet; Epic 1 creates the workspace. Upstream is `github.com/dixson3/pim`
+(private). Beads is local-only (embedded Dolt). Third-party reference checkouts the plan
+reads: `~/workspace/3rdparty/beads` (Go, bd 1.3.1), `~/workspace/3rdparty/grite` (Rust,
+v0.5.3), `~/workspace/3rdparty/pi` (pi monorepo; `packages/durable` is pi-durable 1.3.0).
+Prior-art notes live in the Obsidian vault `~/Documents/Obsidian/Primary/Incubator/`.
 
 ## Tool inventory
 
@@ -34,14 +39,18 @@ any non-obvious setup. A cold reader should not need to infer this from code.
 ## Operator identity
 
 - Git user: `james-dixson`
-- Attribution: fill in role, contact, and authority scope before intake.
+- Attribution: James Dixson (GitHub `dixson3`), Yoshiko Studios LLC, dixson3@gmail.com;
+  sole operator and approver for this plan. Licence for new code: MIT.
 
 ## Runtime assumptions
 
-List the assumptions this plan makes about the environment it will execute in
-(OS, shell, network access, credentials, side-effect permissions). A cold
-reader on a different machine should be able to decide whether the plan is
-safe to run as-is.
+- macOS arm64, zsh/bash; stable Rust (`rustc 1.99.1`, `cargo 1.99.1`) installed via rustup;
+  Node `v24.20.0`; `uv 0.13.3` with managed Python 3.14.
+- Network access to crates.io, npm and GitHub is required for builds and research tracks.
+- `gh` is authenticated as `dixson3`; the only upstream side effect is one tracking issue.
+- Side effects are confined to this repo, `~/.agents|.claude|.codex/skills/pim` (Issue 6.1
+  install), and scratch dirs; nothing is written into the third-party checkouts.
+- Research tracks (Epic 7) run via `/yf-research` and need `bd` ≥ 1.1.0.
 
 ## Adjacent-concept glossary
 

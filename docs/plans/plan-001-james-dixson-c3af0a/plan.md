@@ -56,6 +56,8 @@ follow-on build plan starts from decisions rather than open questions.
 | Issue | Title | Disposition | Notes | Resolved By |
 |-------|-------|-------------|-------|-------------|
 
+no-upstream-issues: `gh issue list --limit 5 --json number,title,state` returned `[]` on 2026-10-20 (repository created the same day).
+
 ## Investigation Findings
 
 Four reading investigations ran (2026-10-20); full text under `findings/`.
@@ -249,9 +251,12 @@ Prior-vault inputs: `~/Documents/Obsidian/Primary/Incubator/{ystack/ybeads,git-w
 | SC1 | Workspace builds and tests pass | `cargo test --workspace` → exit 0 | 1.1, 1.2 |
 | SC2 | Both backends rebuild an identical projection from the same iota stream | `cargo test -p pim-sqlite -p pim-git rebuild_equivalence` → exit 0 | 2.1, 2.2 |
 | SC3 | Namespace isolation holds in both deployment shapes | `cargo test -p pim-git -p pim-sqlite namespace_isolation` → exit 0 | 2.3 |
+| SC3b | External refs survive rebuild and sync on both backends | `cargo test --workspace external_ref` → exit 0 | 2.5 |
 | SC4 | Two git clones converge after push-rebase | `cargo test -p pim-git sync_converges` → exit 0 | 2.4 |
-| SC5 | Three app specs load and reject forbidden mutations | `cargo test -p pim-core appspec` → exit 0 | 3.2 |
-| SC6 | A beads-subset formula pours with `id_mapping` output | `cargo test -p pim-formula pour` → exit 0 | 4.2 |
+| SC5 | AppSpec loader validates mutations; three app specs load and reject forbidden mutations | `cargo test -p pim-core appspec` → exit 0 | 3.1, 3.2 |
+| SC5b | `pim ready` derives readiness from the AppSpec, matching beads semantics on the issue app | `cargo test -p pim-core readiness` → exit 0 | 3.3 |
+| SC6 | A beads-subset formula parses and pours with `id_mapping` output | `cargo test -p pim-formula` → exit 0 | 4.1, 4.2 |
+| SC6b | Gates resolve by kind and composition; a failing command gate never auto-closes | `cargo test -p pim-core gate` → exit 0 | 5.1 |
 | SC7 | A bounded loop runs via trigger + re-pour and terminates | `cargo test -p pim-core loop_terminates` → exit 0 | 5.2 |
 | SC8 | CLI skill returns the JSON envelope from all three harnesses | manual: operator resolves the Harness CLI verification gate with three pasted envelopes | 6.1 |
 | SC9 | napi and pyo3 bindings build and round-trip a node | `test -d crates/pim-node && test -d crates/pim-py` → exit 0 | 6.2, 6.3 |
