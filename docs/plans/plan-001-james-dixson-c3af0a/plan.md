@@ -7,14 +7,14 @@ description: 'Experiment plan for pim: Rust agent-memory core with pluggable sql
 id: plan-001-james-dixson-c3af0a
 author: james-dixson
 created: '2026-10-20'
-status: investigating
+status: review
 ---
 # Plan: Experiment plan for pim: Rust agent-memory core with pluggable sqlite/git backends, beads-style CLI, formulas, memory-app rulesets, SPARQL/ontology and DSL exploration
 
 **ID:** plan-001-james-dixson-c3af0a
 **Author:** james-dixson
 **Created:** 2026-10-20
-**Status:** investigating
+**Status:** review
 
 ## Objective
 Run a bounded set of experiments that settle the technology choices for **pim**, a Rust
@@ -57,24 +57,46 @@ follow-on build plan starts from decisions rather than open questions.
 |-------|-------|-------------|-------|-------------|
 
 ## Investigation Findings
-_No investigations yet._
 
-### Experiments (pre-investigation checkpoint)
+Four reading investigations ran (2026-10-20); full text under `findings/`.
 
-| Exp | Question | Type |
-| :-- | :-- | :-- |
-| EXP-001 | Prior-art synthesis: what do beads, grite, ybeads (ystack), git-work and dagmarch each say about node/edge/label/attachment model, storage, formulas, gates? Where do they conflict, and which conclusions survive? Produce one reconciled candidate core model (node, edge, label, attachment/external-ref, namespace/tenant). | reading |
-| EXP-002 | Storage abstraction: define a `Backend` trait over the EXP-001 model; spike a **sqlite** backend (rusqlite) and a **grite-style git-object** backend (gix); measure create/read/DAG-walk at ~10k nodes; show the same trait serving a central multi-tenant store (namespaces) and a project-local store. | code spike |
-| EXP-003 | grite internals: how grite lays memories into git objects/refs, how it merges and syncs, what its CLI surface looks like. What to borrow verbatim vs avoid. | reading |
-| EXP-004 | Formulas: port beads' formula semantics (TOML template → vars → hydrate → pour) onto the core; identify what beads' model lacks for pim (partials, re-pour, typed labels). | code spike |
-| EXP-005 | Memory apps as config: express issue/epic, rules/guidance and provenance-with-confidence as declarative label sets + operational rules (allowed edges, state transitions, required attributes); validate graph mutations against one such app definition. Decide config format (TOML/KDL/…) vs rule engine (Datalog/crepe/ascent) for the rule layer. | code spike |
-| EXP-006 | Gates and loops: model a gate as a node with a resolver (human/auto/test); determine whether a loop is expressible as a formula partial re-poured on a trigger, and what minimal event/trigger hook the store needs. | design + spike |
-| EXP-007 | Embedding: napi-rs vs wasm vs CLI-subprocess for pi-durable; pyo3/maturin + pydantic for Python; CLI invocation as a skill from claude/codex/pi. Measure build complexity and API ergonomics. | code spike |
-| EXP-008 | DSL survey (research-only): lisp / prolog / datalog / miniKanren-style traversal languages over a memory DAG; could a formula be a "function" and a plan step a "subroutine"; what existing Rust crates (steel, rhai, scryer-prolog, crepe, ascent, cozo) fit. Verdict: go / no-go / defer. | research |
-| EXP-009 | Ontology / SPARQL survey (research-only): can OWL/SHACL formalize memory-app label sets and formulas, and SPARQL walk provenance? Evaluate oxigraph (Rust SPARQL) as an export/query layer over the core vs native. Verdict: integral / optional export / orthogonal. | research |
+| Finding | Key result |
+| :-- | :-- |
+| [exp-001 prior-art synthesis](findings/exp-001-prior-art-synthesis.md) | ybeads, git-work, dagmarch and claim-atlas **converge** on journal-as-truth + disposable cache. Real conflicts: ID scheme (recommend content-hash, from git-work), node kind (recommend open kind + config-driven AppSpec — new ground), multi-tenant namespaces (no prior note covers it). Candidate core model in Rust-ish pseudocode. Research 060 (beads-vs-replacement) never recorded a verdict; this plan proceeds without it. |
+| [exp-002 beads + grite source](findings/exp-002-beads-grite-source.md) | Borrow grite's git layout verbatim (`refs/grite/wal` commit-per-append, CBOR chunks, BLAKE2b event ids, push-rebase by id diff, no working tree) but prefer gix over git2 and add a tenant ref namespace. Borrow beads' formula TOML subset (vars/steps/needs/gate/condition/children/loop.count) and the `id_mapping` pour contract; defer extends/advice/compose. **Premise corrected:** beads formulas already have `loop`, `expand`, `on_complete.for_each`. Dolt-replacement spec = history + branch/merge resolver + remote sync + unsynced class. |
+| [exp-003 crate landscape](findings/exp-003-crate-landscape.md) | Pure-Rust stack viable: gix 0.89 + rusqlite 0.40 (bundled) + redb 4.4. Rules: ascent (compile-time Datalog) vs rhai/steel/scryer (interpreted). oxigraph 0.5 in-memory `Store` works as a SPARQL layer over an exported projection; `shacl_validation` exists. Stale: sled, cozo, datafrog. Licence flags: horned-owl LGPL, uniffi/cozo MPL. gix is not wasm-portable. |
+| [exp-007 embedding targets](findings/exp-007-embedding-targets.md) | pi-durable (`@earendil-works/pi-durable` 1.3.0, `~/workspace/3rdparty/pi/packages/durable`) is Node ≥22.19 primary, Cloudflare Durable Object secondary. `ExecutionEnv.exec()` makes a `pim --json` subprocess a sanctioned tool path; napi-rs viable on Node; wasm only if the DO host matters. CLI-as-skill convention confirmed (binary on PATH + `--json` + SKILL.md). pydantic: pyo3 0.30 vs pydantic-core's pinned 0.26 → dict/JSON-schema adapter, not shared types (inferred). |
+
+Experiment renumbering after investigation: EXP-001/003 (reading) and the sizing half of
+EXP-007 are **done** above; the remaining experiments are this plan's execution epics.
 
 ## Approach
-_To be determined after scoping and investigation._
+
+A Cargo workspace with a thin **`pim-core`** crate (model + traits + in-memory projection), a
+**`pim-cli`** crate (clap, grite-style JSON envelope), and one crate per backend and per
+binding. Each experiment is an epic that ends in a decision record under `docs/adr/`. The
+core follows the hard requirements extracted in exp-001 (front-end-free, synchronous,
+transactional `apply`, journal is truth, refs are pointers never content).
+
+![pim architecture](diagrams/architecture.png)
+
+Approach choices and the finding that motivates each:
+
+| Choice | Basis |
+| :-- | :-- |
+| Journal of iotas is truth; projection is disposable and rebuilt cold | exp-001 convergence (ybeads SPEC §7, git-work GUARDRAIL #25) |
+| Content-hash node IDs with short display prefix; `namespace` on every iota | exp-001 (git-work GUARDRAIL #32); multi-tenant is new ground — ADR required |
+| Open node `kind` + labels; memory apps = declarative **AppSpec** validated at `apply` | exp-001 recommendation; departs from ybeads' closed `work_kind` — ADR required |
+| Edges first-class with `props` (confidence rides on edges and nodes) | exp-001 (git-work GUARDRAIL #56); claim-atlas provenance |
+| git backend = grite wire format (CBOR chunk, BLAKE2b id, commit-per-append, snapshots) under `refs/pim/<ns>/`; implemented with gix | exp-002 §A/§E; exp-003 §1 |
+| sqlite backend = rusqlite bundled, namespace column | exp-003 §2 |
+| Formula v1 = beads TOML subset; `id_mapping` / `new_epic_id` output verbatim | exp-002 §C/§E |
+| Gate = node with `GateKind` + composition; beads' sibling-gate + `blocks` edge at pour | exp-002 §C; exp-001 gate row |
+| Bindings in order: CLI `--json` → napi-rs → pyo3/maturin; wasm as a probe only | exp-007 recommendations |
+| DSL and ontology/SPARQL are research-only (S4); oxigraph projection is the hypothesis to test later | exp-003 §4–6; exp-001 SPARQL row (dagmarch "wrong shape" is recorded, not accepted) |
+
+Rule-engine choice for AppSpec (config validator vs ascent Datalog) is **deliberately left to
+Epic 3** — it is the one experiment where the finding did not settle the question.
 
 ### Scoping decisions
 
@@ -87,30 +109,152 @@ _To be determined after scoping and investigation._
 | S5 | Language / tooling | Rust workspace (cargo); Python helpers via `uv` |
 | S6 | Task tracking | beads, local-only; one coarse GitHub tracking issue |
 
-### Approach hypothesis
-
-A small core (`pim-core`): typed nodes with label sets, typed edges, attachments as
-first-class external references, namespaced by tenant/project; a `Backend` trait with
-sqlite and git-object implementations; memory apps as declarative rule bundles validated
-at mutation time; formulas as a hydrate-and-pour layer above the backend. SPARQL/ontology
-is most likely an **export/query adapter** (RDF projection → oxigraph) rather than the
-native store; the DSL question is deferred until the core's traversal API exists.
-
-Prior-vault inputs: `~/Documents/Obsidian/Primary/Incubator/{ystack/ybeads,git-work,
-dagmarch,beads-vs-replacement,claim-atlas,context-engineering}`.
+Prior-vault inputs: `~/Documents/Obsidian/Primary/Incubator/{ystack/ybeads,git-work,dagmarch,beads-vs-replacement,claim-atlas,context-engineering}`.
 
 ## Epics
-_To be determined._
+
+### Epic 1: Workspace and thin core crate
+- Issue 1.1: Cargo workspace scaffold — `Cargo.toml` (workspace), `crates/pim-core`, `crates/pim-cli` (clap 4, `--json` envelope `{schema_version, ok, data|error{code,message}}` with the grite exit-code map), `LICENSE` (MIT, James Dixson 2026), `rust-toolchain.toml`, `cargo test --workspace` green, GitHub Actions `ci.yml` running fmt/clippy/test
+- Issue 1.2: Core model and traits in `crates/pim-core` from the exp-001 pseudocode — `NodeId` (sha256 of create iota, short display), `Namespace`, `Iota`/`Op`, first-class `Edge` with `props`, `ExternalRef` (Url/Path/Node/Commit/Blob/Custom; pointer only), `Node`, `Journal`, `Materializer` (table-driven LWW/Union/Max merge), `Store` with transactional `apply`; in-memory `Journal`; blocking-cycle rejection at write; cold-rebuild test (replay == live projection)
+  - depends-on: 1.1
+- Issue 1.3: ADRs under `docs/adr/` — `0001-journal-is-truth.md`, `0002-content-hash-ids-and-namespaces.md`, `0003-open-kind-and-appspec.md`, `0004-first-class-edges.md`, `0005-queries-in-rust-no-duckdb.md`; each cites the finding lines it rests on
+  - depends-on: 1.2
+
+### Epic 2: Storage backends (EXP-002)
+- Issue 2.1: `crates/pim-sqlite` — `Journal` over rusqlite (bundled); iota table keyed `(ns, lamport, replica)`; rebuild-equivalence test against the in-memory journal on the same iota stream
+  - depends-on: 1.2
+- Issue 2.2: `crates/pim-git` — `Journal` over gix; grite wire format (`GRITECNK` CBOR chunk, BLAKE2b-256 event id, `meta.json`), one commit per append on `refs/pim/<ns>/wal`, snapshot ref `refs/pim/<ns>/snapshots/<ts>`; no working-tree files; rebuild-equivalence test
+  - depends-on: 1.2
+- Issue 2.3: Deployment shapes — project-local (the project's own `.git`) and central multi-tenant (bare repo with per-namespace refs; one sqlite with namespace column); isolation test: namespace A cannot read/alter namespace B through either backend
+  - depends-on: 2.1, 2.2
+- Issue 2.4: Sync round-trip for the git backend — fetch/push `refs/pim/*`, push-rebase by event-id diff (grite `sync.rs:205` port), two clones converge on identical projections
+  - depends-on: 2.2
+- Issue 2.5: External references end-to-end — `pim ref add|list|rm` on both backends; refs survive rebuild and sync
+  - depends-on: 2.3
+- Issue 2.6: Benchmark and ADR — 10k nodes / 20k edges create, point read, 5-deep DAG walk, cold rebuild on both backends; `docs/adr/0006-storage-backends.md` records numbers and the default-backend verdict per deployment shape
+  - depends-on: 2.4, 2.5
+
+### Epic 3: Memory apps as config (EXP-005)
+- Issue 3.1: `AppSpec` TOML format and loader — `kinds`, `label_sets`, `edge_types` (with `blocking: bool`), `transitions` (status state machine), `required_props` per kind/label; validator invoked inside `Store::apply`; rejected mutations return a stable error code
+  - depends-on: 1.2
+- Issue 3.2: Three app specs under `apps/` — `issue.toml` (task/epic/gate, `blocks`/`parent-child`/`waits-for`/`discovered-from`, beads status machine), `guidance.toml` (rules/guidance with scope + supersedes), `provenance.toml` (claim/source/evidence; `confidence: f32` required on `supports`/`refutes` edges; `cites` edge to an `ExternalRef`); table-driven tests of allowed and forbidden mutations per app
+  - depends-on: 3.1
+- Issue 3.3: Readiness and `pim ready` — computed from the AppSpec's blocking edge types and gate state, not hard-coded; parity test with beads semantics on the issue app
+  - depends-on: 3.2
+- Issue 3.4: Rule-engine comparison — re-express `provenance.toml`'s rules in ascent (compile-time Datalog) and in rhai (runtime script) against the same fixtures; measure LOC, build time, and which rules each cannot express; `docs/adr/0007-appspec-rule-layer.md`
+  - depends-on: 3.2
+
+### Epic 4: Formulas (EXP-004)
+- Issue 4.1: Formula TOML v1 parser in `crates/pim-formula` — beads subset: `formula`, `vars` (default/required/enum), `[[steps]]` with `id/title/type/labels/metadata/needs|depends_on/condition/children/loop.count|range`, `[steps.gate]` (`type`, `await_id`, `timeout`); search path `.pim/formulas/`, `~/.pim/formulas/`
+  - depends-on: 1.2
+- Issue 4.2: Pour — two-pass clone (create with substituted vars, then rewire edges through `id_mapping`), gate step emits sibling gate node + `blocks` edge, transactional via `Store::apply`; JSON output `{new_epic_id, id_mapping, created}` byte-compatible with `bd mol pour` for the common keys; `pim formula pour` CLI
+  - depends-on: 4.1, 3.1
+- Issue 4.3: Formula gap analysis and ADR — re-pour/idempotency, typed vars, partials (`extends`/`expand`) deferred list; `docs/adr/0008-formula-model.md`
+  - depends-on: 4.2
+
+### Epic 5: Gates and loops (EXP-006)
+- Issue 5.1: Gate semantics — `GateKind` human/command/timer/external, composition all/any/n-of-m, `pim gate resolve`, command-gate runner judged by exit code; gate never auto-closes on failure
+  - depends-on: 3.1
+- Issue 5.2: Trigger hook — minimal in-core event subscription (`on_close`, `on_gate_resolved`) exposed through the `Store`; demonstrate a bounded loop (count 3) implemented as a formula partial re-poured by the trigger; prove termination and that the journal records every iteration
+  - depends-on: 4.2, 5.1
+- Issue 5.3: ADR `docs/adr/0009-gates-and-loops.md` — loop-as-formula-partial-plus-trigger vs native loop verdict; what the DSL research (Epic 7) must answer before loops go further
+  - depends-on: 5.2
+
+### Epic 6: Embedding and harness CLI (EXP-007)
+- Issue 6.1: CLI skill — `skills/pim/SKILL.md` + `install.sh` installing to `~/.agents/skills`, `~/.claude/skills`, `~/.codex/skills` on the `yf-beads-*` pattern; `pim prime` context command; smoke script `scripts/harness-smoke.sh` that runs `pim --json status` and asserts the envelope
+  - depends-on: 2.1, 3.3
+- Issue 6.2: `crates/pim-node` — napi-rs 3 binding (open store, apply, query); a pi-durable extension under `examples/pi-durable-ext/` registering a `pim_query` tool, tested against `~/workspace/3rdparty/pi/packages/durable`; record cold/incremental build times and npm packaging shape
+  - depends-on: 2.1
+- Issue 6.3: `crates/pim-py` — pyo3 0.30 + maturin wheel; pydantic v2 models generated from `schemars` JSON schema of `Node`/`Edge`/`ExternalRef`; round-trip test; one-page note on the pydantic-ai tool interface (fetched, not inferred)
+  - depends-on: 2.1
+- Issue 6.4: wasm probe and ADR — attempt `wasm32-wasip1` and `wasm32-unknown-unknown` builds of `pim-core` + `pim-sqlite` (via `sqlite-wasm-rs`) and `pim-git`; record which compile; `docs/adr/0010-embedding-architecture.md` with the CLI → napi → pyo3 → (wasm | sidecar) decision
+  - depends-on: 6.2, 6.3
+
+### Epic 7: Research-only tracks (EXP-008 / EXP-009)
+- Issue 7.1: `/yf-research` — DSL survey: lisp / prolog / datalog / miniKanren-style traversal over a memory DAG; can a formula be a function and a plan step a subroutine; steel, rhai, scryer-prolog, ascent, egglog, nemo fit; cite exp-003 §4–5 and the ystack CONCEPTS.md rejection of lisp-as-execution-model; output `docs/research/001-memory-dsl/` with a go / no-go / defer verdict
+- Issue 7.2: `/yf-research` — ontology survey: can OWL / SHACL formalize AppSpec label sets and formula shapes; can SPARQL walk provenance; oxigraph in-memory projection vs native store; rudof `shacl_validation`; Protege/OWL authoring workflow; output `docs/research/002-memory-ontology/` with an integral / optional-export / orthogonal verdict
+- Issue 7.3: Research synthesis note `docs/adr/0011-dsl-and-ontology-verdicts.md` consolidating 7.1 and 7.2 into what the follow-on build plan must include, defer, or drop
+  - depends-on: 7.1, 7.2
+
+### Epic 8: Synthesis
+- Issue 8.1: `docs/architecture.md` — consolidated architecture from ADRs 0001–0011, the measured benchmark table, the deferred list, and a scoped objective statement for the follow-on build plan; `README.md` updated to describe the repo
+  - depends-on: 1.3, 2.6, 3.4, 4.3, 5.3, 6.4, 7.3
 
 ## Gates
+
 ### Start Gate (mandatory)
 - Type: human
 - Approvers: operator
 
+### Capability Gate: Rust toolchain
+- Type: auto
+- Condition: stable Rust with cargo, rustfmt and clippy is on PATH
+- Test: cargo --version && cargo fmt --version && cargo clippy --version
+- Blocks: 1.1
+- Instructions: `rustup toolchain install stable && rustup component add rustfmt clippy`
+- gate_type: auto
+- test_class: probe
+- cwd: .
+
+### Capability Gate: Node runtime for pi-durable
+- Type: auto
+- Condition: Node ≥ 22.19 and the pi monorepo checkout with `packages/durable` exist
+- Test: node -e 'const [a,b]=process.versions.node.split(".").map(Number); process.exit(a>22||(a===22&&b>=19)?0:1)' && test -d "$HOME/workspace/3rdparty/pi/packages/durable"
+- Blocks: 6.2
+- Instructions: install Node 22.19+ (e.g. `brew install node@22`) and clone `~/workspace/3rdparty/pi`
+- gate_type: auto
+- test_class: probe
+- cwd: .
+
+### Capability Gate: Python binding toolchain
+- Type: auto
+- Condition: `uv` can run maturin
+- Test: uv tool run maturin --version
+- Blocks: 6.3
+- Instructions: `uv tool install maturin`
+- gate_type: auto
+- test_class: probe
+- cwd: .
+
+### Capability Gate: Harness CLI verification
+- Type: human
+- Condition: the operator has invoked `pim --json status` from a skill in claude-code, codex and pi and confirms the envelope was returned in each
+- Test: bash scripts/harness-smoke.sh
+- Blocks: 8.1
+- Instructions: after Issue 6.1 lands, open each harness, run the pim skill, paste the three envelopes into the gate resolution note. This gate reads evidence produced by 6.1 and cannot be hoisted.
+- gate_type: human
+- test_class: manual
+- cwd: .
+
+### Reconcile Gate
+- Type: auto (all execution beads closed)
+- Blocks: reconcile step
+
 ## Risks & Mitigations
 | # | Risk | Severity | Mitigation |
 | :-- | :-- | :-- | :-- |
+| R1 | gix write ergonomics for refs/objects prove worse than git2 and stall Epic 2 | med | exp-002 notes the git2 surface used by grite is small; 2.2 may fall back to git2 (vendored) behind the same `Journal` trait and record it in ADR 0006 |
+| R2 | One iota schema does not serialize cleanly into both sqlite rows and git op-blobs (exp-001 flags this uncorroborated) | med | 2.1 and 2.2 share one fixture iota stream and a rebuild-equivalence test; divergence is a finding, not a blocker |
+| R3 | Multi-tenant namespaces in the git backend (per-ns refs in a bare repo) have no prior art | med | 2.3 isolation test is the acceptance criterion; central sqlite is the fallback shape |
+| R4 | AppSpec expressiveness is insufficient for provenance rules and the plan quietly hard-codes them | high | 3.4 forces the same rules through ascent and rhai; ADR 0007 must list rules the TOML validator cannot express |
+| R5 | Scope creep from beads' full formula grammar (extends/advice/compose ≈ 11k lines) | med | 4.1 is the measured subset from exp-002 §C; anything else goes on the 4.3 deferred list |
+| R6 | pydantic-core pins pyo3 0.26; shared types impossible with pyo3 0.30 | low | 6.3 uses schemars → generated pydantic models with JSON over the boundary from the start |
+| R7 | pi-durable API is experimental and shifts under 6.2 | low | pin the monorepo commit in the example's README; the deliverable is build-time measurements, not a published package |
+| R8 | Research tracks (Epic 7) return "orthogonal" and the SPARQL requirement is dropped without a measurement | med | 7.2 must evaluate oxigraph over an exported projection with a concrete provenance query, even if only on paper; ADR 0011 records the measured gap |
+| R9 | Harness verification gate (human, mid-DAG) stalls completion | low | Gate blocks only 8.1; all other epics proceed; it is honestly mid-run because it reads 6.1's output |
 
 ## Success Criteria
 | # | Criterion | Verification | Discharged-by |
 | :-- | :-- | :-- | :-- |
+| SC1 | Workspace builds and tests pass | `cargo test --workspace` → exit 0 | 1.1, 1.2 |
+| SC2 | Both backends rebuild an identical projection from the same iota stream | `cargo test -p pim-sqlite -p pim-git rebuild_equivalence` → exit 0 | 2.1, 2.2 |
+| SC3 | Namespace isolation holds in both deployment shapes | `cargo test -p pim-git -p pim-sqlite namespace_isolation` → exit 0 | 2.3 |
+| SC4 | Two git clones converge after push-rebase | `cargo test -p pim-git sync_converges` → exit 0 | 2.4 |
+| SC5 | Three app specs load and reject forbidden mutations | `cargo test -p pim-core appspec` → exit 0 | 3.2 |
+| SC6 | A beads-subset formula pours with `id_mapping` output | `cargo test -p pim-formula pour` → exit 0 | 4.2 |
+| SC7 | A bounded loop runs via trigger + re-pour and terminates | `cargo test -p pim-core loop_terminates` → exit 0 | 5.2 |
+| SC8 | CLI skill returns the JSON envelope from all three harnesses | manual: operator resolves the Harness CLI verification gate with three pasted envelopes | 6.1 |
+| SC9 | napi and pyo3 bindings build and round-trip a node | `test -d crates/pim-node && test -d crates/pim-py` → exit 0 | 6.2, 6.3 |
+| SC10 | Every experiment has a decision record | `test "$(ls docs/adr/*.md 2>/dev/null \| wc -l)" -ge 11` → exit 0 | 1.3, 2.6, 3.4, 4.3, 5.3, 6.4, 7.3 |
+| SC11 | Both research tracks produce a verdict | `test -d docs/research/001-memory-dsl && test -d docs/research/002-memory-ontology` → exit 0 | 7.1, 7.2 |
+| SC12 | Architecture synthesis exists and names the follow-on plan objective | `grep -q "Follow-on plan" docs/architecture.md` → exit 0 | 8.1 |
