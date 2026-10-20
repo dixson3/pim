@@ -62,14 +62,16 @@ date: 2026-10-20
 - `gh issue list` returned `[]` on 2026-10-20 (repo created that day); the `no-upstream-issues` marker is appropriate. No dispositions to assess. S6's single tracking issue is unassigned (C6).
 
 ## Resolutions
+
+All concerns resolved by the main session on 2026-10-20; pass frozen.
 | Concern | Severity | Resolution | Actor | Status |
 | :-- | :-- | :-- | :-- | :-- |
-| C1 index.md drift | medium | *(filled on resolution)* | main-session | unresolved |
-| C2 6.1 not ancestor of 8.1 | medium | *(filled on resolution)* | main-session | unresolved |
-| C3 SC9 dischargeable by empty dirs | medium | *(filled on resolution)* | main-session | unresolved |
-| C4 SC7 crate placement / empty-filter hazard | low-medium | *(filled on resolution)* | main-session | unresolved |
-| C5 frontload cdylib link spike | low-medium | *(filled on resolution)* | main-session | unresolved |
-| C6 S6 tracking issue unowned | low | *(filled on resolution)* | main-session | unresolved |
-| C7 /yf-research close condition | low | *(filled on resolution)* | main-session | unresolved |
-| C8 two hash schemes | low | *(filled on resolution)* | main-session | unresolved |
-| C9 tests on project .git | low | *(filled on resolution)* | main-session | unresolved |
+| C1 index.md drift | medium | `okf.py reindex --write` run; `--check` now `clean` exit 0 | main-session | resolved |
+| C2 6.1 not ancestor of 8.1 | medium | 8.1 depends-on now includes 6.1 (and 1.5); 6.4 also depends on 6.1 and ADR 0010 records the harness measurement | main-session | resolved |
+| C3 SC9 dischargeable by empty dirs | medium | SC9 replaced with `cargo build -p pim-node` + `cargo test -p pim-node roundtrip` (list-guarded) + `uv run ... pytest crates/pim-py/tests`; 6.2/6.3 text names the roundtrip tests | main-session | resolved |
+| C4 SC7 crate placement / empty-filter hazard | low-medium | SC7 moved to `-p pim-formula`; SC5/SC5b/SC6/SC6b/SC7/SC9 all guard with `-- --list | grep -q <filter> &&` so a filter matching nothing fails | main-session | resolved |
+| C5 frontload cdylib link spike | low-medium | New Issue 1.4 `crates/pim-linkprobe` (napi + pyo3 cdylib of gix + rusqlite) writing `findings/exp-010-cdylib-link.md`; 6.2/6.3 depend on it; SC8b added | main-session | resolved |
+| C6 S6 tracking issue unowned | low | New Issue 1.5 files the tracking issue via `/yf-beads-upstream` + `stamp-tracker`; SC8c added; 8.1 depends on 1.5 | main-session | resolved |
+| C7 /yf-research close condition | low | 7.1/7.2 now state: operator-driven across sessions; close only at research status `packaged` with `docs/research/00N-*/index.md` present; research epic is separate from the plan epic | main-session | resolved |
+| C8 two hash schemes | low | 1.3 / ADR 0002 remit now requires explaining node-id sha256 vs event-id BLAKE2b and whether the short id is a third scheme or a display prefix | main-session | resolved |
+| C9 tests on project .git | low | 2.3 now requires `tempfile` repositories for all tests; project-local is a shape, never the dev repo | main-session | resolved |
