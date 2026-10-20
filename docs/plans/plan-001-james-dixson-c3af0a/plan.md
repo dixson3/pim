@@ -127,9 +127,9 @@ Prior-vault inputs: `~/Documents/Obsidian/Primary/Incubator/{ystack/ybeads,git-w
   - depends-on: 1.1
 
 ### Epic 2: Storage backends (EXP-002)
-- Issue 2.1: `crates/pim-sqlite` — `Journal` over rusqlite (bundled); iota table keyed `(ns, lamport, replica)`; rebuild-equivalence test against the in-memory journal on the same iota stream
+- Issue 2.1: sqlite journal crate `crates/pim-sqlite` — `Journal` over rusqlite (bundled); iota table keyed `(ns, lamport, replica)`; rebuild-equivalence test against the in-memory journal on the same iota stream
   - depends-on: 1.2
-- Issue 2.2: `crates/pim-git` — `Journal` over gix; grite wire format (`GRITECNK` CBOR chunk, BLAKE2b-256 event id, `meta.json`), one commit per append on `refs/pim/<ns>/wal`, snapshot ref `refs/pim/<ns>/snapshots/<ts>`; no working-tree files; rebuild-equivalence test
+- Issue 2.2: git-object journal crate `crates/pim-git` — `Journal` over gix; grite wire format (`GRITECNK` CBOR chunk, BLAKE2b-256 event id, `meta.json`), one commit per append on `refs/pim/<ns>/wal`, snapshot ref `refs/pim/<ns>/snapshots/<ts>`; no working-tree files; rebuild-equivalence test
   - depends-on: 1.2
 - Issue 2.3: Deployment shapes — project-local (a project's own `.git`) and central multi-tenant (bare repo with per-namespace refs; one sqlite with namespace column); isolation test: namespace A cannot read/alter namespace B through either backend. All tests use `tempfile` repositories — project-local is a shape, never the pim development repo's `.git`
   - depends-on: 2.1, 2.2
@@ -141,7 +141,7 @@ Prior-vault inputs: `~/Documents/Obsidian/Primary/Incubator/{ystack/ybeads,git-w
   - depends-on: 2.4, 2.5
 
 ### Epic 3: Memory apps as config (EXP-005)
-- Issue 3.1: `AppSpec` TOML format and loader — `kinds`, `label_sets`, `edge_types` (with `blocking: bool`), `transitions` (status state machine), `required_props` per kind/label; validator invoked inside `Store::apply`; rejected mutations return a stable error code
+- Issue 3.1: AppSpec TOML format and loader — `kinds`, `label_sets`, `edge_types` (with `blocking: bool`), `transitions` (status state machine), `required_props` per kind/label; validator invoked inside `Store::apply`; rejected mutations return a stable error code
   - depends-on: 1.2
 - Issue 3.2: Three app specs under `apps/` — `issue.toml` (task/epic/gate, `blocks`/`parent-child`/`waits-for`/`discovered-from`, beads status machine), `guidance.toml` (rules/guidance with scope + supersedes), `provenance.toml` (claim/source/evidence; `confidence: f32` required on `supports`/`refutes` edges; `cites` edge to an `ExternalRef`); table-driven tests of allowed and forbidden mutations per app
   - depends-on: 3.1
@@ -169,21 +169,21 @@ Prior-vault inputs: `~/Documents/Obsidian/Primary/Incubator/{ystack/ybeads,git-w
 ### Epic 6: Embedding and harness CLI (EXP-007)
 - Issue 6.1: CLI skill — `skills/pim/SKILL.md` + `install.sh` installing to `~/.agents/skills`, `~/.claude/skills`, `~/.codex/skills` on the `yf-beads-*` pattern; `pim prime` context command; smoke script `scripts/harness-smoke.sh` that runs `pim --json status` and asserts the envelope
   - depends-on: 2.1, 3.3
-- Issue 6.2: `crates/pim-node` — napi-rs 3 binding (open store, apply, query); a pi-durable extension under `examples/pi-durable-ext/` registering a `pim_query` tool, tested against `~/workspace/3rdparty/pi/packages/durable` (pin the monorepo commit in the example README); read `jhonsfran/pi-durable-memory` and `kevinqz/optchat-durable` first for extension shape; record cold/incremental build times and npm packaging shape; a `roundtrip` test creates a node through the binding and reads it back
+- Issue 6.2: Node binding crate `crates/pim-node` — napi-rs 3 binding (open store, apply, query); a pi-durable extension under `examples/pi-durable-ext/` registering a `pim_query` tool, tested against `~/workspace/3rdparty/pi/packages/durable` (pin the monorepo commit in the example README); read `jhonsfran/pi-durable-memory` and `kevinqz/optchat-durable` first for extension shape; record cold/incremental build times and npm packaging shape; a `roundtrip` test creates a node through the binding and reads it back
   - depends-on: 2.1, 1.4
-- Issue 6.3: `crates/pim-py` — pyo3 0.30 + maturin wheel; pydantic v2 models generated from `schemars` JSON schema of `Node`/`Edge`/`ExternalRef`; `tests/test_roundtrip.py` run with `uv run --with maturin --with pydantic pytest`; one-page note on the pydantic-ai tool interface (fetched, not inferred)
+- Issue 6.3: Python binding crate `crates/pim-py` — pyo3 0.30 + maturin wheel; pydantic v2 models generated from `schemars` JSON schema of `Node`/`Edge`/`ExternalRef`; `tests/test_roundtrip.py` run with `uv run --with maturin --with pydantic pytest`; one-page note on the pydantic-ai tool interface (fetched, not inferred)
   - depends-on: 2.1, 1.4
 - Issue 6.4: wasm probe and ADR — attempt `wasm32-wasip1` and `wasm32-unknown-unknown` builds of `pim-core` + `pim-sqlite` (via `sqlite-wasm-rs`) and `pim-git`; record which compile; `docs/adr/0010-embedding-architecture.md` with the CLI → napi → pyo3 → (wasm | sidecar) decision, including the 6.1 harness-skill measurement
   - depends-on: 6.1, 6.2, 6.3
 
 ### Epic 7: Research-only tracks (EXP-008 / EXP-009)
-- Issue 7.1: `/yf-research` — DSL survey: lisp / prolog / datalog / miniKanren-style traversal over a memory DAG; can a formula be a function and a plan step a subroutine; steel, rhai, scryer-prolog, ascent, egglog, nemo fit; cite exp-003 §4–5 and the ystack CONCEPTS.md rejection of lisp-as-execution-model; output `docs/research/001-memory-dsl/` with a go / no-go / defer verdict. Operator-driven across sessions: this issue closes only when the research reaches status `packaged` and `docs/research/001-memory-dsl/index.md` exists; the research's own beads epic is separate from this plan's epic
-- Issue 7.2: `/yf-research` — ontology survey: can OWL / SHACL formalize AppSpec label sets and formula shapes; can SPARQL walk provenance (evaluate one concrete provenance query over an oxigraph projection of the `provenance.toml` app, on paper if not in code); oxigraph in-memory projection vs native store; rudof `shacl_validation`; Protege/OWL authoring workflow; output `docs/research/002-memory-ontology/` with an integral / optional-export / orthogonal verdict. Same close condition as 7.1 (`packaged` + `docs/research/002-memory-ontology/index.md`)
+- Issue 7.1: DSL survey via `/yf-research` —: lisp / prolog / datalog / miniKanren-style traversal over a memory DAG; can a formula be a function and a plan step a subroutine; steel, rhai, scryer-prolog, ascent, egglog, nemo fit; cite exp-003 §4–5 and the ystack CONCEPTS.md rejection of lisp-as-execution-model; output `docs/research/001-memory-dsl/` with a go / no-go / defer verdict. Operator-driven across sessions: this issue closes only when the research reaches status `packaged` and `docs/research/001-memory-dsl/index.md` exists; the research's own beads epic is separate from this plan's epic
+- Issue 7.2: Ontology survey via `/yf-research` —: can OWL / SHACL formalize AppSpec label sets and formula shapes; can SPARQL walk provenance (evaluate one concrete provenance query over an oxigraph projection of the `provenance.toml` app, on paper if not in code); oxigraph in-memory projection vs native store; rudof `shacl_validation`; Protege/OWL authoring workflow; output `docs/research/002-memory-ontology/` with an integral / optional-export / orthogonal verdict. Same close condition as 7.1 (`packaged` + `docs/research/002-memory-ontology/index.md`)
 - Issue 7.3: Research synthesis note `docs/adr/0011-dsl-and-ontology-verdicts.md` consolidating 7.1 and 7.2 into what the follow-on build plan must include, defer, or drop
   - depends-on: 7.1, 7.2
 
 ### Epic 8: Synthesis
-- Issue 8.1: `docs/architecture.md` — consolidated architecture from ADRs 0001–0011, the measured benchmark table, the deferred list, and a scoped objective statement for the follow-on build plan; `README.md` updated to describe the repo
+- Issue 8.1: Architecture synthesis `docs/architecture.md` — consolidated architecture from ADRs 0001–0011, the measured benchmark table, the deferred list, and a scoped objective statement for the follow-on build plan; `README.md` updated to describe the repo
   - depends-on: 1.3, 1.5, 2.6, 3.4, 4.3, 5.3, 6.1, 6.4, 7.3
 
 ## Gates
@@ -253,20 +253,20 @@ Prior-vault inputs: `~/Documents/Obsidian/Primary/Incubator/{ystack/ybeads,git-w
 | # | Criterion | Verification | Discharged-by |
 | :-- | :-- | :-- | :-- |
 | SC1 | Workspace builds and tests pass | `cargo test --workspace` → exit 0 | 1.1, 1.2 |
-| SC2 | Both backends rebuild an identical projection from the same iota stream | `cargo test -p pim-sqlite -p pim-git rebuild_equivalence` → exit 0 | 2.1, 2.2 |
-| SC3 | Namespace isolation holds in both deployment shapes | `cargo test -p pim-git -p pim-sqlite namespace_isolation` → exit 0 | 2.3 |
-| SC3b | External refs survive rebuild and sync on both backends | `cargo test --workspace external_ref` → exit 0 | 2.5 |
-| SC4 | Two git clones converge after push-rebase | `cargo test -p pim-git sync_converges` → exit 0 | 2.4 |
+| SC2 | Both backends rebuild an identical projection from the same iota stream | `cargo test -p pim-sqlite -p pim-git rebuild_equivalence -- --list \| grep -q rebuild_equivalence && cargo test -p pim-sqlite -p pim-git rebuild_equivalence` → exit 0 | 2.1, 2.2 |
+| SC3 | Namespace isolation holds in both deployment shapes | `cargo test -p pim-git -p pim-sqlite namespace_isolation -- --list \| grep -q namespace_isolation && cargo test -p pim-git -p pim-sqlite namespace_isolation` → exit 0 | 2.3 |
+| SC3b | External refs survive rebuild and sync on both backends | `cargo test --workspace external_ref -- --list \| grep -q external_ref && cargo test --workspace external_ref` → exit 0 | 2.5 |
+| SC4 | Two git clones converge after push-rebase | `cargo test -p pim-git sync_converges -- --list \| grep -q sync_converges && cargo test -p pim-git sync_converges` → exit 0 | 2.4 |
 | SC5 | AppSpec loader validates mutations; three app specs load and reject forbidden mutations | `cargo test -p pim-core appspec -- --list \| grep -q appspec && cargo test -p pim-core appspec` → exit 0 | 3.1, 3.2 |
 | SC5b | `pim ready` derives readiness from the AppSpec, matching beads semantics on the issue app | `cargo test -p pim-core readiness -- --list \| grep -q readiness && cargo test -p pim-core readiness` → exit 0 | 3.3 |
 | SC6 | A beads-subset formula parses and pours with `id_mapping` output | `cargo test -p pim-formula -- --list \| grep -q pour && cargo test -p pim-formula` → exit 0 | 4.1, 4.2 |
 | SC6b | Gates resolve by kind and composition; a failing command gate never auto-closes | `cargo test -p pim-core gate -- --list \| grep -q gate && cargo test -p pim-core gate` → exit 0 | 5.1 |
 | SC7 | A bounded loop runs via trigger + re-pour and terminates | `cargo test -p pim-formula loop_terminates -- --list \| grep -q loop_terminates && cargo test -p pim-formula loop_terminates` → exit 0 | 5.2 |
-| SC7b | Core is front-end-free: no `println!` in `pim-core` | `! rg -n 'println!' crates/pim-core/src` → exit 0 | 1.2 |
+| SC7b | Core is front-end-free: no `println!` in `pim-core` | `test -d crates/pim-core/src && ! rg -n 'println!' crates/pim-core/src` → exit 0 | 1.2 |
 | SC8 | CLI skill returns the JSON envelope from all three harnesses | manual: operator resolves the Harness CLI verification gate with three pasted envelopes | 6.1 |
-| SC8b | gix + bundled sqlite link as napi and pyo3 cdylibs on this host (or the failure is recorded) | `test -f docs/plans/plan-001-james-dixson-c3af0a/findings/exp-010-cdylib-link.md` → exit 0 | 1.4 |
+| SC8b | gix + bundled sqlite link as napi and pyo3 cdylibs on this host (or the failure is recorded) | `grep -q 'exit' docs/plans/plan-001-james-dixson-c3af0a/findings/exp-010-cdylib-link.md` → exit 0 | 1.4 |
 | SC8c | The S6 tracking issue exists and is stamped on the epic | `gh issue list --search "plan-001-james-dixson-c3af0a execution tracking" --json number \| grep -q number` → exit 0 | 1.5 |
 | SC9 | napi and pyo3 bindings build and round-trip a node | `cargo build -p pim-node && cargo test -p pim-node roundtrip -- --list \| grep -q roundtrip && cargo test -p pim-node roundtrip && uv run --with maturin --with pydantic --with pytest pytest crates/pim-py/tests` → exit 0 | 6.2, 6.3 |
 | SC10 | Every experiment has a decision record | `test "$(ls docs/adr/*.md 2>/dev/null \| wc -l)" -ge 11` → exit 0 | 1.3, 2.6, 3.4, 4.3, 5.3, 6.4, 7.3 |
-| SC11 | Both research tracks produce a verdict | `test -d docs/research/001-memory-dsl && test -d docs/research/002-memory-ontology` → exit 0 | 7.1, 7.2 |
+| SC11 | Both research tracks produce a verdict | `grep -q 'status: packaged' docs/research/001-memory-dsl/index.md && grep -q 'status: packaged' docs/research/002-memory-ontology/index.md` → exit 0 | 7.1, 7.2 |
 | SC12 | Architecture synthesis exists and names the follow-on plan objective | `grep -q "Follow-on plan" docs/architecture.md` → exit 0 | 8.1 |

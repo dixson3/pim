@@ -63,10 +63,12 @@ date: 2026-10-20
 - Skill-level defect surfaced, outside this plan's repo: `plan_extract.py` drops a leading inline code span from an issue title because `ISSUE` is matched on the masked line and `\s*` consumes the masked span before `rest` (C2). Worth filing against yf-plan / yoshiko-flow; the plan-side rewrite is the immediate fix.
 
 ## Resolutions
+
+All concerns resolved by the main session on 2026-10-20; pass frozen.
 | Concern | Severity | Resolution | Actor | Status |
 | :-- | :-- | :-- | :-- | :-- |
-| C1 SC7b green on missing dir | medium-high | *(filled on resolution)* | main-session | unresolved |
-| C2 code-span-leading titles / SC12 no-such-file | medium-high | *(filled on resolution)* | main-session | unresolved |
-| C3 SC2/SC3/SC3b/SC4 unguarded filters | low-medium | *(filled on resolution)* | main-session | unresolved |
-| C4 SC11 empty dirs | low | *(filled on resolution)* | main-session | unresolved |
-| C5 SC8b empty file | low | *(filled on resolution)* | main-session | unresolved |
+| C1 SC7b green on missing dir | medium-high | SC7b now `test -d crates/pim-core/src && ! rg ...`; ready-check row no longer empty-collection-suspect | main-session | resolved |
+| C2 code-span-leading titles / SC12 no-such-file | medium-high | Eight titles (2.1, 2.2, 3.1, 6.2, 6.3, 7.1, 7.2, 8.1) rewritten to start with a word; plan_extract titles all alphanumeric-leading; SC12 no longer no-such-file. Extractor defect to be filed against yoshiko-flow at close-time (follow-on) | main-session | resolved |
+| C3 SC2/SC3/SC3b/SC4 unguarded filters | low-medium | `-- --list | grep -q <filter> &&` guard applied to SC2, SC3, SC3b, SC4 | main-session | resolved |
+| C4 SC11 empty dirs | low | SC11 now greps `status: packaged` in both research index.md files | main-session | resolved |
+| C5 SC8b empty file | low | SC8b now `grep -q exit` on the finding | main-session | resolved |
