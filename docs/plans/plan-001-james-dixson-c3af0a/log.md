@@ -1,6 +1,7 @@
 # Log
 
 ## 2026-10-20
+- review-pass: pass 1 (reading) — REVISE, 9 concerns
 - review: plan v1 presented
 - drafting: synthesizing plan from 4 findings
 - investigating: scoped: S1-S6 decided; 9 experiments identified
