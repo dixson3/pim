@@ -1,0 +1,199 @@
+//! The grite JSON envelope emitted by every `--json` invocation.
+//!
+//! Success: `{"schema_version":1,"ok":true,"data":{...}}`
+//! Error:   `{"schema_version":1,"ok":false,"error":{"code":"...","message":"...","details":{}}}`
+
+use pim_core::{Error, SCHEMA_VERSION};
+use serde::Serialize;
+use serde_json::{Map, Value};
+
+/// Error payload inside an error envelope.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct ErrorBody {
+    pub code: String,
+    pub message: String,
+    pub details: Map<String, Value>,
+}
+
+/// JSON envelope for CLI output.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[serde(untagged)]
+pub enum Envelope {
+    Success {
+        schema_version: u32,
+        ok: bool,
+        data: Value,
+    },
+    Error {
+        schema_version: u32,
+        ok: bool,
+        error: ErrorBody,
+        /// Process exit code. Not serialized; derived from the code by
+        /// default, but a core error may override it (e.g. an environment
+        /// git error maps to 5 while a plain git error maps to 1).
+        #[serde(skip)]
+        exit_code: i32,
+    },
+}
+
+impl Envelope {
+    /// Build a success envelope around `data`.
+    pub fn success(data: impl Serialize) -> Self {
+        Envelope::Success {
+            schema_version: SCHEMA_VERSION,
+            ok: true,
+            data: serde_json::to_value(data).unwrap_or(Value::Null),
+        }
+    }
+
+    /// Build an error envelope from a stable code, message, and details.
+    pub fn error(code: &str, message: impl Into<String>, details: Map<String, Value>) -> Self {
+        Envelope::Error {
+            schema_version: SCHEMA_VERSION,
+            ok: false,
+            error: ErrorBody {
+                code: code.to_string(),
+                message: message.into(),
+                details,
+            },
+            exit_code: exit_code_for(code),
+        }
+    }
+
+    /// Build an error envelope from a core error, honouring its exit code.
+    pub fn from_error(err: &Error) -> Self {
+        let mut env = Envelope::error(err.code(), err.to_string(), Map::new());
+        if let Envelope::Error { exit_code, .. } = &mut env {
+            *exit_code = err.exit_code();
+        }
+        env
+    }
+
+    /// Whether this envelope reports success.
+    pub fn is_ok(&self) -> bool {
+        matches!(self, Envelope::Success { .. })
+    }
+
+    /// Error code, if this is an error envelope.
+    pub fn code(&self) -> Option<&str> {
+        match self {
+            Envelope::Success { .. } => None,
+            Envelope::Error { error, .. } => Some(error.code.as_str()),
+        }
+    }
+
+    /// Process exit code for this envelope.
+    ///
+    /// 0 success; 2 invalid_args; 3 not_found; 4 conflict; 5 environment
+    /// error (db_busy, not a git repo, missing config); 1 any other failure.
+    pub fn exit_code(&self) -> i32 {
+        match self {
+            Envelope::Success { .. } => 0,
+            Envelope::Error { exit_code, .. } => *exit_code,
+        }
+    }
+
+    /// Serialize to a single-line JSON string.
+    pub fn to_json(&self) -> String {
+        serde_json::to_string(self).expect("envelope is always serializable")
+    }
+}
+
+/// Map a stable error code to a process exit code.
+pub fn exit_code_for(code: &str) -> i32 {
+    match code {
+        "invalid_args" => 2,
+        "not_found" => 3,
+        "conflict" => 4,
+        "db_busy" => 5,
+        _ => 1,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    /// Stable error codes understood by front ends.
+    const ERROR_CODES: &[&str] = &[
+        "invalid_args",
+        "not_found",
+        "conflict",
+        "db_busy",
+        "io_error",
+        "git_error",
+        "wal_error",
+        "internal_error",
+    ];
+
+    #[test]
+    fn success_envelope_serializes_with_ok_true() {
+        let env = Envelope::success(json!({"answer": 42}));
+        let v: Value = serde_json::from_str(&env.to_json()).unwrap();
+        assert_eq!(v["schema_version"], json!(1));
+        assert_eq!(v["ok"], json!(true));
+        assert_eq!(v["data"]["answer"], json!(42));
+        assert!(v.get("error").is_none());
+        assert_eq!(env.exit_code(), 0);
+    }
+
+    #[test]
+    fn error_envelope_shape() {
+        let env = Envelope::error("not_found", "no such thing", Map::new());
+        let v: Value = serde_json::from_str(&env.to_json()).unwrap();
+        assert_eq!(v["schema_version"], json!(1));
+        assert_eq!(v["ok"], json!(false));
+        assert_eq!(v["error"]["code"], json!("not_found"));
+        assert_eq!(v["error"]["message"], json!("no such thing"));
+        assert_eq!(v["error"]["details"], json!({}));
+        assert!(v.get("data").is_none());
+    }
+
+    #[test]
+    fn error_codes_map_to_exit_codes() {
+        let expected = [
+            ("invalid_args", 2),
+            ("not_found", 3),
+            ("conflict", 4),
+            ("db_busy", 5),
+            ("io_error", 1),
+            ("git_error", 1),
+            ("wal_error", 1),
+            ("internal_error", 1),
+        ];
+        assert_eq!(expected.len(), ERROR_CODES.len());
+        for (code, exit) in expected {
+            assert!(ERROR_CODES.contains(&code), "{code} is a stable code");
+            let env = Envelope::error(code, "m", Map::new());
+            assert_eq!(env.exit_code(), exit, "exit code for {code}");
+        }
+    }
+
+    #[test]
+    fn core_errors_round_trip_through_envelope() {
+        let cases = [
+            Error::InvalidArgs("a".into()),
+            Error::NotFound("a".into()),
+            Error::Conflict("a".into()),
+            Error::DbBusy("a".into()),
+            Error::Io(std::io::Error::other("a")),
+            Error::git("a"),
+            Error::git_environment("not a git repo"),
+            Error::Wal("a".into()),
+            Error::Internal("a".into()),
+        ];
+        for err in cases {
+            let env = Envelope::from_error(&err);
+            assert_eq!(env.code(), Some(err.code()));
+            assert_eq!(env.exit_code(), err.exit_code());
+            assert!(ERROR_CODES.contains(&err.code()));
+            let v: Value = serde_json::from_str(&env.to_json()).unwrap();
+            assert!(v.get("exit_code").is_none(), "exit_code is not serialized");
+        }
+        assert_eq!(
+            Envelope::from_error(&Error::git_environment("x")).exit_code(),
+            5
+        );
+    }
+}
