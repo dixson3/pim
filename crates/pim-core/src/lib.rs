@@ -21,8 +21,10 @@
 //! Module layout: [`ids`] (identifier newtypes), [`model`] (iotas, ops and
 //! the materialized types), [`merge`] (merge policies and the in-memory
 //! materializer), [`journal`] (the append-only log trait), [`store`] (the
-//! journal + projection + clock facade), [`error`].
+//! journal + projection + clock facade), [`appspec`] (declarative memory-app
+//! specs enforced at apply time), [`error`].
 
+pub mod appspec;
 pub mod error;
 pub mod ids;
 pub mod journal;
@@ -30,6 +32,7 @@ pub mod merge;
 pub mod model;
 pub mod store;
 
+pub use appspec::AppSpec;
 pub use error::Error;
 pub use ids::{ActorId, EdgeId, Namespace, NodeId, RefId, ReplicaId};
 pub use journal::{Journal, MemoryJournal};

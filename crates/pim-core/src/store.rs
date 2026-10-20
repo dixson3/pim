@@ -4,6 +4,7 @@
 use std::collections::BTreeSet;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use crate::appspec::AppSpec;
 use crate::ids::{ActorId, EdgeId, Namespace, NodeId, RefId, ReplicaId};
 use crate::journal::Journal;
 use crate::merge::{Materializer, MergeTable, Projection};
@@ -137,6 +138,7 @@ pub struct Store<J: Journal> {
     projection: Projection,
     clock: Clock,
     policy: MergeTable,
+    appspec: Option<AppSpec>,
     /// Edge types for which a cycle is rejected at write time.
     /// Default: `{"blocks"}`.
     pub blocking_edge_types: BTreeSet<String>,
@@ -159,6 +161,7 @@ impl<J: Journal> Store<J> {
             projection: Projection::new(),
             clock: Clock::new(replica),
             policy: MergeTable::new(),
+            appspec: None,
             blocking_edge_types: BTreeSet::from(["blocks".to_string()]),
         }
     }
@@ -180,6 +183,19 @@ impl<J: Journal> Store<J> {
     pub fn with_blocking_edge_types(mut self, types: BTreeSet<String>) -> Self {
         self.blocking_edge_types = types;
         self
+    }
+
+    /// Attach an [`AppSpec`]: every future [`Store::apply`] enforces it, and
+    /// `blocking_edge_types` is replaced by the spec's blocking edge types.
+    pub fn with_appspec(mut self, spec: AppSpec) -> Self {
+        self.blocking_edge_types = spec.blocking_edge_types();
+        self.appspec = Some(spec);
+        self
+    }
+
+    /// The attached app spec, if any.
+    pub fn appspec(&self) -> Option<&AppSpec> {
+        self.appspec.as_ref()
     }
 
     /// The merge table in use.
@@ -235,15 +251,25 @@ impl<J: Journal> Store<J> {
     /// same batch), and only when all pass are the iotas appended to the
     /// journal and folded into the live projection. On error nothing is
     /// written and the live projection and clock are untouched.
+    ///
+    /// With an [`AppSpec`] attached ([`Store::with_appspec`]) each mutation
+    /// is additionally checked against the spec; violations are
+    /// [`Error::AppSpecViolation`].
     pub fn apply(&mut self, ns: &Namespace, muts: Vec<Mutation>) -> Result<ApplyReport> {
         let mut scratch = self.projection.clone();
         let mut clock = self.clock.clone();
         let mut iotas = Vec::with_capacity(muts.len());
         let mut report = ApplyReport::default();
 
-        for m in muts {
+        for mut m in muts {
+            if let Some(spec) = &self.appspec {
+                spec.prepare_op(&mut m.op);
+            }
             let iota = self.build_iota(ns, &mut clock, m)?;
             Self::validate(&scratch, &self.blocking_edge_types, ns, &iota)?;
+            if let Some(spec) = &self.appspec {
+                Self::validate_appspec(spec, &scratch, &iota)?;
+            }
             if iota.op.is_create() {
                 report.created.push(iota.target);
             }
@@ -299,6 +325,24 @@ impl<J: Journal> Store<J> {
             _ => {}
         }
         Ok(iota)
+    }
+
+    /// App-spec checks. Runs after [`Store::validate`], so the target node
+    /// (and an edge's `to` node) are known to exist in `scratch`.
+    fn validate_appspec(spec: &AppSpec, scratch: &Projection, iota: &Iota) -> Result<()> {
+        match &iota.op {
+            Op::Create { kind, props } => spec.check_create(kind, props),
+            op => {
+                let node = scratch
+                    .get(&iota.target)
+                    .ok_or_else(|| Error::NotFound(format!("node {}", iota.target.short())))?;
+                let edge_to = match op {
+                    Op::EdgeAdd(edge) => scratch.get(&edge.to),
+                    _ => None,
+                };
+                spec.check_op(node, op, edge_to)
+            }
+        }
     }
 
     fn validate(

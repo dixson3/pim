@@ -1,9 +1,10 @@
 //! Core error type with stable error codes and process exit-code mapping.
 //!
 //! Stable codes: `invalid_args`, `not_found`, `conflict`, `db_busy`,
-//! `io_error`, `git_error`, `wal_error`, `internal_error`.
+//! `io_error`, `git_error`, `wal_error`, `internal_error`,
+//! `appspec_violation`.
 //!
-//! Exit-code map: 0 success; 2 invalid_args; 3 not_found; 4 conflict;
+//! Exit-code map: 0 success; 2 invalid_args / appspec_violation; 3 not_found; 4 conflict;
 //! 5 environment error (db_busy / not a git repo / missing config);
 //! 1 any other failure.
 
@@ -44,6 +45,12 @@ pub enum Error {
     /// Any other internal failure.
     #[error("internal error: {0}")]
     Internal(String),
+
+    /// A mutation violates the loaded [`AppSpec`](crate::appspec::AppSpec).
+    /// `rule` is one of the fixed rule identifiers documented in
+    /// [`crate::appspec`] (e.g. `unknown_kind`, `illegal_transition`).
+    #[error("appspec violation [{rule}]: {message}")]
+    AppSpecViolation { rule: String, message: String },
 }
 
 impl Error {
@@ -58,13 +65,14 @@ impl Error {
             Error::Git { .. } => "git_error",
             Error::Wal(_) => "wal_error",
             Error::Internal(_) => "internal_error",
+            Error::AppSpecViolation { .. } => "appspec_violation",
         }
     }
 
     /// Process exit code for this error.
     pub fn exit_code(&self) -> i32 {
         match self {
-            Error::InvalidArgs(_) => 2,
+            Error::InvalidArgs(_) | Error::AppSpecViolation { .. } => 2,
             Error::NotFound(_) => 3,
             Error::Conflict(_) => 4,
             Error::DbBusy(_) => 5,
@@ -91,6 +99,22 @@ impl Error {
             environment: false,
         }
     }
+
+    /// Construct an app-spec violation with a stable `rule` id.
+    pub fn appspec(rule: &str, message: impl fmt::Display) -> Self {
+        Error::AppSpecViolation {
+            rule: rule.to_string(),
+            message: message.to_string(),
+        }
+    }
+
+    /// The app-spec rule id, if this is an [`Error::AppSpecViolation`].
+    pub fn appspec_rule(&self) -> Option<&str> {
+        match self {
+            Error::AppSpecViolation { rule, .. } => Some(rule),
+            _ => None,
+        }
+    }
 }
 
 #[cfg(test)]
@@ -109,6 +133,7 @@ mod tests {
             (Error::git_environment("not a git repo"), "git_error", 5),
             (Error::Wal("x".into()), "wal_error", 1),
             (Error::Internal("x".into()), "internal_error", 1),
+            (Error::appspec("unknown_kind", "x"), "appspec_violation", 2),
         ];
         for (err, code, exit) in cases {
             assert_eq!(err.code(), code);
