@@ -1,6 +1,7 @@
 # Log
 
 ## 2026-10-20
+- approved: operator approved
 - ready-for-approval: ready-check green — pass-3 APPROVE (execution) + audit pass
 - review-pass: pass 3 (execution) — APPROVE, 1 low inferred concern
 - review-pass: pass 2 (reading) — REVISE, 5 concerns (ready-check smoke)
