@@ -3,6 +3,7 @@
 mod envelope;
 mod formula;
 mod gate;
+mod prime;
 mod ready;
 mod ref_cmd;
 
@@ -31,6 +32,8 @@ struct Cli {
 enum Command {
     /// Show pim version and schema version.
     Status,
+    /// Context primer for agents: envelope contract, commands, store summary.
+    Prime(prime::PrimeArgs),
     /// Formula (DAG template) commands.
     Formula(formula::FormulaArgs),
     /// Gate commands (resolve, show).
@@ -62,6 +65,13 @@ fn run(command: &Command) -> pim_core::Result<Outcome> {
             };
             Ok(Outcome {
                 human: format!("pim {VERSION} (schema_version {SCHEMA_VERSION})"),
+                envelope: Envelope::success(data),
+            })
+        }
+        Command::Prime(args) => {
+            let (data, human) = prime::run(args, VERSION)?;
+            Ok(Outcome {
+                human,
                 envelope: Envelope::success(data),
             })
         }
