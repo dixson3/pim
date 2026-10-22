@@ -2,6 +2,7 @@
 
 mod envelope;
 mod formula;
+mod gate;
 
 use clap::error::ErrorKind;
 use clap::{Parser, Subcommand};
@@ -30,6 +31,8 @@ enum Command {
     Status,
     /// Formula (DAG template) commands.
     Formula(formula::FormulaArgs),
+    /// Gate commands (resolve, show).
+    Gate(gate::GateArgs),
 }
 
 #[derive(Debug, Serialize)]
@@ -58,6 +61,13 @@ fn run(command: &Command) -> pim_core::Result<Outcome> {
         }
         Command::Formula(args) => {
             let (data, human) = formula::run(args)?;
+            Ok(Outcome {
+                human,
+                envelope: Envelope::success(data),
+            })
+        }
+        Command::Gate(args) => {
+            let (data, human) = gate::run(args)?;
             Ok(Outcome {
                 human,
                 envelope: Envelope::success(data),

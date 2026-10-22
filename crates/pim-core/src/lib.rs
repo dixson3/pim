@@ -26,6 +26,7 @@
 
 pub mod appspec;
 pub mod error;
+pub mod gate;
 pub mod ids;
 pub mod journal;
 pub mod merge;
@@ -34,6 +35,7 @@ pub mod store;
 
 pub use appspec::AppSpec;
 pub use error::Error;
+pub use gate::{gate_satisfied, is_gate};
 pub use ids::{ActorId, EdgeId, Namespace, NodeId, RefId, ReplicaId};
 pub use journal::{Journal, MemoryJournal};
 pub use merge::{Materializer, Merge, MergeTable, Projection};
