@@ -1,0 +1,46 @@
+direction: down
+
+consumers: Consumers {
+  cli: "pim CLI (--json)\nclaude / codex / pi skills"
+  node: "pim-node (napi-rs)\npi-durable extension"
+  py: "pim-py (pyo3)\npydantic models"
+}
+
+core: pim-core (Rust) {
+  formula: "Formula\nTOML v1 → hydrate → pour"
+  appspec: "AppSpec (memory apps)\nkinds · label sets · edge types · rules"
+  gate: "Gates + triggers\nhuman/command/timer · all/any/n-of-m"
+  store: "Store / Query\n(in-memory projection, readiness)"
+  journal: "Journal trait\niota = (lamport, replica, ns, target, op)"
+  formula -> store
+  appspec -> store: "validate apply()"
+  gate -> store
+  store -> journal: "append / replay"
+}
+
+backends: Backends {
+  sqlite: "JournalSqlite\n(rusqlite bundled)\nnamespace column"
+  git: "JournalGitObjects (gix)\nrefs/pim/<ns>/wal\nCBOR chunks · BLAKE2b ids"
+}
+
+deploy: Deployment shapes {
+  local: "project-local\n(.git of the project)"
+  central: "central multi-tenant\n(bare repo / one sqlite, ns per project)"
+}
+
+research: Research-only (this plan) {
+  dsl: "DSL: lisp / prolog / datalog\ntraversal"
+  onto: "Ontology: OWL / SHACL / SPARQL\n(oxigraph projection?)"
+  style.stroke-dash: 3
+}
+
+consumers.cli -> core
+consumers.node -> core
+consumers.py -> core
+core.journal -> backends.sqlite
+core.journal -> backends.git
+backends.sqlite -> deploy.local
+backends.sqlite -> deploy.central
+backends.git -> deploy.local
+backends.git -> deploy.central
+research -> core: "verdict feeds follow-on plan" {style.stroke-dash: 3}
