@@ -37,6 +37,15 @@
 //!
 //! [[edge_types]]
 //! name = "parent"
+//! blocking = true
+//! readiness = "parent"                 # dependency (default) | blocker | parent | children
+//!
+//! [readiness]                          # optional; see `appspec::readiness`
+//! actionable_statuses = ["open"]       # default ["open"]
+//! done_statuses = ["closed"]           # default ["closed"]
+//! gate_kinds = ["gate"]                # gates also unblock when their gate state is satisfied
+//! gate_labels = []
+//! exclude_kinds = ["gate"]             # never listed as ready
 //!
 //! [[transitions]]
 //! kind = "task"                        # default: all kinds
@@ -93,6 +102,8 @@ use serde_json::Value;
 
 use crate::model::{Edge, Node, Op, Props, STATUS_CLOSED, STATUS_OPEN};
 use crate::{Error, Result};
+
+pub mod readiness;
 
 /// Rule id: `Create` with an undeclared kind.
 pub const RULE_UNKNOWN_KIND: &str = "unknown_kind";
@@ -232,6 +243,85 @@ pub struct EdgeTypeSpec {
     /// Edge props that must be present on `EdgeAdd`.
     #[serde(default)]
     pub required_props: Vec<String>,
+    /// How a blocking edge holds back work (see [`readiness`]). Only
+    /// meaningful with `blocking = true`; absent means
+    /// [`ReadinessRole::Dependency`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub readiness: Option<ReadinessRole>,
+}
+
+impl EdgeTypeSpec {
+    /// The readiness role of this edge type, or `None` if it is not
+    /// blocking.
+    pub fn readiness_role(&self) -> Option<ReadinessRole> {
+        self.blocking
+            .then(|| self.readiness.unwrap_or(ReadinessRole::Dependency))
+    }
+}
+
+/// The part a blocking edge type plays in readiness. Edge `from -> to`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ReadinessRole {
+    /// `from` waits on `to`: `from` is blocked until `to` is done (or a
+    /// satisfied gate). beads `blocks`: `bd dep add A B` is `A -> B`.
+    Dependency,
+    /// `from` holds back `to`: `to` is blocked until `from` is done.
+    Blocker,
+    /// `from` is a child of `to`: `from` is blocked whenever `to` is
+    /// (transitively). An open parent does not block its children and open
+    /// children do not block their parent. beads `parent-child`.
+    Parent,
+    /// `from` waits for every child of `to` (nodes with a
+    /// [`ReadinessRole::Parent`] edge into `to`) to be done. beads
+    /// `waits-for` (all-children).
+    Children,
+}
+
+fn default_actionable() -> Vec<String> {
+    vec![STATUS_OPEN.to_string()]
+}
+
+fn default_done() -> Vec<String> {
+    vec![STATUS_CLOSED.to_string()]
+}
+
+/// `[readiness]` table: which nodes can be "ready" and when a blocker
+/// stops blocking. See [`readiness`].
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReadinessSpec {
+    /// Effective statuses a node must have to be listed as ready.
+    /// Default `["open"]` (beads: `in_progress`, `blocked`, `deferred` are
+    /// not ready).
+    #[serde(default = "default_actionable")]
+    pub actionable_statuses: Vec<String>,
+    /// Effective statuses in which a node no longer blocks. Default
+    /// `["closed"]`.
+    #[serde(default = "default_done")]
+    pub done_statuses: Vec<String>,
+    /// Kinds whose nodes are gates: a gate also stops blocking once its gate
+    /// state is satisfied.
+    #[serde(default)]
+    pub gate_kinds: Vec<String>,
+    /// Labels that mark any node as a gate (facets are labels, ADR 0003).
+    #[serde(default)]
+    pub gate_labels: Vec<String>,
+    /// Kinds never listed as ready (beads does not list gates).
+    #[serde(default)]
+    pub exclude_kinds: Vec<String>,
+}
+
+impl Default for ReadinessSpec {
+    fn default() -> Self {
+        ReadinessSpec {
+            actionable_statuses: default_actionable(),
+            done_statuses: default_done(),
+            gate_kinds: Vec::new(),
+            gate_labels: Vec::new(),
+            exclude_kinds: Vec::new(),
+        }
+    }
 }
 
 /// One `[[transitions]]` row.
@@ -266,6 +356,9 @@ pub struct AppSpec {
     /// `[[transitions]]`.
     #[serde(default)]
     pub transitions: Vec<Transition>,
+    /// `[readiness]`.
+    #[serde(default)]
+    pub readiness: ReadinessSpec,
 }
 
 impl AppSpec {
@@ -360,6 +453,30 @@ impl AppSpec {
             for k in et.from.iter().chain(&et.to) {
                 check_kind(&format!("edge type {:?}", et.name), k)?;
             }
+            if et.readiness.is_some() && !et.blocking {
+                return Err(bad(format!(
+                    "edge type {:?} sets readiness but is not blocking",
+                    et.name
+                )));
+            }
+        }
+        let has_role = |r: ReadinessRole| {
+            self.edge_types
+                .iter()
+                .any(|e| e.readiness_role() == Some(r))
+        };
+        if has_role(ReadinessRole::Children) && !has_role(ReadinessRole::Parent) {
+            return Err(bad(
+                "readiness role \"children\" needs an edge type with role \"parent\"".into(),
+            ));
+        }
+        for k in self
+            .readiness
+            .gate_kinds
+            .iter()
+            .chain(&self.readiness.exclude_kinds)
+        {
+            check_kind("readiness", k)?;
         }
         for t in &self.transitions {
             let targets: Vec<&KindSpec> = match &t.kind {

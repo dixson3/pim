@@ -47,25 +47,40 @@ values = ["human", "timer", "command", "external", "auto"]
 exclusive = true
 applies_to = ["gate"]
 
+# Readiness roles (crates/pim-core/src/appspec/readiness.rs):
+#   blocks       dependency  from is blocked until `to` is closed / its gate is satisfied
+#   parent-child parent      a child inherits its parent's blocked state
+#   waits-for    children    from waits until every child of `to` is closed
 [[edge_types]]
 name = "blocks"
 blocking = true
+readiness = "dependency"
 
 [[edge_types]]
 name = "parent-child"
 blocking = true
+readiness = "parent"
 from = ["task", "epic", "gate"]
 to = ["epic", "task"]
 
 [[edge_types]]
 name = "waits-for"
 blocking = true
+readiness = "children"
 
 [[edge_types]]
 name = "discovered-from"
 
 [[edge_types]]
 name = "related"
+
+# `bd ready`: only `open` work is ready (in_progress / blocked / deferred are
+# not); gates are never listed and unblock when closed or resolved.
+[readiness]
+actionable_statuses = ["open"]
+done_statuses = ["closed"]
+gate_kinds = ["gate"]
+exclude_kinds = ["gate"]
 
 # beads status machine (task / epic). Same-status moves are always allowed.
 [[transitions]]
