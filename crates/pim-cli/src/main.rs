@@ -1,6 +1,7 @@
 //! `pim` command-line front end.
 
 mod envelope;
+mod formula;
 
 use clap::error::ErrorKind;
 use clap::{Parser, Subcommand};
@@ -27,6 +28,8 @@ struct Cli {
 enum Command {
     /// Show pim version and schema version.
     Status,
+    /// Formula (DAG template) commands.
+    Formula(formula::FormulaArgs),
 }
 
 #[derive(Debug, Serialize)]
@@ -50,6 +53,13 @@ fn run(command: &Command) -> pim_core::Result<Outcome> {
             };
             Ok(Outcome {
                 human: format!("pim {VERSION} (schema_version {SCHEMA_VERSION})"),
+                envelope: Envelope::success(data),
+            })
+        }
+        Command::Formula(args) => {
+            let (data, human) = formula::run(args)?;
+            Ok(Outcome {
+                human,
                 envelope: Envelope::success(data),
             })
         }

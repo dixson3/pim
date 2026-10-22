@@ -70,6 +70,14 @@ pub enum Error {
     /// A step `condition` could not be parsed.
     #[error("step {step:?}: invalid condition {condition:?}")]
     InvalidCondition { step: String, condition: String },
+
+    /// The store rejected the pour batch (nothing was written).
+    #[error(transparent)]
+    Store(#[from] pim_core::Error),
+
+    /// Internal pour inconsistency (e.g. predicted vs assigned ids).
+    #[error("pour error: {0}")]
+    Pour(String),
 }
 
 impl From<Error> for pim_core::Error {
@@ -77,6 +85,8 @@ impl From<Error> for pim_core::Error {
         match e {
             Error::Io { source, .. } => pim_core::Error::Io(source),
             Error::NotFound { .. } => pim_core::Error::NotFound(e.to_string()),
+            Error::Store(inner) => inner,
+            Error::Pour(m) => pim_core::Error::Internal(m),
             other => pim_core::Error::InvalidArgs(other.to_string()),
         }
     }

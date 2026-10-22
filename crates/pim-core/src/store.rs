@@ -286,6 +286,31 @@ impl<J: Journal> Store<J> {
         Ok(report)
     }
 
+    /// Predict the ids [`Store::apply`] would assign to the creates in
+    /// `muts` (in order), without validating or writing anything.
+    ///
+    /// Node ids are content hashes of the create iota (`at` excluded), and
+    /// the lamport values are issued from the current clock, so the
+    /// prediction is exact provided `apply(ns, muts)` is the next write to
+    /// this store. This lets a caller build one transactional batch whose
+    /// later mutations (edges, labels) reference nodes created earlier in
+    /// the same batch (used by formula pour).
+    pub fn predict_create_ids(&self, ns: &Namespace, muts: &[Mutation]) -> Result<Vec<NodeId>> {
+        let mut clock = self.clock.clone();
+        let mut ids = Vec::new();
+        for m in muts {
+            let mut m = m.clone();
+            if let Some(spec) = &self.appspec {
+                spec.prepare_op(&mut m.op);
+            }
+            let iota = self.build_iota(ns, &mut clock, m)?;
+            if iota.op.is_create() {
+                ids.push(iota.target);
+            }
+        }
+        Ok(ids)
+    }
+
     fn build_iota(&self, ns: &Namespace, clock: &mut Clock, m: Mutation) -> Result<Iota> {
         let mut iota = Iota {
             lamport: clock.tick(),

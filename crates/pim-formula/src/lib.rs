@@ -1,8 +1,9 @@
 //! pim-formula — Formula TOML v1: DAG templates that are hydrated with
 //! variables and poured into a pim store (the model is beads' `bd mol pour`).
 //!
-//! This crate is the parser, validator and hydrator only; pouring into a
-//! `Store` lives elsewhere (`Formula::flatten` is the hand-off).
+//! This crate is the parser, validator, hydrator and pour: [`pour`]
+//! materializes a hydrated formula into a `pim_core::Store` in one
+//! transactional `apply` (see the `pour` module docs).
 //!
 //! # Grammar (beads subset)
 //!
@@ -49,10 +50,12 @@ mod find;
 mod hydrate;
 mod model;
 mod parse;
+mod pour;
 mod subst;
 mod validate;
 
 pub use error::{Error, Result};
 pub use hydrate::eval_condition;
 pub use model::{FlatStep, Formula, GATE_TYPES, GateSpec, LoopSpec, Parsed, Step, VarDef};
+pub use pour::{PourOptions, PourPlan, PourResult, pour};
 pub use subst::substitute;
