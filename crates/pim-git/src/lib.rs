@@ -32,8 +32,10 @@ use pim_core::{Error, Iota, Journal, Namespace, Result};
 use serde::{Deserialize, Serialize};
 
 mod shape;
+mod sync;
 
 pub use shape::{GitShape, TenantJournal};
+pub use sync::{MAX_SYNC_ATTEMPTS, NamespaceSync, PullOutcome, SyncReport};
 
 /// Prefix of every reference this crate owns.
 pub const REF_PREFIX: &str = "refs/pim/";
