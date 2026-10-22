@@ -6,10 +6,10 @@
 # is a `supersedes` edge new -> old plus moving the old node to
 # `superseded`; nodes are retired, never closed.
 #
-# Rules this file cannot express (see docs/adr/0007-appspec-rule-layer.md):
-# "scope label is required" (label sets are optional), "the target of a
-# supersedes edge must be in status superseded" (cross-node), and
-# "supersedes connects nodes of the same kind" (needs a variable over kinds).
+# Rules this file cannot express (docs/adr/0007-appspec-rule-layer.md, R4):
+#   G1  every node carries a scope:* label          (label sets are optional)
+#   G2  a supersedes target is in status superseded  (cross-node)
+#   G3  supersedes connects nodes of the same kind   (variable over kinds)
 #
 # MIT, James Dixson.
 

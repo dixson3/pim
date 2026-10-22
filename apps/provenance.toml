@@ -12,12 +12,12 @@
 #
 # Rules this file cannot express (see docs/adr/0007-appspec-rule-layer.md,
 # plan risk R4), re-expressed in crates/pim-rules-probe:
-#   R-P4  confidence is a number in [0, 1]          (prop type / range)
-#   R-P6  a cited source carries >= 1 ExternalRef   (cross-object)
-#   R-P7  one evidence may not both support and refute one claim (cross-edge)
-#   R-P8  a claim becomes `accepted` only with a support of confidence >= 0.7
+#   P4    confidence is a number in [0, 1]          (prop type / range)
+#   P6    a cited source carries >= 1 ExternalRef   (cross-object)
+#   P7    one evidence may not both support and refute one claim (cross-edge)
+#   P8    a claim becomes `accepted` only with a support of confidence >= 0.7
 #         and no refutation of higher confidence    (state guard over edges)
-#   R-P9  derived: a claim's best support / net confidence (aggregation)
+#   P9    derived: a claim's best support / best refutation (aggregation)
 #
 # MIT, James Dixson.
 

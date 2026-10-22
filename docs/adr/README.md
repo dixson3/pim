@@ -15,7 +15,7 @@ allocated by the plan; a record is never deleted, only superseded.
 | [0004](0004-first-class-edges.md) | Edges are first-class, carry `props`, are removed by tombstone, and blocking types are AppSpec-declared and cycle-checked at write | accepted | 2026-10-20 |
 | [0005](0005-queries-in-rust-no-duckdb.md) | Queries run in Rust over the in-memory projection; DuckDB is dropped; SPARQL stays a research question | accepted | 2026-10-20 |
 | [0006](0006-storage-backends.md) | Storage backends: git by default for project-local memory, sqlite by default for central multi-tenant memory | accepted | 2026-10-22 |
-| 0007 | AppSpec rule layer (config validator vs ascent vs rhai) | planned — Issue 3.4 | |
+| [0007](0007-appspec-rule-layer.md) | The TOML AppSpec validator stays the only enforced rule layer; cross-object rules are listed, not hard-coded, and go to ascent (not rhai) when a rule layer is built | accepted | 2026-10-22 |
 | [0008](0008-formula-model.md) | Formulas are a beads TOML subset poured by a public-API library function in one transactional apply; composition, typed vars and re-pour idempotency are deferred | accepted | 2026-10-22 |
 | [0009](0009-gates-and-loops.md) | Loops are formula partials re-poured by a store trigger that fires only on local writes; no native loop construct | accepted | 2026-10-22 |
 | 0010 | Embedding architecture | planned — Issue 6.4 | |
