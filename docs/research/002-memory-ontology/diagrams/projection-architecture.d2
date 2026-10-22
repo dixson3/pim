@@ -1,0 +1,37 @@
+direction: right
+
+title: "pim and OWL / SHACL / SPARQL. Verdict: optional-export" {near: top-center; shape: text; style.font-size: 28; style.bold: true}
+
+core: pim core (authoritative) {
+  journal: Journal of ops\n(truth)
+  appspec: AppSpec TOML\nkinds · label_sets · edge_types\ntransitions · required_props
+  apply: Store::apply\nvalidator (Rust)
+  rustq: Rust query layer\nready() · path scoring
+  journal -> apply
+  appspec -> apply: enforces\ntransitions + readiness
+  journal -> rustq
+}
+
+export: optional export (feature flag) {
+  proj: RDF 1.2 projection\noxigraph Store::new()\nreifier per pim edge
+  shapes: SHACL shapes\ngenerated from AppSpec\n(static rules only)
+  vocab: PROV-O / P-Plan\nvocabulary mapping
+  rudof: rudof shacl_validation\n(Native mode)
+  sparql: "SPARQL 1.2\nsupports+ · rdf:reifies confidence\naggregates"
+  proj -> sparql: ad-hoc\nprovenance queries
+  proj -> rudof: serialize\n(Turtle)
+  shapes -> rudof
+  vocab -> proj
+}
+
+core.journal -> export.proj: rebuild\n(disposable cache)
+core.appspec -> export.shapes: generate
+
+limits: not expressible in Rec-track OWL/SHACL/SPARQL {
+  style.stroke-dash: 3
+  l1: status transitions\n(SHACL Core has no before/after)
+  l2: derived readiness\n(SHACL-AF = WG Note)
+  l3: per-hop filter inside +/*\n(path vars hidden)
+  l4: OWL restrictions infer,\nnever reject
+}
+limits -> core.apply: stays in Rust {style.stroke-dash: 3}

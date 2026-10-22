@@ -1,0 +1,100 @@
+{
+  "sources": [
+    {
+      "id": "CW1",
+      "cluster": "closed-world",
+      "title": "SHACL and OWL Compared",
+      "url": "https://spinrdf.org/shacl-and-owl.html",
+      "author": "Holger Knublauch (TopQuadrant; SHACL spec co-editor)",
+      "published": "2017-07",
+      "retrieved": "2026-10-20",
+      "provider": "exa",
+      "credibility_preliminary": "tier3 expert essay by SHACL co-editor; vendor-adjacent",
+      "quote": "OWL restrictions are not actually data constraints, but rather describe inferences to be applied based on them."
+    },
+    {
+      "id": "CW2",
+      "cluster": "closed-world",
+      "title": "What Is SHACL?",
+      "url": "https://www.topquadrant.com/blog/what-is-shacl",
+      "author": "TopQuadrant",
+      "published": "2025",
+      "retrieved": "2026-10-20",
+      "provider": "exa",
+      "credibility_preliminary": "tier3 vendor explainer",
+      "quote": "SHACL validates. Checks that what was asserted conforms, and treats missing data as a violation. OWL infers. Derives what must also be true, and treats absence as unknown rather than false."
+    },
+    {
+      "id": "CW3",
+      "cluster": "closed-world",
+      "title": "Why I Don't Use OWL Anymore",
+      "url": "https://www.topquadrant.com/blog/why-i-dont-use-owl-anymore",
+      "author": "Irene Polikoff (TopQuadrant)",
+      "published": "2020",
+      "retrieved": "2026-10-20",
+      "provider": "exa",
+      "credibility_preliminary": "tier3 practitioner opinion; vendor-adjacent, one-sided by design",
+      "quote": "This assumption immediately makes cardinalities and, to some extent, restrictions on class membership in OWL models practically unusable"
+    },
+    {
+      "id": "CW4",
+      "cluster": "closed-world",
+      "title": "Why I Use SHACL For Defining Ontology Models",
+      "url": "https://www.topquadrant.com/blog/why-i-use-shacl-for-defining-ontology-models",
+      "author": "Irene Polikoff (TopQuadrant)",
+      "published": "2020",
+      "retrieved": "2026-10-20",
+      "provider": "exa",
+      "credibility_preliminary": "tier3 practitioner opinion; vendor-adjacent",
+      "quote": "There are no unexpected impacts of the open world assumption. As expected, SHACL gives you results based on the data you have, not based on what may or may not in principle exist elsewhere."
+    },
+    {
+      "id": "CW5",
+      "cluster": "closed-world",
+      "title": "Export Ontology as OWL File — TQ Data Foundation documentation",
+      "url": "https://docs.topquadrant.com/latest/reference/Export_ExportOntologyAsOWLFile.html",
+      "author": "TopQuadrant",
+      "published": "2025",
+      "retrieved": "2026-10-20",
+      "provider": "exa",
+      "credibility_preliminary": "tier2 product documentation",
+      "quote": "Like the RDF Schema conversion, the mapping to OWL is based on heuristics and is lossy, because not all SHACL features have an equivalent construct in OWL."
+    },
+    {
+      "id": "CW6",
+      "cluster": "closed-world",
+      "title": "SHACL 1.2 SPARQL-Related Features (Editor's Draft)",
+      "url": "https://w3c.github.io/data-shapes/shacl12-sparql/",
+      "author": "W3C Data Shapes Working Group",
+      "published": "2026",
+      "retrieved": "2026-10-20",
+      "provider": "exa",
+      "credibility_preliminary": "tier2 W3C editor's draft (not a Recommendation)",
+      "quote": "Using the prefix handling rules, the value of sh:select is a valid SPARQL 1.2 SELECT query."
+    },
+    {
+      "id": "CW7",
+      "cluster": "closed-world",
+      "title": "ready-for-agent — ontology/README.md (lifecycle state machine in OWL + SHACL + runtime check)",
+      "url": "https://github.com/berenddeboer/ready-for-agent/blob/main/ontology/README.md",
+      "author": "Berend de Boer",
+      "published": "2026",
+      "retrieved": "2026-10-20",
+      "provider": "exa",
+      "credibility_preliminary": "tier4 single-author open-source project; worked example, not an authority",
+      "quote": "Runtime relation check — checkAppliedLifecycleTransition in work-item-lifecycle observes (production) or enforces (tests) that every applied transition is declared."
+    },
+    {
+      "id": "CW8",
+      "cluster": "closed-world",
+      "title": "The P-Plan Ontology (Ontology for Provenance and Plans)",
+      "url": "http://www.opmw.org/model/p-plan/",
+      "author": "Daniel Garijo (UPM), Yolanda Gil (USC/ISI)",
+      "published": "2013-09-17",
+      "retrieved": "2026-10-20",
+      "provider": "exa",
+      "credibility_preliminary": "tier3 academic ontology; evergreen",
+      "quote": "P-Plan is an OWL2 ontology developed to describe abstract scientific workflows as plans and link them to their past executions."
+    }
+  ]
+}

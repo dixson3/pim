@@ -18,3 +18,4 @@
 
 # Rust
 /target/
+/.worktrees/

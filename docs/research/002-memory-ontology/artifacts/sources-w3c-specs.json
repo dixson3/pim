@@ -1,0 +1,100 @@
+{
+  "sources": [
+    {
+      "id": "WC1",
+      "cluster": "w3c-specs",
+      "title": "OWL 2 Web Ontology Language Primer (Second Edition)",
+      "url": "https://www.w3.org/TR/owl2-primer/",
+      "author": "W3C OWL Working Group",
+      "published": "2012-12-11",
+      "retrieved": "2026-10-20",
+      "provider": "direct",
+      "credibility_preliminary": "tier1 standards body; evergreen",
+      "quote": "If some fact is not present in a database, it is usually considered false (the so-called closed-world assumption) whereas in the case of an OWL 2 document it may simply be missing (but possibly true), following the open-world assumption."
+    },
+    {
+      "id": "WC2",
+      "cluster": "w3c-specs",
+      "title": "Shapes Constraint Language (SHACL) — W3C Recommendation",
+      "url": "https://www.w3.org/TR/shacl/",
+      "author": "W3C RDF Data Shapes Working Group",
+      "published": "2017-07-20",
+      "retrieved": "2026-10-20",
+      "provider": "direct",
+      "credibility_preliminary": "tier1 standards body; evergreen",
+      "quote": "The SHACL Core language includes a property called sh:closed that can be used to specify the condition that each value node has values only for those properties that have been explicitly enumerated via the property shapes specified for the shape via sh:property."
+    },
+    {
+      "id": "WC3",
+      "cluster": "w3c-specs",
+      "title": "SPARQL 1.1 Query Language — W3C Recommendation",
+      "url": "https://www.w3.org/TR/sparql11-query/",
+      "author": "W3C SPARQL Working Group",
+      "published": "2013-03-21",
+      "retrieved": "2026-10-20",
+      "provider": "direct",
+      "credibility_preliminary": "tier1 standards body; evergreen",
+      "quote": "A property path is a possible route through a graph between two graph nodes. A trivial case is a property path of length exactly 1, which is a triple pattern. The ends of the path may be RDF terms or variables. Variables can not be used as part of the path itself, only the ends."
+    },
+    {
+      "id": "WC4",
+      "cluster": "w3c-specs",
+      "title": "RDF-star and SPARQL-star — W3C Community Group Final Report",
+      "url": "https://www.w3.org/2021/12/rdf-star.html",
+      "author": "W3C RDF-DEV Community Group (Hartig, Champin, Kellogg, Seaborne, eds.)",
+      "published": "2021-12-17",
+      "retrieved": "2026-10-20",
+      "provider": "direct",
+      "credibility_preliminary": "tier2: W3C CG report, not a Recommendation",
+      "quote": "An RDF-star triple used as the subject or object of another RDF-star triple is called a quoted triple. An RDF-star triple that is an element of an RDF-star graph is called an asserted triple. Note that, in a given RDF-star graph, the same triple MAY be both quoted and asserted."
+    },
+    {
+      "id": "WC5",
+      "cluster": "w3c-specs",
+      "title": "RDF 1.2 Concepts and Abstract Data Model — W3C Candidate Recommendation Snapshot",
+      "url": "https://www.w3.org/TR/rdf12-concepts/",
+      "author": "W3C RDF & SPARQL Working Group",
+      "published": "2026",
+      "retrieved": "2026-10-20",
+      "provider": "direct",
+      "credibility_preliminary": "tier1 standards body; CR snapshot (not yet Recommendation)",
+      "quote": "A reifying triple is a triple where the predicate is rdf:reifies and the object is a triple term. The subject of that triple is called a reifier, and it can be the subject or object of other triples."
+    },
+    {
+      "id": "WC6",
+      "cluster": "w3c-specs",
+      "title": "SPARQL 1.2 Query Language — W3C Working Draft",
+      "url": "https://www.w3.org/TR/sparql12-query/",
+      "author": "W3C RDF & SPARQL Working Group (Hartig, Seaborne, Taelman, Williams, Pellissier Tanon)",
+      "published": "2026-10-08",
+      "retrieved": "2026-10-20",
+      "provider": "direct",
+      "credibility_preliminary": "tier1 standards body; Working Draft — work in progress",
+      "quote": "SPARQL also defines the so-called annotation syntax, which is a shorthand notation for matching the combination of a reifying triple together with both an asserted triple that corresponds to the triple term of the reifying triple and further triples that have the reifier of the reifying triple as their subject."
+    },
+    {
+      "id": "WC7",
+      "cluster": "w3c-specs",
+      "title": "PROV-O: The PROV Ontology — W3C Recommendation",
+      "url": "https://www.w3.org/TR/prov-o/",
+      "author": "W3C Provenance Working Group",
+      "published": "2013-04-30",
+      "retrieved": "2026-10-20",
+      "provider": "direct",
+      "credibility_preliminary": "tier1 standards body; evergreen",
+      "quote": "The Qualification Pattern restates an unqualified influence relation by using an intermediate class that represents the influence between two resources. This new instance, in turn, can be annotated with additional descriptions of the influence that one resource had upon another."
+    },
+    {
+      "id": "WC8",
+      "cluster": "w3c-specs",
+      "title": "SHACL Advanced Features — W3C Working Group Note",
+      "url": "https://www.w3.org/TR/shacl-af/",
+      "author": "W3C RDF Data Shapes Working Group",
+      "published": "2017-06-08",
+      "retrieved": "2026-10-20",
+      "provider": "direct",
+      "credibility_preliminary": "tier2: WG Note, not a Recommendation",
+      "quote": "SHACL rules build on SHACL to form a light-weight RDF vocabulary for the exchange of rules that can be used to derive inferred RDF triples from existing asserted triples."
+    }
+  ]
+}
