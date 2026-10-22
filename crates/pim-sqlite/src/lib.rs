@@ -57,6 +57,10 @@ use pim_core::ids::{ActorId, Namespace, NodeId, ReplicaId};
 use pim_core::{Error, Iota, Journal, Op, Result};
 use rusqlite::{Connection, ErrorCode, OpenFlags, OptionalExtension, params};
 
+mod shape;
+
+pub use shape::{PROJECT_DB, SqliteTenant};
+
 /// Schema version written to `meta.schema_version` on first open.
 pub const SCHEMA_VERSION: u32 = pim_core::SCHEMA_VERSION;
 
@@ -265,7 +269,7 @@ impl Journal for SqliteJournal {
 }
 
 /// Map a rusqlite error onto the core error type.
-fn map_err(e: rusqlite::Error) -> Error {
+pub(crate) fn map_err(e: rusqlite::Error) -> Error {
     match &e {
         rusqlite::Error::SqliteFailure(f, _) => match f.code {
             ErrorCode::ConstraintViolation => Error::Conflict(format!("duplicate iota key: {e}")),

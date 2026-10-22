@@ -31,6 +31,10 @@ use gix::objs::tree::{Entry, EntryKind};
 use pim_core::{Error, Iota, Journal, Namespace, Result};
 use serde::{Deserialize, Serialize};
 
+mod shape;
+
+pub use shape::{GitShape, TenantJournal};
+
 /// Prefix of every reference this crate owns.
 pub const REF_PREFIX: &str = "refs/pim/";
 
@@ -397,6 +401,12 @@ impl Journal for GitJournal {
         let wal_ref = Self::wal_ref(ns)?;
         if iotas.is_empty() {
             return Ok(());
+        }
+        if let Some(stray) = iotas.iter().find(|i| &i.ns != ns) {
+            return Err(Error::InvalidArgs(format!(
+                "iota namespace {} does not match journal namespace {ns}",
+                stray.ns
+            )));
         }
         let payload = canonical_cbor(iotas)?;
         let event_id = event_id_hex(&payload);
