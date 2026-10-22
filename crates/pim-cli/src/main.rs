@@ -4,6 +4,7 @@ mod envelope;
 mod formula;
 mod gate;
 mod ready;
+mod ref_cmd;
 
 use clap::error::ErrorKind;
 use clap::{Parser, Subcommand};
@@ -36,6 +37,8 @@ enum Command {
     Gate(gate::GateArgs),
     /// List ready work, derived from an AppSpec.
     Ready(ready::ReadyArgs),
+    /// External reference commands (add, list, rm).
+    Ref(ref_cmd::RefArgs),
 }
 
 #[derive(Debug, Serialize)]
@@ -78,6 +81,13 @@ fn run(command: &Command) -> pim_core::Result<Outcome> {
         }
         Command::Ready(args) => {
             let (data, human) = ready::run(args)?;
+            Ok(Outcome {
+                human,
+                envelope: Envelope::success(data),
+            })
+        }
+        Command::Ref(args) => {
+            let (data, human) = ref_cmd::run(args)?;
             Ok(Outcome {
                 human,
                 envelope: Envelope::success(data),

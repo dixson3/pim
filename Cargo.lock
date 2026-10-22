@@ -1971,6 +1971,7 @@ dependencies = [
  "clap",
  "pim-core",
  "pim-formula",
+ "pim-git",
  "pim-sqlite",
  "serde",
  "serde_json",
