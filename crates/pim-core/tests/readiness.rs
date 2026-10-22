@@ -235,6 +235,26 @@ fn readiness_custom_gate_predicate() {
     assert!(!r.is_ready(&w.id("step")));
 }
 
+/// The gate module's composition (here a timer) is the gate state readiness
+/// consumes, evaluated at a caller-supplied time.
+#[test]
+fn readiness_uses_gate_module_state() {
+    use pim_core::gate::{Condition, GateSpec, create_gate, gate_satisfied};
+    let mut w = World::issue();
+    let p = Props::from([("title".to_string(), json!("soak"))]);
+    let m = create_gate(&GateSpec::single(Condition::timer_until("t", 1_000)), p).unwrap();
+    let g = w.s.apply(&ns(), vec![m]).unwrap().created[0];
+    w.ids.insert("soak".into(), g);
+    w.create("task", "deploy");
+    w.dep("deploy", "soak", "blocks");
+    let at = |now: i64| {
+        let pred = move |n: &Node| gate_satisfied(n, now);
+        readiness_with(&w.spec, w.s.projection(), &ns(), &pred).is_ready(&w.id("deploy"))
+    };
+    assert!(!at(999));
+    assert!(at(1_000));
+}
+
 #[test]
 fn readiness_parent_propagation_is_transitive_and_explained() {
     let mut w = World::issue();

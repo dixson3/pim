@@ -3,13 +3,16 @@
 //!
 //! The journal is read from a JSONL file of iotas (one `Iota` JSON object
 //! per line; `-` reads stdin), folded into a fresh projection, and
-//! evaluated against `--app`. Nothing is written.
+//! evaluated against `--app`. Gate nodes (the spec's `gate_kinds` /
+//! `gate_labels`) unblock when resolved or when `pim_core::gate`'s
+//! composition is satisfied now. Nothing is written.
 
 use std::io::Read;
 use std::path::PathBuf;
 
 use clap::Args;
-use pim_core::appspec::readiness::{NodeReadiness, readiness};
+use pim_core::appspec::readiness::{NodeReadiness, gate_resolved, readiness_with};
+use pim_core::gate::{gate_satisfied, now_ms};
 use pim_core::{AppSpec, Error, Iota, Journal, MemoryJournal, Namespace, ReplicaId, Result, Store};
 use serde::Serialize;
 use serde_json::Value;
@@ -81,7 +84,11 @@ pub fn run(args: &ReadyArgs) -> Result<(Value, String)> {
     }
     let store = Store::open(journal, ReplicaId::new("pim-ready"))?;
     let ns = Namespace::new(args.ns.clone());
-    let report = readiness(&spec, store.projection(), &ns);
+    // Gate state: a folded GateResolve, or the gate module's composition
+    // over recorded condition results and timers at the current time.
+    let now = now_ms();
+    let gate = |n: &pim_core::Node| gate_resolved(n) || gate_satisfied(n, now);
+    let report = readiness_with(&spec, store.projection(), &ns, &gate);
 
     let ready: Vec<NodeReadiness> = report.nodes.values().filter(|n| n.ready).cloned().collect();
     let blocked: Vec<NodeReadiness> = report
