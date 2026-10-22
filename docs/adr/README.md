@@ -14,7 +14,7 @@ allocated by the plan; a record is never deleted, only superseded.
 | [0003](0003-open-kind-and-appspec.md) | Open node `kind` plus labels; memory apps are declarative AppSpecs validated at `apply` | accepted | 2026-10-20 |
 | [0004](0004-first-class-edges.md) | Edges are first-class, carry `props`, are removed by tombstone, and blocking types are AppSpec-declared and cycle-checked at write | accepted | 2026-10-20 |
 | [0005](0005-queries-in-rust-no-duckdb.md) | Queries run in Rust over the in-memory projection; DuckDB is dropped; SPARQL stays a research question | accepted | 2026-10-20 |
-| 0006 | Storage backends (benchmark and default per deployment shape) | planned — Issue 2.6 | |
+| [0006](0006-storage-backends.md) | Storage backends: git by default for project-local memory, sqlite by default for central multi-tenant memory | accepted | 2026-10-22 |
 | 0007 | AppSpec rule layer (config validator vs ascent vs rhai) | planned — Issue 3.4 | |
 | [0008](0008-formula-model.md) | Formulas are a beads TOML subset poured by a public-API library function in one transactional apply; composition, typed vars and re-pour idempotency are deferred | accepted | 2026-10-22 |
 | 0009 | Gates and loops | planned — Issue 5.3 | |

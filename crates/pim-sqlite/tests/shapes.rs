@@ -110,7 +110,7 @@ fn namespace_isolation_central_db() {
     assert!(SqliteJournal::open_tenant(&path, Namespace::new("")).is_err());
 }
 
-/// Project-local shape: `<project>/.pim/pim.sqlite`.
+/// Project-local shape: `<project>/.pim/pim.db`.
 #[test]
 fn namespace_isolation_project_local_db() {
     let dir = tempfile::tempdir().unwrap();

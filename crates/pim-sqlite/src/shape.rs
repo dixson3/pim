@@ -1,7 +1,7 @@
 //! Deployment shapes (Issue 2.3).
 //!
 //! * **Project-local** — one database file per project at
-//!   `<project>/.pim/pim.sqlite` ([`PROJECT_DB`]).
+//!   `<project>/.pim/pim.db` ([`PROJECT_DB`]).
 //! * **Central** — one database file shared by many tenants; the `ns`
 //!   column of the `iota` table is the partition key (it leads the primary
 //!   key and the target index). A [`SqliteTenant`] is the per-tenant
@@ -14,11 +14,12 @@ use pim_core::{Error, Iota, Journal, Namespace, Result};
 
 use crate::SqliteJournal;
 
-/// Path of the project-local database, relative to the project root.
-pub const PROJECT_DB: &str = ".pim/pim.sqlite";
+/// Path of the project-local database, relative to the project root. Matches
+/// the `pim` CLI's default `--db`.
+pub const PROJECT_DB: &str = ".pim/pim.db";
 
 impl SqliteJournal {
-    /// Project-local shape: open (or create) `<dir>/.pim/pim.sqlite`.
+    /// Project-local shape: open (or create) `<dir>/.pim/pim.db`.
     pub fn project_local(dir: impl AsRef<Path>) -> Result<Self> {
         let path = Self::project_db_path(dir);
         if let Some(parent) = path.parent() {

@@ -19,3 +19,4 @@ gix = { workspace = true }
 
 [dev-dependencies]
 tempfile = { workspace = true }
+pim-sqlite = { path = "../pim-sqlite" }
