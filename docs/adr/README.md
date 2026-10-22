@@ -17,7 +17,7 @@ allocated by the plan; a record is never deleted, only superseded.
 | [0006](0006-storage-backends.md) | Storage backends: git by default for project-local memory, sqlite by default for central multi-tenant memory | accepted | 2026-10-22 |
 | 0007 | AppSpec rule layer (config validator vs ascent vs rhai) | planned — Issue 3.4 | |
 | [0008](0008-formula-model.md) | Formulas are a beads TOML subset poured by a public-API library function in one transactional apply; composition, typed vars and re-pour idempotency are deferred | accepted | 2026-10-22 |
-| 0009 | Gates and loops | planned — Issue 5.3 | |
+| [0009](0009-gates-and-loops.md) | Loops are formula partials re-poured by a store trigger that fires only on local writes; no native loop construct | accepted | 2026-10-22 |
 | 0010 | Embedding architecture | planned — Issue 6.4 | |
 | 0011 | DSL and ontology verdicts | planned — Issue 7.3 | |
 

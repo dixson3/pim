@@ -1996,6 +1996,7 @@ name = "pim-formula"
 version = "0.1.0"
 dependencies = [
  "pim-core",
+ "pim-git",
  "serde",
  "serde_json",
  "tempfile",
