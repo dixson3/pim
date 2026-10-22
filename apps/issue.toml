@@ -1,0 +1,129 @@
+# issue: a beads-style issue tracker as a pim memory app.
+#
+# Vocabulary borrowed from beads (exp-002 §D/§E): kinds task / epic / gate,
+# edge types blocks / parent-child / waits-for (blocking) and
+# discovered-from / related (soft), and the beads status machine.
+#
+# Edge direction follows `bd dep add <from> <to>`: an edge `from -> to`
+# means `from` depends on / is held by `to` (the iota is written on the
+# dependent, exactly as beads stores the dependency on the dependent
+# issue). `parent-child` edges go child -> parent.
+#
+# MIT, James Dixson.
+
+[app]
+name = "issue"
+version = 1
+
+[[kinds]]
+name = "task"
+required_props = ["title"]
+statuses = ["open", "in_progress", "blocked", "deferred", "closed"]
+initial_status = "open"
+
+[[kinds]]
+name = "epic"
+required_props = ["title"]
+statuses = ["open", "in_progress", "blocked", "deferred", "closed"]
+initial_status = "open"
+
+# A gate is a sibling issue a step waits on (beads cook.go: gate issue +
+# `blocks` edge step -> gate). It is resolved by `GateResolve` or by
+# closing it.
+[[kinds]]
+name = "gate"
+required_props = ["title"]
+statuses = ["open", "closed"]
+initial_status = "open"
+
+[[label_sets]]
+name = "priority"
+values = ["p0", "p1", "p2", "p3", "p4"]
+exclusive = true
+
+[[label_sets]]
+name = "await"
+values = ["human", "timer", "command", "external", "auto"]
+exclusive = true
+applies_to = ["gate"]
+
+[[edge_types]]
+name = "blocks"
+blocking = true
+
+[[edge_types]]
+name = "parent-child"
+blocking = true
+from = ["task", "epic", "gate"]
+to = ["epic", "task"]
+
+[[edge_types]]
+name = "waits-for"
+blocking = true
+
+[[edge_types]]
+name = "discovered-from"
+
+[[edge_types]]
+name = "related"
+
+# beads status machine (task / epic). Same-status moves are always allowed.
+[[transitions]]
+kind = "task"
+from = "open"
+to = ["in_progress", "blocked", "deferred", "closed"]
+
+[[transitions]]
+kind = "task"
+from = "in_progress"
+to = ["open", "blocked", "deferred", "closed"]
+
+[[transitions]]
+kind = "task"
+from = "blocked"
+to = ["open", "in_progress", "closed"]
+
+[[transitions]]
+kind = "task"
+from = "deferred"
+to = ["open", "closed"]
+
+[[transitions]]
+kind = "task"
+from = "closed"
+to = ["open"]
+
+[[transitions]]
+kind = "epic"
+from = "open"
+to = ["in_progress", "blocked", "deferred", "closed"]
+
+[[transitions]]
+kind = "epic"
+from = "in_progress"
+to = ["open", "blocked", "deferred", "closed"]
+
+[[transitions]]
+kind = "epic"
+from = "blocked"
+to = ["open", "in_progress", "closed"]
+
+[[transitions]]
+kind = "epic"
+from = "deferred"
+to = ["open", "closed"]
+
+[[transitions]]
+kind = "epic"
+from = "closed"
+to = ["open"]
+
+[[transitions]]
+kind = "gate"
+from = "open"
+to = ["closed"]
+
+[[transitions]]
+kind = "gate"
+from = "closed"
+to = ["open"]

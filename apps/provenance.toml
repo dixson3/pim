@@ -1,0 +1,97 @@
+# provenance: claim-atlas-style claims, sources and evidence with
+# confidence on relations.
+#
+# * `claim`    - a statement the memory holds (status machine below).
+# * `source`   - something outside the graph; carries an ExternalRef
+#                (`RefAdd`, role "cites") pointing at the URL / path / commit.
+# * `evidence` - an observation drawn from a source that bears on a claim.
+#
+# Relations: `supports` / `refutes` (evidence|claim -> claim, with a
+# required `confidence`), `cites` (claim|evidence -> source; the source
+# node holds the ExternalRef), `derived-from` (claim -> claim).
+#
+# Rules this file cannot express (see docs/adr/0007-appspec-rule-layer.md,
+# plan risk R4), re-expressed in crates/pim-rules-probe:
+#   R-P4  confidence is a number in [0, 1]          (prop type / range)
+#   R-P6  a cited source carries >= 1 ExternalRef   (cross-object)
+#   R-P7  one evidence may not both support and refute one claim (cross-edge)
+#   R-P8  a claim becomes `accepted` only with a support of confidence >= 0.7
+#         and no refutation of higher confidence    (state guard over edges)
+#   R-P9  derived: a claim's best support / net confidence (aggregation)
+#
+# MIT, James Dixson.
+
+[app]
+name = "provenance"
+version = 1
+
+[[kinds]]
+name = "claim"
+required_props = ["statement"]
+statuses = ["proposed", "accepted", "contested", "retracted"]
+initial_status = "proposed"
+
+[[kinds]]
+name = "source"
+required_props = ["title"]
+statuses = ["open", "closed"]
+
+[[kinds]]
+name = "evidence"
+required_props = ["summary"]
+statuses = ["open", "closed"]
+
+[[label_sets]]
+name = "evidence"
+values = ["observation", "experiment", "measurement", "citation", "testimony", "inference"]
+exclusive = true
+applies_to = ["evidence"]
+
+[[label_sets]]
+name = "source"
+values = ["paper", "web", "code", "dataset", "conversation"]
+exclusive = true
+applies_to = ["source"]
+
+[[edge_types]]
+name = "supports"
+from = ["evidence", "claim"]
+to = ["claim"]
+required_props = ["confidence"]
+
+[[edge_types]]
+name = "refutes"
+from = ["evidence", "claim"]
+to = ["claim"]
+required_props = ["confidence"]
+
+[[edge_types]]
+name = "cites"
+from = ["claim", "evidence"]
+to = ["source"]
+
+[[edge_types]]
+name = "derived-from"
+blocking = true
+from = ["claim"]
+to = ["claim"]
+
+[[transitions]]
+kind = "claim"
+from = "proposed"
+to = ["accepted", "contested", "retracted"]
+
+[[transitions]]
+kind = "claim"
+from = "accepted"
+to = ["contested", "retracted"]
+
+[[transitions]]
+kind = "claim"
+from = "contested"
+to = ["accepted", "retracted"]
+
+[[transitions]]
+kind = "claim"
+from = "retracted"
+to = ["proposed"]
