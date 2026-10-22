@@ -16,7 +16,7 @@ allocated by the plan; a record is never deleted, only superseded.
 | [0005](0005-queries-in-rust-no-duckdb.md) | Queries run in Rust over the in-memory projection; DuckDB is dropped; SPARQL stays a research question | accepted | 2026-10-20 |
 | 0006 | Storage backends (benchmark and default per deployment shape) | planned — Issue 2.6 | |
 | 0007 | AppSpec rule layer (config validator vs ascent vs rhai) | planned — Issue 3.4 | |
-| 0008 | Formula model | planned — Issue 4.3 | |
+| [0008](0008-formula-model.md) | Formulas are a beads TOML subset poured by a public-API library function in one transactional apply; composition, typed vars and re-pour idempotency are deferred | accepted | 2026-10-22 |
 | 0009 | Gates and loops | planned — Issue 5.3 | |
 | 0010 | Embedding architecture | planned — Issue 6.4 | |
 | 0011 | DSL and ontology verdicts | planned — Issue 7.3 | |
