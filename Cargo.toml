@@ -6,6 +6,7 @@ members = [
     "crates/pim-sqlite",
     "crates/pim-git",
     "crates/pim-formula",
+    "crates/pim-node",
 ]
 exclude = ["crates/pim-linkprobe"]
 

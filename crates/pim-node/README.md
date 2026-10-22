@@ -1,0 +1,68 @@
+# pim-node
+
+Node.js binding for pim (napi-rs 3) over `pim-core` + `pim-sqlite`. Plan-001 Issue 6.2.
+
+```js
+const { PimStore } = require("@dixson3/pim-node"); // or require("./pim.node")
+const store = PimStore.open("/path/pim.db");       // ":memory:" for in-memory; (path, replica?, namespace?)
+const id = store.create("issue", { title: "hello" });
+store.apply([{ target: id, by: "agent", op: { op: "label_add", label: "mem" } }]); // atomic batch
+store.get(id);                                      // Node JSON | null
+store.query({ kind: "issue", label: "mem" });       // Node JSON[]   ({kind,status,label,ids,limit})
+```
+
+Errors are thrown as JS `Error`s whose message starts with pim's stable code, e.g.
+`[invalid_args] mutation requires a target`.
+
+## Design
+
+- **JSON across the boundary.** Every value is `serde_json::Value` <-> JS object (napi `serde-json`
+  feature). The wire shapes (mutation `{target?, by?, op}` with pim-core's `"op"`-tagged `Op`, apply
+  report `{created, iotas}`, Node JSON, query object) are defined once in `src/facade.rs` (`Facade`)
+  and reused by the Python binding (`pim-py` depends on this crate with `default-features = false`,
+  i.e. without napi). `edge_add` / `ref_add` may omit the store-derived `id` / `from`.
+- **Features.** `napi` (default) = the addon. napi is used with its default features so that
+  `dyn-symbols` is on: N-API symbols are resolved at load time, which is what lets `cargo test`
+  link a test binary containing the `#[napi]` glue. With `default-features = false` on napi the
+  `roundtrip` test binary failed to link (`_napi_wrap`, `_napi_throw`, ... undefined) — measured.
+- **crate-type** `["cdylib", "rlib"]`; `build.rs` calls `napi_build::setup()` (EXP-010: nothing else
+  is needed; no extra linker flags).
+- **Test.** `tests/roundtrip.rs::roundtrip` creates a node through `PimStore` (the `#[napi]` class,
+  called as plain Rust), applies a label, reopens the file-backed store and reads it back, then
+  queries. `roundtrip_edge_and_bad_input` covers `edge_add` and batch atomicity.
+  The JS side is exercised by `examples/pi-durable-ext` (vitest, real pi-durable `Harness`).
+
+## Build times (measured 2026-10-22, macOS arm64, rustc/cargo 1.99.1, fresh `CARGO_TARGET_DIR`)
+
+| build | command | time |
+| :-- | :-- | :-- |
+| cold, dev | `cargo build -p pim-node` | 9.8 s |
+| incremental, dev (touch `src/binding.rs`) | `cargo build -p pim-node` | 0.39 s |
+| cold, release | `cargo build -p pim-node --release` | 25.6 s |
+| incremental, release (touch `src/binding.rs`) | `cargo build -p pim-node --release` | 1.49 s |
+| packaging build, release (after a pim-core change) | `npx -p @napi-rs/cli@3 napi build --platform --release` (cli 3.10.9) | 8 s |
+
+pim-node does not depend on gix, so the cold build is the rusqlite (bundled SQLite C) + napi
+graph only; EXP-010's 22 s cold figure included gix.
+
+Artifact: release `libpim_node.dylib` 3.3 MB (debug 6.9 MB); `otool -L` shows only
+`libSystem` and `libiconv`; exports `_napi_register_module_v1`, so a plain rename to `.node` loads
+(`node -e 'require("./pim.node")'` verified).
+
+## npm packaging shape (not published)
+
+`package.json` here carries the `@napi-rs/cli` 3 config (`napi.binaryName = "pim"`, target triples).
+`napi build --platform --release` produced (measured):
+
+- `pim.darwin-arm64.node` — the platform-suffixed addon (3.3 MB);
+- `index.d.ts` — generated TypeScript declarations (committed here for reference);
+- `index.js` — an 838-line generated loader that picks `./pim.<platform>-<arch>[-abi].node` locally,
+  else `require('@dixson3/pim-node-<platform>-<arch>[-abi]')` (generated, gitignored).
+
+The publish shape that loader expects is the standard napi-rs layout: one root package
+`@dixson3/pim-node` (`index.js`, `index.d.ts`, `optionalDependencies` on every platform package) plus
+one package per target (`@dixson3/pim-node-darwin-arm64`, `-darwin-x64`, `-linux-x64-gnu`,
+`-linux-arm64-gnu`, `-win32-x64-msvc`), each holding just its `.node`, with `os`/`cpu` fields so
+npm installs only the matching one. Those per-platform packages are created by
+`napi create-npm-dirs` / `napi prepublish` in CI (one build per target). Not exercised: no npm
+publish, and no Linux/Windows build (EXP-010 recommendation 2 still stands).
