@@ -34,3 +34,45 @@ rather than detect one. A state assertion with no evidence is a narration, not a
 | `sc_flipped_post_approval` |  |
 | `halts_post_irreversible` |  |
 
+## RE-002
+
+| field | value |
+| :-- | :-- |
+| `kind` | stop |
+| `when` | 2026-10-22 |
+| `stop_class` | 2 |
+| `asked` | Resolve human gate pim-mol-m2f.12 (Harness CLI verification): run the pim skill's `pim --json status` in claude-code, codex and pi and paste the three envelopes into the gate resolution note. |
+| `answered` | pending |
+| `frontloadable` | no |
+| `detected_by` | mechanical-check |
+| `evidence` | bd ready → 0 non-epic beads under pim-mol-m2f; 8.1 open, blocked by gate .12 (gate_type=human, test_class=manual); bash scripts/harness-smoke.sh (worktree) → exit 0 (automated half only) |
+| `escape_class` |  |
+| `adjudication` |  |
+| `origin` |  |
+| `culpability` |  |
+| `prevention` |  |
+| `cost` |  |
+| `sc_flipped_post_approval` |  |
+| `halts_post_irreversible` |  |
+
+## RE-003
+
+| field | value |
+| :-- | :-- |
+| `kind` | deviation |
+| `when` | 2026-10-22 |
+| `stop_class` |  |
+| `asked` | n/a |
+| `answered` | Issue 1.5: upstream was unconfigured; set github.owner/repo + custom.upstream.enabled=true/backend=github under operator consent; filed tracker via a standalone out-of-tree bead pim-fye (epic title 'plan-execute' unsuitable), stamped #1 on epic via stamp-tracker --url (plan.md Upstream Issues table not edited to avoid fingerprint drift). |
+| `frontloadable` |  |
+| `detected_by` | self-report |
+| `evidence` | bd config get custom.upstream.enabled → (not set) before 1.5; pushed epic preview showed title 'plan-execute' |
+| `escape_class` |  |
+| `adjudication` |  |
+| `origin` |  |
+| `culpability` |  |
+| `prevention` |  |
+| `cost` |  |
+| `sc_flipped_post_approval` |  |
+| `halts_post_irreversible` |  |
+
