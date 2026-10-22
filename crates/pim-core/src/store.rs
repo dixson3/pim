@@ -142,6 +142,8 @@ pub struct Store<J: Journal> {
     /// Edge types for which a cycle is rejected at write time.
     /// Default: `{"blocks"}`.
     pub blocking_edge_types: BTreeSet<String>,
+    /// Registered triggers and dispatch state (see [`crate::trigger`]).
+    pub(crate) triggers: crate::trigger::Triggers<J>,
 }
 
 fn now_ms() -> i64 {
@@ -163,6 +165,7 @@ impl<J: Journal> Store<J> {
             policy: MergeTable::new(),
             appspec: None,
             blocking_edge_types: BTreeSet::from(["blocks".to_string()]),
+            triggers: crate::trigger::Triggers::default(),
         }
     }
 
@@ -260,6 +263,9 @@ impl<J: Journal> Store<J> {
         let mut clock = self.clock.clone();
         let mut iotas = Vec::with_capacity(muts.len());
         let mut report = ApplyReport::default();
+        let watch = self.has_triggers();
+        let depth = self.trigger_event_depth();
+        let mut events = Vec::new();
 
         for mut m in muts {
             if let Some(spec) = &self.appspec {
@@ -273,7 +279,21 @@ impl<J: Journal> Store<J> {
             if iota.op.is_create() {
                 report.created.push(iota.target);
             }
+            let before = if watch {
+                scratch.get(&iota.target).cloned()
+            } else {
+                None
+            };
             scratch.fold(&iota, &self.policy);
+            if watch {
+                crate::trigger::derive_events(
+                    &iota,
+                    before.as_ref(),
+                    scratch.get(&iota.target),
+                    depth,
+                    &mut events,
+                );
+            }
             iotas.push(iota);
         }
 
@@ -283,6 +303,10 @@ impl<J: Journal> Store<J> {
         }
         self.clock = clock;
         report.iotas = iotas.len();
+        if watch {
+            // Synchronous; writes made by triggers are queued, not recursed.
+            self.dispatch_events(events);
+        }
         Ok(report)
     }
 

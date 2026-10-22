@@ -10,7 +10,9 @@
 //!    (kind [`PourOptions::root_kind`], title = formula name), each step
 //!    (kind = step `type`, default `task`), and for every step carrying a
 //!    `[steps.gate]` a *sibling* gate node (kind [`PourOptions::gate_kind`])
-//!    immediately after the step. [`Store::predict_create_ids`] yields the
+//!    immediately after the step; the gate carries its `pim_core::gate`
+//!    definition (`GateSpec::from_formula_parts`) in the `gate` prop, so it
+//!    is resolvable with `pim gate resolve`. [`Store::predict_create_ids`] yields the
 //!    node id every create will receive, which fills `id_mapping`.
 //! 2. **Rewire pass.** Every template edge is re-expressed through
 //!    `id_mapping`: `parent-child` from each node to its parent (the root
@@ -185,8 +187,9 @@ impl Formula {
                 labels: flat.step.labels.clone(),
                 parent: Some(parent_key.clone()),
             });
-            let gate_key = flat.step.gate.as_ref().map(|g| {
+            let gate_key = if let Some(g) = &flat.step.gate {
                 let gk = key(&format!("gate-{}", flat.id));
+                let await_id = g.await_id.as_deref().map(|a| substitute(a, &resolved));
                 let mut props = Props::new();
                 let title = match &g.await_id {
                     Some(a) => format!("Gate: {} {a}", g.r#type),
@@ -198,8 +201,8 @@ impl Formula {
                     json!(format!("Async gate for step {}", flat.id)),
                 );
                 props.insert("await_type".into(), json!(g.r#type));
-                if let Some(a) = &g.await_id {
-                    props.insert("await_id".into(), json!(substitute(a, &resolved)));
+                if let Some(a) = &await_id {
+                    props.insert("await_id".into(), json!(a));
                 }
                 if let Some(t) = &g.timeout {
                     props.insert("timeout".into(), json!(t));
@@ -209,6 +212,9 @@ impl Formula {
                 }
                 props.insert("formula".into(), json!(name));
                 props.insert("step_id".into(), json!(format!("gate-{}", flat.id)));
+                if let Some(spec) = gate_definition(&flat.id, g, await_id.as_deref())? {
+                    props.insert(pim_core::gate::GATE_PROP.into(), spec.to_value());
+                }
                 pending.push(Pending {
                     key: gk.clone(),
                     kind: opts.gate_kind.clone(),
@@ -216,8 +222,10 @@ impl Formula {
                     labels: Vec::new(),
                     parent: Some(parent_key.clone()),
                 });
-                gk
-            });
+                Some(gk)
+            } else {
+                None
+            };
             deps.push((
                 step_key,
                 flat.step.needs.iter().map(|n| key(n)).collect(),
@@ -302,6 +310,29 @@ impl Formula {
             id_mapping,
         })
     }
+}
+
+/// The `pim_core::gate` definition for a formula `[steps.gate]`, stored in
+/// the gate node's `gate` prop so `pim gate resolve` / `gate_state` work on
+/// poured gates. `auto` (beads: resolves when its blockers close) has no
+/// condition to record and yields `None`; a definition that cannot be built
+/// (e.g. a `command` gate without `await_id`) fails the pour.
+fn gate_definition(
+    step: &str,
+    g: &crate::model::GateSpec,
+    await_id: Option<&str>,
+) -> Result<Option<pim_core::gate::GateSpec>> {
+    if g.r#type == "auto" {
+        return Ok(None);
+    }
+    pim_core::gate::GateSpec::from_formula_parts(
+        &g.r#type,
+        await_id,
+        g.timeout.as_deref(),
+        &g.approvers,
+    )
+    .map(Some)
+    .map_err(|e| Error::Pour(format!("step {step:?}: gate: {e}")))
 }
 
 fn step_props(formula: &str, step: &Step) -> Result<Props> {

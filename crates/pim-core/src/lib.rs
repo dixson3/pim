@@ -32,6 +32,7 @@ pub mod journal;
 pub mod merge;
 pub mod model;
 pub mod store;
+pub mod trigger;
 
 pub use appspec::AppSpec;
 pub use error::Error;
@@ -41,6 +42,7 @@ pub use journal::{Journal, MemoryJournal};
 pub use merge::{Materializer, Merge, MergeTable, Projection};
 pub use model::{Comment, Edge, ExternalRef, Iota, Node, Op, Props, RefKind, Stamp};
 pub use store::{ApplyReport, Clock, Mutation, Store};
+pub use trigger::{Event, EventKind, TriggerFailure, TriggerId, TriggerLimits};
 
 /// Version of the JSON envelope / on-disk schema exposed by pim.
 pub const SCHEMA_VERSION: u32 = 1;
