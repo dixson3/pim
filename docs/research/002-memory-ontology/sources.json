@@ -1,0 +1,849 @@
+{
+  "plan": "plan.yaml",
+  "clusters": [
+    {
+      "name": "w3c-specs",
+      "prefix": "WC"
+    },
+    {
+      "name": "closed-world",
+      "prefix": "CW"
+    },
+    {
+      "name": "rust-tooling",
+      "prefix": "RT"
+    },
+    {
+      "name": "edge-props",
+      "prefix": "EP"
+    },
+    {
+      "name": "local-prior",
+      "prefix": "LP"
+    }
+  ],
+  "sources": [
+    {
+      "id": "CW1",
+      "cluster": "closed-world",
+      "title": "SHACL and OWL Compared",
+      "url": "https://spinrdf.org/shacl-and-owl.html",
+      "author": "Holger Knublauch (TopQuadrant; SHACL spec co-editor)",
+      "published": "2017-07",
+      "retrieved": "2026-10-20",
+      "provider": "exa",
+      "credibility_preliminary": "tier3 expert essay by SHACL co-editor; vendor-adjacent",
+      "quote": "OWL restrictions are not actually data constraints, but rather describe inferences to be applied based on them.",
+      "credibility_score": 60,
+      "credibility_category": "verify",
+      "credibility_breakdown": {
+        "domain_authority": 30,
+        "currency": 80,
+        "expertise": 92,
+        "bias_neutrality": 55
+      },
+      "credibility_rationale": "scorer: authority 30, currency 80 (evergreen), expertise 92, bias 55; tier3 expert essay by SHACL co-editor; vendor-adjacent"
+    },
+    {
+      "id": "CW2",
+      "cluster": "closed-world",
+      "title": "What Is SHACL?",
+      "url": "https://www.topquadrant.com/blog/what-is-shacl",
+      "author": "TopQuadrant",
+      "published": "2025",
+      "retrieved": "2026-10-20",
+      "provider": "exa",
+      "credibility_preliminary": "tier3 vendor explainer",
+      "quote": "SHACL validates. Checks that what was asserted conforms, and treats missing data as a violation. OWL infers. Derives what must also be true, and treats absence as unknown rather than false.",
+      "credibility_score": 56,
+      "credibility_category": "questionable",
+      "credibility_breakdown": {
+        "domain_authority": 30,
+        "currency": 80,
+        "expertise": 75,
+        "bias_neutrality": 55
+      },
+      "credibility_rationale": "scorer: authority 30, currency 80 (evergreen), expertise 75, bias 55; tier3 vendor explainer"
+    },
+    {
+      "id": "CW3",
+      "cluster": "closed-world",
+      "title": "Why I Don't Use OWL Anymore",
+      "url": "https://www.topquadrant.com/blog/why-i-dont-use-owl-anymore",
+      "author": "Irene Polikoff (TopQuadrant)",
+      "published": "2020",
+      "retrieved": "2026-10-20",
+      "provider": "exa",
+      "credibility_preliminary": "tier3 practitioner opinion; vendor-adjacent, one-sided by design",
+      "quote": "This assumption immediately makes cardinalities and, to some extent, restrictions on class membership in OWL models practically unusable",
+      "credibility_score": 52,
+      "credibility_category": "questionable",
+      "credibility_breakdown": {
+        "domain_authority": 30,
+        "currency": 80,
+        "expertise": 75,
+        "bias_neutrality": 35
+      },
+      "credibility_rationale": "scorer: authority 30, currency 80 (evergreen), expertise 75, bias 35; tier3 practitioner opinion; vendor-adjacent, one-sided by design"
+    },
+    {
+      "id": "CW4",
+      "cluster": "closed-world",
+      "title": "Why I Use SHACL For Defining Ontology Models",
+      "url": "https://www.topquadrant.com/blog/why-i-use-shacl-for-defining-ontology-models",
+      "author": "Irene Polikoff (TopQuadrant)",
+      "published": "2020",
+      "retrieved": "2026-10-20",
+      "provider": "exa",
+      "credibility_preliminary": "tier3 practitioner opinion; vendor-adjacent",
+      "quote": "There are no unexpected impacts of the open world assumption. As expected, SHACL gives you results based on the data you have, not based on what may or may not in principle exist elsewhere.",
+      "credibility_score": 52,
+      "credibility_category": "questionable",
+      "credibility_breakdown": {
+        "domain_authority": 30,
+        "currency": 80,
+        "expertise": 75,
+        "bias_neutrality": 35
+      },
+      "credibility_rationale": "scorer: authority 30, currency 80 (evergreen), expertise 75, bias 35; tier3 practitioner opinion; vendor-adjacent"
+    },
+    {
+      "id": "CW5",
+      "cluster": "closed-world",
+      "title": "Export Ontology as OWL File \u2014 TQ Data Foundation documentation",
+      "url": "https://docs.topquadrant.com/latest/reference/Export_ExportOntologyAsOWLFile.html",
+      "author": "TopQuadrant",
+      "published": "2025",
+      "retrieved": "2026-10-20",
+      "provider": "exa",
+      "credibility_preliminary": "tier2 product documentation",
+      "quote": "Like the RDF Schema conversion, the mapping to OWL is based on heuristics and is lossy, because not all SHACL features have an equivalent construct in OWL.",
+      "credibility_score": 77,
+      "credibility_category": "verify",
+      "credibility_breakdown": {
+        "domain_authority": 77,
+        "currency": 80,
+        "expertise": 75,
+        "bias_neutrality": 75
+      },
+      "credibility_rationale": "scorer: authority 77, currency 80 (evergreen), expertise 75, bias 75; tier2 product documentation"
+    },
+    {
+      "id": "CW6",
+      "cluster": "closed-world",
+      "title": "SHACL 1.2 SPARQL-Related Features (Editor's Draft)",
+      "url": "https://w3c.github.io/data-shapes/shacl12-sparql/",
+      "author": "W3C Data Shapes Working Group",
+      "published": "2026",
+      "retrieved": "2026-10-20",
+      "provider": "exa",
+      "credibility_preliminary": "tier2 W3C editor's draft (not a Recommendation)",
+      "quote": "Using the prefix handling rules, the value of sh:select is a valid SPARQL 1.2 SELECT query.",
+      "credibility_score": 68,
+      "credibility_category": "verify",
+      "credibility_breakdown": {
+        "domain_authority": 30,
+        "currency": 80,
+        "expertise": 92,
+        "bias_neutrality": 92
+      },
+      "credibility_rationale": "scorer: authority 30, currency 80 (evergreen), expertise 92, bias 92; tier2 W3C editor's draft (not a Recommendation)"
+    },
+    {
+      "id": "CW7",
+      "cluster": "closed-world",
+      "title": "ready-for-agent \u2014 ontology/README.md (lifecycle state machine in OWL + SHACL + runtime check)",
+      "url": "https://github.com/berenddeboer/ready-for-agent/blob/main/ontology/README.md",
+      "author": "Berend de Boer",
+      "published": "2026",
+      "retrieved": "2026-10-20",
+      "provider": "exa",
+      "credibility_preliminary": "tier4 single-author open-source project; worked example, not an authority",
+      "quote": "Runtime relation check \u2014 checkAppliedLifecycleTransition in work-item-lifecycle observes (production) or enforces (tests) that every applied transition is declared.",
+      "credibility_score": 60,
+      "credibility_category": "verify",
+      "credibility_breakdown": {
+        "domain_authority": 30,
+        "currency": 80,
+        "expertise": 75,
+        "bias_neutrality": 75
+      },
+      "credibility_rationale": "scorer: authority 30, currency 80 (evergreen), expertise 75, bias 75; tier4 single-author open-source project; worked example, not an authority"
+    },
+    {
+      "id": "CW8",
+      "cluster": "closed-world",
+      "title": "The P-Plan Ontology (Ontology for Provenance and Plans)",
+      "url": "http://www.opmw.org/model/p-plan/",
+      "author": "Daniel Garijo (UPM), Yolanda Gil (USC/ISI)",
+      "published": "2013-09-17",
+      "retrieved": "2026-10-20",
+      "provider": "exa",
+      "credibility_preliminary": "tier3 academic ontology; evergreen",
+      "quote": "P-Plan is an OWL2 ontology developed to describe abstract scientific workflows as plans and link them to their past executions.",
+      "credibility_score": 68,
+      "credibility_category": "verify",
+      "credibility_breakdown": {
+        "domain_authority": 30,
+        "currency": 80,
+        "expertise": 92,
+        "bias_neutrality": 92
+      },
+      "credibility_rationale": "scorer: authority 30, currency 80 (evergreen), expertise 92, bias 92; tier3 academic ontology; evergreen"
+    },
+    {
+      "id": "EP1",
+      "cluster": "edge-props",
+      "title": "Edge Properties \u2014 Stardog Documentation (Latest)",
+      "url": "https://docs.stardog.com/query-stardog/edge-properties",
+      "author": "Stardog Union",
+      "published": "2026",
+      "retrieved": "2026-10-20",
+      "provider": "exa",
+      "credibility_preliminary": "tier2 vendor product documentation",
+      "quote": "This feature is based on early RDF/SPARQL research proposals and does not implement the later RDF 1.2 and SPARQL 1.2 working drafts. It also has several known performance problems and is not recommended for new Knowledge Graph projects.",
+      "credibility_score": 77,
+      "credibility_category": "verify",
+      "credibility_breakdown": {
+        "domain_authority": 77,
+        "currency": 80,
+        "expertise": 75,
+        "bias_neutrality": 75
+      },
+      "credibility_rationale": "scorer: authority 77, currency 80 (evergreen), expertise 75, bias 75; tier2 vendor product documentation"
+    },
+    {
+      "id": "EP2",
+      "cluster": "edge-props",
+      "title": "Property Graphs meet Stardog (blog)",
+      "url": "https://www.stardog.com/blog/property-graphs-meet-stardog",
+      "author": "Stardog Union (Pavel Klinov)",
+      "published": "2020",
+      "retrieved": "2026-10-20",
+      "provider": "exa",
+      "credibility_preliminary": "tier3 vendor blog",
+      "quote": "This syntax works well most of the time but various Turtle shortcuts such as implicit bnodes ([]), predicate lists (;), and object lists (,) cannot be used inside the << >> patterns.",
+      "credibility_score": 56,
+      "credibility_category": "questionable",
+      "credibility_breakdown": {
+        "domain_authority": 30,
+        "currency": 80,
+        "expertise": 75,
+        "bias_neutrality": 55
+      },
+      "credibility_rationale": "scorer: authority 30, currency 80 (evergreen), expertise 75, bias 55; tier3 vendor blog"
+    },
+    {
+      "id": "EP3",
+      "cluster": "edge-props",
+      "title": "RDF-star and SPARQL-star \u2014 GraphDB 11.x documentation",
+      "url": "https://graphdb.ontotext.com/documentation/11.4/rdf-sparql-star.html",
+      "author": "Ontotext",
+      "published": "2026",
+      "retrieved": "2026-10-20",
+      "provider": "exa",
+      "credibility_preliminary": "tier2 vendor product documentation",
+      "quote": "GraphDB will not explicitly assert the referenced statement by an embedded triple! Every embedded triple acts as a new RDF type, which means only a reference to a statement.",
+      "credibility_score": 60,
+      "credibility_category": "verify",
+      "credibility_breakdown": {
+        "domain_authority": 30,
+        "currency": 80,
+        "expertise": 75,
+        "bias_neutrality": 75
+      },
+      "credibility_rationale": "scorer: authority 30, currency 80 (evergreen), expertise 75, bias 75; tier2 vendor product documentation"
+    },
+    {
+      "id": "EP4",
+      "cluster": "edge-props",
+      "title": "Converting Property Graphs to RDF: A Preliminary Study of the Practical Impact of Different Mappings (GRADES-NDA 2022, ACM)",
+      "url": "https://doi.org/10.1145/3534540.3534695",
+      "author": "Shahrzad Khayatbashi, Sebasti\u00e1n Ferrada, Olaf Hartig (Link\u00f6ping University)",
+      "published": "2022-06",
+      "retrieved": "2026-10-20",
+      "provider": "exa",
+      "credibility_preliminary": "tier1 peer-reviewed workshop paper (ACM)",
+      "quote": "When converting it using any of the two RDF-based approaches, we obtain an RDF graph consisting of 9,678,501 triples. In contrast, applying the RDF-star-based mapping results in an RDF-star graph with 8,261,110 triples.",
+      "credibility_score": 68,
+      "credibility_category": "verify",
+      "credibility_breakdown": {
+        "domain_authority": 30,
+        "currency": 80,
+        "expertise": 92,
+        "bias_neutrality": 92
+      },
+      "credibility_rationale": "scorer: authority 30, currency 80 (evergreen), expertise 92, bias 92; tier1 peer-reviewed workshop paper (ACM)"
+    },
+    {
+      "id": "EP5",
+      "cluster": "edge-props",
+      "title": "W3C specifications \u2014 GraphDB 11.5 documentation (RDF-star status note)",
+      "url": "https://graphdb.ontotext.com/documentation/11.5/w3c-specs.html",
+      "author": "Ontotext",
+      "published": "2026",
+      "retrieved": "2026-10-20",
+      "provider": "exa",
+      "credibility_preliminary": "tier2 vendor product documentation",
+      "quote": "While this Community Group Report is currently the most official W3C document about RDF-star and SPARQL-star, it is not a Recommendation, or official W3C standard. Its contents will be incorporated into the eventual 1.2 updates to the RDF and SPARQL Recommendations.",
+      "credibility_score": 60,
+      "credibility_category": "verify",
+      "credibility_breakdown": {
+        "domain_authority": 30,
+        "currency": 80,
+        "expertise": 75,
+        "bias_neutrality": 75
+      },
+      "credibility_rationale": "scorer: authority 30, currency 80 (evergreen), expertise 75, bias 75; tier2 vendor product documentation"
+    },
+    {
+      "id": "LP1",
+      "cluster": "local-prior",
+      "title": "dagmarch \u2014 Research (local Obsidian note), section 2.4 and section 3",
+      "url": "file:///Users/james/Documents/Obsidian/Primary/Incubator/dagmarch/research.md",
+      "author": "James Dixson",
+      "published": "2026-04-30",
+      "retrieved": "2026-10-20",
+      "provider": "direct",
+      "credibility_preliminary": "local prior note, status draft; operator's own earlier judgement \u2014 tier4 (unverified claim, flagged by its own author as tentative)",
+      "quote": "oxigraph \u2014 RDF/SPARQL store. Wrong shape; SPARQL is overkill for our DAG.",
+      "credibility_score": 56,
+      "credibility_category": "questionable",
+      "credibility_breakdown": {
+        "domain_authority": 30,
+        "currency": 80,
+        "expertise": 75,
+        "bias_neutrality": 55
+      },
+      "credibility_rationale": "scorer: authority 30, currency 80 (evergreen), expertise 75, bias 55; local prior note, status draft; operator's own earlier judgement \u2014 tier4 (unverified claim, flagged by its own author as tentative)"
+    },
+    {
+      "id": "LP2",
+      "cluster": "local-prior",
+      "title": "exp-003 crate landscape (local plan finding), section 6 RDF / SPARQL / OWL / SHACL",
+      "url": "file:///Users/james/workspace/dixson3/pim/docs/plans/plan-001-james-dixson-c3af0a/findings/exp-003-crate-landscape.md",
+      "author": "James Dixson (plan-001 EXP-003)",
+      "published": "2026-10-20",
+      "retrieved": "2026-10-20",
+      "provider": "direct",
+      "credibility_preliminary": "local measured finding (crates.io / GitHub API reads); tier3",
+      "quote": "measured: oxigraph README shows Store::new() + SparqlEvaluator::new() \u2014 yes, it works as an in-process query layer over an exported projection loaded from Turtle/N-Quads.",
+      "credibility_score": 60,
+      "credibility_category": "verify",
+      "credibility_breakdown": {
+        "domain_authority": 30,
+        "currency": 80,
+        "expertise": 75,
+        "bias_neutrality": 75
+      },
+      "credibility_rationale": "scorer: authority 30, currency 80 (evergreen), expertise 75, bias 75; local measured finding (crates.io / GitHub API reads); tier3"
+    },
+    {
+      "id": "LP3",
+      "cluster": "local-prior",
+      "title": "EvoOnt \u2014 Bug Ontology Model (BOM) and thesis 'Managing Temporal Graph Data While Preserving Semantics'",
+      "url": "https://doi.org/10.5167/uzh-74542",
+      "author": "Jonas Tappolet (University of Zurich, DDIS)",
+      "published": "2012",
+      "retrieved": "2026-10-20",
+      "provider": "exa",
+      "credibility_preliminary": "tier1 doctoral thesis (academic); dated",
+      "quote": "we consider a bug report to be a task from a work flow. Therefore, Issue is a subclass of wf:Task defined in the workflow ontology.",
+      "credibility_score": 68,
+      "credibility_category": "verify",
+      "credibility_breakdown": {
+        "domain_authority": 30,
+        "currency": 80,
+        "expertise": 92,
+        "bias_neutrality": 92
+      },
+      "credibility_rationale": "scorer: authority 30, currency 80 (evergreen), expertise 92, bias 92; tier1 doctoral thesis (academic); dated"
+    },
+    {
+      "id": "LP4",
+      "cluster": "local-prior",
+      "title": "A Linked Data Platform adapter for the Bugzilla issue tracker (ISWC 2014 demo, CEUR Vol-1272)",
+      "url": "https://ceur-ws.org/Vol-1272/paper_71.pdf",
+      "author": "Nandana Mihindukulasooriya et al. (UPM)",
+      "published": "2014",
+      "retrieved": "2026-10-20",
+      "provider": "exa",
+      "credibility_preliminary": "tier3 workshop demo paper (CEUR)",
+      "quote": "The ALM iStack ontology is generic so that it can be used with other issue trackers (e.g., JIRA, Redmine); thus there is an impedance mismatch between the ontology and the Bugzilla native model which is managed by the adapter.",
+      "credibility_score": 64,
+      "credibility_category": "verify",
+      "credibility_breakdown": {
+        "domain_authority": 30,
+        "currency": 80,
+        "expertise": 92,
+        "bias_neutrality": 75
+      },
+      "credibility_rationale": "scorer: authority 30, currency 80 (evergreen), expertise 92, bias 75; tier3 workshop demo paper (CEUR)"
+    },
+    {
+      "id": "LP5",
+      "cluster": "local-prior",
+      "title": "OpenOntology: Five nouns for a shared ontology (LogicSRC)",
+      "url": "https://logicsrc.com/openontology",
+      "author": "LogicSRC",
+      "published": "2026",
+      "retrieved": "2026-10-20",
+      "provider": "exa",
+      "credibility_preliminary": "tier4 vendor draft spec (0.1 Draft)",
+      "quote": "Status: 0.1 Draft. Ontologies are decades-old work and OpenOntology did not invent them \u2014 it is one open, agent-shaped contract among several, and it maps to JSON-LD and PROV-O rather than replacing them.",
+      "credibility_score": 51,
+      "credibility_category": "questionable",
+      "credibility_breakdown": {
+        "domain_authority": 30,
+        "currency": 80,
+        "expertise": 55,
+        "bias_neutrality": 55
+      },
+      "credibility_rationale": "scorer: authority 30, currency 80 (evergreen), expertise 55, bias 55; tier4 vendor draft spec (0.1 Draft)"
+    },
+    {
+      "id": "LP6",
+      "cluster": "local-prior",
+      "title": "claimgraph \u2014 bi-temporal, epistemically-typed knowledge graph for AI coding-agent memory",
+      "url": "https://github.com/kirahowe/claimgraph",
+      "author": "Kira Howe",
+      "published": "2026",
+      "retrieved": "2026-10-20",
+      "provider": "exa",
+      "credibility_preliminary": "tier4 single-author open-source project README",
+      "quote": "Every fact is a reified edge carrying a metadata bundle: valid time + transaction time, confidence, epistemic class (observation / commitment / preference), source type, scope, and provenance (episode).",
+      "credibility_score": 56,
+      "credibility_category": "questionable",
+      "credibility_breakdown": {
+        "domain_authority": 30,
+        "currency": 80,
+        "expertise": 75,
+        "bias_neutrality": 55
+      },
+      "credibility_rationale": "scorer: authority 30, currency 80 (evergreen), expertise 75, bias 55; tier4 single-author open-source project README"
+    },
+    {
+      "id": "LP7",
+      "cluster": "local-prior",
+      "title": "GMEOW \u2014 Global Metadata and Entity Ontology for the Web (agent-memory ontology, RDF 1.2-first)",
+      "url": "https://github.com/Blackcat-Informatics/gmeow-ontology",
+      "author": "Blackcat Informatics",
+      "published": "2026",
+      "retrieved": "2026-10-20",
+      "provider": "exa",
+      "credibility_preliminary": "tier4 open-source project README; self-promotional tone",
+      "quote": "GMEOW is RDF 1.2 / RDF*-first (Principles 2-3): statement-level metadata \u2014 provenance, confidence, temporal scope \u2014 is authored once as native RDF 1.2 / RDF* content ... and the OWL 2 axiom-annotation form (owl:Axiom + owl:annotatedSource/Property/Target) \u2014 the generated, reasoning-lossless downcast that the OWL 2 DL reasoners GMEOW gates on actually consume.",
+      "credibility_score": 52,
+      "credibility_category": "questionable",
+      "credibility_breakdown": {
+        "domain_authority": 30,
+        "currency": 80,
+        "expertise": 75,
+        "bias_neutrality": 35
+      },
+      "credibility_rationale": "scorer: authority 30, currency 80 (evergreen), expertise 75, bias 35; tier4 open-source project README; self-promotional tone"
+    },
+    {
+      "id": "RT1",
+      "cluster": "rust-tooling",
+      "title": "oxigraph CHANGELOG.md (main branch)",
+      "url": "https://github.com/oxigraph/oxigraph/blob/main/CHANGELOG.md",
+      "author": "Thomas Pellissier Tanon (oxigraph maintainer)",
+      "published": "2026-04-19",
+      "retrieved": "2026-10-20",
+      "provider": "direct",
+      "credibility_preliminary": "tier2 official project changelog; fetched copy stops at 0.5.7 although crates.io lists 0.5.12",
+      "quote": "RDF-star support is now dropped in favor of RDF 1.2. The rdf-star feature is not available anymore but triple terms are supported using rdf-12. RDF 1.2 does not support triple terms in the subject position anymore. Existing databases are automatically migrated on the first opening with Oxigraph 0.5 to keep most SPARQL queries working.",
+      "credibility_score": 60,
+      "credibility_category": "verify",
+      "credibility_breakdown": {
+        "domain_authority": 30,
+        "currency": 80,
+        "expertise": 75,
+        "bias_neutrality": 75
+      },
+      "credibility_rationale": "scorer: authority 30, currency 80 (evergreen), expertise 75, bias 75; tier2 official project changelog; fetched copy stops at 0.5.7 although crates.io lists 0.5.12"
+    },
+    {
+      "id": "RT2",
+      "cluster": "rust-tooling",
+      "title": "oxigraph::store::Store \u2014 docs.rs (oxigraph 0.5)",
+      "url": "https://docs.rs/oxigraph/latest/oxigraph/store/struct.Store.html",
+      "author": "oxigraph project",
+      "published": "2026-10-18",
+      "retrieved": "2026-10-20",
+      "provider": "direct",
+      "credibility_preliminary": "tier2 official API docs",
+      "quote": "This function is atomic, quite slow and memory hungry. To get much better performances, you might want to use the bulk_loader.",
+      "credibility_score": 77,
+      "credibility_category": "verify",
+      "credibility_breakdown": {
+        "domain_authority": 77,
+        "currency": 80,
+        "expertise": 75,
+        "bias_neutrality": 75
+      },
+      "credibility_rationale": "scorer: authority 77, currency 80 (evergreen), expertise 75, bias 75; tier2 official API docs"
+    },
+    {
+      "id": "RT3",
+      "cluster": "rust-tooling",
+      "title": "oxigraph README.md",
+      "url": "https://github.com/oxigraph/oxigraph/blob/main/README.md",
+      "author": "oxigraph project",
+      "published": "2026",
+      "retrieved": "2026-10-20",
+      "provider": "direct",
+      "credibility_preliminary": "tier2 official project README",
+      "quote": "Most implementations are nearly fully conformant with the latest recommendations (1.1 for RDF, SPARQL and JSON-LD) with preliminary support for 1.2 RDF and SPARQL drafts.",
+      "credibility_score": 60,
+      "credibility_category": "verify",
+      "credibility_breakdown": {
+        "domain_authority": 30,
+        "currency": 80,
+        "expertise": 75,
+        "bias_neutrality": 75
+      },
+      "credibility_rationale": "scorer: authority 30, currency 80 (evergreen), expertise 75, bias 75; tier2 official project README"
+    },
+    {
+      "id": "RT4",
+      "cluster": "rust-tooling",
+      "title": "oxigraph wiki \u2014 Architecture",
+      "url": "https://github.com/oxigraph/oxigraph/wiki/Architecture",
+      "author": "oxigraph project",
+      "published": "2024",
+      "retrieved": "2026-10-20",
+      "provider": "direct",
+      "credibility_preliminary": "tier3 project wiki; self-declares it targets v0.4 and is a work in progress",
+      "quote": "The in memory storage stores all quads in a hash set. Similarly to RDFox, each quad is also annotated with 4 pointers to the last previously inserted quad with the same subject, predicate, object or graph name and an other pointer to the last previously inserted quad.",
+      "credibility_score": 60,
+      "credibility_category": "verify",
+      "credibility_breakdown": {
+        "domain_authority": 30,
+        "currency": 80,
+        "expertise": 75,
+        "bias_neutrality": 75
+      },
+      "credibility_rationale": "scorer: authority 30, currency 80 (evergreen), expertise 75, bias 75; tier3 project wiki; self-declares it targets v0.4 and is a work in progress"
+    },
+    {
+      "id": "RT5",
+      "cluster": "rust-tooling",
+      "title": "crates.io API \u2014 oxigraph and shacl_validation crate metadata",
+      "url": "https://crates.io/api/v1/crates/oxigraph",
+      "author": "crates.io",
+      "published": "2026-10-18",
+      "retrieved": "2026-10-20",
+      "provider": "direct",
+      "credibility_preliminary": "tier2 registry metadata (machine-read)",
+      "quote": "oxigraph max 0.5.12 updated 2026-10-18 downloads 883127 | latest 0.5.12 2026-10-18 license MIT OR Apache-2.0 msrv 1.87 ; shacl_validation max 0.2.12 updated 2026-04-22 downloads 47626 | license MIT OR Apache-2.0",
+      "credibility_score": 55,
+      "credibility_category": "questionable",
+      "credibility_breakdown": {
+        "domain_authority": 30,
+        "currency": 80,
+        "expertise": 55,
+        "bias_neutrality": 75
+      },
+      "credibility_rationale": "scorer: authority 30, currency 80 (evergreen), expertise 55, bias 75; tier2 registry metadata (machine-read)"
+    },
+    {
+      "id": "RT6",
+      "cluster": "rust-tooling",
+      "title": "rudof README.md (rudof-project/rudof)",
+      "url": "https://github.com/rudof-project/rudof/blob/master/README.md",
+      "author": "Jose Emilio Labra Gayo et al. (rudof project)",
+      "published": "2026",
+      "retrieved": "2026-10-20",
+      "provider": "direct",
+      "credibility_preliminary": "tier2 official project README",
+      "quote": "The code can be used as a Rust library but it also contains a binary called rudof which can be used as an RDF playground.",
+      "credibility_score": 60,
+      "credibility_category": "verify",
+      "credibility_breakdown": {
+        "domain_authority": 30,
+        "currency": 80,
+        "expertise": 75,
+        "bias_neutrality": 75
+      },
+      "credibility_rationale": "scorer: authority 30, currency 80 (evergreen), expertise 75, bias 75; tier2 official project README"
+    },
+    {
+      "id": "RT7",
+      "cluster": "rust-tooling",
+      "title": "shacl crate (rudof) \u2014 docs.rs crate root and ShaclValidationMode",
+      "url": "https://docs.rs/shacl/latest/shacl/",
+      "author": "rudof project",
+      "published": "2026",
+      "retrieved": "2026-10-20",
+      "provider": "exa",
+      "credibility_preliminary": "tier2 official API docs",
+      "quote": "Native \u2014 designed for in-memory graphs. Constraints are evaluated with Rust logic. When the sparql Cargo feature is enabled, inline sh:sparql (SHACL-SPARQL) constraints are routed to the SPARQL execution path so that in-memory validation validates them as well. This is the recommended mode whenever the data already lives in the process.",
+      "credibility_score": 77,
+      "credibility_category": "verify",
+      "credibility_breakdown": {
+        "domain_authority": 77,
+        "currency": 80,
+        "expertise": 75,
+        "bias_neutrality": 75
+      },
+      "credibility_rationale": "scorer: authority 77, currency 80 (evergreen), expertise 75, bias 75; tier2 official API docs"
+    },
+    {
+      "id": "RT8",
+      "cluster": "rust-tooling",
+      "title": "rudof CLI docs \u2014 validate / shacl commands",
+      "url": "https://rudof-project.github.io/rudof/cli_usage/validate.html",
+      "author": "rudof project",
+      "published": "2026",
+      "retrieved": "2026-10-20",
+      "provider": "exa",
+      "credibility_preliminary": "tier2 official docs",
+      "quote": "--backend <BACKEND> RDF data backend selection: memory | qlever | endpoint=<URL_OR_NAME>",
+      "credibility_score": 60,
+      "credibility_category": "verify",
+      "credibility_breakdown": {
+        "domain_authority": 30,
+        "currency": 80,
+        "expertise": 75,
+        "bias_neutrality": 75
+      },
+      "credibility_rationale": "scorer: authority 30, currency 80 (evergreen), expertise 75, bias 75; tier2 official docs"
+    },
+    {
+      "id": "RT9",
+      "cluster": "rust-tooling",
+      "title": "Prot\u00e9g\u00e9 \u2014 Software (Desktop vs WebProt\u00e9g\u00e9)",
+      "url": "https://protege.stanford.edu/software/",
+      "author": "Stanford Center for Biomedical Informatics Research",
+      "published": "2026",
+      "retrieved": "2026-10-20",
+      "provider": "exa",
+      "credibility_preliminary": "tier2 official product page",
+      "quote": "Prot\u00e9g\u00e9 Desktop is a standalone ontology editor with full support for OWL 2 and direct connections to description logic reasoners like HermiT and Pellet.",
+      "credibility_score": 82,
+      "credibility_category": "high_trust",
+      "credibility_breakdown": {
+        "domain_authority": 92,
+        "currency": 80,
+        "expertise": 75,
+        "bias_neutrality": 75
+      },
+      "credibility_rationale": "scorer: authority 92, currency 80 (evergreen), expertise 75, bias 75; tier2 official product page"
+    },
+    {
+      "id": "WC1",
+      "cluster": "w3c-specs",
+      "title": "OWL 2 Web Ontology Language Primer (Second Edition)",
+      "url": "https://www.w3.org/TR/owl2-primer/",
+      "author": "W3C OWL Working Group",
+      "published": "2012-12-11",
+      "retrieved": "2026-10-20",
+      "provider": "direct",
+      "credibility_preliminary": "tier1 standards body; evergreen",
+      "quote": "If some fact is not present in a database, it is usually considered false (the so-called closed-world assumption) whereas in the case of an OWL 2 document it may simply be missing (but possibly true), following the open-world assumption.",
+      "credibility_score": 90,
+      "credibility_category": "high_trust",
+      "credibility_breakdown": {
+        "domain_authority": 92,
+        "currency": 80,
+        "expertise": 92,
+        "bias_neutrality": 92
+      },
+      "credibility_rationale": "scorer: authority 92, currency 80 (evergreen), expertise 92, bias 92; tier1 standards body; evergreen"
+    },
+    {
+      "id": "WC2",
+      "cluster": "w3c-specs",
+      "title": "Shapes Constraint Language (SHACL) \u2014 W3C Recommendation",
+      "url": "https://www.w3.org/TR/shacl/",
+      "author": "W3C RDF Data Shapes Working Group",
+      "published": "2017-07-20",
+      "retrieved": "2026-10-20",
+      "provider": "direct",
+      "credibility_preliminary": "tier1 standards body; evergreen",
+      "quote": "The SHACL Core language includes a property called sh:closed that can be used to specify the condition that each value node has values only for those properties that have been explicitly enumerated via the property shapes specified for the shape via sh:property.",
+      "credibility_score": 90,
+      "credibility_category": "high_trust",
+      "credibility_breakdown": {
+        "domain_authority": 92,
+        "currency": 80,
+        "expertise": 92,
+        "bias_neutrality": 92
+      },
+      "credibility_rationale": "scorer: authority 92, currency 80 (evergreen), expertise 92, bias 92; tier1 standards body; evergreen"
+    },
+    {
+      "id": "WC3",
+      "cluster": "w3c-specs",
+      "title": "SPARQL 1.1 Query Language \u2014 W3C Recommendation",
+      "url": "https://www.w3.org/TR/sparql11-query/",
+      "author": "W3C SPARQL Working Group",
+      "published": "2013-03-21",
+      "retrieved": "2026-10-20",
+      "provider": "direct",
+      "credibility_preliminary": "tier1 standards body; evergreen",
+      "quote": "A property path is a possible route through a graph between two graph nodes. A trivial case is a property path of length exactly 1, which is a triple pattern. The ends of the path may be RDF terms or variables. Variables can not be used as part of the path itself, only the ends.",
+      "credibility_score": 90,
+      "credibility_category": "high_trust",
+      "credibility_breakdown": {
+        "domain_authority": 92,
+        "currency": 80,
+        "expertise": 92,
+        "bias_neutrality": 92
+      },
+      "credibility_rationale": "scorer: authority 92, currency 80 (evergreen), expertise 92, bias 92; tier1 standards body; evergreen"
+    },
+    {
+      "id": "WC4",
+      "cluster": "w3c-specs",
+      "title": "RDF-star and SPARQL-star \u2014 W3C Community Group Final Report",
+      "url": "https://www.w3.org/2021/12/rdf-star.html",
+      "author": "W3C RDF-DEV Community Group (Hartig, Champin, Kellogg, Seaborne, eds.)",
+      "published": "2021-12-17",
+      "retrieved": "2026-10-20",
+      "provider": "direct",
+      "credibility_preliminary": "tier2: W3C CG report, not a Recommendation",
+      "quote": "An RDF-star triple used as the subject or object of another RDF-star triple is called a quoted triple. An RDF-star triple that is an element of an RDF-star graph is called an asserted triple. Note that, in a given RDF-star graph, the same triple MAY be both quoted and asserted.",
+      "credibility_score": 90,
+      "credibility_category": "high_trust",
+      "credibility_breakdown": {
+        "domain_authority": 92,
+        "currency": 80,
+        "expertise": 92,
+        "bias_neutrality": 92
+      },
+      "credibility_rationale": "scorer: authority 92, currency 80 (evergreen), expertise 92, bias 92; tier2: W3C CG report, not a Recommendation"
+    },
+    {
+      "id": "WC5",
+      "cluster": "w3c-specs",
+      "title": "RDF 1.2 Concepts and Abstract Data Model \u2014 W3C Candidate Recommendation Snapshot",
+      "url": "https://www.w3.org/TR/rdf12-concepts/",
+      "author": "W3C RDF & SPARQL Working Group",
+      "published": "2026",
+      "retrieved": "2026-10-20",
+      "provider": "direct",
+      "credibility_preliminary": "tier1 standards body; CR snapshot (not yet Recommendation)",
+      "quote": "A reifying triple is a triple where the predicate is rdf:reifies and the object is a triple term. The subject of that triple is called a reifier, and it can be the subject or object of other triples.",
+      "credibility_score": 90,
+      "credibility_category": "high_trust",
+      "credibility_breakdown": {
+        "domain_authority": 92,
+        "currency": 80,
+        "expertise": 92,
+        "bias_neutrality": 92
+      },
+      "credibility_rationale": "scorer: authority 92, currency 80 (evergreen), expertise 92, bias 92; tier1 standards body; CR snapshot (not yet Recommendation)"
+    },
+    {
+      "id": "WC6",
+      "cluster": "w3c-specs",
+      "title": "SPARQL 1.2 Query Language \u2014 W3C Working Draft",
+      "url": "https://www.w3.org/TR/sparql12-query/",
+      "author": "W3C RDF & SPARQL Working Group (Hartig, Seaborne, Taelman, Williams, Pellissier Tanon)",
+      "published": "2026-10-08",
+      "retrieved": "2026-10-20",
+      "provider": "direct",
+      "credibility_preliminary": "tier1 standards body; Working Draft \u2014 work in progress",
+      "quote": "SPARQL also defines the so-called annotation syntax, which is a shorthand notation for matching the combination of a reifying triple together with both an asserted triple that corresponds to the triple term of the reifying triple and further triples that have the reifier of the reifying triple as their subject.",
+      "credibility_score": 90,
+      "credibility_category": "high_trust",
+      "credibility_breakdown": {
+        "domain_authority": 92,
+        "currency": 80,
+        "expertise": 92,
+        "bias_neutrality": 92
+      },
+      "credibility_rationale": "scorer: authority 92, currency 80 (evergreen), expertise 92, bias 92; tier1 standards body; Working Draft \u2014 work in progress"
+    },
+    {
+      "id": "WC7",
+      "cluster": "w3c-specs",
+      "title": "PROV-O: The PROV Ontology \u2014 W3C Recommendation",
+      "url": "https://www.w3.org/TR/prov-o/",
+      "author": "W3C Provenance Working Group",
+      "published": "2013-04-30",
+      "retrieved": "2026-10-20",
+      "provider": "direct",
+      "credibility_preliminary": "tier1 standards body; evergreen",
+      "quote": "The Qualification Pattern restates an unqualified influence relation by using an intermediate class that represents the influence between two resources. This new instance, in turn, can be annotated with additional descriptions of the influence that one resource had upon another.",
+      "credibility_score": 90,
+      "credibility_category": "high_trust",
+      "credibility_breakdown": {
+        "domain_authority": 92,
+        "currency": 80,
+        "expertise": 92,
+        "bias_neutrality": 92
+      },
+      "credibility_rationale": "scorer: authority 92, currency 80 (evergreen), expertise 92, bias 92; tier1 standards body; evergreen"
+    },
+    {
+      "id": "WC8",
+      "cluster": "w3c-specs",
+      "title": "SHACL Advanced Features \u2014 W3C Working Group Note",
+      "url": "https://www.w3.org/TR/shacl-af/",
+      "author": "W3C RDF Data Shapes Working Group",
+      "published": "2017-06-08",
+      "retrieved": "2026-10-20",
+      "provider": "direct",
+      "credibility_preliminary": "tier2: WG Note, not a Recommendation",
+      "quote": "SHACL rules build on SHACL to form a light-weight RDF vocabulary for the exchange of rules that can be used to derive inferred RDF triples from existing asserted triples.",
+      "credibility_score": 90,
+      "credibility_category": "high_trust",
+      "credibility_breakdown": {
+        "domain_authority": 92,
+        "currency": 80,
+        "expertise": 92,
+        "bias_neutrality": 92
+      },
+      "credibility_rationale": "scorer: authority 92, currency 80 (evergreen), expertise 92, bias 92; tier2: WG Note, not a Recommendation"
+    },
+    {
+      "id": "CW9",
+      "cluster": "closed-world",
+      "title": "Adding Integrity Constraints to OWL (OWLED 2007)",
+      "url": "https://www.cs.ox.ac.uk/people/boris.motik/pubs/mhs07adding-constraints.pdf",
+      "author": "Boris Motik, Ian Horrocks, Ulrike Sattler (University of Manchester)",
+      "published": "2007",
+      "retrieved": "2026-10-20",
+      "provider": "exa",
+      "credibility_preliminary": "tier1 academic paper (gap-fill: OWL-first counter-view)",
+      "quote": "Schema statements in OWL are interpreted quite differently from analogous statements in relational databases. If these statements are meant to be interpreted as integrity constraints (ICs), OWL's interpretation may seem confusing and/or inappropriate. Therefore, we propose an extension of OWL with ICs that captures the intuition behind ICs in relational databases.",
+      "credibility_score": 85,
+      "credibility_category": "high_trust",
+      "credibility_rationale": "academic (.ac.uk) authority, evergreen, expert authors, neutral; scored by hand on the rubric (gap-fill after batch scoring)"
+    },
+    {
+      "id": "CW10",
+      "cluster": "closed-world",
+      "title": "Data Quality Constraints (ICV) \u2014 Stardog Documentation Latest",
+      "url": "https://docs.stardog.com/data-quality-constraints",
+      "author": "Stardog Union",
+      "published": "2026",
+      "retrieved": "2026-10-20",
+      "provider": "exa",
+      "credibility_preliminary": "tier2 vendor docs (gap-fill)",
+      "quote": "Stardog Integrity Constraint Validation (\"ICV\") validates RDF data stored in a Stardog database according to constraints described by users that make sense for their domain, application, and data. These constraints are written in SHACL (Shape Constraint Language).",
+      "credibility_score": 77,
+      "credibility_category": "verify",
+      "credibility_rationale": "vendor docs, current, practitioner, mostly neutral; scored by hand on the rubric (gap-fill)"
+    },
+    {
+      "id": "LP8",
+      "cluster": "local-prior",
+      "title": "plan-001 plan.md \u2014 Issues 1.2, 3.1, 3.2 (pim core model, AppSpec, provenance.toml definitions)",
+      "url": "file:///Users/james/workspace/dixson3/pim/docs/plans/plan-001-james-dixson-c3af0a/plan.md",
+      "author": "James Dixson",
+      "published": "2026-10-20",
+      "retrieved": "2026-10-20",
+      "provider": "direct",
+      "credibility_preliminary": "local authoritative plan text defining pim terms (gap-fill for uncited pim facts)",
+      "quote": "Issue 3.1: AppSpec TOML format and loader \u2014 kinds, label_sets, edge_types (with blocking: bool), transitions (status state machine), required_props per kind/label; validator invoked inside Store::apply ... Issue 3.2: ... provenance.toml (claim/source/evidence; confidence: f32 required on supports/refutes edges; cites edge to an ExternalRef)",
+      "credibility_score": 60,
+      "credibility_category": "verify",
+      "credibility_rationale": "local plan document; definitional for pim, not external evidence; scored by hand (gap-fill)"
+    }
+  ]
+}

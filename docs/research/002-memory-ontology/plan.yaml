@@ -1,0 +1,138 @@
+---
+topic: >-
+  Memory ontology: can OWL/SHACL formalize AppSpec label sets and formula
+  shapes, and can SPARQL over an oxigraph projection answer provenance queries
+mode: standard          # quick | standard | deep | ultradeep
+priority: 2
+research_dir: "docs/research/002-memory-ontology"
+
+context: >-
+  pim is a Rust agent-memory store: a DAG of nodes (open `kind` string +
+  labels + props) and first-class typed edges with props (e.g. `confidence`),
+  a journal of operations as truth, and "memory apps" defined as declarative
+  AppSpec TOML files (allowed kinds, label sets, edge types with
+  `blocking: bool`, status transitions, required props). One such app is
+  `provenance.toml`: kinds claim/source/evidence; edges `supports`/`refutes`
+  carrying a required `confidence: f32`; `cites` edges to an external
+  reference (URL/path). "Formulas" are DAG templates poured into the store.
+  Audience: technical report for the operator (James Dixson) feeding a
+  follow-on build plan. The report MUST end with a `## Verdict` section
+  choosing one of integral / optional-export / orthogonal for the role of
+  OWL/SHACL/SPARQL in pim's follow-on build plan, and MUST contain one
+  concrete SPARQL query in a ```sparql fence with an expressibility
+  assessment.
+
+questions:
+  primary:
+    - >-
+      Can OWL (classes, properties, restrictions) and/or SHACL (shapes,
+      constraints) formalize an AppSpec — allowed node kinds, label sets,
+      edge types, required properties, status state machines — and formula
+      shapes (DAG templates with typed steps)? What are concrete limits
+      (state machines, cardinality over edge props, closed-world validation
+      vs OWL's open-world assumption)?
+    - >-
+      Can SPARQL walk provenance: write ONE concrete SPARQL query on paper
+      against an RDF projection of the provenance.toml app (claims,
+      supports/refutes edges reified with confidence, cites to external
+      refs) — e.g. 'all evidence transitively supporting claim X with
+      confidence >= 0.7 and its cited sources' — and assess expressibility
+      (property paths, reification/RDF-star for edge props, aggregation).
+    - >-
+      oxigraph as an in-memory SPARQL projection rebuilt from pim's journal
+      vs. oxigraph as a native store: what does oxigraph 0.5 support
+      (RDF-star? SPARQL 1.1 features, bulk load speed, memory footprint),
+      and what does rudof shacl_validation offer for validating a projection
+      against SHACL shapes? Protege / OWL authoring workflow suitability for
+      a config-file-driven AppSpec.
+  secondary:
+    - "PROV-O as a provenance vocabulary to map provenance.toml onto."
+    - "Existing agent-memory or issue-tracker ontologies."
+    - >-
+      The dagmarch incubator's prior 'SPARQL is the wrong shape / overkill'
+      claim (local note ~/Documents/Obsidian/Primary/Incubator/dagmarch/
+      research.md ~lines 95-125) — read and quote it.
+    - >-
+      The local finding docs/plans/plan-001-james-dixson-c3af0a/findings/
+      exp-003-crate-landscape.md section 6 (cite as a local file source).
+
+known_sources:
+  - "W3C OWL 2 Primer (https://www.w3.org/TR/owl2-primer/)"
+  - "W3C SHACL spec (https://www.w3.org/TR/shacl/)"
+  - "SPARQL 1.1 Query, property paths (https://www.w3.org/TR/sparql11-query/)"
+  - "RDF-star CG report (https://w3c.github.io/rdf-star/cg-spec/)"
+  - "RDF 1.2 drafts (https://www.w3.org/TR/rdf12-concepts/)"
+  - "PROV-O (https://www.w3.org/TR/prov-o/)"
+  - "oxigraph repo (https://github.com/oxigraph/oxigraph) + docs.rs 0.5"
+  - "rudof (https://github.com/rudof-project/rudof) docs"
+  - "Protege docs (https://protege.stanford.edu/)"
+  - "Papers/blogs on closed-world SHACL vs OWL; TopQuadrant SHACL guides"
+  - "Stardog / GraphDB docs on RDF-star edge properties"
+
+audience: >-
+  technical report for the operator (James Dixson) feeding a follow-on build
+  plan
+
+exclusions:
+  - "LLM-ontology-generation papers"
+  - "general semantic-web history"
+
+source_clusters:
+  - name: w3c-specs
+    prefix: WC
+    targets:
+      - "W3C OWL 2 Primer"
+      - "W3C SHACL"
+      - "SPARQL 1.1 Query (property paths, aggregates)"
+      - "RDF-star CG report / RDF 1.2 + SPARQL 1.2 drafts"
+      - "PROV-O"
+    method: direct
+    expected_artifacts: 6
+  - name: closed-world
+    prefix: CW
+    targets:
+      - "TopQuadrant SHACL guides"
+      - "papers/blogs on SHACL closed-world vs OWL open-world"
+      - "SHACL state-machine / transition validation (sh:closed, SPARQL rules)"
+      - "OWL/SHACL for workflow or DAG templates"
+    method: exa
+    expected_artifacts: 5
+  - name: rust-tooling
+    prefix: RT
+    targets:
+      - >-
+        oxigraph GitHub README / CHANGELOG / docs.rs 0.5 (in-memory Store,
+        RDF-star / RDF 1.2 feature, SPARQL 1.1 coverage, bulk loader, memory)
+      - "rudof shacl_validation docs / crates.io"
+      - "Protege documentation (OWL authoring workflow)"
+    method: direct
+    expected_artifacts: 6
+  - name: edge-props
+    prefix: EP
+    targets:
+      - "Stardog edge properties docs"
+      - "GraphDB RDF-star docs"
+      - "standard reification vs RDF-star comparisons"
+      - "SPARQL-star aggregation / filtering on edge annotations"
+    method: exa
+    expected_artifacts: 4
+  - name: local-prior
+    prefix: LP
+    targets:
+      - >-
+        local note ~/Documents/Obsidian/Primary/Incubator/dagmarch/research.md
+        (SPARQL 'wrong shape' claim)
+      - >-
+        local finding docs/plans/plan-001-james-dixson-c3af0a/findings/
+        exp-003-crate-landscape.md section 6
+      - "existing agent-memory / issue-tracker ontologies (web)"
+    method: direct
+    expected_artifacts: 4
+
+tooling_needed: []
+
+execution:
+  estimated_beads: 11
+  estimated_budget_usd: 8.00
+  session_mode: same      # operator-authorized single-session autonomous run
+epic: pim-mol-jrh

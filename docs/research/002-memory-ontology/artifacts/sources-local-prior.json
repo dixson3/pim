@@ -1,0 +1,88 @@
+{
+  "sources": [
+    {
+      "id": "LP1",
+      "cluster": "local-prior",
+      "title": "dagmarch — Research (local Obsidian note), section 2.4 and section 3",
+      "url": "file:///Users/james/Documents/Obsidian/Primary/Incubator/dagmarch/research.md",
+      "author": "James Dixson",
+      "published": "2026-04-30",
+      "retrieved": "2026-10-20",
+      "provider": "direct",
+      "credibility_preliminary": "local prior note, status draft; operator's own earlier judgement — tier4 (unverified claim, flagged by its own author as tentative)",
+      "quote": "oxigraph — RDF/SPARQL store. Wrong shape; SPARQL is overkill for our DAG."
+    },
+    {
+      "id": "LP2",
+      "cluster": "local-prior",
+      "title": "exp-003 crate landscape (local plan finding), section 6 RDF / SPARQL / OWL / SHACL",
+      "url": "file:///Users/james/workspace/dixson3/pim/docs/plans/plan-001-james-dixson-c3af0a/findings/exp-003-crate-landscape.md",
+      "author": "James Dixson (plan-001 EXP-003)",
+      "published": "2026-10-20",
+      "retrieved": "2026-10-20",
+      "provider": "direct",
+      "credibility_preliminary": "local measured finding (crates.io / GitHub API reads); tier3",
+      "quote": "measured: oxigraph README shows Store::new() + SparqlEvaluator::new() — yes, it works as an in-process query layer over an exported projection loaded from Turtle/N-Quads."
+    },
+    {
+      "id": "LP3",
+      "cluster": "local-prior",
+      "title": "EvoOnt — Bug Ontology Model (BOM) and thesis 'Managing Temporal Graph Data While Preserving Semantics'",
+      "url": "https://doi.org/10.5167/uzh-74542",
+      "author": "Jonas Tappolet (University of Zurich, DDIS)",
+      "published": "2012",
+      "retrieved": "2026-10-20",
+      "provider": "exa",
+      "credibility_preliminary": "tier1 doctoral thesis (academic); dated",
+      "quote": "we consider a bug report to be a task from a work flow. Therefore, Issue is a subclass of wf:Task defined in the workflow ontology."
+    },
+    {
+      "id": "LP4",
+      "cluster": "local-prior",
+      "title": "A Linked Data Platform adapter for the Bugzilla issue tracker (ISWC 2014 demo, CEUR Vol-1272)",
+      "url": "https://ceur-ws.org/Vol-1272/paper_71.pdf",
+      "author": "Nandana Mihindukulasooriya et al. (UPM)",
+      "published": "2014",
+      "retrieved": "2026-10-20",
+      "provider": "exa",
+      "credibility_preliminary": "tier3 workshop demo paper (CEUR)",
+      "quote": "The ALM iStack ontology is generic so that it can be used with other issue trackers (e.g., JIRA, Redmine); thus there is an impedance mismatch between the ontology and the Bugzilla native model which is managed by the adapter."
+    },
+    {
+      "id": "LP5",
+      "cluster": "local-prior",
+      "title": "OpenOntology: Five nouns for a shared ontology (LogicSRC)",
+      "url": "https://logicsrc.com/openontology",
+      "author": "LogicSRC",
+      "published": "2026",
+      "retrieved": "2026-10-20",
+      "provider": "exa",
+      "credibility_preliminary": "tier4 vendor draft spec (0.1 Draft)",
+      "quote": "Status: 0.1 Draft. Ontologies are decades-old work and OpenOntology did not invent them — it is one open, agent-shaped contract among several, and it maps to JSON-LD and PROV-O rather than replacing them."
+    },
+    {
+      "id": "LP6",
+      "cluster": "local-prior",
+      "title": "claimgraph — bi-temporal, epistemically-typed knowledge graph for AI coding-agent memory",
+      "url": "https://github.com/kirahowe/claimgraph",
+      "author": "Kira Howe",
+      "published": "2026",
+      "retrieved": "2026-10-20",
+      "provider": "exa",
+      "credibility_preliminary": "tier4 single-author open-source project README",
+      "quote": "Every fact is a reified edge carrying a metadata bundle: valid time + transaction time, confidence, epistemic class (observation / commitment / preference), source type, scope, and provenance (episode)."
+    },
+    {
+      "id": "LP7",
+      "cluster": "local-prior",
+      "title": "GMEOW — Global Metadata and Entity Ontology for the Web (agent-memory ontology, RDF 1.2-first)",
+      "url": "https://github.com/Blackcat-Informatics/gmeow-ontology",
+      "author": "Blackcat Informatics",
+      "published": "2026",
+      "retrieved": "2026-10-20",
+      "provider": "exa",
+      "credibility_preliminary": "tier4 open-source project README; self-promotional tone",
+      "quote": "GMEOW is RDF 1.2 / RDF*-first (Principles 2-3): statement-level metadata — provenance, confidence, temporal scope — is authored once as native RDF 1.2 / RDF* content ... and the OWL 2 axiom-annotation form (owl:Axiom + owl:annotatedSource/Property/Target) — the generated, reasoning-lossless downcast that the OWL 2 DL reasoners GMEOW gates on actually consume."
+    }
+  ]
+}
