@@ -171,6 +171,7 @@ the iota on `from` (the dependent), as `bd dep add` does.
 | SC8 | Comment round-trips through rebuild | `cargo test -p pim-cli comment -- --list \| grep -q comment && cargo test -p pim-cli comment` → exit 0 | 2.5 |
 | SC9 | Issue loop and guidance verbs tested against the shipped apps | `cargo test -p pim-cli convenience -- --list \| grep -q convenience && cargo test -p pim-cli convenience` → exit 0 | 3.1, 3.2 |
 | SC10 | Harness smoke exercises create/list/close end-to-end | `bash scripts/harness-smoke.sh` → exit 0 | 4.2 |
-| SC11 | Skill documents every new verb | `for v in "node create" "node list" "edge add" comment claim remember recall; do grep -q "$v" skills/pim/SKILL.md \|\| exit 1; done` → exit 0 | 4.2 |
+| SC11 | Skill documents every new verb | `for v in "node create" "node list" "edge add" comment claim remember recall; do grep -q "$v" skills/pim/SKILL.md \|\| exit 1; done` → exit 0 | 4.1, 4.2 |
+| SC11b | `pim prime` lists every new verb in its command table | `for v in "node create" "edge add" comment claim remember recall; do cargo run -q -p pim-cli -- --json prime \| grep -q "$v" \|\| exit 1; done` → exit 0 | 4.1 |
 | SC12 | ADR 0012 exists with a Decision section and architecture D1/D2 are marked done | `grep -q '^## Decision' docs/adr/0012-cli-node-surface.md && grep -Eq 'D1 \|.*\| (done\|landed)' docs/architecture.md` → exit 0 | 4.3 |
 | SC13 | Follow-on binding beads exist and pim-yzx is closed | `bd list --json \| grep -q 'pim-node' && test "$(bd show pim-yzx --json \| grep -c '"status": *"closed"')" -ge 1` → exit 0 | 4.4 |
