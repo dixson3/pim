@@ -76,3 +76,45 @@ rather than detect one. A state assertion with no evidence is a narration, not a
 | `sc_flipped_post_approval` |  |
 | `halts_post_irreversible` |  |
 
+## RE-004
+
+| field | value |
+| :-- | :-- |
+| `kind` | deviation |
+| `when` | 2026-10-22 |
+| `stop_class` |  |
+| `asked` | n/a |
+| `answered` | land --dry-run halted: merge-conflicts-predicted (.gitignore, marked operator-resolvable) + primary dirty (.yf/plan-001-contract.txt). Session pre-resolved the trivial append/append conflict by merging main into the execute branch (26c68ae, union of /target/ and /.worktrees/) and excluded the operator contract file via .git/info/exclude (not stashed/deleted). Merged tree re-validated green; re-run dry-run → pass. Also: manifest apply_command names a repo-relative skills/yf-plan/scripts path absent in this repo; corrected to the installed SKILL_DIR path. |
+| `frontloadable` |  |
+| `detected_by` | mechanical-check |
+| `evidence` | land --dry-run #1 halts=[merge-conflicts-predicted, primary-checkout-dirty-outside-plan-dir]; after fix: verdict pass, digest sha256:a3fd96fc…; fmt/clippy/test(177 passed)/smoke all exit 0 |
+| `escape_class` |  |
+| `adjudication` |  |
+| `origin` |  |
+| `culpability` |  |
+| `prevention` |  |
+| `cost` |  |
+| `sc_flipped_post_approval` |  |
+| `halts_post_irreversible` |  |
+
+## RE-005
+
+| field | value |
+| :-- | :-- |
+| `kind` | stop |
+| `when` | 2026-10-22 |
+| `stop_class` | 1 |
+| `asked` | Run land --apply (merge execute→main, git push, close chain, set complete) in your own terminal. |
+| `answered` | pending |
+| `frontloadable` | no |
+| `detected_by` | self-report |
+| `evidence` | land --validate-decision → pass, digest_ok true |
+| `escape_class` |  |
+| `adjudication` |  |
+| `origin` |  |
+| `culpability` |  |
+| `prevention` |  |
+| `cost` |  |
+| `sc_flipped_post_approval` |  |
+| `halts_post_irreversible` |  |
+
