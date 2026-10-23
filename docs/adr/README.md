@@ -1,0 +1,29 @@
+# Architecture Decision Records
+
+Decision records for pim. Each experiment epic in
+[plan-001](../plans/plan-001-james-dixson-c3af0a/plan.md) ends in one record here. Numbers are
+allocated by the plan; a record is never deleted, only superseded.
+
+## Index
+
+| Number | Title | Status | Date |
+| :-- | :-- | :-- | :-- |
+| [0000](0000-template.md) | Template | n/a | 2026-10-20 |
+| [0001](0001-journal-is-truth.md) | The journal of iotas is the source of truth; the projection is disposable | accepted | 2026-10-20 |
+| [0002](0002-content-hash-ids-and-namespaces.md) | Content-hash node ids, a display prefix for humans, and a namespace on every iota | accepted | 2026-10-20 |
+| [0003](0003-open-kind-and-appspec.md) | Open node `kind` plus labels; memory apps are declarative AppSpecs validated at `apply` | accepted | 2026-10-20 |
+| [0004](0004-first-class-edges.md) | Edges are first-class, carry `props`, are removed by tombstone, and blocking types are AppSpec-declared and cycle-checked at write | accepted | 2026-10-20 |
+| [0005](0005-queries-in-rust-no-duckdb.md) | Queries run in Rust over the in-memory projection; DuckDB is dropped; SPARQL stays a research question | accepted | 2026-10-20 |
+| [0006](0006-storage-backends.md) | Storage backends: git by default for project-local memory, sqlite by default for central multi-tenant memory | accepted | 2026-10-22 |
+| [0007](0007-appspec-rule-layer.md) | The TOML AppSpec validator stays the only enforced rule layer; cross-object rules are listed, not hard-coded, and go to ascent (not rhai) when a rule layer is built | accepted | 2026-10-22 |
+| [0008](0008-formula-model.md) | Formulas are a beads TOML subset poured by a public-API library function in one transactional apply; composition, typed vars and re-pour idempotency are deferred | accepted | 2026-10-22 |
+| [0009](0009-gates-and-loops.md) | Loops are formula partials re-poured by a store trigger that fires only on local writes; no native loop construct | accepted | 2026-10-22 |
+| [0010](0010-embedding-architecture.md) | Embedding order is CLI `--json` → napi-rs → pyo3; the fourth slot is a sidecar, not wasm | accepted | 2026-10-22 |
+| [0011](0011-dsl-and-ontology-verdicts.md) | DSL and ontology verdicts: Datalog-style queries and formula language deferred; OWL/SHACL/SPARQL is an optional export | accepted | 2026-10-22 |
+
+## Decision
+
+Every record uses [0000-template.md](0000-template.md): the H2 sections `Context`, `Decision`,
+`Consequences`, `Evidence`, in that order. `Evidence` cites finding lines as GFM links and
+quotes the finding's own text; inferred claims are marked *inferred*. Status values:
+`proposed`, `accepted`, `superseded by ADR NNNN`, `deprecated`.

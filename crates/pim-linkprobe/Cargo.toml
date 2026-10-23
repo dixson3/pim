@@ -1,0 +1,36 @@
+[package]
+name = "pim-linkprobe"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Throwaway cdylib link spike (EXP-010): gix + rusqlite(bundled) under napi-rs 3 and pyo3 0.30"
+license = "MIT"
+authors = ["James Dixson <dixson3@gmail.com>"]
+
+# Standalone package: do not join the parent workspace.
+[workspace]
+
+[lib]
+name = "pim_linkprobe"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+gix = "0.89"
+rusqlite = { version = "0.40", features = ["bundled"] }
+tempfile = "3"
+
+napi = { version = "3", optional = true }
+napi-derive = { version = "3", optional = true }
+
+pyo3 = { version = "0.30", features = ["extension-module"], optional = true }
+
+[build-dependencies]
+napi-build = { version = "2", optional = true }
+
+[features]
+default = []
+napi = ["dep:napi", "dep:napi-derive", "dep:napi-build"]
+python = ["dep:pyo3"]
+
+[profile.release]
+strip = false

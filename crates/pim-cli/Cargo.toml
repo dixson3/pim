@@ -1,0 +1,24 @@
+[package]
+name = "pim-cli"
+description = "Command-line front end for pim, an agent memory system"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "pim"
+path = "src/main.rs"
+
+[dependencies]
+pim-core = { path = "../pim-core" }
+pim-formula = { path = "../pim-formula" }
+pim-sqlite = { path = "../pim-sqlite" }
+pim-git = { path = "../pim-git" }
+clap = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

@@ -1,0 +1,19 @@
+{
+	"name": "pim-pi-durable-ext",
+	"private": true,
+	"version": "0.1.0",
+	"description": "Example: pim as a pi-durable extension (pim_query tool over the napi-rs binding)",
+	"type": "module",
+	"license": "MIT",
+	"author": "James Dixson",
+	"engines": {
+		"node": ">=22.19.0"
+	},
+	"scripts": {
+		"test": "./run-test.sh"
+	},
+	"peerDependencies": {
+		"@earendil-works/pi-ai": "1.3.0",
+		"@earendil-works/pi-durable": "1.3.0"
+	}
+}

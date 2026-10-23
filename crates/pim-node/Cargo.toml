@@ -1,0 +1,37 @@
+[package]
+name = "pim-node"
+description = "pim: Node.js (napi-rs 3) binding over pim-core + pim-sqlite"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+name = "pim_node"
+# cdylib = the `.node` addon; rlib = lets `cargo test` drive the binding API.
+crate-type = ["cdylib", "rlib"]
+
+[features]
+# `napi` = the Node addon. Off only for consumers of the JSON facade
+# (pim-py depends on this crate with default-features = false).
+default = ["napi"]
+napi = ["dep:napi", "dep:napi-derive"]
+
+[dependencies]
+pim-core = { workspace = true }
+pim-sqlite = { path = "../pim-sqlite" }
+serde_json = { workspace = true }
+# Default features keep `dyn-symbols`: N-API symbols are resolved at load
+# time instead of link time, so `cargo test` can link a test binary that
+# contains the #[napi] glue (without it the test link fails on
+# `_napi_wrap` & co. -- measured).
+napi = { version = "3", features = ["serde-json"], optional = true }
+napi-derive = { version = "3", optional = true }
+
+[build-dependencies]
+napi-build = "2"
+
+[dev-dependencies]
+tempfile = { workspace = true }

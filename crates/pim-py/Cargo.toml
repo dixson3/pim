@@ -1,0 +1,30 @@
+[package]
+name = "pim-py"
+description = "pim: Python binding (pyo3 0.30 + maturin) over pim-core + pim-sqlite"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+# Python imports this as `pim._native` (see pyproject.toml `module-name`).
+name = "_native"
+crate-type = ["cdylib"]
+# A pyo3 extension module does not link libpython, so a Rust test harness
+# for it cannot link either; the binding is tested from Python
+# (crates/pim-py/tests, pytest). Keeps `cargo test --workspace` green.
+test = false
+doctest = false
+
+[dependencies]
+# The binding-neutral JSON facade lives in pim-node; no napi here.
+pim-node = { path = "../pim-node", default-features = false }
+pim-core = { workspace = true, features = ["schema"] }
+schemars = { workspace = true }
+serde_json = { workspace = true }
+# extension-module: no libpython link (resolved by the interpreter at import).
+# abi3-py310: one wheel for CPython >= 3.10 (pydantic v2's floor is 3.9;
+# pydantic-ai's is 3.10).
+pyo3 = { version = "0.30", features = ["extension-module", "abi3-py310"] }

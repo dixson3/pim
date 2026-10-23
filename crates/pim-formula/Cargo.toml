@@ -1,0 +1,20 @@
+[package]
+name = "pim-formula"
+description = "pim: formula (DAG template) TOML v1 parser, validator and hydrator"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+pim-core = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+toml = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+# Issue 5.3: trigger behaviour across a git-backend sync (tests only).
+pim-git = { path = "../pim-git" }

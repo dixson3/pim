@@ -1,0 +1,667 @@
+//! Merge policies and the in-memory materializer ([`Projection`]).
+//!
+//! Every decision in the fold is keyed on the iota's [`Stamp`]
+//! `(lamport, replica)`, never on arrival order, so folding the same set of
+//! iotas in any order converges on the same projection.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use serde_json::Value;
+
+use crate::ids::{ActorId, EdgeId, NodeId, RefId};
+use crate::model::{Comment, Edge, Iota, Node, Op, STATUS_CLOSED, STATUS_OPEN, Stamp};
+
+/// How concurrent / repeated `Set`s of one field combine.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Merge {
+    /// Last writer (highest stamp) wins.
+    Lww,
+    /// Array values are unioned (deduplicated, order by canonical JSON);
+    /// non-array values fall back to [`Merge::Lww`].
+    Union,
+    /// Numeric values keep the maximum; non-numeric values fall back to
+    /// [`Merge::Lww`].
+    Max,
+}
+
+/// Field name -> merge policy, defaulting to [`Merge::Lww`].
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct MergeTable {
+    fields: BTreeMap<String, Merge>,
+}
+
+impl MergeTable {
+    /// Empty table: every field is LWW.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Set the policy for `field`.
+    pub fn with(mut self, field: impl Into<String>, merge: Merge) -> Self {
+        self.fields.insert(field.into(), merge);
+        self
+    }
+
+    /// Set the policy for `field` in place.
+    pub fn set(&mut self, field: impl Into<String>, merge: Merge) {
+        self.fields.insert(field.into(), merge);
+    }
+
+    /// Policy for `field` (default [`Merge::Lww`]).
+    pub fn policy(&self, field: &str) -> Merge {
+        self.fields.get(field).copied().unwrap_or(Merge::Lww)
+    }
+}
+
+/// Something that folds iotas into a materialized view.
+pub trait Materializer {
+    /// Fold one iota. Folding is total: an iota is never rejected here
+    /// (validation happens in [`crate::store::Store::apply`] before the
+    /// journal is written).
+    fn fold(&mut self, iota: &Iota, policy: &MergeTable);
+}
+
+/// Per-node bookkeeping the fold needs for convergence. Not part of the
+/// public [`Node`] view.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct NodeMeta {
+    /// Stamp of the create iota, if seen.
+    created: Option<Stamp>,
+    /// Last-writer stamp per property.
+    field_stamps: BTreeMap<String, Stamp>,
+    /// Last-writer stamp for status (close / reopen).
+    status_stamp: Option<Stamp>,
+    /// Per-label last-writer stamp and liveness.
+    labels: BTreeMap<String, (Stamp, bool)>,
+    /// Per-edge last-writer stamp and liveness.
+    edges: BTreeMap<EdgeId, (Stamp, bool)>,
+    /// Per-ref last-writer stamp and liveness.
+    refs: BTreeMap<RefId, (Stamp, bool)>,
+    /// Stamps of folded comments (dedup on replay).
+    comments: BTreeSet<Stamp>,
+    /// Folded gate resolutions by stamp.
+    gates: BTreeMap<Stamp, ActorId>,
+}
+
+/// In-memory materialized graph.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Projection {
+    nodes: BTreeMap<NodeId, Node>,
+    meta: BTreeMap<NodeId, NodeMeta>,
+    /// `to` -> set of `(from, edge id)` for live edges.
+    edges_in: BTreeMap<NodeId, BTreeSet<(NodeId, EdgeId)>>,
+}
+
+impl Projection {
+    /// Empty projection.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Drop everything.
+    pub fn clear(&mut self) {
+        self.nodes.clear();
+        self.meta.clear();
+        self.edges_in.clear();
+    }
+
+    /// Look up a node. Skeleton nodes (iotas seen but no create yet) are
+    /// not returned.
+    pub fn get(&self, id: &NodeId) -> Option<&Node> {
+        let node = self.nodes.get(id)?;
+        self.meta
+            .get(id)
+            .and_then(|m| m.created.as_ref())
+            .map(|_| node)
+    }
+
+    /// True if a create has been folded for `id`.
+    pub fn contains(&self, id: &NodeId) -> bool {
+        self.get(id).is_some()
+    }
+
+    /// All fully created nodes, in id order.
+    pub fn nodes(&self) -> impl Iterator<Item = &Node> {
+        self.nodes.values().filter(|n| self.contains(&n.id))
+    }
+
+    /// Number of fully created nodes.
+    pub fn len(&self) -> usize {
+        self.nodes().count()
+    }
+
+    /// True if there are no fully created nodes.
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    /// Live edges whose `to` is `id`.
+    pub fn edges_in(&self, id: &NodeId) -> impl Iterator<Item = &Edge> {
+        self.edges_in
+            .get(id)
+            .into_iter()
+            .flat_map(|set| set.iter())
+            .filter_map(|(from, eid)| self.find_edge(from, eid))
+    }
+
+    /// Live outgoing edges of `id`.
+    pub fn edges_out(&self, id: &NodeId) -> impl Iterator<Item = &Edge> {
+        self.nodes
+            .get(id)
+            .into_iter()
+            .flat_map(|n| n.edges_out.iter())
+    }
+
+    /// Find a live edge by owner and id.
+    pub fn find_edge(&self, from: &NodeId, id: &EdgeId) -> Option<&Edge> {
+        let node = self.nodes.get(from)?;
+        node.edges_out
+            .binary_search_by(|e| e.id.cmp(id))
+            .ok()
+            .map(|i| &node.edges_out[i])
+    }
+
+    /// True if `to` can reach `from` following live edges whose type is in
+    /// `types` (so adding `from -> to` would close a cycle), or if
+    /// `from == to`.
+    pub fn would_cycle(&self, from: &NodeId, to: &NodeId, types: &BTreeSet<String>) -> bool {
+        if from == to {
+            return true;
+        }
+        let mut seen = BTreeSet::new();
+        let mut stack = vec![*to];
+        while let Some(cur) = stack.pop() {
+            if &cur == from {
+                return true;
+            }
+            if !seen.insert(cur) {
+                continue;
+            }
+            for e in self.edges_out(&cur) {
+                if types.contains(&e.ty) && !seen.contains(&e.to) {
+                    stack.push(e.to);
+                }
+            }
+        }
+        false
+    }
+
+    fn entry(&mut self, iota: &Iota) -> (&mut Node, &mut NodeMeta) {
+        let node = self
+            .nodes
+            .entry(iota.target)
+            .or_insert_with(|| Node::skeleton(iota.target, iota.ns.clone()));
+        let meta = self.meta.entry(iota.target).or_default();
+        (node, meta)
+    }
+
+    fn insert_edge(&mut self, from: NodeId, edge: Edge) {
+        let to = edge.to;
+        let id = edge.id;
+        if let Some(node) = self.nodes.get_mut(&from) {
+            match node.edges_out.binary_search_by(|e| e.id.cmp(&id)) {
+                Ok(i) => node.edges_out[i] = edge,
+                Err(i) => node.edges_out.insert(i, edge),
+            }
+        }
+        self.edges_in.entry(to).or_default().insert((from, id));
+    }
+
+    fn remove_edge(&mut self, from: NodeId, id: EdgeId) {
+        let Some(node) = self.nodes.get_mut(&from) else {
+            return;
+        };
+        if let Ok(i) = node.edges_out.binary_search_by(|e| e.id.cmp(&id)) {
+            let edge = node.edges_out.remove(i);
+            if let Some(set) = self.edges_in.get_mut(&edge.to) {
+                set.remove(&(from, id));
+                if set.is_empty() {
+                    self.edges_in.remove(&edge.to);
+                }
+            }
+        }
+    }
+}
+
+/// `true` if `incoming` should replace the value stamped `existing`.
+fn wins(existing: Option<&Stamp>, incoming: &Stamp) -> bool {
+    existing.is_none_or(|e| incoming > e)
+}
+
+fn merge_value(policy: Merge, existing: Option<&Value>, incoming: Value) -> Value {
+    match (policy, existing) {
+        (Merge::Union, Some(Value::Array(old))) => {
+            if let Value::Array(new) = incoming {
+                let mut items: Vec<Value> = old.clone();
+                for v in new {
+                    if !items.contains(&v) {
+                        items.push(v);
+                    }
+                }
+                items.sort_by_cached_key(|v| {
+                    let mut s = String::new();
+                    crate::model::canonical_json(v, &mut s);
+                    s
+                });
+                Value::Array(items)
+            } else {
+                incoming
+            }
+        }
+        (Merge::Max, Some(Value::Number(old))) => {
+            if let Value::Number(new) = &incoming {
+                let o = old.as_f64().unwrap_or(f64::NEG_INFINITY);
+                let n = new.as_f64().unwrap_or(f64::NEG_INFINITY);
+                if n >= o {
+                    incoming
+                } else {
+                    Value::Number(old.clone())
+                }
+            } else {
+                incoming
+            }
+        }
+        _ => incoming,
+    }
+}
+
+impl Materializer for Projection {
+    fn fold(&mut self, iota: &Iota, policy: &MergeTable) {
+        let stamp = iota.stamp();
+        match &iota.op {
+            Op::Create { kind, props } => {
+                let (node, meta) = self.entry(iota);
+                if !wins(meta.created.as_ref(), &stamp) {
+                    return;
+                }
+                meta.created = Some(stamp.clone());
+                node.kind = kind.clone();
+                node.created_at = iota.at;
+                node.ns = iota.ns.clone();
+                for (field, value) in props {
+                    let cur = meta.field_stamps.get(field);
+                    if wins(cur, &stamp) {
+                        node.props.insert(field.clone(), value.clone());
+                        meta.field_stamps.insert(field.clone(), stamp.clone());
+                    }
+                }
+            }
+            Op::Set { field, value } => {
+                let merge = policy.policy(field);
+                let (node, meta) = self.entry(iota);
+                let cur = meta.field_stamps.get(field);
+                match merge {
+                    Merge::Lww => {
+                        if wins(cur, &stamp) {
+                            node.props.insert(field.clone(), value.clone());
+                            meta.field_stamps.insert(field.clone(), stamp);
+                        }
+                    }
+                    Merge::Union | Merge::Max => {
+                        // Commutative policies: apply regardless of stamp
+                        // order, but keep the field stamp monotonic.
+                        let merged = merge_value(merge, node.props.get(field), value.clone());
+                        node.props.insert(field.clone(), merged);
+                        if wins(cur, &stamp) {
+                            meta.field_stamps.insert(field.clone(), stamp);
+                        }
+                    }
+                }
+            }
+            Op::Close { reason } => {
+                let (node, meta) = self.entry(iota);
+                if wins(meta.status_stamp.as_ref(), &stamp) {
+                    meta.status_stamp = Some(stamp);
+                    node.status = STATUS_CLOSED.to_string();
+                    node.closed_at = Some(iota.at);
+                    node.close_reason = reason.clone();
+                }
+            }
+            Op::Reopen => {
+                let (node, meta) = self.entry(iota);
+                if wins(meta.status_stamp.as_ref(), &stamp) {
+                    meta.status_stamp = Some(stamp);
+                    node.status = STATUS_OPEN.to_string();
+                    node.closed_at = None;
+                    node.close_reason = None;
+                }
+            }
+            Op::Tombstone => {
+                let (node, _) = self.entry(iota);
+                node.tombstoned = true;
+            }
+            Op::EdgeAdd(edge) => {
+                let from = iota.target;
+                let (_, meta) = self.entry(iota);
+                let cur = meta.edges.get(&edge.id).map(|(s, _)| s);
+                if !wins(cur, &stamp) {
+                    return;
+                }
+                meta.edges.insert(edge.id, (stamp, true));
+                self.insert_edge(from, edge.clone());
+            }
+            Op::EdgeRemove { id } => {
+                let from = iota.target;
+                let (_, meta) = self.entry(iota);
+                let cur = meta.edges.get(id).map(|(s, _)| s);
+                if !wins(cur, &stamp) {
+                    return;
+                }
+                meta.edges.insert(*id, (stamp, false));
+                self.remove_edge(from, *id);
+            }
+            Op::LabelAdd { label } => {
+                let (node, meta) = self.entry(iota);
+                let cur = meta.labels.get(label).map(|(s, _)| s);
+                if wins(cur, &stamp) {
+                    meta.labels.insert(label.clone(), (stamp, true));
+                    node.labels.insert(label.clone());
+                }
+            }
+            Op::LabelRemove { label } => {
+                let (node, meta) = self.entry(iota);
+                let cur = meta.labels.get(label).map(|(s, _)| s);
+                if wins(cur, &stamp) {
+                    meta.labels.insert(label.clone(), (stamp, false));
+                    node.labels.remove(label);
+                }
+            }
+            Op::RefAdd(r) => {
+                let (node, meta) = self.entry(iota);
+                let cur = meta.refs.get(&r.id).map(|(s, _)| s);
+                if !wins(cur, &stamp) {
+                    return;
+                }
+                meta.refs.insert(r.id, (stamp, true));
+                match node.refs.binary_search_by(|x| x.id.cmp(&r.id)) {
+                    Ok(i) => node.refs[i] = r.clone(),
+                    Err(i) => node.refs.insert(i, r.clone()),
+                }
+            }
+            Op::RefRemove { id } => {
+                let (node, meta) = self.entry(iota);
+                let cur = meta.refs.get(id).map(|(s, _)| s);
+                if !wins(cur, &stamp) {
+                    return;
+                }
+                meta.refs.insert(*id, (stamp, false));
+                if let Ok(i) = node.refs.binary_search_by(|x| x.id.cmp(id)) {
+                    node.refs.remove(i);
+                }
+            }
+            Op::Comment { body } => {
+                let (node, meta) = self.entry(iota);
+                if !meta.comments.insert(stamp.clone()) {
+                    return;
+                }
+                let comment = Comment {
+                    stamp: stamp.clone(),
+                    at: iota.at,
+                    by: iota.by.clone(),
+                    body: body.clone(),
+                };
+                let i = node
+                    .comments
+                    .binary_search_by(|c| c.stamp.cmp(&stamp))
+                    .unwrap_or_else(|i| i);
+                node.comments.insert(i, comment);
+            }
+            Op::GateResolve { by } => {
+                let (node, meta) = self.entry(iota);
+                meta.gates.insert(stamp, by.clone());
+                node.gate_resolved_by = meta.gates.values().cloned().collect();
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ids::{Namespace, ReplicaId};
+    use crate::model::Props;
+    use serde_json::json;
+
+    fn iota(lamport: u64, replica: &str, target: NodeId, op: Op) -> Iota {
+        Iota {
+            lamport,
+            replica: ReplicaId::new(replica),
+            at: 1000 + lamport as i64,
+            ns: Namespace::default(),
+            target,
+            by: None,
+            op,
+        }
+    }
+
+    fn create(lamport: u64, replica: &str) -> Iota {
+        let mut i = iota(
+            lamport,
+            replica,
+            NodeId::ZERO,
+            Op::Create {
+                kind: "issue".into(),
+                props: Props::new(),
+            },
+        );
+        i.target = i.derived_node_id();
+        i
+    }
+
+    #[test]
+    fn merge_table_defaults_to_lww() {
+        let t = MergeTable::new().with("tags", Merge::Union);
+        assert_eq!(t.policy("tags"), Merge::Union);
+        assert_eq!(t.policy("other"), Merge::Lww);
+    }
+
+    #[test]
+    fn lww_lower_lamport_does_not_overwrite() {
+        let policy = MergeTable::new();
+        let mut p = Projection::new();
+        let c = create(1, "a");
+        let id = c.target;
+        p.fold(&c, &policy);
+        p.fold(
+            &iota(
+                5,
+                "a",
+                id,
+                Op::Set {
+                    field: "title".into(),
+                    value: json!("new"),
+                },
+            ),
+            &policy,
+        );
+        p.fold(
+            &iota(
+                3,
+                "a",
+                id,
+                Op::Set {
+                    field: "title".into(),
+                    value: json!("old"),
+                },
+            ),
+            &policy,
+        );
+        assert_eq!(p.get(&id).unwrap().props["title"], json!("new"));
+        // Same lamport: replica id breaks the tie ("b" > "a").
+        p.fold(
+            &iota(
+                5,
+                "b",
+                id,
+                Op::Set {
+                    field: "title".into(),
+                    value: json!("from-b"),
+                },
+            ),
+            &policy,
+        );
+        assert_eq!(p.get(&id).unwrap().props["title"], json!("from-b"));
+    }
+
+    #[test]
+    fn union_and_max_policies() {
+        let policy = MergeTable::new()
+            .with("tags", Merge::Union)
+            .with("score", Merge::Max);
+        let mut p = Projection::new();
+        let c = create(1, "a");
+        let id = c.target;
+        p.fold(&c, &policy);
+        let set = |l, f: &str, v| {
+            iota(
+                l,
+                "a",
+                id,
+                Op::Set {
+                    field: f.into(),
+                    value: v,
+                },
+            )
+        };
+        p.fold(&set(3, "tags", json!(["b", "c"])), &policy);
+        p.fold(&set(2, "tags", json!(["a", "b"])), &policy);
+        assert_eq!(p.get(&id).unwrap().props["tags"], json!(["a", "b", "c"]));
+        p.fold(&set(4, "score", json!(10)), &policy);
+        p.fold(&set(5, "score", json!(3)), &policy);
+        assert_eq!(p.get(&id).unwrap().props["score"], json!(10));
+    }
+
+    #[test]
+    fn labels_union_and_remove_by_stamp() {
+        let policy = MergeTable::new();
+        let mut p = Projection::new();
+        let c = create(1, "a");
+        let id = c.target;
+        p.fold(&c, &policy);
+        p.fold(
+            &iota(2, "a", id, Op::LabelAdd { label: "x".into() }),
+            &policy,
+        );
+        p.fold(
+            &iota(2, "b", id, Op::LabelAdd { label: "y".into() }),
+            &policy,
+        );
+        let labels: Vec<_> = p.get(&id).unwrap().labels.iter().cloned().collect();
+        assert_eq!(labels, vec!["x", "y"]);
+        // A stale remove (lower stamp than the add) is ignored.
+        p.fold(
+            &iota(1, "z", id, Op::LabelRemove { label: "x".into() }),
+            &policy,
+        );
+        assert!(p.get(&id).unwrap().labels.contains("x"));
+        p.fold(
+            &iota(3, "a", id, Op::LabelRemove { label: "x".into() }),
+            &policy,
+        );
+        assert!(!p.get(&id).unwrap().labels.contains("x"));
+    }
+
+    #[test]
+    fn edges_index_and_cycle_check() {
+        let policy = MergeTable::new();
+        let mut p = Projection::new();
+        let a = create(1, "a");
+        let b = create(2, "a");
+        p.fold(&a, &policy);
+        p.fold(&b, &policy);
+        let mut add = iota(
+            3,
+            "a",
+            a.target,
+            Op::EdgeAdd(Edge {
+                id: EdgeId::ZERO,
+                from: a.target,
+                to: b.target,
+                ty: "blocks".into(),
+                props: Props::new(),
+            }),
+        );
+        let eid = add.derived_edge_id();
+        if let Op::EdgeAdd(e) = &mut add.op {
+            e.id = eid;
+        }
+        p.fold(&add, &policy);
+        assert_eq!(p.edges_in(&b.target).count(), 1);
+        assert_eq!(p.edges_out(&a.target).count(), 1);
+        let blocking: BTreeSet<String> = ["blocks".to_string()].into();
+        assert!(p.would_cycle(&b.target, &a.target, &blocking));
+        assert!(!p.would_cycle(&a.target, &b.target, &blocking));
+        let other: BTreeSet<String> = ["parent".to_string()].into();
+        assert!(!p.would_cycle(&b.target, &a.target, &other));
+        assert!(p.would_cycle(&a.target, &a.target, &other));
+
+        p.fold(&iota(4, "a", a.target, Op::EdgeRemove { id: eid }), &policy);
+        assert_eq!(p.edges_in(&b.target).count(), 0);
+        assert_eq!(p.edges_out(&a.target).count(), 0);
+        // Replaying the stale add does not resurrect the edge.
+        p.fold(&add, &policy);
+        assert_eq!(p.edges_out(&a.target).count(), 0);
+    }
+
+    #[test]
+    fn skeleton_nodes_are_hidden_until_created() {
+        let policy = MergeTable::new();
+        let mut p = Projection::new();
+        let c = create(1, "a");
+        p.fold(
+            &iota(2, "a", c.target, Op::LabelAdd { label: "x".into() }),
+            &policy,
+        );
+        assert!(p.get(&c.target).is_none());
+        assert!(p.is_empty());
+        p.fold(&c, &policy);
+        let n = p.get(&c.target).unwrap();
+        assert_eq!(n.kind, "issue");
+        assert!(n.labels.contains("x"));
+    }
+
+    #[test]
+    fn close_reopen_and_comments() {
+        let policy = MergeTable::new();
+        let mut p = Projection::new();
+        let c = create(1, "a");
+        let id = c.target;
+        p.fold(&c, &policy);
+        p.fold(
+            &iota(
+                3,
+                "a",
+                id,
+                Op::Close {
+                    reason: Some("done".into()),
+                },
+            ),
+            &policy,
+        );
+        p.fold(&iota(2, "a", id, Op::Reopen), &policy);
+        let n = p.get(&id).unwrap();
+        assert_eq!(n.status, "closed");
+        assert_eq!(n.closed_at, Some(1003));
+        assert_eq!(n.close_reason.as_deref(), Some("done"));
+        p.fold(&iota(4, "a", id, Op::Reopen), &policy);
+        let n = p.get(&id).unwrap();
+        assert!(n.is_open());
+        assert_eq!(n.closed_at, None);
+
+        let cm = iota(6, "a", id, Op::Comment { body: "two".into() });
+        p.fold(&cm, &policy);
+        p.fold(
+            &iota(5, "a", id, Op::Comment { body: "one".into() }),
+            &policy,
+        );
+        p.fold(&cm, &policy);
+        let bodies: Vec<_> = p
+            .get(&id)
+            .unwrap()
+            .comments
+            .iter()
+            .map(|c| c.body.as_str())
+            .collect();
+        assert_eq!(bodies, vec!["one", "two"]);
+    }
+}

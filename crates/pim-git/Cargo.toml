@@ -1,0 +1,22 @@
+[package]
+name = "pim-git"
+description = "pim: git-backed journal (WAL of iota chunks under refs/pim/)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+pim-core = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+serde_cbor_2 = { workspace = true }
+blake2 = { workspace = true }
+hex = { workspace = true }
+gix = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+pim-sqlite = { path = "../pim-sqlite" }

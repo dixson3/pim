@@ -1,0 +1,29 @@
+[package]
+name = "pim-rules-probe"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "EXP (Issue 3.4): provenance.toml rules re-expressed in ascent (Datalog) and rhai (script) against shared fixtures"
+license = "MIT"
+authors = ["James Dixson <dixson3@gmail.com>"]
+
+# Standalone package: kept OUT of the parent workspace so the ascent
+# proc-macro and the rhai interpreter never enter the main build graph
+# (see docs/adr/0007-appspec-rule-layer.md). Build with
+#   cargo test --manifest-path crates/pim-rules-probe/Cargo.toml --all-features
+[workspace]
+
+[dependencies]
+pim-core = { path = "../pim-core" }
+serde_json = "1"
+ascent = { version = "0.8", optional = true }
+rhai = { version = "1.27", optional = true, features = ["serde", "sync"] }
+
+[features]
+default = []
+ascent = ["dep:ascent"]
+rhai = ["dep:rhai"]
+
+[[bin]]
+name = "probe-report"
+path = "src/bin/probe-report.rs"

@@ -1,0 +1,23 @@
+[package]
+name = "pim-core"
+description = "Core library for pim, an agent memory system (front-end free)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[features]
+default = []
+# Derive `schemars::JsonSchema` on the public model types (Node, Edge,
+# ExternalRef, Iota, Op) for bindings that need a JSON schema.
+schema = ["dep:schemars"]
+
+[dependencies]
+thiserror = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+toml = { workspace = true }
+sha2 = { workspace = true }
+hex = { workspace = true }
+schemars = { workspace = true, optional = true }

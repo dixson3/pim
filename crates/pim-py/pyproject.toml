@@ -1,0 +1,17 @@
+[build-system]
+requires = ["maturin>=1.15,<2"]
+build-backend = "maturin"
+
+[project]
+name = "pim"
+version = "0.1.0"
+description = "pim agent memory: Python binding (pyo3 + maturin) with pydantic v2 models"
+license = "MIT"
+authors = [{ name = "James Dixson", email = "dixson3@gmail.com" }]
+requires-python = ">=3.10"
+dependencies = ["pydantic>=2,<3"]
+
+[tool.maturin]
+python-source = "python"
+module-name = "pim._native"
+manifest-path = "Cargo.toml"
