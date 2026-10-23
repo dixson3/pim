@@ -62,17 +62,19 @@ One capability gate (Rust toolchain) blocking 1.1 with a runnable probe and inst
 `gh issue list` returning `[]` is a reasonable no-upstream basis and the originating bead `pim-yzx` is correctly identified and resolved by 4.4. The only gap is the repo's own convention of one coarse tracking issue per plan (C8). Follow-on dispositions (binding wrappers deferred to beads with `discovered-from`) are specific enough.
 
 ## Resolutions
+
+All concerns resolved by the main session on 2026-10-22 (G3 and the install.sh side effect from Missing also addressed in 3.2 / 4.2); pass frozen.
 | Concern | Severity | Resolution | Actor | Status |
 | :-- | :-- | :-- | :-- | :-- |
-| C1 appspec_violation vs conflict | medium-high | *(filled on resolution)* | main-session | unresolved |
-| C2 AppSpec default contradiction / formula pour | medium-high | *(filled on resolution)* | main-session | unresolved |
-| C3 SC13 green before work | medium | *(filled on resolution)* | main-session | unresolved |
-| C4 SC10 green before work | medium | *(filled on resolution)* | main-session | unresolved |
-| C5 chdir discovery tests race | medium | *(filled on resolution)* | main-session | unresolved |
-| C6 no app.toml bootstrap | medium | *(filled on resolution)* | main-session | unresolved |
-| C7 OpenedStore dispatch unstated | low-medium | *(filled on resolution)* | main-session | unresolved |
-| C8 tracker issue unfiled | low-medium | *(filled on resolution)* | main-session | unresolved |
-| C9 duplicate Objective heading | low | *(filled on resolution)* | main-session | unresolved |
-| C10 future-dated lines | low | *(filled on resolution)* | main-session | unresolved |
-| C11 SC5 git backend unchecked | low | *(filled on resolution)* | main-session | unresolved |
-| C12 SC4 vacuous on build failure | low | *(filled on resolution)* | main-session | unresolved |
+| C1 appspec_violation vs conflict | medium-high | Findings row, 2.2, 2.4 and SC6 now name `appspec_violation`/exit 2 for AppSpec rejections and `conflict`/exit 4 only for cycles; SC6 greps the code in tests/node_cli.rs | main-session | resolved |
+| C2 AppSpec default contradiction / formula pour | medium-high | 1.1 rewritten: `open()` returns `Option<AppSpec>`; each verb declares `AppPolicy::Required|Optional`; ref/gate/formula/prime/ready are Optional; the formula-pour-validated-when-app-exists change is acknowledged and tested in 1.2; R2 rewritten to match | main-session | resolved |
+| C3 SC13 green before work | medium | SC13 now `bd show pim-yzx --json | jq -e '.[0].status == "closed"'` | main-session | resolved |
+| C4 SC10 green before work | medium | SC10 now also requires `grep -q "node create" scripts/harness-smoke.sh` | main-session | resolved |
+| C5 chdir discovery tests race | medium | 1.1: `open(&StoreArgs, cwd: &Path)` takes cwd explicitly; unit tests never set_current_dir; chdir only in integration tests via Command::current_dir on tempfile repos | main-session | resolved |
+| C6 no app.toml bootstrap | medium | New Issue 1.4 `pim init [--app issue|guidance|provenance|<path>]` embeds the shipped apps via include_str! and writes .pim/app.toml; SC4b added | main-session | resolved |
+| C7 OpenedStore dispatch unstated | low-medium | 1.1 names `enum Opened { Sqlite(Store<SqliteJournal>), Git(Store<GitJournal>) }` + `with_store` helper, CLI-only, no core change | main-session | resolved |
+| C8 tracker issue unfiled | low-medium | Upstream Issues note: tracker filed at execute start via /yf-beads-upstream + stamp-tracker | main-session | resolved |
+| C9 duplicate Objective heading | low | Removed | main-session | resolved |
+| C10 future-dated lines | low | Dates corrected to 2026-10-22 | main-session | resolved |
+| C11 SC5 git backend unchecked | low | SC5 now requires both `node_git_` and `node_sqlite_` test names to list | main-session | resolved |
+| C12 SC4 vacuous on build failure | low | SC4 now asserts `--db` is present AND `--iotas` absent | main-session | resolved |
