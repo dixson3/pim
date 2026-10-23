@@ -1,6 +1,7 @@
 # Log
 
 ## 2026-10-22
+- review-pass: pass 2 (reading) — APPROVE, 2 low concerns
 - review-pass: pass 1 (reading) — REVISE, 12 concerns
 - review: plan v1 presented
 - drafting: scoped S1-S5; no experiments needed (answers read from code/ADRs)
