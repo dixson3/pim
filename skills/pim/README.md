@@ -22,9 +22,14 @@ alone unless `--force` is given.
 
 ## Verify
 
-`scripts/harness-smoke.sh` runs `pim --json status` (building the binary with cargo if `pim` is
-not on PATH) and asserts the envelope. The human gate that runs the skill inside claude-code,
-codex and pi is resolved by the operator.
+`scripts/harness-smoke.sh` runs `pim --json status`, `prime` and an invalid call, then the issue
+loop in a tempfile store (`init --app issue`, `node create`, `claim`, `node list`, `close`),
+asserting every envelope. Run from the repository it builds `crates/pim-cli` and uses that
+binary (set `$PIM` to test an installed one). The human gate that runs the skill inside
+claude-code, codex and pi is resolved by the operator.
+
+After a CLI change, re-install the binary and re-copy the skill (operator-side):
+`cargo install --path crates/pim-cli && skills/install.sh --force`.
 
 ## Measurement (Issue 6.1, 2026-10-22, arm64 macOS, rustc 1.99.1)
 
