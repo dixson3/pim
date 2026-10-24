@@ -1,6 +1,7 @@
 # Log
 
 ## 2026-10-24
+- reconciling: land --dry-run pass (no halts); lander decision written to /var/folders/xc/y6k9w0m55k37b1571xch_2cw0000gn/T/plan-004-james-dixson-cd0d76-decision.json and validated conformant; L19 redeploy skipped (operator-side); READY-TO-LAND — land --apply is operator-run in a separate tab
 - reconciling: post-execution reconciliation
 - executing: Epic 3 complete (3.1 ed2294f, 3.2 9f6c304, 3.3: pim-0cz closed, follow-on pim-1ya filed relates-to pim-71y/pim-1jg). SC1-SC10 all exit 0 on worktree 9f6c304. DAG drained
 - executing: Epic 2 complete (2.1 4ead5f3; 2.2+2.3 335cd47, landed together because issue's ready/gate names collide with the generic verbs until removal): SC1, SC4-SC6 green
