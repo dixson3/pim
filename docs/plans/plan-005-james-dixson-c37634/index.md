@@ -4,7 +4,7 @@ okf_version: 0.2
 
 # plan-005-james-dixson-c37634
 
-> Bindings parity: expose store/namespace/app resolution, generic verbs, the AppSpec [[commands]] runner and registry builtins (readiness, gate.resolve, gate.show) through pim-node (napi) and pim-py (pyo3), mirroring pim-cli semantics
+> Bindings parity: expose store/namespace/app resolution, generic verbs, the AppSpec `[[commands]]` runner and registry builtins (readiness, gate.resolve, gate.show) through pim-node (napi) and pim-py (pyo3), mirroring pim-cli semantics
 
 This plan folder is **portable** — a cold reader understands its purpose, environment, reviewer history, and upstream context from the files below alone, without the drafting conversation.
 

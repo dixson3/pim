@@ -2,14 +2,14 @@
 type: Plan
 okf_spec: OKF-PLAN
 description: 'Bindings parity: expose store/namespace/app resolution, generic verbs,
-  the AppSpec [[commands]] runner and registry builtins (readiness, gate.resolve,
+  the AppSpec `[[commands]]` runner and registry builtins (readiness, gate.resolve,
   gate.show) through pim-node (napi) and pim-py (pyo3), mirroring pim-cli semantics'
 id: plan-005-james-dixson-c37634
 author: james-dixson
 created: '2026-10-24'
 status: investigating
 ---
-# Plan: Bindings parity: expose store/namespace/app resolution, generic verbs, the AppSpec [[commands]] runner and registry builtins (readiness, gate.resolve, gate.show) through pim-node (napi) and pim-py (pyo3), mirroring pim-cli semantics
+# Plan: Bindings parity: expose store/namespace/app resolution, generic verbs, the AppSpec `[[commands]]` runner and registry builtins (readiness, gate.resolve, gate.show) through pim-node (napi) and pim-py (pyo3), mirroring pim-cli semantics
 
 **ID:** plan-005-james-dixson-c37634
 **Author:** james-dixson
@@ -17,7 +17,7 @@ status: investigating
 **Status:** investigating
 
 ## Objective
-Bindings parity: expose store/namespace/app resolution, generic verbs, the AppSpec [[commands]] runner and registry builtins (readiness, gate.resolve, gate.show) through pim-node (napi) and pim-py (pyo3), mirroring pim-cli semantics
+Bindings parity: expose store/namespace/app resolution, generic verbs, the AppSpec `[[commands]]` runner and registry builtins (readiness, gate.resolve, gate.show) through pim-node (napi) and pim-py (pyo3), mirroring pim-cli semantics
 
 ## Motivation
 plan-002 moved pim's real surface — unified store open, `_config` namespace/app bindings,
@@ -71,6 +71,14 @@ after the extraction; builtins respect `[[commands]]` enablement in both binding
 - **EXP-002 — gix in native addons.** Does `pim-git` link and run inside a napi cdylib and
   an abi3 pyo3 extension module (measured: build time, artifact size, any link failures on
   macOS arm64)? Output: measurements plus the feature-flag shape if git must be optional.
+
+### EXP-001 result — coupling is shallow ([findings/exp-001-clap-coupling.md](findings/exp-001-clap-coupling.md))
+- **measured:** `cargo check --lib` with all 12 `pim-cli` modules `pub mod`'d fails on exactly one symbol (`generic_verb_names`, builtins/mod.rs:174); with a 3-line stub it compiles clean and `cargo test -p pim-cli` passes 124/124. All 58 integration tests spawn the binary (`CARGO_BIN_EXE_pim`) and import nothing from the crate (`rg '^use pim_cli' tests/` = 0).
+- **measured:** only 5 functions take `ArgMatches`: `Builtin::run` + its 3 impls, and `appcmd::run`. The builtins already have typed inner entry points (`gate_resolve::run(inv,&ResolveOpts)`, `readiness::run(inv,explain)`, `gate_show::run(inv,gate)`); the `ArgMatches` impls are 8–12-line adapters. `process::exit`: 0; printing: `main.rs` only; env reads: `store::actor()` only (PIM_ACTOR/USER/USERNAME).
+- **measured:** every verb returns `Result<(Value, String)>`; `Envelope` is built only in `main::outcome_of`. A 28-line `collect_args(&CommandSpec, &BTreeMap<String,String>)` probe reproduced clap's required/`enum`/default/unknown checks.
+- **inferred (corroborated by the probe):** extraction = `git mv` ~5.2k lines + ~150–250 edited lines (visibility, `check_spec(spec, generic:&[&str])`, `Builtin::args()->Vec<ArgDef>` + `run(&Context,&BTreeMap)`, `appcmd::run(spec_cmd, args map, by, ctx)`, `Invocation`→`Context`, actor injection) + ~150–250 new lines (`lib.rs`, `Context`, `collect_args`, `ArgDef`→`clap::Arg` builder). `prescan`/`clap_command` stay in `pim-cli`.
+- **decision point:** keep `clap` as a dependency of `pim-app` with the derive attrs in place (minimal diff; bindings compile but never call clap) vs mirror structs (+300–400 lines). Recommendation: keep clap, gate behind a `cli` feature only if the addon size delta matters.
+- `Context` = `UserCtx {store_uri, resolved{ns, binding, spec}, raw, opened}` + `actor: Option<String>` + `cwd`. Explicit `--store`/`--namespace` already short-circuits the `.pim/pim.toml` walk (store.rs:218), so bindings need no new discovery API.
 
 ### Approach hypothesis
 Move the modules behind D1 into `crates/pim-app` with a `Context` (opened store + resolved
