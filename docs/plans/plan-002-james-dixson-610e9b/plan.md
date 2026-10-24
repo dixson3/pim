@@ -6,7 +6,7 @@ description: 'Store-backed pim CLI: node/edge CRUD, AppSpec-validated writes, un
 id: plan-002-james-dixson-610e9b
 author: james-dixson
 created: '2026-10-22'
-status: reconciling
+status: complete
 deliverable_class: standard
 fingerprint: 8bbebd667d4bec455ac5af938a1122541d4cb7f3f4135c5b1b5c3a8bc0217ea6
 epic: pim-mol-wam
@@ -16,7 +16,7 @@ epic: pim-mol-wam
 **ID:** plan-002-james-dixson-610e9b
 **Author:** james-dixson
 **Created:** 2026-10-22
-**Status:** reconciling
+**Status:** complete
 **Deliverable-class:** standard
 **Epic:** pim-mol-wam
 **Fingerprint:** 8bbebd667d4bec455ac5af938a1122541d4cb7f3f4135c5b1b5c3a8bc0217ea6
