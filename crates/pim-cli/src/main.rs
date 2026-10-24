@@ -6,6 +6,9 @@ mod gate;
 mod prime;
 mod ready;
 mod ref_cmd;
+// TEMP(plan-002 1.1): consumers land in 1.2/1.5, which remove this allow.
+#[allow(dead_code, unused_macros, unused_imports)]
+mod store;
 
 use clap::error::ErrorKind;
 use clap::{Parser, Subcommand};
@@ -23,6 +26,9 @@ struct Cli {
     /// Emit machine-readable JSON envelopes instead of human-readable text.
     #[arg(long, global = true)]
     json: bool,
+
+    #[command(flatten)]
+    global: store::GlobalArgs,
 
     #[command(subcommand)]
     command: Command,
@@ -56,7 +62,7 @@ struct Outcome {
     human: String,
 }
 
-fn run(command: &Command) -> pim_core::Result<Outcome> {
+fn run(command: &Command, global: &store::GlobalArgs) -> pim_core::Result<Outcome> {
     match command {
         Command::Status => {
             let data = StatusData {
@@ -76,28 +82,28 @@ fn run(command: &Command) -> pim_core::Result<Outcome> {
             })
         }
         Command::Formula(args) => {
-            let (data, human) = formula::run(args)?;
+            let (data, human) = formula::run(args, global)?;
             Ok(Outcome {
                 human,
                 envelope: Envelope::success(data),
             })
         }
         Command::Gate(args) => {
-            let (data, human) = gate::run(args)?;
+            let (data, human) = gate::run(args, global)?;
             Ok(Outcome {
                 human,
                 envelope: Envelope::success(data),
             })
         }
         Command::Ready(args) => {
-            let (data, human) = ready::run(args)?;
+            let (data, human) = ready::run(args, global)?;
             Ok(Outcome {
                 human,
                 envelope: Envelope::success(data),
             })
         }
         Command::Ref(args) => {
-            let (data, human) = ref_cmd::run(args)?;
+            let (data, human) = ref_cmd::run(args, global)?;
             Ok(Outcome {
                 human,
                 envelope: Envelope::success(data),
@@ -130,7 +136,7 @@ fn main() -> ExitCode {
         }
     };
 
-    let outcome = match run(&cli.command) {
+    let outcome = match run(&cli.command, &cli.global) {
         Ok(outcome) => outcome,
         Err(err) => Outcome {
             human: err.to_string(),

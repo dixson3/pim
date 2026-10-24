@@ -36,9 +36,6 @@ struct PourArgs {
     /// Namespace to pour into.
     #[arg(long, default_value = "local")]
     ns: String,
-    /// Replica id stamped on the iotas.
-    #[arg(long, default_value = "local")]
-    replica: String,
     /// Actor recorded on every iota.
     #[arg(long)]
     actor: Option<String>,
@@ -55,9 +52,15 @@ struct PourArgs {
 
 /// Run a `pim formula` subcommand: returns the JSON `data` payload and its
 /// human rendering.
-pub fn run(args: &FormulaArgs) -> Result<(Value, String)> {
+pub fn run(args: &FormulaArgs, global: &crate::store::GlobalArgs) -> Result<(Value, String)> {
     match &args.command {
-        FormulaCommand::Pour(p) => run_pour(p),
+        FormulaCommand::Pour(p) => run_pour(
+            p,
+            global
+                .replica
+                .as_deref()
+                .unwrap_or(crate::store::DEFAULT_REPLICA),
+        ),
     }
 }
 
@@ -79,7 +82,7 @@ fn open_store(db: &Path, replica: &str) -> Result<Store<SqliteJournal>> {
     Store::open(SqliteJournal::open(db)?, ReplicaId::new(replica))
 }
 
-fn run_pour(p: &PourArgs) -> Result<(Value, String)> {
+fn run_pour(p: &PourArgs, replica: &str) -> Result<(Value, String)> {
     let path = Formula::find(&p.formula, &Formula::default_search_paths())?;
     let parsed = Formula::load(&path)?;
     let opts = PourOptions {
@@ -90,7 +93,7 @@ fn run_pour(p: &PourArgs) -> Result<(Value, String)> {
         ..PourOptions::default()
     };
     let ns = Namespace::new(p.ns.as_str());
-    let mut store = open_store(&p.db, &p.replica)?;
+    let mut store = open_store(&p.db, replica)?;
     let (result, verb) = if p.dry_run {
         let plan = parsed.formula.plan_pour(&store, &ns, &opts)?;
         (PourResult::from_plan(&plan), "would create")

@@ -48,9 +48,6 @@ struct StoreArgs {
     /// Namespace.
     #[arg(long, default_value = "local")]
     ns: String,
-    /// Replica id stamped on new iotas.
-    #[arg(long, default_value = "local")]
-    replica: String,
 }
 
 #[derive(Debug, Args)]
@@ -109,7 +106,7 @@ struct RefData {
 
 /// Run a `pim ref` subcommand: returns the JSON `data` payload and its
 /// human rendering.
-pub fn run(args: &RefArgs) -> Result<(Value, String)> {
+pub fn run(args: &RefArgs, global: &crate::store::GlobalArgs) -> Result<(Value, String)> {
     let store_args = match &args.command {
         RefCommand::Add(a) => &a.store,
         RefCommand::List(a) => &a.store,
@@ -117,13 +114,26 @@ pub fn run(args: &RefArgs) -> Result<(Value, String)> {
     };
     let data = match &store_args.git {
         Some(path) => {
-            let mut store = Store::open(open_git(path)?, ReplicaId::new(&store_args.replica))?;
+            let mut store = Store::open(
+                open_git(path)?,
+                ReplicaId::new(
+                    global
+                        .replica
+                        .as_deref()
+                        .unwrap_or(crate::store::DEFAULT_REPLICA),
+                ),
+            )?;
             execute(&mut store, "git", &args.command)?
         }
         None => {
             let mut store = Store::open(
                 open_sqlite(&store_args.db)?,
-                ReplicaId::new(&store_args.replica),
+                ReplicaId::new(
+                    global
+                        .replica
+                        .as_deref()
+                        .unwrap_or(crate::store::DEFAULT_REPLICA),
+                ),
             )?;
             execute(&mut store, "sqlite", &args.command)?
         }

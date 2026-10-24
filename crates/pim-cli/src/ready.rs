@@ -8,7 +8,6 @@
 //! composition is satisfied now. Nothing is written.
 
 use std::io::Read;
-use std::path::PathBuf;
 
 use clap::Args;
 use pim_core::appspec::readiness::{NodeReadiness, gate_resolved, readiness_with};
@@ -20,9 +19,6 @@ use serde_json::Value;
 /// `pim ready` arguments.
 #[derive(Debug, Args)]
 pub struct ReadyArgs {
-    /// AppSpec TOML (e.g. `apps/issue.toml`).
-    #[arg(long)]
-    app: PathBuf,
     /// Journal as JSONL iotas; `-` for stdin.
     #[arg(long)]
     iotas: String,
@@ -72,8 +68,12 @@ fn title(n: &NodeReadiness, store: &Store<MemoryJournal>) -> String {
 }
 
 /// Run `pim ready`: returns the JSON `data` payload and its human rendering.
-pub fn run(args: &ReadyArgs) -> Result<(Value, String)> {
-    let spec = AppSpec::load(&args.app)?;
+pub fn run(args: &ReadyArgs, global: &crate::store::GlobalArgs) -> Result<(Value, String)> {
+    let app = global
+        .app
+        .as_deref()
+        .ok_or_else(|| Error::InvalidArgs("ready needs --app <spec.toml>".into()))?;
+    let spec = AppSpec::load(app)?;
     let mut journal = MemoryJournal::new();
     let mut by_ns: std::collections::BTreeMap<Namespace, Vec<Iota>> = Default::default();
     for iota in read_iotas(&args.iotas)? {

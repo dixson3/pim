@@ -44,9 +44,6 @@ struct StoreArgs {
     /// Namespace of the gate.
     #[arg(long, default_value = "local")]
     ns: String,
-    /// Replica id stamped on new iotas.
-    #[arg(long, default_value = "local")]
-    replica: String,
 }
 
 #[derive(Debug, Args)]
@@ -85,10 +82,22 @@ struct ShowArgs {
 
 /// Run a `pim gate` subcommand: returns the JSON `data` payload and its
 /// human rendering.
-pub fn run(args: &GateArgs) -> Result<(Value, String)> {
+pub fn run(args: &GateArgs, global: &crate::store::GlobalArgs) -> Result<(Value, String)> {
     match &args.command {
-        GateCommand::Resolve(r) => run_resolve(r),
-        GateCommand::Show(s) => run_show(s),
+        GateCommand::Resolve(r) => run_resolve(
+            r,
+            global
+                .replica
+                .as_deref()
+                .unwrap_or(crate::store::DEFAULT_REPLICA),
+        ),
+        GateCommand::Show(s) => run_show(
+            s,
+            global
+                .replica
+                .as_deref()
+                .unwrap_or(crate::store::DEFAULT_REPLICA),
+        ),
     }
 }
 
@@ -130,9 +139,9 @@ fn default_actor() -> String {
         .unwrap_or_else(|| "cli".to_string())
 }
 
-fn run_resolve(a: &ResolveArgs) -> Result<(Value, String)> {
+fn run_resolve(a: &ResolveArgs, replica: &str) -> Result<(Value, String)> {
     let ns = Namespace::new(a.store.ns.as_str());
-    let mut store = open_store(&a.store.db, &a.store.replica)?;
+    let mut store = open_store(&a.store.db, replica)?;
     let id = find_node(&store, &ns, &a.gate)?;
     let by = ActorId::new(a.by.clone().unwrap_or_else(default_actor));
     let runner = ShellRunner { cwd: a.cwd.clone() };
@@ -251,9 +260,9 @@ fn render_report(r: &ResolveReport) -> String {
     out
 }
 
-fn run_show(a: &ShowArgs) -> Result<(Value, String)> {
+fn run_show(a: &ShowArgs, replica: &str) -> Result<(Value, String)> {
     let ns = Namespace::new(a.store.ns.as_str());
-    let store = open_store(&a.store.db, &a.store.replica)?;
+    let store = open_store(&a.store.db, replica)?;
     let id = find_node(&store, &ns, &a.gate)?;
     let (node, _) = spec_of(&store, &id)?;
     let state = gate::gate_state(&node, gate::now_ms())?;
