@@ -52,13 +52,13 @@ date: '2026-10-24'
 - Not listed but relevant: the plan proposes a new crate (`pim-app`) and an ADR 0010 amendment that reverses an "no gix in bindings" statement; neither has an upstream tracker. Per AGENTS.md ("one coarse tracking issue per plan") the plan's own tracker should be filed at execute time — note it under 4.4 or the reconcile step.
 
 ## Resolutions
-| # | Status | Actor | Evidence |
-| :-- | :-- | :-- | :-- |
-| C1 | resolved | main-session | `envelope.rs` moves to `pim-app`; Approach layer 1/2 reworded: only wrapping (`main::outcome_of`), printing and exit stay in `main.rs` |
-| C2 | resolved | main-session | 1.2 adds `serde::Deserialize` on all generic-verb arg structs (field names = clap long names) + `argnames_match_clap` test; 2.1/3.1 take one args object per verb |
-| C3 | resolved | main-session | Approach + 1.2: store handle long-lived, `Resolved` recomputed per verb call; 2.2 test adds `init`/`appBind` on an open handle followed by `run('create')` |
-| C4 | resolved | main-session | Switch convention `"true"`/`"false"`, absent = false, stated in Approach and 1.2; `collect_args_switch_*` tests; TS/py types widened to `string | boolean`; 2.2 tests `ready --explain` and `gate.resolve --run` |
-| C5 | resolved | main-session | 2.1 reworded: logic in `facade::Pim` (`Value` in/out), `#[napi] class Pim` thin; SC4 adds `cargo check -p pim-node --no-default-features`; R6 updated |
-| C6 | resolved | main-session | SC7 first clause now `grep -q '^## Bindings' skills/pim/SKILL.md`; 4.2 names that heading |
-| C7 | resolved | main-session | SC9 uses `jq -e any(.title | test("publish"))` and a second clause for `typed wrappers`; 4.4 names the follow-on titles |
-| C8 | resolved | main-session | 1.1 reworded: dispatch table byte-for-byte; imports and the `check_spec` call site change |
+| Concern | Severity | Resolution | Actor | Status |
+| :-- | :-- | :-- | :-- | :-- |
+| C1 | medium | `envelope.rs` moves to `pim-app`; Approach layer 1/2 reworded: only wrapping (`main::outcome_of`), printing and exit stay in `main.rs` | main-session | resolved |
+| C2 | medium | 1.2 adds `serde::Deserialize` on all generic-verb arg structs (field names = clap long names) + `argnames_match_clap` test; 2.1/3.1 take one args object per verb | main-session | resolved |
+| C3 | medium | Approach + 1.2: store handle long-lived, `Resolved` recomputed per verb call; 2.2 test adds `init`/`appBind` on an open handle followed by `run('create')` | main-session | resolved |
+| C4 | low-medium | Switch convention `"true"`/`"false"`, absent = false, stated in Approach and 1.2; `collect_args_switch_*` tests; TS/py types widened to `string | boolean`; 2.2 tests `ready --explain` and `gate.resolve --run` | main-session | resolved |
+| C5 | low-medium | 2.1 reworded: logic in `facade::Pim` (`Value` in/out), `#[napi] class Pim` thin; SC4 adds `cargo check -p pim-node --no-default-features`; R6 updated | main-session | resolved |
+| C6 | low | SC7 first clause now `grep -q '^## Bindings' skills/pim/SKILL.md`; 4.2 names that heading | main-session | resolved |
+| C7 | low | SC9 uses `jq -e any(.title | test("publish"))` and a second clause for `typed wrappers`; 4.4 names the follow-on titles | main-session | resolved |
+| C8 | low | 1.1 reworded: dispatch table byte-for-byte; imports and the `check_spec` call site change | main-session | resolved |
