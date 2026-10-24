@@ -78,8 +78,8 @@ journal, in the reserved `_config` namespace.
   `_config/settings.default_namespace` → `invalid_args`.
 - App: the namespace's active binding. `--app NAME[@HASH]` must match it (`conflict`, exit 4);
   `--app` on an unbound namespace is `invalid_args` ("bind first"); unbound without `--app` is
-  **generic mode** — any kind, no validation, no app verbs, `ready` uses a generic spec
-  (`blocks` = dependency, `parent-child` = parent).
+  **generic mode** — any kind, no validation, no app verbs. (Before Amendment 1, `ready` used a
+  generic spec here.)
 - `pim init [--app issue|guidance|provenance|FILE] [--namespace NS]` creates the store, imports
   the spec (the shipped ones are embedded, kept byte-equal to `apps/*.toml` by a unit test),
   binds the namespace (default `local`) and makes it the default. It is idempotent; `--force`
@@ -97,8 +97,8 @@ journal, in the reserved `_config` namespace.
 ### Generic verbs
 
 `node create|show|update|close|reopen|rm|list`, `edge add|rm|list`, `label add|rm`, `comment`,
-`ready`, `ref`, `gate`, `formula pour`. On a bound namespace the spec validates them through
-`Store::apply` (rejections are `appspec_violation`, exit 2); blocking cycles are `conflict`
+`ref`, `formula pour`. (`ready` and `gate` were generic until Amendment 1 made them builtins.)
+On a bound namespace the spec validates them through `Store::apply` (rejections are `appspec_violation`, exit 2); blocking cycles are `conflict`
 (exit 4).
 
 **Cross-namespace edges are allowed but unvalidated.** An edge is written on its `from` node,
@@ -121,7 +121,8 @@ only the source namespace's spec (edge type, `from` kind) applies.
 - Global options are found by an **argv pre-scan** (`--k v` and `--k=v`, any position) before
   the clap tree is built: a first-pass clap parse drops globals that follow an unknown
   subcommand. When the store cannot be opened or the namespace resolved, the static tree is used,
-  so `--help` works anywhere. App verbs may not shadow built-in verbs (such a command is skipped).
+  so `--help` works anywhere. App verbs may not shadow generic verbs (since Amendment 1 such a
+  name is rejected at import).
 - Shipped: issue `create|claim|close|reopen`; guidance `remember|recall|retire`; provenance
   `claim-fact|cite|support|refute`.
 
@@ -155,3 +156,105 @@ This decision supersedes the per-invocation `--app <path>` / `.pim/app.toml` dra
 | A first-pass clap parse loses trailing globals; the pre-scan does not | [plan-002 pass-4 C3](../plans/plan-002-james-dixson-610e9b/reviews/pass-4.md) line 29; `crates/pim-cli/tests/appcmd_cli.rs` `dynamic_help_global_flag_after_the_verb` | "clap first-pass drops trailing `--namespace`; pre-scan works both orders" (line 70) |
 | An AppSpec rejection exits 2 from both core and CLI paths | `crates/pim-cli/src/envelope.rs` `exit_code_for`; `tests/node_cli.rs` `appspec_reject_*` | `"appspec_violation" => 2` |
 | `Store` holds one spec for every namespace | [plan-002 pass-4 C1](../plans/plan-002-james-dixson-610e9b/reviews/pass-4.md) line 27 | "`Store` holds exactly one `Option<AppSpec>` and applies it to every namespace; there is no detach." |
+
+## Amendment 1: built-in registry (plan-004, 2026-10-24)
+
+**Plan:** plan-004-james-dixson-cd0d76. **Bead:** `pim-0cz`.
+
+### Context
+
+`ready` and `gate resolve|show` were listed above as generic verbs and ran on any namespace, yet
+every input they use comes from the bound AppSpec: blocking edge types and their `readiness`
+roles, `[readiness]` statuses and `gate_kinds`/`gate_labels`, and gate composition. On an
+unbound or guidance namespace they were meaningless (`ready` listed every open node through a
+fallback spec). They were generic only because plan-001 built them before AppSpec existed. The
+computations themselves — transitive blocking, `all`/`any`/`n_of_m` composition over `human`,
+`command`, `timer` and `external` conditions — are graph algorithms the closed `[[commands]]`
+template language cannot express, so they stay in Rust.
+
+### Decision
+
+**The rule.** Generic verbs act on the DAG's **shape**; anything whose meaning depends on the
+spec is an **app verb** — a template, or a builtin the spec enables. `node`, `edge`, `label`,
+`comment`, `ref` and `formula pour` are shape operations and stay generic.
+
+**Three verb mechanisms.**
+
+| Mechanism | Defined in | Exposed on | Example |
+| :-- | :-- | :-- | :-- |
+| generic verb | Rust, `crates/pim-cli/src/main.rs` `enum Command` | every namespace | `node create` |
+| template app verb | the spec's `[[commands]]` (`create`/`update`/`list`) | namespaces bound to that spec | issue `claim` |
+| enabled builtin | Rust, `crates/pim-cli/src/builtins/`; enabled by a `[[commands]]` row with `builtin = "<id>"` | namespaces bound to a spec that enables it | issue `ready` |
+
+**Registry.** `crates/pim-cli/src/builtins/` holds `trait Builtin` (`id`, `clap_args`, `run`,
+`check_defaults`) and three implementations: `readiness` (`--explain`), `gate.resolve`
+(`GATE`, `--condition`, `--reject`, `--run`, `--reason`, `--by`, `--cwd`) and `gate.show`
+(`GATE`). The registry is CLI-side; `pim-core` keeps the algorithms.
+
+**Contract: fixed arguments, renamable name.** A row enabling a builtin supplies only `name`,
+`description` and `defaults`:
+
+```toml
+[[commands]]
+name = "pending"
+description = "claims awaiting review"
+builtin = "readiness"
+defaults = { explain = true }
+```
+
+The builtin's arguments and flags are fixed; `args` on such a row is rejected. `defaults` pins
+flag defaults: keys must name a flag of the builtin, switches take a bool and value flags a
+string or integer (`check_defaults`). One builtin may be enabled under several names.
+
+**Validation.** `pim-core` parses `builtin` and `defaults` (scalars only) and enforces exactly
+one of `create`/`update`/`list`/`builtin` in `validate_spec`. The core cannot know the registry,
+so it exposes `AppSpec::validate_builtins(known, generic)`, which the CLI calls with the
+registry ids and the generic verb names wherever it parses a spec (`config_spec`,
+`SpecEntry::spec`, `import_spec`, the embedded-copy test). An unknown builtin id, an unknown or
+mistyped default, and a command name that collides with a generic verb are `invalid_args` at
+import. Generic verb names are therefore **reserved at import**, replacing the earlier "such a
+command is skipped" rule above.
+
+**Removal.** The generic `ready` and `gate` verbs are removed, with no hidden aliases (pre-1.0).
+On an unbound namespace, or one whose app does not enable the builtin, `pim ready` is
+`invalid_args`: "no such verb "ready"; bind an app that exposes `readiness`". The generic
+fallback readiness spec described under *Namespace and app resolution* is gone.
+
+**Shipped specs.**
+
+| App | Builtin rows |
+| :-- | :-- |
+| issue | `ready` → `readiness`; `resolve` → `gate.resolve`; `gate` → `gate.show` |
+| provenance | `pending` → `readiness`, `defaults = { explain = true }` |
+| guidance | none |
+
+Provenance gains a `[readiness]` section (`actionable_statuses = ["proposed", "contested"]`,
+`done_statuses = ["closed", "accepted", "retracted"]`, `exclude_kinds = ["source",
+"evidence"]`). `supports` and `refutes` become `blocking = true, readiness = "blocker"`: the
+target claim is pending while the evidence (or claim) bearing on it is not done. `derived-from`
+keeps `readiness = "dependency"`: a derived claim is pending until its parent claim is done.
+`done_statuses` is cross-kind by design — `closed` for sources and evidence, `accepted` and
+`retracted` for claims. Making `supports`/`refutes` blocking also subjects them to cycle
+rejection.
+
+### Consequences
+
+- `pim --help` and `pim prime` show `ready`/`gate` only under a bound app that enables them;
+  `prime` reports each builtin row with its fixed usage and registry id.
+- A stored spec with a `[[commands]]` row named after a generic verb no longer resolves
+  (`invalid_args`) instead of being silently shadowed; re-import it under another name.
+- The data payloads of the three builtins are unchanged from the former generic verbs (pinned
+  by the `builtin_envelope_*` tests); builtin rows do not add the `command` key template verbs
+  add.
+- Owed: the napi/pyo3 wrappers expose builtins by registry id (follow-on bead filed by plan-004
+  Issue 3.3; extends `pim-71y` / `pim-1jg`).
+
+### Evidence
+
+| Claim | Source |
+| :-- | :-- |
+| Builtin data shapes match the former generic verbs | `crates/pim-cli/src/builtins/mod.rs` tests `builtin_envelope_readiness`, `_gate_show`, `_gate_resolve` |
+| Unknown ids and generic names are rejected | `crates/pim-core/src/appspec/commands.rs` tests `builtin_spec_rejects_unknown`, `builtin_spec_rejects_generic_name`; `crates/pim-cli/tests/builtin_dispatch.rs` `builtin_dispatch_import_rejects_bad_rows` |
+| `defaults` apply at dispatch | `builtin_dispatch.rs` `builtin_dispatch_defaults_applied` |
+| Generic `ready`/`gate` are gone | `crates/pim-cli/tests/ready.rs` `generic_ready_removed_*` |
+| Provenance `pending` semantics | `crates/pim-cli/tests/convenience_cli.rs` `convenience_builtin_provenance_pending` |
