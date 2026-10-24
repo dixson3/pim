@@ -92,17 +92,19 @@ Start gate human; capability gate (Rust toolchain) blocks 1.1 only, its conditio
 `no-upstream-issues` justified; `gh issue list` evidence dated and the closed #1 noted. Tracker-at-execute-start via `/yf-beads-upstream` consistent with AGENTS.md. `pim-yzx` closure is in 4.4/SC13. No supersedes/partials to assess. The superseded draft is recorded in Motivation and will be recorded in ADR 0012 (4.3), which is adequate provenance.
 
 ## Resolutions
+
+All concerns resolved by the main session on 2026-10-22 (Missing items — namespace kind in _config, --raw refused on _config — folded into 1.2); pass frozen.
 | Concern | Severity | Resolution | Actor | Status |
 | :-- | :-- | :-- | :-- | :-- |
-| C1 single store-wide spec; swap sequencing | medium | *(filled on resolution)* | main-session | unresolved |
-| C2 "no core changes" vs 3.1 | medium | *(filled on resolution)* | main-session | unresolved |
-| C3 first-pass parse loses trailing globals | medium | *(filled on resolution)* | main-session | unresolved |
-| C4 SC3b green by existing test | medium | *(filled on resolution)* | main-session | unresolved |
-| C5 readiness from superseded pass | medium | *(filled on resolution)* | main-session | unresolved |
-| C6 3.2 → 2.2 dep | low-medium | *(filled on resolution)* | main-session | unresolved |
-| C7 concurrent-replica binding merge | medium | *(filled on resolution)* | main-session | unresolved |
-| C8 tabled dependency | low | *(filled on resolution)* | main-session | unresolved |
-| C9 named-check set | low | *(filled on resolution)* | main-session | unresolved |
-| C10 stamp overwrite via --set | low | *(filled on resolution)* | main-session | unresolved |
-| C11 --help outside a store | low | *(filled on resolution)* | main-session | unresolved |
-| C12 SC1 green (regression guard) | low | *(filled on resolution)* | main-session | unresolved |
+| C1 single store-wide spec; swap sequencing | medium | Approach now states the one-spec-per-Store fact and the open→fold _config→_config-spec writes→with_appspec(bound) sequencing; `Opened::with_spec`; 1.2 implements; no command writes both namespaces in one apply | main-session | resolved |
+| C2 "no core changes" vs 3.1 | medium | Heading and S7 reworded: Store/journal/merge untouched; pim-core::appspec gains a parse-only [[commands]] section | main-session | resolved |
+| C3 first-pass parse loses trailing globals | medium | 3.2 and R3: globals resolved by argv pre-scan (both forms, any position); dynamic_help tests cover flag-after-verb | main-session | resolved |
+| C4 SC3b green by existing test | medium | SC3b filter renamed `resolve_ns_` with `grep -q resolve_ns_bound` | main-session | resolved |
+| C5 readiness from superseded pass | medium | This pass-4.md is on disk before any approval; ready-check now keys on it. Upstream yoshiko-flow follow-on (plan.md hash vs latest pass) to be filed at land-the-plane with pim-o5u | main-session | resolved |
+| C6 3.2 → 2.2 dep | low-medium | 3.2 depends-on now 3.1, 2.2, 2.4, 2.5 | main-session | resolved |
+| C7 concurrent-replica binding merge | medium | Approach "Merge semantics for _config": appspec dedup by hash, binding winner by (created_at, node id), `app list` reports ambiguous, `bind` repairs; R9 added; 1.2 tests a two-replica merge | main-session | resolved |
+| C8 tabled dependency | low | 2.3 names tabled (MIT) as a new dependency | main-session | resolved |
+| C9 named-check set | low | Closed set enumerated in Approach and 3.1: {same_kind, assignee_set_to_other}; a third is an ADR amendment | main-session | resolved |
+| C10 stamp overwrite via --set | low | 2.2 refuses --set app/app_hash unless --raw | main-session | resolved |
+| C11 --help outside a store | low | 3.2 falls back to the static tree on open/resolve failure; tested | main-session | resolved |
+| C12 SC1 green (regression guard) | low | SC1 labelled as a regression guard, green by design | main-session | resolved |

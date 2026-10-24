@@ -64,7 +64,7 @@ accepted ADR, read during scoping (2026-10-22):
 
 ## Approach
 
-### Model (no core changes)
+### Model (core `Store`/journal/merge untouched; `AppSpec` gains a parse-only section)
 
 ```text
 store      = one journal (sqlite file | git repo/bare repo)        --store sqlite:PATH | git:PATH
@@ -94,6 +94,20 @@ override. It is never the source of truth.
 3. app: the namespace's active `binding` → `--app` must equal it or error `conflict`; an
    unbound namespace with `--app` → error `invalid_args` ("bind first"); unbound and no
    `--app` → **generic mode**.
+
+**One spec per `Store` handle.** `Store` carries a single `Option<AppSpec>` applied to every
+namespace (measured: red-team pass 4 spike). The CLI therefore sequences: open with no spec →
+fold `_config` (reads need none) → `_config` writes run under the built-in `_config` spec →
+`with_appspec(bound_spec)` (which also resets `blocking_edge_types`) before any user-namespace
+write. `Opened::with_spec(spec)` re-attaches per variant; a command never writes to `_config`
+and a user namespace in the same `apply`.
+
+**Merge semantics for `_config`.** `appspec` nodes are keyed by content hash: `import` is a
+no-op when a node with that `hash` exists, and two replicas importing the same document
+converge to two nodes with equal `hash` that resolve identically. A binding is resolved as the
+open `binding` node for the namespace with the greatest `(created_at, node id)`; a merge that
+leaves two open bindings is reported by `pim app list` as `ambiguous` and `bind` repairs it by
+closing the losers. Resolution never depends on node id alone.
 
 ### Verb families
 
@@ -134,8 +148,9 @@ filter = { status = "active" }; show = ["text", "labels"]
 ```
 
 A generic runner in `pim-cli` expands a command into `Mutation`s and calls `Store::apply`;
-cross-node constraints the spec cannot express (guidance G3: same-kind supersedes) are the
-one place the runner carries a named check (`same_kind = true` on an edge template).
+cross-node constraints the spec cannot express are carried by a **closed set of named checks**
+in the runner — exactly two: `same_kind` (edge template; guidance G3) and
+`assignee_set_to_other` (`refuse_if`; issue `claim`). Adding a third is an ADR amendment.
 
 ### Decisions
 
@@ -147,13 +162,13 @@ one place the runner carries a named check (`same_kind = true` on an edge templa
 | S4 | Nodes stamped `app`/`app_hash` as props | journal self-describing; enables D17 lint; no core change |
 | S5 | `pim app import/export` round-trips a spec as a TOML file; `bind` is explicit, `init` does import+bind+default in one step | operator request |
 | S6 | Skill updated; napi/pyo3 wrappers deferred to follow-on beads | keeps the plan CLI-only |
-| S7 | No core changes; `_config` validation is an ordinary AppSpec compiled into the binary | plan does not reopen accepted ADRs |
+| S7 | No changes to `Store`, journals or merge; `pim-core::appspec` gains a parse-only `[[commands]]` section (3.1); `_config` validation is an ordinary AppSpec compiled into the binary | plan does not reopen accepted ADRs |
 
 ## Epics
 
 ### Epic 1: Store, namespace and app resolution
 - Issue 1.1: Store-open module `crates/pim-cli/src/store.rs` — `GlobalArgs` (`--store`, `--namespace`, `--app`, `--replica`, `--raw`) as clap global options; `open(&GlobalArgs, cwd: &Path) -> Result<Opened>` with `enum Opened { Sqlite(Store<SqliteJournal>), Git(Store<GitJournal>) }` and a `with_store` helper (CLI-only); store URI parsing (`sqlite:PATH`, `git:PATH`) and ADR 0006 discovery from an explicit `cwd` (never `set_current_dir`); `.pim/pim.toml` local overrides; `"appspec_violation" => 2` added to `envelope::exit_code_for` and `ERROR_CODES`; unit tests per branch on tempfile paths
-- Issue 1.2: `_config` namespace — built-in `_config` AppSpec (kinds `appspec`, `binding`, `settings`) compiled in; `Resolved { ns, binding: Option<Binding>, spec: Option<AppSpec> }` computed by folding `_config` at open; resolution order and the `conflict`/`invalid_args` errors from the Approach; `_config` is rejected as a user namespace for generic verbs; tests cover bound, unbound, mismatched `--app`, and missing default namespace
+- Issue 1.2: `_config` namespace — built-in `_config` AppSpec (kinds `appspec`, `binding`, `settings`; a `namespace` kind recording created user namespaces so `namespace list` has something to list) compiled in; `Resolved { ns, binding: Option<Binding>, spec: Option<AppSpec> }` computed by folding `_config` at open; spec attach/swap sequencing per the Approach (`Opened::with_spec`); binding resolution by `(created_at, node id)` and `appspec` dedup by `hash`; resolution order and the `conflict`/`invalid_args` errors; `_config` is rejected as a user namespace for generic verbs and `--raw` is refused on it; tests `resolve_ns_*` cover bound, unbound, mismatched `--app`, missing default namespace, and a two-replica `MemoryJournal` merge that yields duplicate bindings and checks the deterministic winner
   - depends-on: 1.1
 - Issue 1.3: `pim app` verbs — `import <file> [--name N]` (stores the document as an `appspec` node, content-hash dedup, prints name+hash), `export <name>[@hash] [-o file]` (round-trips byte-exact), `list`, `show <name>`, `bind <ns> <name>[@hash]` (closes any active binding, creates the new one; refuses if the namespace has nodes whose `app` stamp differs unless `--force`), `unbind <ns>`; `pim namespace list|create|default <ns>`; tests include import→export byte-equality and rebind
   - depends-on: 1.2
@@ -165,9 +180,9 @@ one place the runner carries a named check (`same_kind = true` on an edge templa
 ### Epic 2: Generic DAG verbs
 - Issue 2.1: Node create and show — `pim node create --kind K [--prop k=v]... [--prop-str k=v]... [--label L]... [--by A]` (JSON-then-string prop parsing; on a bound namespace `prepare_op`/`check_create` apply and `app`/`app_hash` are stamped; `--raw` skips both and stamps the actor `raw:<actor>`); `pim node show <id>`; envelope `data = {store, ns, app, node}`; tests in `crates/pim-cli/tests/node_cli.rs` on both backends (`node_sqlite_*`, `node_git_*`) in bound, unbound and raw modes, including a required-prop rejection asserting `appspec_violation`
   - depends-on: 1.2
-- Issue 2.2: Node update, close, reopen, rm — `update <id> [--set k=v]... [--status S] [--add-label L] [--rm-label L]` (`transition_allowed` → `appspec_violation`); `close <id> [--reason R]`; `reopen`; `rm <id> --yes` (Tombstone); tests cover an illegal transition and a write to a tombstoned node
+- Issue 2.2: Node update, close, reopen, rm — `update <id> [--set k=v]... [--status S] [--add-label L] [--rm-label L]` (`transition_allowed` → `appspec_violation`; `--set app=…`/`app_hash=…` refused with `invalid_args` unless `--raw`); `close <id> [--reason R]`; `reopen`; `rm <id> --yes` (Tombstone); tests cover an illegal transition and a write to a tombstoned node
   - depends-on: 2.1
-- Issue 2.3: Node list — `pim node list [--kind K] [--status S] [--label L] [--app A] [--open|--closed] [--limit N]`; JSON `data.nodes` sorted by `created_at`; `tabled` human rendering (id prefix, kind, status, title-or-text, labels); tests assert filters and that `--json` is unaffected by rendering
+- Issue 2.3: Node list — `pim node list [--kind K] [--status S] [--label L] [--app A] [--open|--closed] [--limit N]`; JSON `data.nodes` sorted by `created_at`; `tabled` human rendering (new dependency `tabled`, MIT; id prefix, kind, status, title-or-text, labels); tests assert filters and that `--json` is unaffected by rendering
   - depends-on: 2.1
 - Issue 2.4: Edge verbs — `pim edge add <from> <to> --type T [--prop k=v]...` (type checked against the bound spec → `appspec_violation`; cycles → `conflict`/4; direction rule from `apps/issue.toml` printed in `--help`); `edge rm <from> <edge-id>`; `edge list <id> [--incoming]`; tests include a cycle and a **cross-namespace edge** (issue → provenance claim) proving the core permits it and recording the behaviour in ADR 0012
   - depends-on: 2.1
@@ -175,10 +190,10 @@ one place the runner carries a named check (`same_kind = true` on an edge templa
   - depends-on: 2.1
 
 ### Epic 3: App commands as data
-- Issue 3.1: `[[commands]]` schema in `pim-core::appspec` (parse + `validate_spec` only; no runtime) — args (positional/flag, required, default, enum, `node`), `create` / `update` / `list` templates, edge templates with `when`, `then_set_target`, `same_kind`; `refuse_if`; rejected shapes produce `invalid_args` at import time; unit tests over the three shipped specs extended with commands
+- Issue 3.1: `[[commands]]` schema in `pim-core::appspec` (parse + `validate_spec` only; no runtime) — args (positional/flag, required, default, enum, `node`), `create` / `update` / `list` templates, edge templates with `when`, `then_set_target`, `same_kind`; `refuse_if` with the closed check set {`same_kind`, `assignee_set_to_other`}; rejected shapes produce `invalid_args` at import time; unit tests over the three shipped specs extended with commands
   - depends-on: 1.2
-- Issue 3.2: Command runner `crates/pim-cli/src/appcmd.rs` — dynamic clap subcommands built from the resolved spec's `[[commands]]` (`pim --namespace NS --help` lists them; unbound namespace lists none); `{arg}`/`{actor}`/`{now}` substitution; expansion to `Mutation`s and one transactional `Store::apply`; `list` templates render like `node list`
-  - depends-on: 3.1, 2.4, 2.5
+- Issue 3.2: Command runner `crates/pim-cli/src/appcmd.rs` — global options are resolved by an **argv pre-scan** (`--k v` and `--k=v`, any position; measured in pass 4 that a first-pass clap parse drops trailing globals) before the clap tree is built; dynamic subcommands from the resolved spec's `[[commands]]` (`pim --namespace NS --help` lists them; unbound lists none); if the store cannot be opened or the namespace resolved, `--help` falls back to the static tree instead of erroring; `{arg}`/`{actor}`/`{now}` substitution; expansion to `Mutation`s and one transactional `Store::apply`; `list` templates render like `node list`; `dynamic_help_*` tests include the flag after the verb and `--help` outside any store
+  - depends-on: 3.1, 2.2, 2.4, 2.5
 - Issue 3.3: Ship commands in the three specs — `apps/issue.toml`: `create`, `claim`, `close`, `reopen`; `apps/guidance.toml`: `remember`, `recall`, `retire`; `apps/provenance.toml`: `claim-fact`, `cite`, `support`, `refute`; integration tests `convenience_*` run each through the runner on a bound namespace, including guidance supersession with the same-kind refusal
   - depends-on: 3.2
 
@@ -217,7 +232,8 @@ one place the runner carries a named check (`same_kind = true` on an edge templa
 | :-- | :-- | :-- | :-- |
 | R1 | Git discovery or a test writes `refs/pim/*` into the pim development repo | med | discovery takes `cwd` explicitly; integration tests use `Command::current_dir` on tempfile repos; stated in 1.1 |
 | R2 | `_config` fold on every open adds latency on large stores | low | `_config` is tiny; measured in 1.2's test and recorded in ADR 0012; snapshot support already exists for git |
-| R3 | Dynamic clap subcommands from `[[commands]]` fight clap's static parsing (help, completions) | med | 3.2 uses `Command::subcommand` built at runtime after resolving the namespace from a first-pass parse of the global options; completions cover generic verbs only (recorded as a limit in ADR 0012) |
+| R3 | Dynamic clap subcommands from `[[commands]]` fight clap's static parsing (help, completions) | med | 3.2 resolves globals by argv pre-scan (a first-pass clap parse loses trailing globals — measured), builds the tree at runtime, falls back to the static tree when the store cannot open; completions cover generic verbs only (recorded as a limit in ADR 0012) |
+| R9 | Two replicas create duplicate `appspec`/`binding` nodes under concurrent edits | med | `appspec` dedup by content hash; binding winner by `(created_at, node id)`; `app list` reports `ambiguous`; `bind` repairs; tested in 1.2 |
 | R4 | Template language creep: `[[commands]]` grows conditionals/expressions | med | 3.1 fixes the grammar to substitution + `when` + `refuse_if`; anything else goes to the ADR 0011 DSL deferred list |
 | R5 | Rebinding a namespace to a different spec leaves nodes invalid under the new rules | med | `bind` refuses when stamps differ unless `--force`; D17 lint bead filed in 4.4 |
 | R6 | `formula pour` changes behaviour on bound namespaces | low | acknowledged and tested in 1.5; `--raw` opts out |
@@ -227,10 +243,10 @@ one place the runner carries a named check (`same_kind = true` on an edge templa
 ## Success Criteria
 | # | Criterion | Verification | Discharged-by |
 | :-- | :-- | :-- | :-- |
-| SC1 | Workspace builds, lints and tests green | `cargo fmt --check && cargo clippy --workspace -- -D warnings && cargo test --workspace` → exit 0 | 1.1, 2.1 |
+| SC1 | Workspace builds, lints and tests green (regression guard; green today by design) | `cargo fmt --check && cargo clippy --workspace -- -D warnings && cargo test --workspace` → exit 0 | 1.1, 2.1 |
 | SC2 | One store-open implementation; no per-command copies | `test "$(grep -l 'fn open_store' crates/pim-cli/src/*.rs \| wc -l)" -eq 0 && test -f crates/pim-cli/src/store.rs` → exit 0 | 1.1, 1.5 |
 | SC3 | Store URI parsing and ADR 0006 discovery tested per branch | `cargo test -p pim-cli discovery -- --list \| grep -q discovery && cargo test -p pim-cli discovery` → exit 0 | 1.1 |
-| SC3b | Resolution order (bound / unbound / mismatched `--app` / no default) tested | `cargo test -p pim-cli resolve_ -- --list \| grep -q resolve_ && cargo test -p pim-cli resolve_` → exit 0 | 1.2 |
+| SC3b | Resolution order (bound / unbound / mismatched `--app` / no default / duplicate bindings) tested | `cargo test -p pim-cli resolve_ns_ -- --list \| grep -q resolve_ns_bound && cargo test -p pim-cli resolve_ns_` → exit 0 | 1.2 |
 | SC3c | `app import` → `export` is byte-exact and `bind`/`unbind` round-trip | `cargo test -p pim-cli app_ -- --list \| grep -q app_roundtrip && cargo test -p pim-cli app_` → exit 0 | 1.3 |
 | SC4 | `pim ready` has no `--iotas` and reads the store | `cargo run -q -p pim-cli -- ready --help \| grep -q -- --namespace && ! cargo run -q -p pim-cli -- ready --help \| grep -q -- --iotas` → exit 0 | 1.5 |
 | SC4b | `pim init` creates store, imports and binds a shipped spec | `cargo test -p pim-cli init_ -- --list \| grep -q init_ && cargo test -p pim-cli init_` → exit 0 | 1.4 |
