@@ -25,7 +25,15 @@ use std::process::ExitCode;
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 #[derive(Debug, Parser)]
-#[command(name = "pim", version, about = "pim: agent memory system")]
+#[command(
+    name = "pim",
+    version,
+    about = "pim: agent memory system",
+    after_help = "Global options may appear anywhere. The store resolves --store -> .pim/pim.toml -> \
+the enclosing git repository -> .pim/pim.db; the namespace --namespace -> .pim/pim.toml -> \
+the store's default. A namespace bound to an app (pim init / pim app bind) validates writes \
+and adds that app's verbs to this list. Run `pim prime` for the full primer."
+)]
 struct Cli {
     /// Emit machine-readable JSON envelopes instead of human-readable text.
     #[arg(long, global = true)]
@@ -56,15 +64,15 @@ enum Command {
     App(app::AppArgs),
     /// Namespaces: list, create, default.
     Namespace(app::NamespaceArgs),
-    /// Context primer for agents: envelope contract, commands, store summary.
+    /// Context primer for agents: contract, global options, resolution order, verbs, store summary.
     Prime(prime::PrimeArgs),
-    /// Formula (DAG template) commands.
+    /// Formula (DAG template) commands: pour into the resolved namespace.
     Formula(formula::FormulaArgs),
-    /// Gate commands (resolve, show).
+    /// Gate commands on the resolved namespace: resolve, show.
     Gate(gate::GateArgs),
-    /// List ready work, derived from an AppSpec.
+    /// List ready work in the resolved namespace, per its bound AppSpec.
     Ready(ready::ReadyArgs),
-    /// External reference commands (add, list, rm).
+    /// External references on a node: add, list, rm.
     Ref(ref_cmd::RefArgs),
 }
 
