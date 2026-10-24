@@ -7,14 +7,14 @@ description: 'Bindings parity: expose store/namespace/app resolution, generic ve
 id: plan-005-james-dixson-c37634
 author: james-dixson
 created: '2026-10-24'
-status: investigating
+status: drafting
 ---
 # Plan: Bindings parity: expose store/namespace/app resolution, generic verbs, the AppSpec `[[commands]]` runner and registry builtins (readiness, gate.resolve, gate.show) through pim-node (napi) and pim-py (pyo3), mirroring pim-cli semantics
 
 **ID:** plan-005-james-dixson-c37634
 **Author:** james-dixson
 **Created:** 2026-10-24
-**Status:** investigating
+**Status:** drafting
 
 ## Objective
 Bindings parity: expose store/namespace/app resolution, generic verbs, the AppSpec `[[commands]]` runner and registry builtins (readiness, gate.resolve, gate.show) through pim-node (napi) and pim-py (pyo3), mirroring pim-cli semantics
@@ -79,6 +79,12 @@ after the extraction; builtins respect `[[commands]]` enablement in both binding
 - **inferred (corroborated by the probe):** extraction = `git mv` ~5.2k lines + ~150–250 edited lines (visibility, `check_spec(spec, generic:&[&str])`, `Builtin::args()->Vec<ArgDef>` + `run(&Context,&BTreeMap)`, `appcmd::run(spec_cmd, args map, by, ctx)`, `Invocation`→`Context`, actor injection) + ~150–250 new lines (`lib.rs`, `Context`, `collect_args`, `ArgDef`→`clap::Arg` builder). `prescan`/`clap_command` stay in `pim-cli`.
 - **decision point:** keep `clap` as a dependency of `pim-app` with the derive attrs in place (minimal diff; bindings compile but never call clap) vs mirror structs (+300–400 lines). Recommendation: keep clap, gate behind a `cli` feature only if the addon size delta matters.
 - `Context` = `UserCtx {store_uri, resolved{ns, binding, spec}, raw, opened}` + `actor: Option<String>` + `cwd`. Explicit `--store`/`--namespace` already short-circuits the `.pim/pim.toml` walk (store.rs:218), so bindings need no new discovery API.
+
+### EXP-002 result — gix links and runs in both addons ([findings/exp-002-gix-in-addons.md](findings/exp-002-gix-in-addons.md))
+- **measured:** `pim-git` (gix 0.89, default features) added to `pim-node` builds with zero link errors in the napi cdylib (incl. `cargo test -p pim-node` under `dyn-symbols`: 3 passed, git round-trip ok) and in the abi3 pyo3 wheel (`cp310-abi3-macosx_11_0_arm64`, pytest 4 passed, ad-hoc `Store("git:…")` round-trip ok).
+- **measured:** release artifact cost ≈2.1× — dylib 3.34→6.99 MB, wheel 1.62→2.98 MB, `.so` 3.55→7.19 MB; dev dylib 7.0→21.1 MB. Cold dev build +1.2 s; release CPU ≈2.8× (wall +2 s warm). `otool -L` unchanged (libiconv, libSystem only); no `-sys`/openssl/ssh crates — gix-zlib is pure Rust. 235 crates under pim-git vs 48 under pim-sqlite.
+- **measured:** `pim-git/src/sync.rs:33` — gix 0.89 has no push; fetch/push shell out to the `git` binary. A binding-exposed `sync` needs `git` on PATH, same as the CLI.
+- **recommendation adopted:** pim-git unconditional in `pim-node` (and so in `pim-py`); no `git` cargo feature. Record the numbers in the ADR 0010 amendment.
 
 ### Approach hypothesis
 Move the modules behind D1 into `crates/pim-app` with a `Context` (opened store + resolved
