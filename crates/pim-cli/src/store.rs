@@ -17,7 +17,7 @@
 use std::path::{Path, PathBuf};
 
 use clap::Args;
-use pim_core::{AppSpec, Error, Journal, ReplicaId, Result, Store};
+use pim_core::{AppSpec, Error, Journal, Namespace, NodeId, ReplicaId, Result, Store};
 use pim_git::GitJournal;
 use pim_sqlite::SqliteJournal;
 use serde::Deserialize;
@@ -60,6 +60,38 @@ pub fn actor(by: Option<&str>) -> String {
                 .find_map(|k| std::env::var(k).ok().filter(|v| !v.is_empty()))
         })
         .unwrap_or_else(|| "cli".to_string())
+}
+
+/// The actor to record: [`actor`], prefixed `raw:` when validation is
+/// bypassed with `--raw` (so raw writes are identifiable in the journal).
+pub fn actor_for(by: Option<&str>, raw: bool) -> String {
+    let a = actor(by);
+    if raw && !a.starts_with("raw:") {
+        format!("raw:{a}")
+    } else {
+        a
+    }
+}
+
+/// Resolve a full node id or a unique hex prefix among the nodes of `ns`.
+pub fn find_node<J: Journal>(store: &Store<J>, ns: &Namespace, raw: &str) -> Result<NodeId> {
+    let want = raw.trim().to_ascii_lowercase();
+    if want.is_empty() || !want.chars().all(|c| c.is_ascii_hexdigit()) {
+        return Err(Error::InvalidArgs(format!("invalid node id {raw:?}")));
+    }
+    let hits: Vec<NodeId> = store
+        .nodes(ns)
+        .filter(|n| n.id.to_hex().starts_with(&want))
+        .map(|n| n.id)
+        .collect();
+    match hits.as_slice() {
+        [one] => Ok(*one),
+        [] => Err(Error::NotFound(format!("node {raw} in namespace {ns}"))),
+        _ => Err(Error::InvalidArgs(format!(
+            "node id prefix {raw:?} is ambiguous ({} matches)",
+            hits.len()
+        ))),
+    }
 }
 
 /// A parsed store location.
@@ -334,7 +366,7 @@ fn fold<J: Journal>(journal: J, replica: ReplicaId) -> Result<Store<J>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use pim_core::{Mutation, Namespace, Props};
+    use pim_core::{Mutation, Props};
 
     fn args() -> GlobalArgs {
         GlobalArgs::default()

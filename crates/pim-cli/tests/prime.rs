@@ -58,6 +58,7 @@ fn prime_summarizes_existing_store() {
     let fdir = tmp.path().join(".pim/formulas");
     std::fs::create_dir_all(&fdir).unwrap();
     std::fs::write(fdir.join("demo.formula.toml"), FORMULA).unwrap();
+    assert!(pim(tmp.path(), &["init"]).status.success());
     let poured = pim(tmp.path(), &["--json", "formula", "pour", "demo"]);
     assert!(
         poured.status.success(),

@@ -9,10 +9,27 @@ use pim_git::GitJournal;
 use pim_sqlite::SqliteJournal;
 use serde_json::Value;
 
+/// Translate the legacy `--db P` / `--git P` spelling these tests were
+/// written with into the unified `--store sqlite:P|git:P --namespace local`.
+fn translate(args: &[&str]) -> Vec<String> {
+    let mut out = vec!["--namespace".to_string(), "local".to_string()];
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        match *a {
+            "--db" => out.extend(["--store".into(), format!("sqlite:{}", it.next().unwrap())]),
+            "--git" => out.extend(["--store".into(), format!("git:{}", it.next().unwrap())]),
+            other => out.push(other.to_string()),
+        }
+    }
+    out
+}
+
 fn pim(args: &[&str]) -> (i32, Value) {
+    let scratch = tempfile::tempdir().unwrap();
     let out = Command::new(env!("CARGO_BIN_EXE_pim"))
+        .current_dir(scratch.path())
         .arg("--json")
-        .args(args)
+        .args(translate(args))
         .output()
         .unwrap();
     let v: Value = serde_json::from_slice(&out.stdout).unwrap_or_else(|e| {

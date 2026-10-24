@@ -1,17 +1,35 @@
-//! `pim ready` end to end: build a journal with pim-core, pipe it as JSONL.
+//! `pim ready` end to end: `pim init --app issue` a tempfile store, seed it
+//! with pim-core, and read readiness from the store (no `--iotas`).
 
-use std::io::Write;
-use std::process::{Command, Stdio};
+use std::path::Path;
+use std::process::Command;
 
-use pim_core::{AppSpec, Journal, MemoryJournal, Mutation, Namespace, Op, Props, ReplicaId, Store};
+use pim_core::{AppSpec, Mutation, Namespace, Op, Props, ReplicaId, Store};
+use pim_sqlite::SqliteJournal;
 use serde_json::{Value, json};
 
 const APP: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/issue.toml");
 
-fn journal_jsonl() -> (String, [String; 3]) {
+fn pim(cwd: &Path, args: &[&str]) -> (Option<i32>, String) {
+    let out = Command::new(env!("CARGO_BIN_EXE_pim"))
+        .current_dir(cwd)
+        .args(args)
+        .output()
+        .unwrap();
+    (out.status.code(), String::from_utf8(out.stdout).unwrap())
+}
+
+/// `pim init --app issue` in `dir`, then seed: blocker, blocked (blocks
+/// blocker) and an `await:human` gate. Returns the three ids.
+fn seeded(dir: &Path) -> [String; 3] {
+    let (code, out) = pim(dir, &["--json", "init", "--app", "issue"]);
+    assert_eq!(code, Some(0), "{out}");
     let spec = AppSpec::load(APP).unwrap();
-    let mut s = Store::new(MemoryJournal::new(), ReplicaId::new("r1")).with_appspec(spec);
-    let ns = Namespace::default();
+    let journal = SqliteJournal::open(dir.join(".pim/pim.db")).unwrap();
+    let mut s = Store::open(journal, ReplicaId::new("seed"))
+        .unwrap()
+        .with_appspec(spec);
+    let ns = Namespace::new("local");
     let t = |x: &str| Props::from([("title".to_string(), json!(x))]);
     let ids = s
         .apply(
@@ -37,44 +55,19 @@ fn journal_jsonl() -> (String, [String; 3]) {
         ],
     )
     .unwrap();
-    let text: String = s
-        .journal()
-        .replay(&ns)
-        .unwrap()
-        .iter()
-        .map(|i| serde_json::to_string(i).unwrap() + "\n")
-        .collect();
-    (text, [0, 1, 2].map(|i| ids[i].to_hex()))
-}
-
-fn pim_ready(args: &[&str], stdin: &str) -> (Option<i32>, String) {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_pim"))
-        .args(args)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()
-        .unwrap();
-    child
-        .stdin
-        .take()
-        .unwrap()
-        .write_all(stdin.as_bytes())
-        .unwrap();
-    let out = child.wait_with_output().unwrap();
-    (out.status.code(), String::from_utf8(out.stdout).unwrap())
+    [0, 1, 2].map(|i| ids[i].to_hex())
 }
 
 #[test]
 fn readiness_cli_json_lists_ready_and_blocked() {
-    let (jsonl, [blocker, blocked, _gate]) = journal_jsonl();
-    let (code, out) = pim_ready(
-        &["--json", "ready", "--app", APP, "--iotas", "-", "--explain"],
-        &jsonl,
-    );
+    let dir = tempfile::tempdir().unwrap();
+    let [blocker, blocked, _gate] = seeded(dir.path());
+    let (code, out) = pim(dir.path(), &["--json", "ready", "--explain"]);
     assert_eq!(code, Some(0), "{out}");
     let v: Value = serde_json::from_str(&out).unwrap();
     assert_eq!(v["ok"], true);
     assert_eq!(v["data"]["app"], "issue");
+    assert_eq!(v["data"]["ns"], "local");
     let ready: Vec<&str> = v["data"]["ready"]
         .as_array()
         .unwrap()
@@ -91,30 +84,32 @@ fn readiness_cli_json_lists_ready_and_blocked() {
 
 #[test]
 fn readiness_cli_human_and_errors() {
-    let (jsonl, _) = journal_jsonl();
-    let (code, out) = pim_ready(&["ready", "--app", APP, "--iotas", "-"], &jsonl);
+    let dir = tempfile::tempdir().unwrap();
+    seeded(dir.path());
+    let (code, out) = pim(dir.path(), &["ready"]);
     assert_eq!(code, Some(0));
     assert!(out.starts_with("1 ready (issue):"), "{out}");
     assert!(out.contains("[task] blocker"), "{out}");
 
-    let (code, out) = pim_ready(
-        &["--json", "ready", "--app", APP, "--iotas", "-"],
-        "not json\n",
-    );
-    assert_eq!(code, Some(2));
+    // A namespace bound to a different app than --app asks for.
+    let (code, out) = pim(dir.path(), &["--json", "ready", "--app", "guidance"]);
+    assert_eq!(code, Some(4), "{out}");
     let v: Value = serde_json::from_str(&out).unwrap();
-    assert_eq!(v["error"]["code"], "invalid_args");
+    assert_eq!(v["error"]["code"], "conflict");
 
-    let (code, _) = pim_ready(
-        &[
-            "--json",
-            "ready",
-            "--app",
-            "/nonexistent/app.toml",
-            "--iotas",
-            "-",
-        ],
-        "",
-    );
-    assert_ne!(code, Some(0));
+    // No store at all.
+    let empty = tempfile::tempdir().unwrap();
+    let (code, _) = pim(empty.path(), &["--json", "ready", "--namespace", "x"]);
+    assert_eq!(code, Some(3));
+}
+
+#[test]
+fn readiness_cli_unbound_namespace_uses_generic_spec() {
+    let dir = tempfile::tempdir().unwrap();
+    seeded(dir.path());
+    let (code, out) = pim(dir.path(), &["--json", "ready", "--namespace", "empty"]);
+    assert_eq!(code, Some(0), "{out}");
+    let v: Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(v["data"]["app"], "generic");
+    assert_eq!(v["data"]["ready"], json!([]));
 }

@@ -11,8 +11,6 @@ mod init;
 mod prime;
 mod ready;
 mod ref_cmd;
-// TEMP(plan-002 1.1): consumers land in 1.2/1.5, which remove this allow.
-#[allow(dead_code, unused_macros, unused_imports)]
 mod store;
 
 use clap::error::ErrorKind;
@@ -107,35 +105,35 @@ fn run(command: &Command, global: &store::GlobalArgs) -> pim_core::Result<Outcom
             })
         }
         Command::Prime(args) => {
-            let (data, human) = prime::run(args, VERSION)?;
+            let (data, human) = prime::run(args, global, &cwd()?, VERSION)?;
             Ok(Outcome {
                 human,
                 envelope: Envelope::success(data),
             })
         }
         Command::Formula(args) => {
-            let (data, human) = formula::run(args, global)?;
+            let (data, human) = formula::run(args, global, &cwd()?)?;
             Ok(Outcome {
                 human,
                 envelope: Envelope::success(data),
             })
         }
         Command::Gate(args) => {
-            let (data, human) = gate::run(args, global)?;
+            let (data, human) = gate::run(args, global, &cwd()?)?;
             Ok(Outcome {
                 human,
                 envelope: Envelope::success(data),
             })
         }
         Command::Ready(args) => {
-            let (data, human) = ready::run(args, global)?;
+            let (data, human) = ready::run(args, global, &cwd()?)?;
             Ok(Outcome {
                 human,
                 envelope: Envelope::success(data),
             })
         }
         Command::Ref(args) => {
-            let (data, human) = ref_cmd::run(args, global)?;
+            let (data, human) = ref_cmd::run(args, global, &cwd()?)?;
             Ok(Outcome {
                 human,
                 envelope: Envelope::success(data),

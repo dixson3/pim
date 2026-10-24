@@ -1,14 +1,17 @@
-//! `pim formula ...` subcommands. `pour` materializes a formula into a
-//! SQLite-backed store via `pim_formula::pour` (one transactional apply).
+//! `pim formula ...` subcommands. `pour` materializes a formula into the
+//! resolved namespace (one transactional apply). On a bound namespace the
+//! binding's spec validates the poured nodes; `--raw` bypasses it.
 
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use clap::{Args, Subcommand};
-use pim_core::{ActorId, Error, Namespace, NodeId, ReplicaId, Result, Store};
-use pim_formula::{Formula, PourOptions, PourResult, pour};
-use pim_sqlite::SqliteJournal;
+use pim_core::{ActorId, Error, Journal, Namespace, NodeId, Result, Store};
+use pim_formula::{Formula, PourOptions, PourResult};
 use serde_json::Value;
+
+use crate::config::{self, Ctx, Resolved};
+use crate::store::{GlobalArgs, OpenMode, actor_for, with_store};
 
 /// `pim formula` arguments.
 #[derive(Debug, Args)]
@@ -30,12 +33,6 @@ struct PourArgs {
     /// Variable substitution `key=value` (repeatable).
     #[arg(long = "var", value_name = "KEY=VALUE")]
     vars: Vec<String>,
-    /// SQLite journal path.
-    #[arg(long, default_value = ".pim/pim.db")]
-    db: PathBuf,
-    /// Namespace to pour into.
-    #[arg(long, default_value = "local")]
-    ns: String,
     /// Actor recorded on every iota.
     #[arg(long)]
     actor: Option<String>,
@@ -50,17 +47,42 @@ struct PourArgs {
     dry_run: bool,
 }
 
+/// Pour `formula` into `ns` as one transactional apply. On a bound
+/// namespace every created node is stamped with `app` / `app_hash` by
+/// `Set` ops appended to the same batch (so the planned content-hash ids,
+/// and the edges that reference them, are unchanged).
+fn pour_stamped<J: Journal>(
+    store: &mut Store<J>,
+    ns: &Namespace,
+    formula: &Formula,
+    opts: &PourOptions,
+    stamp: Option<&Resolved>,
+    dry_run: bool,
+) -> Result<(PourResult, &'static str)> {
+    let plan = formula.plan_pour(store, ns, opts)?;
+    let result = PourResult::from_plan(&plan);
+    if dry_run {
+        return Ok((result, "would create"));
+    }
+    let expected: Vec<NodeId> = plan.order.iter().map(|k| plan.id_mapping[k]).collect();
+    let mut muts = plan.mutations;
+    if let Some(r) = stamp {
+        muts.extend(config::stamp_sets(&expected, r, opts.by.clone()));
+    }
+    let report = store.apply(ns, muts)?;
+    if report.created != expected {
+        return Err(Error::Internal(
+            "store assigned ids differ from the planned id_mapping".into(),
+        ));
+    }
+    Ok((result, "created"))
+}
+
 /// Run a `pim formula` subcommand: returns the JSON `data` payload and its
 /// human rendering.
-pub fn run(args: &FormulaArgs, global: &crate::store::GlobalArgs) -> Result<(Value, String)> {
+pub fn run(args: &FormulaArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, String)> {
     match &args.command {
-        FormulaCommand::Pour(p) => run_pour(
-            p,
-            global
-                .replica
-                .as_deref()
-                .unwrap_or(crate::store::DEFAULT_REPLICA),
-        ),
+        FormulaCommand::Pour(p) => run_pour(p, global, cwd),
     }
 }
 
@@ -75,31 +97,27 @@ fn parse_vars(raw: &[String]) -> Result<BTreeMap<String, String>> {
         .collect()
 }
 
-fn open_store(db: &Path, replica: &str) -> Result<Store<SqliteJournal>> {
-    if let Some(dir) = db.parent().filter(|d| !d.as_os_str().is_empty()) {
-        std::fs::create_dir_all(dir)?;
-    }
-    Store::open(SqliteJournal::open(db)?, ReplicaId::new(replica))
-}
-
-fn run_pour(p: &PourArgs, replica: &str) -> Result<(Value, String)> {
+fn run_pour(p: &PourArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, String)> {
     let path = Formula::find(&p.formula, &Formula::default_search_paths())?;
     let parsed = Formula::load(&path)?;
     let opts = PourOptions {
         vars: parse_vars(&p.vars)?,
-        by: p.actor.as_deref().map(ActorId::new),
+        by: if global.raw {
+            Some(ActorId::new(actor_for(p.actor.as_deref(), true)))
+        } else {
+            p.actor.as_deref().map(ActorId::new)
+        },
         root_kind: p.root_kind.clone(),
         attach_to: p.attach_to.as_deref().map(NodeId::parse).transpose()?,
         ..PourOptions::default()
     };
-    let ns = Namespace::new(p.ns.as_str());
-    let mut store = open_store(&p.db, replica)?;
-    let (result, verb) = if p.dry_run {
-        let plan = parsed.formula.plan_pour(&store, &ns, &opts)?;
-        (PourResult::from_plan(&plan), "would create")
-    } else {
-        (pour(&mut store, &ns, &parsed.formula, &opts)?, "created")
-    };
+    let ctx = Ctx::open(global, cwd, OpenMode::Existing)?;
+    let resolved = ctx.resolve(global)?;
+    let mut ctx = ctx.for_user_writes(&resolved, global.raw);
+    let stamp = (!global.raw).then_some(&resolved);
+    let (result, verb) = with_store!(&mut ctx.handle.opened, s => {
+        pour_stamped(s, &resolved.ns, &parsed.formula, &opts, stamp, p.dry_run)
+    })?;
     let mut human = format!(
         "{verb} {} nodes from formula {:?}; root {}",
         result.created, parsed.formula.formula, result.new_epic_id

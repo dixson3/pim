@@ -347,6 +347,39 @@ impl Resolved {
     }
 }
 
+/// Stamp create props with the binding's `app` / `app_hash` (no-op in
+/// generic mode).
+pub fn stamp_props(props: &mut Props, resolved: &Resolved) {
+    if let Some(b) = &resolved.binding {
+        props.insert(STAMP_APP.into(), json!(b.app));
+        props.insert(STAMP_APP_HASH.into(), json!(b.hash));
+    }
+}
+
+/// `Set` mutations stamping already-planned nodes (used where the create
+/// props cannot change without changing the planned ids, e.g. formula pour).
+pub fn stamp_sets(
+    ids: &[NodeId],
+    resolved: &Resolved,
+    by: Option<pim_core::ActorId>,
+) -> Vec<Mutation> {
+    let Some(b) = &resolved.binding else {
+        return Vec::new();
+    };
+    ids.iter()
+        .flat_map(|id| {
+            [(STAMP_APP, json!(b.app)), (STAMP_APP_HASH, json!(b.hash))].map(|(f, v)| Mutation {
+                target: Some(*id),
+                by: by.clone(),
+                op: Op::Set {
+                    field: f.into(),
+                    value: v,
+                },
+            })
+        })
+        .collect()
+}
+
 /// Reject names that cannot be a namespace on every backend.
 pub fn validate_user_ns(ns: &str) -> Result<()> {
     if ns == CONFIG_NS {
