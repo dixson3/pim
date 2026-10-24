@@ -1,6 +1,7 @@
 # Log
 
 ## 2026-10-24
+- review-pass: pass 1 (reading) — REVISE, 7 concerns
 - review: plan v1 presented
 - drafting: scoped (3 decisions); no experiments
 
