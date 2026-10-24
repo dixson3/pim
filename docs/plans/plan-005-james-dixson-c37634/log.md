@@ -1,6 +1,8 @@
 # Log
 
 ## 2026-10-24
+- ready-for-approval: ready-check green — pass-4 APPROVE (execution) + audit pass
+- review-pass: pass 4 (execution) — APPROVE, zero measured findings; converged
 - review-pass: pass 3 (execution) — REVISE, 1 measured (index drift) + 2 inferred
 - review-pass: pass 2 (reading) — REVISE, 7 concerns
 - review-pass: pass 1 (reading) — REVISE, 8 concerns

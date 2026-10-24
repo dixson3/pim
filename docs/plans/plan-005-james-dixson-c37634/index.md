@@ -24,3 +24,4 @@ This plan folder is **portable** — a cold reader understands its purpose, envi
 - [reviews/pass-1.md](reviews/pass-1.md) - [red-team] Pass 1 (reading): REVISE
 - [reviews/pass-2.md](reviews/pass-2.md) - [red-team] Pass 2 (reading): REVISE
 - [reviews/pass-3.md](reviews/pass-3.md) - [red-team] Pass 3 (execution): REVISE — one measured finding (OKF index drift)
+- [reviews/pass-4.md](reviews/pass-4.md) - [red-team] Pass 4 (execution): APPROVE — zero measured findings; converged
