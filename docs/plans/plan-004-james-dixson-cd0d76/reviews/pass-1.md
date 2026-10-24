@@ -58,12 +58,14 @@ Start gate (human) and Reconcile gate are standard. The Rust-toolchain capabilit
 `no-upstream-issues` is correctly recorded with the measured `gh issue list` result and date. The coarse tracker is deferred to execute start via `/yf-beads-upstream`, consistent with AGENTS.md ("one coarse tracking issue per plan"). Follow-on for napi/pyo3 bindings (3.3) is correctly a new bead extending `pim-71y`/`pim-1jg` rather than scope. No supersedes or partials to assess.
 
 ## Resolutions
+
+All concerns resolved by the main session on 2026-10-22. Missing items: SC7 gains a positive `pim .*ready` clause; `defaults` typed as toml scalars; `prime_lists_builtins` test in SC5; `builtin_envelope_*` golden tests pin the JSON shapes (SC2). Pass frozen.
 | Concern | Severity | Resolution | Actor | Status |
 | :-- | :-- | :-- | :-- | :-- |
-| C1 validate_spec parameter vs core unchanged | medium-high | *(filled on resolution)* | main-session | unresolved |
-| C2 reserved generic names | medium | *(filled on resolution)* | main-session | unresolved |
-| C3 builtin term clash | medium | *(filled on resolution)* | main-session | unresolved |
-| C4 provenance readiness underspecified | medium | *(filled on resolution)* | main-session | unresolved |
-| C5 1.2/2.2 intermediate state | low-medium | *(filled on resolution)* | main-session | unresolved |
-| C6 SC6 embedded diff | low | *(filled on resolution)* | main-session | unresolved |
-| C7 SC1 green by design | low | *(filled on resolution)* | main-session | unresolved |
+| C1 validate_spec parameter vs core unchanged | medium-high | S4 now declares one core API addition `AppSpec::validate_builtins(&self, known)`, called at the four named CLI sites; `validate_spec` signature unchanged; 1.3 rewritten accordingly | main-session | resolved |
+| C2 reserved generic names | medium | `validate_builtins` also rejects command names that collide with generic verbs at import; R3 rewritten; test `builtin_spec_rejects_generic_name` | main-session | resolved |
+| C3 builtin term clash | medium | 1.1 renames the existing `builtin_names()` to `generic_verb_names()`; `builtin` reserved for the registry | main-session | resolved |
+| C4 provenance readiness underspecified | medium | 2.3 writes the full `[readiness]` block (actionable/done statuses, exclude_kinds) and per-edge roles: `blocker` on supports/refutes, `dependency` kept on derived-from; R4 updated | main-session | resolved |
+| C5 1.2/2.2 intermediate state | low-medium | 1.2 leaves thin shims; 2.2 deletes them; the file-absence assertion moved from SC2 to SC5 | main-session | resolved |
+| C6 SC6 embedded diff | low | SC6 adds `diff -q` for all three embedded copies | main-session | resolved |
+| C7 SC1 green by design | low | Label retained; no change | main-session | resolved |
