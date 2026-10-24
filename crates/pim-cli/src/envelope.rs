@@ -127,6 +127,7 @@ mod tests {
         "git_error",
         "wal_error",
         "internal_error",
+        "unsupported",
     ];
 
     #[test]
@@ -164,6 +165,7 @@ mod tests {
             ("git_error", 1),
             ("wal_error", 1),
             ("internal_error", 1),
+            ("unsupported", 1),
         ];
         assert_eq!(expected.len(), ERROR_CODES.len());
         for (code, exit) in expected {
@@ -186,6 +188,7 @@ mod tests {
             Error::git_environment("not a git repo"),
             Error::Wal("a".into()),
             Error::Internal("a".into()),
+            Error::Unsupported("a".into()),
         ];
         for err in cases {
             let env = Envelope::from_error(&err);

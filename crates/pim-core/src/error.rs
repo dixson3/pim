@@ -2,7 +2,7 @@
 //!
 //! Stable codes: `invalid_args`, `not_found`, `conflict`, `db_busy`,
 //! `io_error`, `git_error`, `wal_error`, `internal_error`,
-//! `appspec_violation`.
+//! `appspec_violation`, `unsupported`.
 //!
 //! Exit-code map: 0 success; 2 invalid_args / appspec_violation; 3 not_found; 4 conflict;
 //! 5 environment error (db_busy / not a git repo / missing config);
@@ -49,6 +49,11 @@ pub enum Error {
     /// A mutation violates the loaded [`AppSpec`](crate::appspec::AppSpec).
     /// `rule` is one of the fixed rule identifiers documented in
     /// [`crate::appspec`] (e.g. `unknown_kind`, `illegal_transition`).
+    /// The store uses a feature this binary does not support (e.g. a
+    /// `_config/settings.codec` other than `none`). Exit 1.
+    #[error("unsupported: {0}")]
+    Unsupported(String),
+
     #[error("appspec violation [{rule}]: {message}")]
     AppSpecViolation { rule: String, message: String },
 }
@@ -66,6 +71,7 @@ impl Error {
             Error::Wal(_) => "wal_error",
             Error::Internal(_) => "internal_error",
             Error::AppSpecViolation { .. } => "appspec_violation",
+            Error::Unsupported(_) => "unsupported",
         }
     }
 
@@ -79,7 +85,11 @@ impl Error {
             Error::Git {
                 environment: true, ..
             } => 5,
-            Error::Io(_) | Error::Git { .. } | Error::Wal(_) | Error::Internal(_) => 1,
+            Error::Io(_)
+            | Error::Git { .. }
+            | Error::Wal(_)
+            | Error::Internal(_)
+            | Error::Unsupported(_) => 1,
         }
     }
 
@@ -134,6 +144,7 @@ mod tests {
             (Error::Wal("x".into()), "wal_error", 1),
             (Error::Internal("x".into()), "internal_error", 1),
             (Error::appspec("unknown_kind", "x"), "appspec_violation", 2),
+            (Error::Unsupported("x".into()), "unsupported", 1),
         ];
         for (err, code, exit) in cases {
             assert_eq!(err.code(), code);

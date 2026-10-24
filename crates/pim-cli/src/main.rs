@@ -1,5 +1,8 @@
 //! `pim` command-line front end.
 
+// TEMP(plan-002 1.2): consumers land in 1.3+, which remove this allow.
+#[allow(dead_code)]
+mod config;
 mod envelope;
 mod formula;
 mod gate;
