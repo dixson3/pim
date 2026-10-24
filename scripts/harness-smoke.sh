@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # Harness smoke check: run `pim --json status` and assert the JSON envelope
 #   {schema_version, ok, data|error}
-# Also checks `pim --json prime` (success) and an invalid call (error envelope, exit 2).
+# Also checks `pim --json prime` (success), an invalid call (error envelope,
+# exit 2) and the issue loop in a tempfile store (plan-002):
+#   init --app issue -> node create -> claim -> node list -> close
 #
-# Binary resolution: $PIM if set, else `pim` on PATH, else build crates/pim-cli
-# with cargo and use target/debug/pim. Run from anywhere; exits 0 on success.
+# Binary resolution: $PIM if set; else, when run from the pim repository, build
+# crates/pim-cli with cargo and use target/debug/pim (so the check exercises the
+# source, not a stale install); else `pim` on PATH. Exits 0 on success.
 # Envelope checks use jq when available (SMOKE_NO_JQ=1 forces the shell fallback).
 #
 # MIT, James Dixson.
@@ -14,12 +17,14 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 if [ -n "${PIM:-}" ]; then
   pim="$PIM"
+elif [ -f "$root/crates/pim-cli/Cargo.toml" ] && command -v cargo >/dev/null 2>&1; then
+  (cd "$root" && cargo build -q -p pim-cli)
+  pim="$root/target/debug/pim"
 elif command -v pim >/dev/null 2>&1; then
   pim="$(command -v pim)"
 else
-  echo "smoke: pim not on PATH; building with cargo" >&2
-  (cd "$root" && cargo build -q -p pim-cli)
-  pim="$root/target/debug/pim"
+  echo "smoke: FAIL no pim binary (set \$PIM or install pim)" >&2
+  exit 1
 fi
 [ -x "$pim" ] || { echo "smoke: FAIL no executable pim at $pim" >&2; exit 1; }
 
@@ -65,10 +70,36 @@ check_envelope "$prime_json" true
 echo "smoke: prime ok"
 
 set +e
-err_json="$("$pim" --json definitely-not-a-command 2>/dev/null)"
+err_json="$(cd "$tmp" && "$pim" --json definitely-not-a-command 2>/dev/null)"
 code=$?
 set -e
 [ "$code" -eq 2 ] || fail "invalid call exited $code, want 2"
 check_envelope "$err_json" false
 echo "smoke: error envelope ok (exit 2)"
+
+# field JSON JQ_PATH  -> prints a field (jq, or a narrow sed fallback for ids)
+field() {
+  if [ -z "${SMOKE_NO_JQ:-}" ] && command -v jq >/dev/null 2>&1; then
+    printf '%s' "$1" | jq -r "$2"
+  else
+    printf '%s' "$1" | sed -n 's/.*"id":"\([0-9a-f]\{64\}\)".*/\1/p' | head -1
+  fi
+}
+
+# The issue loop, in a store nothing else touches (no git repo: sqlite).
+store="$tmp/loop"
+mkdir -p "$store"
+run() { (cd "$store" && "$pim" --json "$@") || fail "pim $* exited $?"; }
+
+j="$(run init --app issue)"; check_envelope "$j" true
+j="$(run node create --kind task --prop "title=smoke task")"; check_envelope "$j" true
+id="$(field "$j" .data.node.id)"
+[ "${#id}" -eq 64 ] || fail "node create returned no id: $j"
+j="$(run claim "${id:0:12}")"; check_envelope "$j" true
+case "$j" in *'"status":"in_progress"'*) ;; *) fail "claim did not move to in_progress: $j" ;; esac
+j="$(run node list --kind task)"; check_envelope "$j" true
+case "$j" in *"$id"*) ;; *) fail "node list does not show $id: $j" ;; esac
+j="$(run close "${id:0:12}" --reason smoke)"; check_envelope "$j" true
+case "$j" in *'"close_reason":"smoke"'*) ;; *) fail "close did not record the reason: $j" ;; esac
+echo "smoke: issue loop ok (init, node create, claim, node list, close)"
 echo "smoke: PASS ($pim)"

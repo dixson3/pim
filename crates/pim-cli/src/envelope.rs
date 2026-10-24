@@ -84,7 +84,7 @@ impl Envelope {
 
     /// Process exit code for this envelope.
     ///
-    /// 0 success; 2 invalid_args; 3 not_found; 4 conflict; 5 environment
+    /// 0 success; 2 invalid_args / appspec_violation; 3 not_found; 4 conflict; 5 environment
     /// error (db_busy, not a git repo, missing config); 1 any other failure.
     pub fn exit_code(&self) -> i32 {
         match self {
@@ -103,6 +103,7 @@ impl Envelope {
 pub fn exit_code_for(code: &str) -> i32 {
     match code {
         "invalid_args" => 2,
+        "appspec_violation" => 2,
         "not_found" => 3,
         "conflict" => 4,
         "db_busy" => 5,
@@ -118,6 +119,7 @@ mod tests {
     /// Stable error codes understood by front ends.
     const ERROR_CODES: &[&str] = &[
         "invalid_args",
+        "appspec_violation",
         "not_found",
         "conflict",
         "db_busy",
@@ -125,6 +127,7 @@ mod tests {
         "git_error",
         "wal_error",
         "internal_error",
+        "unsupported",
     ];
 
     #[test]
@@ -154,6 +157,7 @@ mod tests {
     fn error_codes_map_to_exit_codes() {
         let expected = [
             ("invalid_args", 2),
+            ("appspec_violation", 2),
             ("not_found", 3),
             ("conflict", 4),
             ("db_busy", 5),
@@ -161,6 +165,7 @@ mod tests {
             ("git_error", 1),
             ("wal_error", 1),
             ("internal_error", 1),
+            ("unsupported", 1),
         ];
         assert_eq!(expected.len(), ERROR_CODES.len());
         for (code, exit) in expected {
@@ -174,6 +179,7 @@ mod tests {
     fn core_errors_round_trip_through_envelope() {
         let cases = [
             Error::InvalidArgs("a".into()),
+            Error::appspec("unknown_kind", "a"),
             Error::NotFound("a".into()),
             Error::Conflict("a".into()),
             Error::DbBusy("a".into()),
@@ -182,6 +188,7 @@ mod tests {
             Error::git_environment("not a git repo"),
             Error::Wal("a".into()),
             Error::Internal("a".into()),
+            Error::Unsupported("a".into()),
         ];
         for err in cases {
             let env = Envelope::from_error(&err);

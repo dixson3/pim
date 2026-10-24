@@ -58,6 +58,7 @@ fn prime_summarizes_existing_store() {
     let fdir = tmp.path().join(".pim/formulas");
     std::fs::create_dir_all(&fdir).unwrap();
     std::fs::write(fdir.join("demo.formula.toml"), FORMULA).unwrap();
+    assert!(pim(tmp.path(), &["init"]).status.success());
     let poured = pim(tmp.path(), &["--json", "formula", "pour", "demo"]);
     assert!(
         poured.status.success(),
@@ -80,5 +81,66 @@ fn prime_summarizes_existing_store() {
             .as_array()
             .unwrap()
             .contains(&"local".into())
+    );
+}
+
+/// plan-002 4.1: prime lists the global options, the resolution order, the
+/// generic verbs, the bound namespace's app verbs and the bindings.
+#[test]
+fn prime_lists_resolution_order_and_app_verbs_when_bound() {
+    let tmp = tempfile::tempdir().unwrap();
+    assert!(
+        pim(tmp.path(), &["init", "--app", "guidance"])
+            .status
+            .success()
+    );
+    let out = pim(tmp.path(), &["--json", "prime"]);
+    assert!(out.status.success());
+    let d = &serde_json::from_slice::<Value>(&out.stdout).unwrap()["data"];
+    assert!(d["resolution"]["store"].as_array().unwrap().len() >= 3);
+    assert!(
+        d["resolution"]["namespace"][0]
+            .as_str()
+            .unwrap()
+            .contains("--namespace")
+    );
+    let flags: Vec<&str> = d["global_options"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| c["name"].as_str().unwrap())
+        .collect();
+    assert!(flags.iter().any(|f| f.starts_with("--store")));
+    let verbs: Vec<&str> = d["commands"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| c["name"].as_str().unwrap())
+        .collect();
+    assert!(verbs.iter().any(|v| v.starts_with("node create")));
+    assert!(verbs.iter().any(|v| v.starts_with("edge add")));
+    let app: Vec<&str> = d["app_commands"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| c["name"].as_str().unwrap())
+        .collect();
+    assert!(
+        app.iter()
+            .any(|v| v.starts_with("remember TEXT --scope SCOPE")),
+        "{app:?}"
+    );
+    assert_eq!(d["store"]["app"], "guidance");
+    assert_eq!(d["store"]["bindings"][0]["namespace"], "local");
+    assert_eq!(d["store"]["bindings"][0]["default"], true);
+
+    // Unbound namespace: no app verbs; the human primer names the order.
+    let out = pim(tmp.path(), &["--json", "prime", "--namespace", "scratch"]);
+    let d = &serde_json::from_slice::<Value>(&out.stdout).unwrap()["data"];
+    assert_eq!(d["app_commands"], serde_json::json!([]));
+    let human = String::from_utf8(pim(tmp.path(), &["prime"]).stdout).unwrap();
+    assert!(
+        human.contains("## Resolution order") && human.contains("## App verbs"),
+        "{human}"
     );
 }

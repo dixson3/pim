@@ -1,0 +1,374 @@
+//! plan-002 Issues 2.1–2.3: generic node verbs on both backends, in bound,
+//! unbound and raw modes. Stores are tempfile stores; cwd is explicit.
+
+use std::path::Path;
+use std::process::Command;
+
+use pim_git::GitJournal;
+use serde_json::Value;
+
+fn pim(cwd: &Path, args: &[&str]) -> (i32, Value) {
+    let out = Command::new(env!("CARGO_BIN_EXE_pim"))
+        .current_dir(cwd)
+        .env("PIM_ACTOR", "tester")
+        .arg("--json")
+        .args(args)
+        .output()
+        .unwrap();
+    let v: Value = serde_json::from_slice(&out.stdout).unwrap_or_else(|e| {
+        panic!(
+            "stdout is not JSON ({e}): {}{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        )
+    });
+    (out.status.code().unwrap(), v)
+}
+
+fn ok(cwd: &Path, args: &[&str]) -> Value {
+    let (code, v) = pim(cwd, args);
+    assert_eq!(code, 0, "pim {args:?}: {v}");
+    v["data"].clone()
+}
+
+fn fail(cwd: &Path, args: &[&str]) -> (i32, String) {
+    let (code, v) = pim(cwd, args);
+    assert_ne!(code, 0, "pim {args:?} should fail: {v}");
+    (code, v["error"]["code"].as_str().unwrap().to_string())
+}
+
+#[derive(Clone, Copy)]
+enum Backend {
+    Sqlite,
+    Git,
+}
+
+/// A store with namespace `local` bound to `app` (or unbound).
+fn store(backend: Backend, app: Option<&str>) -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    if let Backend::Git = backend {
+        GitJournal::init(dir.path()).unwrap();
+    }
+    let mut args = vec!["init"];
+    if let Some(a) = app {
+        args.extend(["--app", a]);
+    }
+    let d = ok(dir.path(), &args);
+    let want = match backend {
+        Backend::Sqlite => "sqlite:",
+        Backend::Git => "git:",
+    };
+    assert!(d["store"].as_str().unwrap().starts_with(want), "{d}");
+    dir
+}
+
+fn id(data: &Value) -> String {
+    data["node"]["id"].as_str().unwrap().to_string()
+}
+
+fn bound_create_show(backend: Backend) {
+    let dir = store(backend, Some("issue"));
+    let d = ok(
+        dir.path(),
+        &[
+            "node",
+            "create",
+            "--kind",
+            "task",
+            "--prop",
+            "title=Write tests",
+            "--label",
+            "priority:p1",
+        ],
+    );
+    assert_eq!(d["ns"], "local");
+    assert_eq!(d["app"], "issue");
+    let n = &d["node"];
+    assert_eq!(n["kind"], "task");
+    assert_eq!(n["props"]["title"], "Write tests");
+    assert_eq!(n["props"]["status"], "open", "initial_status from the spec");
+    assert_eq!(n["props"]["app"], "issue");
+    assert!(n["props"]["app_hash"].as_str().unwrap().len() == 64);
+    assert_eq!(n["labels"][0], "priority:p1");
+    let shown = ok(dir.path(), &["node", "show", &id(&d)[..8]]);
+    assert_eq!(shown["node"], d["node"]);
+}
+
+fn unbound_create(backend: Backend) {
+    let dir = store(backend, None);
+    let d = ok(
+        dir.path(),
+        &[
+            "node",
+            "create",
+            "--kind",
+            "anything",
+            "--prop",
+            "n=5",
+            "--prop-str",
+            "s=5",
+        ],
+    );
+    assert_eq!(d["app"], Value::Null);
+    assert_eq!(d["node"]["props"]["n"], 5, "JSON-then-string parsing");
+    assert_eq!(d["node"]["props"]["s"], "5");
+    assert!(
+        d["node"]["props"].get("app").is_none(),
+        "generic mode is unstamped"
+    );
+}
+
+#[test]
+fn node_sqlite_bound_create_and_show() {
+    bound_create_show(Backend::Sqlite);
+}
+
+#[test]
+fn node_git_bound_create_and_show() {
+    bound_create_show(Backend::Git);
+}
+
+#[test]
+fn node_sqlite_unbound_create() {
+    unbound_create(Backend::Sqlite);
+}
+
+#[test]
+fn node_git_unbound_create() {
+    unbound_create(Backend::Git);
+}
+
+#[test]
+fn node_raw_bypasses_validation_and_marks_actor() {
+    for backend in [Backend::Sqlite, Backend::Git] {
+        let dir = store(backend, Some("issue"));
+        let d = ok(dir.path(), &["node", "create", "--kind", "bogus", "--raw"]);
+        let n = &d["node"];
+        assert_eq!(n["kind"], "bogus");
+        assert!(n["props"].get("app").is_none(), "raw skips stamping");
+        if let Backend::Sqlite = backend {
+            use pim_core::{Journal, Namespace};
+            let j = pim_sqlite::SqliteJournal::open(dir.path().join(".pim/pim.db")).unwrap();
+            let iotas = j.replay(&Namespace::new("local")).unwrap();
+            let by = iotas
+                .last()
+                .unwrap()
+                .by
+                .as_ref()
+                .unwrap()
+                .as_str()
+                .to_string();
+            assert_eq!(
+                by, "raw:tester",
+                "raw writes record the actor as raw:<actor>"
+            );
+        }
+        let (code, err) = fail(dir.path(), &["node", "create", "--kind", "bogus"]);
+        assert_eq!((code, err.as_str()), (2, "appspec_violation"));
+        // Raw may set the stamp fields explicitly; validated writes may not.
+        assert_eq!(
+            fail(
+                dir.path(),
+                &[
+                    "node", "create", "--kind", "task", "--prop", "title=x", "--prop", "app=evil"
+                ]
+            )
+            .1,
+            "invalid_args"
+        );
+        let d = ok(
+            dir.path(),
+            &[
+                "node",
+                "create",
+                "--kind",
+                "task",
+                "--prop",
+                "app=imported",
+                "--raw",
+            ],
+        );
+        assert_eq!(d["node"]["props"]["app"], "imported");
+    }
+}
+
+#[test]
+fn appspec_reject_missing_prop_unknown_kind_and_illegal_transition() {
+    let dir = store(Backend::Sqlite, Some("issue"));
+    // Required prop missing (core path): appspec_violation, exit 2.
+    let (code, v) = pim(dir.path(), &["node", "create", "--kind", "task"]);
+    assert_eq!(code, 2, "{v}");
+    assert_eq!(v["error"]["code"], "appspec_violation");
+    assert!(
+        v["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("missing_required_prop")
+    );
+    assert_eq!(
+        fail(
+            dir.path(),
+            &["node", "create", "--kind", "nope", "--prop", "title=x"]
+        ),
+        (2, "appspec_violation".into())
+    );
+    // deferred -> in_progress is not a declared task transition.
+    let t = id(&ok(
+        dir.path(),
+        &["node", "create", "--kind", "task", "--prop", "title=t"],
+    ));
+    ok(dir.path(), &["node", "update", &t, "--status", "deferred"]);
+    let (code, v) = pim(
+        dir.path(),
+        &["node", "update", &t, "--status", "in_progress"],
+    );
+    assert_eq!(code, 2, "{v}");
+    assert_eq!(v["error"]["code"], "appspec_violation");
+    assert!(
+        v["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("illegal_transition")
+    );
+}
+
+#[test]
+fn node_sqlite_update_close_reopen_rm() {
+    let dir = store(Backend::Sqlite, Some("issue"));
+    let t = id(&ok(
+        dir.path(),
+        &["node", "create", "--kind", "task", "--prop", "title=t"],
+    ));
+    let d = ok(
+        dir.path(),
+        &[
+            "node",
+            "update",
+            &t,
+            "--status",
+            "in_progress",
+            "--set",
+            "assignee=\"bob\"",
+            "--add-label",
+            "priority:p2",
+        ],
+    );
+    assert_eq!(d["node"]["effective_status"], "in_progress");
+    assert_eq!(d["node"]["props"]["assignee"], "bob");
+    assert_eq!(
+        fail(dir.path(), &["node", "update", &t, "--set", "app_hash=x"]).1,
+        "invalid_args"
+    );
+    assert_eq!(fail(dir.path(), &["node", "update", &t]).1, "invalid_args");
+    let d = ok(dir.path(), &["node", "close", &t, "--reason", "done"]);
+    assert_eq!(d["node"]["status"], "closed");
+    assert_eq!(d["node"]["close_reason"], "done");
+    let d = ok(dir.path(), &["node", "reopen", &t]);
+    assert_eq!(d["node"]["effective_status"], "open");
+    let d = ok(dir.path(), &["node", "update", &t, "--status", "closed"]);
+    assert_eq!(d["node"]["effective_status"], "closed");
+    ok(dir.path(), &["node", "reopen", &t]);
+
+    assert_eq!(fail(dir.path(), &["node", "rm", &t]).1, "invalid_args");
+    let d = ok(dir.path(), &["node", "rm", &t, "--yes"]);
+    assert_eq!(d["node"]["tombstoned"], true);
+    // A write to a tombstoned node is a conflict (exit 4).
+    assert_eq!(
+        fail(dir.path(), &["node", "update", &t, "--set", "x=1"]),
+        (4, "conflict".into())
+    );
+    assert_eq!(
+        fail(dir.path(), &["node", "show", "ffff"]),
+        (3, "not_found".into())
+    );
+}
+
+#[test]
+fn node_git_list_filters_and_order() {
+    let dir = store(Backend::Git, Some("issue"));
+    let a = id(&ok(
+        dir.path(),
+        &[
+            "node",
+            "create",
+            "--kind",
+            "task",
+            "--prop",
+            "title=a",
+            "--label",
+            "priority:p1",
+        ],
+    ));
+    let b = id(&ok(
+        dir.path(),
+        &["node", "create", "--kind", "epic", "--prop", "title=b"],
+    ));
+    let c = id(&ok(
+        dir.path(),
+        &["node", "create", "--kind", "task", "--prop", "title=c"],
+    ));
+    ok(dir.path(), &["node", "close", &c]);
+    ok(dir.path(), &["node", "create", "--kind", "loose", "--raw"]);
+
+    let ids = |args: &[&str]| -> Vec<String> {
+        let mut full = vec!["node", "list"];
+        full.extend_from_slice(args);
+        ok(dir.path(), &full)["nodes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|n| n["id"].as_str().unwrap().to_string())
+            .collect()
+    };
+    assert_eq!(ids(&[]).len(), 4);
+    assert_eq!(
+        ids(&["--kind", "task"]),
+        vec![a.clone(), c.clone()],
+        "created_at order"
+    );
+    assert_eq!(ids(&["--label", "priority:p1"]), vec![a.clone()]);
+    assert_eq!(ids(&["--open", "--kind", "task"]), vec![a.clone()]);
+    assert_eq!(ids(&["--closed"]), vec![c.clone()]);
+    assert_eq!(
+        ids(&["--status", "open", "--kind", "epic"]),
+        vec![b.clone()]
+    );
+    assert_eq!(ids(&["--stamp", "issue"]).len(), 3, "raw node is unstamped");
+    assert_eq!(ids(&["--limit", "1"]), vec![a.clone()]);
+
+    // Human rendering is a table; --json output is unaffected by it.
+    let out = Command::new(env!("CARGO_BIN_EXE_pim"))
+        .current_dir(dir.path())
+        .args(["node", "list"])
+        .output()
+        .unwrap();
+    let text = String::from_utf8(out.stdout).unwrap();
+    assert!(
+        text.contains("kind") && text.contains("title") && text.contains('┌'),
+        "{text}"
+    );
+    let d = ok(dir.path(), &["node", "list"]);
+    assert_eq!(d["count"], 4);
+}
+
+#[test]
+fn node_sqlite_bind_refuses_foreign_stamps_without_force() {
+    let dir = store(Backend::Sqlite, Some("issue"));
+    ok(
+        dir.path(),
+        &["node", "create", "--kind", "task", "--prop", "title=t"],
+    );
+    ok(
+        dir.path(),
+        &[
+            "app",
+            "import",
+            concat!(env!("CARGO_MANIFEST_DIR"), "/apps/guidance.toml"),
+        ],
+    );
+    assert_eq!(
+        fail(dir.path(), &["app", "bind", "local", "guidance"]),
+        (4, "conflict".into())
+    );
+    ok(dir.path(), &["app", "bind", "local", "guidance", "--force"]);
+}

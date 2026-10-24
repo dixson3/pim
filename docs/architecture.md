@@ -218,8 +218,8 @@ draws its scope from this list.
 
 | # | Item | Status today | Source |
 | :-- | :-- | :-- | :-- |
-| D1 | `pim ready` reads the journal from a **JSONL file of iotas** (`--iotas`), not from the sqlite/git store the other commands use | CLI gap | `crates/pim-cli/src/ready.rs` lines 4–8, 26–28 |
-| D2 | CLI default backend: commands default to `--db .pim/pim.db`. ADR 0006 makes git the project-local default, which needs repo discovery with a `.pim/pim.db` fallback, applied across the whole CLI | CLI out of step with ADR | [ADR 0006](adr/0006-storage-backends.md) Consequences; `crates/pim-cli/src/ref_cmd.rs` |
+| D1 | `pim ready` reads the journal from a **JSONL file of iotas** (`--iotas`), not from the sqlite/git store the other commands use | done (plan-002): `ready` reads the resolved namespace of the store | [ADR 0012](adr/0012-cli-surface-and-journal-bindings.md) Decision |
+| D2 | CLI default backend: commands default to `--db .pim/pim.db`. ADR 0006 makes git the project-local default, which needs repo discovery with a `.pim/pim.db` fallback, applied across the whole CLI | done (plan-002): one store open, `--store` → `.pim/pim.toml` → enclosing git repo → `.pim/pim.db` | [ADR 0012](adr/0012-cli-surface-and-journal-bindings.md) Decision |
 | D3 | Copy-on-write or delta scratch projection in `Store::apply`. The per-batch clone dominates bulk writes | inferred lever, unmeasured per apply | [ADR 0006](adr/0006-storage-backends.md) Consequences |
 | D4 | Multi-writer central benchmark (concurrent tenants on one sqlite file vs one bare repo); snapshot GC; sync fetch via gix (push still needs `git`) | deferred | [ADR 0006](adr/0006-storage-backends.md) Consequences |
 | D5 | **Typed / ranged AppSpec props** (e.g. `prop_types = { confidence = "number[0,1]" }`), which closes P4 | owed | [ADR 0007](adr/0007-appspec-rule-layer.md) Decision, Consequences |
@@ -234,7 +234,7 @@ draws its scope from this list.
 | D14 | Datalog rule engine (ascent + BYODS). It needs a 10k/20k closure/readiness benchmark and a zero-copy BYODS prototype first | deferred | [ADR 0011](adr/0011-dsl-and-ontology-verdicts.md) Defer |
 | D15 | Formula/execution language. It needs a written **formula-as-growth design** showing a loop and a partial application as unrolled traces. The `until` predicate (rules vs harness code), the hard-`max` question and trigger bindings in the DSL are open | deferred | [ADR 0011](adr/0011-dsl-and-ontology-verdicts.md) Defer; [ADR 0009](adr/0009-gates-and-loops.md) "What the DSL research must answer" |
 | D16 | Scripting host (steel/rhai) for user-authored traversal; SHACL-SPARQL transition checks and SHACL-AF | deferred | [ADR 0011](adr/0011-dsl-and-ontology-verdicts.md) Defer |
-| D17 | Projection lint (`pim doctor`-style) for journal content that a stricter AppSpec would now reject | owed | [ADR 0003](adr/0003-open-kind-and-appspec.md) Consequences |
+| D17 | Projection lint (`pim doctor`-style) for journal content that a stricter AppSpec would now reject | owed; now feasible: nodes carry `app`/`app_hash` stamps, so `pim app lint <ns>` can diff a namespace against a newer spec | [ADR 0003](adr/0003-open-kind-and-appspec.md) Consequences; [ADR 0012](adr/0012-cli-surface-and-journal-bindings.md) Consequences |
 
 **Dropped** ([ADR 0011](adr/0011-dsl-and-ontology-verdicts.md) Drop):
 

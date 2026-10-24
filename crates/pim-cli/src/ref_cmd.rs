@@ -1,21 +1,21 @@
 //! `pim ref add|list|rm`: external references on a node, on either storage
 //! backend.
 //!
-//! The store is a SQLite journal (`--db`, default `.pim/pim.db`) or a git
-//! repository (`--git <path>`: a bare central repository or any path inside
-//! a project's working tree). Every invocation is a cold rebuild of the
+//! The store and namespace come from the global options (`--store`,
+//! `--namespace`; see `store.rs`). Every invocation is a cold rebuild of the
 //! projection from the journal, so what `list` prints is what survives a
 //! rebuild.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use clap::{Args, Subcommand};
 use pim_core::{
-    ActorId, Error, ExternalRef, Journal, Mutation, Namespace, NodeId, Op, RefId, RefKind,
-    ReplicaId, Result, Store,
+    ActorId, Error, ExternalRef, Journal, Mutation, Namespace, NodeId, Op, RefId, RefKind, Result,
+    Store,
 };
-use pim_git::GitJournal;
-use pim_sqlite::SqliteJournal;
+
+use crate::config::Ctx;
+use crate::store::{GlobalArgs, OpenMode, actor_for, find_node, with_store};
 use serde::Serialize;
 use serde_json::Value;
 
@@ -37,28 +37,9 @@ enum RefCommand {
 }
 
 #[derive(Debug, Args)]
-struct StoreArgs {
-    /// SQLite journal path (used unless --git is given).
-    #[arg(long, default_value = ".pim/pim.db")]
-    db: PathBuf,
-    /// Git-backed journal: a bare repository, or a path inside a project's
-    /// working tree.
-    #[arg(long, conflicts_with = "db")]
-    git: Option<PathBuf>,
-    /// Namespace.
-    #[arg(long, default_value = "local")]
-    ns: String,
-    /// Replica id stamped on new iotas.
-    #[arg(long, default_value = "local")]
-    replica: String,
-}
-
-#[derive(Debug, Args)]
 struct NodeArgs {
     /// Node id (full hex or a unique prefix).
     node: String,
-    #[command(flatten)]
-    store: StoreArgs,
 }
 
 #[derive(Debug, Args)]
@@ -78,8 +59,6 @@ struct AddArgs {
     /// Acting actor.
     #[arg(long)]
     by: Option<String>,
-    #[command(flatten)]
-    store: StoreArgs,
 }
 
 #[derive(Debug, Args)]
@@ -91,8 +70,6 @@ struct RmArgs {
     /// Acting actor.
     #[arg(long)]
     by: Option<String>,
-    #[command(flatten)]
-    store: StoreArgs,
 }
 
 #[derive(Debug, Serialize)]
@@ -109,55 +86,32 @@ struct RefData {
 
 /// Run a `pim ref` subcommand: returns the JSON `data` payload and its
 /// human rendering.
-pub fn run(args: &RefArgs) -> Result<(Value, String)> {
-    let store_args = match &args.command {
-        RefCommand::Add(a) => &a.store,
-        RefCommand::List(a) => &a.store,
-        RefCommand::Rm(a) => &a.store,
-    };
-    let data = match &store_args.git {
-        Some(path) => {
-            let mut store = Store::open(open_git(path)?, ReplicaId::new(&store_args.replica))?;
-            execute(&mut store, "git", &args.command)?
-        }
-        None => {
-            let mut store = Store::open(
-                open_sqlite(&store_args.db)?,
-                ReplicaId::new(&store_args.replica),
-            )?;
-            execute(&mut store, "sqlite", &args.command)?
-        }
-    };
+pub fn run(args: &RefArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, String)> {
+    let ctx = Ctx::open(global, cwd, OpenMode::Existing)?;
+    let resolved = ctx.resolve(global)?;
+    let mut ctx = ctx.for_user_writes(&resolved, global.raw);
+    let backend = ctx.handle.opened.backend();
+    let data = with_store!(&mut ctx.handle.opened, s => {
+        execute(s, backend, &resolved.ns, global.raw, &args.command)
+    })?;
     let human = render(&data);
     let value = serde_json::to_value(&data).map_err(|e| Error::Internal(e.to_string()))?;
     Ok((value, human))
 }
 
-fn open_sqlite(db: &Path) -> Result<SqliteJournal> {
-    if !db.exists() {
-        return Err(Error::NotFound(format!("store {}", db.display())));
-    }
-    SqliteJournal::open(db)
-}
-
-fn open_git(path: &Path) -> Result<GitJournal> {
-    if !path.exists() {
-        return Err(Error::NotFound(format!("store {}", path.display())));
-    }
-    GitJournal::open(path).or_else(|_| GitJournal::project_local(path))
-}
-
 fn execute<J: Journal>(
     store: &mut Store<J>,
     backend: &'static str,
+    ns: &Namespace,
+    raw: bool,
     command: &RefCommand,
 ) -> Result<RefData> {
-    let (node_raw, store_args) = match command {
-        RefCommand::Add(a) => (&a.node, &a.store),
-        RefCommand::List(a) => (&a.node, &a.store),
-        RefCommand::Rm(a) => (&a.node, &a.store),
+    let node_raw = match command {
+        RefCommand::Add(a) => &a.node,
+        RefCommand::List(a) => &a.node,
+        RefCommand::Rm(a) => &a.node,
     };
-    let ns = Namespace::new(store_args.ns.as_str());
+    let ns = ns.clone();
     let node = find_node(store, &ns, node_raw)?;
     let (mut added, mut removed) = (None, None);
 
@@ -166,7 +120,7 @@ fn execute<J: Journal>(
         RefCommand::Add(a) => {
             let before = refs_of(store, &node)?;
             let mut m = Mutation::ref_add(node, parse_kind(&a.kind)?, &a.target, a.role.clone());
-            m.by = a.by.clone().map(ActorId::new);
+            m.by = Some(ActorId::new(actor_for(a.by.as_deref(), raw)));
             store.apply(&ns, vec![m])?;
             added = refs_of(store, &node)?
                 .into_iter()
@@ -175,7 +129,7 @@ fn execute<J: Journal>(
         RefCommand::Rm(a) => {
             let id = find_ref(&refs_of(store, &node)?, &a.reference)?;
             let mut m = Mutation::on(node, Op::RefRemove { id });
-            m.by = a.by.clone().map(ActorId::new);
+            m.by = Some(ActorId::new(actor_for(a.by.as_deref(), raw)));
             store.apply(&ns, vec![m])?;
             removed = Some(id);
         }
@@ -234,17 +188,6 @@ fn unique<T: Copy>(hits: &[T], raw: &str, what: &str) -> Result<T> {
             hits.len()
         ))),
     }
-}
-
-/// Resolve a full id or a unique hex prefix among the nodes of `ns`.
-fn find_node<J: Journal>(store: &Store<J>, ns: &Namespace, raw: &str) -> Result<NodeId> {
-    let want = hex_prefix(raw, "node")?;
-    let hits: Vec<NodeId> = store
-        .nodes(ns)
-        .filter(|n| n.id.to_hex().starts_with(&want))
-        .map(|n| n.id)
-        .collect();
-    unique(&hits, raw, "node")
 }
 
 fn find_ref(refs: &[ExternalRef], raw: &str) -> Result<RefId> {

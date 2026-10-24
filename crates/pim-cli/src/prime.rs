@@ -1,36 +1,42 @@
 //! `pim prime`: a compact context primer for an agent harness.
 //!
 //! Emits what an agent needs before it drives `pim`: the binary and schema
-//! versions, the JSON envelope contract and exit codes, the command surface,
-//! and a read-only summary of the local store (`--db`, default
-//! `.pim/pim.db`) when one exists. A missing store is not an error: prime
-//! is meant to run first, before anything has been written. Nothing is
-//! written.
+//! versions, the JSON envelope contract and exit codes, the global options
+//! and their resolution order, the generic verbs, the app verbs of the
+//! resolved namespace (when it is bound), and a read-only summary of the
+//! resolved store. A missing store is not an error: prime is meant to run
+//! first, before anything has been written. Nothing is written.
 
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::Path;
 
 use clap::Args;
-use pim_core::{Error, Journal, Namespace, ReplicaId, Result, SCHEMA_VERSION, Store};
-use pim_sqlite::SqliteJournal;
+use pim_core::{Error, Journal, Result, SCHEMA_VERSION};
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 
-/// `pim prime` arguments.
+use crate::config::Ctx;
+use crate::store::{self, GlobalArgs, OpenMode, with_store};
+
+/// `pim prime` arguments (the store is chosen by the global options).
 #[derive(Debug, Args)]
-pub struct PrimeArgs {
-    /// SQLite journal to summarize (skipped if it does not exist).
-    #[arg(long, default_value = ".pim/pim.db")]
-    db: PathBuf,
-    /// Namespace to summarize.
-    #[arg(long, default_value = "local")]
-    ns: String,
-}
+pub struct PrimeArgs {}
 
 #[derive(Debug, Serialize)]
 struct CommandInfo {
-    name: &'static str,
-    summary: &'static str,
+    name: String,
+    summary: String,
+}
+
+#[derive(Debug, Serialize)]
+struct BindingSummary {
+    namespace: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    app: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    hash: Option<String>,
+    default: bool,
+    ambiguous: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -39,7 +45,16 @@ struct StoreSummary {
     exists: bool,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     namespaces: Vec<String>,
-    ns: String,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    bindings: Vec<BindingSummary>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    ns: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    app: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    replica: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    unresolved: Option<String>,
     nodes: usize,
     open: usize,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
@@ -52,66 +67,211 @@ struct PrimeData {
     schema_version: u32,
     envelope: Value,
     exit_codes: BTreeMap<&'static str, i32>,
+    global_options: Vec<CommandInfo>,
+    resolution: Value,
     commands: Vec<CommandInfo>,
+    app_commands: Vec<CommandInfo>,
     store: StoreSummary,
 }
 
-const COMMANDS: &[CommandInfo] = &[
-    CommandInfo {
-        name: "status",
-        summary: "version and schema_version; the harness smoke check",
-    },
-    CommandInfo {
-        name: "prime",
-        summary: "this primer: envelope contract, commands, store summary",
-    },
-    CommandInfo {
-        name: "ready",
-        summary: "actionable nodes derived from an AppSpec (--app, --iotas)",
-    },
-    CommandInfo {
-        name: "formula pour",
-        summary: "hydrate a TOML formula into a node DAG (prints id_mapping)",
-    },
-    CommandInfo {
-        name: "gate resolve|show",
-        summary: "resolve or inspect a gate node by kind and composition",
-    },
-    CommandInfo {
-        name: "ref add|list|rm",
-        summary: "external references on a node (sqlite --db or --git)",
-    },
+const GLOBAL_OPTIONS: &[(&str, &str)] = &[
+    (
+        "--json",
+        "emit one JSON envelope on stdout (always pass it)",
+    ),
+    ("--store <sqlite:PATH|git:PATH>", "the physical journal"),
+    (
+        "--namespace <NS>",
+        "the sub-store / app instance to operate on",
+    ),
+    (
+        "--app <NAME[@HASH]>",
+        "assert the namespace's bound app (conflict if it differs)",
+    ),
+    ("--replica <ID>", "replica id stamped on new iotas"),
+    (
+        "--raw",
+        "bypass AppSpec validation; actor recorded as raw:<actor>",
+    ),
 ];
 
-fn summarize(args: &PrimeArgs) -> Result<StoreSummary> {
+const RESOLUTION_STORE: &[&str] = &[
+    "--store",
+    ".pim/pim.toml `store` (nearest, searching upward)",
+    "the git repository enclosing the cwd -> git:<worktree> (refs/pim/*)",
+    "sqlite:<cwd>/.pim/pim.db",
+];
+const RESOLUTION_NS: &[&str] = &[
+    "--namespace",
+    ".pim/pim.toml `default_namespace`",
+    "_config settings.default_namespace (pim namespace default / pim init)",
+    "otherwise invalid_args",
+];
+const RESOLUTION_APP: &[&str] = &[
+    "the namespace's active binding in _config (pim app bind / pim init)",
+    "--app must match it (conflict); --app on an unbound namespace is invalid_args",
+    "unbound and no --app: generic mode (no validation, no app verbs)",
+];
+
+const COMMANDS: &[(&str, &str)] = &[
+    (
+        "status",
+        "version and schema_version; the harness smoke check",
+    ),
+    ("prime", "this primer"),
+    (
+        "init [--app issue|guidance|provenance|FILE] [--namespace NS] [--force]",
+        "create the store, write .pim/pim.toml, import+bind the app, set the default namespace",
+    ),
+    (
+        "app import|export|list|show|bind|unbind",
+        "AppSpec documents in the journal and namespace bindings",
+    ),
+    (
+        "namespace list|create|default",
+        "namespaces and the default",
+    ),
+    (
+        "node create --kind K [--prop k=v] [--label L]",
+        "create a node (validated + stamped on a bound namespace)",
+    ),
+    (
+        "node show|update|close|reopen|rm|list",
+        "read and change nodes",
+    ),
+    (
+        "edge add FROM TO --type T [--to-namespace NS]",
+        "typed edge from -> to (from depends on to); cycles of blocking types are rejected",
+    ),
+    ("edge rm|list", "remove / list a node's edges"),
+    (
+        "label add|rm ID LABEL",
+        "labels (exclusive label sets enforced by the app)",
+    ),
+    ("comment ID TEXT", "append a comment"),
+    (
+        "ready [--explain]",
+        "actionable nodes in the namespace, per its bound AppSpec",
+    ),
+    (
+        "formula pour NAME [--var k=v]",
+        "hydrate a TOML formula into a node DAG",
+    ),
+    ("gate resolve|show", "resolve or inspect a gate node"),
+    ("ref add|list|rm", "external references on a node"),
+];
+
+fn infos(rows: &[(&str, &str)]) -> Vec<CommandInfo> {
+    rows.iter()
+        .map(|(n, s)| CommandInfo {
+            name: (*n).to_string(),
+            summary: (*s).to_string(),
+        })
+        .collect()
+}
+
+fn summarize(global: &GlobalArgs, cwd: &Path) -> Result<(StoreSummary, Vec<CommandInfo>)> {
+    let local = store::find_local_config(cwd)?;
+    let (uri, _) = store::resolve_uri(global, cwd, local.as_ref())?;
     let mut summary = StoreSummary {
-        path: args.db.display().to_string(),
-        exists: args.db.exists(),
+        path: uri.to_string(),
+        exists: false,
         namespaces: Vec::new(),
-        ns: args.ns.clone(),
+        bindings: Vec::new(),
+        ns: None,
+        app: None,
+        replica: None,
+        unresolved: None,
         nodes: 0,
         open: 0,
         by_kind: BTreeMap::new(),
     };
-    if !summary.exists {
-        return Ok(summary);
-    }
-    let journal = SqliteJournal::open(&args.db)?;
-    summary.namespaces = journal
-        .namespaces()?
+    let ctx = match Ctx::open(global, cwd, OpenMode::Existing) {
+        Ok(ctx) => ctx,
+        Err(Error::NotFound(_)) => return Ok((summary, Vec::new())),
+        Err(e) => return Err(e),
+    };
+    summary.exists = true;
+    summary.replica = Some(ctx.handle.replica.clone());
+    summary.namespaces = with_store!(&ctx.handle.opened, s => s.journal().namespaces())?
         .iter()
         .map(|n| n.as_str().to_string())
         .collect();
-    let store = Store::open(journal, ReplicaId::new("pim-prime"))?;
-    let ns = Namespace::new(args.ns.clone());
-    for node in store.nodes(&ns) {
-        summary.nodes += 1;
-        if node.status != "closed" {
-            summary.open += 1;
+    let default = ctx
+        .view
+        .settings
+        .as_ref()
+        .and_then(|s| s.default_namespace.clone());
+    summary.bindings = ctx
+        .view
+        .known_namespaces()
+        .into_iter()
+        .map(|ns| {
+            let spec = ctx
+                .view
+                .binding(&ns)
+                .and_then(|b| ctx.view.spec_by_node(&b.appspec));
+            BindingSummary {
+                app: spec.map(|s| s.name.clone()),
+                hash: spec.map(|s| s.hash.clone()),
+                default: default.as_deref() == Some(ns.as_str()),
+                ambiguous: ctx.view.is_ambiguous(&ns),
+                namespace: ns,
+            }
+        })
+        .collect();
+    // An unresolvable namespace is not an error for a primer.
+    let resolved = match ctx.resolve(global) {
+        Ok(r) => r,
+        Err(e) => {
+            summary.unresolved = Some(e.to_string());
+            return Ok((summary, Vec::new()));
         }
-        *summary.by_kind.entry(node.kind.clone()).or_default() += 1;
-    }
-    Ok(summary)
+    };
+    summary.ns = Some(resolved.ns.to_string());
+    summary.app = resolved.app().map(str::to_string);
+    with_store!(&ctx.handle.opened, s => {
+        for node in s.nodes(&resolved.ns) {
+            if node.tombstoned {
+                continue;
+            }
+            summary.nodes += 1;
+            if node.status != "closed" {
+                summary.open += 1;
+            }
+            *summary.by_kind.entry(node.kind.clone()).or_default() += 1;
+        }
+    });
+    let app_commands = resolved
+        .spec
+        .iter()
+        .flat_map(|spec| &spec.commands)
+        .map(|c| {
+            let mut usage = c.name.clone();
+            for a in &c.args {
+                let v = if a.node {
+                    "NODE".to_string()
+                } else {
+                    a.name.to_ascii_uppercase()
+                };
+                let part = if a.positional {
+                    v
+                } else {
+                    format!("--{} {v}", a.name)
+                };
+                if a.required && a.default.is_none() {
+                    usage.push_str(&format!(" {part}"));
+                } else {
+                    usage.push_str(&format!(" [{part}]"));
+                }
+            }
+            CommandInfo {
+                name: usage,
+                summary: c.description.clone().unwrap_or_default(),
+            }
+        })
+        .collect();
+    Ok((summary, app_commands))
 }
 
 fn render(data: &PrimeData) -> String {
@@ -128,34 +288,85 @@ fn render(data: &PrimeData) -> String {
     for (code, exit) in &data.exit_codes {
         out.push_str(&format!(" {code}={exit}"));
     }
-    out.push_str("\n\n## Commands\n");
+    out.push_str("\n\n## Global options (any position)\n");
+    for c in &data.global_options {
+        out.push_str(&format!("- `{}`: {}\n", c.name, c.summary));
+    }
+    out.push_str("\n## Resolution order\n");
+    for (what, key) in [
+        ("store", "store"),
+        ("namespace", "namespace"),
+        ("app", "app"),
+    ] {
+        let steps: Vec<&str> = data.resolution[key]
+            .as_array()
+            .map(|a| a.iter().filter_map(Value::as_str).collect())
+            .unwrap_or_default();
+        out.push_str(&format!("- {what}: {}\n", steps.join(" -> ")));
+    }
+    out.push_str("\n## Generic verbs\n");
     for c in &data.commands {
         out.push_str(&format!("- `pim {}`: {}\n", c.name, c.summary));
     }
     let s = &data.store;
+    if !data.app_commands.is_empty() {
+        out.push_str(&format!(
+            "\n## App verbs ({} on namespace {})\n",
+            s.app.as_deref().unwrap_or("?"),
+            s.ns.as_deref().unwrap_or("?")
+        ));
+        for c in &data.app_commands {
+            out.push_str(&format!("- `pim {}`: {}\n", c.name, c.summary));
+        }
+    }
     out.push_str("\n## Store\n");
     if s.exists {
         out.push_str(&format!(
-            "{} (ns {}): {} nodes, {} open",
-            s.path, s.ns, s.nodes, s.open
+            "{} (ns {}{}): {} nodes, {} open",
+            s.path,
+            s.ns.as_deref().unwrap_or("-"),
+            s.app
+                .as_deref()
+                .map(|a| format!(", app {a}"))
+                .unwrap_or_default(),
+            s.nodes,
+            s.open
         ));
         for (kind, n) in &s.by_kind {
             out.push_str(&format!("; {kind}={n}"));
         }
-        if !s.namespaces.is_empty() {
-            out.push_str(&format!("\nnamespaces: {}", s.namespaces.join(", ")));
+        for b in &s.bindings {
+            out.push_str(&format!(
+                "\n- {}{}: {}{}",
+                b.namespace,
+                if b.default { " (default)" } else { "" },
+                b.app.as_deref().unwrap_or("generic"),
+                if b.ambiguous { " [ambiguous]" } else { "" }
+            ));
+        }
+        if let Some(u) = &s.unresolved {
+            out.push_str(&format!("\nnamespace unresolved: {u}"));
         }
     } else {
-        out.push_str(&format!("{}: not present (nothing written yet)", s.path));
+        out.push_str(&format!(
+            "{}: not present (nothing written yet; run `pim init`)",
+            s.path
+        ));
     }
     out
 }
 
 /// Run `pim prime`: returns the JSON `data` payload and its human rendering.
-pub fn run(args: &PrimeArgs, version: &'static str) -> Result<(Value, String)> {
+pub fn run(
+    _args: &PrimeArgs,
+    global: &GlobalArgs,
+    cwd: &Path,
+    version: &'static str,
+) -> Result<(Value, String)> {
     let exit_codes = [
         ("ok", 0),
         ("invalid_args", 2),
+        ("appspec_violation", 2),
         ("not_found", 3),
         ("conflict", 4),
         ("db_busy", 5),
@@ -163,22 +374,24 @@ pub fn run(args: &PrimeArgs, version: &'static str) -> Result<(Value, String)> {
     ]
     .into_iter()
     .collect();
+    let (store, app_commands) = summarize(global, cwd)?;
     let data = PrimeData {
         version,
         schema_version: SCHEMA_VERSION,
-        envelope: serde_json::json!({
+        envelope: json!({
             "success": ["schema_version", "ok", "data"],
             "error": ["schema_version", "ok", "error.code", "error.message", "error.details"],
         }),
         exit_codes,
-        commands: COMMANDS
-            .iter()
-            .map(|c| CommandInfo {
-                name: c.name,
-                summary: c.summary,
-            })
-            .collect(),
-        store: summarize(args)?,
+        global_options: infos(GLOBAL_OPTIONS),
+        resolution: json!({
+            "store": RESOLUTION_STORE,
+            "namespace": RESOLUTION_NS,
+            "app": RESOLUTION_APP,
+        }),
+        commands: infos(COMMANDS),
+        app_commands,
+        store,
     };
     let human = render(&data);
     let value = serde_json::to_value(&data).map_err(|e| Error::Internal(e.to_string()))?;

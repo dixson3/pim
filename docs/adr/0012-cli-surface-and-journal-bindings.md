@@ -1,0 +1,157 @@
+# ADR 0012: CLI surface — store, namespace and app, with journal-resident bindings
+
+**Status:** accepted
+**Date:** 2026-10-24
+**Plan:** plan-002-james-dixson-610e9b (Issues 1.1–4.3)
+
+## Context
+
+plan-001 left the CLI shaped by its experiments. Each of `formula`, `gate`, `ref` and `prime`
+had its own `--db .pim/pim.db` (and `ref` a `--git`), `ready` read a JSONL file of iotas, and
+`formula pour` was the only way to create a node. The core already supported every op a CLI
+needs, and `AppSpec` already validated kinds, props, labels, edge types and transitions, but
+none of that was reachable from a shell (architecture D1, D2; bead `pim-yzx`).
+
+Three questions had to be answered together:
+
+1. **How does a command find its store?** ADR 0006 made git the project-local default but left
+   the CLI-wide change "owed to the front-end work".
+2. **Where does "which app interprets this data" live?** A first draft of plan-002 (its
+   `reviews/pass-1..3`) put the active app in a file, `.pim/app.toml`, resolved per invocation
+   with `--app <path>`. The operator rejected that on 2026-10-22: an AppSpec is the
+   *interpretation of a namespace*, several apps must coexist in one store, one app must be
+   instantiable several times, and a file next to the store cannot follow a central sqlite store
+   or a bare git repository.
+3. **How do app-specific verbs (`remember`, `claim`) exist without a DSL?** ADR 0011 defers an
+   expression language.
+
+## Decision
+
+The CLI has three orthogonal global options — `--store` (physical journal), `--namespace`
+(sub-store / app instance) and `--app` (interpretation, asserted against the binding) — and two
+verb families: generic DAG verbs in Rust, and app verbs declared as data in the AppSpec's
+`[[commands]]`. Namespace→app bindings and the AppSpec documents themselves live inside the
+journal, in the reserved `_config` namespace.
+
+### Store resolution (one implementation: `crates/pim-cli/src/store.rs`)
+
+- Order: `--store sqlite:PATH|git:PATH` → the `store` key of the nearest `.pim/pim.toml` →
+  ADR 0006 discovery (a non-bare git repository enclosing the cwd → `git:<worktree>`, WAL under
+  `refs/pim/*`) → `sqlite:<cwd>/.pim/pim.db`.
+- Discovery takes the cwd explicitly and never changes the process directory.
+- `.pim/pim.toml` is local-only (`store`, `replica`, `default_namespace`) and is never the
+  source of truth. `pim init` writes it and a `.pim/.gitignore`.
+- Commands other than `init`, `app import` and `namespace create|default` refuse a missing store
+  with `not_found`; `prime` reports it instead.
+
+### The `_config` namespace (one module: `crates/pim-cli/src/config.rs`)
+
+| kind | props | purpose |
+| :-- | :-- | :-- |
+| `appspec` | `name`, `version`, `toml`, `hash` | an imported spec; immutable; a new version is a new node |
+| `binding` | `namespace`, `appspec` (node id), `active` | which spec validates a namespace |
+| `settings` | `default_namespace`, `codec` | store defaults; `codec` is the encryption seam |
+| `namespace` | `name` | a created user namespace |
+
+- `_config` is validated by a built-in AppSpec compiled into the binary. A `Store` carries one
+  spec, so a handle writes either `_config` (under the built-in spec) or a user namespace (under
+  its bound spec), never both; `config::write` refuses a write without the `_config` spec.
+- `appspec` nodes are keyed by blake2b-256 of the exact document bytes: importing an existing
+  hash is a no-op, and `pim app export` returns the document byte-exact.
+- The active binding of a namespace is the **open** `binding` node for it with the greatest
+  `(created_at, node id)`. A merge that leaves two open bindings is reported as `ambiguous` by
+  `pim app list`/`namespace list`/`prime`; `pim app bind` repairs it by closing every active
+  binding before creating the new one.
+- **Clock-skew caveat.** `created_at` is replica-local wall-clock time. Under skew the winner is
+  deterministic (every replica picks the same node) but not necessarily the most recent bind.
+  `pim app list` and `pim app bind` are the detection and repair path.
+- **Encryption seam (plan-003).** Every `_config` read goes through `config::fold` and every
+  write through `config::write`. `settings.codec` is read first; any value other than `"none"`
+  is refused with the new stable error code `unsupported` (exit 1), so an encrypted store is
+  never read as plaintext. No plaintext assumption about `_config` exists outside that module.
+- `_config` is rejected as a user namespace (`invalid_args`), so generic verbs and `--raw` can
+  never write it.
+
+### Namespace and app resolution
+
+- Namespace: `--namespace` → `.pim/pim.toml` `default_namespace` →
+  `_config/settings.default_namespace` → `invalid_args`.
+- App: the namespace's active binding. `--app NAME[@HASH]` must match it (`conflict`, exit 4);
+  `--app` on an unbound namespace is `invalid_args` ("bind first"); unbound without `--app` is
+  **generic mode** — any kind, no validation, no app verbs, `ready` uses a generic spec
+  (`blocks` = dependency, `parent-child` = parent).
+- `pim init [--app issue|guidance|provenance|FILE] [--namespace NS]` creates the store, imports
+  the spec (the shipped ones are embedded, kept byte-equal to `apps/*.toml` by a unit test),
+  binds the namespace (default `local`) and makes it the default. It is idempotent; `--force`
+  rebinds.
+
+### Stamping and `--raw`
+
+- Every node created on a bound namespace is stamped with props `app` and `app_hash`. Formula
+  pour stamps by `Set` ops in the same apply, so the planned content-hash ids are unchanged.
+- Validated writes may not set `app`/`app_hash` themselves (`invalid_args`).
+- `pim app bind` refuses a namespace holding nodes stamped by another app unless `--force`.
+- `--raw` attaches no spec, skips stamping, and records the actor as `raw:<actor>`. It is
+  refused for app verbs (they are the spec's own semantics).
+
+### Generic verbs
+
+`node create|show|update|close|reopen|rm|list`, `edge add|rm|list`, `label add|rm`, `comment`,
+`ready`, `ref`, `gate`, `formula pour`. On a bound namespace the spec validates them through
+`Store::apply` (rejections are `appspec_violation`, exit 2); blocking cycles are `conflict`
+(exit 4).
+
+**Cross-namespace edges are allowed but unvalidated.** An edge is written on its `from` node,
+which must be in the resolved namespace; `--to-namespace` names the target's namespace. The core
+resolves `edge.to` in the whole projection, and no AppSpec rule can describe the other end, so
+only the source namespace's spec (edge type, `from` kind) applies.
+
+### App verbs: `[[commands]]` (hybrid, no expressions)
+
+- `pim-core::appspec::commands` parses and validates the section only; the runner is
+  `crates/pim-cli/src/appcmd.rs`. Three template kinds: `create`, `update`, `list`.
+- Templates support only `{arg}`, `{actor}` and `{now}`. A template entry whose placeholder names
+  an absent optional argument is omitted; an edge template with `when = "<arg>"` is emitted only
+  when that argument was given. Those two rules are the whole of the conditional logic.
+- Cross-node checks are a **closed set of two**, implemented in the runner: `same_kind` (edge
+  template; guidance G3) and `assignee_set_to_other` (`update.refuse_if`; issue `claim`). An
+  unknown check is an import-time `invalid_args`. **Adding a third check is an amendment to this
+  ADR.**
+- A command expands to mutations applied in one transactional `Store::apply`.
+- Global options are found by an **argv pre-scan** (`--k v` and `--k=v`, any position) before
+  the clap tree is built: a first-pass clap parse drops globals that follow an unknown
+  subcommand. When the store cannot be opened or the namespace resolved, the static tree is used,
+  so `--help` works anywhere. App verbs may not shadow built-in verbs (such a command is skipped).
+- Shipped: issue `create|claim|close|reopen`; guidance `remember|recall|retire`; provenance
+  `claim-fact|cite|support|refute`.
+
+This decision supersedes the per-invocation `--app <path>` / `.pim/app.toml` draft of plan-002.
+
+## Consequences
+
+- One store-open implementation; architecture D1 and D2 are done. `pim ready` reads the store.
+- A store is self-describing: cloning, syncing or centralizing it carries its specs and
+  bindings. Several apps coexist in one store, and one app can be bound to several namespaces.
+- D17 (projection lint) is now feasible: every node records the app and spec hash it was
+  validated against, so `pim app lint <ns>` can diff a namespace against a newer spec (bead filed
+  by plan-002 Issue 4.4).
+- `_config` is folded on every open. Measured cost is small (below), and `_config` stays tiny.
+- **Limits, by design.** Templates have no expressions, conditionals beyond `when`, or
+  cross-node constraints beyond the two named checks; anything more belongs to the deferred DSL
+  (ADR 0011). Shell completions cover the static (generic) verbs only, since app verbs exist only
+  after the store is resolved. Template values are strings (no typed args; D5 owns typed props).
+- Behaviour change: `formula pour` on a bound namespace is validated (a formula whose kinds the
+  spec does not declare is rejected; `--raw` opts out). Commands no longer default to namespace
+  `local`; it comes from `pim init`/`pim namespace default`.
+- Owed: napi/pyo3 wrappers for the generic verbs and the runner (beads filed by Issue 4.4).
+
+## Evidence
+
+| Claim | Source | Quote |
+| :-- | :-- | :-- |
+| `_config` fold over a namespace of 2,000 nodes costs a few ms (R2) | `crates/pim-cli/src/config.rs`, test `resolve_ns_config_fold_cost_is_small` (run 2026-10-24, arm64 macOS, debug build) | "_config fold over 2000 user nodes: 2.380667ms" |
+| Concurrent binds converge on one winner regardless of merge order | `config.rs` test `resolve_ns_duplicate_bindings_merge_deterministically` | "winner independent of merge order" |
+| The core permits a cross-namespace edge | `crates/pim-cli/tests/dag_cli.rs` `edge_cross_namespace_is_permitted`; `crates/pim-core/src/store.rs` `validate` (resolves `edge.to` via `scratch.get`, no namespace check) | `assert_eq!(e["edge"]["to_node"]["ns"], "facts")` |
+| A first-pass clap parse loses trailing globals; the pre-scan does not | [plan-002 pass-4 C3](../plans/plan-002-james-dixson-610e9b/reviews/pass-4.md) line 29; `crates/pim-cli/tests/appcmd_cli.rs` `dynamic_help_global_flag_after_the_verb` | "clap first-pass drops trailing `--namespace`; pre-scan works both orders" (line 70) |
+| An AppSpec rejection exits 2 from both core and CLI paths | `crates/pim-cli/src/envelope.rs` `exit_code_for`; `tests/node_cli.rs` `appspec_reject_*` | `"appspec_violation" => 2` |
+| `Store` holds one spec for every namespace | [plan-002 pass-4 C1](../plans/plan-002-james-dixson-610e9b/reviews/pass-4.md) line 27 | "`Store` holds exactly one `Option<AppSpec>` and applies it to every namespace; there is no detach." |

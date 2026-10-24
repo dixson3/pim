@@ -1,14 +1,21 @@
 //! `pim` command-line front end.
 
+mod app;
+mod appcmd;
+mod config;
+mod dag;
 mod envelope;
 mod formula;
 mod gate;
+mod init;
+mod node;
 mod prime;
 mod ready;
 mod ref_cmd;
+mod store;
 
 use clap::error::ErrorKind;
-use clap::{Parser, Subcommand};
+use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
 use envelope::Envelope;
 use pim_core::SCHEMA_VERSION;
 use serde::Serialize;
@@ -18,11 +25,22 @@ use std::process::ExitCode;
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 #[derive(Debug, Parser)]
-#[command(name = "pim", version, about = "pim: agent memory system")]
+#[command(
+    name = "pim",
+    version,
+    about = "pim: agent memory system",
+    after_help = "Global options may appear anywhere. The store resolves --store -> .pim/pim.toml -> \
+the enclosing git repository -> .pim/pim.db; the namespace --namespace -> .pim/pim.toml -> \
+the store's default. A namespace bound to an app (pim init / pim app bind) validates writes \
+and adds that app's verbs to this list. Run `pim prime` for the full primer."
+)]
 struct Cli {
     /// Emit machine-readable JSON envelopes instead of human-readable text.
     #[arg(long, global = true)]
     json: bool,
+
+    #[command(flatten)]
+    global: store::GlobalArgs,
 
     #[command(subcommand)]
     command: Command,
@@ -32,15 +50,29 @@ struct Cli {
 enum Command {
     /// Show pim version and schema version.
     Status,
-    /// Context primer for agents: envelope contract, commands, store summary.
+    /// Create the store, import and bind an app, set the default namespace.
+    Init(init::InitArgs),
+    /// Generic node verbs: create, show, update, close, reopen, rm, list.
+    Node(node::NodeArgs),
+    /// Edges between nodes: add, rm, list.
+    Edge(dag::EdgeArgs),
+    /// Labels on a node: add, rm.
+    Label(dag::LabelArgs),
+    /// Append a comment to a node.
+    Comment(dag::CommentArgs),
+    /// AppSpec documents in the store: import, export, list, show, bind, unbind.
+    App(app::AppArgs),
+    /// Namespaces: list, create, default.
+    Namespace(app::NamespaceArgs),
+    /// Context primer for agents: contract, global options, resolution order, verbs, store summary.
     Prime(prime::PrimeArgs),
-    /// Formula (DAG template) commands.
+    /// Formula (DAG template) commands: pour into the resolved namespace.
     Formula(formula::FormulaArgs),
-    /// Gate commands (resolve, show).
+    /// Gate commands on the resolved namespace: resolve, show.
     Gate(gate::GateArgs),
-    /// List ready work, derived from an AppSpec.
+    /// List ready work in the resolved namespace, per its bound AppSpec.
     Ready(ready::ReadyArgs),
-    /// External reference commands (add, list, rm).
+    /// External references on a node: add, list, rm.
     Ref(ref_cmd::RefArgs),
 }
 
@@ -56,7 +88,7 @@ struct Outcome {
     human: String,
 }
 
-fn run(command: &Command) -> pim_core::Result<Outcome> {
+fn run(command: &Command, global: &store::GlobalArgs) -> pim_core::Result<Outcome> {
     match command {
         Command::Status => {
             let data = StatusData {
@@ -68,36 +100,85 @@ fn run(command: &Command) -> pim_core::Result<Outcome> {
                 envelope: Envelope::success(data),
             })
         }
+        Command::Init(args) => {
+            let (data, human) = init::run(args, global, &cwd()?)?;
+            Ok(Outcome {
+                human,
+                envelope: Envelope::success(data),
+            })
+        }
+        Command::Node(args) => {
+            let (data, human) = node::run(args, global, &cwd()?)?;
+            Ok(Outcome {
+                human,
+                envelope: Envelope::success(data),
+            })
+        }
+        Command::Edge(args) => {
+            let (data, human) = dag::run_edge(args, global, &cwd()?)?;
+            Ok(Outcome {
+                human,
+                envelope: Envelope::success(data),
+            })
+        }
+        Command::Label(args) => {
+            let (data, human) = dag::run_label(args, global, &cwd()?)?;
+            Ok(Outcome {
+                human,
+                envelope: Envelope::success(data),
+            })
+        }
+        Command::Comment(args) => {
+            let (data, human) = dag::run_comment(args, global, &cwd()?)?;
+            Ok(Outcome {
+                human,
+                envelope: Envelope::success(data),
+            })
+        }
+        Command::App(args) => {
+            let (data, human) = app::run(args, global, &cwd()?)?;
+            Ok(Outcome {
+                human,
+                envelope: Envelope::success(data),
+            })
+        }
+        Command::Namespace(args) => {
+            let (data, human) = app::run_namespace(args, global, &cwd()?)?;
+            Ok(Outcome {
+                human,
+                envelope: Envelope::success(data),
+            })
+        }
         Command::Prime(args) => {
-            let (data, human) = prime::run(args, VERSION)?;
+            let (data, human) = prime::run(args, global, &cwd()?, VERSION)?;
             Ok(Outcome {
                 human,
                 envelope: Envelope::success(data),
             })
         }
         Command::Formula(args) => {
-            let (data, human) = formula::run(args)?;
+            let (data, human) = formula::run(args, global, &cwd()?)?;
             Ok(Outcome {
                 human,
                 envelope: Envelope::success(data),
             })
         }
         Command::Gate(args) => {
-            let (data, human) = gate::run(args)?;
+            let (data, human) = gate::run(args, global, &cwd()?)?;
             Ok(Outcome {
                 human,
                 envelope: Envelope::success(data),
             })
         }
         Command::Ready(args) => {
-            let (data, human) = ready::run(args)?;
+            let (data, human) = ready::run(args, global, &cwd()?)?;
             Ok(Outcome {
                 human,
                 envelope: Envelope::success(data),
             })
         }
         Command::Ref(args) => {
-            let (data, human) = ref_cmd::run(args)?;
+            let (data, human) = ref_cmd::run(args, global, &cwd()?)?;
             Ok(Outcome {
                 human,
                 envelope: Envelope::success(data),
@@ -106,38 +187,37 @@ fn run(command: &Command) -> pim_core::Result<Outcome> {
     }
 }
 
-fn main() -> ExitCode {
-    let raw: Vec<String> = std::env::args().collect();
-    let cli = match Cli::try_parse_from(&raw) {
-        Ok(cli) => cli,
-        Err(err) => {
-            // Help and version are not failures.
-            if matches!(
-                err.kind(),
-                ErrorKind::DisplayHelp | ErrorKind::DisplayVersion
-            ) {
-                let _ = err.print();
-                return ExitCode::SUCCESS;
-            }
-            let wants_json = raw.iter().skip(1).any(|a| a == "--json");
-            let env = Envelope::error("invalid_args", err.to_string().trim(), Map::new());
-            if wants_json {
-                println!("{}", env.to_json());
-            } else {
-                let _ = err.print();
-            }
-            return exit(env.exit_code());
-        }
-    };
+/// Names of the built-in subcommands (app commands may not shadow them).
+fn builtin_names() -> Vec<String> {
+    Cli::command()
+        .get_subcommands()
+        .flat_map(|c| {
+            std::iter::once(c.get_name().to_string()).chain(c.get_all_aliases().map(str::to_string))
+        })
+        .chain(["help".to_string()])
+        .collect()
+}
 
-    let outcome = match run(&cli.command) {
-        Ok(outcome) => outcome,
-        Err(err) => Outcome {
-            human: err.to_string(),
-            envelope: Envelope::from_error(&err),
-        },
-    };
-    if cli.json {
+fn clap_failure(err: clap::Error, wants_json: bool) -> ExitCode {
+    // Help and version are not failures.
+    if matches!(
+        err.kind(),
+        ErrorKind::DisplayHelp | ErrorKind::DisplayVersion
+    ) {
+        let _ = err.print();
+        return ExitCode::SUCCESS;
+    }
+    let env = Envelope::error("invalid_args", err.to_string().trim(), Map::new());
+    if wants_json {
+        println!("{}", env.to_json());
+    } else {
+        let _ = err.print();
+    }
+    exit(env.exit_code())
+}
+
+fn emit(outcome: Outcome, json: bool) -> ExitCode {
+    if json {
         println!("{}", outcome.envelope.to_json());
     } else if outcome.envelope.is_ok() {
         println!("{}", outcome.human);
@@ -146,6 +226,98 @@ fn main() -> ExitCode {
         eprintln!("error[{code}]: {}", outcome.human);
     }
     exit(outcome.envelope.exit_code())
+}
+
+fn outcome_of(result: pim_core::Result<(serde_json::Value, String)>) -> Outcome {
+    match result {
+        Ok((data, human)) => Outcome {
+            human,
+            envelope: Envelope::success(data),
+        },
+        Err(err) => Outcome {
+            human: err.to_string(),
+            envelope: Envelope::from_error(&err),
+        },
+    }
+}
+
+fn main() -> ExitCode {
+    let raw: Vec<String> = std::env::args().collect();
+    let wants_json = raw.iter().skip(1).any(|a| a == "--json");
+
+    // App commands depend on the namespace binding, which depends on the
+    // global options: pre-scan them (any position) and, unless the
+    // subcommand is a built-in, resolve the bound spec first.
+    let (global, sub) = appcmd::prescan(&raw[1..]);
+    let builtins = builtin_names();
+    let mut tree = Cli::command();
+    let mut app_cmds = Vec::new();
+    let mut unresolved = None;
+    if sub.as_ref().is_none_or(|s| !builtins.contains(s)) {
+        let cwd = std::env::current_dir().unwrap_or_default();
+        match appcmd::resolve_commands(&global, &cwd) {
+            Ok(spec) => {
+                for c in spec.commands {
+                    if builtins.contains(&c.name) {
+                        continue;
+                    }
+                    tree = tree.subcommand(appcmd::clap_command(&spec.app.name, &c));
+                    app_cmds.push(c);
+                }
+            }
+            Err(reason) => unresolved = Some(reason),
+        }
+    }
+
+    let matches = match tree.try_get_matches_from(&raw) {
+        Ok(m) => m,
+        Err(err) => {
+            // An unknown verb outside a bound namespace: say why no app
+            // commands were available.
+            if err.kind() == ErrorKind::InvalidSubcommand
+                && let (Some(reason), Some(name)) = (&unresolved, &sub)
+            {
+                let env = Envelope::error(
+                    "invalid_args",
+                    format!("unknown command {name:?} (no app commands available: {reason})"),
+                    Map::new(),
+                );
+                if wants_json {
+                    println!("{}", env.to_json());
+                } else {
+                    eprintln!(
+                        "error[invalid_args]: unknown command {name:?} (no app commands available: {reason})"
+                    );
+                }
+                return exit(env.exit_code());
+            }
+            return clap_failure(err, wants_json);
+        }
+    };
+
+    if let Some((name, sub_m)) = matches.subcommand()
+        && let Some(cmd) = app_cmds.iter().find(|c| c.name == name)
+    {
+        let result = cwd().and_then(|cwd| appcmd::run(cmd, sub_m, &global, &cwd));
+        return emit(outcome_of(result), wants_json);
+    }
+
+    let cli = match Cli::from_arg_matches(&matches) {
+        Ok(cli) => cli,
+        Err(err) => return clap_failure(err, wants_json),
+    };
+    let outcome = match run(&cli.command, &cli.global) {
+        Ok(outcome) => outcome,
+        Err(err) => Outcome {
+            human: err.to_string(),
+            envelope: Envelope::from_error(&err),
+        },
+    };
+    emit(outcome, cli.json)
+}
+
+fn cwd() -> pim_core::Result<std::path::PathBuf> {
+    Ok(std::env::current_dir()?)
 }
 
 fn exit(code: i32) -> ExitCode {

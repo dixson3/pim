@@ -16,10 +16,12 @@ fn seed(db: &Path, spec: GateSpec) -> NodeId {
 
 fn pim(db: &Path, args: &[&str]) -> (i32, Value) {
     let out = Command::new(env!("CARGO_BIN_EXE_pim"))
+        .current_dir(db.parent().unwrap())
         .arg("--json")
         .args(args)
-        .arg("--db")
-        .arg(db)
+        .arg("--store")
+        .arg(format!("sqlite:{}", db.display()))
+        .args(["--namespace", "local"])
         .output()
         .unwrap();
     let v: Value = serde_json::from_slice(&out.stdout).expect("stdout is a JSON envelope");

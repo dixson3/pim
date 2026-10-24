@@ -1,4 +1,4 @@
-//! `pim gate ...` subcommands over a SQLite-backed store, using the gate
+//! `pim gate ...` subcommands over the resolved store, using the gate
 //! semantics in `pim_core::gate`.
 //!
 //! `pim gate resolve <GATE>`:
@@ -17,9 +17,11 @@ use std::path::{Path, PathBuf};
 
 use clap::{Args, Subcommand};
 use pim_core::gate::{self, GateSpec, GateState, Outcome, ResolveReport, ShellRunner};
-use pim_core::{ActorId, Error, Namespace, NodeId, ReplicaId, Result, Store};
-use pim_sqlite::SqliteJournal;
+use pim_core::{ActorId, Error, Journal, Namespace, NodeId, Result, Store};
 use serde_json::{Value, json};
+
+use crate::config::Ctx;
+use crate::store::{GlobalArgs, OpenMode, actor_for, find_node, with_store};
 
 /// `pim gate` arguments.
 #[derive(Debug, Args)]
@@ -34,19 +36,6 @@ enum GateCommand {
     Resolve(ResolveArgs),
     /// Show a gate's evaluated state.
     Show(ShowArgs),
-}
-
-#[derive(Debug, Args)]
-struct StoreArgs {
-    /// SQLite journal path.
-    #[arg(long, default_value = ".pim/pim.db")]
-    db: PathBuf,
-    /// Namespace of the gate.
-    #[arg(long, default_value = "local")]
-    ns: String,
-    /// Replica id stamped on new iotas.
-    #[arg(long, default_value = "local")]
-    replica: String,
 }
 
 #[derive(Debug, Args)]
@@ -71,99 +60,64 @@ struct ResolveArgs {
     /// Working directory for command conditions.
     #[arg(long)]
     cwd: Option<PathBuf>,
-    #[command(flatten)]
-    store: StoreArgs,
 }
 
 #[derive(Debug, Args)]
 struct ShowArgs {
     /// Gate node id (full hex or a unique prefix).
     gate: String,
-    #[command(flatten)]
-    store: StoreArgs,
 }
 
 /// Run a `pim gate` subcommand: returns the JSON `data` payload and its
 /// human rendering.
-pub fn run(args: &GateArgs) -> Result<(Value, String)> {
-    match &args.command {
-        GateCommand::Resolve(r) => run_resolve(r),
-        GateCommand::Show(s) => run_show(s),
-    }
+pub fn run(args: &GateArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, String)> {
+    let ctx = Ctx::open(global, cwd, OpenMode::Existing)?;
+    let resolved = ctx.resolve(global)?;
+    let mut ctx = ctx.for_user_writes(&resolved, global.raw);
+    let ns = &resolved.ns;
+    with_store!(&mut ctx.handle.opened, s => match &args.command {
+        GateCommand::Resolve(r) => run_resolve(r, s, ns, global.raw),
+        GateCommand::Show(a) => run_show(a, s, ns),
+    })
 }
 
-fn open_store(db: &Path, replica: &str) -> Result<Store<SqliteJournal>> {
-    if !db.exists() {
-        return Err(Error::NotFound(format!("store {}", db.display())));
-    }
-    Store::open(SqliteJournal::open(db)?, ReplicaId::new(replica))
-}
-
-/// Resolve a full id or a unique hex prefix among the nodes of `ns`.
-fn find_node(store: &Store<SqliteJournal>, ns: &Namespace, raw: &str) -> Result<NodeId> {
-    let want = raw.trim().to_ascii_lowercase();
-    if want.len() == 64 {
-        return NodeId::parse(&want);
-    }
-    if want.is_empty() || !want.chars().all(|c| c.is_ascii_hexdigit()) {
-        return Err(Error::InvalidArgs(format!("invalid node id {raw:?}")));
-    }
-    let hits: Vec<NodeId> = store
-        .nodes(ns)
-        .filter(|n| n.id.to_hex().starts_with(&want))
-        .map(|n| n.id)
-        .collect();
-    match hits.as_slice() {
-        [one] => Ok(*one),
-        [] => Err(Error::NotFound(format!("node {raw}"))),
-        _ => Err(Error::InvalidArgs(format!(
-            "node id prefix {raw:?} is ambiguous ({} matches)",
-            hits.len()
-        ))),
-    }
-}
-
-fn default_actor() -> String {
-    ["PIM_ACTOR", "USER", "USERNAME"]
-        .iter()
-        .find_map(|k| std::env::var(k).ok().filter(|v| !v.is_empty()))
-        .unwrap_or_else(|| "cli".to_string())
-}
-
-fn run_resolve(a: &ResolveArgs) -> Result<(Value, String)> {
-    let ns = Namespace::new(a.store.ns.as_str());
-    let mut store = open_store(&a.store.db, &a.store.replica)?;
-    let id = find_node(&store, &ns, &a.gate)?;
-    let by = ActorId::new(a.by.clone().unwrap_or_else(default_actor));
+fn run_resolve<J: Journal>(
+    a: &ResolveArgs,
+    store: &mut Store<J>,
+    ns: &Namespace,
+    raw: bool,
+) -> Result<(Value, String)> {
+    let id = find_node(store, ns, &a.gate)?;
+    let by = ActorId::new(actor_for(a.by.as_deref(), raw));
     let runner = ShellRunner { cwd: a.cwd.clone() };
 
     let report = if a.run {
-        gate::run_commands(&mut store, &ns, id, a.condition.as_deref(), &runner, by)?
-    } else if a.condition.is_some() || a.reject || has_reportable(&store, &id, &by)? {
+        gate::run_commands(store, ns, id, a.condition.as_deref(), &runner, by)?
+    } else if a.condition.is_some() || a.reject || has_reportable(store, &id, &by)? {
         let outcome = if a.reject {
             Outcome::Fail
         } else {
             Outcome::Pass
         };
         gate::resolve(
-            &mut store,
-            &ns,
+            store,
+            ns,
             id,
             a.condition.as_deref(),
             outcome,
             by,
             a.reason.clone(),
         )?
-    } else if has_open_commands(&store, &id)? {
-        gate::run_commands(&mut store, &ns, id, None, &runner, by)?
+    } else if has_open_commands(store, &id)? {
+        gate::run_commands(store, ns, id, None, &runner, by)?
     } else {
-        gate::check(&mut store, &ns, id, by, gate::now_ms())?
+        gate::check(store, ns, id, by, gate::now_ms())?
     };
     let human = render_report(&report);
     Ok((report_json(&report), human))
 }
 
-fn spec_of(store: &Store<SqliteJournal>, id: &NodeId) -> Result<(pim_core::Node, GateSpec)> {
+fn spec_of<J: Journal>(store: &Store<J>, id: &NodeId) -> Result<(pim_core::Node, GateSpec)> {
     let node = store
         .get(id)
         .ok_or_else(|| Error::NotFound(format!("node {}", id.short())))?
@@ -174,7 +128,7 @@ fn spec_of(store: &Store<SqliteJournal>, id: &NodeId) -> Result<(pim_core::Node,
 }
 
 /// True if a human/external condition is open and resolvable by `by`.
-fn has_reportable(store: &Store<SqliteJournal>, id: &NodeId, by: &ActorId) -> Result<bool> {
+fn has_reportable<J: Journal>(store: &Store<J>, id: &NodeId, by: &ActorId) -> Result<bool> {
     let (node, spec) = spec_of(store, id)?;
     let state = gate::gate_state(&node, gate::now_ms())?;
     Ok(spec.conditions.iter().zip(&state.conditions).any(|(c, s)| {
@@ -184,7 +138,7 @@ fn has_reportable(store: &Store<SqliteJournal>, id: &NodeId, by: &ActorId) -> Re
     }))
 }
 
-fn has_open_commands(store: &Store<SqliteJournal>, id: &NodeId) -> Result<bool> {
+fn has_open_commands<J: Journal>(store: &Store<J>, id: &NodeId) -> Result<bool> {
     let (node, _) = spec_of(store, id)?;
     let state = gate::gate_state(&node, gate::now_ms())?;
     Ok(state
@@ -251,11 +205,9 @@ fn render_report(r: &ResolveReport) -> String {
     out
 }
 
-fn run_show(a: &ShowArgs) -> Result<(Value, String)> {
-    let ns = Namespace::new(a.store.ns.as_str());
-    let store = open_store(&a.store.db, &a.store.replica)?;
-    let id = find_node(&store, &ns, &a.gate)?;
-    let (node, _) = spec_of(&store, &id)?;
+fn run_show<J: Journal>(a: &ShowArgs, store: &Store<J>, ns: &Namespace) -> Result<(Value, String)> {
+    let id = find_node(store, ns, &a.gate)?;
+    let (node, _) = spec_of(store, &id)?;
     let state = gate::gate_state(&node, gate::now_ms())?;
     let human = render_state(&state);
     Ok((serde_json::to_value(&state).unwrap_or(Value::Null), human))
