@@ -1,6 +1,9 @@
 # Log
 
 ## 2026-10-24
+- executing: tracker pim-8k3 pushed (operator-authorized at execute start) → https://github.com/dixson3/pim/issues/3; stamped on epic pim-mol-52g; start gate resolved by hand (resolve-start-gate inconclusive: bd 1.3.1 typed the Begin wrapper as gate, not task); Rust toolchain probe PASS
+- executing: start gate resolved; epic pim-mol-52g (3 epics, 9 issues, 1 capability gate)
+- intake: epic pim-mol-52g poured
 - approved: operator approved
 - ready-for-approval: ready-check green — pass-3 APPROVE (execution) + audit pass
 - review-pass: pass 3 (execution) — APPROVE, 1 informational
