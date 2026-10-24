@@ -239,3 +239,90 @@ fn convenience_provenance_claim_cite_support_refute() {
     let inc = ok(p, &["edge", "list", &claim[..10], "--incoming"]);
     assert_eq!(inc["edges"].as_array().unwrap().len(), 2);
 }
+
+// ---- plan-004 2.3: builtins the shipped specs enable ----
+
+fn ids_of(list: &Value) -> Vec<String> {
+    list.as_array()
+        .unwrap()
+        .iter()
+        .map(|n| n["id"].as_str().unwrap().to_string())
+        .collect()
+}
+
+#[test]
+fn convenience_builtin_issue_ready_resolve_gate() {
+    use pim_core::gate::{Condition, GateSpec, create_gate};
+    use pim_core::{Mutation, Namespace, Props, ReplicaId, Store};
+
+    let dir = init("issue");
+    let p = dir.path();
+    let task = id(&ok(p, &["create", "Release"]));
+    // A human gate the task waits on (seeded: the app has no gate template).
+    let gate = {
+        let journal = pim_sqlite::SqliteJournal::open(p.join(".pim/pim.db")).unwrap();
+        let mut s = Store::open(journal, ReplicaId::new("seed")).unwrap();
+        let props = Props::from([("title".to_string(), serde_json::json!("sign-off"))]);
+        let g = create_gate(&GateSpec::single(Condition::approver("alice")), props).unwrap();
+        let ns = Namespace::new("local");
+        let gid = s.apply(&ns, vec![g]).unwrap().created[0];
+        let t = pim_core::NodeId::parse(&task).unwrap();
+        s.apply(
+            &ns,
+            vec![Mutation::edge_add(t, gid, "blocks", Props::new())],
+        )
+        .unwrap();
+        gid.to_hex()
+    };
+    let r = ok(p, &["ready", "--explain"]);
+    assert_eq!(ids_of(&r["ready"]), Vec::<String>::new(), "{r}");
+    assert_eq!(ids_of(&r["blocked"]), std::slice::from_ref(&task));
+
+    let g = ok(p, &["gate", &gate[..10]]);
+    assert_eq!(g["closed"], false);
+    assert_eq!(g["conditions"][0]["kind"], "human");
+
+    let res = ok(p, &["resolve", &gate, "--reason", "looks good"]);
+    assert_eq!(res["closed_now"], true, "{res}");
+    assert_eq!(ok(p, &["gate", &gate])["closed"], true);
+    assert_eq!(ids_of(&ok(p, &["ready"])["ready"]), [task]);
+}
+
+#[test]
+fn convenience_builtin_provenance_pending() {
+    let dir = init("provenance");
+    let p = dir.path();
+    let a = id(&ok(p, &["claim-fact", "water boils at 100C"]));
+    let b = id(&ok(p, &["claim-fact", "ice floats"]));
+    let ev = id(&ok(p, &["support", &a, "measured at sea level"]));
+
+    // `pending` is readiness with `defaults = { explain = true }`: A is held
+    // by its open evidence, B has nothing bearing on it.
+    let d = ok(p, &["pending"]);
+    assert_eq!(d["app"], "provenance");
+    assert_eq!(ids_of(&d["ready"]), std::slice::from_ref(&b), "{d}");
+    assert_eq!(ids_of(&d["blocked"]), std::slice::from_ref(&a), "{d}");
+    assert_eq!(d["blocked"][0]["blockers"][0]["node"], ev.as_str());
+    assert_eq!(d["blocked"][0]["blockers"][0]["edge_type"], "supports");
+    assert_eq!(d["blocked"][0]["blockers"][0]["role"], "blocker");
+
+    // Evidence done: A is pending review too; evidence is never listed.
+    ok(p, &["node", "close", &ev]);
+    let d = ok(p, &["pending"]);
+    let mut want = vec![a, b];
+    want.sort();
+    let mut got = ids_of(&d["ready"]);
+    got.sort();
+    assert_eq!(got, want, "{d}");
+    assert_eq!(ids_of(&d["blocked"]), Vec::<String>::new());
+}
+
+#[test]
+fn convenience_builtin_guidance_exposes_none() {
+    let dir = init("guidance");
+    for verb in ["ready", "pending", "gate", "resolve"] {
+        let (code, v) = json(dir.path(), "alice", &[verb]);
+        assert_eq!(code, 2, "{verb}: {v}");
+        assert_eq!(v["error"]["code"], "invalid_args", "{verb}: {v}");
+    }
+}

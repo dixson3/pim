@@ -1,30 +1,46 @@
-//! `pim ready`: list actionable nodes in the resolved namespace, with
-//! readiness derived from the namespace's bound AppSpec
-//! (`pim_core::appspec::readiness`). An unbound namespace uses a generic
-//! spec in which `blocks` edges are dependencies and `parent-child` edges
-//! are parents. Gate nodes (the spec's `gate_kinds` / `gate_labels`) unblock
-//! when resolved or when `pim_core::gate`'s composition is satisfied now.
-//! Nothing is written.
+//! Builtin `readiness`: list actionable nodes in the resolved namespace,
+//! with readiness derived from the namespace's bound AppSpec
+//! (`pim_core::appspec::readiness`). Gate nodes (the spec's `gate_kinds` /
+//! `gate_labels`) unblock when resolved or when `pim_core::gate`'s
+//! composition is satisfied now. Nothing is written.
+//!
+//! Flags: `--explain` (also list blocked nodes and what blocks them).
 
-use std::path::Path;
-
-use clap::Args;
+use clap::{Arg, ArgAction, ArgMatches};
 use pim_core::appspec::readiness::{NodeReadiness, gate_resolved, readiness_with};
-use pim_core::appspec::{AppMeta, EdgeTypeSpec, ReadinessRole};
 use pim_core::gate::{gate_satisfied, now_ms};
-use pim_core::{AppSpec, Error, Journal, Result, Store};
+use pim_core::{AppSpec, Error, Journal, Namespace, Result, Store};
 use serde::Serialize;
 use serde_json::Value;
 
+use super::{Builtin, Invocation};
 use crate::config::Ctx;
-use crate::store::{GlobalArgs, OpenMode, with_store};
+use crate::store::{OpenMode, with_store};
 
-/// `pim ready` arguments.
-#[derive(Debug, Args)]
-pub struct ReadyArgs {
-    /// Also list blocked nodes and what blocks them.
-    #[arg(long)]
-    explain: bool,
+/// The `readiness` builtin.
+pub struct Readiness;
+
+impl Builtin for Readiness {
+    fn id(&self) -> &'static str {
+        "readiness"
+    }
+
+    fn about(&self) -> &'static str {
+        "list ready work per the bound app's readiness rules"
+    }
+
+    fn clap_args(&self) -> Vec<Arg> {
+        vec![
+            Arg::new("explain")
+                .long("explain")
+                .action(ArgAction::SetTrue)
+                .help("Also list blocked nodes and what blocks them"),
+        ]
+    }
+
+    fn run(&self, inv: &Invocation<'_>, matches: &ArgMatches) -> Result<(Value, String)> {
+        run(inv, matches.get_flag("explain"))
+    }
 }
 
 #[derive(Debug, Serialize)]
@@ -47,42 +63,25 @@ fn title<J: Journal>(n: &NodeReadiness, store: &Store<J>) -> String {
         .to_string()
 }
 
-/// The spec used for an unbound (generic) namespace.
-pub fn generic_spec() -> AppSpec {
-    AppSpec {
-        app: AppMeta {
-            name: "generic".into(),
-            version: 0,
-        },
-        edge_types: vec![
-            EdgeTypeSpec {
-                name: "blocks".into(),
-                blocking: true,
-                ..EdgeTypeSpec::default()
-            },
-            EdgeTypeSpec {
-                name: "parent-child".into(),
-                blocking: true,
-                readiness: Some(ReadinessRole::Parent),
-                ..EdgeTypeSpec::default()
-            },
-        ],
-        ..AppSpec::default()
-    }
-}
-
-/// Run `pim ready`: returns the JSON `data` payload and its human rendering.
-pub fn run(args: &ReadyArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, String)> {
-    let ctx = Ctx::open(global, cwd, OpenMode::Existing)?;
-    let resolved = ctx.resolve(global)?;
-    let spec = resolved.spec.clone().unwrap_or_else(generic_spec);
-    with_store!(&ctx.handle.opened, store => report(args, store, &resolved.ns, &spec))
+/// Run readiness over the resolved namespace.
+pub fn run(inv: &Invocation<'_>, explain: bool) -> Result<(Value, String)> {
+    let ctx = Ctx::open(inv.global, inv.cwd, OpenMode::Existing)?;
+    let resolved = ctx.resolve(inv.global)?;
+    // Only a bound spec can enable this builtin, so a missing one means the
+    // binding changed between building the verb list and running it.
+    let spec = resolved.spec.clone().ok_or_else(|| {
+        Error::InvalidArgs(format!(
+            "namespace {} is not bound to an app that exposes `readiness`",
+            resolved.ns
+        ))
+    })?;
+    with_store!(&ctx.handle.opened, store => report(explain, store, &resolved.ns, &spec))
 }
 
 fn report<J: Journal>(
-    args: &ReadyArgs,
+    explain: bool,
     store: &Store<J>,
-    ns: &pim_core::Namespace,
+    ns: &Namespace,
     spec: &AppSpec,
 ) -> Result<(Value, String)> {
     // Gate state: a folded GateResolve, or the gate module's composition
@@ -108,7 +107,7 @@ fn report<J: Journal>(
             title(n, store)
         ));
     }
-    if args.explain {
+    if explain {
         human.push_str(&format!("\n{} blocked:", blocked.len()));
         for n in &blocked {
             let by: Vec<String> = n
@@ -130,7 +129,7 @@ fn report<J: Journal>(
         app: spec.app.name.clone(),
         ns: ns.to_string(),
         ready,
-        blocked: args.explain.then_some(blocked),
+        blocked: explain.then_some(blocked),
         cycles: report.cycles.iter().map(|id| id.to_hex()).collect(),
     };
     let value = serde_json::to_value(data).map_err(|e| Error::InvalidArgs(e.to_string()))?;

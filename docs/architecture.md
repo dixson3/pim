@@ -125,8 +125,8 @@ drawn before execution and differs from the build in these ways:
 ### 3.8 Gates, triggers and loops ([ADR 0009](adr/0009-gates-and-loops.md))
 
 - Gates have a `GateKind` (human, command, timer or external) and a composition (all, any or
-  n-of-m). A failing command gate never auto-closes (`crates/pim-core/src/gate.rs`;
-  `pim gate resolve|show`).
+  n-of-m). A failing command gate never auto-closes (`crates/pim-core/src/gate.rs`; the
+  `gate.resolve` / `gate.show` builtins, exposed by the issue app as `pim resolve` / `pim gate`).
 - Triggers (`Store::on_close`, `Store::on_gate_resolved`; `crates/pim-core/src/trigger.rs`)
   fire after a successful **local** `apply`. Dispatch is queued and non-recursive, bounded by
   `max_depth` 64 and `max_events` 1024. Failures are recorded, never rolled back.
@@ -160,7 +160,7 @@ kept outside the workspace build graph.
 | Path | Role | Notes |
 | :-- | :-- | :-- |
 | `crates/pim-core` | model, ids, journal trait + `MemoryJournal`, merge, transactional `Store`, AppSpec loader/validator, readiness, gates, triggers | front-end-free: no `println!` (SC7b) |
-| `crates/pim-cli` | `pim` binary (clap). Subcommands: `status`, `prime`, `formula pour`, `gate resolve\|show`, `ready`, `ref add\|list\|rm` | `crates/pim-cli/src/main.rs` `enum Command`. Store flags are `--db .pim/pim.db` (default) or `--git <path>` (`ref_cmd.rs`) |
+| `crates/pim-cli` | `pim` binary (clap). Generic verbs (DAG shape): `status`, `prime`, `init`, `app`, `namespace`, `node`, `edge`, `label`, `comment`, `formula pour`, `ref`. App verbs from the bound spec's `[[commands]]`: templates, and builtins from the registry `readiness`, `gate.resolve`, `gate.show` (issue: `ready`, `resolve`, `gate`; provenance: `pending`) | generic verbs: `crates/pim-cli/src/main.rs` `enum Command`; templates: `appcmd.rs`; builtins: `builtins/` ([ADR 0012](adr/0012-cli-surface-and-journal-bindings.md) Amendment 1). Global `--store`/`--namespace`/`--app` |
 | `crates/pim-sqlite` | `SqliteJournal` (rusqlite bundled, WAL), `SqliteTenant`, `PROJECT_DB = ".pim/pim.db"` | ADR 0006 |
 | `crates/pim-git` | `GitJournal` (gix 0.89, grite chunk format, `refs/pim/<ns>/{wal,snapshots}`), `TenantJournal`, sync | `tests/bench.rs` is the ADR 0006 benchmark |
 | `crates/pim-formula` | formula TOML v1 parser, validator, hydrator, `pour` | trigger-loop tests in `tests/trigger_loop.rs` |

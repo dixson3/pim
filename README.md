@@ -24,7 +24,7 @@ follow-on objective are in [docs/architecture.md](docs/architecture.md).
 | Path | What |
 | :-- | :-- |
 | `crates/pim-core` | model, ids, journal trait, merge, transactional `Store`, AppSpec validator, readiness, gates, triggers. Has no front-end dependencies |
-| `crates/pim-cli` | the `pim` binary: global `--store`/`--namespace`/`--app`; `init`, `app`, `namespace`; generic `node`, `edge`, `label`, `comment`, `ready`, `formula pour`, `gate`, `ref`; plus the bound app's verbs from its `[[commands]]` ([ADR 0012](docs/adr/0012-cli-surface-and-journal-bindings.md)). Every command emits a `--json` envelope |
+| `crates/pim-cli` | the `pim` binary: global `--store`/`--namespace`/`--app`; `init`, `app`, `namespace`; generic `node`, `edge`, `label`, `comment`, `formula pour`, `ref` (verbs on the DAG's shape); plus the bound app's verbs from its `[[commands]]` — templates, and builtins the spec enables such as issue `ready`/`resolve`/`gate` and provenance `pending` ([ADR 0012](docs/adr/0012-cli-surface-and-journal-bindings.md), Amendment 1). Every command emits a `--json` envelope |
 | `crates/pim-sqlite` | `SqliteJournal`, the sqlite backend (rusqlite, bundled) |
 | `crates/pim-git` | `GitJournal`, the git backend (gix, grite WAL format), with push-rebase sync |
 | `crates/pim-formula` | formula TOML parser, hydrator and pour |
@@ -84,6 +84,7 @@ themselves live in the journal (`_config`), so a store is self-describing:
 pim --json init --app issue                       # store + .pim/pim.toml; namespace `local` bound to issue
 pim --json create "Write the docs" --priority p1  # app verb from apps/issue.toml [[commands]]
 pim --json claim <id>                             # in_progress, assigned to you
+pim --json ready                                  # builtin `readiness`, enabled by the issue spec
 pim --json node list --open                       # generic verbs work on any namespace
 pim --json app import apps/guidance.toml && pim --json app bind rules guidance  # a second app
 pim --json --namespace rules remember "Run tests first" --scope repo

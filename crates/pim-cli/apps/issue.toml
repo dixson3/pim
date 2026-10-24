@@ -193,3 +193,22 @@ args = [{ name = "id", positional = true, required = true, node = true }]
 [commands.update]
 target = "{id}"
 set = { status = "open" }
+
+# Built-in verbs (plan-004, ADR 0012 Amendment 1): algorithms the template
+# language cannot express, enabled and named here. Arguments are fixed per
+# builtin; `defaults` may pin flag defaults.
+
+[[commands]]
+name = "ready"
+description = "tasks with nothing blocking them (--explain: and what blocks the rest)"
+builtin = "readiness"
+
+[[commands]]
+name = "resolve"
+description = "resolve (or --run) a gate's conditions; closes it when satisfied"
+builtin = "gate.resolve"
+
+[[commands]]
+name = "gate"
+description = "show a gate's evaluated state"
+builtin = "gate.show"

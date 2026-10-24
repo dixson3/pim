@@ -67,6 +67,9 @@ non-zero exit still prints an envelope when `--json` is given.
 
 ## Generic verbs (any namespace)
 
+Generic verbs act on the DAG's **shape** and work on any namespace. Anything whose meaning
+depends on the bound spec is an **app verb** (see below).
+
 | Command | Use |
 |:--|:--|
 | `pim --json node create --kind K [--prop k=v] [--prop-str k=v] [--label L]` | create; `--prop` values parse as JSON, else string |
@@ -76,20 +79,23 @@ non-zero exit still prints an envelope when `--json` is given.
 | `pim --json edge add FROM TO --type T [--prop k=v] [--to-namespace NS]` | edge `from -> to`: from depends on / is held by to |
 | `pim --json edge rm FROM EDGE` / `edge list ID [--incoming]` | remove / list edges |
 | `pim --json label add\|rm ID LABEL` / `pim --json comment ID TEXT` | labels, comments |
-| `pim --json ready [--explain]` | actionable nodes per the bound AppSpec |
 | `pim --json formula pour NAME --var k=v [--dry-run]` | hydrate `.pim/formulas/NAME.formula.toml` |
-| `pim --json gate resolve\|show ID` / `pim --json ref add\|list\|rm ID` | gates, external refs |
+| `pim --json ref add\|list\|rm ID` | external refs |
 
 ## App verbs (bound namespaces only)
 
 Declared by the AppSpec's `[[commands]]`; `pim --help` (or `prime`) lists those of the current
-namespace. Shipped:
+namespace. An app verb is either a **template** (create / update / list) or a **builtin** the spec
+enables by registry id: `readiness` (ready work, `--explain`), `gate.resolve` (resolve or `--run` a
+gate's conditions) and `gate.show`. The spec picks the builtin's name and may pin flag defaults;
+its arguments are fixed. There is no generic `ready` or `gate`: on an unbound namespace, or an app
+that does not enable the builtin, the verb does not exist (`invalid_args`). Shipped:
 
 | App | Verbs |
 |:--|:--|
-| issue | `create TITLE [--kind task\|epic] [--priority pN] [--parent ID] [--needs ID]`, `claim ID`, `close ID [--reason R]`, `reopen ID` |
-| guidance | `remember TEXT --scope S [--kind rule\|guidance] [--strength must\|should\|may] [--supersedes ID]`, `recall [--scope S] [--kind K]`, `retire ID [--reason R]` |
-| provenance | `claim-fact STATEMENT [--source ID]`, `cite CLAIM SOURCE`, `support CLAIM SUMMARY [--confidence C]`, `refute CLAIM SUMMARY` |
+| issue | `create TITLE [--kind task\|epic] [--priority pN] [--parent ID] [--needs ID]`, `claim ID`, `close ID [--reason R]`, `reopen ID`; builtins `ready [--explain]` (readiness), `resolve GATE [--run] [--condition C] [--reject] [--by A]` (gate.resolve), `gate GATE` (gate.show) |
+| guidance | `remember TEXT --scope S [--kind rule\|guidance] [--strength must\|should\|may] [--supersedes ID]`, `recall [--scope S] [--kind K]`, `retire ID [--reason R]`; no builtins |
+| provenance | `claim-fact STATEMENT [--source ID]`, `cite CLAIM SOURCE`, `support CLAIM SUMMARY [--confidence C]`, `refute CLAIM SUMMARY`; builtin `pending` (readiness, explain on: claims awaiting review and the open evidence holding the rest) |
 
 `claim` refuses a task assigned to someone else (`conflict`); `remember --supersedes` requires the
 same kind and moves the old node to `superseded`.

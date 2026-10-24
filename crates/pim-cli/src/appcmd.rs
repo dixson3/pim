@@ -84,8 +84,23 @@ pub fn resolve_commands(global: &GlobalArgs, cwd: &Path) -> std::result::Result<
         .ok_or_else(|| format!("namespace {} is not bound to an app", resolved.ns))
 }
 
-/// Build the clap subcommand for one app command.
-pub fn clap_command(app: &str, spec: &CommandSpec) -> clap::Command {
+/// Build the clap subcommand for one app command. A `builtin` row takes
+/// its fixed arguments from the registry, with the row's `defaults`
+/// applied; an unknown id (rejected at import) yields `None`.
+pub fn clap_command(app: &str, spec: &CommandSpec) -> Option<clap::Command> {
+    if let Some(id) = &spec.builtin {
+        let b = crate::builtins::lookup(id)?;
+        let about = format!(
+            "[{app}] {}",
+            spec.description.as_deref().unwrap_or(b.about())
+        );
+        return Some(crate::builtins::clap_command(
+            b,
+            &spec.name,
+            about,
+            &spec.defaults,
+        ));
+    }
     let about = format!(
         "[{app}] {}",
         spec.description.as_deref().unwrap_or("app command")
@@ -118,11 +133,13 @@ pub fn clap_command(app: &str, spec: &CommandSpec) -> clap::Command {
         }
         cmd = cmd.arg(arg);
     }
-    cmd.arg(
-        Arg::new("by")
-            .long("by")
-            .value_name("ACTOR")
-            .help("Acting actor (default: $PIM_ACTOR, $USER)"),
+    Some(
+        cmd.arg(
+            Arg::new("by")
+                .long("by")
+                .value_name("ACTOR")
+                .help("Acting actor (default: $PIM_ACTOR, $USER)"),
+        ),
     )
 }
 
@@ -291,6 +308,12 @@ pub fn run(
     global: &GlobalArgs,
     cwd: &Path,
 ) -> Result<(Value, String)> {
+    if let Some(id) = &spec_cmd.builtin {
+        let b = crate::builtins::lookup(id)
+            .ok_or_else(|| Error::InvalidArgs(format!("unknown builtin {id:?}")))?;
+        // The data shape is the builtin's own (pinned by builtin_envelope_*).
+        return b.run(&crate::builtins::Invocation { global, cwd }, matches);
+    }
     if global.raw {
         return Err(Error::InvalidArgs(format!(
             "--raw does not apply to app command {:?}; use the generic verbs",

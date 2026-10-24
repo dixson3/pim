@@ -375,6 +375,15 @@ impl AppSpec {
         Ok(spec)
     }
 
+    /// Front-end check of `[[commands]]` builtin rows (plan-004): every
+    /// `builtin` id is in `known` (the caller's registry ids) and no
+    /// command name collides with `generic` (the caller's generic verb
+    /// names). `from_toml` cannot run this check because the registry
+    /// lives in the front end.
+    pub fn validate_builtins(&self, known: &[&str], generic: &[&str]) -> Result<()> {
+        commands::validate_builtins(self, known, generic)
+    }
+
     /// Read and parse a spec from a TOML file.
     pub fn load(path: impl AsRef<Path>) -> Result<AppSpec> {
         let text = std::fs::read_to_string(path)?;

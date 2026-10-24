@@ -87,7 +87,7 @@ pub const RESERVED_ARG_NAMES: &[&str] = &[
 pub const NAMED_CHECKS: &[&str] = &["same_kind", "assignee_set_to_other"];
 
 /// One `[[commands]]` row.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CommandSpec {
     /// Verb name, e.g. `remember`.
@@ -107,7 +107,21 @@ pub struct CommandSpec {
     /// List template.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub list: Option<ListTemplate>,
+    /// Built-in verb this row enables, by registry id (e.g. `readiness`).
+    /// The front end owns the registry and fixes the builtin's arguments;
+    /// the row supplies only `name`, `description` and `defaults`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub builtin: Option<String>,
+    /// Flag defaults pinned for a builtin: flag name → scalar (bool,
+    /// integer or string; checked by [`validate`]).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub defaults: BTreeMap<String, toml::Value>,
 }
+
+// `toml::Value` is only `PartialEq` (it can hold a float). `validate`
+// restricts `defaults` to bool / integer / string, for which equality is
+// reflexive, so `Eq` holds for every validated spec.
+impl Eq for CommandSpec {}
 
 /// One declared argument.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -440,9 +454,36 @@ impl Checker<'_> {
                 seen_optional_positional |= optional;
             }
         }
-        let kinds = [c.create.is_some(), c.update.is_some(), c.list.is_some()];
+        let kinds = [
+            c.create.is_some(),
+            c.update.is_some(),
+            c.list.is_some(),
+            c.builtin.is_some(),
+        ];
         if kinds.iter().filter(|k| **k).count() != 1 {
-            return Err(self.bad("must declare exactly one of create / update / list".into()));
+            return Err(
+                self.bad("must declare exactly one of create / update / list / builtin".into())
+            );
+        }
+        if let Some(b) = &c.builtin {
+            if b.is_empty() {
+                return Err(self.bad("builtin id must not be empty".into()));
+            }
+            if !c.args.is_empty() {
+                return Err(
+                    self.bad("a builtin's arguments are fixed; `args` is not allowed".into())
+                );
+            }
+        } else if !c.defaults.is_empty() {
+            return Err(self.bad("`defaults` applies only to a builtin".into()));
+        }
+        for (k, v) in &c.defaults {
+            if !(v.is_bool() || v.is_integer() || v.is_str()) {
+                return Err(self.bad(format!(
+                    "defaults {k:?} must be a bool, integer or string, not {}",
+                    v.type_str()
+                )));
+            }
         }
         if let Some(t) = &c.create {
             if let Some(ks) = self.kinds_of(&t.kind)? {
@@ -490,6 +531,31 @@ impl Checker<'_> {
         }
         Ok(())
     }
+}
+
+/// Front-end check of builtin rows: every `builtin` id is in `known` (the
+/// front end's registry), and no command name is in `generic` (the front
+/// end's generic verb names — reserved at import, not merely shadowed at
+/// dispatch).
+pub fn validate_builtins(spec: &AppSpec, known: &[&str], generic: &[&str]) -> Result<()> {
+    for c in &spec.commands {
+        if generic.contains(&c.name.as_str()) {
+            return Err(Error::InvalidArgs(format!(
+                "appspec: command {:?} collides with a generic verb",
+                c.name
+            )));
+        }
+        if let Some(b) = &c.builtin
+            && !known.contains(&b.as_str())
+        {
+            return Err(Error::InvalidArgs(format!(
+                "appspec: command {:?}: unknown builtin {b:?} (known: {})",
+                c.name,
+                known.join(", ")
+            )));
+        }
+    }
+    Ok(())
 }
 
 /// Validate every `[[commands]]` row of `spec`.
@@ -546,7 +612,12 @@ mod tests {
     fn commands_parse_in_all_three_shipped_specs() {
         let issue = with_commands("issue");
         let names: Vec<&str> = issue.commands.iter().map(|c| c.name.as_str()).collect();
-        assert_eq!(names, ["create", "claim", "close", "reopen"]);
+        assert_eq!(
+            names,
+            [
+                "create", "claim", "close", "reopen", "ready", "resolve", "gate"
+            ]
+        );
         let g = with_commands("guidance");
         let names: Vec<&str> = g.commands.iter().map(|c| c.name.as_str()).collect();
         assert_eq!(names, ["remember", "recall", "retire"]);
@@ -554,7 +625,10 @@ mod tests {
         assert!(remember.create.as_ref().unwrap().edges[0].same_kind);
         let p = with_commands("provenance");
         let names: Vec<&str> = p.commands.iter().map(|c| c.name.as_str()).collect();
-        assert_eq!(names, ["claim-fact", "cite", "support", "refute"]);
+        assert_eq!(
+            names,
+            ["claim-fact", "cite", "support", "refute", "pending"]
+        );
         let claim = &issue.commands[1];
         assert!(
             claim
@@ -564,6 +638,96 @@ mod tests {
                 .refuse_if
                 .assignee_set_to_other
         );
+    }
+
+    const KNOWN: &[&str] = &["readiness", "gate.resolve", "gate.show"];
+    const GENERIC: &[&str] = &["node", "edge", "status", "help"];
+
+    #[test]
+    fn builtin_spec_parses_with_defaults() {
+        let s = AppSpec::from_toml(&format!(
+            "{BASE}\n[[commands]]\nname = \"ready\"\ndescription = \"d\"\nbuiltin = \"readiness\"\n\
+             defaults = {{ explain = true, n = 3, by = \"ci\" }}\n\n\
+             [[commands]]\nname = \"next\"\nbuiltin = \"readiness\"\n"
+        ))
+        .unwrap();
+        let c = &s.commands[0];
+        assert_eq!(c.builtin.as_deref(), Some("readiness"));
+        assert_eq!(c.defaults["explain"], toml::Value::Boolean(true));
+        assert_eq!(c.defaults["n"], toml::Value::Integer(3));
+        assert_eq!(c.defaults["by"], toml::Value::String("ci".into()));
+        // Two names for one builtin are fine.
+        assert_eq!(s.commands[1].builtin.as_deref(), Some("readiness"));
+        s.validate_builtins(KNOWN, GENERIC).unwrap();
+        // Round-trips through serde (the stored form).
+        let back = AppSpec::from_toml(&toml::to_string(&s).unwrap()).unwrap();
+        assert_eq!(back, s);
+    }
+
+    #[test]
+    fn builtin_spec_rejected_shapes() {
+        let cmd = |body: &str| format!("{BASE}\n[[commands]]\n{body}");
+        // Exactly one of create / update / list / builtin.
+        assert!(
+            err(&cmd(
+                "name = \"c\"\nbuiltin = \"readiness\"\n[commands.list]\n"
+            ))
+            .contains("exactly one of create / update / list / builtin")
+        );
+        assert!(err(&cmd("name = \"c\"\nbuiltin = \"\"\n")).contains("must not be empty"));
+        // Arguments are fixed per builtin.
+        assert!(
+            err(&cmd(
+                "name = \"c\"\nbuiltin = \"readiness\"\nargs = [{ name = \"x\", flag = true }]\n"
+            ))
+            .contains("fixed")
+        );
+        // `defaults` only on a builtin.
+        assert!(
+            err(&cmd(
+                "name = \"c\"\ndefaults = { a = true }\n[commands.list]\n"
+            ))
+            .contains("only to a builtin")
+        );
+        // Scalars only.
+        for bad in ["1.5", "[1]", "{ x = 1 }", "1979-05-27"] {
+            let e = err(&cmd(&format!(
+                "name = \"c\"\nbuiltin = \"readiness\"\ndefaults = {{ a = {bad} }}\n"
+            )));
+            assert!(
+                e.contains("must be a bool, integer or string"),
+                "{bad}: {e}"
+            );
+        }
+    }
+
+    #[test]
+    fn builtin_spec_rejects_unknown() {
+        let s = AppSpec::from_toml(&format!(
+            "{BASE}\n[[commands]]\nname = \"c\"\nbuiltin = \"ghost\"\n"
+        ))
+        .unwrap();
+        let e = s.validate_builtins(KNOWN, GENERIC).unwrap_err();
+        assert_eq!(e.code(), "invalid_args");
+        assert!(e.to_string().contains("unknown builtin \"ghost\""), "{e}");
+    }
+
+    #[test]
+    fn builtin_spec_rejects_generic_name() {
+        // A builtin row and a template row alike may not take a generic
+        // verb's name.
+        for body in [
+            "name = \"node\"\nbuiltin = \"readiness\"\n",
+            "name = \"status\"\n[commands.list]\n",
+        ] {
+            let s = AppSpec::from_toml(&format!("{BASE}\n[[commands]]\n{body}")).unwrap();
+            let e = s.validate_builtins(KNOWN, GENERIC).unwrap_err();
+            assert_eq!(e.code(), "invalid_args");
+            assert!(
+                e.to_string().contains("collides with a generic verb"),
+                "{e}"
+            );
+        }
     }
 
     #[test]

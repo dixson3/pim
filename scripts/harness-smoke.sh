@@ -2,8 +2,10 @@
 # Harness smoke check: run `pim --json status` and assert the JSON envelope
 #   {schema_version, ok, data|error}
 # Also checks `pim --json prime` (success), an invalid call (error envelope,
-# exit 2) and the issue loop in a tempfile store (plan-002):
-#   init --app issue -> node create -> claim -> node list -> close
+# exit 2) and the issue loop in a tempfile store (plan-002, plan-004):
+#   init --app issue -> node create -> ready -> claim -> node list -> close
+# `ready` is the issue app's name for the `readiness` builtin, so it runs only
+# after `init --app issue`; an unbound namespace has no such verb.
 #
 # Binary resolution: $PIM if set; else, when run from the pim repository, build
 # crates/pim-cli with cargo and use target/debug/pim (so the check exercises the
@@ -95,11 +97,15 @@ j="$(run init --app issue)"; check_envelope "$j" true
 j="$(run node create --kind task --prop "title=smoke task")"; check_envelope "$j" true
 id="$(field "$j" .data.node.id)"
 [ "${#id}" -eq 64 ] || fail "node create returned no id: $j"
+j="$(run ready)"; check_envelope "$j" true
+case "$j" in *"$id"*) ;; *) fail "pim ready does not list $id: $j" ;; esac
+j="$(cd "$store" && "$pim" --json ready --namespace scratch 2>/dev/null)" && fail "pim ready on an unbound namespace succeeded: $j"
+check_envelope "$j" false
 j="$(run claim "${id:0:12}")"; check_envelope "$j" true
 case "$j" in *'"status":"in_progress"'*) ;; *) fail "claim did not move to in_progress: $j" ;; esac
 j="$(run node list --kind task)"; check_envelope "$j" true
 case "$j" in *"$id"*) ;; *) fail "node list does not show $id: $j" ;; esac
 j="$(run close "${id:0:12}" --reason smoke)"; check_envelope "$j" true
 case "$j" in *'"close_reason":"smoke"'*) ;; *) fail "close did not record the reason: $j" ;; esac
-echo "smoke: issue loop ok (init, node create, claim, node list, close)"
+echo "smoke: issue loop ok (init --app issue, node create, pim ready, claim, node list, close)"
 echo "smoke: PASS ($pim)"

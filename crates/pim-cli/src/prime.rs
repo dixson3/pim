@@ -26,6 +26,9 @@ pub struct PrimeArgs {}
 struct CommandInfo {
     name: String,
     summary: String,
+    /// For an app verb enabled from the builtin registry: its id.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    builtin: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -150,14 +153,9 @@ const COMMANDS: &[(&str, &str)] = &[
     ),
     ("comment ID TEXT", "append a comment"),
     (
-        "ready [--explain]",
-        "actionable nodes in the namespace, per its bound AppSpec",
-    ),
-    (
         "formula pour NAME [--var k=v]",
         "hydrate a TOML formula into a node DAG",
     ),
-    ("gate resolve|show", "resolve or inspect a gate node"),
     ("ref add|list|rm", "external references on a node"),
 ];
 
@@ -166,6 +164,7 @@ fn infos(rows: &[(&str, &str)]) -> Vec<CommandInfo> {
         .map(|(n, s)| CommandInfo {
             name: (*n).to_string(),
             summary: (*s).to_string(),
+            builtin: None,
         })
         .collect()
 }
@@ -247,6 +246,13 @@ fn summarize(global: &GlobalArgs, cwd: &Path) -> Result<(StoreSummary, Vec<Comma
         .iter()
         .flat_map(|spec| &spec.commands)
         .map(|c| {
+            if let Some(b) = c.builtin.as_deref().and_then(crate::builtins::lookup) {
+                return CommandInfo {
+                    name: crate::builtins::usage(b, &c.name),
+                    summary: c.description.clone().unwrap_or_else(|| b.about().into()),
+                    builtin: Some(b.id().into()),
+                };
+            }
             let mut usage = c.name.clone();
             for a in &c.args {
                 let v = if a.node {
@@ -268,6 +274,7 @@ fn summarize(global: &GlobalArgs, cwd: &Path) -> Result<(StoreSummary, Vec<Comma
             CommandInfo {
                 name: usage,
                 summary: c.description.clone().unwrap_or_default(),
+                builtin: None,
             }
         })
         .collect();
@@ -304,7 +311,9 @@ fn render(data: &PrimeData) -> String {
             .unwrap_or_default();
         out.push_str(&format!("- {what}: {}\n", steps.join(" -> ")));
     }
-    out.push_str("\n## Generic verbs\n");
+    out.push_str(
+        "\n## Generic verbs (act on the DAG's shape; spec-dependent verbs are app verbs)\n",
+    );
     for c in &data.commands {
         out.push_str(&format!("- `pim {}`: {}\n", c.name, c.summary));
     }
@@ -316,7 +325,12 @@ fn render(data: &PrimeData) -> String {
             s.ns.as_deref().unwrap_or("?")
         ));
         for c in &data.app_commands {
-            out.push_str(&format!("- `pim {}`: {}\n", c.name, c.summary));
+            let via = c
+                .builtin
+                .as_deref()
+                .map(|b| format!(" (builtin `{b}`)"))
+                .unwrap_or_default();
+            out.push_str(&format!("- `pim {}`: {}{via}\n", c.name, c.summary));
         }
     }
     out.push_str("\n## Store\n");
