@@ -1,0 +1,504 @@
+//! Generic node verbs: `pim node create|show|update|close|reopen|rm|list`.
+//!
+//! They work on any namespace. On a bound namespace every write is
+//! validated by the binding's AppSpec (`prepare_op` / `check_create` /
+//! transitions, via `Store::apply`) and every created node is stamped with
+//! `app` / `app_hash`; `--raw` skips both and records the actor as
+//! `raw:<actor>`.
+
+use std::path::Path;
+
+use clap::{Args, Subcommand};
+use pim_core::appspec::STATUS_PROP;
+use pim_core::model::STATUS_CLOSED;
+use pim_core::{
+    ActorId, AppSpec, Error, Journal, Mutation, Namespace, Node, NodeId, Op, Props, Result, Store,
+};
+use serde_json::{Value, json};
+
+use crate::config::{self, STAMP_APP, STAMP_APP_HASH, UserCtx, UserInfo};
+use crate::store::{GlobalArgs, actor_for, find_node, with_store};
+
+/// `pim node` arguments.
+#[derive(Debug, Args)]
+pub struct NodeArgs {
+    #[command(subcommand)]
+    command: NodeCommand,
+}
+
+#[derive(Debug, Subcommand)]
+enum NodeCommand {
+    /// Create a node.
+    Create(CreateArgs),
+    /// Show a node.
+    Show {
+        /// Node id (full hex or a unique prefix).
+        id: String,
+    },
+    /// Set props, status and labels on a node.
+    Update(UpdateArgs),
+    /// Close a node.
+    Close {
+        /// Node id (full hex or a unique prefix).
+        id: String,
+        /// Why it was closed.
+        #[arg(long)]
+        reason: Option<String>,
+        /// Acting actor.
+        #[arg(long)]
+        by: Option<String>,
+    },
+    /// Reopen a closed node.
+    Reopen {
+        /// Node id (full hex or a unique prefix).
+        id: String,
+        /// Acting actor.
+        #[arg(long)]
+        by: Option<String>,
+    },
+    /// Tombstone (delete) a node. Requires --yes.
+    Rm {
+        /// Node id (full hex or a unique prefix).
+        id: String,
+        /// Confirm the deletion.
+        #[arg(long)]
+        yes: bool,
+        /// Acting actor.
+        #[arg(long)]
+        by: Option<String>,
+    },
+    /// List nodes in the namespace.
+    List(ListArgs),
+}
+
+#[derive(Debug, Args)]
+struct CreateArgs {
+    /// Node kind (must be declared by the bound app, if any).
+    #[arg(long)]
+    kind: String,
+    /// Property `key=value`; the value is parsed as JSON, else taken as a string.
+    #[arg(long = "prop", value_name = "KEY=VALUE")]
+    props: Vec<String>,
+    /// Property `key=value`; the value is always a string.
+    #[arg(long = "prop-str", value_name = "KEY=VALUE")]
+    prop_strs: Vec<String>,
+    /// Label (repeatable).
+    #[arg(long = "label")]
+    labels: Vec<String>,
+    /// Acting actor.
+    #[arg(long)]
+    by: Option<String>,
+}
+
+#[derive(Debug, Args)]
+struct UpdateArgs {
+    /// Node id (full hex or a unique prefix).
+    id: String,
+    /// Set a property `key=value` (JSON, else string). `key=null` unsets it.
+    #[arg(long = "set", value_name = "KEY=VALUE")]
+    sets: Vec<String>,
+    /// Set a property `key=value`; the value is always a string.
+    #[arg(long = "set-str", value_name = "KEY=VALUE")]
+    set_strs: Vec<String>,
+    /// Move to this status (`closed` closes the node).
+    #[arg(long)]
+    status: Option<String>,
+    /// Add a label (repeatable).
+    #[arg(long = "add-label")]
+    add_labels: Vec<String>,
+    /// Remove a label (repeatable).
+    #[arg(long = "rm-label")]
+    rm_labels: Vec<String>,
+    /// Acting actor.
+    #[arg(long)]
+    by: Option<String>,
+}
+
+/// `pim node list` filters (shared by app `list` templates).
+#[derive(Debug, Args, Default, Clone)]
+pub struct ListArgs {
+    /// Only this kind.
+    #[arg(long)]
+    pub kind: Option<String>,
+    /// Only this effective status.
+    #[arg(long)]
+    pub status: Option<String>,
+    /// Only nodes carrying this label (repeatable; all must match).
+    #[arg(long = "label")]
+    pub labels: Vec<String>,
+    /// Only nodes stamped with this app.
+    #[arg(long = "stamp", value_name = "APP")]
+    pub stamp: Option<String>,
+    /// Only open (not closed) nodes.
+    #[arg(long, conflicts_with = "closed")]
+    pub open: bool,
+    /// Only closed nodes.
+    #[arg(long)]
+    pub closed: bool,
+    /// At most this many nodes.
+    #[arg(long)]
+    pub limit: Option<usize>,
+}
+
+/// Parse `key=value`. With `json`, the value is JSON if it parses, else a
+/// string.
+pub fn parse_kv(raw: &str, json: bool, flag: &str) -> Result<(String, Value)> {
+    let (k, v) = raw
+        .split_once('=')
+        .ok_or_else(|| Error::InvalidArgs(format!("{flag} {raw:?}: expected KEY=VALUE")))?;
+    let k = k.trim();
+    if k.is_empty() {
+        return Err(Error::InvalidArgs(format!("{flag} {raw:?}: empty key")));
+    }
+    let value = if json {
+        serde_json::from_str(v).unwrap_or_else(|_| Value::String(v.to_string()))
+    } else {
+        Value::String(v.to_string())
+    };
+    Ok((k.to_string(), value))
+}
+
+fn reject_stamp_fields(keys: &[&str], raw: bool) -> Result<()> {
+    if raw {
+        return Ok(());
+    }
+    if let Some(k) = keys
+        .iter()
+        .find(|k| **k == STAMP_APP || **k == STAMP_APP_HASH)
+    {
+        return Err(Error::InvalidArgs(format!(
+            "prop {k:?} is set by pim (the app stamp); use --raw to override"
+        )));
+    }
+    Ok(())
+}
+
+/// The effective status of a node (see `pim_core::appspec`).
+pub fn status_of(n: &Node) -> &str {
+    AppSpec::effective_status(n)
+}
+
+/// Title-ish text for display: `title`, else `text`, else `name`.
+pub fn title_of(n: &Node) -> String {
+    ["title", "text", "name"]
+        .iter()
+        .find_map(|k| n.props.get(*k).and_then(Value::as_str))
+        .unwrap_or("")
+        .to_string()
+}
+
+fn by_of(by: Option<&str>, raw: bool) -> Option<ActorId> {
+    Some(ActorId::new(actor_for(by, raw)))
+}
+
+fn with_by(mut m: Mutation, by: &Option<ActorId>) -> Mutation {
+    m.by = by.clone();
+    m
+}
+
+/// Create a node of `kind` with `props` and `labels` in one apply, stamped
+/// unless raw. Returns the new id.
+pub fn create_node<J: Journal>(
+    store: &mut Store<J>,
+    u: &UserInfo,
+    kind: &str,
+    mut props: Props,
+    labels: &[String],
+    extra: Vec<Mutation>,
+    by: Option<ActorId>,
+) -> Result<NodeId> {
+    if !u.raw {
+        config::stamp_props(&mut props, &u.resolved);
+    }
+    let ns = &u.resolved.ns;
+    let create = with_by(Mutation::create(kind, props), &by);
+    let id = store.predict_create_ids(ns, std::slice::from_ref(&create))?[0];
+    let mut muts = vec![create];
+    muts.extend(
+        labels
+            .iter()
+            .map(|l| with_by(Mutation::on(id, Op::LabelAdd { label: l.clone() }), &by)),
+    );
+    muts.extend(extra);
+    let report = store.apply(ns, muts)?;
+    if report.created.first() != Some(&id) {
+        return Err(Error::Internal("created id differs from prediction".into()));
+    }
+    Ok(id)
+}
+
+/// Ops that move `node` to `status`: `closed` → Close; from closed, a
+/// status prop update followed by Reopen; otherwise a status prop update.
+pub fn status_ops(node: &Node, status: &str, reason: Option<String>) -> Vec<Op> {
+    let set = |s: &str| Op::Set {
+        field: STATUS_PROP.into(),
+        value: json!(s),
+    };
+    if status == STATUS_CLOSED {
+        return vec![Op::Close { reason }];
+    }
+    if node.status == STATUS_CLOSED {
+        return vec![set(status), Op::Reopen];
+    }
+    vec![set(status)]
+}
+
+fn node_json(n: &Node) -> Value {
+    let mut v = serde_json::to_value(n).unwrap_or(Value::Null);
+    if let Value::Object(m) = &mut v {
+        m.insert("effective_status".into(), json!(status_of(n)));
+    }
+    v
+}
+
+/// Human rendering of one node.
+pub fn render_node(n: &Node) -> String {
+    let mut out = format!(
+        "{} [{}] {} {}",
+        n.id.short(),
+        n.kind,
+        status_of(n),
+        title_of(n)
+    );
+    if n.tombstoned {
+        out.push_str(" (deleted)");
+    }
+    if !n.labels.is_empty() {
+        out.push_str(&format!(
+            "\n  labels: {}",
+            n.labels.iter().cloned().collect::<Vec<_>>().join(", ")
+        ));
+    }
+    for (k, v) in &n.props {
+        if matches!(k.as_str(), "title" | "text") {
+            continue;
+        }
+        out.push_str(&format!("\n  {k} = {v}"));
+    }
+    for e in &n.edges_out {
+        out.push_str(&format!(
+            "\n  -> {} ({}) {}",
+            e.to.short(),
+            e.ty,
+            e.id.short()
+        ));
+    }
+    for c in &n.comments {
+        out.push_str(&format!(
+            "\n  # {}: {}",
+            c.by.as_ref().map(|a| a.as_str()).unwrap_or("?"),
+            c.body
+        ));
+    }
+    out
+}
+
+fn get(store: &Store<impl Journal>, id: &NodeId) -> Result<Node> {
+    store
+        .get(id)
+        .cloned()
+        .ok_or_else(|| Error::NotFound(format!("node {}", id.short())))
+}
+
+fn done(u: &UserInfo, node: &Node, verb: &str) -> (Value, String) {
+    let mut m = u.head();
+    m.insert("node".into(), node_json(node));
+    let human = if verb.is_empty() {
+        render_node(node)
+    } else {
+        format!("{verb} {}", render_node(node))
+    };
+    (Value::Object(m), human)
+}
+
+/// Filter + sort nodes of `ns` per `args` (tombstoned excluded).
+pub fn select<'a, J: Journal>(
+    store: &'a Store<J>,
+    ns: &'a Namespace,
+    args: &ListArgs,
+) -> Vec<&'a Node> {
+    let mut nodes: Vec<&Node> = store
+        .nodes(ns)
+        .filter(|n| !n.tombstoned)
+        .filter(|n| args.kind.as_ref().is_none_or(|k| &n.kind == k))
+        .filter(|n| args.status.as_ref().is_none_or(|s| status_of(n) == s))
+        .filter(|n| args.labels.iter().all(|l| n.labels.contains(l)))
+        .filter(|n| {
+            args.stamp
+                .as_ref()
+                .is_none_or(|a| n.props.get(STAMP_APP).and_then(Value::as_str) == Some(a))
+        })
+        .filter(|n| !args.open || n.status != STATUS_CLOSED)
+        .filter(|n| !args.closed || n.status == STATUS_CLOSED)
+        .collect();
+    nodes.sort_by(|a, b| {
+        a.created_at
+            .cmp(&b.created_at)
+            .then_with(|| a.id.to_hex().cmp(&b.id.to_hex()))
+    });
+    if let Some(limit) = args.limit {
+        nodes.truncate(limit);
+    }
+    nodes
+}
+
+/// A table of nodes (id prefix, kind, status, title-or-text, labels).
+pub fn render_table(nodes: &[&Node], show: &[String]) -> String {
+    if nodes.is_empty() {
+        return "no nodes".into();
+    }
+    let mut builder = tabled::builder::Builder::default();
+    let mut header = vec![
+        "id".to_string(),
+        "kind".into(),
+        "status".into(),
+        "title".into(),
+    ];
+    let extra: Vec<&String> = show
+        .iter()
+        .filter(|c| !matches!(c.as_str(), "title" | "text" | "labels"))
+        .collect();
+    header.extend(extra.iter().map(|c| (*c).clone()));
+    header.push("labels".into());
+    builder.push_record(header);
+    for n in nodes {
+        let mut row = vec![
+            n.id.short(),
+            n.kind.clone(),
+            status_of(n).to_string(),
+            title_of(n),
+        ];
+        for c in &extra {
+            row.push(match n.props.get(c.as_str()) {
+                Some(Value::String(s)) => s.clone(),
+                Some(v) => v.to_string(),
+                None => String::new(),
+            });
+        }
+        row.push(n.labels.iter().cloned().collect::<Vec<_>>().join(","));
+        builder.push_record(row);
+    }
+    let mut table = builder.build();
+    table.with(tabled::settings::Style::sharp());
+    table.to_string()
+}
+
+/// JSON + human output for a node list.
+pub fn list_output(u: &UserInfo, nodes: &[&Node], show: &[String]) -> (Value, String) {
+    let mut m = u.head();
+    m.insert(
+        "nodes".into(),
+        Value::Array(nodes.iter().map(|n| node_json(n)).collect()),
+    );
+    m.insert("count".into(), json!(nodes.len()));
+    (Value::Object(m), render_table(nodes, show))
+}
+
+/// Run `pim node`.
+pub fn run(args: &NodeArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, String)> {
+    let mut ctx = UserCtx::open(global, cwd)?;
+    let u = &ctx.info;
+    let raw = u.raw;
+    let ns = u.resolved.ns.clone();
+    with_store!(&mut ctx.opened, s => -> Result<(Value, String)> {
+        match &args.command {
+            NodeCommand::Create(a) => {
+                let mut props = Props::new();
+                for kv in &a.props {
+                    let (k, v) = parse_kv(kv, true, "--prop")?;
+                    props.insert(k, v);
+                }
+                for kv in &a.prop_strs {
+                    let (k, v) = parse_kv(kv, false, "--prop-str")?;
+                    props.insert(k, v);
+                }
+                let keys: Vec<&str> = props.keys().map(String::as_str).collect();
+                reject_stamp_fields(&keys, raw)?;
+                let by = by_of(a.by.as_deref(), raw);
+                let id = create_node(s, u, &a.kind, props, &a.labels, vec![], by)?;
+                Ok(done(u, &get(s, &id)?, "created"))
+            }
+            NodeCommand::Show { id } => {
+                let id = find_node(s, &ns, id)?;
+                Ok(done(u, &get(s, &id)?, ""))
+            }
+            NodeCommand::Update(a) => {
+                let id = find_node(s, &ns, &a.id)?;
+                let node = get(s, &id)?;
+                let by = by_of(a.by.as_deref(), raw);
+                let mut ops = Vec::new();
+                let mut keys = Vec::new();
+                for (kv, json) in a
+                    .sets
+                    .iter()
+                    .map(|k| (k, true))
+                    .chain(a.set_strs.iter().map(|k| (k, false)))
+                {
+                    let (field, value) = parse_kv(kv, json, "--set")?;
+                    keys.push(field.clone());
+                    ops.push(Op::Set { field, value });
+                }
+                let refs: Vec<&str> = keys.iter().map(String::as_str).collect();
+                reject_stamp_fields(&refs, raw)?;
+                if let Some(st) = &a.status {
+                    ops.extend(status_ops(&node, st, None));
+                }
+                ops.extend(a.add_labels.iter().map(|l| Op::LabelAdd { label: l.clone() }));
+                ops.extend(a.rm_labels.iter().map(|l| Op::LabelRemove { label: l.clone() }));
+                if ops.is_empty() {
+                    return Err(Error::InvalidArgs(
+                        "nothing to update: pass --set, --status, --add-label or --rm-label".into(),
+                    ));
+                }
+                let muts = ops.into_iter().map(|op| with_by(Mutation::on(id, op), &by)).collect();
+                s.apply(&ns, muts)?;
+                Ok(done(u, &get(s, &id)?, "updated"))
+            }
+            NodeCommand::Close { id, reason, by } => {
+                let id = find_node(s, &ns, id)?;
+                let by = by_of(by.as_deref(), raw);
+                s.apply(&ns, vec![with_by(Mutation::on(id, Op::Close { reason: reason.clone() }), &by)])?;
+                Ok(done(u, &get(s, &id)?, "closed"))
+            }
+            NodeCommand::Reopen { id, by } => {
+                let id = find_node(s, &ns, id)?;
+                let node = get(s, &id)?;
+                let by = by_of(by.as_deref(), raw);
+                let open = u
+                    .resolved
+                    .spec
+                    .as_ref()
+                    .filter(|_| !raw)
+                    .and_then(|sp| sp.kind(&node.kind))
+                    .map(|k| k.initial_status().to_string())
+                    .unwrap_or_else(|| "open".into());
+                let mut muts = Vec::new();
+                if node.props.contains_key(STATUS_PROP) {
+                    muts.push(with_by(
+                        Mutation::on(id, Op::Set { field: STATUS_PROP.into(), value: json!(open) }),
+                        &by,
+                    ));
+                }
+                muts.push(with_by(Mutation::on(id, Op::Reopen), &by));
+                s.apply(&ns, muts)?;
+                Ok(done(u, &get(s, &id)?, "reopened"))
+            }
+            NodeCommand::Rm { id, yes, by } => {
+                let id = find_node(s, &ns, id)?;
+                if !yes {
+                    return Err(Error::InvalidArgs(format!(
+                        "refusing to delete {} without --yes",
+                        id.short()
+                    )));
+                }
+                let by = by_of(by.as_deref(), raw);
+                s.apply(&ns, vec![with_by(Mutation::on(id, Op::Tombstone), &by)])?;
+                Ok(done(u, &get(s, &id)?, "deleted"))
+            }
+            NodeCommand::List(a) => {
+                let nodes = select(s, &ns, a);
+                Ok(list_output(u, &nodes, &[]))
+            }
+        }
+    })
+}

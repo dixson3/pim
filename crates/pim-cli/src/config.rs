@@ -708,6 +708,55 @@ impl Ctx {
     }
 }
 
+/// What a user-namespace command knows besides the store handle.
+pub struct UserInfo {
+    /// Store URI (for envelopes).
+    pub store_uri: String,
+    /// Namespace, binding and spec.
+    pub resolved: Resolved,
+    /// `--raw` was given.
+    pub raw: bool,
+}
+
+impl UserInfo {
+    /// The common envelope head: `{store, ns, app}`.
+    pub fn head(&self) -> serde_json::Map<String, Value> {
+        let mut m = serde_json::Map::new();
+        m.insert("store".into(), json!(self.store_uri));
+        m.insert("ns".into(), json!(self.resolved.ns.as_str()));
+        m.insert("app".into(), json!(self.resolved.app()));
+        m
+    }
+}
+
+/// A store opened for a user-namespace command: `_config` folded, the
+/// namespace resolved, and the bound spec attached unless `--raw`. The two
+/// fields are separate so commands can borrow the handle mutably while
+/// reading the info.
+pub struct UserCtx {
+    /// Resolution results.
+    pub info: UserInfo,
+    /// The store handle.
+    pub opened: crate::store::Opened,
+}
+
+impl UserCtx {
+    /// Open, fold, resolve; attach the bound spec unless `raw`.
+    pub fn open(global: &GlobalArgs, cwd: &Path) -> Result<UserCtx> {
+        let ctx = Ctx::open(global, cwd, OpenMode::Existing)?;
+        let resolved = ctx.resolve(global)?;
+        let ctx = ctx.for_user_writes(&resolved, global.raw);
+        Ok(UserCtx {
+            info: UserInfo {
+                store_uri: ctx.handle.uri.to_string(),
+                resolved,
+                raw: global.raw,
+            },
+            opened: ctx.handle.opened,
+        })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

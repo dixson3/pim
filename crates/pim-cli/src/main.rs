@@ -1,13 +1,12 @@
 //! `pim` command-line front end.
 
 mod app;
-// TEMP(plan-002 1.3): resolve/stamping consumers land in 2.1, which removes this allow.
-#[allow(dead_code)]
 mod config;
 mod envelope;
 mod formula;
 mod gate;
 mod init;
+mod node;
 mod prime;
 mod ready;
 mod ref_cmd;
@@ -43,6 +42,8 @@ enum Command {
     Status,
     /// Create the store, import and bind an app, set the default namespace.
     Init(init::InitArgs),
+    /// Generic node verbs: create, show, update, close, reopen, rm, list.
+    Node(node::NodeArgs),
     /// AppSpec documents in the store: import, export, list, show, bind, unbind.
     App(app::AppArgs),
     /// Namespaces: list, create, default.
@@ -85,6 +86,13 @@ fn run(command: &Command, global: &store::GlobalArgs) -> pim_core::Result<Outcom
         }
         Command::Init(args) => {
             let (data, human) = init::run(args, global, &cwd()?)?;
+            Ok(Outcome {
+                human,
+                envelope: Envelope::success(data),
+            })
+        }
+        Command::Node(args) => {
+            let (data, human) = node::run(args, global, &cwd()?)?;
             Ok(Outcome {
                 human,
                 envelope: Envelope::success(data),
