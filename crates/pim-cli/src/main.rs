@@ -7,6 +7,7 @@ mod config;
 mod envelope;
 mod formula;
 mod gate;
+mod init;
 mod prime;
 mod ready;
 mod ref_cmd;
@@ -42,6 +43,8 @@ struct Cli {
 enum Command {
     /// Show pim version and schema version.
     Status,
+    /// Create the store, import and bind an app, set the default namespace.
+    Init(init::InitArgs),
     /// AppSpec documents in the store: import, export, list, show, bind, unbind.
     App(app::AppArgs),
     /// Namespaces: list, create, default.
@@ -79,6 +82,13 @@ fn run(command: &Command, global: &store::GlobalArgs) -> pim_core::Result<Outcom
             };
             Ok(Outcome {
                 human: format!("pim {VERSION} (schema_version {SCHEMA_VERSION})"),
+                envelope: Envelope::success(data),
+            })
+        }
+        Command::Init(args) => {
+            let (data, human) = init::run(args, global, &cwd()?)?;
+            Ok(Outcome {
+                human,
                 envelope: Envelope::success(data),
             })
         }
