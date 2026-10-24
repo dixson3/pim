@@ -1,21 +1,9 @@
 //! `pim` command-line front end.
 
-mod app;
-mod appcmd;
-mod builtins;
-mod config;
-mod dag;
-mod envelope;
-mod formula;
-mod init;
-mod node;
-mod prime;
-mod ref_cmd;
-mod store;
-
 use clap::error::ErrorKind;
 use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
-use envelope::Envelope;
+use pim_app::envelope::Envelope;
+use pim_app::{app, appcmd, builtins, dag, formula, init, node, prime, ref_cmd, store};
 use pim_core::SCHEMA_VERSION;
 use serde::Serialize;
 use serde_json::Map;
@@ -314,4 +302,25 @@ fn cwd() -> pim_core::Result<std::path::PathBuf> {
 
 fn exit(code: i32) -> ExitCode {
     ExitCode::from(u8::try_from(code).unwrap_or(1))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeSet;
+
+    /// `pim_app` validates specs against a constant generic-verb list; it
+    /// must equal the list derived from this clap tree.
+    #[test]
+    fn generic_verbs_match_clap() {
+        let clap: BTreeSet<String> = super::generic_verb_names().into_iter().collect();
+        let constant: BTreeSet<String> = super::builtins::GENERIC_VERBS
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        assert_eq!(clap, constant);
+        assert_eq!(
+            super::generic_verb_names().len(),
+            super::builtins::GENERIC_VERBS.len()
+        );
+    }
 }

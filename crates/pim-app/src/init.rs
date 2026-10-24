@@ -19,9 +19,12 @@ pub const DEFAULT_NS: &str = "local";
 
 /// Shipped AppSpecs, embedded byte-equal to the repository's `apps/*.toml`.
 pub const SHIPPED: &[(&str, &str)] = &[
-    ("issue", include_str!("../apps/issue.toml")),
-    ("guidance", include_str!("../apps/guidance.toml")),
-    ("provenance", include_str!("../apps/provenance.toml")),
+    ("issue", include_str!("../../pim-cli/apps/issue.toml")),
+    ("guidance", include_str!("../../pim-cli/apps/guidance.toml")),
+    (
+        "provenance",
+        include_str!("../../pim-cli/apps/provenance.toml"),
+    ),
 ];
 
 /// The text of a shipped spec.
@@ -35,10 +38,10 @@ pub struct InitArgs {
     /// Rebind the namespace even if it is bound to a different spec or holds
     /// nodes stamped by another app.
     #[arg(long)]
-    force: bool,
+    pub force: bool,
     /// Acting actor.
     #[arg(long)]
-    by: Option<String>,
+    pub by: Option<String>,
 }
 
 fn spec_text(app: &str, cwd: &Path) -> Result<String> {
@@ -191,7 +194,7 @@ mod tests {
                 "crates/pim-cli/apps/{name}.toml drifted from apps/"
             );
             let spec = pim_core::AppSpec::from_toml(text).unwrap();
-            crate::builtins::check_spec(&spec).unwrap();
+            crate::builtins::check_spec(&spec, crate::builtins::GENERIC_VERBS).unwrap();
         }
     }
 }

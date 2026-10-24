@@ -17,34 +17,36 @@ use crate::store::{GlobalArgs, OpenMode, actor_for, with_store};
 #[derive(Debug, Args)]
 pub struct FormulaArgs {
     #[command(subcommand)]
-    command: FormulaCommand,
+    pub command: FormulaCommand,
 }
 
+/// `pim formula` subcommands.
 #[derive(Debug, Subcommand)]
-enum FormulaCommand {
+pub enum FormulaCommand {
     /// Pour a formula into the store (like `bd mol pour`).
     Pour(PourArgs),
 }
 
+/// `pim formula pour` arguments.
 #[derive(Debug, Args)]
-struct PourArgs {
+pub struct PourArgs {
     /// Formula name (searched in .pim/formulas, ~/.pim/formulas) or a path.
-    formula: String,
+    pub formula: String,
     /// Variable substitution `key=value` (repeatable).
     #[arg(long = "var", value_name = "KEY=VALUE")]
-    vars: Vec<String>,
+    pub vars: Vec<String>,
     /// Actor recorded on every iota.
     #[arg(long)]
-    actor: Option<String>,
+    pub actor: Option<String>,
     /// Attach the new root under this existing node (parent-child edge).
     #[arg(long)]
-    attach_to: Option<String>,
+    pub attach_to: Option<String>,
     /// Kind of the root node.
     #[arg(long, default_value = "epic")]
-    root_kind: String,
+    pub root_kind: String,
     /// Preview what would be created; write nothing.
     #[arg(long)]
-    dry_run: bool,
+    pub dry_run: bool,
 }
 
 /// Pour `formula` into `ns` as one transactional apply. On a bound

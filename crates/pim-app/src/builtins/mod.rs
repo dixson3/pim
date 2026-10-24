@@ -166,14 +166,30 @@ pub fn usage(b: &dyn Builtin, name: &str) -> String {
     out
 }
 
+/// Names of the generic verbs of the `pim` front end, plus `help` (app
+/// commands may not shadow them). `pim-cli` asserts this equals the list
+/// derived from its clap tree.
+pub const GENERIC_VERBS: &[&str] = &[
+    "status",
+    "init",
+    "node",
+    "edge",
+    "label",
+    "comment",
+    "app",
+    "namespace",
+    "prime",
+    "formula",
+    "ref",
+    "help",
+];
+
 /// Validate a spec's builtin rows against this front end: every `builtin`
-/// id is registered, no command name collides with a generic verb, and
+/// id is registered, no command name collides with a `generic` verb, and
 /// every row's `defaults` fit its builtin. Called wherever the CLI parses a
 /// spec (import, bind, resolve, the embedded copies).
-pub fn check_spec(spec: &AppSpec) -> Result<()> {
-    let generic = crate::generic_verb_names();
-    let generic: Vec<&str> = generic.iter().map(String::as_str).collect();
-    spec.validate_builtins(&ids(), &generic)?;
+pub fn check_spec(spec: &AppSpec, generic: &[&str]) -> Result<()> {
+    spec.validate_builtins(&ids(), generic)?;
     for c in &spec.commands {
         if let Some(id) = &c.builtin {
             let b = lookup(id).expect("validate_builtins checked the id");

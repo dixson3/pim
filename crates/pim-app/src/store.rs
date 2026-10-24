@@ -255,6 +255,7 @@ pub enum Opened {
 }
 
 /// Run `$body` with `$s` bound to the `&mut Store<_>` inside an [`Opened`].
+#[macro_export]
 macro_rules! with_store {
     ($opened:expr, $s:ident => -> $ret:ty $body:block) => {
         match $opened {
@@ -269,7 +270,7 @@ macro_rules! with_store {
         }
     };
 }
-pub(crate) use with_store;
+pub use with_store;
 
 impl Opened {
     /// Attach (or replace) the AppSpec enforced by future applies.

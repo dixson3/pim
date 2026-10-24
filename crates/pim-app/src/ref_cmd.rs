@@ -23,11 +23,12 @@ use serde_json::Value;
 #[derive(Debug, Args)]
 pub struct RefArgs {
     #[command(subcommand)]
-    command: RefCommand,
+    pub command: RefCommand,
 }
 
+/// `pim ref` subcommands.
 #[derive(Debug, Subcommand)]
-enum RefCommand {
+pub enum RefCommand {
     /// Attach an external reference to a node.
     Add(AddArgs),
     /// List a node's external references.
@@ -36,40 +37,43 @@ enum RefCommand {
     Rm(RmArgs),
 }
 
+/// `pim ref list` arguments.
 #[derive(Debug, Args)]
-struct NodeArgs {
+pub struct NodeArgs {
     /// Node id (full hex or a unique prefix).
-    node: String,
+    pub node: String,
 }
 
+/// `pim ref add` arguments.
 #[derive(Debug, Args)]
-struct AddArgs {
+pub struct AddArgs {
     /// Node id (full hex or a unique prefix).
-    node: String,
+    pub node: String,
     /// What the reference points at: url, path, node, commit, blob, or any
     /// other name (stored as a custom kind; `custom:<name>` also works).
     #[arg(long)]
-    kind: String,
+    pub kind: String,
     /// The pointer itself (URL, path, hash, ...).
     #[arg(long)]
-    target: String,
+    pub target: String,
     /// Role of the reference relative to the node (e.g. `source`).
     #[arg(long)]
-    role: Option<String>,
+    pub role: Option<String>,
     /// Acting actor.
     #[arg(long)]
-    by: Option<String>,
+    pub by: Option<String>,
 }
 
+/// `pim ref rm` arguments.
 #[derive(Debug, Args)]
-struct RmArgs {
+pub struct RmArgs {
     /// Node id (full hex or a unique prefix).
-    node: String,
+    pub node: String,
     /// Reference id (full hex or a unique prefix among the node's refs).
-    reference: String,
+    pub reference: String,
     /// Acting actor.
     #[arg(long)]
-    by: Option<String>,
+    pub by: Option<String>,
 }
 
 #[derive(Debug, Serialize)]

@@ -23,95 +23,114 @@ use crate::store::{GlobalArgs, actor_for, find_node, with_store};
 #[derive(Debug, Args)]
 pub struct NodeArgs {
     #[command(subcommand)]
-    command: NodeCommand,
+    pub command: NodeCommand,
 }
 
+/// `pim node` subcommands.
 #[derive(Debug, Subcommand)]
-enum NodeCommand {
+pub enum NodeCommand {
     /// Create a node.
     Create(CreateArgs),
     /// Show a node.
-    Show {
-        /// Node id (full hex or a unique prefix).
-        id: String,
-    },
+    Show(ShowArgs),
     /// Set props, status and labels on a node.
     Update(UpdateArgs),
     /// Close a node.
-    Close {
-        /// Node id (full hex or a unique prefix).
-        id: String,
-        /// Why it was closed.
-        #[arg(long)]
-        reason: Option<String>,
-        /// Acting actor.
-        #[arg(long)]
-        by: Option<String>,
-    },
+    Close(CloseArgs),
     /// Reopen a closed node.
-    Reopen {
-        /// Node id (full hex or a unique prefix).
-        id: String,
-        /// Acting actor.
-        #[arg(long)]
-        by: Option<String>,
-    },
+    Reopen(ReopenArgs),
     /// Tombstone (delete) a node. Requires --yes.
-    Rm {
-        /// Node id (full hex or a unique prefix).
-        id: String,
-        /// Confirm the deletion.
-        #[arg(long)]
-        yes: bool,
-        /// Acting actor.
-        #[arg(long)]
-        by: Option<String>,
-    },
+    Rm(RmArgs),
     /// List nodes in the namespace.
     List(ListArgs),
 }
 
+/// `pim node create` arguments.
 #[derive(Debug, Args)]
-struct CreateArgs {
+pub struct CreateArgs {
     /// Node kind (must be declared by the bound app, if any).
     #[arg(long)]
-    kind: String,
+    pub kind: String,
     /// Property `key=value`; the value is parsed as JSON, else taken as a string.
     #[arg(long = "prop", value_name = "KEY=VALUE")]
-    props: Vec<String>,
+    pub props: Vec<String>,
     /// Property `key=value`; the value is always a string.
     #[arg(long = "prop-str", value_name = "KEY=VALUE")]
-    prop_strs: Vec<String>,
+    pub prop_strs: Vec<String>,
     /// Label (repeatable).
     #[arg(long = "label")]
-    labels: Vec<String>,
+    pub labels: Vec<String>,
     /// Acting actor.
     #[arg(long)]
-    by: Option<String>,
+    pub by: Option<String>,
 }
 
+/// `pim node show` arguments.
 #[derive(Debug, Args)]
-struct UpdateArgs {
+pub struct ShowArgs {
     /// Node id (full hex or a unique prefix).
-    id: String,
+    pub id: String,
+}
+
+/// `pim node update` arguments.
+#[derive(Debug, Args)]
+pub struct UpdateArgs {
+    /// Node id (full hex or a unique prefix).
+    pub id: String,
     /// Set a property `key=value` (JSON, else string). `key=null` unsets it.
     #[arg(long = "set", value_name = "KEY=VALUE")]
-    sets: Vec<String>,
+    pub sets: Vec<String>,
     /// Set a property `key=value`; the value is always a string.
     #[arg(long = "set-str", value_name = "KEY=VALUE")]
-    set_strs: Vec<String>,
+    pub set_strs: Vec<String>,
     /// Move to this status (`closed` closes the node).
     #[arg(long)]
-    status: Option<String>,
+    pub status: Option<String>,
     /// Add a label (repeatable).
     #[arg(long = "add-label")]
-    add_labels: Vec<String>,
+    pub add_labels: Vec<String>,
     /// Remove a label (repeatable).
     #[arg(long = "rm-label")]
-    rm_labels: Vec<String>,
+    pub rm_labels: Vec<String>,
     /// Acting actor.
     #[arg(long)]
-    by: Option<String>,
+    pub by: Option<String>,
+}
+
+/// `pim node close` arguments.
+#[derive(Debug, Args)]
+pub struct CloseArgs {
+    /// Node id (full hex or a unique prefix).
+    pub id: String,
+    /// Why it was closed.
+    #[arg(long)]
+    pub reason: Option<String>,
+    /// Acting actor.
+    #[arg(long)]
+    pub by: Option<String>,
+}
+
+/// `pim node reopen` arguments.
+#[derive(Debug, Args)]
+pub struct ReopenArgs {
+    /// Node id (full hex or a unique prefix).
+    pub id: String,
+    /// Acting actor.
+    #[arg(long)]
+    pub by: Option<String>,
+}
+
+/// `pim node rm` arguments.
+#[derive(Debug, Args)]
+pub struct RmArgs {
+    /// Node id (full hex or a unique prefix).
+    pub id: String,
+    /// Confirm the deletion.
+    #[arg(long)]
+    pub yes: bool,
+    /// Acting actor.
+    #[arg(long)]
+    pub by: Option<String>,
 }
 
 /// `pim node list` filters (shared by app `list` templates).
@@ -422,7 +441,7 @@ pub fn run(args: &NodeArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, S
                 let id = create_node(s, u, &a.kind, props, &a.labels, |_| Ok(vec![]), by)?;
                 Ok(done(u, &get(s, &id)?, "created"))
             }
-            NodeCommand::Show { id } => {
+            NodeCommand::Show(ShowArgs { id }) => {
                 let id = find_node(s, &ns, id)?;
                 Ok(done(u, &get(s, &id)?, ""))
             }
@@ -458,13 +477,13 @@ pub fn run(args: &NodeArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, S
                 s.apply(&ns, muts)?;
                 Ok(done(u, &get(s, &id)?, "updated"))
             }
-            NodeCommand::Close { id, reason, by } => {
+            NodeCommand::Close(CloseArgs { id, reason, by }) => {
                 let id = find_node(s, &ns, id)?;
                 let by = by_of(by.as_deref(), raw);
                 s.apply(&ns, vec![with_by(Mutation::on(id, Op::Close { reason: reason.clone() }), &by)])?;
                 Ok(done(u, &get(s, &id)?, "closed"))
             }
-            NodeCommand::Reopen { id, by } => {
+            NodeCommand::Reopen(ReopenArgs { id, by }) => {
                 let id = find_node(s, &ns, id)?;
                 let node = get(s, &id)?;
                 let by = by_of(by.as_deref(), raw);
@@ -487,7 +506,7 @@ pub fn run(args: &NodeArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, S
                 s.apply(&ns, muts)?;
                 Ok(done(u, &get(s, &id)?, "reopened"))
             }
-            NodeCommand::Rm { id, yes, by } => {
+            NodeCommand::Rm(RmArgs { id, yes, by }) => {
                 let id = find_node(s, &ns, id)?;
                 if !yes {
                     return Err(Error::InvalidArgs(format!(

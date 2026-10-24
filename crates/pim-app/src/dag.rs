@@ -29,92 +29,114 @@ child -> parent.";
 #[command(after_help = EDGE_HELP)]
 pub struct EdgeArgs {
     #[command(subcommand)]
-    command: EdgeCommand,
+    pub command: EdgeCommand,
 }
 
+/// `pim edge` subcommands.
 #[derive(Debug, Subcommand)]
-enum EdgeCommand {
+pub enum EdgeCommand {
     /// Add an edge from -> to.
     #[command(after_help = EDGE_HELP)]
-    Add {
-        /// Source node (the dependent).
-        from: String,
-        /// Target node (the dependency / parent).
-        to: String,
-        /// Edge type (must be declared by the bound app, if any).
-        #[arg(long = "type")]
-        ty: String,
-        /// Edge property `key=value` (JSON, else string).
-        #[arg(long = "prop", value_name = "KEY=VALUE")]
-        props: Vec<String>,
-        /// Namespace of `to`, when it differs from the resolved namespace.
-        #[arg(long)]
-        to_namespace: Option<String>,
-        /// Acting actor.
-        #[arg(long)]
-        by: Option<String>,
-    },
+    Add(EdgeAddArgs),
     /// Remove an edge (by id) from its source node.
-    Rm {
-        /// Source node.
-        from: String,
-        /// Edge id (full hex or a unique prefix among the node's edges).
-        edge: String,
-        /// Acting actor.
-        #[arg(long)]
-        by: Option<String>,
-    },
+    Rm(EdgeRmArgs),
     /// List a node's outgoing (or incoming) edges.
-    List {
-        /// Node.
-        id: String,
-        /// List incoming edges instead.
-        #[arg(long)]
-        incoming: bool,
-    },
+    List(EdgeListArgs),
+}
+
+/// `pim edge add` arguments.
+#[derive(Debug, Args)]
+pub struct EdgeAddArgs {
+    /// Source node (the dependent).
+    pub from: String,
+    /// Target node (the dependency / parent).
+    pub to: String,
+    /// Edge type (must be declared by the bound app, if any).
+    #[arg(long = "type")]
+    pub ty: String,
+    /// Edge property `key=value` (JSON, else string).
+    #[arg(long = "prop", value_name = "KEY=VALUE")]
+    pub props: Vec<String>,
+    /// Namespace of `to`, when it differs from the resolved namespace.
+    #[arg(long)]
+    pub to_namespace: Option<String>,
+    /// Acting actor.
+    #[arg(long)]
+    pub by: Option<String>,
+}
+
+/// `pim edge rm` arguments.
+#[derive(Debug, Args)]
+pub struct EdgeRmArgs {
+    /// Source node.
+    pub from: String,
+    /// Edge id (full hex or a unique prefix among the node's edges).
+    pub edge: String,
+    /// Acting actor.
+    #[arg(long)]
+    pub by: Option<String>,
+}
+
+/// `pim edge list` arguments.
+#[derive(Debug, Args)]
+pub struct EdgeListArgs {
+    /// Node.
+    pub id: String,
+    /// List incoming edges instead.
+    #[arg(long)]
+    pub incoming: bool,
 }
 
 /// `pim label` arguments.
 #[derive(Debug, Args)]
 pub struct LabelArgs {
     #[command(subcommand)]
-    command: LabelCommand,
+    pub command: LabelCommand,
 }
 
+/// `pim label` subcommands.
 #[derive(Debug, Subcommand)]
-enum LabelCommand {
+pub enum LabelCommand {
     /// Add a label (exclusive label sets are enforced by the bound app).
-    Add {
-        /// Node.
-        id: String,
-        /// Label, e.g. `priority:p1`.
-        label: String,
-        /// Acting actor.
-        #[arg(long)]
-        by: Option<String>,
-    },
+    Add(LabelAddArgs),
     /// Remove a label.
-    Rm {
-        /// Node.
-        id: String,
-        /// Label.
-        label: String,
-        /// Acting actor.
-        #[arg(long)]
-        by: Option<String>,
-    },
+    Rm(LabelRmArgs),
+}
+
+/// `pim label add` arguments.
+#[derive(Debug, Args)]
+pub struct LabelAddArgs {
+    /// Node.
+    pub id: String,
+    /// Label, e.g. `priority:p1`.
+    pub label: String,
+    /// Acting actor.
+    #[arg(long)]
+    pub by: Option<String>,
+}
+
+/// `pim label rm` arguments.
+#[derive(Debug, Args)]
+pub struct LabelRmArgs {
+    /// Node.
+    pub id: String,
+    /// Label.
+    pub label: String,
+    /// Acting actor.
+    #[arg(long)]
+    pub by: Option<String>,
 }
 
 /// `pim comment` arguments.
 #[derive(Debug, Args)]
 pub struct CommentArgs {
     /// Node.
-    id: String,
+    pub id: String,
     /// Comment text.
-    text: String,
+    pub text: String,
     /// Acting actor.
     #[arg(long)]
-    by: Option<String>,
+    pub by: Option<String>,
 }
 
 fn edge_json(store: &Store<impl Journal>, e: &pim_core::Edge) -> Value {
@@ -180,7 +202,7 @@ pub fn run_edge(args: &EdgeArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Val
     let ns = u.resolved.ns.clone();
     with_store!(&mut ctx.opened, s => -> Result<(Value, String)> {
         match &args.command {
-            EdgeCommand::Add { from, to, ty, props, to_namespace, by } => {
+            EdgeCommand::Add(EdgeAddArgs { from, to, ty, props, to_namespace, by }) => {
                 let from = find_node(s, &ns, from)?;
                 let to_ns = to_namespace.as_deref().map(Namespace::new).unwrap_or_else(|| ns.clone());
                 let to = find_node(s, &to_ns, to)?;
@@ -209,7 +231,7 @@ pub fn run_edge(args: &EdgeArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Val
                 );
                 Ok((Value::Object(out), human))
             }
-            EdgeCommand::Rm { from, edge, by } => {
+            EdgeCommand::Rm(EdgeRmArgs { from, edge, by }) => {
                 let from = find_node(s, &ns, from)?;
                 let id = find_edge(&get(s, &from)?, edge)?;
                 let mut m = Mutation::on(from, Op::EdgeRemove { id });
@@ -220,7 +242,7 @@ pub fn run_edge(args: &EdgeArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Val
                 out.insert("from".into(), json!(from.to_hex()));
                 Ok((Value::Object(out), format!("removed edge {} from {}", id.short(), from.short())))
             }
-            EdgeCommand::List { id, incoming } => {
+            EdgeCommand::List(EdgeListArgs { id, incoming }) => {
                 let id = find_node(s, &ns, id)?;
                 let edges: Vec<pim_core::Edge> = if *incoming {
                     s.projection().edges_in(&id).cloned().collect()
@@ -259,8 +281,8 @@ pub fn run_label(args: &LabelArgs, global: &GlobalArgs, cwd: &Path) -> Result<(V
     let ns = u.resolved.ns.clone();
     with_store!(&mut ctx.opened, s => -> Result<(Value, String)> {
         let (id, op, by, verb) = match &args.command {
-            LabelCommand::Add { id, label, by } => (id, Op::LabelAdd { label: label.clone() }, by, "labelled"),
-            LabelCommand::Rm { id, label, by } => (id, Op::LabelRemove { label: label.clone() }, by, "unlabelled"),
+            LabelCommand::Add(LabelAddArgs { id, label, by }) => (id, Op::LabelAdd { label: label.clone() }, by, "labelled"),
+            LabelCommand::Rm(LabelRmArgs { id, label, by }) => (id, Op::LabelRemove { label: label.clone() }, by, "unlabelled"),
         };
         let id = find_node(s, &ns, id)?;
         let mut m = Mutation::on(id, op);

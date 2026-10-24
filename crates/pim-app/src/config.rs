@@ -78,7 +78,7 @@ required_props = ["name"]
 /// The parsed built-in `_config` spec.
 pub fn config_spec() -> AppSpec {
     let spec = AppSpec::from_toml(CONFIG_SPEC_TOML).expect("built-in _config spec is valid");
-    crate::builtins::check_spec(&spec).expect("built-in _config spec is valid");
+    crate::builtins::check_spec(&spec, &[]).expect("built-in _config spec is valid");
     spec
 }
 
@@ -120,7 +120,7 @@ impl SpecEntry {
     /// Parse the stored document.
     pub fn spec(&self) -> Result<AppSpec> {
         let spec = AppSpec::from_toml(&self.toml)?;
-        crate::builtins::check_spec(&spec)?;
+        crate::builtins::check_spec(&spec, crate::builtins::GENERIC_VERBS)?;
         Ok(spec)
     }
 
@@ -509,7 +509,7 @@ pub fn import_spec<J: Journal>(
 ) -> Result<Imported> {
     let view = fold(store)?;
     let spec = AppSpec::from_toml(text)?;
-    crate::builtins::check_spec(&spec)?;
+    crate::builtins::check_spec(&spec, crate::builtins::GENERIC_VERBS)?;
     let hash = spec_hash(text);
     if let Some(existing) = view.spec_by_hash(&hash) {
         return Ok(Imported {
