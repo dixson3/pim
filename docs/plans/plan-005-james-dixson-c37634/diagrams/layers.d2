@@ -1,0 +1,38 @@
+direction: down
+
+hosts: Hosts {
+  cli: "pim (clap shell)\ncrates/pim-cli\nprescan · clap_command · Envelope · exit codes · env/cwd"
+  node: "pim-node (napi-rs 3)\nclass Pim: verbs · run(cmd,args) · builtin(id,args)\nreturns envelope data"
+  py: "pim-py (pyo3, abi3)\npim.Pim: snake_case mirror\nraises PimError(code)"
+}
+
+app: "pim-app (new library crate)" {
+  ctx: "Context\nopened store · store_uri · Resolved{ns, binding, spec}\nraw · actor · cwd"
+  verbs: "generic verbs\nnode · edge · label · comment · ref · app · namespace · init"
+  runner: "[[commands]] runner\nappcmd::run(spec_cmd, args map, by, ctx)\ncollect_args validation"
+  builtins: "builtin registry\nreadiness · gate.resolve · gate.show\nargs() -> ArgDef · run(ctx, args map)"
+  ctx -> verbs
+  ctx -> runner
+  runner -> builtins: "builtin = <id>"
+}
+
+core: "pim-core" {
+  shape: rectangle
+}
+sqlite: "pim-sqlite"
+git: "pim-git (gix 0.89)"
+
+hosts.cli -> app: "ArgMatches → map"
+hosts.node -> app: "JS object → map"
+hosts.py -> hosts.node: "default-features = false"
+hosts.py -> app: "dict → map"
+app -> core
+app -> sqlite: "sqlite:"
+app -> git: "git:"
+
+parity: "scripts/binding-parity.sh\nsame fixture via CLI, Node, Python → diff data" {
+  style.stroke-dash: 3
+}
+parity -> hosts.cli
+parity -> hosts.node
+parity -> hosts.py
