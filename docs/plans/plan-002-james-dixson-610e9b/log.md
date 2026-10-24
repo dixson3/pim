@@ -1,6 +1,7 @@
 # Log
 
 ## 2026-10-24
+- ready-for-approval: ready-check green — pass-5 APPROVE (execution, v2) + audit pass
 - review-pass: pass 5 (execution) — APPROVE, 2 low inferred
 - review-pass: pass 4 (execution, v2) — REVISE, 12 concerns
 - review: plan v2 presented

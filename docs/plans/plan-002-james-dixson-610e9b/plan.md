@@ -6,14 +6,14 @@ description: 'Store-backed pim CLI: node/edge CRUD, AppSpec-validated writes, un
 id: plan-002-james-dixson-610e9b
 author: james-dixson
 created: '2026-10-22'
-status: review
+status: ready-for-approval
 ---
 # Plan: Store-backed pim CLI: node/edge CRUD, AppSpec-validated writes, unified store open (D1/D2), issue-loop and guidance conveniences
 
 **ID:** plan-002-james-dixson-610e9b
 **Author:** james-dixson
 **Created:** 2026-10-22
-**Status:** review
+**Status:** ready-for-approval
 
 ## Objective
 Give the `pim` CLI a complete, store-backed surface with three orthogonal global options —
