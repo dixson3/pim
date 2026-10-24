@@ -1,6 +1,7 @@
 //! `pim` command-line front end.
 
-// TEMP(plan-002 1.2): consumers land in 1.3+, which remove this allow.
+mod app;
+// TEMP(plan-002 1.3): resolve/stamping consumers land in 2.1, which removes this allow.
 #[allow(dead_code)]
 mod config;
 mod envelope;
@@ -41,6 +42,10 @@ struct Cli {
 enum Command {
     /// Show pim version and schema version.
     Status,
+    /// AppSpec documents in the store: import, export, list, show, bind, unbind.
+    App(app::AppArgs),
+    /// Namespaces: list, create, default.
+    Namespace(app::NamespaceArgs),
     /// Context primer for agents: envelope contract, commands, store summary.
     Prime(prime::PrimeArgs),
     /// Formula (DAG template) commands.
@@ -74,6 +79,20 @@ fn run(command: &Command, global: &store::GlobalArgs) -> pim_core::Result<Outcom
             };
             Ok(Outcome {
                 human: format!("pim {VERSION} (schema_version {SCHEMA_VERSION})"),
+                envelope: Envelope::success(data),
+            })
+        }
+        Command::App(args) => {
+            let (data, human) = app::run(args, global, &cwd()?)?;
+            Ok(Outcome {
+                human,
+                envelope: Envelope::success(data),
+            })
+        }
+        Command::Namespace(args) => {
+            let (data, human) = app::run_namespace(args, global, &cwd()?)?;
+            Ok(Outcome {
+                human,
                 envelope: Envelope::success(data),
             })
         }
@@ -155,6 +174,10 @@ fn main() -> ExitCode {
         eprintln!("error[{code}]: {}", outcome.human);
     }
     exit(outcome.envelope.exit_code())
+}
+
+fn cwd() -> pim_core::Result<std::path::PathBuf> {
+    Ok(std::env::current_dir()?)
 }
 
 fn exit(code: i32) -> ExitCode {

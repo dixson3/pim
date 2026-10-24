@@ -50,6 +50,18 @@ pub struct GlobalArgs {
     pub raw: bool,
 }
 
+/// The acting actor: `--by`, else `$PIM_ACTOR`, `$USER`, `$USERNAME`, else `cli`.
+pub fn actor(by: Option<&str>) -> String {
+    by.map(str::to_string)
+        .filter(|s| !s.is_empty())
+        .or_else(|| {
+            ["PIM_ACTOR", "USER", "USERNAME"]
+                .iter()
+                .find_map(|k| std::env::var(k).ok().filter(|v| !v.is_empty()))
+        })
+        .unwrap_or_else(|| "cli".to_string())
+}
+
 /// A parsed store location.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StoreUri {
@@ -212,6 +224,12 @@ pub enum Opened {
 
 /// Run `$body` with `$s` bound to the `&mut Store<_>` inside an [`Opened`].
 macro_rules! with_store {
+    ($opened:expr, $s:ident => -> $ret:ty $body:block) => {
+        match $opened {
+            $crate::store::Opened::Sqlite($s) => (|| -> $ret { $body })(),
+            $crate::store::Opened::Git($s) => (|| -> $ret { $body })(),
+        }
+    };
     ($opened:expr, $s:ident => $body:expr) => {
         match $opened {
             $crate::store::Opened::Sqlite($s) => $body,
