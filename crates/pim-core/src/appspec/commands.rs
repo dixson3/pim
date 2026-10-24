@@ -523,25 +523,14 @@ pub fn validate(spec: &AppSpec) -> Result<()> {
 mod tests {
     use super::*;
 
-    /// The commands plan-002 Issue 3.3 ships in `apps/*.toml`, appended to
-    /// the current shipped specs.
-    pub(crate) const ISSUE_COMMANDS: &str = include_str!("testdata/issue.commands.toml");
-    pub(crate) const GUIDANCE_COMMANDS: &str = include_str!("testdata/guidance.commands.toml");
-    pub(crate) const PROVENANCE_COMMANDS: &str = include_str!("testdata/provenance.commands.toml");
-
     fn shipped(name: &str) -> String {
         let path = format!("{}/../../apps/{name}.toml", env!("CARGO_MANIFEST_DIR"));
         std::fs::read_to_string(path).unwrap()
     }
 
-    fn with_commands(name: &str, commands: &str) -> AppSpec {
-        let base = shipped(name);
-        let text = if base.contains("[[commands]]") {
-            base
-        } else {
-            format!("{base}\n{commands}")
-        };
-        AppSpec::from_toml(&text).unwrap_or_else(|e| panic!("{name}: {e}"))
+    /// A shipped spec (`apps/<name>.toml`), which carries its commands.
+    fn with_commands(name: &str) -> AppSpec {
+        AppSpec::from_toml(&shipped(name)).unwrap_or_else(|e| panic!("{name}: {e}"))
     }
 
     fn err(text: &str) -> String {
@@ -555,15 +544,15 @@ mod tests {
 
     #[test]
     fn commands_parse_in_all_three_shipped_specs() {
-        let issue = with_commands("issue", ISSUE_COMMANDS);
+        let issue = with_commands("issue");
         let names: Vec<&str> = issue.commands.iter().map(|c| c.name.as_str()).collect();
         assert_eq!(names, ["create", "claim", "close", "reopen"]);
-        let g = with_commands("guidance", GUIDANCE_COMMANDS);
+        let g = with_commands("guidance");
         let names: Vec<&str> = g.commands.iter().map(|c| c.name.as_str()).collect();
         assert_eq!(names, ["remember", "recall", "retire"]);
         let remember = &g.commands[0];
         assert!(remember.create.as_ref().unwrap().edges[0].same_kind);
-        let p = with_commands("provenance", PROVENANCE_COMMANDS);
+        let p = with_commands("provenance");
         let names: Vec<&str> = p.commands.iter().map(|c| c.name.as_str()).collect();
         assert_eq!(names, ["claim-fact", "cite", "support", "refute"]);
         let claim = &issue.commands[1];
