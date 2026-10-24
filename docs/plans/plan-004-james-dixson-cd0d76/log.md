@@ -1,6 +1,7 @@
 # Log
 
 ## 2026-10-24
+- executing: Epic 1 complete (1.1, 1.2, 1.3; worktree d4f41eb): SC1-SC3 green. Deviation: AppSpec::validate_builtins takes (known, generic) not a single slice
 - executing: tracker pim-8k3 pushed (operator-authorized at execute start) → https://github.com/dixson3/pim/issues/3; stamped on epic pim-mol-52g; start gate resolved by hand (resolve-start-gate inconclusive: bd 1.3.1 typed the Begin wrapper as gate, not task); Rust toolchain probe PASS
 - executing: start gate resolved; epic pim-mol-52g (3 epics, 9 issues, 1 capability gate)
 - intake: epic pim-mol-52g poured
