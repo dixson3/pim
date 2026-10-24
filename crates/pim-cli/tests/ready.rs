@@ -1,5 +1,6 @@
 //! `pim ready` end to end: `pim init --app issue` a tempfile store, seed it
-//! with pim-core, and read readiness from the store (no `--iotas`).
+//! with pim-core, and read readiness from the store. Since plan-004 `ready`
+//! is the issue app's name for the `readiness` builtin, not a generic verb.
 
 use std::path::Path;
 use std::process::Command;
@@ -91,25 +92,70 @@ fn readiness_cli_human_and_errors() {
     assert!(out.starts_with("1 ready (issue):"), "{out}");
     assert!(out.contains("[task] blocker"), "{out}");
 
-    // A namespace bound to a different app than --app asks for.
+    // A namespace bound to a different app than --app asks for: the bound
+    // verbs cannot be resolved, so there is no `ready`, and the error says
+    // why.
     let (code, out) = pim(dir.path(), &["--json", "ready", "--app", "guidance"]);
-    assert_eq!(code, Some(4), "{out}");
+    assert_eq!(code, Some(2), "{out}");
     let v: Value = serde_json::from_str(&out).unwrap();
-    assert_eq!(v["error"]["code"], "conflict");
-
-    // No store at all.
-    let empty = tempfile::tempdir().unwrap();
-    let (code, _) = pim(empty.path(), &["--json", "ready", "--namespace", "x"]);
-    assert_eq!(code, Some(3));
+    let msg = v["error"]["message"].as_str().unwrap();
+    assert!(msg.contains("bound to app issue"), "{msg}");
 }
 
+fn error_message(out: &str) -> String {
+    let v: Value = serde_json::from_str(out).unwrap();
+    assert_eq!(v["ok"], false, "{out}");
+    assert_eq!(v["error"]["code"], "invalid_args", "{out}");
+    v["error"]["message"].as_str().unwrap().to_string()
+}
+
+/// plan-004 2.2: no generic `ready`; an unbound namespace has no such verb.
 #[test]
-fn readiness_cli_unbound_namespace_uses_generic_spec() {
+fn generic_ready_removed_unbound_namespace() {
     let dir = tempfile::tempdir().unwrap();
     seeded(dir.path());
     let (code, out) = pim(dir.path(), &["--json", "ready", "--namespace", "empty"]);
+    assert_eq!(code, Some(2), "{out}");
+    let msg = error_message(&out);
+    assert!(
+        msg.contains("no such verb \"ready\"") && msg.contains("exposes `readiness`"),
+        "{msg}"
+    );
+    // Nor outside any store.
+    let empty = tempfile::tempdir().unwrap();
+    let (code, out) = pim(empty.path(), &["--json", "gate", "show", "abc"]);
+    assert_eq!(code, Some(2), "{out}");
+    assert!(error_message(&out).contains("no such verb \"gate\""));
+}
+
+/// A bound app that does not enable the builtin has no such verb either.
+#[test]
+fn generic_ready_removed_app_without_builtin() {
+    let dir = tempfile::tempdir().unwrap();
+    let (code, out) = pim(dir.path(), &["--json", "init", "--app", "guidance"]);
     assert_eq!(code, Some(0), "{out}");
-    let v: Value = serde_json::from_str(&out).unwrap();
-    assert_eq!(v["data"]["app"], "generic");
-    assert_eq!(v["data"]["ready"], json!([]));
+    let (code, out) = pim(dir.path(), &["--json", "ready"]);
+    assert_eq!(code, Some(2), "{out}");
+    let msg = error_message(&out);
+    assert!(
+        msg.contains("in the bound app") && msg.contains("`readiness`"),
+        "{msg}"
+    );
+}
+
+/// The static help lists neither verb.
+#[test]
+fn generic_ready_removed_from_help() {
+    let empty = tempfile::tempdir().unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_pim"))
+        .current_dir(empty.path())
+        .arg("--help")
+        .output()
+        .unwrap();
+    let help = String::from_utf8(out.stdout).unwrap();
+    assert!(help.contains("  node "), "{help}");
+    assert!(
+        !help.contains("  ready ") && !help.contains("  gate "),
+        "{help}"
+    );
 }

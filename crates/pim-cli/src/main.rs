@@ -7,11 +7,9 @@ mod config;
 mod dag;
 mod envelope;
 mod formula;
-mod gate;
 mod init;
 mod node;
 mod prime;
-mod ready;
 mod ref_cmd;
 mod store;
 
@@ -69,10 +67,6 @@ enum Command {
     Prime(prime::PrimeArgs),
     /// Formula (DAG template) commands: pour into the resolved namespace.
     Formula(formula::FormulaArgs),
-    /// Gate commands on the resolved namespace: resolve, show.
-    Gate(gate::GateArgs),
-    /// List ready work in the resolved namespace, per its bound AppSpec.
-    Ready(ready::ReadyArgs),
     /// External references on a node: add, list, rm.
     Ref(ref_cmd::RefArgs),
 }
@@ -159,20 +153,6 @@ fn run(command: &Command, global: &store::GlobalArgs) -> pim_core::Result<Outcom
         }
         Command::Formula(args) => {
             let (data, human) = formula::run(args, global, &cwd()?)?;
-            Ok(Outcome {
-                human,
-                envelope: Envelope::success(data),
-            })
-        }
-        Command::Gate(args) => {
-            let (data, human) = gate::run(args, global, &cwd()?)?;
-            Ok(Outcome {
-                human,
-                envelope: Envelope::success(data),
-            })
-        }
-        Command::Ready(args) => {
-            let (data, human) = ready::run(args, global, &cwd()?)?;
             Ok(Outcome {
                 human,
                 envelope: Envelope::success(data),
@@ -276,22 +256,30 @@ fn main() -> ExitCode {
     let matches = match tree.try_get_matches_from(&raw) {
         Ok(m) => m,
         Err(err) => {
-            // An unknown verb outside a bound namespace: say why no app
+            // An unknown verb: a retired generic verb names the builtin an
+            // app must enable; outside a bound namespace, say why no app
             // commands were available.
             if err.kind() == ErrorKind::InvalidSubcommand
-                && let (Some(reason), Some(name)) = (&unresolved, &sub)
+                && let Some(name) = &sub
             {
-                let env = Envelope::error(
-                    "invalid_args",
-                    format!("unknown command {name:?} (no app commands available: {reason})"),
-                    Map::new(),
-                );
+                let retired = builtins::retired_verb(name);
+                let message = match (retired, &unresolved) {
+                    (Some(id), Some(reason)) => {
+                        format!("no such verb {name:?}; bind an app that exposes `{id}` ({reason})")
+                    }
+                    (Some(id), None) => format!(
+                        "no such verb {name:?} in the bound app; bind an app that exposes `{id}`"
+                    ),
+                    (None, Some(reason)) => {
+                        format!("unknown command {name:?} (no app commands available: {reason})")
+                    }
+                    (None, None) => return clap_failure(err, wants_json),
+                };
+                let env = Envelope::error("invalid_args", &message, Map::new());
                 if wants_json {
                     println!("{}", env.to_json());
                 } else {
-                    eprintln!(
-                        "error[invalid_args]: unknown command {name:?} (no app commands available: {reason})"
-                    );
+                    eprintln!("error[invalid_args]: {message}");
                 }
                 return exit(env.exit_code());
             }

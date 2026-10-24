@@ -137,6 +137,35 @@ pub fn clap_command(
     cmd
 }
 
+/// The builtin a retired generic verb now lives in (`pim ready` / `pim gate`
+/// before plan-004), for a pointed "no such verb" error.
+pub fn retired_verb(name: &str) -> Option<&'static str> {
+    match name {
+        "ready" => Some("readiness"),
+        "gate" => Some("gate.resolve` / `gate.show"),
+        _ => None,
+    }
+}
+
+/// One-line usage of builtin `b` under spec name `name`, e.g.
+/// `ready [--explain]` or `resolve GATE [--run] [--by ACTOR]`.
+pub fn usage(b: &dyn Builtin, name: &str) -> String {
+    let mut out = name.to_string();
+    for a in b.clap_args() {
+        let value = a
+            .get_value_names()
+            .and_then(|v| v.first())
+            .map(|v| v.to_string())
+            .unwrap_or_else(|| a.get_id().as_str().to_ascii_uppercase());
+        match a.get_long() {
+            None => out.push_str(&format!(" {value}")),
+            Some(long) if is_switch(&a) => out.push_str(&format!(" [--{long}]")),
+            Some(long) => out.push_str(&format!(" [--{long} {value}]")),
+        }
+    }
+    out
+}
+
 /// Validate a spec's builtin rows against this front end: every `builtin`
 /// id is registered, no command name collides with a generic verb, and
 /// every row's `defaults` fit its builtin. Called wherever the CLI parses a

@@ -612,7 +612,12 @@ mod tests {
     fn commands_parse_in_all_three_shipped_specs() {
         let issue = with_commands("issue");
         let names: Vec<&str> = issue.commands.iter().map(|c| c.name.as_str()).collect();
-        assert_eq!(names, ["create", "claim", "close", "reopen"]);
+        assert_eq!(
+            names,
+            [
+                "create", "claim", "close", "reopen", "ready", "resolve", "gate"
+            ]
+        );
         let g = with_commands("guidance");
         let names: Vec<&str> = g.commands.iter().map(|c| c.name.as_str()).collect();
         assert_eq!(names, ["remember", "recall", "retire"]);
@@ -620,7 +625,10 @@ mod tests {
         assert!(remember.create.as_ref().unwrap().edges[0].same_kind);
         let p = with_commands("provenance");
         let names: Vec<&str> = p.commands.iter().map(|c| c.name.as_str()).collect();
-        assert_eq!(names, ["claim-fact", "cite", "support", "refute"]);
+        assert_eq!(
+            names,
+            ["claim-fact", "cite", "support", "refute", "pending"]
+        );
         let claim = &issue.commands[1];
         assert!(
             claim

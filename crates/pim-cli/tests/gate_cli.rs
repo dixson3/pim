@@ -1,4 +1,6 @@
-//! `pim gate resolve` / `pim gate show` against a temp SQLite store.
+//! The gate builtins as the shipped `issue` app exposes them — `pim
+//! resolve` (`gate.resolve`) and `pim gate` (`gate.show`) — against a temp
+//! SQLite store initialised with `pim init --app issue` (plan-004).
 
 use std::path::Path;
 use std::process::Command;
@@ -6,11 +8,23 @@ use std::process::Command;
 use pim_core::gate::{self, Composition, Condition, GateSpec};
 use pim_core::{Namespace, NodeId, Props, ReplicaId, Store};
 use pim_sqlite::SqliteJournal;
-use serde_json::Value;
+use serde_json::{Value, json};
 
+/// `pim init --app issue` next to `db` (once), then seed one gate.
 fn seed(db: &Path, spec: GateSpec) -> NodeId {
+    let dir = db.parent().unwrap();
+    if !db.exists() {
+        let out = Command::new(env!("CARGO_BIN_EXE_pim"))
+            .current_dir(dir)
+            .args(["--json", "init", "--app", "issue", "--store"])
+            .arg(format!("sqlite:{}", db.display()))
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{out:?}");
+    }
     let mut s = Store::open(SqliteJournal::open(db).unwrap(), ReplicaId::new("seed")).unwrap();
-    let m = gate::create_gate(&spec, Props::new()).unwrap();
+    let props = Props::from([("title".to_string(), json!("gate"))]);
+    let m = gate::create_gate(&spec, props).unwrap();
     s.apply(&Namespace::new("local"), vec![m]).unwrap().created[0]
 }
 
@@ -44,7 +58,7 @@ fn gate_cli_failing_command_stays_open_then_human_closes() {
     );
     let short = &g.to_hex()[..12];
 
-    let (code, v) = pim(&db, &["gate", "resolve", short, "--run", "--by", "ci"]);
+    let (code, v) = pim(&db, &["resolve", short, "--run", "--by", "ci"]);
     assert_eq!(code, 0, "{v}");
     assert_eq!(v["ok"], true);
     assert_eq!(v["data"]["closed_now"], false);
@@ -55,30 +69,22 @@ fn gate_cli_failing_command_stays_open_then_human_closes() {
     // Wrong approver is rejected with an error envelope.
     let (code, v) = pim(
         &db,
-        &[
-            "gate",
-            "resolve",
-            short,
-            "--condition",
-            "alice",
-            "--by",
-            "bob",
-        ],
+        &["resolve", short, "--condition", "alice", "--by", "bob"],
     );
     assert_eq!(code, 2, "{v}");
     assert_eq!(v["error"]["code"], "invalid_args");
 
-    let (code, v) = pim(&db, &["gate", "show", short]);
+    let (code, v) = pim(&db, &["gate", short]);
     assert_eq!(code, 0);
     assert_eq!(v["data"]["closed"], false);
 
-    let (code, v) = pim(&db, &["gate", "resolve", short, "--by", "alice"]);
+    let (code, v) = pim(&db, &["resolve", short, "--by", "alice"]);
     assert_eq!(code, 0, "{v}");
     assert_eq!(v["data"]["closed_now"], true);
     assert_eq!(v["data"]["state"]["closed"], true);
 
     // Already closed: conflict.
-    let (code, v) = pim(&db, &["gate", "resolve", short, "--by", "alice"]);
+    let (code, v) = pim(&db, &["resolve", short, "--by", "alice"]);
     assert_eq!(code, 4, "{v}");
     assert_eq!(v["error"]["code"], "conflict");
 }
@@ -88,7 +94,7 @@ fn gate_cli_plain_resolve_runs_passing_command() {
     let dir = tempfile::tempdir().unwrap();
     let db = dir.path().join("pim.db");
     let g = seed(&db, GateSpec::single(Condition::command("ok", "exit 0")));
-    let (code, v) = pim(&db, &["gate", "resolve", &g.to_hex()]);
+    let (code, v) = pim(&db, &["resolve", &g.to_hex()]);
     assert_eq!(code, 0, "{v}");
     assert_eq!(v["data"]["closed_now"], true);
     assert_eq!(v["data"]["recorded"][0]["exit_code"], 0);
@@ -97,12 +103,15 @@ fn gate_cli_plain_resolve_runs_passing_command() {
 #[test]
 fn gate_cli_missing_store_and_node() {
     let dir = tempfile::tempdir().unwrap();
+    // No store: no bound app, so no `resolve` verb at all.
     let db = dir.path().join("none.db");
-    let (code, v) = pim(&db, &["gate", "resolve", "abc"]);
-    assert_eq!(code, 3, "{v}");
+    let (code, v) = pim(&db, &["resolve", "abc"]);
+    assert_eq!(code, 2, "{v}");
+    let msg = v["error"]["message"].as_str().unwrap();
+    assert!(msg.contains("no app commands available"), "{msg}");
     let db = dir.path().join("pim.db");
     seed(&db, GateSpec::single(Condition::human("h")));
-    let (code, v) = pim(&db, &["gate", "resolve", "ffffffff"]);
+    let (code, v) = pim(&db, &["resolve", "ffffffff"]);
     assert_eq!(code, 3, "{v}");
     assert_eq!(v["error"]["code"], "not_found");
 }

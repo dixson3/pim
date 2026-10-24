@@ -19,6 +19,16 @@
 #         and no refutation of higher confidence    (state guard over edges)
 #   P9    derived: a claim's best support / best refutation (aggregation)
 #
+# Readiness (plan-004; the `pending` verb): a claim is pending review while
+# anything that bears on it is still open.
+#   supports / refutes  blocker     edge evidence|claim -> claim: the target
+#                                   claim is held while the source evidence
+#                                   (or claim) is not done
+#   derived-from        dependency  a derived claim is held until its parent
+#                                   claim is done (deliberate)
+# `done_statuses` is cross-kind by design: `closed` for source / evidence,
+# `accepted` / `retracted` for claims. Sources and evidence are never listed.
+#
 # MIT, James Dixson.
 
 [app]
@@ -55,12 +65,16 @@ applies_to = ["source"]
 
 [[edge_types]]
 name = "supports"
+blocking = true
+readiness = "blocker"
 from = ["evidence", "claim"]
 to = ["claim"]
 required_props = ["confidence"]
 
 [[edge_types]]
 name = "refutes"
+blocking = true
+readiness = "blocker"
 from = ["evidence", "claim"]
 to = ["claim"]
 required_props = ["confidence"]
@@ -73,8 +87,14 @@ to = ["source"]
 [[edge_types]]
 name = "derived-from"
 blocking = true
+readiness = "dependency"
 from = ["claim"]
 to = ["claim"]
+
+[readiness]
+actionable_statuses = ["proposed", "contested"]
+done_statuses = ["closed", "accepted", "retracted"]
+exclude_kinds = ["source", "evidence"]
 
 [[transitions]]
 kind = "claim"
@@ -151,3 +171,11 @@ kind = "evidence"
 props = { summary = "{summary}" }
 labels = ["evidence:{evidence}"]
 edges = [{ to = "{claim}", type = "refutes", props = { confidence = "{confidence}" } }]
+
+# Built-in verbs (plan-004, ADR 0012 Amendment 1).
+
+[[commands]]
+name = "pending"
+description = "claims awaiting review, and what holds the rest"
+builtin = "readiness"
+defaults = { explain = true }

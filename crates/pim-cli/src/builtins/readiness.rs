@@ -8,7 +8,6 @@
 
 use clap::{Arg, ArgAction, ArgMatches};
 use pim_core::appspec::readiness::{NodeReadiness, gate_resolved, readiness_with};
-use pim_core::appspec::{AppMeta, EdgeTypeSpec, ReadinessRole};
 use pim_core::gate::{gate_satisfied, now_ms};
 use pim_core::{AppSpec, Error, Journal, Namespace, Result, Store};
 use serde::Serialize;
@@ -64,35 +63,18 @@ fn title<J: Journal>(n: &NodeReadiness, store: &Store<J>) -> String {
         .to_string()
 }
 
-/// The spec used for an unbound (generic) namespace.
-pub fn generic_spec() -> AppSpec {
-    AppSpec {
-        app: AppMeta {
-            name: "generic".into(),
-            version: 0,
-        },
-        edge_types: vec![
-            EdgeTypeSpec {
-                name: "blocks".into(),
-                blocking: true,
-                ..EdgeTypeSpec::default()
-            },
-            EdgeTypeSpec {
-                name: "parent-child".into(),
-                blocking: true,
-                readiness: Some(ReadinessRole::Parent),
-                ..EdgeTypeSpec::default()
-            },
-        ],
-        ..AppSpec::default()
-    }
-}
-
 /// Run readiness over the resolved namespace.
 pub fn run(inv: &Invocation<'_>, explain: bool) -> Result<(Value, String)> {
     let ctx = Ctx::open(inv.global, inv.cwd, OpenMode::Existing)?;
     let resolved = ctx.resolve(inv.global)?;
-    let spec = resolved.spec.clone().unwrap_or_else(generic_spec);
+    // Only a bound spec can enable this builtin, so a missing one means the
+    // binding changed between building the verb list and running it.
+    let spec = resolved.spec.clone().ok_or_else(|| {
+        Error::InvalidArgs(format!(
+            "namespace {} is not bound to an app that exposes `readiness`",
+            resolved.ns
+        ))
+    })?;
     with_store!(&ctx.handle.opened, store => report(explain, store, &resolved.ns, &spec))
 }
 

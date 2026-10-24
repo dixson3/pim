@@ -144,3 +144,54 @@ fn prime_lists_resolution_order_and_app_verbs_when_bound() {
         "{human}"
     );
 }
+
+/// plan-004 2.2: built-ins are app verbs, listed under the bound app with
+/// their fixed usage and registry id; the generic table has no ready/gate.
+#[test]
+fn prime_lists_builtins() {
+    let tmp = tempfile::tempdir().unwrap();
+    assert!(
+        pim(tmp.path(), &["init", "--app", "issue"])
+            .status
+            .success()
+    );
+    let out = pim(tmp.path(), &["--json", "prime"]);
+    assert!(out.status.success());
+    let d = &serde_json::from_slice::<Value>(&out.stdout).unwrap()["data"];
+    let generic: Vec<&str> = d["commands"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| c["name"].as_str().unwrap())
+        .collect();
+    assert!(
+        !generic
+            .iter()
+            .any(|v| v.starts_with("ready") || v.starts_with("gate")),
+        "{generic:?}"
+    );
+    let app = d["app_commands"].as_array().unwrap();
+    let find = |id: &str| {
+        app.iter()
+            .find(|c| c["builtin"] == id)
+            .unwrap_or_else(|| panic!("{id}: {app:?}"))
+    };
+    assert_eq!(find("readiness")["name"], "ready [--explain]");
+    assert!(
+        find("gate.resolve")["name"]
+            .as_str()
+            .unwrap()
+            .starts_with("resolve GATE [--condition ID]")
+    );
+    assert_eq!(find("gate.show")["name"], "gate GATE");
+    // Template verbs carry no builtin id.
+    assert!(
+        app.iter()
+            .any(|c| c["name"] == "claim NODE" && c.get("builtin").is_none())
+    );
+    let human = String::from_utf8(pim(tmp.path(), &["prime"]).stdout).unwrap();
+    assert!(
+        human.contains("- `pim ready [--explain]`:") && human.contains("(builtin `readiness`)"),
+        "{human}"
+    );
+}
