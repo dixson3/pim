@@ -244,7 +244,10 @@ pub fn status_ops(node: &Node, status: &str, reason: Option<String>) -> Vec<Op> 
     vec![set(status)]
 }
 
-fn node_json(n: &Node) -> Value {
+/// JSON for one node: the serialized `Node` plus `effective_status` (the app-level status;
+/// top-level `status` is only the open/closed lifecycle). Every envelope that carries a node
+/// — generic verbs and app verbs alike — goes through here.
+pub fn node_json(n: &Node) -> Value {
     let mut v = serde_json::to_value(n).unwrap_or(Value::Null);
     if let Value::Object(m) = &mut v {
         m.insert("effective_status".into(), json!(status_of(n)));

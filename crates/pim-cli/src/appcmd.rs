@@ -373,7 +373,7 @@ pub fn run(
                 by.clone(),
             )?;
             let node = get(s, &id)?;
-            head.insert("node".into(), serde_json::to_value(&node).unwrap_or(Value::Null));
+            head.insert("node".into(), crate::node::node_json(&node));
             let human = format!("{}: created {}", spec_cmd.name, crate::node::render_node(&node));
             return Ok((Value::Object(head), human));
         }
@@ -415,7 +415,7 @@ pub fn run(
             }
             s.apply(&ns, muts)?;
             let node = get(s, &id)?;
-            head.insert("node".into(), serde_json::to_value(&node).unwrap_or(Value::Null));
+            head.insert("node".into(), crate::node::node_json(&node));
             let human = format!("{}: {}", spec_cmd.name, crate::node::render_node(&node));
             return Ok((Value::Object(head), human));
         }

@@ -86,6 +86,10 @@ fn convenience_issue_create_claim_close_reopen() {
     let c = ok(p, &["claim", &blocker[..10]]);
     assert_eq!(c["node"]["props"]["status"], "in_progress");
     assert_eq!(c["node"]["props"]["assignee"], "alice");
+    // pim-iua: app-verb envelopes carry `effective_status` like the generic verbs do, so a
+    // reader is not left with only the lifecycle `status` ("open") after a successful claim.
+    assert_eq!(c["node"]["effective_status"], "in_progress");
+    assert_eq!(t["node"]["effective_status"], "open");
     let (code, v) = json(p, "bob", &["claim", &blocker[..10]]);
     assert_eq!(code, 4, "{v}");
     let d = ok(p, &["close", &blocker[..10], "--reason", "designed"]);
@@ -94,6 +98,8 @@ fn convenience_issue_create_claim_close_reopen() {
     let r = ok(p, &["reopen", &blocker[..10]]);
     assert_eq!(r["node"]["status"], "open");
     assert_eq!(r["node"]["props"]["status"], "open");
+    assert_eq!(d["node"]["effective_status"], "closed");
+    assert_eq!(r["node"]["effective_status"], "open");
 }
 
 #[test]
