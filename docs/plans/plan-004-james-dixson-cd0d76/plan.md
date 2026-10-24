@@ -7,17 +7,19 @@ description: 'Spec-enabled built-in verbs: readiness and gate operations become 
 id: plan-004-james-dixson-cd0d76
 author: james-dixson
 created: '2026-10-24'
-status: approved
+status: reconciling
 deliverable_class: standard
 fingerprint: a4ea721f26b1bff5e7065a48fba15a0fd5a158c9f92268ae9f84de6b2f423d7f
+epic: pim-mol-52g
 ---
 # Plan: Spec-enabled built-in verbs: readiness and gate operations become a Rust builtin registry exposed only through AppSpec [[commands]] with app-idiomatic names; remove generic pim ready/gate
 
 **ID:** plan-004-james-dixson-cd0d76
 **Author:** james-dixson
 **Created:** 2026-10-24
-**Status:** approved
+**Status:** reconciling
 **Deliverable-class:** standard
+**Epic:** pim-mol-52g
 **Fingerprint:** a4ea721f26b1bff5e7065a48fba15a0fd5a158c9f92268ae9f84de6b2f423d7f
 ## Objective
 Move `ready` and `gate resolve|show` out of the generic verb family and into a **built-in
