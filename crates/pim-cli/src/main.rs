@@ -2,6 +2,7 @@
 
 mod app;
 mod config;
+mod dag;
 mod envelope;
 mod formula;
 mod gate;
@@ -44,6 +45,12 @@ enum Command {
     Init(init::InitArgs),
     /// Generic node verbs: create, show, update, close, reopen, rm, list.
     Node(node::NodeArgs),
+    /// Edges between nodes: add, rm, list.
+    Edge(dag::EdgeArgs),
+    /// Labels on a node: add, rm.
+    Label(dag::LabelArgs),
+    /// Append a comment to a node.
+    Comment(dag::CommentArgs),
     /// AppSpec documents in the store: import, export, list, show, bind, unbind.
     App(app::AppArgs),
     /// Namespaces: list, create, default.
@@ -93,6 +100,27 @@ fn run(command: &Command, global: &store::GlobalArgs) -> pim_core::Result<Outcom
         }
         Command::Node(args) => {
             let (data, human) = node::run(args, global, &cwd()?)?;
+            Ok(Outcome {
+                human,
+                envelope: Envelope::success(data),
+            })
+        }
+        Command::Edge(args) => {
+            let (data, human) = dag::run_edge(args, global, &cwd()?)?;
+            Ok(Outcome {
+                human,
+                envelope: Envelope::success(data),
+            })
+        }
+        Command::Label(args) => {
+            let (data, human) = dag::run_label(args, global, &cwd()?)?;
+            Ok(Outcome {
+                human,
+                envelope: Envelope::success(data),
+            })
+        }
+        Command::Comment(args) => {
+            let (data, human) = dag::run_comment(args, global, &cwd()?)?;
             Ok(Outcome {
                 human,
                 envelope: Envelope::success(data),
