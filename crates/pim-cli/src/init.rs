@@ -190,7 +190,8 @@ mod tests {
                 &disk, text,
                 "crates/pim-cli/apps/{name}.toml drifted from apps/"
             );
-            pim_core::AppSpec::from_toml(text).unwrap();
+            let spec = pim_core::AppSpec::from_toml(text).unwrap();
+            crate::builtins::check_spec(&spec).unwrap();
         }
     }
 }

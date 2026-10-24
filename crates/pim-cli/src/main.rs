@@ -2,6 +2,7 @@
 
 mod app;
 mod appcmd;
+mod builtins;
 mod config;
 mod dag;
 mod envelope;
@@ -187,8 +188,9 @@ fn run(command: &Command, global: &store::GlobalArgs) -> pim_core::Result<Outcom
     }
 }
 
-/// Names of the built-in subcommands (app commands may not shadow them).
-fn builtin_names() -> Vec<String> {
+/// Names of the generic clap verbs (app commands may not shadow them).
+/// Distinct from [`builtins`], the registry of spec-enabled verbs.
+fn generic_verb_names() -> Vec<String> {
     Cli::command()
         .get_subcommands()
         .flat_map(|c| {
@@ -249,16 +251,16 @@ fn main() -> ExitCode {
     // global options: pre-scan them (any position) and, unless the
     // subcommand is a built-in, resolve the bound spec first.
     let (global, sub) = appcmd::prescan(&raw[1..]);
-    let builtins = builtin_names();
+    let generic = generic_verb_names();
     let mut tree = Cli::command();
     let mut app_cmds = Vec::new();
     let mut unresolved = None;
-    if sub.as_ref().is_none_or(|s| !builtins.contains(s)) {
+    if sub.as_ref().is_none_or(|s| !generic.contains(s)) {
         let cwd = std::env::current_dir().unwrap_or_default();
         match appcmd::resolve_commands(&global, &cwd) {
             Ok(spec) => {
                 for c in spec.commands {
-                    if builtins.contains(&c.name) {
+                    if generic.contains(&c.name) {
                         continue;
                     }
                     tree = tree.subcommand(appcmd::clap_command(&spec.app.name, &c));
