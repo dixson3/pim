@@ -1,5 +1,11 @@
 # Log
 
+## 2026-10-24
+- review: plan v2 presented
+- drafting: revised: C + hybrid commands + journal-resident bindings; 17 issues
+
+- scoping: operator redirected: C + hybrid app commands + journal-resident bindings; app export/import
+
 ## 2026-10-22
 - ready-for-approval: ready-check green — pass-3 APPROVE (execution) + audit pass
 - review-pass: pass 3 (execution) — APPROVE, 1 low-medium hardening

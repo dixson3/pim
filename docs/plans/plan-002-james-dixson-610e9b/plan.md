@@ -6,37 +6,37 @@ description: 'Store-backed pim CLI: node/edge CRUD, AppSpec-validated writes, un
 id: plan-002-james-dixson-610e9b
 author: james-dixson
 created: '2026-10-22'
-status: ready-for-approval
+status: review
 ---
 # Plan: Store-backed pim CLI: node/edge CRUD, AppSpec-validated writes, unified store open (D1/D2), issue-loop and guidance conveniences
 
 **ID:** plan-002-james-dixson-610e9b
 **Author:** james-dixson
 **Created:** 2026-10-22
-**Status:** ready-for-approval
+**Status:** review
 
 ## Objective
-Give the `pim` CLI a complete, store-backed node/edge surface so an agent can record, read,
-update and close memories without a formula: `pim node create|show|update|close|reopen|list`,
-`pim edge add|rm`, `pim label add|rm`, `pim comment`, plus issue-loop (`claim`, `close
---reason`) and guidance (`remember`, `recall`) conveniences. Every write is validated against
-the active AppSpec (`--app`, defaulting to `.pim/app.toml`). All commands open the store the
-same way, following ADR 0006 (git project-local when inside a repository, `.pim/pim.db`
-otherwise, `--db`/`--git` to override), which also retires `pim ready --iotas` (D1/D2 in
-`docs/architecture.md`). Bindings keep their current surface; follow-on beads record the
-wrapper work.
+Give the `pim` CLI a complete, store-backed surface with three orthogonal global options —
+`--store <uri>` (physical journal), `--namespace <ns>` (sub-store / app instance), `--app
+<name>` (interpretation) — and two verb families: **generic DAG verbs** (`node`, `edge`,
+`label`, `comment`, `ready`) that work on any namespace, and **app verbs** declared as data in
+an AppSpec's `[[commands]]` section (e.g. `remember`, `recall`, `claim`, `close`) that are
+available only when a namespace is bound to that app. Namespace→app bindings and the AppSpec
+documents themselves live **inside the journal** (reserved `_config` namespace), so a store
+is self-describing across clones, syncs and central deployments; `pim app
+import|export|list|bind` move specs in and out. Every node is stamped with the app and spec
+hash it was created under. All commands open the store one way (ADR 0006 discovery, D1/D2).
 
 ## Motivation
-plan-001 delivered a nine-crate workspace and a CLI shaped by its experiments: `formula
-pour` is the only create path, `gate resolve` the only update path, and `ready` reads a
-JSONL file instead of the store. `Store::apply` already supports every op the CLI needs
-(`Create`, `Set`, `Close`, `Reopen`, `Tombstone`, `EdgeAdd/Remove`, `LabelAdd/Remove`,
-`Comment`) and `AppSpec` already validates kinds, required props, label sets, edge types and
-status transitions — none of it reachable from a shell. The operator noticed this gap the
-day plan-001 landed (bead `pim-yzx`). Without it the `pim` skill installed in claude-code,
-codex and pi cannot do the one thing beads does: record an issue. `docs/architecture.md`
-lists the shared store-open (D1, D2) as the first follow-on item; doing it here avoids a
-fourth copy of `StoreArgs`.
+plan-001 left a CLI shaped by its experiments: `formula pour` is the only create path and
+`ready` reads a JSONL file. The core already supports every op the CLI needs and `AppSpec`
+already validates kinds, props, labels, edge types and transitions — none of it reachable
+from a shell (bead `pim-yzx`). A first draft of this plan (reviews/pass-1..3) put the active
+app in a file, `.pim/app.toml`, resolved per invocation. The operator rejected that model on
+2026-10-22: an AppSpec *is the interpretation of a namespace*, so the binding belongs with the
+data, several apps must coexist in one store, and one app must be instantiable several times
+(one namespace each). A file next to the store cannot follow a central sqlite store or a bare
+git repository; a journal-resident binding can. This revision supersedes that draft.
 
 ## Upstream Issues
 | Issue | Title | Disposition | Notes | Resolved By |
@@ -59,74 +59,137 @@ accepted ADR, read during scoping (2026-10-22):
 | Error/exit contract? | `Envelope::error(code,…)`, `exit_code_for`: 0 ok, 2 invalid_args **and appspec_violation**, 3 not_found, 4 conflict, 5 db_busy. An AppSpec rejection (bad kind, missing required prop, illegal transition, undeclared edge type) is `appspec_violation` / exit 2 via `Error::exit_code()` through `Envelope::from_error`; the CLI's own `exit_code_for` lacks that arm today (maps to 1) — 1.1 adds `"appspec_violation" => 2` and the `ERROR_CODES` entry so CLI-built rejections (e.g. 3.2's G3 check) exit 2 too. A blocking cycle is `conflict` / exit 4 | `crates/pim-cli/src/envelope.rs:49-118`, `pim-core/src/error.rs` (`AppSpecViolation`), `store.rs:454-457` |
 | Test harness? | `crates/pim-cli/tests/{cli,formula_pour,gate_cli,prime,ready,ref_cmd}.rs` with `tempfile` | `crates/pim-cli/Cargo.toml:23` |
 
+| Can edges cross namespaces today? | Yes: `validate` resolves `edge.to` in the whole projection with no namespace check (uncorroborated by a test; 2.4 adds one) | `crates/pim-core/src/store.rs:445-447` |
+| Is `Namespace` on every iota? | Yes; `Store::nodes(ns)` filters by it | `model.rs:205-206`, `store.rs:230` |
+
 ## Approach
-Four layers, each an epic, in dependency order:
 
-1. **Shared store open** (`crates/pim-cli/src/store.rs`): one `StoreArgs` (`--db`, `--git`,
-   `--ns`, `--replica`, `--app`, `--no-app`) and one `open(&StoreArgs) -> OpenedStore` that
-   implements ADR 0006 discovery, loads the AppSpec (explicit `--app` → `.pim/app.toml` →
-   none-with-`--no-app`), and returns a `Store` already configured with `with_appspec` and
-   `with_blocking_edge_types`. Existing commands migrate onto it; `ready` drops `--iotas`.
-2. **Node and edge verbs** (`node.rs`, `edge.rs`, `label.rs`, `comment.rs`): thin clap
-   wrappers that build `Mutation`s and call `Store::apply`; the AppSpec rejects what it
-   should and the envelope carries the stable code. `list` supports `--kind`, `--status`,
-   `--label`, `--open/--closed`, and a `tabled` human rendering.
-3. **Conveniences**: `pim claim`/`pim close` on the issue app, `pim remember`/`pim recall`
-   on the guidance app — each is a named composition of layer-2 mutations, not new core.
-4. **Surface updates**: `prime` command table, `skills/pim/SKILL.md`, harness smoke, README;
-   ADR 0012 records the CLI surface and the discovery rule; follow-on beads for the binding
-   wrappers.
+### Model (no core changes)
 
-Decisions taken at scoping (S1–S5) and their basis:
+```text
+store      = one journal (sqlite file | git repo/bare repo)        --store sqlite:PATH | git:PATH
+namespace  = a sub-store; the unit an app is bound to               --namespace NS   (default from config)
+app        = an AppSpec document, content-addressed by blake2b hash --app NAME       (implied by the binding)
+```
+
+Reserved namespace `_config` holds three node kinds, validated by a built-in `_config` spec:
+
+| kind | props | purpose |
+| :-- | :-- | :-- |
+| `appspec` | `name`, `version`, `toml` (full document), `hash` | the spec itself; immutable; a new version is a new node |
+| `binding` | `namespace`, `appspec` (node id), `active` | which spec validates a namespace; rebinding closes the old binding node |
+| `settings` | `default_namespace` | store-level defaults |
+
+Every node created under a bound namespace is stamped `app = "<name>"` and `app_hash =
+"<hash>"` (props, set by the CLI before `apply`), so the journal says which spec each node
+was validated against; D17's projection lint can later diff a namespace against a newer spec.
+`.pim/pim.toml` is **local-only**: `store` URI, `replica`, optional `default_namespace`
+override. It is never the source of truth.
+
+### Resolution order at every invocation
+
+1. store: `--store` → `.pim/pim.toml` `store` → ADR 0006 discovery (git repo enclosing cwd →
+   `git:`; else `sqlite:.pim/pim.db`).
+2. namespace: `--namespace` → `pim.toml` → `_config/settings.default_namespace` → error.
+3. app: the namespace's active `binding` → `--app` must equal it or error `conflict`; an
+   unbound namespace with `--app` → error `invalid_args` ("bind first"); unbound and no
+   `--app` → **generic mode**.
+
+### Verb families
+
+| Family | Verbs | Available when |
+| :-- | :-- | :-- |
+| store/config | `init`, `app import\|export\|list\|show\|bind\|unbind`, `namespace list\|create\|default`, `status`, `prime` | always |
+| generic DAG | `node create\|show\|update\|close\|reopen\|rm\|list`, `edge add\|rm\|list`, `label add\|rm`, `comment`, `ready`, `ref …`, `gate …`, `formula pour` | always; on a bound namespace they are validated by the binding's spec; `--raw` bypasses validation and stamps the actor `raw:<actor>` |
+| app verbs | whatever the bound spec's `[[commands]]` declares | only on a bound namespace; `pim --namespace NS --help` renders them |
+
+### App commands as data (hybrid)
+
+`[[commands]]` in an AppSpec declares verbs with two template kinds — **create** and
+**update** — plus **list** filters. No expressions: `{arg}` substitution and `{actor}`,
+`{now}` only.
+
+```toml
+[[commands]]
+name = "remember"
+description = "record a rule or guidance"
+args = [{ name = "text", positional = true }, { name = "scope", flag = true, required = true },
+        { name = "kind", flag = true, default = "rule", enum = ["rule", "guidance"] },
+        { name = "supersedes", flag = true, node = true }]
+[commands.create]
+kind = "{kind}"; props = { text = "{text}" }; labels = ["scope:{scope}"]
+edges = [{ when = "supersedes", to = "{supersedes}", type = "supersedes", then_set_target = { status = "superseded" } }]
+
+[[commands]]
+name = "claim"
+args = [{ name = "id", positional = true, node = true }]
+[commands.update]
+set = { status = "in_progress", assignee = "{actor}" }
+refuse_if = { assignee_set_to_other = true }
+
+[[commands]]
+name = "recall"
+[commands.list]
+filter = { status = "active" }; show = ["text", "labels"]
+```
+
+A generic runner in `pim-cli` expands a command into `Mutation`s and calls `Store::apply`;
+cross-node constraints the spec cannot express (guidance G3: same-kind supersedes) are the
+one place the runner carries a named check (`same_kind = true` on an edge template).
+
+### Decisions
 
 | # | Decision | Basis |
 | :-- | :-- | :-- |
-| S1 | Absorb D1/D2 (shared store open with ADR 0006 defaults; `ready` reads the store) | the CRUD verbs need an open anyway; a fourth `StoreArgs` copy is the thing to avoid |
-| S2 | AppSpec validation on by default via `--app` → `.pim/app.toml`; `--no-app` for raw writes | matches ADR 0003 (open kind + AppSpec validated at apply); keeps D17 lint small |
-| S3 | Conveniences in scope: `remember`/`recall`, `claim`/`close --reason`, `comment`, table output for `list` | operator choice; all compose existing ops |
-| S4 | Skill updated; napi/pyo3 wrappers deferred to follow-on beads filed by this plan | keeps the plan CLI-only; bindings already expose `Store::apply` |
-| S5 | No new core ops; anything the AppSpec cannot express stays on the ADR 0007 deferred list | plan does not reopen accepted ADRs |
-
-Edge direction follows `apps/issue.toml`: `pim edge add <from> <to> --type blocks` writes
-the iota on `from` (the dependent), as `bd dep add` does.
+| S1 | Absorb D1/D2: one store open, `ready` reads the store | fourth `StoreArgs` copy is what to avoid |
+| S2 | Namespace is the app instance; binding and spec live in `_config` inside the journal | operator direction 2026-10-22; a file cannot follow a central store |
+| S3 | Hybrid: generic verbs in Rust, app verbs from `[[commands]]` with create/update/list templates only | config-driven apps without a DSL (ADR 0011 defers expressions) |
+| S4 | Nodes stamped `app`/`app_hash` as props | journal self-describing; enables D17 lint; no core change |
+| S5 | `pim app import/export` round-trips a spec as a TOML file; `bind` is explicit, `init` does import+bind+default in one step | operator request |
+| S6 | Skill updated; napi/pyo3 wrappers deferred to follow-on beads | keeps the plan CLI-only |
+| S7 | No core changes; `_config` validation is an ordinary AppSpec compiled into the binary | plan does not reopen accepted ADRs |
 
 ## Epics
 
-### Epic 1: Shared store open and discovery (D1/D2)
-- Issue 1.1: Store-open module `crates/pim-cli/src/store.rs` — `StoreArgs` (`--db`, `--git`, `--ns`, `--replica`, `--app`, `--no-app`) and `open(&StoreArgs, cwd: &Path) -> Result<Opened>` implementing ADR 0006: explicit `--git`/`--db` win; else if a git repository encloses `cwd` use `GitJournal` on it; else `<cwd>/.pim/pim.db`. Backend dispatch is CLI-only: `enum Opened { Sqlite(Store<SqliteJournal>), Git(Store<GitJournal>) }` with a `with_store(|s| ...)` helper (no `Box<dyn Journal>` impl in `pim-core`, S5). AppSpec resolution returns `Option<AppSpec>`: `--app <path>` → `<cwd>/.pim/app.toml` if present → `None`; `--no-app` forces `None`. **Each verb declares `AppPolicy::Required | Optional`**: node/edge/label/comment/claim/remember/recall are `Required` (error `invalid_args` naming the missing file unless `--no-app`); `ref`, `gate`, `formula pour`, `prime`, `ready` are `Optional` and keep today's unvalidated behaviour when no app resolves — so migrating them changes nothing where no `.pim/app.toml` exists, and where one does, `formula pour` becomes validated (acknowledged change, tested in 1.2). Also adds `"appspec_violation" => 2` to `envelope::exit_code_for` and `ERROR_CODES` with a unit test. Discovery takes `cwd` explicitly so unit tests never `set_current_dir`; chdir coverage lives only in integration tests via `Command::current_dir` on a `tempfile` repo, never the development repo
-- Issue 1.2: Migrate `ref`, `gate`, `formula`, `prime` onto `StoreArgs`/`open` with `AppPolicy::Optional`; delete their private `open_store` copies; existing integration tests pass unchanged except for flag help text; one new test shows `formula pour` rejected with `appspec_violation` when a `.pim/app.toml` that lacks the formula's kinds is present, and accepted with `--no-app`
+### Epic 1: Store, namespace and app resolution
+- Issue 1.1: Store-open module `crates/pim-cli/src/store.rs` — `GlobalArgs` (`--store`, `--namespace`, `--app`, `--replica`, `--raw`) as clap global options; `open(&GlobalArgs, cwd: &Path) -> Result<Opened>` with `enum Opened { Sqlite(Store<SqliteJournal>), Git(Store<GitJournal>) }` and a `with_store` helper (CLI-only); store URI parsing (`sqlite:PATH`, `git:PATH`) and ADR 0006 discovery from an explicit `cwd` (never `set_current_dir`); `.pim/pim.toml` local overrides; `"appspec_violation" => 2` added to `envelope::exit_code_for` and `ERROR_CODES`; unit tests per branch on tempfile paths
+- Issue 1.2: `_config` namespace — built-in `_config` AppSpec (kinds `appspec`, `binding`, `settings`) compiled in; `Resolved { ns, binding: Option<Binding>, spec: Option<AppSpec> }` computed by folding `_config` at open; resolution order and the `conflict`/`invalid_args` errors from the Approach; `_config` is rejected as a user namespace for generic verbs; tests cover bound, unbound, mismatched `--app`, and missing default namespace
   - depends-on: 1.1
-- Issue 1.4: `pim init [--app issue|guidance|provenance|<path>]` — creates `.pim/`, copies the named shipped AppSpec (embedded in the binary via `include_str!` of copies kept under `crates/pim-cli/apps/`, synced from `apps/*.toml` by a unit test that asserts byte-equality, so the crate stays packageable standalone) to `.pim/app.toml`, and creates the sqlite journal when no git repository encloses `cwd`; idempotent, refuses to overwrite an existing `app.toml` without `--force`; this is the bootstrap S2's default depends on
-  - depends-on: 1.1
-- Issue 1.3: `pim ready` reads the store — drop `--iotas`, take `StoreArgs`; `--app` continues to select the AppSpec (default from the opened store); `--explain` unchanged; rewrite `tests/ready.rs` to seed a tempfile store via the CLI
+- Issue 1.3: `pim app` verbs — `import <file> [--name N]` (stores the document as an `appspec` node, content-hash dedup, prints name+hash), `export <name>[@hash] [-o file]` (round-trips byte-exact), `list`, `show <name>`, `bind <ns> <name>[@hash]` (closes any active binding, creates the new one; refuses if the namespace has nodes whose `app` stamp differs unless `--force`), `unbind <ns>`; `pim namespace list|create|default <ns>`; tests include import→export byte-equality and rebind
+  - depends-on: 1.2
+- Issue 1.4: Init verb `pim init [--app issue|guidance|provenance|<file>] [--namespace NS]` — creates the store if absent (sqlite when no enclosing git repo), writes `.pim/pim.toml`, imports the named shipped spec (copies under `crates/pim-cli/apps/` kept byte-equal to `apps/*.toml` by a unit test), creates and binds the namespace, sets it as default; idempotent; `--force` to rebind
+  - depends-on: 1.3
+- Issue 1.5: Migrate `ref`, `gate`, `formula`, `prime` onto `GlobalArgs`/`open`; delete private `open_store` copies; `ready` drops `--iotas` and reads the resolved namespace with its bound spec (`--app` no longer takes a path); one test shows `formula pour` on a bound namespace rejected with `appspec_violation` when the formula's kinds are not in the spec, accepted with `--raw`
   - depends-on: 1.2
 
-### Epic 2: Node and edge verbs
-- Issue 2.1: Node create and show — `pim node create --kind K [--prop k=v]... [--label L]... [--by A]` (props parsed as JSON when valid, else string; `prepare_op` fills `initial_status`; `check_create` enforces required props); `pim node show <id>` (full id or unique prefix) returning the serialized `Node`; envelope `data` = `{backend, ns, app, node}`; integration tests in `crates/pim-cli/tests/node_cli.rs` on sqlite and git backends (`node_sqlite_*`, `node_git_*`) including a required-prop rejection asserting `appspec_violation`
-  - depends-on: 1.1
-- Issue 2.2: Node update, close, reopen, tombstone — `pim node update <id> [--set k=v]... [--status S] [--add-label L] [--rm-label L]` (status change checked by `transition_allowed`, rejected with `appspec_violation` / exit 2); `pim node close <id> [--reason R]`; `pim node reopen <id>`; `pim node rm <id>` (Tombstone, `--yes` required); tests cover an illegal transition and a tombstoned node rejecting a later write
+### Epic 2: Generic DAG verbs
+- Issue 2.1: Node create and show — `pim node create --kind K [--prop k=v]... [--prop-str k=v]... [--label L]... [--by A]` (JSON-then-string prop parsing; on a bound namespace `prepare_op`/`check_create` apply and `app`/`app_hash` are stamped; `--raw` skips both and stamps the actor `raw:<actor>`); `pim node show <id>`; envelope `data = {store, ns, app, node}`; tests in `crates/pim-cli/tests/node_cli.rs` on both backends (`node_sqlite_*`, `node_git_*`) in bound, unbound and raw modes, including a required-prop rejection asserting `appspec_violation`
+  - depends-on: 1.2
+- Issue 2.2: Node update, close, reopen, rm — `update <id> [--set k=v]... [--status S] [--add-label L] [--rm-label L]` (`transition_allowed` → `appspec_violation`); `close <id> [--reason R]`; `reopen`; `rm <id> --yes` (Tombstone); tests cover an illegal transition and a write to a tombstoned node
   - depends-on: 2.1
-- Issue 2.3: Node list — `pim node list [--kind K] [--status S] [--label L] [--open|--closed] [--limit N]` over `Store::nodes(ns)`; JSON `data.nodes` sorted by `created_at`; human rendering as a `tabled` table (id prefix, kind, status, title-or-text prop, labels); tests assert filter semantics and that `--json` output is unaffected by table rendering
+- Issue 2.3: Node list — `pim node list [--kind K] [--status S] [--label L] [--app A] [--open|--closed] [--limit N]`; JSON `data.nodes` sorted by `created_at`; `tabled` human rendering (id prefix, kind, status, title-or-text, labels); tests assert filters and that `--json` is unaffected by rendering
   - depends-on: 2.1
-- Issue 2.4: Edge verbs — `pim edge add <from> <to> --type T [--prop k=v]...` (undeclared edge type → `appspec_violation`; blocking-cycle rejection surfaces as `conflict` / exit 4); `pim edge rm <from> <edge-id>`; `pim edge list <id> [--incoming]`; tests include a cycle attempt across two nodes
+- Issue 2.4: Edge verbs — `pim edge add <from> <to> --type T [--prop k=v]...` (type checked against the bound spec → `appspec_violation`; cycles → `conflict`/4; direction rule from `apps/issue.toml` printed in `--help`); `edge rm <from> <edge-id>`; `edge list <id> [--incoming]`; tests include a cycle and a **cross-namespace edge** (issue → provenance claim) proving the core permits it and recording the behaviour in ADR 0012
   - depends-on: 2.1
-- Issue 2.5: Comment — `pim comment <id> <text> [--by A]` (`Op::Comment`); `node show` already renders comments; test round-trips through rebuild
+- Issue 2.5: Label and comment — `pim label add|rm <id> <label>` (exclusive label sets enforced by the spec), `pim comment <id> <text> [--by A]`; round-trip through rebuild
   - depends-on: 2.1
 
-### Epic 3: Issue-loop and guidance conveniences
-- Issue 3.1: Issue loop — `pim claim <id> [--by A]` (status → `in_progress`, prop `assignee`=A; refuses with `conflict` if already claimed by another actor) and top-level `pim close <id> --reason R` as an alias of `node close`; requires the opened app to define an `in_progress` status for the node's kind, else `invalid_args`; tests on `apps/issue.toml`
-  - depends-on: 2.2
-- Issue 3.2: Guidance — `pim remember "<text>" --scope S [--kind rule|guidance] [--supersedes <id>]` creates the node with `scope:S` label and, when `--supersedes` is given, adds the `supersedes` edge and moves the old node to `superseded`; `pim recall [--scope S] [--kind K]` lists active nodes with their `text`; the CLI also enforces G3 (a `--supersedes` target must have the same kind) since the AppSpec cannot; tests on `apps/guidance.toml` including supersession and a cross-kind refusal
-  - depends-on: 2.2, 2.4
+### Epic 3: App commands as data
+- Issue 3.1: `[[commands]]` schema in `pim-core::appspec` (parse + `validate_spec` only; no runtime) — args (positional/flag, required, default, enum, `node`), `create` / `update` / `list` templates, edge templates with `when`, `then_set_target`, `same_kind`; `refuse_if`; rejected shapes produce `invalid_args` at import time; unit tests over the three shipped specs extended with commands
+  - depends-on: 1.2
+- Issue 3.2: Command runner `crates/pim-cli/src/appcmd.rs` — dynamic clap subcommands built from the resolved spec's `[[commands]]` (`pim --namespace NS --help` lists them; unbound namespace lists none); `{arg}`/`{actor}`/`{now}` substitution; expansion to `Mutation`s and one transactional `Store::apply`; `list` templates render like `node list`
+  - depends-on: 3.1, 2.4, 2.5
+- Issue 3.3: Ship commands in the three specs — `apps/issue.toml`: `create`, `claim`, `close`, `reopen`; `apps/guidance.toml`: `remember`, `recall`, `retire`; `apps/provenance.toml`: `claim-fact`, `cite`, `support`, `refute`; integration tests `convenience_*` run each through the runner on a bound namespace, including guidance supersession with the same-kind refusal
+  - depends-on: 3.2
 
 ### Epic 4: Surface, docs, follow-ons
-- Issue 4.1: `prime` command table and `--help` text updated for every new verb; `pim prime` store summary reports the discovered backend and app
-  - depends-on: 1.3, 2.3, 2.4, 2.5, 3.1, 3.2
-- Issue 4.2: Skill and smoke — `skills/pim/SKILL.md` command table and rules cover node/edge/label/comment/claim/remember/recall and the discovery rule; `scripts/harness-smoke.sh` additionally creates, lists and closes a node in a tempfile store and asserts the envelopes; `skills/install.sh` re-run (operator-side effect outside the repo: documented as a manual step in the issue's close note, not run by tests)
+- Issue 4.1: Prime surface — `prime` command table includes the global options, the resolution order, the generic verbs and, when a namespace is bound, its app commands; store summary reports store URI, namespaces with their bindings; `--help` text updated for every verb
+  - depends-on: 1.5, 2.3, 3.3
+- Issue 4.2: Skill and smoke — `skills/pim/SKILL.md` documents `--store/--namespace/--app`, the generic vs app verb families, `init`/`app import|export|bind`; `scripts/harness-smoke.sh` runs `init --app issue`, `node create`, `claim`, `node list`, `close` in a tempfile store and asserts the envelopes; `skills/install.sh` re-run (operator-side step, documented in the close note)
   - depends-on: 4.1
-- Issue 4.3: ADR 0012 `docs/adr/0012-cli-node-surface.md` — the verb set, the store-discovery rule, the AppSpec-default rule, and what is deliberately absent (bulk/batch create, `--graph`, metadata CAS); `docs/architecture.md` D1/D2 rows marked done and README command list updated
+- Issue 4.3: ADR 0012 `docs/adr/0012-cli-surface-and-journal-bindings.md` — the store/namespace/app model, `_config` kinds, stamping, resolution order, hybrid command templates and their deliberate limits (no expressions, no cross-node constraints beyond `same_kind`), cross-namespace edges, `--raw`; supersedes the per-invocation `--app` draft; `docs/architecture.md` D1/D2 marked done, D17 noted as now feasible; README updated
   - depends-on: 4.1
-- Issue 4.4: Follow-on beads — file `pim-node` and `pim-py` wrapper beads (create/show/update/close/list/edge over the binding) with `discovered-from` this plan's epic, and close `pim-yzx` as resolved by this plan
+- Issue 4.4: Follow-on beads — `pim-node` and `pim-py` wrappers for the generic verbs and the command runner; a D17 projection-lint bead (`pim app lint <ns>` diffing stamps vs the active spec); close `pim-yzx` as resolved
   - depends-on: 4.2
 
 ## Gates
@@ -152,28 +215,33 @@ the iota on `from` (the dependent), as `bd dep add` does.
 ## Risks & Mitigations
 | # | Risk | Severity | Mitigation |
 | :-- | :-- | :-- | :-- |
-| R1 | Git discovery picks the pim development repo itself during tests and writes `refs/pim/*` into it | med | 1.1 tests set cwd to a `tempfile` repo; plan-001's rule (no test touches the dev repo's `.git`) is restated in 1.1 |
-| R2 | `.pim/app.toml` default breaks existing `ref`/`gate`/`formula` callers, or silently starts validating `formula pour` | med | 1.1's `AppPolicy` makes the app `Optional` for those verbs; the one real behaviour change (`formula pour` validated when an app file exists) is tested in 1.2 and recorded in ADR 0012; 1.4 provides the bootstrap so `Required` verbs have a path to a valid app |
-| R3 | Prop values: `--prop confidence=0.9` must become a JSON number for the provenance app's rules, but `--prop title=123` should stay a string | low | 2.1 parses JSON first and falls back to string; `--prop-str k=v` forces string; documented in SKILL.md |
-| R4 | Edge direction confusion between `pim edge add` and beads `bd dep add` | low | 2.4 copies the direction rule verbatim from `apps/issue.toml` header and prints it in `--help` |
-| R5 | `claim` semantics diverge from beads (pool aliases, idempotent re-claim) | low | 3.1 implements only idempotent self-claim + conflict on foreign claim; pools are out of scope and listed in ADR 0012 |
-| R6 | Migrating `ready` off `--iotas` breaks plan-001's SC5b test fixtures | low | 1.3 rewrites `tests/ready.rs` to seed via the CLI; the `pim-core` readiness unit tests are untouched |
+| R1 | Git discovery or a test writes `refs/pim/*` into the pim development repo | med | discovery takes `cwd` explicitly; integration tests use `Command::current_dir` on tempfile repos; stated in 1.1 |
+| R2 | `_config` fold on every open adds latency on large stores | low | `_config` is tiny; measured in 1.2's test and recorded in ADR 0012; snapshot support already exists for git |
+| R3 | Dynamic clap subcommands from `[[commands]]` fight clap's static parsing (help, completions) | med | 3.2 uses `Command::subcommand` built at runtime after resolving the namespace from a first-pass parse of the global options; completions cover generic verbs only (recorded as a limit in ADR 0012) |
+| R4 | Template language creep: `[[commands]]` grows conditionals/expressions | med | 3.1 fixes the grammar to substitution + `when` + `refuse_if`; anything else goes to the ADR 0011 DSL deferred list |
+| R5 | Rebinding a namespace to a different spec leaves nodes invalid under the new rules | med | `bind` refuses when stamps differ unless `--force`; D17 lint bead filed in 4.4 |
+| R6 | `formula pour` changes behaviour on bound namespaces | low | acknowledged and tested in 1.5; `--raw` opts out |
+| R7 | Cross-namespace edges are permitted by the core but no app can express rules about them | low | 2.4 tests and ADR 0012 records it as allowed-but-unvalidated; constraint language deferred |
+| R8 | Spec stored in the journal diverges from `apps/*.toml` in the repo | low | import is content-hashed; `export` round-trips byte-exact; 1.4's unit test keeps the embedded copies equal to `apps/` |
 
 ## Success Criteria
 | # | Criterion | Verification | Discharged-by |
 | :-- | :-- | :-- | :-- |
 | SC1 | Workspace builds, lints and tests green | `cargo fmt --check && cargo clippy --workspace -- -D warnings && cargo test --workspace` → exit 0 | 1.1, 2.1 |
-| SC2 | One store-open implementation; no per-command copies remain | `test "$(grep -l 'fn open_store' crates/pim-cli/src/*.rs \| wc -l)" -eq 0 && test -f crates/pim-cli/src/store.rs` → exit 0 | 1.1, 1.2 |
-| SC3 | ADR 0006 discovery is tested for git, sqlite-fallback and explicit-override branches | `cargo test -p pim-cli discovery -- --list \| grep -q discovery && cargo test -p pim-cli discovery` → exit 0 | 1.1 |
-| SC4 | `pim ready` has no `--iotas` flag and reads the store | `cargo run -q -p pim-cli -- ready --help \| grep -q -- --db && ! cargo run -q -p pim-cli -- ready --help \| grep -q -- --iotas` → exit 0 | 1.3 |
-| SC4b | `pim init` bootstraps `.pim/app.toml` from a shipped app | `cargo test -p pim-cli init_ -- --list \| grep -q init_ && cargo test -p pim-cli init_` → exit 0 | 1.4 |
-| SC5 | Node CRUD verbs exist and are integration-tested on both backends | `cargo test -p pim-cli node_ -- --list \| grep -q node_git_ && cargo test -p pim-cli node_ -- --list \| grep -q node_sqlite_ && cargo test -p pim-cli node_` → exit 0 | 2.1, 2.2, 2.3 |
-| SC6 | AppSpec rejects an illegal transition and a missing required prop with code `appspec_violation` / exit 2 | `grep -q appspec_violation crates/pim-cli/tests/node_cli.rs && cargo test -p pim-cli appspec_reject -- --list \| grep -q appspec_reject && cargo test -p pim-cli appspec_reject` → exit 0 | 2.1, 2.2 |
-| SC7 | Edge verbs exist; a blocking cycle is rejected | `cargo test -p pim-cli edge_ -- --list \| grep -q edge_ && cargo test -p pim-cli edge_` → exit 0 | 2.4 |
-| SC8 | Comment round-trips through rebuild | `cargo test -p pim-cli comment -- --list \| grep -q comment && cargo test -p pim-cli comment` → exit 0 | 2.5 |
-| SC9 | Issue loop and guidance verbs tested against the shipped apps | `cargo test -p pim-cli convenience -- --list \| grep -q convenience && cargo test -p pim-cli convenience` → exit 0 | 3.1, 3.2 |
-| SC10 | Harness smoke exercises create/list/close end-to-end | `grep -q 'node create' scripts/harness-smoke.sh && bash scripts/harness-smoke.sh` → exit 0 | 4.2 |
-| SC11 | Skill documents every new verb | `for v in "node create" "node list" "edge add" comment claim remember recall; do grep -q "$v" skills/pim/SKILL.md \|\| exit 1; done` → exit 0 | 4.1, 4.2 |
-| SC11b | `pim prime` lists every new verb in its command table | `for v in "node create" "edge add" comment claim remember recall; do cargo run -q -p pim-cli -- --json prime \| grep -q "$v" \|\| exit 1; done` → exit 0 | 4.1 |
-| SC12 | ADR 0012 exists with a Decision section and architecture D1/D2 are marked done | `grep -q '^## Decision' docs/adr/0012-cli-node-surface.md && grep -Eq 'D1 \|.*\| (done\|landed)' docs/architecture.md` → exit 0 | 4.3 |
-| SC13 | Follow-on binding beads exist and pim-yzx is closed | `bd list --json \| grep -q 'pim-node' && bd show pim-yzx --json \| jq -e '.[0].status == "closed"'` → exit 0 | 4.4 |
+| SC2 | One store-open implementation; no per-command copies | `test "$(grep -l 'fn open_store' crates/pim-cli/src/*.rs \| wc -l)" -eq 0 && test -f crates/pim-cli/src/store.rs` → exit 0 | 1.1, 1.5 |
+| SC3 | Store URI parsing and ADR 0006 discovery tested per branch | `cargo test -p pim-cli discovery -- --list \| grep -q discovery && cargo test -p pim-cli discovery` → exit 0 | 1.1 |
+| SC3b | Resolution order (bound / unbound / mismatched `--app` / no default) tested | `cargo test -p pim-cli resolve_ -- --list \| grep -q resolve_ && cargo test -p pim-cli resolve_` → exit 0 | 1.2 |
+| SC3c | `app import` → `export` is byte-exact and `bind`/`unbind` round-trip | `cargo test -p pim-cli app_ -- --list \| grep -q app_roundtrip && cargo test -p pim-cli app_` → exit 0 | 1.3 |
+| SC4 | `pim ready` has no `--iotas` and reads the store | `cargo run -q -p pim-cli -- ready --help \| grep -q -- --namespace && ! cargo run -q -p pim-cli -- ready --help \| grep -q -- --iotas` → exit 0 | 1.5 |
+| SC4b | `pim init` creates store, imports and binds a shipped spec | `cargo test -p pim-cli init_ -- --list \| grep -q init_ && cargo test -p pim-cli init_` → exit 0 | 1.4 |
+| SC5 | Node verbs integration-tested on both backends in bound, unbound and raw modes | `cargo test -p pim-cli node_ -- --list \| grep -q node_git_ && cargo test -p pim-cli node_ -- --list \| grep -q node_sqlite_ && cargo test -p pim-cli node_ -- --list \| grep -q node_raw_ && cargo test -p pim-cli node_` → exit 0 | 2.1, 2.2, 2.3 |
+| SC6 | AppSpec rejections exit 2 with `appspec_violation` from both core and CLI paths | `grep -q appspec_violation crates/pim-cli/tests/node_cli.rs && grep -q '"appspec_violation" => 2' crates/pim-cli/src/envelope.rs && cargo test -p pim-cli appspec_reject -- --list \| grep -q appspec_reject && cargo test -p pim-cli appspec_reject` → exit 0 | 1.1, 2.1, 2.2 |
+| SC7 | Edge verbs; cycle rejected; cross-namespace edge permitted and tested | `cargo test -p pim-cli edge_ -- --list \| grep -q edge_cross_namespace && cargo test -p pim-cli edge_` → exit 0 | 2.4 |
+| SC8 | Label and comment round-trip through rebuild | `cargo test -p pim-cli label_comment -- --list \| grep -q label_comment && cargo test -p pim-cli label_comment` → exit 0 | 2.5 |
+| SC9 | `[[commands]]` parses and validates; runner executes every shipped app command | `cargo test -p pim-core commands_ -- --list \| grep -q commands_ && cargo test -p pim-core commands_ && cargo test -p pim-cli convenience_ -- --list \| grep -q convenience_ && cargo test -p pim-cli convenience_` → exit 0 | 3.1, 3.2, 3.3 |
+| SC9b | App verbs appear in `--help` only on a bound namespace | `cargo test -p pim-cli dynamic_help -- --list \| grep -q dynamic_help && cargo test -p pim-cli dynamic_help` → exit 0 | 3.2 |
+| SC10 | Harness smoke runs init → create → claim → list → close | `grep -q 'claim' scripts/harness-smoke.sh && bash scripts/harness-smoke.sh` → exit 0 | 4.2 |
+| SC11 | Skill documents the three global options and both verb families | `for v in -- --store -- --namespace -- --app "node create" "edge add" "app import" "app bind" remember claim; do grep -q -- "$v" skills/pim/SKILL.md \|\| exit 1; done` → exit 0 | 4.1, 4.2 |
+| SC11b | `pim prime` lists generic verbs and the resolution order | `cargo run -q -p pim-cli -- --json prime \| grep -q resolution` → exit 0 | 4.1 |
+| SC12 | ADR 0012 exists with a Decision section; architecture D1/D2 marked done | `grep -q '^## Decision' docs/adr/0012-cli-surface-and-journal-bindings.md && grep -Eq 'D1 \|.*\| (done\|landed)' docs/architecture.md` → exit 0 | 4.3 |
+| SC13 | Follow-on beads exist and pim-yzx is closed | `bd list --json \| grep -q 'pim-node' && bd list --json \| grep -q 'app lint' && bd show pim-yzx --json \| jq -e '.[0].status == "closed"'` → exit 0 | 4.4 |
