@@ -45,7 +45,6 @@ pub struct Invocation<'a> {
 }
 
 /// One built-in verb.
-#[allow(dead_code)] // TEMP: dispatch wired by plan-004 Issue 2.1
 pub trait Builtin: Sync {
     /// Registry id, e.g. `readiness` or `gate.resolve`.
     fn id(&self) -> &'static str;
@@ -102,24 +101,22 @@ static REGISTRY: &[&dyn Builtin] = &[
 ];
 
 /// Every builtin.
-#[allow(dead_code)] // TEMP: dispatch wired by plan-004 Issue 2.1
 pub fn registry() -> &'static [&'static dyn Builtin] {
     REGISTRY
 }
 
 /// The registry ids.
 pub fn ids() -> Vec<&'static str> {
-    REGISTRY.iter().map(|b| b.id()).collect()
+    registry().iter().map(|b| b.id()).collect()
 }
 
 /// Look up a builtin by registry id.
 pub fn lookup(id: &str) -> Option<&'static dyn Builtin> {
-    REGISTRY.iter().copied().find(|b| b.id() == id)
+    registry().iter().copied().find(|b| b.id() == id)
 }
 
 /// Build the clap subcommand `name` for builtin `b`, with the spec's flag
 /// `defaults` applied (already checked by [`Builtin::check_defaults`]).
-#[allow(dead_code)] // TEMP: dispatch wired by plan-004 Issue 2.1
 pub fn clap_command(
     b: &dyn Builtin,
     name: &str,

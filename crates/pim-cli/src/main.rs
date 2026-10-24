@@ -263,8 +263,10 @@ fn main() -> ExitCode {
                     if generic.contains(&c.name) {
                         continue;
                     }
-                    tree = tree.subcommand(appcmd::clap_command(&spec.app.name, &c));
-                    app_cmds.push(c);
+                    if let Some(cmd) = appcmd::clap_command(&spec.app.name, &c) {
+                        tree = tree.subcommand(cmd);
+                        app_cmds.push(c);
+                    }
                 }
             }
             Err(reason) => unresolved = Some(reason),
