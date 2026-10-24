@@ -197,14 +197,15 @@ fn with_by(mut m: Mutation, by: &Option<ActorId>) -> Mutation {
 }
 
 /// Create a node of `kind` with `props` and `labels` in one apply, stamped
-/// unless raw. Returns the new id.
+/// unless raw. `extra` builds further mutations from the new node's
+/// (predicted) id; they join the same transactional apply. Returns the id.
 pub fn create_node<J: Journal>(
     store: &mut Store<J>,
     u: &UserInfo,
     kind: &str,
     mut props: Props,
     labels: &[String],
-    extra: Vec<Mutation>,
+    extra: impl FnOnce(NodeId) -> Result<Vec<Mutation>>,
     by: Option<ActorId>,
 ) -> Result<NodeId> {
     if !u.raw {
@@ -219,7 +220,7 @@ pub fn create_node<J: Journal>(
             .iter()
             .map(|l| with_by(Mutation::on(id, Op::LabelAdd { label: l.clone() }), &by)),
     );
-    muts.extend(extra);
+    muts.extend(extra(id)?);
     let report = store.apply(ns, muts)?;
     if report.created.first() != Some(&id) {
         return Err(Error::Internal("created id differs from prediction".into()));
@@ -415,7 +416,7 @@ pub fn run(args: &NodeArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, S
                 let keys: Vec<&str> = props.keys().map(String::as_str).collect();
                 reject_stamp_fields(&keys, raw)?;
                 let by = by_of(a.by.as_deref(), raw);
-                let id = create_node(s, u, &a.kind, props, &a.labels, vec![], by)?;
+                let id = create_node(s, u, &a.kind, props, &a.labels, |_| Ok(vec![]), by)?;
                 Ok(done(u, &get(s, &id)?, "created"))
             }
             NodeCommand::Show { id } => {

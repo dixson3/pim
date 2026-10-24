@@ -16,7 +16,7 @@ pim-core = { path = "../pim-core" }
 pim-formula = { path = "../pim-formula" }
 pim-sqlite = { path = "../pim-sqlite" }
 pim-git = { path = "../pim-git" }
-clap = { workspace = true }
+clap = { workspace = true, features = ["string"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
 toml = { workspace = true }
