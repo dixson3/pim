@@ -57,7 +57,7 @@ after the extraction; builtins respect `[[commands]]` enablement in both binding
 ## Upstream Issues
 | Issue | Title | Disposition | Notes | Resolved By |
 |-------|-------|-------------|-------|-------------|
-| #4 | pim-node/pim-py: expose builtins by registry id (readiness, gate.resolve, gate.show) | include | mirrors bead `pim-1ya`; D3 | TBD |
+| #4 | pim-node/pim-py: expose builtins by registry id (readiness, gate.resolve, gate.show) | include | mirrors bead `pim-1ya`; D3 | 2.2, 3.1 |
 | #5 | `pim app lint <ns>`: D17 projection lint | exclude | mirrors bead `pim-5fk`; unrelated to bindings | — |
 | #1–#3 | plan-001/002/004 execution tracking | exclude | closed trackers | — |
 

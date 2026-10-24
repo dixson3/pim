@@ -10,8 +10,15 @@ records the machine and date of capture._
 
 ## Project environment
 
-Describe the project this plan belongs to: what it does, what stack it uses,
-any non-obvious setup. A cold reader should not need to infer this from code.
+`pim` is a Rust workspace (edition 2024, rustc 1.99.1 stable) implementing an agent-memory
+store: `pim-core` (model, AppSpec, ops), `pim-sqlite` and `pim-git` (gix 0.89) storage backends,
+`pim-formula`, the `pim` CLI (`crates/pim-cli`, clap, bin-only today), and two in-process bindings
+— `crates/pim-node` (napi-rs 3, Node 24 on this host) and `crates/pim-py` (pyo3 0.30 abi3,
+maturin 1.15, pydantic models generated from schemars). App specs ship as `apps/*.toml` and are
+embedded under `crates/pim-cli/apps/`. The CLI `--json` envelope `{schema_version, ok, data|error}`
+is the contract every surface is checked against (ADR 0010). Tests: `cargo test --workspace`;
+the Python wheel is built with `uv run crates/pim-py/scripts/build_native.py`. Build with
+`cargo build -p pim-cli`; the binary is `target/debug/pim`.
 
 ## Tool inventory
 
@@ -34,14 +41,20 @@ any non-obvious setup. A cold reader should not need to infer this from code.
 ## Operator identity
 
 - Git user: `james-dixson`
-- Attribution: fill in role, contact, and authority scope before intake.
+- Attribution: James Dixson (dixson3), repo owner and sole operator; authorizes merges to `main`,
+  `git push`, and upstream (`gh issue`) writes. Commits attributed MIT, Yoshiko Studios LLC.
 
 ## Runtime assumptions
 
-List the assumptions this plan makes about the environment it will execute in
-(OS, shell, network access, credentials, side-effect permissions). A cold
-reader on a different machine should be able to decide whether the plan is
-safe to run as-is.
+- macOS arm64 host, bash/zsh, stable Rust toolchain with rustfmt + clippy; Node ≥ 20 with npm;
+  `uv` (managed Python 3.14) with `maturin` resolvable via `uvx`; `git` on PATH (pim-git sync
+  shells out to it); `d2` optional (diagrams only).
+- No network access is required to build or test; EXP-002 measured no system libraries beyond
+  libiconv/libSystem. Upstream writes (`gh`) need an authenticated `gh` and are operator-gated.
+- Beads is local-only (`dolt.local-only true`, embedded Dolt); plan execution runs in a git
+  worktree (`.worktrees/<plan-id>`), landing strategy `main`, autonomy `autonomous`.
+- Side effects limited to the repo tree, `target/`, and a scratch `CARGO_TARGET_DIR` under `/tmp`
+  for size/time measurements.
 
 ## Adjacent-concept glossary
 

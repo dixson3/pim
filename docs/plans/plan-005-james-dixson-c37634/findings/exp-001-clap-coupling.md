@@ -16,25 +16,25 @@ date: '2026-10-24'
 
 ### Result
 
-**Measured — clap references per file** (`rg -c 'clap::|ArgMatches|Command::new|Arg::new'`): appcmd 7, builtins/gate_resolve 9, builtins/mod 4, gate_show 3, readiness 3, main 3, every other module 1 (the `use clap::{Args,Subcommand}` import). Derive attribute lines (`#[arg(`/`#[command(`): node 24, dag 13, app 10, formula 6, ref_cmd 6, store 5, init 2, main 4. Total derive-only modules: app, dag, formula, init, node, prime, ref_cmd, store (GlobalArgs).
+- **measured:** clap references per file — (`rg -c 'clap::|ArgMatches|Command::new|Arg::new'`): appcmd 7, builtins/gate_resolve 9, builtins/mod 4, gate_show 3, readiness 3, main 3, every other module 1 (the `use clap::{Args,Subcommand}` import). Derive attribute lines (`#[arg(`/`#[command(`): node 24, dag 13, app 10, formula 6, ref_cmd 6, store 5, init 2, main 4. Total derive-only modules: app, dag, formula, init, node, prime, ref_cmd, store (GlobalArgs).
 
-**Measured — `fn ... ArgMatches` signatures**: exactly 4 — `Builtin::run` trait method (builtins/mod.rs:60) and its 3 impls (readiness:41, gate_resolve:90, gate_show:30). `appcmd::run` (appcmd.rs:305) takes `matches: &ArgMatches` too (missed by that regex because it is a multi-line signature) — so 5 functions.
+- **measured:** `fn ... ArgMatches` signatures —: exactly 4 — `Builtin::run` trait method (builtins/mod.rs:60) and its 3 impls (readiness:41, gate_resolve:90, gate_show:30). `appcmd::run` (appcmd.rs:305) takes `matches: &ArgMatches` too (missed by that regex because it is a multi-line signature) — so 5 functions.
 
-**Measured — CLI-only side effects**: `process::exit`: 0 hits (main uses `ExitCode`). `println!/eprintln!`: main.rs 6, config.rs 1 (inside a `#[cfg(test)]` perf test, line 1000). `std::env::var`: only `store.rs:58-60` (`actor()`: PIM_ACTOR/USER/USERNAME). `std::env::current_dir`: main.rs only (`cwd()`). Filesystem outside the store: `store::find_local_config` (ancestor walk for `.pim/pim.toml`), `store::open_uri` (`create_dir_all`), `init.rs:50-77` (writes `.pim/pim.toml` + `.gitignore`), `app.rs:196,222` (`app import <file>` / `app export --out`).
+- **measured:** CLI-only side effects —: `process::exit`: 0 hits (main uses `ExitCode`). `println!/eprintln!`: main.rs 6, config.rs 1 (inside a `#[cfg(test)]` perf test, line 1000). `std::env::var`: only `store.rs:58-60` (`actor()`: PIM_ACTOR/USER/USERNAME). `std::env::current_dir`: main.rs only (`cwd()`). Filesystem outside the store: `store::find_local_config` (ancestor walk for `.pim/pim.toml`), `store::open_uri` (`create_dir_all`), `init.rs:50-77` (writes `.pim/pim.toml` + `.gitignore`), `app.rs:196,222` (`app import <file>` / `app export --out`).
 
-**Measured — `with_store!` uses**: 23 across 12 files (app 6, dag 3, prime 2, config 2, store 2, one each elsewhere). Each verb opens its own store: `UserCtx::open|Ctx::open` call sites = 16 across 12 files; 21 functions carry `global: &GlobalArgs, cwd: &Path`.
+- **measured:** `with_store!` uses —: 23 across 12 files (app 6, dag 3, prime 2, config 2, store 2, one each elsewhere). Each verb opens its own store: `UserCtx::open|Ctx::open` call sites = 16 across 12 files; 21 functions carry `global: &GlobalArgs, cwd: &Path`.
 
-**Measured — compile probe**: `cargo check --lib` with all 12 modules `pub mod`'d yields **1 error**: `error[E0425]: cannot find function generic_verb_names in the crate root --> builtins/mod.rs:174:26`. After a 3-line stub: 0 errors, 0 warnings; `cargo check --all-targets -p pim-cli` finishes; `cargo test -p pim-cli` = **passed=124 failed=0** (33 unit + 58 integration + doc/other).
+- **measured:** compile probe —: `cargo check --lib` with all 12 modules `pub mod`'d yields **1 error**: `error[E0425]: cannot find function generic_verb_names in the crate root --> builtins/mod.rs:174:26`. After a 3-line stub: 0 errors, 0 warnings; `cargo check --all-targets -p pim-cli` finishes; `cargo test -p pim-cli` = **passed=124 failed=0** (33 unit + 58 integration + doc/other).
 
-**Measured — tests**: 58 `#[test]` across 13 files in `tests/`; `CARGO_BIN_EXE_pim` appears in all 13; `rg '^use pim_cli' tests/` = 0 hits (no internal imports).
+- **measured:** tests —: 58 `#[test]` across 13 files in `tests/`; `CARGO_BIN_EXE_pim` appears in all 13; `rg '^use pim_cli' tests/` = 0 hits (no internal imports).
 
-**Measured — builtins already have plain-data entry points**: `gate_resolve::run(inv, &ResolveOpts)` (ResolveOpts = gate, condition, reject, run, reason, by, cwd), `readiness::run(inv, explain: bool)`, `gate_show::run(inv, gate: &str)`. The `Builtin::run(ArgMatches)` impls are 8-12-line adapters over them. `Invocation<'a> { global: &GlobalArgs, cwd: &Path }`.
+- **measured:** builtins already have plain-data entry points —: `gate_resolve::run(inv, &ResolveOpts)` (ResolveOpts = gate, condition, reject, run, reason, by, cwd), `readiness::run(inv, explain: bool)`, `gate_show::run(inv, gate: &str)`. The `Builtin::run(ArgMatches)` impls are 8-12-line adapters over them. `Invocation<'a> { global: &GlobalArgs, cwd: &Path }`.
 
-**Measured — arg-collection probe**: `collect_args(&CommandSpec, &BTreeMap<String,String>)` (28 lines) passed a test covering default fill-in, missing required, bad `enum` value, unexpected key. Note: the TOML key is `enum`, not `choices` (`ArgSpec` fields: name, positional, flag, required, default, choices(serde `enum`), node, help).
+- **measured:** arg-collection probe —: `collect_args(&CommandSpec, &BTreeMap<String,String>)` (28 lines) passed a test covering default fill-in, missing required, bad `enum` value, unexpected key. Note: the TOML key is `enum`, not `choices` (`ArgSpec` fields: name, positional, flag, required, default, choices(serde `enum`), node, help).
 
-**Measured — envelope**: `Envelope::success(data)` / `Envelope::from_error(&Error)` wrap after the fact; `exit_code_for(code)` maps invalid_args→2, appspec_violation→2, not_found→3, conflict→4, db_busy→5, else 1, with `Error::exit_code()` override. Verbs never touch `Envelope`; `main::outcome_of` wraps `Result<(Value,String)>`.
+- **measured:** envelope —: `Envelope::success(data)` / `Envelope::from_error(&Error)` wrap after the fact; `exit_code_for(code)` maps invalid_args→2, appspec_violation→2, not_found→3, conflict→4, db_busy→5, else 1, with `Error::exit_code()` override. Verbs never touch `Envelope`; `main::outcome_of` wraps `Result<(Value,String)>`.
 
-**Inferred — coupling table** (corroborated by the lib probe compiling with only the one stub):
+- **inferred:** coupling table — (corroborated by the lib probe compiling with only the one stub):
 
 | module | clap-coupled fns | CLI-only side effects | plain-data signature | move? |
 |---|---|---|---|---|
@@ -49,9 +49,9 @@ date: '2026-10-24'
 | builtins/mod.rs | `Builtin::clap_args`, `Builtin::run(ArgMatches)`, `check_defaults` (inspects `Arg` action), `clap_command`, `usage`; calls `crate::generic_verb_names()` | none | `Builtin::args() -> &[ArgDef{name, long: bool, switch: bool, value_name}]` (plain), `run(&Context, &BTreeMap<String,String>)`; `check_spec(spec, generic: &[&str])` takes the name list as a parameter | y (clap adapter n) |
 | builtins/{readiness,gate_resolve,gate_show} | the `impl Builtin::run` adapters only | `ShellRunner` runs gate command conditions (inherent, not CLI) | already `run(inv, &Opts)`; change `Invocation`→`&Context` | y |
 
-**Inferred — `Context` must carry**: `Opened` (store handle), `StoreUri` string (envelope `store` head), `Resolved { ns, binding: Option<Binding{app,hash,node,appspec,ambiguous}>, spec: Option<AppSpec> }`, `raw: bool`, `replica`, `actor: Option<String>` (default; `--by` per call overrides), `cwd: PathBuf` (gate command conditions, relative `--cwd`). This is exactly `UserCtx = {UserInfo{store_uri, resolved, raw}, opened}` plus actor/cwd. **Uncorroborated**: whether bindings want one long-lived Context (store folded once) vs per-call open as today — today every verb re-opens and re-folds (16 call sites).
+- **inferred:** `Context` must carry —: `Opened` (store handle), `StoreUri` string (envelope `store` head), `Resolved { ns, binding: Option<Binding{app,hash,node,appspec,ambiguous}>, spec: Option<AppSpec> }`, `raw: bool`, `replica`, `actor: Option<String>` (default; `--by` per call overrides), `cwd: PathBuf` (gate command conditions, relative `--cwd`). This is exactly `UserCtx = {UserInfo{store_uri, resolved, raw}, opened}` plus actor/cwd. **Uncorroborated**: whether bindings want one long-lived Context (store folded once) vs per-call open as today — today every verb re-opens and re-folds (16 call sites).
 
-**Inferred — `generic_verb_names`** is the sole root-crate dependency and is derived from the clap `Cli` tree; pim-app needs it only for `check_spec` (name-shadowing check). Corroborated: the stub with the 12 literal names compiled and all 124 tests passed.
+- **inferred:** `generic_verb_names` — is the sole root-crate dependency and is derived from the clap `Cli` tree; pim-app needs it only for `check_spec` (name-shadowing check). Corroborated: the stub with the 12 literal names compiled and all 124 tests passed.
 
 ### Implications for Plan
 
