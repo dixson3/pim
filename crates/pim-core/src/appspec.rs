@@ -103,6 +103,7 @@ use serde_json::Value;
 use crate::model::{Edge, Node, Op, Props, STATUS_CLOSED, STATUS_OPEN};
 use crate::{Error, Result};
 
+pub mod commands;
 pub mod readiness;
 
 /// Rule id: `Create` with an undeclared kind.
@@ -359,6 +360,10 @@ pub struct AppSpec {
     /// `[readiness]`.
     #[serde(default)]
     pub readiness: ReadinessSpec,
+    /// `[[commands]]`: app verbs as data (parsed and validated only; see
+    /// [`commands`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub commands: Vec<commands::CommandSpec>,
 }
 
 impl AppSpec {
@@ -497,7 +502,7 @@ impl AppSpec {
                 }
             }
         }
-        Ok(())
+        commands::validate(self)
     }
 
     /// Names of edge types with `blocking = true`.
