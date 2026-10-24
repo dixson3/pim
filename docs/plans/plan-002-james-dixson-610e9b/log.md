@@ -1,6 +1,7 @@
 # Log
 
 ## 2026-10-24
+- review-pass: pass 5 (execution) — APPROVE, 2 low inferred
 - review-pass: pass 4 (execution, v2) — REVISE, 12 concerns
 - review: plan v2 presented
 - drafting: revised: C + hybrid commands + journal-resident bindings; 17 issues
