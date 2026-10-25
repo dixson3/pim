@@ -249,7 +249,9 @@ fn main() -> ExitCode {
         Err(err) => {
             // An unknown verb: a retired generic verb names the builtin an
             // app must enable; outside a bound namespace, say why no app
-            // commands were available.
+            // commands were available. Reported as the `invalid_args` core
+            // error pim-app raises for the same call (`run_command`), so
+            // the envelope message matches the bindings'.
             if err.kind() == ErrorKind::InvalidSubcommand
                 && let Some(name) = &sub
             {
@@ -258,13 +260,10 @@ fn main() -> ExitCode {
                 else {
                     return clap_failure(err, wants_json);
                 };
-                let env = Envelope::error("invalid_args", &message, Map::new());
-                if wants_json {
-                    println!("{}", env.to_json());
-                } else {
-                    eprintln!("error[invalid_args]: {message}");
-                }
-                return exit(env.exit_code());
+                return emit(
+                    outcome_of(Err(pim_core::Error::InvalidArgs(message))),
+                    wants_json,
+                );
             }
             return clap_failure(err, wants_json);
         }
