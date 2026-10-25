@@ -90,7 +90,13 @@ fn bound_create_show(backend: Backend) {
     assert_eq!(n["props"]["app"], "issue");
     assert!(n["props"]["app_hash"].as_str().unwrap().len() == 64);
     assert_eq!(n["labels"][0], "priority:p1");
-    let shown = ok(dir.path(), &["node", "show", &id(&d)[..8]]);
+    for len in 1..12 {
+        assert_eq!(
+            fail(dir.path(), &["node", "show", &id(&d)[..len]]).1,
+            "invalid_args"
+        );
+    }
+    let shown = ok(dir.path(), &["node", "show", &id(&d)[..12]]);
     assert_eq!(shown["node"], d["node"]);
 }
 
@@ -278,7 +284,7 @@ fn node_sqlite_update_close_reopen_rm() {
         (4, "conflict".into())
     );
     assert_eq!(
-        fail(dir.path(), &["node", "show", "ffff"]),
+        fail(dir.path(), &["node", "show", "ffffffffffff"]),
         (3, "not_found".into())
     );
 }

@@ -130,10 +130,10 @@ fn dynamic_help_global_flag_after_the_verb() {
     assert_eq!(a["command"], "add");
     assert_eq!(a["ns"], "work");
     let id = a["node"]["id"].as_str().unwrap().to_string();
-    let t = ok(dir.path(), &["take", &id[..8], "--namespace=work"]);
+    let t = ok(dir.path(), &["take", &id[..12], "--namespace=work"]);
     assert_eq!(t["node"]["props"]["assignee"], "alice");
     // Without it the default namespace is unbound: no such verb.
-    let (code, v) = json(dir.path(), "alice", &["take", &id[..8]]);
+    let (code, v) = json(dir.path(), "alice", &["take", &id[..12]]);
     assert_eq!(code, 2, "{v}");
 }
 
@@ -164,7 +164,7 @@ fn appcmd_create_update_list_expand_templates() {
         "--priority",
         "p2",
         "--needs",
-        &base[..10],
+        &base[..12],
     ]);
     assert_eq!(b["node"]["labels"][0], "priority:p2");
     assert_eq!(b["node"]["edges_out"][0]["type"], "blocks");
@@ -178,20 +178,20 @@ fn appcmd_create_update_list_expand_templates() {
     );
     assert_eq!(code, 2);
 
-    w(&["take", &base[..10]]);
+    w(&["take", &base[..12]]);
     let bid = b["node"]["id"].as_str().unwrap().to_string();
     // assignee_set_to_other: bob cannot take alice's task (conflict, 4).
     let (code, v) = json(
         dir.path(),
         "bob",
-        &["--namespace", "work", "take", &base[..10]],
+        &["--namespace", "work", "take", &base[..12]],
     );
     assert_eq!(code, 4, "{v}");
     assert_eq!(v["error"]["code"], "conflict");
     let (code, _) = json(
         dir.path(),
         "bob",
-        &["--namespace", "work", "take", &bid[..10]],
+        &["--namespace", "work", "take", &bid[..12]],
     );
     assert_eq!(code, 0);
 

@@ -112,6 +112,9 @@ fn gate_cli_missing_store_and_node() {
     let db = dir.path().join("pim.db");
     seed(&db, GateSpec::single(Condition::human("h")));
     let (code, v) = pim(&db, &["resolve", "ffffffff"]);
+    assert_eq!(code, 2, "{v}");
+    assert_eq!(v["error"]["code"], "invalid_args");
+    let (code, v) = pim(&db, &["resolve", "ffffffffffff"]);
     assert_eq!(code, 3, "{v}");
     assert_eq!(v["error"]["code"], "not_found");
 }

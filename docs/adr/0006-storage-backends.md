@@ -19,8 +19,8 @@ There are two deployment shapes (Issue 2.3):
 
 - **Project-local:** memory lives with one project. For git that is the project's own `.git`,
   found by discovery from any subdirectory (`GitJournal::project_local`). For sqlite it is
-  `<project>/.pim/pim.db` (`SqliteJournal::project_local`), which matches the CLI's default
-  `--db`.
+  `<project>/.pim/pim.db` (`SqliteJournal::project_local`), which matched the CLI's original
+  default `--db` (replaced by plan-002; see the audit clarification below).
 - **Central multi-tenant:** one store serves many tenants. For git that is one bare repository
   with one ref namespace per tenant (`GitJournal::central`, `TenantJournal`). For sqlite it is
   one database file with `ns` as the partition key (`SqliteJournal::central`,
@@ -142,11 +142,10 @@ behind the `Journal` trait.
 
 ## Consequences
 
-- **The CLI default is out of step with this decision.** `pim ref` follows the existing CLI
-  convention: `--db .pim/pim.db` by default, `--git <path>` to opt in. Making git the
-  project-local default means discovering a repository first and falling back to `.pim/pim.db`.
-  That is a CLI-wide change (gate, formula and ref all share the flag shape) and is owed to the
-  front-end work, not decided here.
+- **The original CLI-default mismatch is resolved by plan-002.** The old
+  `--db .pim/pim.db` / `--git <path>` convention has been replaced CLI-wide by `--store`,
+  local config, then enclosing-repository discovery with a `.pim/pim.db` fallback
+  ([ADR 0012](0012-cli-surface-and-journal-bindings.md), Store resolution).
 - **Bulk-write cost is a core problem, not a backend one.** `Store::apply` clones the
   projection per batch. At 10k nodes, single-mutation applies pay that clone every time. A
   copy-on-write or delta scratch projection is the next performance lever. That is *inferred*
@@ -159,6 +158,13 @@ behind the `Journal` trait.
   tenant.
 - **Deferred:** a measured multi-writer central benchmark (concurrent tenants on one sqlite
   file vs one bare repository), and snapshot GC.
+
+## Audit clarification (2026-10-25)
+
+Plan-002 implemented the front-end work originally owed here; current resolution lives in
+`crates/pim-app/src/store.rs` after plan-005's library extraction. This update changes no
+backend default or isolation boundary and does not remeasure or rewrite the 2026-10-22
+benchmark above.
 
 ## Evidence
 

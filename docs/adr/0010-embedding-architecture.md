@@ -71,9 +71,11 @@ pim is embedded in this order: **CLI `pim --json` → napi-rs (`pim-node`) → p
 open is a future core-plus-SQLite build for `wasm32-unknown-unknown`, and only if a Durable
 Object host becomes a real requirement.
 
-- **CLI first.** The CLI is the contract every other surface is checked against. Every front
-  end emits the same `{schema_version, ok, data|error}` envelope. `scripts/harness-smoke.sh`
-  stays the regression check for it. Harness integration means a `SKILL.md` plus the binary on
+- **CLI first.** The CLI is the contract every other surface is checked against. CLI `--json`
+  emits `{schema_version, ok, data|error}`; native bindings return its `data` on success and
+  raise exceptions on failure, rather than returning the envelope (ADR 0012 Amendment 2).
+  `scripts/harness-smoke.sh` stays the CLI envelope regression check. Harness integration
+  means a `SKILL.md` plus the binary on
   PATH. There is no MCP server.
 - **napi-rs second.** Use it for in-process Node hosts: pi-durable extensions and pi packages.
   It is a thin binding over `pim-core` + `pim-sqlite`, with no gix. Packaging uses the
@@ -96,8 +98,9 @@ Object host becomes a real requirement.
 
 ## Consequences
 
-- **Easier.** One envelope contract covers three harnesses, Node, Python and a remote tool
-  machine. Every in-process binding can be tested against the CLI's JSON. The harness path costs
+- **Easier.** One CLI envelope contract covers three harnesses and a remote tool machine.
+  Native binding data and exception codes/messages can be compared with the corresponding
+  CLI payloads, subject to ADR 0012 Amendment 2's parity limits. The harness path costs
   about 9 ms per call, which rules out per-call latency as a reason for a binding.
 - **Harder.** Hosts without a process (DO, codemode) get pim only across a process or network
   boundary. Each call pays a spawn or round-trip and needs a reachable `pim`. Git-backed memory
@@ -136,6 +139,14 @@ The build-cost figures below set what each surface costs. Every row in the table
 | A trimmed gix compiles for wasip1 but not for unknown-unknown | **measured** in this issue | supplementary probe table above |
 | The harness smoke check passes and is cheap | **measured** in Issue 6.1 | `bash scripts/harness-smoke.sh` → exit 0, "smoke: status ok (28 ms)"; 0.27 s end to end |
 
+## Audit clarification (2026-10-25)
+
+The front-end wording above distinguishes transport from payload: see
+[ADR 0012 Amendment 2](0012-cli-surface-and-journal-bindings.md#amendment-2-pim-app-library-crate-plan-005-2026-10-25),
+`crates/pim-node/src/facade.rs`, and `scripts/binding-parity.sh`. The native `Pim` API returns
+data and throws errors; it does not emit the CLI envelope. Original wasm and build-cost
+measurements remain unchanged.
+
 ## Amendment 1: git backend in the in-process bindings (plan-005, 2026-10-25)
 
 **Plan:** plan-005-james-dixson-c37634 (decision D4).
@@ -152,8 +163,9 @@ the shared `pim-app` crate (ADR 0012 Amendment 2), which depends on `pim-git`.
   cargo feature. Both store schemes resolve in-process.
 - `sync` is **not** exposed in the bindings: gix 0.89 has no push and `pim-git` shells out to
   the `git` binary, so a binding `sync` would need `git` on PATH. Filed as a follow-on.
-- Everything else in this record stands: the order CLI → napi → pyo3 → sidecar, the envelope
-  as the contract, `pim-core` compiling for wasm, no publishing yet.
+- Everything else in this record stands: the order CLI → napi → pyo3 → sidecar, the CLI
+  envelope as the comparison contract (native data plus exceptions, not envelope returns),
+  `pim-core` compiling for wasm, no publishing yet.
 
 ### Consequences
 

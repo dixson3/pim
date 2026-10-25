@@ -136,6 +136,13 @@ Rules:
      above), the binding language is part of the formula layer that ADR 0011 deferred. It
      must not become an eval loop inside the store (ADR 0011 line 99).
 
+### Audit follow-up (2026-10-25)
+
+[Gate types, execution authority and partial-success semantics](https://github.com/dixson3/pim/issues/8)
+are captured for research and a future plan/ADR. This includes time-dependent satisfaction,
+command execution policy and the separation between recording results and closing a gate.
+The issue does not approve a redesign or change this record's local-write-only trigger rule.
+
 ## Evidence
 
 | Claim | Source | Quote |

@@ -57,7 +57,7 @@ fn convenience_issue_create_claim_close_reopen() {
             "--parent",
             &epic,
             "--needs",
-            &blocker[..10],
+            &blocker[..12],
         ],
     );
     assert_eq!(t["node"]["kind"], "task");
@@ -83,19 +83,19 @@ fn convenience_issue_create_claim_close_reopen() {
         "{ready}"
     );
 
-    let c = ok(p, &["claim", &blocker[..10]]);
+    let c = ok(p, &["claim", &blocker[..12]]);
     assert_eq!(c["node"]["props"]["status"], "in_progress");
     assert_eq!(c["node"]["props"]["assignee"], "alice");
     // pim-iua: app-verb envelopes carry `effective_status` like the generic verbs do, so a
     // reader is not left with only the lifecycle `status` ("open") after a successful claim.
     assert_eq!(c["node"]["effective_status"], "in_progress");
     assert_eq!(t["node"]["effective_status"], "open");
-    let (code, v) = json(p, "bob", &["claim", &blocker[..10]]);
+    let (code, v) = json(p, "bob", &["claim", &blocker[..12]]);
     assert_eq!(code, 4, "{v}");
-    let d = ok(p, &["close", &blocker[..10], "--reason", "designed"]);
+    let d = ok(p, &["close", &blocker[..12], "--reason", "designed"]);
     assert_eq!(d["node"]["status"], "closed");
     assert_eq!(d["node"]["close_reason"], "designed");
-    let r = ok(p, &["reopen", &blocker[..10]]);
+    let r = ok(p, &["reopen", &blocker[..12]]);
     assert_eq!(r["node"]["status"], "open");
     assert_eq!(r["node"]["props"]["status"], "open");
     assert_eq!(d["node"]["effective_status"], "closed");
@@ -141,11 +141,11 @@ fn convenience_guidance_remember_recall_retire_with_supersession() {
             "--scope",
             "repo",
             "--supersedes",
-            &old[..10],
+            &old[..12],
         ],
     );
     assert_eq!(new["node"]["edges_out"][0]["type"], "supersedes");
-    let shown = ok(p, &["node", "show", &old[..10]]);
+    let shown = ok(p, &["node", "show", &old[..12]]);
     assert_eq!(shown["node"]["props"]["status"], "superseded");
 
     // same_kind (guidance G3): a guidance node may not supersede a rule.
@@ -160,7 +160,7 @@ fn convenience_guidance_remember_recall_retire_with_supersession() {
             "--kind",
             "guidance",
             "--supersedes",
-            &id(&new)[..10],
+            &id(&new)[..12],
         ],
     );
     assert_eq!(code, 2, "{v}");
@@ -180,7 +180,7 @@ fn convenience_guidance_remember_recall_retire_with_supersession() {
     assert_eq!(repo["nodes"][0]["props"]["text"], "Use spaces");
     assert_eq!(ok(p, &["recall", "--kind", "guidance"])["count"], 1);
 
-    let r = ok(p, &["retire", &g[..10], "--reason", "obsolete"]);
+    let r = ok(p, &["retire", &g[..12], "--reason", "obsolete"]);
     assert_eq!(r["node"]["props"]["status"], "retired");
     assert_eq!(r["node"]["comments"][0]["body"], "obsolete");
     assert_eq!(ok(p, &["recall"])["count"], 1);
@@ -206,20 +206,20 @@ fn convenience_provenance_claim_cite_support_refute() {
     let src = id(&src);
     let claim = ok(
         p,
-        &["claim-fact", "Water boils at 100C", "--source", &src[..10]],
+        &["claim-fact", "Water boils at 100C", "--source", &src[..12]],
     );
     assert_eq!(claim["node"]["props"]["status"], "proposed");
     assert_eq!(claim["node"]["edges_out"][0]["type"], "cites");
     let claim = id(&claim);
     let other = id(&ok(p, &["claim-fact", "At sea level"]));
-    let c = ok(p, &["cite", &other[..10], &src[..10]]);
+    let c = ok(p, &["cite", &other[..12], &src[..12]]);
     assert_eq!(c["node"]["edges_out"][0]["type"], "cites");
 
     let s = ok(
         p,
         &[
             "support",
-            &claim[..10],
+            &claim[..12],
             "measured it",
             "--evidence",
             "measurement",
@@ -234,7 +234,7 @@ fn convenience_provenance_claim_cite_support_refute() {
         p,
         &[
             "refute",
-            &claim[..10],
+            &claim[..12],
             "at altitude it differs",
             "--confidence",
             "0.6",
@@ -242,7 +242,7 @@ fn convenience_provenance_claim_cite_support_refute() {
     );
     assert_eq!(r["node"]["edges_out"][0]["type"], "refutes");
     assert_eq!(r["node"]["edges_out"][0]["props"]["confidence"], "0.6");
-    let inc = ok(p, &["edge", "list", &claim[..10], "--incoming"]);
+    let inc = ok(p, &["edge", "list", &claim[..12], "--incoming"]);
     assert_eq!(inc["edges"].as_array().unwrap().len(), 2);
 }
 
@@ -284,7 +284,7 @@ fn convenience_builtin_issue_ready_resolve_gate() {
     assert_eq!(ids_of(&r["ready"]), Vec::<String>::new(), "{r}");
     assert_eq!(ids_of(&r["blocked"]), std::slice::from_ref(&task));
 
-    let g = ok(p, &["gate", &gate[..10]]);
+    let g = ok(p, &["gate", &gate[..12]]);
     assert_eq!(g["closed"], false);
     assert_eq!(g["conditions"][0]["kind"], "human");
 

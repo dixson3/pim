@@ -55,7 +55,9 @@ solved at the display layer, not the identity layer.
     sqlite backend can compute without a CBOR dependency; BLAKE2b is what grite's format
     specifies. Both are collision-resistant at 256 bits; the difference is interoperability,
     not strength.
-- The sqlite backend has no chunk id. Its unit of replication is a row; `NodeId` is the key.
+- The sqlite backend has no chunk id. Its journal rows are keyed by `(ns, lamport, replica)`;
+  `(ns, target)` is a **non-unique index**, not a node-id primary key. SQLite replication is
+  not implemented; this row layout describes persistence, not a replication protocol.
 
 ### (b) The short human id is a display prefix of the node id, not a third scheme.
 
@@ -65,9 +67,12 @@ solved at the display layer, not the identity layer.
 - **Collision-extension rule:** when a CLI or binding renders ids for humans it prints the
   12-hex prefix; if two live nodes in the same namespace share a 12-hex prefix the renderer
   extends *both* to the shortest length that disambiguates them. Resolution of a user-typed id
-  accepts any prefix of length ≥ 12 that is unique within the namespace and returns
-  `invalid_args` (ambiguous) otherwise. This matches git-work's "shortest-unique-prefix
-  display" and git's own abbreviation behaviour.
+  accepts a 12–64-character hexadecimal id/prefix that uniquely identifies a live node in
+  the namespace. Invalid length/text or ambiguity returns `invalid_args`; a valid prefix
+  with no match returns `not_found`. Here **live means not tombstoned**, including closed
+  and app-inactive nodes; filtering a list does not change its collision set. Tombstones
+  render and resolve by full id for inspection. This matches git-work's
+  "shortest-unique-prefix display" and git's own abbreviation behaviour.
 - beads-style human ids (`bd-xxxx`, `<proto>.<step>`) are **not** a third identity. A
   formula's `id_mapping` (Issue 4.x) maps step names to `NodeId`s at pour time; the step name
   is a label on the node, not an alternative key.
@@ -79,16 +84,33 @@ solved at the display layer, not the identity layer.
   `Journal::replay(ns)`, `Journal::namespaces()`, `Store::nodes(ns)`. The
   `namespaces_partition_nodes` test asserts the partition.
 - `ns` is part of the hashed canonical form, so the same create replayed into two namespaces
-  yields two distinct `NodeId`s. There is no cross-namespace edge. Today `Store::validate`
-  rejects any non-create iota whose target node is outside the iota's namespace; the
-  symmetric check on an `EdgeAdd`'s `to` node is owed to Issue 2.3 (namespace isolation) and
-  is *not yet implemented*.
+  yields two distinct `NodeId`s. The original cross-namespace-edge prohibition is
+  **superseded by [ADR 0012](0012-cli-surface-and-journal-bindings.md)**: the source must
+  belong to the write namespace, but the destination may be in another namespace visible
+  in the store's projection. The source spec validates the edge type, both endpoint kinds
+  and required edge props; the destination namespace's own spec is not consulted.
 - Backend mapping: sqlite carries a `namespace` column on every table; the git backend uses a
   per-namespace ref prefix `refs/pim/<ns>/{wal,snapshots}` in one (possibly bare) repository.
-  Isolation (namespace A cannot read or alter namespace B through either backend) is the
-  acceptance criterion of Issue 2.3.
+  Isolation is enforced by `SqliteTenant` / `TenantJournal`: a tenant-scoped handle cannot
+  read or append another tenant's namespace (ADR 0006). Cross-namespace edges on an
+  unrestricted store do not bypass those handle boundaries.
 - This is **new ground**. No reviewed note or codebase models a tenant dimension; the design
   is uncorroborated by prior art and Issue 2.3's isolation test is its first measurement.
+
+## Audit clarification (2026-10-25)
+
+The namespace wording is reconciled with ADR 0012, not a new tenancy decision. Evidence:
+`crates/pim-core/src/store.rs` (`validate`, `validate_appspec`),
+`crates/pim-core/src/appspec.rs` (`check_edge_add`), and `crates/pim-sqlite/src/lib.rs`
+(`SCHEMA_SQL`, composite primary key and target index). The hash and minimum-length /
+collision-extension decisions are unchanged; short-id implementation details are clarified
+above. The original prior-art evidence below remains historical.
+
+The accepted short-node-id contract is now implemented in `pim-app::store::find_node` and
+`NodeIds`, shared by the human renderers. Full machine IDs and core `NodeId::short()` remain
+unchanged. Formula attachment preserves cross-namespace full-ID targets; abbreviated targets
+resolve within the selected namespace. The deterministic collision fixtures below exercise
+this without brute-forcing hashes.
 
 ## Consequences
 
@@ -111,6 +133,7 @@ solved at the display layer, not the identity layer.
 
 | Claim | Source | Quote |
 | :-- | :-- | :-- |
+| Short-node-id contract implemented (2026-10-25) | [short_node_ids.rs](../../crates/pim-app/tests/short_node_ids.rs); `cargo test --workspace` | Nine deterministic tests cover minimum length, ambiguity, namespace collision sets, filtered output, tombstones, full JSON IDs, and formula attachment; workspace run passed (297 tests, one benchmark ignored). |
 | git-work's id scheme | [exp-001 §1 ID scheme row](../plans/plan-001-james-dixson-c3af0a/findings/exp-001-prior-art-synthesis.md) line 30 | "**SHA-256 of first op**, full hash stored, shortest-unique-prefix display — GUARDRAIL.md:32" |
 | ybeads' id scheme | [exp-001 §1 ID scheme row](../plans/plan-001-james-dixson-c3af0a/findings/exp-001-prior-art-synthesis.md) line 30 | "`<prefix>-<short>`, collision-free, human-quotable — SPEC.md:246-250" |
 | Recommendation and the counter-argument considered | [exp-001 §2 ID scheme](../plans/plan-001-james-dixson-c3af0a/findings/exp-001-prior-art-synthesis.md) line 38 | "git-work's own earlier analysis argued against hash IDs for typeability (**measured** git-bug-comparison.md:67-69), then reversed when files vanished. **Recommend content-hash of the create iota** (dedup-safe across replicas and tenants, no prefix registry for the central store) with display abbreviation; a `namespace` field carries the human prefix. Inferred; corroborated by GUARDRAIL.md:32 reasoning." |

@@ -19,7 +19,7 @@ use serde_json::{Value, json};
 use crate::config::UserInfo;
 use crate::context::Context;
 use crate::node::{parse_kv, render_node, title_of};
-use crate::store::{GlobalArgs, OpenMode, find_node, with_store};
+use crate::store::{GlobalArgs, NodeIds, OpenMode, find_node, with_store};
 
 const EDGE_HELP: &str = "Edge direction follows `bd dep add <from> <to>`: an edge from -> to \
 means `from` depends on / is held by `to` (the iota is written on the dependent). In the \
@@ -182,10 +182,7 @@ fn find_edge(node: &Node, raw: &str) -> Result<EdgeId> {
         .collect();
     match hits.as_slice() {
         [one] if !want.is_empty() => Ok(*one),
-        [] => Err(Error::NotFound(format!(
-            "edge {raw} on {}",
-            node.id.short()
-        ))),
+        [] => Err(Error::NotFound(format!("edge {raw} on {}", node.id))),
         _ => Err(Error::InvalidArgs(format!(
             "edge id prefix {raw:?} is ambiguous"
         ))),
@@ -196,20 +193,23 @@ fn get(store: &Store<impl Journal>, id: &pim_core::NodeId) -> Result<Node> {
     store
         .get(id)
         .cloned()
-        .ok_or_else(|| Error::NotFound(format!("node {}", id.short())))
+        .ok_or_else(|| Error::NotFound(format!("node {id}")))
 }
 
 fn by_of(u: &UserInfo, by: Option<&str>) -> Option<ActorId> {
     Some(ActorId::new(u.actor_for(by)))
 }
 
-fn node_out(u: &UserInfo, node: &Node, verb: &str) -> (Value, String) {
+fn node_out(store: &Store<impl Journal>, u: &UserInfo, node: &Node, verb: &str) -> (Value, String) {
     let mut m = u.head();
     m.insert(
         "node".into(),
         serde_json::to_value(node).unwrap_or(Value::Null),
     );
-    (Value::Object(m), format!("{verb} {}", render_node(node)))
+    (
+        Value::Object(m),
+        format!("{verb} {}", render_node(node, &NodeIds::new(store))),
+    )
 }
 
 /// Run `pim edge`.
@@ -246,11 +246,12 @@ pub fn run_edge_in(command: &EdgeCommand, cx: &mut Context) -> Result<(Value, St
                     .ok_or_else(|| Error::Internal("edge not found after apply".into()))?;
                 let mut out = u.head();
                 out.insert("edge".into(), edge_json(s, edge));
+                let ids = NodeIds::new(s);
                 let human = format!(
                     "added edge {} {} -> {} ({ty})",
                     edge.id.short(),
-                    from.short(),
-                    to.short()
+                    ids.display(&from),
+                    ids.display(&to)
                 );
                 Ok((Value::Object(out), human))
             }
@@ -263,7 +264,7 @@ pub fn run_edge_in(command: &EdgeCommand, cx: &mut Context) -> Result<(Value, St
                 let mut out = u.head();
                 out.insert("removed".into(), json!(id.to_hex()));
                 out.insert("from".into(), json!(from.to_hex()));
-                Ok((Value::Object(out), format!("removed edge {} from {}", id.short(), from.short())))
+                Ok((Value::Object(out), format!("removed edge {} from {}", id.short(), NodeIds::new(s).display(&from))))
             }
             EdgeCommand::List(EdgeListArgs { id, incoming }) => {
                 let id = find_node(s, &ns, id)?;
@@ -272,18 +273,19 @@ pub fn run_edge_in(command: &EdgeCommand, cx: &mut Context) -> Result<(Value, St
                 } else {
                     s.projection().edges_out(&id).cloned().collect()
                 };
+                let ids = NodeIds::new(s);
                 let mut human = format!(
                     "{} {} edge(s) of {}",
                     edges.len(),
                     if *incoming { "incoming" } else { "outgoing" },
-                    id.short()
+                    ids.display(&id)
                 );
                 for e in &edges {
                     human.push_str(&format!(
                         "\n  {} {} -> {} ({})",
                         e.id.short(),
-                        e.from.short(),
-                        e.to.short(),
+                        ids.display(&e.from),
+                        ids.display(&e.to),
                         e.ty
                     ));
                 }
@@ -317,7 +319,7 @@ pub fn run_label_in(command: &LabelCommand, cx: &mut Context) -> Result<(Value, 
         let mut m = Mutation::on(id, op);
         m.by = by_of(u, by.as_deref());
         s.apply(&ns, vec![m])?;
-        Ok(node_out(u, &get(s, &id)?, verb))
+        Ok(node_out(s, u, &get(s, &id)?, verb))
     })
 }
 
@@ -340,6 +342,6 @@ pub fn run_comment_in(args: &CommentArgs, cx: &mut Context) -> Result<(Value, St
         let mut m = Mutation::on(id, Op::Comment { body: args.text.clone() });
         m.by = by_of(u, args.by.as_deref());
         s.apply(&ns, vec![m])?;
-        Ok(node_out(u, &get(s, &id)?, "commented on"))
+        Ok(node_out(s, u, &get(s, &id)?, "commented on"))
     })
 }

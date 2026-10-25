@@ -10,7 +10,7 @@ use serde_json::Value;
 
 use super::{ArgDef, Builtin};
 use crate::context::Context;
-use crate::store::{find_node, with_store};
+use crate::store::{NodeIds, find_node, with_store};
 
 /// The `gate.show` builtin.
 pub struct GateShow;
@@ -56,7 +56,7 @@ fn show<J: Journal>(gate: &str, store: &Store<J>, ns: &Namespace) -> Result<(Val
     let id = find_node(store, ns, gate)?;
     let (node, _) = spec_of(store, &id)?;
     let state = gate::gate_state(&node, gate::now_ms())?;
-    let human = render_state(&state);
+    let human = render_state(&state, &NodeIds::new(store));
     Ok((serde_json::to_value(&state).unwrap_or(Value::Null), human))
 }
 
@@ -64,15 +64,15 @@ fn show<J: Journal>(gate: &str, store: &Store<J>, ns: &Namespace) -> Result<(Val
 pub(super) fn spec_of<J: Journal>(store: &Store<J>, id: &NodeId) -> Result<(Node, GateSpec)> {
     let node = store
         .get(id)
-        .ok_or_else(|| Error::NotFound(format!("node {}", id.short())))?
+        .ok_or_else(|| Error::NotFound(format!("node {id}")))?
         .clone();
     let spec = GateSpec::from_node(&node)?
-        .ok_or_else(|| Error::InvalidArgs(format!("node {} is not a gate", id.short())))?;
+        .ok_or_else(|| Error::InvalidArgs(format!("node {id} is not a gate")))?;
     Ok((node, spec))
 }
 
 /// Human rendering of a gate's state.
-pub(super) fn render_state(s: &GateState) -> String {
+pub(super) fn render_state(s: &GateState, ids: &NodeIds) -> String {
     let status = if s.closed {
         "closed"
     } else if s.satisfied {
@@ -82,7 +82,7 @@ pub(super) fn render_state(s: &GateState) -> String {
     };
     let mut out = format!(
         "gate {}: {status} ({} of {} required passed)",
-        s.gate.short(),
+        ids.display(&s.gate),
         s.passed,
         s.required
     );

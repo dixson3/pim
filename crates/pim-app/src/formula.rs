@@ -12,7 +12,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::config::{self, Ctx, Resolved};
-use crate::store::{GlobalArgs, OpenMode, actor_for, with_store};
+use crate::store::{GlobalArgs, NodeIds, OpenMode, actor_for, find_node, with_store};
 
 /// `pim formula` arguments.
 #[derive(Debug, Args)]
@@ -113,7 +113,7 @@ fn parse_vars(raw: &[String]) -> Result<BTreeMap<String, String>> {
 fn run_pour(p: &PourArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, String)> {
     let path = Formula::find(&p.formula, &Formula::default_search_paths())?;
     let parsed = Formula::load(&path)?;
-    let opts = PourOptions {
+    let mut opts = PourOptions {
         vars: parse_vars(&p.vars)?,
         by: if global.raw {
             Some(ActorId::new(actor_for(
@@ -125,22 +125,37 @@ fn run_pour(p: &PourArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, Str
             p.actor.as_deref().map(ActorId::new)
         },
         root_kind: p.root_kind.clone(),
-        attach_to: p.attach_to.as_deref().map(NodeId::parse).transpose()?,
+        attach_to: None,
         ..PourOptions::default()
     };
     let ctx = Ctx::open(global, cwd, OpenMode::Existing)?;
     let resolved = ctx.resolve(global)?;
     let mut ctx = ctx.for_user_writes(&resolved, global.raw);
     let stamp = (!global.raw).then_some(&resolved);
-    let (result, verb) = with_store!(&mut ctx.handle.opened, s => {
-        pour_stamped(s, &resolved.ns, &parsed.formula, &opts, stamp, p.dry_run)
+    let (result, verb, ids) = with_store!(&mut ctx.handle.opened, s => -> Result<_> {
+        opts.attach_to = p.attach_to.as_deref().map(|raw| {
+            let raw = raw.trim();
+            // Preserve full-ID cross-namespace attachments. Short prefixes
+            // resolve only within the selected namespace; core validates the
+            // final edge destination when the pour is applied.
+            if raw.len() == NodeId::ZERO.as_bytes().len() * 2 {
+                NodeId::parse(raw)
+            } else {
+                find_node(s, &resolved.ns, raw)
+            }
+        }).transpose()?;
+        let (result, verb) = pour_stamped(s, &resolved.ns, &parsed.formula, &opts, stamp, p.dry_run)?;
+        let ids = NodeIds::with_planned(s, &resolved.ns, result.id_mapping.values().copied());
+        Ok((result, verb, ids))
     })?;
     let mut human = format!(
         "{verb} {} nodes from formula {:?}; root {}",
-        result.created, parsed.formula.formula, result.new_epic_id
+        result.created,
+        parsed.formula.formula,
+        ids.display(&result.new_epic_id)
     );
     for (k, id) in &result.id_mapping {
-        human.push_str(&format!("\n  {k} -> {}", id.short()));
+        human.push_str(&format!("\n  {k} -> {}", ids.display(id)));
     }
     for w in &parsed.warnings {
         human.push_str(&format!("\nwarning: {w}"));

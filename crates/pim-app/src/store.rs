@@ -14,9 +14,11 @@
 //! process working directory (plan-002 R1), so tests can point it at
 //! tempfile directories.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use clap::Args;
+use pim_core::ids::SHORT_HEX_LEN;
 use pim_core::{AppSpec, Error, Journal, Namespace, NodeId, ReplicaId, Result, Store};
 use pim_git::GitJournal;
 use pim_sqlite::SqliteJournal;
@@ -78,15 +80,30 @@ pub fn actor_for(by: Option<&str>, default: Option<&str>, raw: bool) -> String {
     }
 }
 
-/// Resolve a full node id or a unique hex prefix among the nodes of `ns`.
+/// Resolve a full node ID or a unique 12+ hex prefix among live nodes of `ns`.
+/// Full IDs also resolve tombstones for inspection and write-conflict diagnostics.
 pub fn find_node<J: Journal>(store: &Store<J>, ns: &Namespace, raw: &str) -> Result<NodeId> {
     let want = raw.trim().to_ascii_lowercase();
-    if want.is_empty() || !want.chars().all(|c| c.is_ascii_hexdigit()) {
-        return Err(Error::InvalidArgs(format!("invalid node id {raw:?}")));
+    if !(SHORT_HEX_LEN..=NodeId::ZERO.as_bytes().len() * 2).contains(&want.len())
+        || !want.chars().all(|c| c.is_ascii_hexdigit())
+    {
+        return Err(Error::InvalidArgs(format!(
+            "invalid node id {raw:?}: expected {SHORT_HEX_LEN} to 64 hex characters"
+        )));
+    }
+    // Full IDs remain usable for deleted-node inspection and diagnostics.
+    // Tombstones must not make a live node's displayed prefix ambiguous.
+    if want.len() == NodeId::ZERO.as_bytes().len() * 2 {
+        let id = NodeId::parse(&want)?;
+        return store
+            .get(&id)
+            .filter(|n| &n.ns == ns)
+            .map(|_| id)
+            .ok_or_else(|| Error::NotFound(format!("node {raw} in namespace {ns}")));
     }
     let hits: Vec<NodeId> = store
         .nodes(ns)
-        .filter(|n| n.id.to_hex().starts_with(&want))
+        .filter(|n| !n.tombstoned && n.id.to_hex().starts_with(&want))
         .map(|n| n.id)
         .collect();
     match hits.as_slice() {
@@ -96,6 +113,68 @@ pub fn find_node<J: Journal>(store: &Store<J>, ns: &Namespace, raw: &str) -> Res
             "node id prefix {raw:?} is ambiguous ({} matches)",
             hits.len()
         ))),
+    }
+}
+
+/// Namespace-aware human node IDs for one output. Build after mutations and
+/// reuse across all rows, including filtered lists and cross-namespace edges.
+/// JSON and the core's fixed-length `short()` representation are unaffected.
+#[derive(Default)]
+pub struct NodeIds {
+    prefixes: BTreeMap<NodeId, String>,
+}
+
+impl NodeIds {
+    /// Index all live nodes, comparing only nodes in the same namespace.
+    pub fn new(store: &Store<impl Journal>) -> Self {
+        Self::with_planned(store, &Namespace::default(), std::iter::empty())
+    }
+
+    /// Include predicted IDs in a formula preview as well as existing nodes.
+    pub fn with_planned(
+        store: &Store<impl Journal>,
+        ns: &Namespace,
+        planned: impl IntoIterator<Item = NodeId>,
+    ) -> Self {
+        let mut groups: BTreeMap<Namespace, Vec<NodeId>> = BTreeMap::new();
+        for node in store.projection().nodes().filter(|n| !n.tombstoned) {
+            groups.entry(node.ns.clone()).or_default().push(node.id);
+        }
+        groups.entry(ns.clone()).or_default().extend(planned);
+        let mut prefixes = BTreeMap::new();
+        for mut ids in groups.into_values() {
+            ids.sort_unstable();
+            ids.dedup();
+            let hex: Vec<String> = ids.iter().map(NodeId::to_hex).collect();
+            for (i, id) in ids.iter().enumerate() {
+                // The maximum shared prefix is with a sorted neighbor; no
+                // pairwise scan is necessary (O(N log N) for the whole index).
+                let common = |other: &str| {
+                    hex[i]
+                        .bytes()
+                        .zip(other.bytes())
+                        .take_while(|(a, b)| a == b)
+                        .count()
+                };
+                let mut len = SHORT_HEX_LEN;
+                if i > 0 {
+                    len = len.max(common(&hex[i - 1]) + 1);
+                }
+                if i + 1 < hex.len() {
+                    len = len.max(common(&hex[i + 1]) + 1);
+                }
+                prefixes.insert(*id, hex[i][..len].to_owned());
+            }
+        }
+        Self { prefixes }
+    }
+
+    /// A shortest unique prefix, or full hex for missing/deleted nodes.
+    pub fn display(&self, id: &NodeId) -> String {
+        self.prefixes
+            .get(id)
+            .cloned()
+            .unwrap_or_else(|| id.to_hex())
     }
 }
 

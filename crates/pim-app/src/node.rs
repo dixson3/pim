@@ -19,7 +19,7 @@ use serde_json::{Value, json};
 
 use crate::config::{self, STAMP_APP, STAMP_APP_HASH, UserInfo};
 use crate::context::Context;
-use crate::store::{GlobalArgs, OpenMode, find_node, with_store};
+use crate::store::{GlobalArgs, NodeIds, OpenMode, find_node, with_store};
 
 /// `pim node` arguments.
 #[derive(Debug, Args)]
@@ -300,10 +300,10 @@ pub fn node_json(n: &Node) -> Value {
 }
 
 /// Human rendering of one node.
-pub fn render_node(n: &Node) -> String {
+pub fn render_node(n: &Node, ids: &NodeIds) -> String {
     let mut out = format!(
         "{} [{}] {} {}",
-        n.id.short(),
+        ids.display(&n.id),
         n.kind,
         status_of(n),
         title_of(n)
@@ -326,7 +326,7 @@ pub fn render_node(n: &Node) -> String {
     for e in &n.edges_out {
         out.push_str(&format!(
             "\n  -> {} ({}) {}",
-            e.to.short(),
+            ids.display(&e.to),
             e.ty,
             e.id.short()
         ));
@@ -345,16 +345,17 @@ fn get(store: &Store<impl Journal>, id: &NodeId) -> Result<Node> {
     store
         .get(id)
         .cloned()
-        .ok_or_else(|| Error::NotFound(format!("node {}", id.short())))
+        .ok_or_else(|| Error::NotFound(format!("node {id}")))
 }
 
-fn done(u: &UserInfo, node: &Node, verb: &str) -> (Value, String) {
+fn done(store: &Store<impl Journal>, u: &UserInfo, node: &Node, verb: &str) -> (Value, String) {
+    let ids = NodeIds::new(store);
     let mut m = u.head();
     m.insert("node".into(), node_json(node));
     let human = if verb.is_empty() {
-        render_node(node)
+        render_node(node, &ids)
     } else {
-        format!("{verb} {}", render_node(node))
+        format!("{verb} {}", render_node(node, &ids))
     };
     (Value::Object(m), human)
 }
@@ -391,7 +392,7 @@ pub fn select<'a, J: Journal>(
 }
 
 /// A table of nodes (id prefix, kind, status, title-or-text, labels).
-pub fn render_table(nodes: &[&Node], show: &[String]) -> String {
+pub fn render_table(nodes: &[&Node], show: &[String], ids: &NodeIds) -> String {
     if nodes.is_empty() {
         return "no nodes".into();
     }
@@ -411,7 +412,7 @@ pub fn render_table(nodes: &[&Node], show: &[String]) -> String {
     builder.push_record(header);
     for n in nodes {
         let mut row = vec![
-            n.id.short(),
+            ids.display(&n.id),
             n.kind.clone(),
             status_of(n).to_string(),
             title_of(n),
@@ -432,14 +433,19 @@ pub fn render_table(nodes: &[&Node], show: &[String]) -> String {
 }
 
 /// JSON + human output for a node list.
-pub fn list_output(u: &UserInfo, nodes: &[&Node], show: &[String]) -> (Value, String) {
+pub fn list_output(
+    u: &UserInfo,
+    nodes: &[&Node],
+    show: &[String],
+    ids: &NodeIds,
+) -> (Value, String) {
     let mut m = u.head();
     m.insert(
         "nodes".into(),
         Value::Array(nodes.iter().map(|n| node_json(n)).collect()),
     );
     m.insert("count".into(), json!(nodes.len()));
-    (Value::Object(m), render_table(nodes, show))
+    (Value::Object(m), render_table(nodes, show, ids))
 }
 
 /// Run `pim node`.
@@ -486,11 +492,11 @@ pub fn run_in(command: &NodeCommand, cx: &mut Context) -> Result<(Value, String)
                 reject_stamp_fields(&keys, raw)?;
                 let by = by_of(u, a.by.as_deref());
                 let id = create_node(s, u, &a.kind, props, &a.labels, |_| Ok(vec![]), by)?;
-                Ok(done(u, &get(s, &id)?, "created"))
+                Ok(done(s, u, &get(s, &id)?, "created"))
             }
             NodeCommand::Show(ShowArgs { id }) => {
                 let id = find_node(s, &ns, id)?;
-                Ok(done(u, &get(s, &id)?, ""))
+                Ok(done(s, u, &get(s, &id)?, ""))
             }
             NodeCommand::Update(a) => {
                 let id = find_node(s, &ns, &a.id)?;
@@ -522,13 +528,13 @@ pub fn run_in(command: &NodeCommand, cx: &mut Context) -> Result<(Value, String)
                 }
                 let muts = ops.into_iter().map(|op| with_by(Mutation::on(id, op), &by)).collect();
                 s.apply(&ns, muts)?;
-                Ok(done(u, &get(s, &id)?, "updated"))
+                Ok(done(s, u, &get(s, &id)?, "updated"))
             }
             NodeCommand::Close(CloseArgs { id, reason, by }) => {
                 let id = find_node(s, &ns, id)?;
                 let by = by_of(u, by.as_deref());
                 s.apply(&ns, vec![with_by(Mutation::on(id, Op::Close { reason: reason.clone() }), &by)])?;
-                Ok(done(u, &get(s, &id)?, "closed"))
+                Ok(done(s, u, &get(s, &id)?, "closed"))
             }
             NodeCommand::Reopen(ReopenArgs { id, by }) => {
                 let id = find_node(s, &ns, id)?;
@@ -551,23 +557,23 @@ pub fn run_in(command: &NodeCommand, cx: &mut Context) -> Result<(Value, String)
                 }
                 muts.push(with_by(Mutation::on(id, Op::Reopen), &by));
                 s.apply(&ns, muts)?;
-                Ok(done(u, &get(s, &id)?, "reopened"))
+                Ok(done(s, u, &get(s, &id)?, "reopened"))
             }
             NodeCommand::Rm(RmArgs { id, yes, by }) => {
                 let id = find_node(s, &ns, id)?;
                 if !yes {
                     return Err(Error::InvalidArgs(format!(
                         "refusing to delete {} without --yes",
-                        id.short()
+                        NodeIds::new(s).display(&id)
                     )));
                 }
                 let by = by_of(u, by.as_deref());
                 s.apply(&ns, vec![with_by(Mutation::on(id, Op::Tombstone), &by)])?;
-                Ok(done(u, &get(s, &id)?, "deleted"))
+                Ok(done(s, u, &get(s, &id)?, "deleted"))
             }
             NodeCommand::List(a) => {
                 let nodes = select(s, &ns, a);
-                Ok(list_output(u, &nodes, &[]))
+                Ok(list_output(u, &nodes, &[], &NodeIds::new(s)))
             }
         }
     })

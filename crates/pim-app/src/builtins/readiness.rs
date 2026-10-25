@@ -16,7 +16,7 @@ use serde_json::Value;
 
 use super::{ArgDef, Builtin};
 use crate::context::Context;
-use crate::store::with_store;
+use crate::store::{NodeIds, with_store};
 
 /// The `readiness` builtin.
 pub struct Readiness;
@@ -100,11 +100,12 @@ fn report<J: Journal>(
         .cloned()
         .collect();
 
+    let ids = NodeIds::new(store);
     let mut human = format!("{} ready ({}):", ready.len(), spec.app.name);
     for n in &ready {
         human.push_str(&format!(
             "\n  {} [{}] {}",
-            n.id.short(),
+            ids.display(&n.id),
             n.kind,
             title(n, store)
         ));
@@ -115,11 +116,11 @@ fn report<J: Journal>(
             let by: Vec<String> = n
                 .blockers
                 .iter()
-                .map(|b| format!("{} via {}", b.node.short(), b.edge_type))
+                .map(|b| format!("{} via {}", ids.display(&b.node), b.edge_type))
                 .collect();
             human.push_str(&format!(
                 "\n  {} [{}] {} <- {}",
-                n.id.short(),
+                ids.display(&n.id),
                 n.kind,
                 title(n, store),
                 by.join(", ")

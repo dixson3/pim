@@ -10,6 +10,11 @@ This document brings together what plan-001's experiments decided and what was a
 It adds no new decisions. Each statement cites the ADR, finding or file it comes from. Where
 an ADR and the code disagree, both are given.
 
+**Audit clarification (2026-10-25):** reconciled identity, namespace validation and binding
+claims with [ADR 0012](adr/0012-cli-surface-and-journal-bindings.md) and the implementation
+sources cited below. Historical benchmark/probe measurements are unchanged; this adds no
+lifecycle, gate, encryption or reference-standard decision.
+
 ## 1. What pim is
 
 pim is a Rust library and CLI for agent memory. Memory is a graph of nodes and typed edges
@@ -31,7 +36,7 @@ these ways:
 | Diagram says | As built | Source |
 | :-- | :-- | :-- |
 | Formula sits inside `pim-core` | Formulas are a separate crate, `pim-formula`, that pours through the public `Store` API only. Core gained one method, `Store::predict_create_ids`. | [ADR 0008](adr/0008-formula-model.md) Decision |
-| AppSpec carries "rules" | The AppSpec TOML validator is the only enforced rule layer. Cross-object rules (P4, P6–P9, G1–G3) are listed in ADR 0007 and are not enforced. | [ADR 0007](adr/0007-appspec-rule-layer.md) Decision |
+| AppSpec carries "rules" | The AppSpec TOML validator is the only core rule layer. Typed/ranged props (P4) and cross-object rules (P6–P9, G1–G3) remain unenforced globally; G3 has an app-command-only `same_kind` check, bypassable by generic writes. | [ADR 0007](adr/0007-appspec-rule-layer.md) Decision |
 | Backends named `JournalSqlite` / `JournalGitObjects` | `SqliteJournal` (`crates/pim-sqlite`) and `GitJournal` (`crates/pim-git`), with tenant handles `SqliteTenant` / `TenantJournal` | [ADR 0006](adr/0006-storage-backends.md) Context |
 | Each backend serves both shapes equally | Both do, but the defaults differ: git for project-local, sqlite for central | [ADR 0006](adr/0006-storage-backends.md) Decision |
 | `pim-node` / `pim-py` sit over the whole core | Through plan-001 both bound `pim-core` + `pim-sqlite` only, with no gix. Since plan-005 both also link `pim-app`, which pulls in `pim-git`, so they open `sqlite:` and `git:` stores | [ADR 0010](adr/0010-embedding-architecture.md) Decision; plan-005 D4; `crates/pim-node/Cargo.toml`, `crates/pim-py/Cargo.toml` |
@@ -63,13 +68,20 @@ these ways:
 - The human id is a 12-hex **display prefix** (`NodeId::short()`), not a third scheme.
   Machine output always carries the full hex.
 - `ns` is on every iota and is hashed into ids. It is the multi-tenant dimension.
+  ADR 0012 supersedes the original cross-namespace-edge prohibition: a source spec checks
+  edge type, both endpoint kinds and required edge props; the destination's own spec is not
+  consulted. Tenant handles still restrict the projection and writes to their tenant.
+- SQLite journal rows use primary key `(ns, lamport, replica)` and a non-unique `(ns, target)`
+  index (`crates/pim-sqlite/src/lib.rs`); this is not an implemented SQLite replication path.
 
 ### 3.3 Graph model ([ADR 0003](adr/0003-open-kind-and-appspec.md), [ADR 0004](adr/0004-first-class-edges.md))
 
 - Node `kind` is an open string. Facets are labels. Provenance and confidence are `props`,
   not core fields. Memories are nodes.
-- Edges are first-class `Edge { id, from, to, ty, props }`. Removal is a tombstone, and edge
-  props are last-writer-wins (LWW) as a whole.
+- Edges are first-class `Edge { id, from, to, ty, props }`. Removal is a tombstone. The
+  materializer replaces props as a whole on later same-ID replay, but `Store::apply` derives
+  a fresh edge ID for each add; no public identity-preserving update/re-add API exists.
+  Any such API remains pending an operator decision (ADR 0004).
 - The AppSpec declares which edge types block. Blocking cycles are rejected at write. After a
   merge, a blocking cycle can still appear. Readiness reports it in
   `ReadinessReport::cycles` instead of looping (`crates/pim-core/src/appspec/readiness.rs`
@@ -80,7 +92,11 @@ these ways:
 - An AppSpec is TOML that declares `kinds`, `label_sets`, `edge_types` (with `blocking`),
   `transitions` and `required_props`. It is validated inside `Store::apply`
   (`crates/pim-core/src/appspec.rs`).
+- Required props are checked for presence/non-null, not arbitrary types/ranges; status has
+  special string, declared-value and transition checks. Typed/ranged props remain D5.
 - Three apps ship: `apps/issue.toml`, `apps/guidance.toml` and `apps/provenance.toml`.
+  Runtime AppSpecs can also be imported into the journal (ADR 0012); apps are not limited
+  to bundled documents. The app runner's `same_kind` check is not a core/global invariant.
 - Readiness comes from AppSpec edge-type **roles** (`dependency`, `blocker`, `parent`,
   `children`) and gate state, with `bd ready` parity. No rule engine was needed for it
   ([ADR 0007](adr/0007-appspec-rule-layer.md) Consequences;
@@ -112,7 +128,11 @@ these ways:
 - Git sync is push-rebase by event-id diff, ported from grite `sync.rs:205`, and never
   rewrites remote history (`sync_converges`). gix 0.89 has no push, so `GitJournal::sync`
   shells out to `git` (`crates/pim-git/src/sync.rs`).
-- External refs survive rebuild and sync on both backends (`external_ref`, 3 tests).
+- External refs survive rebuild on both backends and git sync (`external_ref`, 3 tests).
+  SQLite has no implemented sync/replication protocol. References are opaque pointers;
+  journal apply/replay/sync never dereferences their targets. Retrieval is a separate,
+  explicitly authorized host operation ([ADR 0013](adr/0013-external-references-and-resolution-boundary.md)).
+  Its URI profile and resolver trait direction remain proposals, not implemented APIs.
 
 ### 3.7 Formulas ([ADR 0008](adr/0008-formula-model.md))
 
@@ -145,7 +165,12 @@ these ways:
 - Wasm is not supported. `pim-core` compiles for `wasm32-wasip1` and
   `wasm32-unknown-unknown`. `pim-sqlite` compiles only for `wasm32-unknown-unknown`, via
   `sqlite-wasm-rs`. `pim-git` compiles for neither target.
-- Every surface emits the same envelope, `{schema_version, ok, data|error{code,message}}`.
+- CLI `--json` emits `{schema_version, ok, data|error{code,message}}`; native `Pim` bindings
+  return `data` or raise exceptions, not the envelope (ADR 0012 Amendment 2). Python reuses
+  `pim-node::facade` with `default-features = false`; legacy `PimStore` / `pim.Store` remain.
+  Parity compares normalized IDs, timestamps, stores and temp paths. Step 15 compares only
+  error code between CLI and bindings, while Node/Python compare full messages
+  (`scripts/binding-parity.sh`; plan-005 retrospective RE-003).
   The harness path costs about 9 ms per call: 9.2 ms in release, mean of 50
   (`skills/pim/README.md`, Measurement).
 - **Harness CLI gate, verified.** The operator ran `pim --json status` through the skill in
@@ -167,8 +192,8 @@ kept outside the workspace build graph.
 | `crates/pim-sqlite` | `SqliteJournal` (rusqlite bundled, WAL), `SqliteTenant`, `PROJECT_DB = ".pim/pim.db"` | ADR 0006 |
 | `crates/pim-git` | `GitJournal` (gix 0.89, grite chunk format, `refs/pim/<ns>/{wal,snapshots}`), `TenantJournal`, sync | `tests/bench.rs` is the ADR 0006 benchmark |
 | `crates/pim-formula` | formula TOML v1 parser, validator, hydrator, `pour` | trigger-loop tests in `tests/trigger_loop.rs` |
-| `crates/pim-node` | napi-rs 3 binding. `Pim` (plan-005): the envelope mirror over `pim-app` (one method per generic verb, `run`, `builtin`); `PimStore` (`open` / `apply` / `create` / `get` / `query`): the low-level API over core + sqlite | `README.md` records build times and packaging shape; surface: `skills/pim/SKILL.md` "Bindings" |
-| `crates/pim-py` | pyo3 0.30 + maturin binding: `pim.Pim` (same envelope mirror, shared `pim-node` facade) and the low-level `pim.Store`. Pydantic v2 models are generated from `schema/pim-model.schema.json` | `docs/pydantic-ai-tool-interface.md`; tests under `tests/` |
+| `crates/pim-node` | napi-rs 3 binding. `Pim` (plan-005): data returns / exceptions over `pim-app` (one method per generic verb, `run`, `builtin`); `PimStore` (`open` / `apply` / `create` / `get` / `query`): the low-level API over core + sqlite | `README.md` records build times and packaging shape; surface: `skills/pim/SKILL.md` "Bindings" |
+| `crates/pim-py` | pyo3 0.30 + maturin binding: `pim.Pim` (same data/exception contract, shared `pim-node` facade without napi) and the low-level `pim.Store`. Pydantic v2 models are generated from `schema/pim-model.schema.json` | `docs/pydantic-ai-tool-interface.md`; tests under `tests/` |
 | `crates/pim-linkprobe` | probe: gix + rusqlite cdylib link spike (EXP-010) | excluded in root `Cargo.toml` |
 | `crates/pim-rules-probe` | probe: provenance rules in ascent and rhai vs TOML | has its own `[workspace]` table (ADR 0007) |
 | `apps/` | `issue.toml`, `guidance.toml`, `provenance.toml` AppSpecs | ADR 0003 / 0007 |

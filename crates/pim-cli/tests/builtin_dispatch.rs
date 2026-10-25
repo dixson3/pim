@@ -150,7 +150,7 @@ fn builtin_dispatch_defaults_applied() {
     assert_eq!(d["closed_now"], true, "{d}");
     let d = ok(
         s.dir.path(),
-        &["--namespace", "work", "inspect", &s.gate[..10]],
+        &["--namespace", "work", "inspect", &s.gate[..12]],
     );
     assert_eq!(d["closed"], true);
 }

@@ -15,7 +15,7 @@ use pim_core::{
 };
 
 use crate::context::Context;
-use crate::store::{GlobalArgs, OpenMode, actor_for, find_node, with_store};
+use crate::store::{GlobalArgs, NodeIds, OpenMode, actor_for, find_node, with_store};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -113,7 +113,7 @@ pub fn run_in(command: &RefCommand, cx: &mut Context) -> Result<(Value, String)>
     let data = with_store!(&mut *ctx.opened, s => {
         execute(s, backend, ns, (raw, actor), command)
     })?;
-    let human = render(&data);
+    let human = with_store!(&*ctx.opened, s => render(&data, &NodeIds::new(s)));
     let value = serde_json::to_value(&data).map_err(|e| Error::Internal(e.to_string()))?;
     Ok((value, human))
 }
@@ -168,7 +168,7 @@ fn refs_of<J: Journal>(store: &Store<J>, node: &NodeId) -> Result<Vec<ExternalRe
     store
         .get(node)
         .map(|n| n.refs.clone())
-        .ok_or_else(|| Error::NotFound(format!("node {}", node.short())))
+        .ok_or_else(|| Error::NotFound(format!("node {node}")))
 }
 
 fn parse_kind(raw: &str) -> Result<RefKind> {
@@ -230,26 +230,19 @@ fn kind_name(kind: &RefKind) -> String {
     }
 }
 
-fn render(data: &RefData) -> String {
+fn render(data: &RefData, ids: &NodeIds) -> String {
+    let node = ids.display(&data.node);
     let mut out = String::new();
     if let Some(r) = &data.added {
-        out.push_str(&format!(
-            "added ref {} to {}\n",
-            r.id.short(),
-            data.node.short()
-        ));
+        out.push_str(&format!("added ref {} to {}\n", r.id.short(), node));
     }
     if let Some(id) = &data.removed {
-        out.push_str(&format!(
-            "removed ref {} from {}\n",
-            id.short(),
-            data.node.short()
-        ));
+        out.push_str(&format!("removed ref {} from {}\n", id.short(), node));
     }
     out.push_str(&format!(
         "{} ref(s) on {} [{}]",
         data.refs.len(),
-        data.node.short(),
+        node,
         data.backend
     ));
     for r in &data.refs {

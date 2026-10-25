@@ -149,6 +149,8 @@ fn verbs_roundtrip_error_codes() {
 
     let mut pim = Pim::open(store, Some("work".into()), opts(true)).unwrap();
     let e = pim.node_show(json!({"id": "ffffffff"})).unwrap_err();
+    assert!(e.reason.starts_with("[invalid_args] "), "{}", e.reason);
+    let e = pim.node_show(json!({"id": "ffffffffffff"})).unwrap_err();
     assert!(e.reason.starts_with("[not_found] "), "{}", e.reason);
 
     // Unknown key / missing field / bad conflict: invalid_args.

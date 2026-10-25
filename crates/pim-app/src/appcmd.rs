@@ -24,7 +24,7 @@ use serde_json::{Value, json};
 use crate::config::{Ctx, UserInfo};
 use crate::context::Context;
 use crate::node::{ListArgs, create_node, list_output, select, status_ops};
-use crate::store::{GlobalArgs, OpenMode, actor_for, find_node, with_store};
+use crate::store::{GlobalArgs, NodeIds, OpenMode, actor_for, find_node, with_store};
 
 /// The resolved spec's commands, if a bound namespace can be resolved now.
 /// Never errors: any failure yields the reason instead.
@@ -135,7 +135,7 @@ fn get<J: Journal>(store: &Store<J>, id: &NodeId) -> Result<Node> {
     store
         .get(id)
         .cloned()
-        .ok_or_else(|| Error::NotFound(format!("node {}", id.short())))
+        .ok_or_else(|| Error::NotFound(format!("node {id}")))
 }
 
 fn on(id: NodeId, op: Op, by: &Option<ActorId>) -> Mutation {
@@ -319,7 +319,7 @@ pub fn run(
             )?;
             let node = get(s, &id)?;
             head.insert("node".into(), crate::node::node_json(&node));
-            let human = format!("{}: created {}", spec_cmd.name, crate::node::render_node(&node));
+            let human = format!("{}: created {}", spec_cmd.name, crate::node::render_node(&node, &NodeIds::new(s)));
             return Ok((Value::Object(head), human));
         }
 
@@ -335,7 +335,7 @@ pub fn run(
             {
                 return Err(Error::Conflict(format!(
                     "{} is assigned to {who}, not {actor}",
-                    id.short()
+                    NodeIds::new(s).display(&id)
                 )));
             }
             let reason = t.reason.as_deref().map(|r| values.subst(r)).transpose()?.flatten();
@@ -361,7 +361,7 @@ pub fn run(
             s.apply(&ns, muts)?;
             let node = get(s, &id)?;
             head.insert("node".into(), crate::node::node_json(&node));
-            let human = format!("{}: {}", spec_cmd.name, crate::node::render_node(&node));
+            let human = format!("{}: {}", spec_cmd.name, crate::node::render_node(&node, &NodeIds::new(s)));
             return Ok((Value::Object(head), human));
         }
 
@@ -377,7 +377,7 @@ pub fn run(
             ..ListArgs::default()
         };
         let nodes = select(s, &ns, &filter);
-        let (mut data, human) = list_output(u, &nodes, &t.show);
+        let (mut data, human) = list_output(u, &nodes, &t.show, &NodeIds::new(s));
         if let Value::Object(m) = &mut data {
             m.insert("command".into(), json!(spec_cmd.name));
         }

@@ -76,7 +76,7 @@ fn targets(data: &Value) -> Vec<String> {
 /// Drive add/list/rm against one store; `store` is `["--db", p]` or
 /// `["--git", p]`. Returns the id of the ref left in place.
 fn add_list_rm(store: &[&str], node: &NodeId, backend: &str) -> String {
-    let prefix = &node.to_hex()[..10];
+    let prefix = &node.to_hex()[..12];
     let with = |args: &[&str]| -> Vec<String> {
         args.iter()
             .chain(store.iter())
@@ -120,7 +120,7 @@ fn add_list_rm(store: &[&str], node: &NodeId, backend: &str) -> String {
     let v = with(&["ref", "rm", prefix, &drop_id[..12]]);
     let (code, e) = pim(&v.iter().map(String::as_str).collect::<Vec<_>>());
     assert_eq!((code, e["error"]["code"].as_str()), (3, Some("not_found")));
-    let v = with(&["ref", "list", "ffffffffff"]);
+    let v = with(&["ref", "list", "ffffffffffff"]);
     let (code, _) = pim(&v.iter().map(String::as_str).collect::<Vec<_>>());
     assert_eq!(code, 3);
     let v = with(&["ref", "add", prefix, "--kind", "custom:", "--target", "x"]);

@@ -47,8 +47,11 @@ Node `kind` is an open string in core; apps are declared, not coded.
   pass as structural validation; a rejected mutation fails the whole batch (ADR 0001
   transactionality) and returns a stable error code. Nothing is validated at fold or replay —
   a journal written under an older AppSpec still replays; the spec governs new writes only.
-- **Provenance and confidence are not core fields.** They are `props` whose presence and type
-  an AppSpec requires on particular kinds, labels or edge types (ADR 0004 for edges).
+- **Provenance and confidence are not core fields.** They are `props`; current AppSpec
+  required-prop checks require presence and a non-null value on declared kinds or edge
+  types (ADR 0004 for edges), not arbitrary JSON types or numeric ranges. Status is a
+  special case with string, declared-value and transition checks. Typed/ranged prop
+  declarations remain deferred (ADR 0007 P4; architecture D5).
 - **Memories are nodes.** beads' `kv.memory.<key>` strings are not borrowed; a memory is a
   node of an app-declared kind with labels and props, so it participates in edges, provenance
   and readiness like everything else.
@@ -57,6 +60,20 @@ Node `kind` is an open string in core; apps are declared, not coded.
   ADR 0007 (Issue 3.4)**, which re-expresses `provenance.toml`'s rules in ascent and in rhai
   against the same fixtures and records which rules the TOML validator cannot express. This
   ADR fixes only that validation is declarative, app-scoped, and happens at `apply`.
+
+## Audit clarification (2026-10-25)
+
+The required-prop wording above corrects an overstatement of implemented validation, without
+changing the open-kind decision. Source: `crates/pim-core/src/appspec.rs` (`check_create`,
+`check_set`, `check_edge_add`); ADR 0007's historical probe already records confidence
+presence separately from its unenforced type/range constraint.
+
+The current core open/closed status and application `props.status` have precedence rules;
+they are not yet independent persistence and workflow dimensions. The operator requested a
+separate [memory lifecycle investigation](https://github.com/dixson3/pim/issues/7) across
+issue, guidance and provenance apps. Preserved/followable but normally excluded material,
+node/edge participation, tombstones and app state machines must be distinguished before a
+replacement is selected. This record does not approve new lifecycle primitives.
 
 ## Consequences
 

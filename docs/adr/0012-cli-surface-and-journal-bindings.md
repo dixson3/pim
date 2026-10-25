@@ -101,10 +101,13 @@ journal, in the reserved `_config` namespace.
 On a bound namespace the spec validates them through `Store::apply` (rejections are `appspec_violation`, exit 2); blocking cycles are `conflict`
 (exit 4).
 
-**Cross-namespace edges are allowed but unvalidated.** An edge is written on its `from` node,
-which must be in the resolved namespace; `--to-namespace` names the target's namespace. The core
-resolves `edge.to` in the whole projection, and no AppSpec rule can describe the other end, so
-only the source namespace's spec (edge type, `from` kind) applies.
+**Cross-namespace edges are allowed and validated by the source spec.** An edge is written on
+its `from` node, which must be in the resolved namespace; `--to-namespace` names the target's
+namespace. The core resolves `edge.to` in the whole visible projection. The source namespace's
+spec checks the edge type, `from` kind, **`to` kind and required edge props** (presence/non-null).
+The destination namespace's own spec is not consulted. This supersedes ADR 0002's original
+prohibition without weakening tenant-handle isolation: only nodes visible through that handle
+can be resolved.
 
 ### App verbs: `[[commands]]` (hybrid, no expressions)
 
@@ -288,20 +291,39 @@ exposed only the raw `pim-core` API with no namespace resolution, app binding or
   by `pim-cli` and injected into `Context`; bindings pass `actor` explicitly.
 - **`clap` stays a `pim-app` dependency** (derive attributes in place); a `cli` feature to drop
   it from the addons is a later size optimisation.
-- **Bindings mirror the envelope.** `pim-node` (`class Pim`) and `pim-py` (`pim.Pim`) expose one
-  method per generic verb, `run(command, args, by)` and `builtin(id, args)`, each returning the
-  CLI envelope's `data`; builtins honour the bound spec's enablement and `defaults` through the
-  same `pim-app` code the CLI uses. CLI-only: `sync`, `formula`, `prime`, `app import/export`.
+- **Bindings mirror the payload, not the envelope.** `pim-node` (`class Pim`) and `pim-py`
+  (`pim.Pim`) expose one method per generic verb, `run(command, args, by)` and `builtin(id, args)`,
+  each returning the CLI envelope's `data` on success and raising an exception on failure.
+  Builtins honour the bound spec's enablement and `defaults` through the same `pim-app` code
+  the CLI uses. CLI-only: `sync`, `formula`, `prime`, `app import/export`.
+- **Shared binding facade and retained low-level APIs.** Python reuses `pim-node::facade`
+  through a `pim-node` dependency with `default-features = false`, so it does not link napi.
+  The legacy Node `PimStore` and Python `pim.Store` core/SQLite APIs remain alongside `Pim`.
 - **Generic verb names** are `pim_app::builtins::GENERIC_VERBS`; a `pim-cli` test asserts it
   equals the clap-derived list.
 
 ### Consequences
 
-- One implementation serves three surfaces; `scripts/binding-parity.sh` diffs their `data`
-  for a fixture sequence (`PIM_BINDINGS=1 scripts/harness-smoke.sh`).
+- One implementation serves three surfaces; `scripts/binding-parity.sh` compares a 15-step
+  fixture (`PIM_BINDINGS=1 scripts/harness-smoke.sh`), not byte-identical raw outputs. It
+  normalizes generated IDs (preserving references), `_at` timestamps, store values and temp
+  paths. Errors compare code/message, not CLI-only details. Step 15
+  (`neg.builtin.gate.show`) compares **error code only** between CLI and bindings because the
+  CLI has no builtin-by-id call; Node/Python still compare full messages. Step 14
+  (`neg.run.gate`) compares code/message on all three.
 - The CLI's unknown-verb error now carries the same `invalid arguments:` prefix as every other
   `invalid_args` error (parity fix found by the harness).
 - This resolves the "Owed" item of Amendment 1.
+
+### Audit clarification (2026-10-25)
+
+Cross-namespace validation is verified in `crates/pim-core/src/store.rs:397`
+(`validate_appspec`) and `crates/pim-core/src/appspec.rs:714` (`check_edge_add`). The facade
+sharing is recorded in `crates/pim-py/Cargo.toml`. Parity limits follow the normalizer and
+diffs in `scripts/binding-parity.sh` and
+[plan-005 retrospective RE-003](../plans/plan-005-james-dixson-c37634/plan-retrospective.md#re-003)
+(line 66 at audit time). This clarification qualifies the historical PASS message; it does
+not rerun or alter that measurement.
 
 ### Evidence
 
@@ -310,4 +332,4 @@ exposed only the raw `pim-core` API with no namespace resolution, app binding or
 | Coupling was shallow; extraction needs one stub | [exp-001](../plans/plan-005-james-dixson-c37634/findings/exp-001-clap-coupling.md) |
 | Plain-data validation matches clap | `crates/pim-app` tests `collect_args_*`, `argnames_match_clap`, `conflicts_rechecked`; `crates/pim-cli` tests `argdef_roundtrip_*` |
 | Handle re-resolves per call | `crates/pim-app` test `context_rebinds_on_same_handle`; `crates/pim-node/tests/app_verbs.rs` `init_then_run_on_same_handle` |
-| CLI, Node and Python agree | **measured**: `bash scripts/binding-parity.sh` → exit 0, "PASS (15 steps identical across CLI, Node and Python)" |
+| CLI, Node and Python agree under the harness normalizations | **measured**: `bash scripts/binding-parity.sh` → exit 0, "PASS (15 steps identical across CLI, Node and Python)"; the success text denotes the normalized comparison above, with step 15's code-only CLI comparison |

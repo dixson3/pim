@@ -22,7 +22,7 @@ use serde_json::{Value, json};
 use super::gate_show::{GATE_ARG, render_state, spec_of};
 use super::{ArgDef, Builtin};
 use crate::context::Context;
-use crate::store::{actor_for, find_node, with_store};
+use crate::store::{NodeIds, actor_for, find_node, with_store};
 
 /// The `gate.resolve` builtin.
 pub struct GateResolve;
@@ -154,7 +154,7 @@ fn resolve<J: Journal>(
     } else {
         gate::check(store, ns, id, by, gate::now_ms())?
     };
-    let human = render_report(&report);
+    let human = render_report(&report, &NodeIds::new(store));
     Ok((report_json(&report), human))
 }
 
@@ -196,8 +196,8 @@ fn report_json(r: &ResolveReport) -> Value {
     })
 }
 
-fn render_report(r: &ResolveReport) -> String {
-    let mut out = render_state(&r.state);
+fn render_report(r: &ResolveReport, ids: &NodeIds) -> String {
+    let mut out = render_state(&r.state, ids);
     if r.closed_now {
         out.push_str("\ngate closed");
     } else if !r.state.satisfied {

@@ -36,11 +36,14 @@ declared by the AppSpec and enforced by a cycle check at write.
 - **Journal ops.** `Op::EdgeAdd(Edge)` and `Op::EdgeRemove { id }`, both targeted at the
   edge's `from` node. Removal is a **tombstone**: the projection keeps per-edge
   `(stamp, present)` state and the latest stamp wins, so a concurrent add and remove converge
-  identically on every replica and a removed edge can be re-added by a later `EdgeAdd`. There
-  is no hard delete; replay (ADR 0001) reproduces the removal.
-- **Edge props are LWW as a whole.** A later `EdgeAdd` with the same id replaces the edge
-  (and its props) wholesale; there is no per-prop merge on edges. Per-field merge policy
-  applies to node props only.
+  identically on every replica. There is no hard delete; replay (ADR 0001) reproduces the
+  removal.
+- **Edge props are LWW as a whole in the materializer.** When replay supplies a later
+  `EdgeAdd` with the same id, it replaces the edge (and its props) wholesale and can restore
+  its presence; there is no per-prop merge on edges. This is replay behavior, **not a public
+  identity-preserving update or re-add API**: `Store::apply` always zeroes the supplied id
+  and derives a fresh `EdgeId` from the newly stamped iota. Per-field merge policy applies
+  to node props only.
 - **Blocking edge types are AppSpec-declared.** The core `Store` holds a configurable
   `blocking_edge_types: BTreeSet<String>` (default `{"blocks"}`, replaced via
   `with_blocking_edge_types`). Issue 3.1's AppSpec `edge_types` entries carry
@@ -50,8 +53,9 @@ declared by the AppSpec and enforced by a cycle check at write.
   over blocking edges is rejected inside `Store::apply`'s scratch pass with a `conflict`
   error, and the whole batch is rolled back (`blocking_cycle_rejected_transactionally`,
   `longer_blocking_cycle_rejected`). Self-loops count as cycles. Non-blocking types may form
-  cycles (`non_blocking_edge_types_allow_cycles`) — `related`, `supports`, `refutes` and the
-  like are graphs, not DAGs.
+  cycles (`non_blocking_edge_types_allow_cycles`), for example `related` when declared
+  non-blocking. Names alone do not imply that property: the shipped provenance spec now
+  declares `supports` and `refutes` blocking (ADR 0012 Amendment 1), so those reject cycles.
 - **Structural rules.** `EdgeAdd` requires a non-empty `ty`, an existing non-tombstoned `to`,
   and a `from` in the iota's namespace; `EdgeRemove` requires the edge to exist on `from`.
 
@@ -59,10 +63,10 @@ declared by the AppSpec and enforced by a cycle check at write.
 
 - claim-atlas-style provenance needs no special edge kind: `supports` with
   `props.confidence = 0.8` is an ordinary edge an AppSpec validates.
-- A cycle check on replay is not performed; a cycle can only enter the projection through a
-  merge of two replicas that each wrote a non-cyclic edge. ADR 0001 keeps both edges in the
-  journal; detection of a post-merge blocking cycle is a projection-level lint and is owed to
-  the readiness work (Issue 3.3) — *inferred*, not yet implemented.
+- A cycle check on replay is not performed; merging replicas that each wrote a non-cyclic
+  edge can introduce a cycle. ADR 0001 keeps both edges in the journal. Readiness now
+  reports merged blocking cycles in `ReadinessReport::cycles` and terminates safely
+  (`crates/pim-core/src/appspec/readiness.rs`); detection is no longer owed.
 - Edge removal does not delete history, so a formula or audit can ask "what blocked this and
   when was it unblocked" from the journal alone.
 - Edge `props` are not merged per field. If an app needs concurrent independent edits of two
@@ -70,6 +74,32 @@ declared by the AppSpec and enforced by a cycle check at write.
 - The default blocking set `{"blocks"}` exists so core tests run without an AppSpec; apps
   that borrow beads' vocabulary will declare `blocks`, `parent-child`, `waits-for` and
   `conditional-blocks` as blocking and the rest as soft (exp-002 §D).
+
+## Audit clarification (2026-10-25)
+
+The distinction between replay and public mutation follows `crates/pim-core/src/merge.rs`
+(`Op::EdgeAdd` fold) and `crates/pim-core/src/store.rs` (`build_iota`, starting at line 354
+at audit time). Content-derived edge identity remains the accepted rule. Whether to add an
+identity-preserving update/re-add operation, or retain fresh-identity replacement only,
+remains pending an operator decision; this clarification chooses neither new API nor a
+lifecycle redesign. The readiness correction records implemented behavior, not a new rule.
+
+### Options awaiting a decision
+
+| Option | Identity and mutation contract | Trade-off |
+| :-- | :-- | :-- |
+| A: Fresh identity per replacement | Keep current add/remove operations. Replace by removing the old edge and adding a new edge in one apply batch; the new edge has a new ID. | No new wire operation; callers tracking an edge must follow replacements explicitly. Concurrent replacements can create parallel edges. |
+| B: Stable edge-instance identity | Keep the hash of the original create/add as identity, like a node. Add explicit updates to props and, if later approved, restoration/participation operations targeting that ID. Keep endpoints/type immutable unless separately decided. | Preserves citations and parallel edges; needs new ops, validation, merge/conflict rules and wire compatibility. Whole-prop versus per-property updates is another decision. |
+| C: Identity by relation key | Derive identity from a scoped `(from, type, to)` relation key rather than an occurrence's creation stamp. | Natural deduplication, but changes current identity semantics and collapses parallel assertions unless qualifiers join the key; migration and merge implications are larger. |
+
+No option is selected. **Operator follow-up (2026-10-25): leaning toward B, with the decision
+explicitly deferred until the lifecycle investigation is complete.** Current behavior remains
+A; no new edge-update API is authorized. Option B can preserve content-derived birth identity
+without hashing every later property value into a new identity; it is not the same as option C.
+Coordinate any new participation/restoration behavior with the
+[lifecycle investigation and planning handoff](https://github.com/dixson3/pim/issues/7), and
+define whether an edge models a relationship instance or a distinct evidence assertion before
+choosing.
 
 ## Evidence
 

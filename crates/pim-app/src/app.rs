@@ -260,7 +260,7 @@ pub fn run_in(command: &AppCommand, ctx: &mut Context) -> Result<(Value, String)
                 },
                 imp.name,
                 &imp.hash[..12],
-                imp.node.short()
+                with_store!(&ctx.handle.opened, s => crate::store::NodeIds::new(s).display(&imp.node))
             );
             Ok((
                 json!({"store": store_uri, "app": imp.name, "hash": imp.hash,

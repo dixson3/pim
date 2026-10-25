@@ -89,8 +89,10 @@ The codebase must follow these rules:
   kinds, transitions, label sets and blocking edges. P4 is the only gap that is per-object.
   The follow-on fix is to add typed and ranged prop declarations to the AppSpec format (for
   example `prop_types = { confidence = "number[0,1]" }`), not a rule engine.
-- **Cross-object rules (P6–P9, G1–G3) are not enforced yet, and they are not written in
-  Rust in `pim-core`.** Tests pin that the TOML validator accepts them:
+- **Cross-object rules (P6–P9, G1–G3) are not enforced as core/global invariants, and they
+  are not written in Rust in `pim-core`.** Since plan-002, G3 is checked by the app-command
+  runner's opt-in `same_kind` edge-template check (ADR 0012), not by generic edge writes.
+  Generic writes can still bypass it. Tests pin that the core TOML validator accepts them:
   `appspec_provenance_app_inexpressible_rules_are_accepted`,
   `appspec_guidance_app_inexpressible_rules_are_accepted` and `rules_probe_toml_validator`.
   A test must change before a rule may change.
@@ -120,9 +122,18 @@ Why ascent over rhai, from the measurements:
   silently as `()`.
 - rhai's one real advantage is that rules can be edited at runtime with no rebuild:
   `rules_probe_rhai_rules_change_without_rebuild` loosens P8's threshold from a string. pim
-  apps are versioned config shipped with the binary, so this advantage does not outweigh the
-  rest. A threshold such as P8's 0.7 should instead be an AppSpec parameter fed to the
-  compiled rules.
+  originally shipped versioned config with the binary; plan-002 also permits importing
+  runtime AppSpec TOML into the journal. This does not add runtime rule scripts or reverse
+  the engine choice. A threshold such as P8's 0.7 should instead be an AppSpec parameter
+  fed to the compiled rules.
+
+## Audit clarification (2026-10-25)
+
+The probe tables and timings above are the original plan-001 measurements. The later
+`same_kind` command-runner check and runtime AppSpec import are scoped additions from
+[ADR 0012](0012-cli-surface-and-journal-bindings.md), now implemented in
+`crates/pim-app/src/appcmd.rs` (`plan_edges`) and `crates/pim-app/src/config.rs`
+(`import_spec`). They do not close G3 globally or introduce an enforced rule engine.
 
 ## Consequences
 
