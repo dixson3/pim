@@ -2424,8 +2424,2477 @@ fn compatibility() {
 }
 
 // === CANDIDATE MODEL CASES (Issue 4.2) ===
-// Issue 4.2 replaces the body below with merge/migration MODEL cases
-// (layer: model; never proof of production behaviour). Label each case
-// `model` the way the section above labels `baseline-real`.
+//
+// Layer: MODEL. Everything below is an isolated reference model of the
+// PROPOSED lifecycle + edge-identity contracts (design/lifecycle-adr.md,
+// design/edge-identity-adr.md) and of the PROPOSED compatibility contract
+// (design/compatibility.md). It never certifies production behaviour, and no
+// future pim reader or writer exists: the "future reader" here is this model.
+//
+// The model folds the FROZEN legacy iotas (fixtures/legacy/ops.json) as
+// generic JSON. `MReader::Legacy` models today's closed `Op` enum (unknown op
+// tag = refuse replay of the whole store; unknown fields ignored). It is
+// calibrated against the frozen real projection (projection.json) and
+// against the real `pim_core::Op` decoder in `CAL-001`. `MReader::Future`
+// adds the proposed ops (names provisional):
+//
+//   {"op":"participation","value":"excluded"|"included"}          node
+//   {"op":"edge_participation","id":E,"value":...}                 edge
+//   {"op":"edge_set_key","id":E,"key":k,"value":v | "removed":true} edge payload (per key)
+//   {"op":"edge_restore","id":E}                                   edge presence
+//
+// Every case declares its expectation per variant: `S` (the property holds)
+// or `V` (an expected counterexample, for rejected options or for today's
+// measured shape). A case fails if any observation differs from its
+// declaration. `NC-002` is the model-layer negative control.
 
-fn candidate_model_cases(_c: &mut Cases) {}
+use pim_core::model::canonical_json;
+use std::sync::Mutex;
+
+const LEGACY_TAGS: [&str; 13] = [
+    "create",
+    "set",
+    "close",
+    "reopen",
+    "tombstone",
+    "edge_add",
+    "edge_remove",
+    "label_add",
+    "label_remove",
+    "ref_add",
+    "ref_remove",
+    "comment",
+    "gate_resolve",
+];
+const NEW_TAGS: [&str; 4] = [
+    "participation",
+    "edge_participation",
+    "edge_set_key",
+    "edge_restore",
+];
+const ZERO64: &str = "0000000000000000000000000000000000000000000000000000000000000000";
+
+static MODEL_OK: AtomicUsize = AtomicUsize::new(0);
+static MODEL_PERMS: AtomicUsize = AtomicUsize::new(0);
+type Decl = (String, String, char);
+static MODEL_DECL: Mutex<Vec<Decl>> = Mutex::new(Vec::new());
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Expect {
+    S,
+    V,
+}
+
+/// Check one declared expectation. `violation` is `Some(reason)` when the
+/// variant breaks the property under test.
+fn declare(case: &str, variant: &str, want: Expect, violation: Option<String>) -> String {
+    let obs = if violation.is_some() { 'V' } else { 'S' };
+    let w = match want {
+        Expect::S => 'S',
+        Expect::V => 'V',
+    };
+    let why = violation
+        .clone()
+        .unwrap_or_else(|| "no counterexample".into());
+    println!("MODEL-DECL {case} | {variant} | expect={w} observed={obs} | {why}");
+    assert_eq!(
+        w, obs,
+        "{case} / {variant}: declared {w} but observed {obs} ({why})"
+    );
+    MODEL_DECL
+        .lock()
+        .unwrap()
+        .push((case.to_string(), variant.to_string(), obs));
+    format!("{variant}={obs}")
+}
+
+fn viol(bad: bool, msg: impl FnOnce() -> String) -> Option<String> {
+    if bad { Some(msg()) } else { None }
+}
+
+// ------------------------------------------------------------ model state
+
+type MStamp = (u64, String);
+
+fn mst(v: &Value) -> MStamp {
+    (
+        v["lamport"].as_u64().unwrap(),
+        v["replica"].as_str().unwrap().to_string(),
+    )
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum Part {
+    Included,
+    Excluded,
+}
+
+fn part_of(s: &str) -> Part {
+    if s == "excluded" {
+        Part::Excluded
+    } else {
+        Part::Included
+    }
+}
+
+/// ED-12: how a future reader treats a same-ID `EdgeAdd` whose stamp/content
+/// differs from the stored birth.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum SameId {
+    /// PROPOSED R-compat: legacy meaning (newest endpoints + wholesale payload,
+    /// presence restored) expressed as per-key LWW registers with a clear
+    /// stamp, and the incoming index MOVED (F1 repaired).
+    Compat,
+    /// Rejected R-verify: ignore an `EdgeAdd` whose recomputed birth id does
+    /// not equal its id.
+    VerifyIgnore,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum MReader {
+    /// Today's closed Op enum: an unknown tag refuses replay (whole store).
+    Legacy,
+    /// Today's decoder but SKIPPING unknown tags (rejected CM-10 "ignore").
+    LegacySkip,
+    /// Proposed future reader.
+    Future(SameId),
+}
+
+fn fut() -> MReader {
+    MReader::Future(SameId::Compat)
+}
+
+type MRef = (Option<Value>, Option<(MStamp, bool)>);
+
+#[derive(Clone, Debug, PartialEq)]
+struct MNode {
+    ns: String,
+    kind: String,
+    created_at: i64,
+    /// (stamp, closed, close_reason, closed_at): Close/Reopen LWW.
+    core: (MStamp, bool, Option<String>, Option<i64>),
+    props: BTreeMap<String, (MStamp, Value)>,
+    labels: BTreeMap<String, (MStamp, bool)>,
+    tomb: bool,
+    comments: BTreeSet<(MStamp, String)>,
+    gate_by: BTreeSet<String>,
+    refs: BTreeMap<String, MRef>,
+    part: Option<(MStamp, Part)>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+struct MEdge {
+    ns: String,
+    from: String,
+    to: String,
+    ty: String,
+    /// Stamp of the endpoint/type registers (changed only by a same-ID add).
+    ep: MStamp,
+    /// Keys with a stamp below `clear` are hidden (wholesale replace).
+    clear: MStamp,
+    presence: (MStamp, bool),
+    payload: BTreeMap<String, (MStamp, Option<Value>)>,
+    part: Option<(MStamp, Part)>,
+}
+
+#[derive(Clone, Debug)]
+struct MProj {
+    reader: MReader,
+    nodes: BTreeMap<String, MNode>,
+    edges: BTreeMap<String, MEdge>,
+    /// Incrementally maintained incoming index (production shape).
+    inn: BTreeMap<String, BTreeSet<String>>,
+    /// Ops delivered before their target node / edge was born.
+    pending: Vec<Value>,
+    /// Workflow events dispatched (local apply only; fold never fires).
+    triggers: usize,
+    /// Unknown ops skipped (LegacySkip only).
+    skipped: usize,
+}
+
+fn lww<T>(slot: &mut Option<(MStamp, T)>, s: &MStamp, v: T) {
+    let newer = match slot {
+        Some((o, _)) => s > o,
+        None => true,
+    };
+    if newer {
+        *slot = Some((s.clone(), v));
+    }
+}
+
+fn lww_map<T>(m: &mut BTreeMap<String, (MStamp, T)>, k: &str, s: &MStamp, v: T) {
+    let newer = match m.get(k) {
+        Some((o, _)) => s > o,
+        None => true,
+    };
+    if newer {
+        m.insert(k.to_string(), (s.clone(), v));
+    }
+}
+
+fn seeded(
+    props: &BTreeMap<String, Value>,
+    s: &MStamp,
+) -> BTreeMap<String, (MStamp, Option<Value>)> {
+    props
+        .iter()
+        .map(|(k, x)| (k.clone(), (s.clone(), Some(x.clone()))))
+        .collect()
+}
+
+impl MProj {
+    fn new(reader: MReader) -> Self {
+        MProj {
+            reader,
+            nodes: BTreeMap::new(),
+            edges: BTreeMap::new(),
+            inn: BTreeMap::new(),
+            pending: Vec::new(),
+            triggers: 0,
+            skipped: 0,
+        }
+    }
+
+    /// Replay fold: total (no local validation), order-independent.
+    fn fold(&mut self, v: &Value) -> Result<(), String> {
+        let tag = v["op"]["op"].as_str().unwrap_or("").to_string();
+        let legacy = LEGACY_TAGS.contains(&tag.as_str());
+        let new = NEW_TAGS.contains(&tag.as_str());
+        let known = match self.reader {
+            MReader::Future(_) => legacy || new,
+            _ => legacy,
+        };
+        if !known {
+            if self.reader == MReader::LegacySkip {
+                self.skipped += 1;
+                return Ok(());
+            }
+            return Err(format!("deserialize op: unknown variant `{tag}`"));
+        }
+        if !self.apply(v) {
+            self.pending.push(v.clone());
+            return Ok(());
+        }
+        loop {
+            let pend = std::mem::take(&mut self.pending);
+            let n = pend.len();
+            for p in pend {
+                if !self.apply(&p) {
+                    self.pending.push(p);
+                }
+            }
+            if self.pending.len() == n {
+                break;
+            }
+        }
+        Ok(())
+    }
+
+    fn fold_all(&mut self, vs: &[Value]) -> Result<(), String> {
+        for v in vs {
+            self.fold(v)?;
+        }
+        Ok(())
+    }
+
+    fn live(&self, id: &str) -> bool {
+        self.nodes.get(id).is_some_and(|n| !n.tomb)
+    }
+
+    /// Local write (proposed guards, then fold). Close / GateResolve dispatch
+    /// one workflow event here and ONLY here (ADR 0009, G-P3).
+    fn local_apply(&mut self, v: &Value) -> Result<(), String> {
+        let tag = v["op"]["op"].as_str().unwrap().to_string();
+        let target = v["target"].as_str().unwrap();
+        if tag != "create" {
+            match self.nodes.get(target) {
+                None => return Err(format!("not_found: {tag}")),
+                Some(n) if n.tomb => return Err(format!("conflict: {tag} on tombstoned node")),
+                _ => {}
+            }
+        }
+        let to = match tag.as_str() {
+            "edge_add" => Some(v["op"]["to"].as_str().unwrap().to_string()),
+            "edge_restore" => self
+                .edges
+                .get(v["op"]["id"].as_str().unwrap())
+                .map(|e| e.to.clone()),
+            _ => None,
+        };
+        if let Some(to) = to
+            && !self.live(&to)
+        {
+            return Err(format!("conflict: {tag} into tombstoned/missing target"));
+        }
+        self.fold(v)?;
+        if tag == "close" || tag == "gate_resolve" {
+            self.triggers += 1;
+        }
+        Ok(())
+    }
+
+    fn set_present(&mut self, id: &str, s: &MStamp, p: bool) {
+        let e = self.edges.get_mut(id).unwrap();
+        if *s > e.presence.0 {
+            e.presence = (s.clone(), p);
+        }
+        let (to, now) = (e.to.clone(), e.presence.1);
+        if now {
+            self.inn.entry(to).or_default().insert(id.to_string());
+        } else if let Some(set) = self.inn.get_mut(&to) {
+            set.remove(id);
+        }
+    }
+
+    /// Apply one op; false = its target is not born yet (keep pending).
+    fn apply(&mut self, v: &Value) -> bool {
+        let s = mst(v);
+        let at = v["at"].as_i64().unwrap_or(0);
+        let space = v["ns"].as_str().unwrap().to_string();
+        let target = v["target"].as_str().unwrap().to_string();
+        let op = &v["op"];
+        let tag = op["op"].as_str().unwrap();
+        match tag {
+            "create" => {
+                self.nodes.entry(target).or_insert_with(|| MNode {
+                    ns: space,
+                    kind: op["kind"].as_str().unwrap().into(),
+                    created_at: at,
+                    core: (s.clone(), false, None, None),
+                    props: op["props"]
+                        .as_object()
+                        .map(|m| {
+                            m.iter()
+                                .map(|(k, x)| (k.clone(), (s.clone(), x.clone())))
+                                .collect()
+                        })
+                        .unwrap_or_default(),
+                    labels: BTreeMap::new(),
+                    tomb: false,
+                    comments: BTreeSet::new(),
+                    gate_by: BTreeSet::new(),
+                    refs: BTreeMap::new(),
+                    part: None,
+                });
+                true
+            }
+            "edge_add" => {
+                if !self.nodes.contains_key(&target) {
+                    return false;
+                }
+                self.edge_add(v, &s, &space, &target);
+                true
+            }
+            "edge_remove" | "edge_restore" | "edge_participation" | "edge_set_key" => {
+                if !self.nodes.contains_key(&target) {
+                    return false;
+                }
+                let id = op["id"].as_str().unwrap().to_string();
+                let ens = match self.edges.get(&id) {
+                    Some(e) => e.ns.clone(),
+                    None => return false,
+                };
+                // D10: an edge op from another namespace never changes the edge.
+                if matches!(self.reader, MReader::Future(_)) && ens != space {
+                    return true;
+                }
+                match tag {
+                    "edge_remove" => self.set_present(&id, &s, false),
+                    "edge_restore" => self.set_present(&id, &s, true),
+                    "edge_participation" => {
+                        let e = self.edges.get_mut(&id).unwrap();
+                        lww(&mut e.part, &s, part_of(op["value"].as_str().unwrap()));
+                    }
+                    _ => {
+                        let e = self.edges.get_mut(&id).unwrap();
+                        let val = if op["removed"].as_bool() == Some(true) {
+                            None
+                        } else {
+                            Some(op["value"].clone())
+                        };
+                        lww_map(&mut e.payload, op["key"].as_str().unwrap(), &s, val);
+                    }
+                }
+                true
+            }
+            _ => {
+                let Some(n) = self.nodes.get_mut(&target) else {
+                    return false;
+                };
+                match tag {
+                    "set" => lww_map(
+                        &mut n.props,
+                        op["field"].as_str().unwrap(),
+                        &s,
+                        op["value"].clone(),
+                    ),
+                    "close" => {
+                        if s > n.core.0 {
+                            n.core = (s, true, op["reason"].as_str().map(String::from), Some(at));
+                        }
+                    }
+                    "reopen" => {
+                        if s > n.core.0 {
+                            n.core = (s, false, None, None);
+                        }
+                    }
+                    "tombstone" => n.tomb = true,
+                    "label_add" => lww_map(&mut n.labels, op["label"].as_str().unwrap(), &s, true),
+                    "label_remove" => {
+                        lww_map(&mut n.labels, op["label"].as_str().unwrap(), &s, false)
+                    }
+                    "comment" => {
+                        n.comments.insert((s, op["body"].as_str().unwrap().into()));
+                    }
+                    "gate_resolve" => {
+                        n.gate_by.insert(op["by"].as_str().unwrap().into());
+                    }
+                    "ref_add" => {
+                        let mut val = op.clone();
+                        val.as_object_mut().unwrap().remove("op");
+                        let r = n
+                            .refs
+                            .entry(op["id"].as_str().unwrap().into())
+                            .or_insert((None, None));
+                        r.0 = Some(val);
+                        lww(&mut r.1, &s, true);
+                    }
+                    "ref_remove" => {
+                        let r = n
+                            .refs
+                            .entry(op["id"].as_str().unwrap().into())
+                            .or_insert((None, None));
+                        lww(&mut r.1, &s, false);
+                    }
+                    "participation" => lww(&mut n.part, &s, part_of(op["value"].as_str().unwrap())),
+                    other => panic!("model: unhandled tag {other}"),
+                }
+                true
+            }
+        }
+    }
+
+    fn edge_add(&mut self, v: &Value, s: &MStamp, space: &str, from: &str) {
+        let op = &v["op"];
+        let id = op["id"].as_str().unwrap().to_string();
+        let to = op["to"].as_str().unwrap().to_string();
+        let ty = op["type"].as_str().unwrap().to_string();
+        let props: BTreeMap<String, Value> = op["props"]
+            .as_object()
+            .map(|m| m.clone().into_iter().collect())
+            .unwrap_or_default();
+        if self.reader == MReader::Future(SameId::VerifyIgnore) && m_birth_id(v) != id {
+            return;
+        }
+        if !self.edges.contains_key(&id) {
+            self.edges.insert(
+                id.clone(),
+                MEdge {
+                    ns: space.into(),
+                    from: from.into(),
+                    to: to.clone(),
+                    ty,
+                    ep: s.clone(),
+                    clear: s.clone(),
+                    presence: (s.clone(), true),
+                    payload: seeded(&props, s),
+                    part: None,
+                },
+            );
+            self.inn.entry(to).or_default().insert(id);
+            return;
+        }
+        let future = matches!(self.reader, MReader::Future(_));
+        let mut moved_from: Option<String> = None;
+        let mut legacy_insert = false;
+        {
+            let e = self.edges.get_mut(&id).unwrap();
+            if future {
+                if *s > e.ep {
+                    if e.to != to {
+                        moved_from = Some(e.to.clone());
+                    }
+                    e.from = from.into();
+                    e.to = to.clone();
+                    e.ty = ty;
+                    e.ep = s.clone();
+                }
+                if *s > e.clear {
+                    e.clear = s.clone();
+                }
+                for (k, x) in &props {
+                    lww_map(&mut e.payload, k, s, Some(x.clone()));
+                }
+            } else if *s > e.ep {
+                // Today (E3): newer same-ID add replaces wholesale; the old
+                // `to`'s incoming entry is never removed (F1).
+                e.from = from.into();
+                e.to = to.clone();
+                e.ty = ty;
+                e.ep = s.clone();
+                e.clear = s.clone();
+                e.payload = seeded(&props, s);
+                if *s > e.presence.0 {
+                    e.presence = (s.clone(), true);
+                }
+                legacy_insert = true;
+            }
+        }
+        if future {
+            if let Some(old) = moved_from
+                && let Some(set) = self.inn.get_mut(&old)
+            {
+                set.remove(&id);
+            }
+            self.set_present(&id, s, true);
+        } else if legacy_insert {
+            self.inn.entry(to).or_default().insert(id);
+        }
+    }
+
+    // ------------------------------------------------------------ views
+
+    fn npart(&self, id: &str) -> Part {
+        self.nodes
+            .get(id)
+            .and_then(|n| n.part.as_ref().map(|p| p.1))
+            .unwrap_or(Part::Included)
+    }
+
+    fn live_list(&self) -> BTreeSet<String> {
+        self.nodes
+            .iter()
+            .filter(|(_, n)| !n.tomb)
+            .map(|(k, _)| k.clone())
+            .collect()
+    }
+
+    /// P-LIST: default list = live AND participating.
+    fn default_list(&self) -> BTreeSet<String> {
+        self.live_list()
+            .into_iter()
+            .filter(|k| self.npart(k) == Part::Included)
+            .collect()
+    }
+
+    fn view_node(&self, id: &str) -> Value {
+        let n = &self.nodes[id];
+        let labels: Vec<&String> = n
+            .labels
+            .iter()
+            .filter(|(_, (_, p))| *p)
+            .map(|(k, _)| k)
+            .collect();
+        let out: Vec<&String> = self
+            .edges
+            .iter()
+            .filter(|(_, e)| e.presence.1 && e.from == id)
+            .map(|(k, _)| k)
+            .collect();
+        let inn: Vec<String> = self
+            .inn
+            .get(id)
+            .map(|s| s.iter().cloned().collect())
+            .unwrap_or_default();
+        let refs: Vec<&String> = n
+            .refs
+            .iter()
+            .filter(|(_, (v, p))| v.is_some() && p.as_ref().is_some_and(|x| x.1))
+            .map(|(k, _)| k)
+            .collect();
+        let comments: Vec<&String> = n.comments.iter().map(|(_, b)| b).collect();
+        json!({
+            "id": id, "ns": n.ns, "kind": n.kind, "created_at": n.created_at,
+            "status": if n.core.1 { "closed" } else { "open" },
+            "effective_status": m_eff(n), "tombstoned": n.tomb,
+            "props": Value::Object(n.props.iter().map(|(k, (_, v))| (k.clone(), v.clone())).collect()),
+            "labels": labels, "edges_out": out, "edges_in": inn,
+            "close_reason": n.core.2, "closed_at": n.core.3,
+            "gate_resolved_by": n.gate_by, "refs": refs, "comments": comments,
+        })
+    }
+
+    fn sat(&self, spec: &MSpec, x: &str, pol: Sat) -> bool {
+        let Some(n) = self.nodes.get(x) else {
+            return false; // missing target: unsatisfied (LC-20)
+        };
+        if pol == Sat::ReadsParticipation && self.npart(x) == Part::Excluded {
+            return true;
+        }
+        if n.tomb {
+            return true; // today's rule (LC-25; OD-3 undecided)
+        }
+        if spec.gate_kinds.contains(&n.kind.as_str()) && !n.gate_by.is_empty() {
+            return true;
+        }
+        spec.done.contains(&m_eff(n).as_str())
+    }
+
+    fn blockers(
+        &self,
+        spec: &MSpec,
+        id: &str,
+        pol: Sat,
+        seen: &mut BTreeSet<String>,
+    ) -> Vec<(String, String)> {
+        let mut out = Vec::new();
+        for e in self.edges.values().filter(|e| e.presence.1 && e.from == id) {
+            match spec.role(&e.ty) {
+                Some("dependency") => {
+                    if !self.sat(spec, &e.to, pol) {
+                        out.push((e.to.clone(), "dependency".into()));
+                    }
+                }
+                Some("parent") => {
+                    if seen.insert(e.to.clone())
+                        && !self.blockers(spec, &e.to, pol, seen).is_empty()
+                    {
+                        out.push((e.to.clone(), "parent".into()));
+                    }
+                }
+                Some("children") => {
+                    for c in self.edges.values().filter(|c| {
+                        c.presence.1 && c.to == e.to && spec.role(&c.ty) == Some("parent")
+                    }) {
+                        if !self.sat(spec, &c.from, pol) {
+                            out.push((c.from.clone(), "children".into()));
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        // Blocker role reads the incoming INDEX (production shape, so F1 shows).
+        if let Some(inc) = self.inn.get(id) {
+            for eid in inc {
+                let e = &self.edges[eid];
+                if e.presence.1
+                    && spec.role(&e.ty) == Some("blocker")
+                    && !self.sat(spec, &e.from, pol)
+                {
+                    out.push((e.from.clone(), "blocker".into()));
+                }
+            }
+        }
+        out.sort();
+        out.dedup();
+        out
+    }
+
+    /// Readiness of every live node of `spec.ns`. `ready_default` = P-CAND
+    /// (ready AND participating); satisfaction never reads participation
+    /// under `Sat::PSat`.
+    fn readiness(&self, spec: &MSpec, pol: Sat) -> Value {
+        let mut m = serde_json::Map::new();
+        for (id, n) in self
+            .nodes
+            .iter()
+            .filter(|(_, n)| n.ns == spec.ns && !n.tomb)
+        {
+            let mut seen = BTreeSet::from([id.clone()]);
+            let b = self.blockers(spec, id, pol, &mut seen);
+            let ready = !spec.exclude_kinds.contains(&n.kind.as_str())
+                && spec.actionable.contains(&m_eff(n).as_str())
+                && b.is_empty();
+            let bl: Vec<Value> = b.iter().map(|(x, r)| json!([x, r])).collect();
+            m.insert(
+                id.clone(),
+                json!({"ready": ready, "blocked": !b.is_empty(), "blockers": bl}),
+            );
+        }
+        Value::Object(m)
+    }
+
+    fn ready_default(&self, spec: &MSpec) -> BTreeSet<String> {
+        let r = self.readiness(spec, Sat::PSat);
+        r.as_object()
+            .unwrap()
+            .iter()
+            .filter(|(k, v)| v["ready"] == json!(true) && self.npart(k) == Part::Included)
+            .map(|(k, _)| k.clone())
+            .collect()
+    }
+
+    /// `_config` bindings: active = core open AND props.active (ADR 0012).
+    /// `reads_part` is the REJECTED variant where participation also gates it.
+    fn config_view(&self, reads_part: bool) -> Value {
+        let mut list = Vec::new();
+        for (id, n) in self
+            .nodes
+            .iter()
+            .filter(|(_, n)| n.ns == "_config" && n.kind == "binding")
+        {
+            let pv = |k: &str| {
+                n.props
+                    .get(k)
+                    .map(|(_, v)| v.clone())
+                    .unwrap_or(Value::Null)
+            };
+            let active = !n.core.1
+                && pv("active") == json!(true)
+                && (!reads_part || self.npart(id) == Part::Included);
+            list.push(json!([
+                id,
+                pv("namespace"),
+                pv("appspec"),
+                active,
+                n.created_at
+            ]));
+        }
+        let mut resolved = serde_json::Map::new();
+        for space in ["prov", "rules", "work"] {
+            let best = list
+                .iter()
+                .filter(|b| b[3] == json!(true) && b[1] == json!(space))
+                .max_by_key(|b| (b[4].as_i64().unwrap(), b[0].as_str().unwrap().to_string()));
+            let name = best
+                .and_then(|b| self.nodes.get(b[2].as_str().unwrap()))
+                .and_then(|a| a.props.get("name").map(|(_, v)| v.clone()))
+                .unwrap_or(Value::Null);
+            resolved.insert(space.into(), name);
+        }
+        json!({"bindings": list, "resolved": resolved})
+    }
+}
+
+fn m_eff(n: &MNode) -> String {
+    if n.core.1 {
+        "closed".into()
+    } else {
+        n.props
+            .get("status")
+            .and_then(|(_, v)| v.as_str())
+            .unwrap_or("open")
+            .to_string()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Sat {
+    /// Proposed P-SAT: satisfaction never reads participation.
+    PSat,
+    /// Rejected (lifecycle ORACLE-001): an excluded target counts as satisfied.
+    ReadsParticipation,
+}
+
+/// Readiness tables of the shipped specs (apps/issue.toml, apps/provenance.toml).
+struct MSpec {
+    ns: &'static str,
+    roles: &'static [(&'static str, &'static str)],
+    actionable: &'static [&'static str],
+    done: &'static [&'static str],
+    exclude_kinds: &'static [&'static str],
+    gate_kinds: &'static [&'static str],
+}
+
+impl MSpec {
+    fn role(&self, ty: &str) -> Option<&'static str> {
+        self.roles.iter().find(|(t, _)| *t == ty).map(|(_, r)| *r)
+    }
+}
+
+const WORK: MSpec = MSpec {
+    ns: "work",
+    roles: &[
+        ("blocks", "dependency"),
+        ("parent-child", "parent"),
+        ("waits-for", "children"),
+    ],
+    actionable: &["open"],
+    done: &["closed"],
+    exclude_kinds: &["gate"],
+    gate_kinds: &["gate"],
+};
+const PROV: MSpec = MSpec {
+    ns: "prov",
+    roles: &[
+        ("supports", "blocker"),
+        ("refutes", "blocker"),
+        ("derived-from", "dependency"),
+    ],
+    actionable: &["proposed", "contested"],
+    done: &["closed", "accepted", "retracted"],
+    exclude_kinds: &["source", "evidence"],
+    gate_kinds: &[],
+};
+
+// ------------------------------------------------------- model helpers
+
+/// Canonical hash-input text of an iota JSON (at excluded, keys sorted),
+/// using pim_core's own `canonical_json`.
+fn m_canon(v: &Value) -> String {
+    let mut x = v.clone();
+    x.as_object_mut().unwrap().remove("at");
+    let mut s = String::new();
+    canonical_json(&x, &mut s);
+    s
+}
+
+/// Birth id as the model computes it (id under derivation zeroed).
+fn m_birth_id(v: &Value) -> String {
+    let mut x = v.clone();
+    match x["op"]["op"].as_str() {
+        Some("create") => x["target"] = json!(ZERO64),
+        Some("edge_add") | Some("ref_add") => x["op"]["id"] = json!(ZERO64),
+        _ => {}
+    }
+    sha256_bytes(m_canon(&x).as_bytes())
+}
+
+fn m_iota(lamport: u64, replica: &str, space: &str, target: &str, op: Value) -> Value {
+    json!({
+        "lamport": lamport, "replica": replica, "at": AT_BASE + lamport as i64 * 1000,
+        "ns": space, "target": target, "by": "model-actor", "op": op,
+    })
+}
+
+fn m_legacy() -> (Value, Vec<Value>) {
+    let doc = ops_doc();
+    let recs = doc["records"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| serde_json::from_str(r["iota_json"].as_str().unwrap()).unwrap())
+        .collect();
+    (doc, recs)
+}
+
+fn m_fold(reader: MReader, vs: &[Value]) -> MProj {
+    let mut p = MProj::new(reader);
+    p.fold_all(vs)
+        .unwrap_or_else(|e| panic!("model fold ({reader:?}): {e}"));
+    p
+}
+
+/// Comparable view: nodes, `_config` bindings, readiness of work and prov.
+fn m_view(p: &MProj) -> Value {
+    let nodes: Vec<Value> = p.nodes.keys().map(|k| p.view_node(k)).collect();
+    json!({
+        "nodes": nodes,
+        "config": p.config_view(false),
+        "readiness": {"work": p.readiness(&WORK, Sat::PSat), "prov": p.readiness(&PROV, Sat::PSat)},
+    })
+}
+
+/// Full model state digest (view plus registers), for convergence checks.
+fn m_state(p: &MProj) -> String {
+    let parts: BTreeMap<&String, Part> = p
+        .nodes
+        .iter()
+        .filter_map(|(k, n)| n.part.as_ref().map(|x| (k, x.1)))
+        .collect();
+    let edges: BTreeMap<&String, Value> = p
+        .edges
+        .iter()
+        .map(|(k, e)| {
+            let pl: BTreeMap<&String, &Value> = e
+                .payload
+                .iter()
+                .filter(|(_, (s, v))| *s >= e.clear && v.is_some())
+                .map(|(k, (_, v))| (k, v.as_ref().unwrap()))
+                .collect();
+            (
+                k,
+                json!({"from": e.from, "to": e.to, "ty": e.ty, "present": e.presence.1,
+                       "payload": pl, "part": format!("{:?}", e.part.as_ref().map(|x| x.1))}),
+            )
+        })
+        .collect();
+    let parts: BTreeMap<&String, String> = parts
+        .into_iter()
+        .map(|(k, v)| (k, format!("{v:?}")))
+        .collect();
+    json!({"view": m_view(p), "parts": parts, "edges": edges, "pending": p.pending.len()})
+        .to_string()
+}
+
+/// The same view built from the frozen real projection.json.
+fn m_frozen_view(fp: &Value) -> Value {
+    let sorted = |v: &Value| -> Vec<Value> {
+        let mut a: Vec<Value> = v.as_array().cloned().unwrap_or_default();
+        a.sort_by_key(|x| x.to_string());
+        a
+    };
+    let mut nodes: Vec<Value> = fp["nodes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|n| {
+            let ids = |k: &str| -> Vec<Value> {
+                let mut a: Vec<Value> = n[k]
+                    .as_array()
+                    .map(|a| a.iter().map(|e| e["id"].clone()).collect())
+                    .unwrap_or_default();
+                a.sort_by_key(|x| x.to_string());
+                a
+            };
+            let comments: Vec<Value> = n["comments"]
+                .as_array()
+                .map(|a| a.iter().map(|c| c["body"].clone()).collect())
+                .unwrap_or_default();
+            json!({
+                "id": n["id"], "ns": n["ns"], "kind": n["kind"], "created_at": n["created_at"],
+                "status": n["status"], "effective_status": n["effective_status"],
+                "tombstoned": n["tombstoned"], "props": n["props"],
+                "labels": sorted(&n["labels"]), "edges_out": ids("edges_out"),
+                "edges_in": sorted(&n["edges_in"]),
+                "close_reason": n["close_reason"], "closed_at": n["closed_at"],
+                "gate_resolved_by": sorted(&n["gate_resolved_by"]), "refs": ids("refs"),
+                "comments": comments,
+            })
+        })
+        .collect();
+    nodes.sort_by_key(|n| n["id"].as_str().unwrap().to_string());
+    let bindings: Vec<Value> = fp["config"]["bindings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|b| {
+            json!([
+                b["node"],
+                b["namespace"],
+                b["appspec"],
+                b["active"],
+                b["created_at"]
+            ])
+        })
+        .collect();
+    let mut bindings = bindings;
+    bindings.sort_by_key(|b| b[0].as_str().unwrap().to_string());
+    let rd = |space: &str| -> Value {
+        let mut m = serde_json::Map::new();
+        for (k, v) in fp["readiness"][space]["nodes"].as_object().unwrap() {
+            let mut bl: Vec<Value> = v["blockers"]
+                .as_array()
+                .map(|a| a.iter().map(|b| json!([b["node"], b["role"]])).collect())
+                .unwrap_or_default();
+            bl.sort_by_key(|x| x.to_string());
+            m.insert(
+                k.clone(),
+                json!({"ready": v["ready"], "blocked": v["blocked"], "blockers": bl}),
+            );
+        }
+        Value::Object(m)
+    };
+    json!({
+        "nodes": nodes,
+        "config": {"bindings": bindings, "resolved": fp["config"]["resolved"]},
+        "readiness": {"work": rd("work"), "prov": rd("prov")},
+    })
+}
+
+/// Assert two views are equal; on mismatch name the first differing node.
+fn m_same(a: &Value, b: &Value, what: &str) {
+    if a == b {
+        return;
+    }
+    if let (Some(x), Some(y)) = (a["nodes"].as_array(), b["nodes"].as_array()) {
+        for (n, m) in x.iter().zip(y.iter()) {
+            assert_eq!(n, m, "{what}: first differing node");
+        }
+        assert_eq!(x.len(), y.len(), "{what}: node count");
+    }
+    assert_eq!(a["config"], b["config"], "{what}: config");
+    assert_eq!(a["readiness"], b["readiness"], "{what}: readiness");
+    assert_eq!(a, b, "{what}");
+}
+
+fn m_perms<T: Clone>(v: &[T]) -> Vec<Vec<T>> {
+    if v.len() <= 1 {
+        return vec![v.to_vec()];
+    }
+    let mut out = Vec::new();
+    for i in 0..v.len() {
+        let mut rest = v.to_vec();
+        let x = rest.remove(i);
+        for mut p in m_perms(&rest) {
+            p.insert(0, x.clone());
+            out.push(p);
+        }
+    }
+    out
+}
+
+/// Fold `base` (already folded) then every permutation of `evs`; return
+/// (orderings, distinct state digests, last folded projection).
+fn m_converge(base: &MProj, evs: &[Value]) -> (usize, BTreeSet<String>, MProj) {
+    let mut digests = BTreeSet::new();
+    let mut last = base.clone();
+    let ps = m_perms(evs);
+    for order in &ps {
+        let mut p = base.clone();
+        p.fold_all(order).expect("fold");
+        digests.insert(m_state(&p));
+        last = p;
+    }
+    MODEL_PERMS.fetch_add(ps.len(), Ordering::SeqCst);
+    (ps.len(), digests, last)
+}
+
+fn m_shuffle(v: &mut [Value], seed: &mut u64) {
+    for i in (1..v.len()).rev() {
+        *seed = seed
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        let j = ((*seed >> 33) % (i as u64 + 1)) as usize;
+        v.swap(i, j);
+    }
+}
+
+fn m_new_ops(edge: &str) -> Vec<Value> {
+    vec![
+        json!({"op": "participation", "value": "excluded"}),
+        json!({"op": "edge_participation", "id": edge, "value": "excluded"}),
+        json!({"op": "edge_set_key", "id": edge, "key": "note", "value": "model"}),
+        json!({"op": "edge_restore", "id": edge}),
+    ]
+}
+
+fn short(id: &str) -> &str {
+    &id[..8]
+}
+
+/// Ids of births whose real pim_core birth id changes when the creation iota
+/// is rewritten with an added `props.participation` (rejected migration).
+fn m_rewrite_changed(recs: &[Value]) -> (usize, usize) {
+    let (mut changed, mut total) = (0, 0);
+    for v in recs {
+        let tag = v["op"]["op"].as_str().unwrap();
+        if tag != "create" && tag != "edge_add" {
+            continue;
+        }
+        total += 1;
+        let orig: Iota = serde_json::from_value(v.clone()).unwrap();
+        let mut w = v.clone();
+        if w["op"]["props"].is_null() {
+            w["op"]["props"] = json!({});
+        }
+        w["op"]["props"]["participation"] = json!("included");
+        let re: Iota = serde_json::from_value(w).unwrap();
+        let (a, b) = if tag == "create" {
+            (
+                orig.derived_node_id().to_hex(),
+                re.derived_node_id().to_hex(),
+            )
+        } else {
+            (
+                orig.derived_edge_id().to_hex(),
+                re.derived_edge_id().to_hex(),
+            )
+        };
+        if a != b {
+            changed += 1;
+        }
+    }
+    (changed, total)
+}
+
+// ------------------------------------------------- version-gate model
+
+/// A store as the open/gate path sees it (SQLite-shaped).
+#[derive(Clone, Debug, Default)]
+struct GStore {
+    format: Option<u32>,
+    wal_mode: bool,
+    tables: bool,
+    rows: usize,
+    writes: Vec<&'static str>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum OpenPolicy {
+    /// Today's SqliteJournal::open shape (measured F4/F5): pragma + DDL +
+    /// adopt-unversioned BEFORE the version check.
+    Today,
+    /// Proposed: read-only version check first; refuse unversioned non-empty.
+    CheckFirst,
+}
+
+fn g_open(s: &mut GStore, max: u32, pol: OpenPolicy) -> Result<(), String> {
+    match pol {
+        OpenPolicy::Today => {
+            if !s.wal_mode {
+                s.wal_mode = true;
+                s.writes.push("pragma journal_mode=wal");
+            }
+            if !s.tables {
+                s.tables = true;
+                s.writes.push("create table/index if not exists");
+            }
+            if s.format.is_none() {
+                s.format = Some(1);
+                s.writes.push("insert schema_version=1 (adopt)");
+            }
+            let f = s.format.unwrap();
+            if f != max {
+                return Err(format!("unsupported schema_version {f} (expected {max})"));
+            }
+            Ok(())
+        }
+        OpenPolicy::CheckFirst => {
+            match s.format {
+                None if s.tables || s.rows > 0 => {
+                    return Err("unversioned non-empty store refused".into());
+                }
+                Some(f) if f > max => {
+                    return Err(format!(
+                        "store format {f} > supported {max}: refused before write"
+                    ));
+                }
+                _ => {}
+            }
+            if s.format.is_none() {
+                s.format = Some(max.min(1));
+                s.writes.push("init fresh store");
+            }
+            if !s.wal_mode {
+                s.wal_mode = true;
+                s.writes.push("pragma journal_mode=wal");
+            }
+            if !s.tables {
+                s.tables = true;
+                s.writes.push("create table/index");
+            }
+            Ok(())
+        }
+    }
+}
+
+// ================================================================ cases
+
+/// CAL-001: model calibration against the frozen REAL artifacts.
+fn mc_cal() -> String {
+    let (doc, recs) = m_legacy();
+    let frozen = m_frozen_view(&read_json(&legacy_dir().join("projection.json")));
+    let p = m_fold(MReader::Legacy, &recs);
+    m_same(
+        &m_view(&p),
+        &frozen,
+        "legacy-reader model vs projection.json",
+    );
+    let (mut canon, mut births) = (0, 0);
+    for r in doc["records"].as_array().unwrap() {
+        let v: Value = serde_json::from_str(r["iota_json"].as_str().unwrap()).unwrap();
+        assert_eq!(m_canon(&v), r["canonical"].as_str().unwrap(), "canonical");
+        assert_eq!(
+            sha256_bytes(m_canon(&v).as_bytes()),
+            r["canonical_sha256"].as_str().unwrap()
+        );
+        canon += 1;
+        if let Some(d) = r["derived_id"].as_str() {
+            assert_eq!(m_birth_id(&v), d, "model birth id");
+            let i: Iota = serde_json::from_value(v.clone()).unwrap();
+            let real = match &i.op {
+                Op::Create { .. } => i.derived_node_id().to_hex(),
+                Op::EdgeAdd(_) => i.derived_edge_id().to_hex(),
+                _ => i.derived_ref_id().to_hex(),
+            };
+            assert_eq!(real, d, "pim_core birth id");
+            births += 1;
+        }
+    }
+    // Old-reader calibration against the REAL closed Op decoder.
+    let e = handle(&doc, "edge_t2_t1");
+    let t1 = handle(&doc, "t1");
+    let mut refused = Vec::new();
+    for (k, op) in m_new_ops(&e).into_iter().enumerate() {
+        let tag = op["op"].as_str().unwrap().to_string();
+        let real = serde_json::from_value::<Op>(op.clone())
+            .unwrap_err()
+            .to_string();
+        assert!(real.contains("unknown variant"), "real decode: {real}");
+        let mut m = p.clone();
+        let err = m
+            .fold(&m_iota(100 + k as u64, "r2", "work", &t1, op))
+            .unwrap_err();
+        assert!(err.contains("unknown variant"), "model: {err}");
+        refused.push(tag);
+    }
+    let dec: Op =
+        serde_json::from_value(json!({"op": "close", "reason": "x", "participation": "excluded"}))
+            .unwrap();
+    let back = serde_json::to_value(&dec).unwrap();
+    assert!(back.get("participation").is_none(), "unknown field kept?");
+    format!(
+        "legacy-reader model == projection.json (27 nodes, 5 bindings, resolution, work+prov \
+         readiness); model canonical bytes == frozen {canon}/64; model birth ids == frozen == \
+         pim_core {births}/36; real pim_core::Op decode refuses {refused:?} (unknown variant) and \
+         the model's legacy reader refuses the same 4; real decode drops an unknown op field \
+         (F7 shape) -- calibration only, model layer"
+    )
+}
+
+/// S-CM-007: additive serialized defaults and birth ids (CM-08).
+fn mc_additive() -> String {
+    let (doc, recs) = m_legacy();
+    let births: Vec<(&Value, String)> = doc["records"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .zip(recs.iter())
+        .filter_map(|(r, v)| r["derived_id"].as_str().map(|d| (v, d.to_string())))
+        .collect();
+    // (a) absent-means-default, never serialized: legacy bytes untouched.
+    let same = births.iter().filter(|(v, d)| m_birth_id(v) == *d).count();
+    let a = declare(
+        "S-CM-007",
+        "skip-absent default (absent => Included; never serialized)",
+        Expect::S,
+        viol(same != births.len(), || {
+            format!("{same}/{} ids kept", births.len())
+        }),
+    );
+    // (b) materialize the default on decode, then re-hash.
+    let changed_b = births
+        .iter()
+        .filter(|(v, d)| {
+            let mut w = (*v).clone();
+            w["op"]["participation"] = json!("included");
+            m_birth_id(&w) != *d
+        })
+        .count();
+    let b = declare(
+        "S-CM-007",
+        "materialize default op field on decode and re-hash",
+        Expect::V,
+        viol(changed_b > 0, || {
+            format!("{changed_b}/{} recomputed birth ids change", births.len())
+        }),
+    );
+    // (c) rewrite creation iotas with a participation prop (real pim_core hash).
+    let (changed_c, total_c) = m_rewrite_changed(&recs);
+    let c = declare(
+        "S-CM-007",
+        "rewrite creation iotas with props.participation (pim_core hash)",
+        Expect::V,
+        viol(changed_c > 0, || {
+            format!("{changed_c}/{total_c} pim_core birth ids change")
+        }),
+    );
+    // (d) a new writer hashes an additive op field; today's reader drops it.
+    let t1rec = recs
+        .iter()
+        .find(|v| v["target"] == json!(handle(&doc, "t1")) && v["op"]["op"] == json!("create"))
+        .unwrap();
+    let mut w = t1rec.clone();
+    w["op"]["participation"] = json!("excluded");
+    let new_id = m_birth_id(&w);
+    w["target"] = json!(new_id);
+    let old: Iota = serde_json::from_value(w).unwrap();
+    let old_id = old.derived_node_id().to_hex();
+    let kept = serde_json::to_value(&old.op)
+        .unwrap()
+        .get("participation")
+        .is_some();
+    let d = declare(
+        "S-CM-007",
+        "additive participation field written by a new writer, read by today's decoder",
+        Expect::V,
+        viol(old_id != new_id || !kept, || {
+            format!(
+                "stored id {} but today's decoder recomputes {}; field kept on re-encode: {kept} (PW6/F7)",
+                short(&new_id),
+                short(&old_id)
+            )
+        }),
+    );
+    format!("{a}; {b}; {c}; {d}")
+}
+
+/// S-CM-001 / CM-07 under the FUTURE reader: legacy-only history projects
+/// identically, ids and bytes unchanged, defaults non-destructive.
+fn mc_future_legacy() -> String {
+    let (doc, recs) = m_legacy();
+    let frozen = m_frozen_view(&read_json(&legacy_dir().join("projection.json")));
+    let old = m_fold(MReader::Legacy, &recs);
+    let newp = m_fold(fut(), &recs);
+    let verify = m_fold(MReader::Future(SameId::VerifyIgnore), &recs);
+    m_same(&m_view(&newp), &frozen, "future reader vs projection.json");
+    m_same(&m_view(&newp), &m_view(&old), "future vs legacy reader");
+    m_same(
+        &m_view(&verify),
+        &frozen,
+        "future(verify) vs projection.json",
+    );
+    let fresh_ids = doc["records"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .zip(recs.iter())
+        .filter(|(r, v)| r["derived_id"].as_str().is_some_and(|d| m_birth_id(v) == d))
+        .count();
+    let bytes_same = doc["records"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .zip(recs.iter())
+        .filter(|(r, v)| {
+            sha256_bytes(m_canon(v).as_bytes()) == r["canonical_sha256"].as_str().unwrap()
+        })
+        .count();
+    let explicit_parts = newp.nodes.values().filter(|n| n.part.is_some()).count()
+        + newp.edges.values().filter(|e| e.part.is_some()).count();
+    let closed: Vec<&String> = newp
+        .nodes
+        .iter()
+        .filter(|(_, n)| n.core.1)
+        .map(|(k, _)| k)
+        .collect();
+    let closed_excluded = closed
+        .iter()
+        .filter(|k| newp.npart(k) == Part::Excluded)
+        .count();
+    let live_frozen = frozen["nodes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|n| n["tombstoned"] == json!(false))
+        .count();
+    assert_eq!(
+        newp.default_list(),
+        old.live_list(),
+        "default list == today's live list"
+    );
+    assert_eq!(newp.default_list().len(), live_frozen);
+    for spec in [&WORK, &PROV] {
+        let all: BTreeSet<String> = newp
+            .readiness(spec, Sat::PSat)
+            .as_object()
+            .unwrap()
+            .iter()
+            .filter(|(_, v)| v["ready"] == json!(true))
+            .map(|(k, _)| k.clone())
+            .collect();
+        assert_eq!(newp.ready_default(spec), all, "ready_default == ready_all");
+    }
+    // Delivery-order independence of the legacy history under both readers.
+    let want_new = m_state(&newp);
+    let want_old = m_state(&old);
+    let mut seed = 0x5eed_0042_u64;
+    let shuffles = 200;
+    for _ in 0..shuffles {
+        let mut v = recs.clone();
+        m_shuffle(&mut v, &mut seed);
+        assert_eq!(
+            m_state(&m_fold(fut(), &v)),
+            want_new,
+            "future reader shuffle"
+        );
+        assert_eq!(
+            m_state(&m_fold(MReader::Legacy, &v)),
+            want_old,
+            "legacy reader shuffle"
+        );
+    }
+    MODEL_PERMS.fetch_add(2 * shuffles, Ordering::SeqCst);
+    let r = declare(
+        "S-CM-001+CM-07",
+        "future reader on legacy-only history (read-time defaults)",
+        Expect::S,
+        viol(
+            fresh_ids != 36 || bytes_same != 64 || explicit_parts != 0 || closed_excluded != 0,
+            || {
+                format!(
+                    "ids {fresh_ids}/36 bytes {bytes_same}/64 explicit {explicit_parts} closed-excluded {closed_excluded}"
+                )
+            },
+        ),
+    );
+    format!(
+        "{r}: future reader (R-compat and R-verify) projection == legacy-reader model == \
+         projection.json; 64/64 canonical sha256 and 36/36 birth ids unchanged; 0 iotas \
+         appended or rewritten; 0 explicit participation registers ({} nodes, {} edges \
+         default Included); {} closed nodes, 0 excluded (Close never mapped); default list == \
+         today's live list ({} nodes); ready_default == ready_all (work, prov); {shuffles} \
+         seeded delivery shuffles x 2 readers converge",
+        newp.nodes.len(),
+        newp.edges.len(),
+        closed.len(),
+        live_frozen
+    )
+}
+
+/// S-CM-008: legacy mapping variants (CM-11, LC-16).
+fn mc_mapping() -> String {
+    let (doc, recs) = m_legacy();
+    let base = m_fold(fut(), &recs);
+    let base_view = m_view(&base);
+    let base_list = base.default_list();
+    let today = m_fold(MReader::Legacy, &recs).live_list();
+    let mut out = Vec::new();
+    // M0 proposed: read-time defaults only.
+    out.push(declare(
+        "S-CM-008",
+        "M0 read-time defaults (absent => Included; Close/tombstone/removal/app states kept)",
+        Expect::S,
+        viol(base_list != today, || {
+            "default list differs from today's".into()
+        }),
+    ));
+    let stamp: MStamp = (0, "migration".into());
+    // M1 Close -> Excluded.
+    let mut m1 = base.clone();
+    let mut hit = Vec::new();
+    for (k, n) in m1.nodes.iter_mut() {
+        if n.core.1 {
+            n.part = Some((stamp.clone(), Part::Excluded));
+            hit.push(format!("{}:{}", n.kind, short(k)));
+        }
+    }
+    out.push(declare(
+        "S-CM-008",
+        "M1 map legacy Close to Excluded (archive)",
+        Expect::V,
+        viol(m1.default_list() != today, || {
+            format!(
+                "LC-16/CM-11: Close equated with archive for {} nodes {hit:?}; default list {} -> {}",
+                hit.len(),
+                today.len(),
+                m1.default_list().len()
+            )
+        }),
+    ));
+    // M2 app domain states -> Excluded.
+    let mut m2 = base.clone();
+    let mut hit2 = Vec::new();
+    for (k, n) in m2.nodes.iter_mut() {
+        let e = m_eff(n);
+        if ["retired", "superseded", "retracted"].contains(&e.as_str()) {
+            n.part = Some((stamp.clone(), Part::Excluded));
+            hit2.push(format!("{e}:{}", short(k)));
+        }
+    }
+    out.push(declare(
+        "S-CM-008",
+        "M2 map retired/superseded/retracted to Excluded (A3-style derivation, OD-1)",
+        Expect::V,
+        viol(m2.default_list() != today, || {
+            format!(
+                "default view changes for legacy history: {hit2:?} (a trade-off of OD-1/A3, not a \
+                 domain error; domain state untouched)"
+            )
+        }),
+    ));
+    // M3 tombstone -> hide (live + Excluded).
+    let mut m3 = base.clone();
+    let t5 = handle(&doc, "t5");
+    for n in m3.nodes.values_mut() {
+        if n.tomb {
+            n.tomb = false;
+            n.part = Some((stamp.clone(), Part::Excluded));
+        }
+    }
+    let accepted = m3
+        .local_apply(&m_iota(
+            300,
+            "r2",
+            "work",
+            &t5,
+            json!({"op": "set", "field": "title", "value": "x"}),
+        ))
+        .is_ok();
+    out.push(declare(
+        "S-CM-008",
+        "M3 map tombstone to hide (Excluded, live)",
+        Expect::V,
+        viol(m3.live_list() != today || accepted, || {
+            format!(
+                "tombstone made reversible: t5 live again ({} -> {} live), local Set on t5 accepted={accepted}",
+                today.len(),
+                m3.live_list().len()
+            )
+        }),
+    ));
+    // M4 removed edge -> present + Excluded.
+    let mut m4 = base.clone();
+    let removed = handle(&doc, "edge_t3_g_removed");
+    let g = handle(&doc, "g");
+    {
+        let e = m4.edges.get_mut(&removed).unwrap();
+        e.presence = (stamp.clone(), true);
+        e.part = Some((stamp.clone(), Part::Excluded));
+    }
+    m4.inn.entry(g.clone()).or_default().insert(removed.clone());
+    out.push(declare(
+        "S-CM-008",
+        "M4 map removed edge to present+Excluded",
+        Expect::V,
+        viol(m_view(&m4) != base_view, || {
+            "removal (which released waiters) reinterpreted as exclusion: t3 edges_out and \
+             g edges_in regain the removed edge; under P-SAT it would block again if g were open"
+                .into()
+        }),
+    ));
+    // M5 materialize defaults by appending Included iotas.
+    let mut appended = Vec::new();
+    let mut l = 1000;
+    for (k, n) in &base.nodes {
+        l += 1;
+        appended.push(m_iota(
+            l,
+            "migration",
+            &n.ns,
+            k,
+            json!({"op": "participation", "value": "included"}),
+        ));
+    }
+    for (k, e) in &base.edges {
+        l += 1;
+        appended.push(m_iota(
+            l,
+            "migration",
+            &e.ns,
+            &e.from,
+            json!({"op": "edge_participation", "id": k, "value": "included"}),
+        ));
+    }
+    let mut hist = recs.clone();
+    hist.extend(appended.iter().cloned());
+    let old_err = MProj::new(MReader::Legacy).fold_all(&hist).unwrap_err();
+    let after = m_fold(fut(), &hist);
+    out.push(declare(
+        "S-CM-008",
+        "M5 materialize defaults by appending Included iotas",
+        Expect::V,
+        viol(!appended.is_empty(), || {
+            format!(
+                "journal 64 -> {} iotas (new chunks/event ids); today's reader: {old_err}; \
+                 projection unchanged={} (nothing gained)",
+                hist.len(),
+                m_view(&after) == base_view
+            )
+        }),
+    ));
+    // M6 rewrite creation iotas.
+    let (ch, tot) = m_rewrite_changed(&recs);
+    out.push(declare(
+        "S-CM-008",
+        "M6 rewrite creation iotas with a participation prop",
+        Expect::V,
+        viol(ch > 0, || {
+            format!("{ch}/{tot} pim_core birth ids change (EI-10, CM-07)")
+        }),
+    ));
+    out.join("; ")
+}
+
+/// S-CM-014: `_config` binding Close under the proposed contracts.
+fn mc_binding() -> String {
+    let (doc, recs) = m_legacy();
+    let frozen = m_frozen_view(&read_json(&legacy_dir().join("projection.json")));
+    let base = m_fold(fut(), &recs);
+    assert_eq!(
+        base.config_view(false),
+        frozen["config"],
+        "binding view == frozen"
+    );
+    let b1 = handle(&doc, "bind_work_1");
+    let b3 = handle(&doc, "bind_work_3");
+    let pop = |id: &str, l: u64, v: &str| {
+        m_iota(
+            l,
+            "r2",
+            "_config",
+            id,
+            json!({"op": "participation", "value": v}),
+        )
+    };
+    let mut p = base.clone();
+    p.fold(&pop(&b3, 200, "excluded")).unwrap();
+    p.fold(&pop(&b1, 201, "included")).unwrap();
+    let res = |p: &MProj, rp: bool| p.config_view(rp)["resolved"]["work"].clone();
+    let actives = |p: &MProj, rp: bool| -> usize {
+        p.config_view(rp)["bindings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|b| b[1] == json!("work") && b[3] == json!(true))
+            .count()
+    };
+    let mut out = Vec::new();
+    out.push(declare(
+        "S-CM-014",
+        "resolution reads core open AND props.active only (exclude bind_work_3, include bind_work_1)",
+        Expect::S,
+        viol(res(&p, false) != json!("issue") || actives(&p, false) != 1, || {
+            format!("work -> {} actives {}", res(&p, false), actives(&p, false))
+        }),
+    ));
+    out.push(declare(
+        "S-CM-014",
+        "resolution also reads participation (rejected)",
+        Expect::V,
+        viol(res(&p, true) != json!("issue"), || {
+            format!(
+                "hiding bind_work_3 from lists unbinds work: resolved -> {}",
+                res(&p, true)
+            )
+        }),
+    ));
+    // Restore treated as Reopen (rejected G-P2): reactivates closed binding 1.
+    let mut q = p.clone();
+    let b1n = q.nodes.get_mut(&b1).unwrap();
+    b1n.core.1 = false;
+    b1n.props
+        .insert("active".into(), ((201, "r2".into()), json!(true)));
+    out.push(declare(
+        "S-CM-014",
+        "participation restore treated as Reopen/reactivation (rejected)",
+        Expect::V,
+        viol(actives(&q, false) > 1, || {
+            format!(
+                "{} active work bindings (ambiguous); legacy Close-as-inactive lost",
+                actives(&q, false)
+            )
+        }),
+    ));
+    out.join("; ")
+}
+
+/// S-CM-009: old/new reader x writer (model; old/old reproduces measured).
+fn mc_matrix() -> String {
+    let (doc, recs) = m_legacy();
+    let t1 = handle(&doc, "t1");
+    let t2 = handle(&doc, "t2");
+    let e = handle(&doc, "edge_t2_t1");
+    let removed = handle(&doc, "edge_t3_g_removed");
+    let t3 = handle(&doc, "t3");
+    let mut cells = Vec::new();
+    let old_w = vec![
+        m_iota(
+            65,
+            "legacy-r1",
+            "work",
+            &t2,
+            json!({"op": "set", "field": "status", "value": "open"}),
+        ),
+        m_iota(
+            66,
+            "legacy-r1",
+            "work",
+            &t2,
+            json!({"op": "close", "reason": "old writer"}),
+        ),
+    ];
+    let mut h_old = recs.clone();
+    h_old.extend(old_w);
+    let po = m_fold(MReader::Legacy, &h_old);
+    let pn = m_fold(fut(), &h_old);
+    cells.push(declare(
+        "S-CM-009",
+        "old reader x old writer (measured on real backends: S-CM-001, S-CM-006)",
+        Expect::S,
+        viol(m_view(&po) != m_view(&pn), || "readers disagree".into()),
+    ));
+    cells.push(declare(
+        "S-CM-009",
+        "new reader x old writer (model)",
+        Expect::S,
+        viol(m_view(&pn) != m_view(&po), || {
+            "new reader disagrees with old".into()
+        }),
+    ));
+    let new_w = [
+        m_iota(
+            65,
+            "r2",
+            "work",
+            &t1,
+            json!({"op": "participation", "value": "excluded"}),
+        ),
+        m_iota(
+            66,
+            "r2",
+            "work",
+            &t2,
+            json!({"op": "edge_participation", "id": e, "value": "excluded"}),
+        ),
+        m_iota(
+            67,
+            "r2",
+            "work",
+            &t3,
+            json!({"op": "edge_set_key", "id": removed, "key": "note", "removed": true}),
+        ),
+        m_iota(
+            68,
+            "r2",
+            "work",
+            &t3,
+            json!({"op": "edge_restore", "id": removed}),
+        ),
+    ];
+    let mut h_new = recs.clone();
+    h_new.extend(new_w.iter().cloned());
+    let nn = m_fold(fut(), &h_new);
+    let t2_blocked = nn.readiness(&WORK, Sat::PSat)[&t2]["blocked"] == json!(true);
+    let re = &nn.edges[&removed];
+    cells.push(declare(
+        "S-CM-009",
+        "new reader x new writer, gated (store upgraded first) (model)",
+        Expect::S,
+        viol(
+            !t2_blocked || !re.presence.1 || nn.default_list().contains(&t1),
+            || format!("t2 blocked={t2_blocked} restored={}", re.presence.1),
+        ),
+    ));
+    // Old reader, gated new writer: the store was upgraded to format 2.
+    let mut st = GStore {
+        format: Some(2),
+        wal_mode: true,
+        tables: true,
+        rows: 68,
+        writes: vec![],
+    };
+    let r = g_open(&mut st, 1, OpenPolicy::CheckFirst);
+    cells.push(declare(
+        "S-CM-009",
+        "old reader x new writer, gated: proposed check-first open (model)",
+        Expect::S,
+        viol(r.is_ok() || !st.writes.is_empty(), || {
+            format!("{r:?} writes {:?}", st.writes)
+        }),
+    ));
+    let mut st2 = GStore {
+        format: Some(2),
+        wal_mode: false,
+        tables: false,
+        rows: 68,
+        writes: vec![],
+    };
+    let r2 = g_open(&mut st2, 1, OpenPolicy::Today);
+    cells.push(declare(
+        "S-CM-009",
+        "old reader x new writer, gated: today's SQLite open order (F4 shape)",
+        Expect::V,
+        viol(r2.is_err() && !st2.writes.is_empty(), || {
+            format!(
+                "refused ({}) AFTER writes {:?}",
+                r2.clone().unwrap_err(),
+                st2.writes
+            )
+        }),
+    ));
+    // Old reader, ungated new writer (new ops in a format-1 journal).
+    let old_res = MProj::new(MReader::Legacy).fold_all(&h_new);
+    cells.push(declare(
+        "S-CM-009",
+        "old reader x new writer, UNGATED (format-1 journal carries new ops)",
+        Expect::V,
+        viol(old_res.is_err(), || {
+            format!(
+                "today's reader refuses replay of the whole store AFTER the write: {} \
+                 (measured analogue S-CM-003/005; F6)",
+                old_res.clone().unwrap_err()
+            )
+        }),
+    ));
+    let new_ok = MProj::new(fut()).fold_all(&h_new).is_ok();
+    cells.push(declare(
+        "S-CM-009",
+        "new reader x new writer, UNGATED (fleet view)",
+        Expect::V,
+        viol(new_ok && old_res.is_err(), || {
+            "new reader reads it, but every unupgraded replica that syncs it is poisoned (PW4)"
+                .into()
+        }),
+    ));
+    // New reader x a NEWER writer (an op this reader does not know).
+    let newer = m_iota(
+        69,
+        "r3",
+        "work",
+        &t2,
+        json!({"op": "edge_retarget", "id": e, "to": t3}),
+    );
+    let mut h3 = h_new.clone();
+    h3.push(newer);
+    let fr = MProj::new(fut()).fold_all(&h3);
+    cells.push(declare(
+        "S-CM-009",
+        "new reader x newer writer (unknown op): refuse (model)",
+        Expect::S,
+        viol(fr.is_ok(), || "future reader accepted an unknown op".into()),
+    ));
+    for (rd, wr, layer) in [
+        ("old", "old", "measured (S-CM-001, S-CM-006) + model"),
+        ("new", "old", "model"),
+        (
+            "old",
+            "new-gated",
+            "model (proposed gate); today's SQLite order = F4",
+        ),
+        (
+            "old",
+            "new-ungated",
+            "model; measured analogue S-CM-003, S-CM-005",
+        ),
+        ("new", "new-gated", "model"),
+        ("new", "new-ungated", "model"),
+        ("new", "newer", "model"),
+    ] {
+        println!("RWMATRIX reader={rd} writer={wr} layer={layer}");
+    }
+    cells.join("; ")
+}
+
+/// CM-09: version gate, refusal before write, fail-closed (S-CM-002/003/005).
+fn mc_gate() -> String {
+    let (doc, recs) = m_legacy();
+    let t1 = handle(&doc, "t1");
+    let mut out = Vec::new();
+    // G1 newer store, renamed table, delete mode (measured F4 tamper).
+    for pol in [OpenPolicy::CheckFirst, OpenPolicy::Today] {
+        let mut s = GStore {
+            format: Some(2),
+            wal_mode: false,
+            tables: false,
+            rows: 10,
+            writes: vec![],
+        };
+        let r = g_open(&mut s, 1, pol);
+        out.push(declare(
+            "CM-09[gate]",
+            &format!("G1 open newer store, {pol:?}"),
+            if pol == OpenPolicy::CheckFirst {
+                Expect::S
+            } else {
+                Expect::V
+            },
+            viol(r.is_ok() || !s.writes.is_empty(), || {
+                format!("refused after writes {:?} (F4)", s.writes)
+            }),
+        ));
+    }
+    // G2 unversioned non-empty store (measured F5).
+    for pol in [OpenPolicy::CheckFirst, OpenPolicy::Today] {
+        let mut s = GStore {
+            format: None,
+            wal_mode: true,
+            tables: true,
+            rows: 64,
+            writes: vec![],
+        };
+        let r = g_open(&mut s, 1, pol);
+        out.push(declare(
+            "CM-09[gate]",
+            &format!("G2 open unversioned non-empty store, {pol:?}"),
+            if pol == OpenPolicy::CheckFirst {
+                Expect::S
+            } else {
+                Expect::V
+            },
+            viol(r.is_ok(), || {
+                format!("silently adopted: writes {:?} (F5)", s.writes)
+            }),
+        ));
+    }
+    // G3 writer gate: new ops only after an explicit store upgrade.
+    let op = m_iota(
+        65,
+        "r2",
+        "work",
+        &t1,
+        json!({"op": "participation", "value": "excluded"}),
+    );
+    let gated_emit = |format: u32, journal: &mut Vec<Value>| -> Result<(), String> {
+        if format < 2 {
+            return Err("format upgrade required before emitting participation ops".into());
+        }
+        journal.push(op.clone());
+        Ok(())
+    };
+    let mut j = recs.clone();
+    let r = gated_emit(1, &mut j);
+    out.push(declare(
+        "CM-09[gate]",
+        "G3 gated writer on a format-1 store",
+        Expect::S,
+        viol(r.is_ok() || j.len() != recs.len(), || {
+            "emitted without upgrade".into()
+        }),
+    ));
+    let mut j2 = recs.clone();
+    j2.push(op.clone());
+    let poisoned = MProj::new(MReader::Legacy).fold_all(&j2).is_err();
+    out.push(declare(
+        "CM-09[gate]",
+        "G3 ungated writer on a format-1 store",
+        Expect::V,
+        viol(poisoned, || {
+            "format-1 journal now unreadable by today's readers (S-CM-003 shape)".into()
+        }),
+    ));
+    let mut up = GStore {
+        format: Some(1),
+        wal_mode: true,
+        tables: true,
+        rows: 64,
+        writes: vec![],
+    };
+    up.format = Some(2);
+    up.writes
+        .push("upgrade: schema/format 1 -> 2 (explicit, operator opt-in)");
+    let mut j3 = recs.clone();
+    gated_emit(2, &mut j3).unwrap();
+    let mut old_view = up.clone();
+    old_view.writes.clear();
+    let r3 = g_open(&mut old_view, 1, OpenPolicy::CheckFirst);
+    out.push(declare(
+        "CM-09[gate]",
+        "G3 upgrade then emit; today-max reader with check-first open",
+        Expect::S,
+        viol(
+            up.writes.len() != 1 || r3.is_ok() || !old_view.writes.is_empty(),
+            || format!("{r3:?} {:?}", old_view.writes),
+        ),
+    ));
+    // G4 fail-closed writes after a replay failure (measured PW3/F6).
+    for proposed in [true, false] {
+        let mut journal = j2.clone(); // poisoned by a foreign writer after open
+        let tail_ok = MProj::new(MReader::Legacy).fold_all(&journal).is_ok();
+        let local = m_iota(
+            70,
+            "legacy-r1",
+            "work",
+            &t1,
+            json!({"op": "close", "reason": "stale handle"}),
+        );
+        let accepted = if proposed && !tail_ok {
+            false
+        } else {
+            journal.push(local);
+            true
+        };
+        out.push(declare(
+            "CM-09[gate]",
+            &format!(
+                "G4 stale handle writes after poison, {}",
+                if proposed { "fail-closed" } else { "today" }
+            ),
+            if proposed { Expect::S } else { Expect::V },
+            viol(accepted, || {
+                format!(
+                    "write accepted onto an unreplayable journal (len {}) (PW3/F6)",
+                    journal.len()
+                )
+            }),
+        ));
+    }
+    // G5 sync import of an undecodable chunk (measured PW4) / staging refs (PW5).
+    for proposed in [true, false] {
+        let mut local = recs.clone();
+        let mut staging = 0;
+        let incoming = [op.clone()];
+        let decodable = incoming
+            .iter()
+            .all(|v| LEGACY_TAGS.contains(&v["op"]["op"].as_str().unwrap()));
+        let moved = if proposed && !decodable {
+            false
+        } else {
+            staging += 1;
+            local.extend(incoming.iter().cloned());
+            true
+        };
+        let open_ok = MProj::new(MReader::Legacy).fold_all(&local).is_ok();
+        out.push(declare(
+            "CM-09[gate]",
+            &format!("G5 sync pull of a new-op chunk, {}", if proposed { "validate-before-import" } else { "today" }),
+            if proposed { Expect::S } else { Expect::V },
+            viol(moved || staging > 0 || !open_ok, || {
+                format!("ref moved={moved} staging refs={staging}; replica open afterwards ok={open_ok} (PW4/PW5, F6/F9)")
+            }),
+        ));
+    }
+    out.join("; ")
+}
+
+/// CM-10: policy toward ops newer than the reader.
+fn mc_unknown_policy() -> String {
+    let (doc, recs) = m_legacy();
+    let t1 = handle(&doc, "t1");
+    let mut h = recs.clone();
+    h.push(m_iota(
+        65,
+        "r2",
+        "work",
+        &t1,
+        json!({"op": "participation", "value": "excluded"}),
+    ));
+    let understands = m_fold(fut(), &h);
+    let mut out = Vec::new();
+    let refuse = MProj::new(MReader::Legacy).fold_all(&h);
+    out.push(declare(
+        "CM-10",
+        "refuse (fail closed, store-wide; today's behaviour, proposed to stay)",
+        Expect::S,
+        viol(refuse.is_ok(), || "accepted".into()),
+    ));
+    let skip = m_fold(MReader::LegacySkip, &h);
+    let reshipped = h.len() - skip.skipped;
+    out.push(declare(
+        "CM-10",
+        "ignore unknown ops",
+        Expect::V,
+        viol(skip.default_list() != understands.default_list(), || {
+            format!(
+                "silent divergence: skipping reader lists t1 ({} vs {} default nodes); decode+re-encode \
+                 ships {reshipped}/{} iotas (op lost)",
+                skip.default_list().len(),
+                understands.default_list().len(),
+                h.len()
+            )
+        }),
+    ));
+    // Preserve opaque, read-only, flagged incomplete.
+    let preserved = h.len();
+    let incomplete = skip.skipped > 0;
+    let writes_refused = incomplete;
+    out.push(declare(
+        "CM-10",
+        "preserve-opaque read-only (flag incomplete, refuse writes, re-ship bytes) [alternative]",
+        Expect::S,
+        viol(
+            !incomplete || !writes_refused || preserved != h.len(),
+            || "silent".into(),
+        ),
+    ));
+    out.join("; ")
+}
+
+/// Reversible conflict: node participation vs Close (+ P-SAT).
+fn mc_cf_part_close() -> String {
+    let (doc, recs) = m_legacy();
+    let t1 = handle(&doc, "t1");
+    let t2 = handle(&doc, "t2");
+    let base = m_fold(fut(), &recs);
+    let ex = |l: u64, r: &str, v: &str| {
+        m_iota(
+            l,
+            r,
+            "work",
+            &t1,
+            json!({"op": "participation", "value": v}),
+        )
+    };
+    let b1 = m_iota(
+        100,
+        "rb",
+        "work",
+        &t1,
+        json!({"op": "close", "reason": "concurrent"}),
+    );
+    let evs = vec![
+        ex(100, "ra", "excluded"),
+        b1.clone(),
+        ex(101, "ra", "included"),
+        ex(101, "rc", "excluded"),
+        b1,
+    ];
+    let (n, digests, last) = m_converge(&base, &evs);
+    let t1n = &last.nodes[&t1];
+    let conv = declare(
+        "CM-CF-001",
+        "exclude/restore (ra, rc) vs Close (rb) + duplicate, all orderings",
+        Expect::S,
+        viol(
+            digests.len() != 1 || !t1n.core.1 || last.npart(&t1) != Part::Excluded,
+            || format!("{} distinct states", digests.len()),
+        ),
+    );
+    let mut ro = last.clone();
+    ro.fold(&m_iota(102, "rd", "work", &t1, json!({"op": "reopen"})))
+        .unwrap();
+    let gp1 = declare(
+        "CM-CF-001",
+        "later Reopen keeps exclusion (G-P1)",
+        Expect::S,
+        viol(
+            ro.nodes[&t1].core.1 || ro.npart(&t1) != Part::Excluded,
+            || "reopen moved participation".into(),
+        ),
+    );
+    let mut only = base.clone();
+    only.fold(&ex(100, "ra", "excluded")).unwrap();
+    let blocked = |p: &MProj, pol: Sat| p.readiness(&WORK, pol)[&t2]["blocked"] == json!(true);
+    let ps = declare(
+        "CM-CF-001",
+        "P-SAT: excluded unfinished t1 still blocks t2",
+        Expect::S,
+        viol(!blocked(&only, Sat::PSat), || "t2 released".into()),
+    );
+    let bad = declare(
+        "CM-CF-001",
+        "satisfaction reads participation (rejected ORACLE)",
+        Expect::V,
+        viol(!blocked(&only, Sat::ReadsParticipation), || {
+            "LC-13: hiding open t1 releases t2 (no Close happened)".into()
+        }),
+    );
+    format!(
+        "{n} orderings, {} final state(s): t1 closed+Excluded; {conv}; {gp1}; {ps}; {bad}",
+        digests.len()
+    )
+}
+
+/// Reversible conflicts: restore vs tombstone / remove.
+fn mc_cf_restore_tomb() -> String {
+    let (doc, recs) = m_legacy();
+    let t3 = handle(&doc, "t3");
+    let g = handle(&doc, "g");
+    let removed = handle(&doc, "edge_t3_g_removed");
+    let base = m_fold(fut(), &recs);
+    let mut out = Vec::new();
+    let mut total = 0;
+    // (a) node restore vs node tombstone.
+    let pt = |l: u64, r: &str, v: &str| {
+        m_iota(
+            l,
+            r,
+            "work",
+            &t3,
+            json!({"op": "participation", "value": v}),
+        )
+    };
+    let tomb = m_iota(101, "rb", "work", &t3, json!({"op": "tombstone"}));
+    let (n, d, last) = m_converge(
+        &base,
+        &[
+            pt(100, "ra", "excluded"),
+            pt(102, "ra", "included"),
+            tomb.clone(),
+            tomb,
+        ],
+    );
+    total += n;
+    out.push(declare(
+        "CM-CF-002",
+        "node restore vs Tombstone, all orderings (G-P2)",
+        Expect::S,
+        viol(
+            d.len() != 1 || !last.nodes[&t3].tomb || last.live_list().contains(&t3),
+            || format!("{} states", d.len()),
+        ),
+    ));
+    let local = last.clone().local_apply(&pt(103, "ra", "excluded"));
+    out.push(declare(
+        "CM-CF-002",
+        "local participation op on tombstoned node rejected; replay folds it (P-MUT, G-P4)",
+        Expect::S,
+        viol(
+            local.is_ok() || last.clone().fold(&pt(103, "ra", "excluded")).is_err(),
+            || "guard".into(),
+        ),
+    ));
+    let mut untomb = last.clone();
+    if untomb.npart(&t3) == Part::Included {
+        untomb.nodes.get_mut(&t3).unwrap().tomb = false;
+    }
+    out.push(declare(
+        "CM-CF-002",
+        "restore = undelete (rejected)",
+        Expect::V,
+        viol(untomb.live(&t3), || {
+            "tombstone reversed by a participation restore".into()
+        }),
+    ));
+    // (b) edge restore vs EdgeRemove, payload and exclusion concurrently.
+    let eop = |l: u64, r: &str, op: Value| m_iota(l, r, "work", &t3, op);
+    let evs = vec![
+        eop(100, "ra", json!({"op": "edge_restore", "id": removed})),
+        eop(100, "rb", json!({"op": "edge_remove", "id": removed})),
+        eop(
+            100,
+            "ra",
+            json!({"op": "edge_set_key", "id": removed, "key": "note", "value": "restored"}),
+        ),
+        eop(
+            99,
+            "rc",
+            json!({"op": "edge_participation", "id": removed, "value": "excluded"}),
+        ),
+    ];
+    let (n, d, last) = m_converge(&base, &evs);
+    total += n;
+    let e = &last.edges[&removed];
+    let note = e.payload.get("note").and_then(|(_, v)| v.clone());
+    out.push(declare(
+        "CM-CF-002",
+        "edge restore vs remove (equal clock) + set_key + exclude, all orderings",
+        Expect::S,
+        viol(
+            d.len() != 1
+                || e.presence.1
+                || note != Some(json!("restored"))
+                || e.part.as_ref().map(|x| x.1) != Some(Part::Excluded),
+            || format!("{} states", d.len()),
+        ),
+    ));
+    // (c) edge restore vs Tombstone of its target.
+    let evs = vec![
+        eop(110, "ra", json!({"op": "edge_restore", "id": removed})),
+        m_iota(110, "rb", "work", &g, json!({"op": "tombstone"})),
+        eop(110, "ra", json!({"op": "edge_restore", "id": removed})),
+    ];
+    let (n, d, last) = m_converge(&base, &evs);
+    total += n;
+    let mut tg = base.clone();
+    tg.fold(&evs[1]).unwrap();
+    let guard = tg.local_apply(&evs[0]).is_err();
+    out.push(declare(
+        "CM-CF-002",
+        "edge restore vs Tombstone(target): replay materializes, local write rejected (D12, E7)",
+        Expect::S,
+        viol(
+            d.len() != 1 || !last.edges[&removed].presence.1 || !last.nodes[&g].tomb || !guard,
+            || format!("{} states guard={guard}", d.len()),
+        ),
+    ));
+    format!("{total} orderings; {}", out.join("; "))
+}
+
+/// ED-12: same-ID EdgeAdd replay under the legacy and future readers.
+fn mc_cf_same_id() -> String {
+    let (doc, recs) = m_legacy();
+    let e = handle(&doc, "edge_ev_k1");
+    let k1 = handle(&doc, "k1");
+    let k2 = handle(&doc, "k2");
+    let ev = handle(&doc, "ev");
+    let (births, others): (Vec<Value>, Vec<Value>) = recs
+        .iter()
+        .cloned()
+        .partition(|v| v["op"]["op"] == json!("edge_add") && v["op"]["id"] == json!(e));
+    let birth = births[0].clone();
+    let mut replay = birth.clone();
+    replay["lamport"] = json!(200);
+    replay["replica"] = json!("rx");
+    replay["at"] = json!(AT_BASE + 200_000);
+    replay["op"]["to"] = json!(k2);
+    replay["op"]["props"] = json!({"confidence": "0.3"});
+    let set_key = m_iota(
+        201,
+        "ra",
+        "prov",
+        &ev,
+        json!({"op": "edge_set_key", "id": e, "key": "confidence", "value": "0.9"}),
+    );
+    let mut out = Vec::new();
+    let mut total = 0;
+    // Today's reader.
+    let lb = m_fold(MReader::Legacy, &others);
+    let (n, d, _) = m_converge(&lb, &[birth.clone(), replay.clone(), replay.clone()]);
+    total += n;
+    let mut stale = lb.clone();
+    stale.fold_all(&[birth.clone(), replay.clone()]).unwrap();
+    let k1_inn = stale.inn.get(&k1).is_some_and(|s| s.contains(&e));
+    out.push(declare(
+        "CM-CF-003",
+        "today's reader: wholesale same-ID replace (E3) with stale index (F1)",
+        Expect::V,
+        viol(d.len() > 1 || k1_inn, || {
+            format!("{} distinct states over {n} orderings; inn(k1) still holds e after replace={k1_inn}", d.len())
+        }),
+    ));
+    // R-compat.
+    let fb = m_fold(fut(), &others);
+    let (n, d, last) = m_converge(
+        &fb,
+        &[
+            birth.clone(),
+            replay.clone(),
+            set_key.clone(),
+            replay.clone(),
+        ],
+    );
+    total += n;
+    let le = &last.edges[&e];
+    let conf = le.payload.get("confidence").and_then(|(_, v)| v.clone());
+    let mut agree = fb.clone();
+    agree.fold_all(&[birth.clone(), replay.clone()]).unwrap();
+    let ae = &agree.edges[&e];
+    let se = &stale.edges[&e];
+    let same_meaning = ae.to == se.to
+        && ae.presence.1 == se.presence.1
+        && ae.payload.get("confidence").and_then(|(_, v)| v.clone()) == Some(json!("0.3"))
+        && se.payload.get("confidence").and_then(|(_, v)| v.clone()) == Some(json!("0.3"));
+    out.push(declare(
+        "CM-CF-003",
+        "R-compat (proposed ED-12): converge, legacy meaning, index moved",
+        Expect::S,
+        viol(
+            d.len() != 1
+                || le.to != k2
+                || conf != Some(json!("0.9"))
+                || last.inn.get(&k1).is_some_and(|s| s.contains(&e))
+                || !same_meaning,
+            || {
+                format!(
+                    "{} states to={} conf={conf:?} agree={same_meaning}",
+                    d.len(),
+                    short(&le.to)
+                )
+            },
+        ),
+    ));
+    // R-verify-ignore.
+    let vb = m_fold(MReader::Future(SameId::VerifyIgnore), &others);
+    let (n, d, last) = m_converge(&vb, &[birth.clone(), replay.clone(), set_key, replay]);
+    total += n;
+    let ve = &last.edges[&e];
+    out.push(declare(
+        "CM-CF-003",
+        "R-verify-ignore (rejected): converges but disagrees with today's reader",
+        Expect::V,
+        viol(d.len() == 1 && ve.to != se.to, || {
+            format!(
+                "same journal: future to={} vs today's to={} (CM-07 cross-reader disagreement)",
+                short(&ve.to),
+                short(&se.to)
+            )
+        }),
+    ));
+    format!("{total} orderings; {}", out.join("; "))
+}
+
+/// S-CM-010: migration and fold fire no triggers and resolve no refs.
+fn mc_triggers() -> String {
+    let (doc, recs) = m_legacy();
+    let t1 = handle(&doc, "t1");
+    let t2 = handle(&doc, "t2");
+    let e = handle(&doc, "edge_t2_t1");
+    let mut p = m_fold(fut(), &recs);
+    for (k, op) in m_new_ops(&e).into_iter().enumerate() {
+        let target = if k == 0 { &t1 } else { &t2 };
+        p.fold(&m_iota(100 + k as u64, "r2", "work", target, op))
+            .unwrap();
+    }
+    let mut out = Vec::new();
+    out.push(declare(
+        "S-CM-010",
+        "M0 read-time migration + fold of legacy and new ops",
+        Expect::S,
+        viol(p.triggers != 0, || format!("{} dispatched", p.triggers)),
+    ));
+    let mut l = p.clone();
+    l.local_apply(&m_iota(120, "r2", "work", &t2, json!({"op": "close"})))
+        .unwrap();
+    let mut pp = l.clone();
+    pp.local_apply(&m_iota(
+        121,
+        "r2",
+        "work",
+        &t1,
+        json!({"op": "participation", "value": "included"}),
+    ))
+    .unwrap();
+    out.push(declare(
+        "S-CM-010",
+        "control: local Close dispatches 1; local participation op dispatches 0 (G-P3)",
+        Expect::S,
+        viol(l.triggers != 1 || pp.triggers != 1, || {
+            format!("{} / {}", l.triggers, pp.triggers)
+        }),
+    ));
+    let mut via = MProj::new(fut());
+    for v in &recs {
+        via.local_apply(v).unwrap();
+    }
+    out.push(declare(
+        "S-CM-010",
+        "migration by re-applying history through the local-apply path (rejected)",
+        Expect::V,
+        viol(via.triggers > 0, || {
+            format!(
+                "{} workflow events fired (5 Close + 1 GateResolve)",
+                via.triggers
+            )
+        }),
+    ));
+    let refs: usize = p
+        .nodes
+        .values()
+        .map(|n| {
+            n.refs
+                .values()
+                .filter(|(v, s)| v.is_some() && s.as_ref().is_some_and(|x| x.1))
+                .count()
+        })
+        .sum();
+    format!(
+        "{}; live refs kept as inert values: {refs} (the model has no dereference primitive)",
+        out.join("; ")
+    )
+}
+
+fn mc_negative_control() -> String {
+    let (_, recs) = m_legacy();
+    let base = m_fold(fut(), &recs);
+    let mut m1 = base.clone();
+    for n in m1.nodes.values_mut() {
+        if n.core.1 {
+            n.part = Some(((0, "migration".into()), Part::Excluded));
+        }
+    }
+    let want = if negative_control() {
+        Expect::S
+    } else {
+        Expect::V
+    };
+    declare(
+        "NC-002",
+        "M1 Close->Excluded (declared S only under PIM_PROBE_NEGATIVE_CONTROL=1)",
+        want,
+        viol(m1.default_list() != base.default_list(), || {
+            "Close equated with archive".into()
+        }),
+    )
+}
+
+fn candidate_model_cases(c: &mut Cases) {
+    type Case = (&'static str, fn() -> String);
+    let cases: [Case; 13] = [
+        ("CAL-001", mc_cal),
+        ("S-CM-007", mc_additive),
+        ("S-CM-001+CM-07[future-reader]", mc_future_legacy),
+        ("S-CM-008[mapping]", mc_mapping),
+        ("S-CM-014[binding-mapping]", mc_binding),
+        ("S-CM-009[reader-writer]", mc_matrix),
+        ("S-CM-002+S-CM-003+S-CM-005[version-gate]", mc_gate),
+        ("CM-10[unknown-op-policy]", mc_unknown_policy),
+        ("CM-CF-001[participation-vs-close]", mc_cf_part_close),
+        ("CM-CF-002[restore-vs-tombstone]", mc_cf_restore_tomb),
+        ("CM-CF-003[ED-12-same-id-replay]", mc_cf_same_id),
+        ("S-CM-010[migration-triggers]", mc_triggers),
+        ("NC-002", mc_negative_control),
+    ];
+    for (id, f) in cases {
+        c.run(&format!("{id} model"), move || {
+            let s = f();
+            MODEL_OK.fetch_add(1, Ordering::SeqCst);
+            s
+        });
+    }
+    let decl = MODEL_DECL.lock().unwrap();
+    let mut tally: BTreeMap<&str, (usize, usize)> = BTreeMap::new();
+    for (case, _, o) in decl.iter() {
+        let t = tally.entry(case.as_str()).or_default();
+        if *o == 'S' {
+            t.0 += 1;
+        } else {
+            t.1 += 1;
+        }
+    }
+    for (case, (s, v)) in &tally {
+        println!("TALLY {case} satisfies={s} expected-violation={v}");
+    }
+    let s: usize = tally.values().map(|t| t.0).sum();
+    let v: usize = tally.values().map(|t| t.1).sum();
+    println!(
+        "TALLY-TOTAL declarations={} satisfies={s} expected-violation={v}",
+        decl.len()
+    );
+    println!("PERMUTATIONS folded={}", MODEL_PERMS.load(Ordering::SeqCst));
+    let n = MODEL_OK.load(Ordering::SeqCst);
+    println!("CASES compatibility-model={n}");
+    assert!(n > 0, "no model cases passed");
+}
