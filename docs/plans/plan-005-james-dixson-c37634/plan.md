@@ -7,7 +7,7 @@ description: 'Bindings parity: expose store/namespace/app resolution, generic ve
 id: plan-005-james-dixson-c37634
 author: james-dixson
 created: '2026-10-24'
-status: reconciling
+status: complete
 deliverable_class: standard
 fingerprint: 98a6cbf13fc6e7b52dd0266ef357bec41bd21ddf27c41c5e6b5b738f848b0e73
 epic: pim-mol-tjr
@@ -17,7 +17,7 @@ epic: pim-mol-tjr
 **ID:** plan-005-james-dixson-c37634
 **Author:** james-dixson
 **Created:** 2026-10-24
-**Status:** reconciling
+**Status:** complete
 **Deliverable-class:** standard
 **Epic:** pim-mol-tjr
 **Fingerprint:** 98a6cbf13fc6e7b52dd0266ef357bec41bd21ddf27c41c5e6b5b738f848b0e73

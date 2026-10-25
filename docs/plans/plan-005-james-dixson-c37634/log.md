@@ -1,6 +1,10 @@
 # Log
 
 ## 2026-10-25
+- complete: plan complete (landed by `land --apply`)
+- landing-halt: L_RECONCILED l14_pour_fidelity irreversible=true
+- landing-halt: L_LOCKED recheck-criteria irreversible=false
+- landing-halt: L_RECONCILED verify-reconcile irreversible=true
 
 - reconciling: post-execution reconciliation
 
