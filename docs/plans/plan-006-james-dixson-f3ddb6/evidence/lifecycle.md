@@ -1,7 +1,7 @@
 ---
 type: Evidence
 okf_spec: OKF-PLAN
-description: Isolated reference models of lifecycle alternatives A1/A2/A3 x shared/local placement run against 38 common S-LC scenarios (233 cases, 2236 permutations), with dispositions, counterexample traces and cost analysis; model results only.
+description: Isolated reference models of lifecycle alternatives A1/A2/A3 x shared/local placement run against 38 common S-LC scenarios (233 cases, 2236 permutations in Issue 2.1; extended by Issue 2.2 with an A3 later-wins variant and an A2 layered placement to 272 cases, 2974 permutations), with dispositions, counterexample traces and cost analysis; model results only.
 ---
 # Lifecycle alternatives: reference-model evidence (plan-006 Issue 2.1, discharges SC3 in part)
 
@@ -36,12 +36,19 @@ Scenario and requirement IDs come from [scenario-matrix.md](../design/scenario-m
 | :-- | :-- | :-- |
 | SC3, hermetic | `test -s docs/plans/plan-006-james-dixson-f3ddb6/probes/run.sh && bash docs/plans/plan-006-james-dixson-f3ddb6/probes/run.sh lifecycle_models` | exit 0, wall 12 s (cold `Finished ... in 11.53s`), `target-mode: fresh-temp ...`, `CASES lifecycle_models=233`, `CASES-SUMMARY target=lifecycle_models run=233 passed=233 failed=0`, `PERMUTATIONS folded=2236`, `probe-exit: 0`; store-tmp and target dir absent after the run |
 | Shared target | `PIM_PROBES_TARGET_DIR=/tmp/p6-probes-target bash .../run.sh lifecycle_models` | exit 0, `target-mode: override /private/tmp/p6-probes-target`, `CASES lifecycle_models=233`, `probe-exit: 0` |
+| **Issue 2.2 re-run, hermetic** (2026-10-25T22:32Z, after the section 10 extension) | `bash docs/plans/plan-006-james-dixson-f3ddb6/probes/run.sh lifecycle_models` | exit 0, cold `Finished ... in 11.25s`, `target-mode: fresh-temp ...`, **`CASES lifecycle_models=272`**, `CASES-SUMMARY target=lifecycle_models run=272 passed=272 failed=0`, **`PERMUTATIONS folded=2974`**, `probe-exit: 0`; store-tmp absent after the run |
+| Issue 2.2 re-run, shared target | `PIM_PROBES_TARGET_DIR=/tmp/p6-probes-target bash .../run.sh lifecycle_models` | exit 0, `target-mode: override /private/tmp/p6-probes-target`, `CASES lifecycle_models=272`, `probe-exit: 0` |
+| Issue 2.2 negative control | `PIM_PROBE_NEGATIVE_CONTROL=1 PIM_PROBES_TARGET_DIR=/tmp/p6-probes-target bash .../run.sh lifecycle_models` | `CASE NC-001 FAIL`, `CASES lifecycle_models=271`, `run=272 passed=271 failed=1`, `probe-exit: 101`, exit 101 |
+| Issue 2.2 declared-row control (incidental) | First draft of `A3LW_EXP` had the S-LC-038/S-LC-039 positions swapped | `S-LC-038[A3lw-shared] FAIL \| UNEXPECTED disposition: declared expected-violation observed satisfies`, `S-LC-039[A3lw-shared] FAIL \| ... declared satisfies observed expected-violation`, `failed=2`, `probe-exit: 101`. Corrected row then passed |
+| Issue 2.2 lint | `rustfmt --edition 2024 --check tests/lifecycle_models.rs`; `cargo clippy --locked --offline --test lifecycle_models` | clean / 0 warnings |
 | Negative control | `PIM_PROBE_NEGATIVE_CONTROL=1 PIM_PROBES_TARGET_DIR=/tmp/p6-probes-target bash .../run.sh lifecycle_models` | `CASE NC-001 FAIL`, `CASES lifecycle_models=232`, `failed=1`, `test result: FAILED`, `probe-exit: 101`, exit 101 |
 | Unknown target | `bash .../run.sh nosuch` | exit 2 |
 | Mutation control | Temporarily changed S-LC-010's declared row `VSSSSS` → `SSSSSS`, ran, then restored the file (sha256 prefix `6a155cf8db931ed4` before = after) | `CASE S-LC-010[A1-shared] FAIL \| UNEXPECTED disposition: declared satisfies observed expected-violation ...`, `failed=1`, exit 101. An undeclared outcome fails the target |
 | Lint | `rustfmt --check --edition 2024 tests/lifecycle_models.rs`; `cargo clippy --locked --offline --test lifecycle_models` | clean / 0 warnings |
 
-The CASES line is `CASES lifecycle_models=233`, and the target asserts `n > 0`. Cases:
+Issue 2.1's CASES line was `CASES lifecycle_models=233`; after the Issue 2.2 extension
+(section 10) it is **`CASES lifecycle_models=272`** = 233 + 38 `[A3lw-shared]` cases + 1
+`S-LC-037[A2-layered]` case. The target asserts `n > 0`. Issue 2.1's 233 cases:
 
 - 228 = 38 scenarios × 6 candidates;
 - S-LC-005[A1d-shared] (the other A1 horn);
@@ -378,7 +385,8 @@ The placements are not exclusive. A design could offer both.
 - **LC-25.** Tombstone satisfaction is orthogonal to the alternatives. S-LC-003 and S-LC-009
   ran both settings.
 - **LC-29 / LC-31.** A3's static precedence (override > derivation) was tested. A temporal
-  precedence (the latest of override and spec change wins) was **not** modelled.
+  precedence (the latest of override and spec change wins) was **not** modelled in Issue 2.1.
+  **Issue 2.2 added it** (section 10): it has 3 expected counterexamples.
 - **LC-32.** Edge participation independent of node participation: supported by A2/A3 and
   exercised in S-LC-015 and S-LC-016.
 - **LC-33.** No candidate needs untombstone. Restore never undeletes (S-LC-034, S-LC-041).
@@ -423,3 +431,71 @@ No production bug was found by this issue: models exercise no production code.
 bash docs/plans/plan-006-james-dixson-f3ddb6/probes/run.sh lifecycle_models
 PIM_PROBE_NEGATIVE_CONTROL=1 bash docs/plans/plan-006-james-dixson-f3ddb6/probes/run.sh lifecycle_models   # must exit nonzero
 ```
+
+## 10. Issue 2.2 extension (model; added 2026-10-25T22:32Z)
+
+Issue 2.2's proposed ADR ([design/lifecycle-adr.md](../design/lifecycle-adr.md)) needed two
+claims that Issue 2.1 had not modelled. Both were added to
+[probes/tests/lifecycle_models.rs](../probes/tests/lifecycle_models.rs) as declared-expectation
+cases under the same pass rule (observed disposition must equal the declared one). No scenario
+ID was added; the new cases re-run existing S-LC scenarios under a variant. Nothing in sections
+3–6 changed: the 233 Issue 2.1 cases still pass with their original declarations.
+
+### 10.1 A3 with temporal ("later wins") precedence — `[A3lw-shared]`, 38 cases
+
+- **Variant.** A thread-local switch `A3_LATER_WINS` changes only A3-shared's `npart`: an
+  explicit override (`Some(x)`) applies iff its stamp is greater than the latest *derivation
+  input* stamp, i.e. `max(node status stamp, namespace binding stamp)`; otherwise the derived
+  value applies. Clearing (`None`) always yields the derived value. All registers remain LWW, so
+  the variant is still convergent (every permutation check in the 38 scenarios passed).
+- **Run.** Every SCENS entry is re-run for A3-shared with the switch on. Declared row
+  `A3LW_EXP` (constant in the file).
+- **Result (measured model output).** `TALLY A3lw-shared satisfies=35 expected-violation=3
+  not-applicable=0`; `MATRIX-A3LW` lines show **V** for exactly S-LC-033, S-LC-036 and
+  S-LC-039. Traces:
+  1. **S-LC-039 (a workflow move un-hides).** `r1@9 NodeOverride(A=Some(true))` ;
+     `r1@10 SetStatus(A=blocked)` → `participates=true`; `r1@11 SetStatus(A=closed)` →
+     `participates=true`. Violates LC-34 as modelled (an excluded node stays excluded across
+     permitted workflow moves).
+  2. **S-LC-033 (a concurrent Close un-hides).** hide@r1 vs close@r2 at equal lamport, r2 wins
+     the tiebreak: `status|participates = closed|true` over both orderings (want
+     `closed|false`). Convergent, but the exclusion is lost depending on a tiebreak.
+  3. **S-LC-036 (a spec rebind drops explicit choices).** `r1@10 NodeOverride(g4=Some(true))`,
+     `r1@11 NodeOverride(g3=Some(false))` (pin), `r1@12/13 NodeOverride(g2=Some(true))`, then
+     `Bind guidance v2`@r2 later or tie-winning: g2 and g4 are back in the default list (LC-29
+     "explicit hides survive the version change" violated) and the g3 pin no longer beats the v2
+     derivation (LC-31).
+- S-LC-038 **passes** under the variant: its sequence (hide, status change into an excluded
+  state, clear, pin, clear) does not distinguish the two precedences. S-LC-039 is the
+  distinguishing scenario.
+- **Interpretation (inferred).** Temporal precedence makes an explicit exclusion a one-shot
+  suggestion that any later status change or spec rebind silently overrides. Static precedence
+  (Issue 2.1's A3) has no violation. Under A3, static precedence is therefore the only
+  measured-sound variant.
+
+### 10.2 A2 layered placement (shared register + personal filter) — `S-LC-037[A2-layered]`, 1 case
+
+- **Variant.** A thread-local switch `A2_LAYERED` makes A2-shared's node and edge participation
+  `¬shared_excluded ∧ ¬personally_excluded`, where the personal sets are the never-journaled
+  `Local` sets. The personal layer can only narrow the default view.
+- **Checks (all satisfied; declared S):**
+  - LC-22: a personal hide writes nothing to the journal and narrows only the hider's view; a
+    shared hide journals exactly one event and replicates;
+  - LC-13 / P-SAT: B (blocked by shared-hidden A) and D (blocked by personally hidden C) stay
+    blocked, and `blocked` is identical on both replicas;
+  - LC-23: hidden A and C are in `ready_all` but not in the hider's `ready_default`; the other
+    replica's `ready_default` still contains C;
+  - independence: a shared restore of C does not clear the personal exclusion of C; removing
+    a personal entry cannot re-include a shared exclusion;
+  - a personally excluded *blocking edge* still blocks, normal traversal omits it, historical
+    traversal and full-id inspection ignore both layers (LC-13, LC-14);
+  - cold rebuild from the journal equals live and leaves the personal layer untouched (LC-19);
+    `audit(C)` contains no personal hide (LC-35).
+
+### 10.3 Still not modelled (stated as unresolved in the ADR)
+
+- A3-local with temporal precedence (local overrides carry no stamps in the model).
+- Interaction of edge participation with same-ID edge replacement or endpoint change: edge
+  identity is Issue 3.x (`edge_models`).
+- The A3 derivation table being rejected by an old reader because `AppSpec` is
+  `deny_unknown_fields` (`crates/pim-core/src/appspec.rs:344-345`): still **inferred**, not probed.

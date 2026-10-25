@@ -25,10 +25,17 @@
 //! not-applicable). A case passes when the observed disposition equals the
 //! declared one. Any other outcome, or a harness panic, fails the target.
 //!
+//! Issue 2.2 extensions (declared-expectation cases, same pass rule):
+//! * `[A3lw-shared]`: every scenario re-run for A3-shared with TEMPORAL
+//!   precedence (the later of the override and the derivation inputs wins)
+//!   instead of the static override-always-wins rule;
+//! * `S-LC-037[A2-layered]`: A2 with BOTH a shared journaled register and
+//!   a never-journaled personal exclusion layer that can only narrow.
+//!
 //! Run: `bash docs/plans/plan-006-james-dixson-f3ddb6/probes/run.sh lifecycle_models`.
 //! MIT, James Dixson.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -52,6 +59,26 @@ type Id = &'static str;
 
 /// Total event orderings folded by every permutation check in this run.
 static PERMS: AtomicUsize = AtomicUsize::new(0);
+
+// Issue 2.2 model extensions (variant switches; the #[test] is single-threaded).
+thread_local! {
+    /// A3 precedence variant: `false` = static (override always wins; the
+    /// Issue 2.1 model); `true` = temporal "later of override and
+    /// derivation input wins" (derivation inputs = the node's status stamp
+    /// and its namespace's AppSpec binding stamp).
+    static A3_LATER_WINS: Cell<bool> = const { Cell::new(false) };
+    /// A2 layered placement: shared journaled register AND an agent-local
+    /// personal exclusion set that can only narrow the default view.
+    static A2_LAYERED: Cell<bool> = const { Cell::new(false) };
+}
+
+fn a3_later_wins() -> bool {
+    A3_LATER_WINS.with(Cell::get)
+}
+
+fn a2_layered() -> bool {
+    A2_LAYERED.with(Cell::get)
+}
 
 // ================================================================ clocks
 
@@ -874,8 +901,18 @@ impl Rep {
                         .get()
                         .is_some_and(|st| self.local.states.get(ns).is_some_and(|s| s.contains(st)))
             }
-            (Alt::A2, Place::Shared) => !n.part.get().copied().unwrap_or(false),
+            (Alt::A2, Place::Shared) => {
+                !n.part.get().copied().unwrap_or(false)
+                    && !(a2_layered() && self.local.nodes.contains(id))
+            }
             (Alt::A2, Place::Local) => !self.local.nodes.contains(id),
+            (Alt::A3, Place::Shared) if a3_later_wins() => {
+                let ds = self.deriv_stamp(n);
+                match &n.ovr.0 {
+                    Some((s, Some(x))) if ds.as_ref().is_none_or(|d| s > d) => !x,
+                    _ => self.derived(n),
+                }
+            }
             (Alt::A3, Place::Shared) => match n.ovr.get() {
                 Some(Some(x)) => !x,
                 _ => self.derived(n),
@@ -887,11 +924,25 @@ impl Rep {
         }
     }
 
+    /// A3 later-wins variant: stamp of the latest derivation input (the
+    /// node's status register and its namespace's binding register).
+    fn deriv_stamp(&self, n: &NodeSt) -> Option<Stamp> {
+        let st = n.status.0.as_ref().map(|(s, _)| s.clone());
+        let bd = n
+            .born
+            .and_then(|(ns, _)| self.proj.binds.get(ns))
+            .and_then(|l| l.0.as_ref().map(|(s, _)| s.clone()));
+        st.max(bd)
+    }
+
     fn epart(&self, id: &str) -> bool {
         let e = self.proj.edges.get(id).cloned().unwrap_or_default();
         match (self.c.alt, self.c.place) {
             (Alt::A1, _) => true,
-            (Alt::A2, Place::Shared) => !e.part.get().copied().unwrap_or(false),
+            (Alt::A2, Place::Shared) => {
+                !e.part.get().copied().unwrap_or(false)
+                    && !(a2_layered() && self.local.edges.contains(id))
+            }
             (Alt::A2, Place::Local) => !self.local.edges.contains(id),
             (Alt::A3, Place::Shared) => !matches!(e.ovr.get(), Some(Some(true))),
             (Alt::A3, Place::Local) => !self.local.eovr.get(id).copied().unwrap_or(false),
@@ -2643,7 +2694,13 @@ fn s038(c: Cand) -> Obs {
     k.req("LC-31", r.npart("y"), "include override beats derivation");
     k.restore(&mut r, "y");
     k.req("LC-31", !r.npart("y"), "clearing reverts to derived");
-    k.note("precedence: override > AppSpec derivation > default Included (static, not temporal)");
+    if a3_later_wins() {
+        k.note("precedence: later of override and derivation input (status / binding stamp) wins (temporal variant, Issue 2.2)");
+    } else {
+        k.note(
+            "precedence: override > AppSpec derivation > default Included (static, not temporal)",
+        );
+    }
     k.fin(&r)
 }
 
@@ -2883,6 +2940,118 @@ fn s045(c: Cand) -> Obs {
 }
 
 // ================================================================ extra cases
+
+/// Issue 2.2 extension. S-LC-037/S-LC-005/S-LC-015 under the A2 *layered*
+/// placement: the shared journaled register AND a never-journaled personal
+/// exclusion set; default participation = shared-included AND not
+/// personally excluded. The personal layer can only narrow the view.
+fn a2_layered_case() -> Obs {
+    let c = CANDS[2]; // A2-shared; personal layer enabled by A2_LAYERED
+    assert!(a2_layered(), "harness: A2_LAYERED must be set");
+    let (mut r1, mut k) = (Rep::boot(c, "r1"), Chk::default());
+    for id in ["A", "B", "C", "D"] {
+        r1.mk("work", id, "task");
+    }
+    r1.edge("e1", "B", "A", "blocks");
+    r1.edge("e2", "D", "C", "blocks");
+    let mut r2 = Rep::new(c, "r2");
+    sync(&mut r1, &mut r2);
+    let j = r1.proj.log.len();
+    // 1. personal hide of C (never journaled)
+    r1.local.nodes.insert("C");
+    r1.trace.push("r1 LOCAL exclude C".into());
+    sync(&mut r1, &mut r2);
+    k.req(
+        "LC-22",
+        r1.proj.log.len() == j
+            && !r1.default_list("work").contains("C")
+            && r2.default_list("work").contains("C"),
+        "personal hide: no journal write; only r1's default view narrows",
+    );
+    // 2. shared hide of A (journaled once, replicates)
+    k.hide(&mut r1, "A");
+    sync(&mut r1, &mut r2);
+    k.req(
+        "LC-22",
+        r1.proj.log.len() == j + 1
+            && !r1.default_list("work").contains("A")
+            && !r2.default_list("work").contains("A"),
+        "shared hide journals once and replicates",
+    );
+    // 3. P-SAT: neither layer satisfies; readiness identical on both agents
+    let (q1, q2) = (r1.ready("work"), r2.ready("work"));
+    k.req(
+        "LC-13",
+        q1.blockers("B") == vec!["A"] && q1.blockers("D") == vec!["C"] && q1.blocked == q2.blocked,
+        format!(
+            "B blockers {:?}, D blockers {:?}; r1==r2 blocked: {}",
+            q1.blockers("B"),
+            q1.blockers("D"),
+            q1.blocked == q2.blocked
+        ),
+    );
+    k.req(
+        "LC-23",
+        q1.ready_all.contains("A")
+            && q1.ready_all.contains("C")
+            && !q1.ready_default.contains("A")
+            && !q1.ready_default.contains("C")
+            && q2.ready_default.contains("C"),
+        format!(
+            "r1 ready_all {:?} ready_default {:?}; r2 ready_default {:?}",
+            q1.ready_all, q1.ready_default, q2.ready_default
+        ),
+    );
+    // 4. a shared restore of C does not clear r1's personal exclusion
+    r1.apply(Op::NodePart {
+        node: "C",
+        excluded: false,
+    })
+    .expect("shared restore C");
+    sync(&mut r1, &mut r2);
+    k.req(
+        "LC-22",
+        !r1.default_list("work").contains("C") && r2.default_list("work").contains("C"),
+        "personal layer survives a shared restore (layers are independent)",
+    );
+    // 5. clearing the personal layer cannot override a shared exclusion
+    r1.local.nodes.remove("A");
+    k.req(
+        "LC-22",
+        !r1.default_list("work").contains("A"),
+        "personal layer only narrows; it cannot re-include a shared exclusion",
+    );
+    // 6. personal edge hide: traversal narrows, blocking unaffected
+    r1.local.edges.insert("e2");
+    k.req(
+        "LC-13",
+        r1.ready("work").blockers("D") == vec!["C"] && !r1.traverse("D", false).contains("C"),
+        "personally excluded blocking edge still blocks; normal traversal omits it",
+    );
+    k.req(
+        "LC-14",
+        r1.traverse("D", true).contains("C") && r1.inspect("C").is_some(),
+        "history and full-id inspection ignore both layers",
+    );
+    // 7. rebuild from the journal: shared state reproduced, personal layer untouched
+    let rebuilt = r1.with_proj(Proj::rebuild(r1.proj.log.values()));
+    k.req(
+        "LC-19",
+        rebuilt.proj == r1.proj && rebuilt.local == r1.local,
+        "cold rebuild equals live; local config is not journal state",
+    );
+    k.req(
+        "LC-35",
+        r1.audit("C").len() == r2.audit("C").len()
+            && !r1
+                .audit("C")
+                .iter()
+                .any(|(_, d)| d.contains("excluded: true")),
+        format!("audit(C) carries no personal hide: {:?}", r1.audit("C")),
+    );
+    k.note("layered A2: default = shared-included AND NOT personally-excluded; P-SAT holds");
+    k.fin(&r1)
+}
 
 /// ORACLE-002: an arrival-order participation register (no stamps) is
 /// detected as divergent by the permutation checker; the LWW model is not.
@@ -3211,6 +3380,14 @@ const SCENS: &[Scen] = &[
     },
 ];
 
+/// Issue 2.2: declared dispositions of A3-shared under the later-wins
+/// precedence variant, one char per SCENS entry (same order). Expected
+/// counterexamples: S-LC-033 (a concurrent Close that wins the tiebreak
+/// re-includes a hidden node), S-LC-036 (a later AppSpec rebind silently
+/// drops explicit hides and pins), S-LC-039 (any workflow move on a hidden
+/// node re-includes it).
+const A3LW_EXP: &str = "SSSSSSSSSSSSSSSSSSSSSSSSSSSVSVSSVSSSSS";
+
 fn disposition(o: Obs) -> (char, String) {
     match o {
         Obs::Sat(s) => ('S', s),
@@ -3285,6 +3462,32 @@ fn lifecycle_models() {
     c.run("ORACLE-002[arrival-order register]", || {
         check('V', oracle002()).1
     });
+    // Issue 2.2 extension 1: A3 with temporal (later-wins) precedence, every
+    // scenario, shared placement. Declared row in A3LW_EXP (same order as SCENS).
+    A3_LATER_WINS.with(|f| f.set(true));
+    for (i, s) in SCENS.iter().enumerate() {
+        let exp = A3LW_EXP.as_bytes()[i] as char;
+        let id = format!("{}[A3lw-shared]", s.id);
+        c.run(&id, || {
+            let (got, text) = check(exp, (s.f)(CANDS[4]));
+            let slot = match got {
+                'S' => 0,
+                'V' => 1,
+                _ => 2,
+            };
+            tally
+                .borrow_mut()
+                .entry("A3lw-shared".into())
+                .or_insert([0; 3])[slot] += 1;
+            println!("MATRIX-A3LW {} | {got}", s.id);
+            text
+        });
+    }
+    A3_LATER_WINS.with(|f| f.set(false));
+    // Issue 2.2 extension 2: A2 layered placement (shared + personal).
+    A2_LAYERED.with(|f| f.set(true));
+    c.run("S-LC-037[A2-layered]", || check('S', a2_layered_case()).1);
+    A2_LAYERED.with(|f| f.set(false));
     c.run("CAL-001", cal001);
     c.run("NC-001", || {
         assert!(
