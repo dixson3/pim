@@ -25,3 +25,4 @@ This plan folder is **portable** — a cold reader understands its purpose, envi
 - [reviews/pass-2.md](reviews/pass-2.md) - [red-team] Pass 2 (reading): REVISE
 - [reviews/pass-3.md](reviews/pass-3.md) - [red-team] Pass 3 (execution): REVISE — one measured finding (OKF index drift)
 - [reviews/pass-4.md](reviews/pass-4.md) - [red-team] Pass 4 (execution): APPROVE — zero measured findings; converged
+- [plan-retrospective.md](plan-retrospective.md) - Stops and deviations recorded during execution (`## RE-NNN` entries). PRESENCE-OPTIONAL — absent from most bundles, and its absence is never an audit finding (REQ-PORT-ACT-RETROSPECTIVE).

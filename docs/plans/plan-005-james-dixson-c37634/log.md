@@ -1,6 +1,12 @@
 # Log
 
+## 2026-10-25
+
+- reconciling: post-execution reconciliation
+
 ## 2026-10-24
+- executing: start gate resolved
+- intake: epic pim-mol-tjr poured
 - approved: operator approved
 - ready-for-approval: ready-check green — pass-4 APPROVE (execution) + audit pass
 - review-pass: pass 4 (execution) — APPROVE, zero measured findings; converged
