@@ -1,6 +1,7 @@
 # Log
 
 ## 2026-10-25
+- review-pass: pass-2 APPROVE (reading); measured cold-build cost C1 plus low C2 diff scope and C3 scheduling recorded before resolution.
 - ready-for-approval: Independent red-team APPROVE; non-blocking clarifications resolved; audit and ready-check pass. Gate consistency inconclusive because only Start/Reconcile gates exist.
 - review-pass: pass-1 APPROVE (reading); non-blocking C1 build isolation and C2 final-package review recorded before resolution.
 - review: Conformance PASS: required sections, 9 issues, acyclic dependencies, SC ownership and upstream partial wiring; doc lint/strict extraction/audit pass
