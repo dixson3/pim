@@ -1,7 +1,7 @@
 ---
 type: Evidence
 okf_spec: OKF-PLAN
-description: Isolated reference models of lifecycle alternatives A1/A2/A3 x shared/local placement run against 38 common S-LC scenarios (233 cases, 2236 permutations in Issue 2.1; extended by Issue 2.2 with an A3 later-wins variant and an A2 layered placement to 272 cases, 2974 permutations), with dispositions, counterexample traces and cost analysis; model results only.
+description: Isolated reference models of lifecycle alternatives A1/A2/A3 x shared/local placement run against 38 common S-LC scenarios (233 cases, 2236 permutations in Issue 2.1; extended by Issue 2.2 with an A3 later-wins variant and an A2 layered placement to 272 cases, 2974 permutations; extended after the Issue 5.1 review with a declared AppSpec-configuration sweep over issue v1/v2 x guidance v1/v2 to 1070 cases, 11862 permutations), with configuration-scoped dispositions, counterexample traces and cost analysis; model results only.
 ---
 # Lifecycle alternatives: reference-model evidence (plan-006 Issue 2.1, discharges SC3 in part)
 
@@ -12,6 +12,14 @@ description: Isolated reference models of lifecycle alternatives A1/A2/A3 x shar
 > evidence about a *design*, not about shipped pim or a future client. Current production
 > behaviour is in [baseline.md](baseline.md) (measured). This file makes **no recommendation**.
 > The decision belongs to Issue 2.2's proposed ADR.
+
+> **Configuration scope (added after Issue 5.1 review concern R5.1-C1).** Sections 4–6 and 10
+> report results under ONE AppSpec configuration, **i1g1** = issue v1
+> (`default_excluded = {archived}`) + guidance v1 (`{retired}`) + provenance v1. Every
+> "0 counterexamples", "no single hide state" or tally statement in those sections holds **for
+> i1g1 only** unless it says otherwise. Section 11 re-runs every scenario under i2g1, i1g2 and
+> i2g2 with declared rows and publishes the configuration-dependent dispositions: under issue
+> v2, A1 loses 2 (shared) / 1 (local) counterexamples and **A3 gains 2 (shared) / 1 (local)**.
 
 Labels: **measured** = output of the run in section 2; **model** = a property of the reference
 model (also measured, as model output); **source** = `path:line` at `e0d3abc`; **inferred**.
@@ -45,10 +53,17 @@ Scenario and requirement IDs come from [scenario-matrix.md](../design/scenario-m
 | Unknown target | `bash .../run.sh nosuch` | exit 2 |
 | Mutation control | Temporarily changed S-LC-010's declared row `VSSSSS` → `SSSSSS`, ran, then restored the file (sha256 prefix `6a155cf8db931ed4` before = after) | `CASE S-LC-010[A1-shared] FAIL \| UNEXPECTED disposition: declared satisfies observed expected-violation ...`, `failed=1`, exit 101. An undeclared outcome fails the target |
 | Lint | `rustfmt --check --edition 2024 tests/lifecycle_models.rs`; `cargo clippy --locked --offline --test lifecycle_models` | clean / 0 warnings |
+| **Issue 5.1 R5.1-C1 sweep, first run** (sweep rows declared = i1g1 rows) | `PIM_PROBES_TARGET_DIR=/tmp/p6-probes-target bash .../run.sh lifecycle_models` | exit 101, `run=1070 passed=1038 failed=32`; the 32 failures are exactly the `CONFIG-DEPENDENT` cases of §11.3 (8 in i2g1 = the reviewer's X-1 set, 8 in i1g2, 16 in i2g2) |
+| **Issue 5.1 R5.1-C1 sweep, final, hermetic** | `bash docs/plans/plan-006-james-dixson-f3ddb6/probes/run.sh lifecycle_models` | exit 0, wall 20 s, `target-mode: fresh-temp …/pim-probes-target.vsA6BN`, `CFG-SWEEP i2g1 … differing-from-i1g1=8`, `i1g2 … =8`, `i2g2 … =16`, **`PERMUTATIONS folded=11862`**, **`CASES lifecycle_models=1070`**, `run=1070 passed=1070 failed=0`, `probe-exit: 0`; un-suffixed i1g1 TALLY lines identical to Issue 2.2 (A1-shared 25/11/2 … A3lw-shared 35/3/0) |
+| Issue 5.1 negative control | `PIM_PROBE_NEGATIVE_CONTROL=1 PIM_PROBES_TARGET_DIR=/tmp/p6-probes-target bash .../run.sh lifecycle_models` | `CASE NC-001 FAIL`, `CASES lifecycle_models=1069`, `failed=1`, `probe-exit: 101` |
+| Issue 5.1 sweep mutation control | Temporarily changed the i2g1 S-LC-039 row `VVSSVV` → `VVSSSV`, ran, restored the file from a byte copy (`diff -q` clean) | `CASE S-LC-039[A3-shared@i2g1] FAIL \| UNEXPECTED disposition: declared satisfies observed expected-violation: LC-17 VIOLATED: restore after close …`, `failed=1`, exit 101 |
+| Issue 5.1 lint | `rustfmt --edition 2024 --check tests/*.rs src/lib.rs`; `cargo clippy --locked --offline --tests` | clean / 0 warnings; probe `Cargo.lock` sha256 unchanged `df9e1379…01ea84` |
 
 Issue 2.1's CASES line was `CASES lifecycle_models=233`; after the Issue 2.2 extension
 (section 10) it is **`CASES lifecycle_models=272`** = 233 + 38 `[A3lw-shared]` cases + 1
-`S-LC-037[A2-layered]` case. The target asserts `n > 0`. Issue 2.1's 233 cases:
+`S-LC-037[A2-layered]` case. After the Issue 5.1 spec-configuration sweep (section 11) it is
+**`CASES lifecycle_models=1070`** = 272 + 3 configurations × 38 scenarios × 7 lanes (6
+candidates + A3lw-shared) = 272 + 798. The target asserts `n > 0`. Issue 2.1's 233 cases:
 
 - 228 = 38 scenarios × 6 candidates;
 - S-LC-005[A1d-shared] (the other A1 horn);
@@ -144,7 +159,7 @@ bound and versioned per namespace. *Placement* decides where the **hide action**
 | A3-shared | LWW `ovr: Option<bool>` on nodes and edges; new ops `NodeOverride`, `EdgeOverride`; derivation rule = spec `default_excluded` | `NodeOverride(Some(true))` / `NodeOverride(None)` (clear). `pin` = `Some(false)` | `EdgeOverride` (edge derivation is always Included) | override if set, else derived from (spec version, status). **Precedence: override > derivation > Included (static, not temporal)** |
 | A3-local | local override maps | insert / remove | local map | local override if set, else derived |
 
-## 4. Disposition table (measured model output)
+## 4. Disposition table (measured model output; configuration i1g1 only — see section 11)
 
 Columns: A1s = A1-shared, A1l = A1-local, A2s, A2l, A3s, A3l. S = satisfies, **V** = expected
 counterexample, N = not-applicable. The table reproduces the run's `MATRIX` lines verbatim.
@@ -190,7 +205,7 @@ counterexample, N = not-applicable. The table reproduces the run's `MATRIX` line
 | S-LC-044 | remote hide materializes on tombstoned node (LC-07, CM-14) | S | N | S | N | S | N |
 | S-LC-045 | merged cycle with an excluded member (EI-08, LC-13) | S | S | S | S | S | S |
 
-**Tallies (measured):**
+**Tallies (measured, configuration i1g1):**
 
 | Candidate | satisfies | expected-violation | not-applicable |
 | :-- | --: | --: | --: |
@@ -241,10 +256,13 @@ Each trace is from the run output (`rN@L [ns] Op`, `LOCAL` = personal config, ne
    `["A"]`. `archived` is not done, and the prior `closed` is overwritten.
 2. **A1d-shared S-LC-005 (the other horn).** Bind issue v3, where `archived` is done;
    `EdgeAdd(e1 Bo→Ao)` ; hide(Ao) = `SetStatus(Ao=archived)` → Bo `blockers []`. Same for the
-   in_progress and deferred blockers. **With one hide state, A1 violates either S-LC-010 (hide
-   state not done) or S-LC-005/LC-13 (hide state done).** Avoiding both needs a hide state per
-   (domain state × hidden). That is an orthogonal participation dimension encoded in the
-   vocabulary.
+   in_progress and deferred blockers. **Under configuration i1g1 (and i1g2), with one hide
+   state, A1 violates either S-LC-010 (hide state not done) or S-LC-005/LC-13 (hide state
+   done).** Avoiding both needs a hide state per (domain state × hidden). That is an orthogonal
+   participation dimension encoded in the vocabulary. **Scope correction (Issue 5.1 R5.1-C1,
+   section 11.3):** under issue **v2** (`closed` is itself default-excluded) one non-done
+   `archived` state satisfies both S-LC-005 and S-LC-010, because hiding a closed node is then
+   a no-op. The price is that Close ≡ default-hidden (LC-16 tension), not a counterexample.
 3. **A1-shared S-LC-023 / S-LC-025 (assessment lost; mixed-app regression).**
    - S-LC-023: hide(K1 accepted) = `SetStatus(K1=archived)` → D1 `derived-from` K1 blocked;
      K3 `supports` D3 → D3 blocked.
@@ -333,6 +351,12 @@ Each trace is from the run output (`rN@L [ns] Op`, `LOCAL` = personal config, ne
   model, compliance comes from policy **P-SAT** (satisfaction never reads participation), not
   from the data structure. ORACLE-001 shows the same A2 data under a naive policy violates
   LC-13. **Any candidate's ADR must state P-SAT explicitly.**
+  **Issue 5.1 R5.1-C2:** the shared model `sat()` reads participation only under the
+  ORACLE-001 `naive` policy, so LC-13 under A2 and A3 is a **definitional consequence of
+  P-SAT**, not an emergent property of either alternative. The A2/A3 "S" cells for LC-13 rows
+  measure the policy. The discriminating evidence is the A1 rows (whose hide mutates domain
+  state), S-LC-005[A1d-shared] and ORACLE-001; the reviewer's mutation M-L2
+  (participation-reading `sat()` for every policy: 84 failures) shows the checker is live.
 - A1 cannot meet LC-13 together with S-LC-010 for nodes (traces 1–2). It cannot express edge
   exclusion without releasing waiters (trace 10).
 - A1-local meets LC-13 for nodes, because it never changes domain state. It fails edge
@@ -380,8 +404,10 @@ The placements are not exclusive. A design could offer both.
 
 - **LC-23.** Should a hidden actionable node be a ready candidate? The models expose both
   `ready_all` and `ready_default`.
-- **LC-24.** Which alternative. Evidence: A1 fails 11 shared scenarios. A2 and A3 fail none and
-  differ on spec coupling and migration (section 6.2).
+- **LC-24.** Which alternative. Evidence (i1g1): A1 fails 11 shared scenarios. A2 and A3 fail
+  none and differ on spec coupling and migration (section 6.2). **Across the section 11 sweep:**
+  A2 fails none in any configuration; A3 fails S-LC-039 (and, shared, S-LC-032) whenever the
+  issue spec makes `closed` default-excluded; A1-shared fails 8–11.
 - **LC-25.** Tombstone satisfaction is orthogonal to the alternatives. S-LC-003 and S-LC-009
   ran both settings.
 - **LC-29 / LC-31.** A3's static precedence (override > derivation) was tested. A temporal
@@ -411,7 +437,9 @@ The placements are not exclusive. A design could offer both.
   - only the default gate predicate (U3);
   - triggers reduced to status, close, reopen and gate events.
 - **No new scenario IDs were added.** Extra cases (A1d, ORACLE-001/002, CAL-001, NC-001) are
-  harness or variant checks, not matrix scenarios.
+  harness or variant checks, not matrix scenarios. The section 11 sweep adds configuration-
+  suffixed cases (`S-LC-NNN[cand@cfg]`) of existing scenarios; the configuration dimension is
+  recorded in scenario-matrix.md §7 as U10.
 
 ## 8. Production boundary (measured)
 
@@ -499,3 +527,121 @@ ID was added; the new cases re-run existing S-LC scenarios under a variant. Noth
   identity is Issue 3.x (`edge_models`).
 - The A3 derivation table being rejected by an old reader because `AppSpec` is
   `deny_unknown_fields` (`crates/pim-core/src/appspec.rs:344-345`): still **inferred**, not probed.
+
+## 11. Spec-configuration sweep (model; added after Issue 5.1 review concern R5.1-C1)
+
+### 11.1 Why
+
+The independent review (evidence/independent-review.md, R5.1-C1, experiment X-1) bound issue
+**v2** instead of v1 in `Rep::boot` and found 8 changed dispositions. Under issue v1 the A3
+derivation rule hides only `archived`, a state only A1 ever enters, so in the `work` namespace
+A3 behaved like A2 *by configuration* and its derivation was barely exercised. Sections 4–6 and
+10 therefore describe configuration **i1g1** only.
+
+### 11.2 What was added (probes/tests/lifecycle_models.rs)
+
+- A thread-local `SPEC_CFG = (issue version, guidance version)`, default `(1, 1)`, read by
+  `Rep::boot` (provenance stays v1: it has one model version). `s005` passes the configured
+  issue version to `s005_with`, so it no longer rebinds back to v1.
+- `S-LC-036` (the guidance **v1→v2** rebind scenario) returns **N** with the reason
+  "spec configuration binds guidance v2 at boot: there is no v1->v2 version change left to test
+  (configuration-inapplicable)" when guidance v2 is bound at boot. The reverse rebind (v2→v1) is
+  **not** modelled (recorded as part of U10).
+- `CFG_SWEEP`: a declared row per (configuration, scenario) — 6 chars in `CANDS` order plus the
+  A3lw-shared char — for **i2g1** (issue v2, guidance v1), **i1g2** (issue v1, guidance v2) and
+  **i2g2** (both v2). The scenario id in each row is asserted against `SCENS` order. The
+  un-suffixed i1g1 rows (`SCENS.exp`, `A3LW_EXP`) are **unchanged** (not weakened); their 272
+  cases still pass with their original declarations.
+- Case ids: `S-LC-NNN[<candidate>@<cfg>]`, e.g. `S-LC-039[A3-shared@i2g1]`. A case whose declared
+  disposition differs from the i1g1 declaration prints `CONFIG-DEPENDENT: i1g1 declares … here`.
+  Per configuration the run prints `MATRIX-CFG <cfg> <scenario> | <7 dispositions>` and
+  `CFG-SWEEP <cfg> … declared-dispositions-differing-from-i1g1=N`.
+- **How the rows were declared (disclosure).** The sweep rows were first declared equal to the
+  i1g1 rows; the run then failed exactly 32 cases. Each failure was inspected (traces in 11.4)
+  and its observed disposition was declared. The rows are therefore a **characterisation that
+  pins the measured behaviour** (any later change fails the target), not an a-priori
+  prediction. The 8 i2g1 differences are exactly the reviewer's X-1 set.
+
+### 11.3 Results (measured model output)
+
+Run: section 11.6. `CASES lifecycle_models=1070` = 272 (i1g1, unchanged) + 3 configurations ×
+38 scenarios × 7 lanes (798). `PERMUTATIONS folded=11862`.
+
+`CFG-SWEEP` lines: `i2g1 … differing-from-i1g1=8`, `i1g2 … =8`, `i2g2 … =16`.
+
+**Expected counterexamples (V) per configuration** (scenario numbers; S/V/N tally in brackets):
+
+| Candidate | i1g1 (sections 4–6) | i2g1 | i1g2 | i2g2 |
+| :-- | :-- | :-- | :-- | :-- |
+| A1-shared | 010,012,013,015,019,023,025,029,031,033,039 [25/11/2] | 012,013,015,023,025,029,031,033,039 [27/9/2] | 010,012,015,019,023,025,029,031,033,039 [25/10/3] | 012,015,023,025,029,031,033,039 [27/8/3] |
+| A1-local | 012,015,016,033,039 [28/5/5] | 012,015,016,039 [29/4/5] | 012,015,016,033,039 [27/5/6] | 012,015,016,039 [28/4/6] |
+| A2-shared | — [37/0/1] | — [37/0/1] | — [36/0/2] | — [36/0/2] |
+| A2-local | — [34/0/4] | — [34/0/4] | — [33/0/5] | — [33/0/5] |
+| A3-shared | — [38/0/0] | **032, 039** [36/2/0] | — [37/0/1] | **032, 039** [35/2/1] |
+| A3-local | — [35/0/3] | **039** [34/1/3] | — [34/0/4] | **039** [33/1/4] |
+| A3lw-shared | 033,036,039 [35/3/0] | 032,036,039 [35/3/0] | 033,039 [35/2/1] | 032,039 [35/2/1] |
+
+The extra N in every `g2` column is S-LC-036 (configuration-inapplicable, 11.2).
+
+**Configuration-dependent dispositions** (all 32 `CONFIG-DEPENDENT` cases):
+
+| Case(s) | i1g1 | Swept | Configs | Mechanism |
+| :-- | :-: | :-: | :-- | :-- |
+| S-LC-010[A1-shared], S-LC-019[A1-shared] | V | S | i2g1, i2g2 | `closed` is already default-excluded, so A1's hide of a closed node takes the no-op branch of `Rep::hide` ("no-op: state … already view-excluded"; source of the model, not printed for S cases); the domain state stays `closed` and B stays satisfied |
+| S-LC-013[A1-shared] | V | S | i1g2, i2g2 | same mechanism for a `superseded` rule under guidance v2: supersession is no longer overwritten |
+| S-LC-033[A1-local] | V | S | i2g1, i2g2 | the concurrent Close lands A in `closed`, which the v2 view excludes anyway: `closed\|false` |
+| S-LC-033[A3lw-shared] | V | S | i2g1, i2g2 | same: the derivation input that "wins" now derives *excluded* |
+| **S-LC-032[A3-shared], [A3lw-shared]** | S | **V** | i2g1, i2g2 | restore = clear override; final status `closed` derives excluded (trace 2) |
+| **S-LC-039[A3-shared], [A3-local]** | S | **V** | i2g1, i2g2 | restore after close = clear override → reverts to derived-excluded (trace 1) |
+| S-LC-036[all 6 + A3lw] | S (A3lw V) | N | i1g2, i2g2 | configuration-inapplicable (no v1→v2 change left) |
+
+### 11.4 Counterexample traces (model, from the run output)
+
+1. **S-LC-039[A3-shared@i2g1] (restore reverts to derived-excluded; LC-17 check).**
+   `r1@5 SetStatus(A=in_progress)` ; `r1@9 NodeOverride(A=Some(true))` (hide) ;
+   `r1@10 SetStatus(A=blocked)` ; `r1@11 SetStatus(A=closed)` ; restore =
+   `NodeOverride(A=None)` → `LC-17 VIOLATED: restore after close: participates=false
+   status=Some("closed")`. A3-local is identical with `LOCAL override A=excluded` / `LOCAL clear
+   override A`. Domain state is untouched (`closed` is the user's Close); the *participation*
+   after restore is the derivation of the current state, not Included.
+2. **S-LC-032[A3-shared@i2g1] (same mechanism, 720 orderings).** Events: hide@b+1, duplicate,
+   concurrent `SetStatus(A=closed)`@r3, stale hide@b+2, restore@b+3 (r2, wins the equal-clock
+   tie), hide@b+3 (r1). **All 720 orderings converge** (the `converge` call returned `Ok`); the
+   common final value is `false|Some("closed")`. The check text is labelled `LC-18`, but
+   convergence — the LC-18 property proper — **holds**; what fails is the check's expectation
+   that a winning restore yields `participates=true`, i.e. the same LC-17 restore-semantics
+   question as trace 1. The check was not changed (not weakened); the label is recorded here.
+3. **S-LC-010[A1-shared@i2g1] (now S).** `SetStatus(A=closed)`, `EdgeAdd(B→A blocks)`, hide(A)
+   takes the no-op branch of `Rep::hide` (the model's "already view-excluded" path; an S case
+   prints no trace, the run line is `MODEL satisfies |  | CONFIG-DEPENDENT …`); B is in
+   `ready_all`. Nothing was hidden by the action; A was hidden by being closed.
+
+### 11.5 Interpretation (inferred; feeds the ADR, which decides nothing)
+
+- **A2 is invariant across all four configurations** (0 V everywhere; only S-LC-036 moves to N).
+  This is **by construction**: the A2 model ignores `default_excluded` entirely (section 3.2), so
+  the sweep could not change an A2 disposition except by making a scenario inapplicable. It is
+  evidence that A2's semantics are spec-independent, not an independent stress test of A2.
+- **A3's verdict depends on the bound spec.** Whenever a workflow state that users reach by
+  ordinary work (here `closed`) is derived-excluded, A3's restore (= clear override) returns a
+  node to *derived* participation, so "hide → close → restore" ends excluded. Under the
+  model's declared LC-17 check that is a counterexample. Whether LC-17 ("exclude→restore is
+  lossless") *applies* to A3's clear-override semantics is an interpretation question that the
+  model cannot settle: under a counterfactual reading ("restore yields what the node would show
+  had it never been hidden") A3 satisfies, because an un-hidden closed node is also excluded;
+  under the reading the model encodes ("restore re-includes"), A3 fails, and the A3 verb that
+  re-includes (`pin` = `Some(false)`) is sticky across later derivation and spec changes
+  (S-LC-036/038). The ADR records this as an A3 counterexample under the declared check and
+  makes the reading an operator decision.
+- **A1's verdict is less configuration-dependent than the i1g1 tally suggests, in one
+  direction only.** Under issue v2 two A1-shared and one A1-local counterexample disappear,
+  because Close itself becomes default exclusion (LC-16 tension: the view can no longer show a
+  closed node, and a closed node can be "un-hidden" only by a domain Reopen). The remaining
+  A1-shared counterexamples (012, 015, 023, 025, 029, 031, 033, 039 in i2g2) are all caused by
+  the **per-node hide action** writing domain state. An A1 with *no* generic hide action
+  ("A1-views-only": #7 answered by domain views alone) would turn those into N (capability
+  absent) rather than V; it was **not** run as a separate candidate (inferred from the traces).
+
+### 11.6 Runs (measured, 2026-10-25)
+
+See the table appended to section 2 ("Issue 5.1 R5.1-C1" rows).

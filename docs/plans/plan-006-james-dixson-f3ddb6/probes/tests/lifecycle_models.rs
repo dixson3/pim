@@ -70,6 +70,16 @@ thread_local! {
     /// A2 layered placement: shared journaled register AND an agent-local
     /// personal exclusion set that can only narrow the default view.
     static A2_LAYERED: Cell<bool> = const { Cell::new(false) };
+    /// Issue 5.1 review concern R5.1-C1: the AppSpec configuration bound by
+    /// `Rep::boot`, as (issue version, guidance version). (1, 1) is the
+    /// Issue 2.1/2.2 configuration every un-suffixed row was declared under;
+    /// the spec-configuration sweep re-runs every scenario under (2, 1),
+    /// (1, 2) and (2, 2) with its own declared rows (`CFG_SWEEP`).
+    static SPEC_CFG: Cell<(u32, u32)> = const { Cell::new((1, 1)) };
+}
+
+fn spec_cfg() -> (u32, u32) {
+    SPEC_CFG.with(Cell::get)
 }
 
 fn a3_later_wins() -> bool {
@@ -586,16 +596,18 @@ impl Rep {
         }
     }
 
-    /// A replica with the standard bindings: work=issue v1, prov=provenance
-    /// v1, rules=guidance v1; `raw` stays unbound.
+    /// A replica with the standard bindings: work=issue v{I}, prov=provenance
+    /// v1, rules=guidance v{G} where (I, G) = `spec_cfg()` (default (1, 1));
+    /// `raw` stays unbound.
     fn boot(c: Cand, name: Id) -> Rep {
         let mut r = Rep::new(c, name);
-        for (ns, app) in [
-            ("work", "issue"),
-            ("prov", "provenance"),
-            ("rules", "guidance"),
+        let (iv, gv) = spec_cfg();
+        for (ns, app, version) in [
+            ("work", "issue", iv),
+            ("prov", "provenance", 1),
+            ("rules", "guidance", gv),
         ] {
-            r.apply_in(ns, Op::Bind { app, version: 1 }).expect("bind");
+            r.apply_in(ns, Op::Bind { app, version }).expect("bind");
         }
         r.trace.clear();
         r
@@ -1611,7 +1623,7 @@ fn s004(c: Cand) -> Obs {
 fn s005_with(c: Cand, pol: Policy, issue_version: u32) -> Obs {
     let (mut r, mut k) = (Rep::boot(c, "r1"), Chk::default());
     r.pol = pol;
-    if issue_version != 1 {
+    if issue_version != spec_cfg().0 {
         r.apply_in(
             "work",
             Op::Bind {
@@ -1661,7 +1673,7 @@ fn s005_with(c: Cand, pol: Policy, issue_version: u32) -> Obs {
 }
 
 fn s005(c: Cand) -> Obs {
-    s005_with(c, POLICY, 1)
+    s005_with(c, POLICY, spec_cfg().0)
 }
 
 /// S-LC-006: excluded unfinished child under waits-for (children role).
@@ -2556,6 +2568,12 @@ fn s034(c: Cand) -> Obs {
 
 /// S-LC-036: AppSpec version change (guidance v1 -> v2) concurrent with a hide.
 fn s036(c: Cand) -> Obs {
+    if spec_cfg().1 == 2 {
+        // Configuration-inapplicable: the scenario IS the v1 -> v2 change.
+        return Obs::Na(
+            "spec configuration binds guidance v2 at boot: there is no v1->v2 version change left to test (configuration-inapplicable)".into(),
+        );
+    }
     let (mut r1, mut k) = (Rep::boot(c, "r1"), Chk::default());
     for id in ["g1", "g2", "g3", "g4"] {
         r1.mk("rules", id, "rule");
@@ -3388,6 +3406,164 @@ const SCENS: &[Scen] = &[
 /// node re-includes it).
 const A3LW_EXP: &str = "SSSSSSSSSSSSSSSSSSSSSSSSSSSVSVSSVSSSSS";
 
+/// Issue 5.1 review concern R5.1-C1: declared SPEC-CONFIGURATION SWEEP.
+/// Every SCENS scenario is re-run against all six candidates AND the
+/// A3 later-wins variant under three further AppSpec configurations bound by
+/// `Rep::boot` (the un-suffixed rows above are configuration i1g1 =
+/// issue v1 + guidance v1):
+/// * `i2g1`: issue v2 (`default_excluded = {archived, closed}`), guidance v1;
+/// * `i1g2`: issue v1, guidance v2 (`default_excluded = {retired, superseded}`);
+/// * `i2g2`: issue v2, guidance v2.
+///
+/// Row format: (scenario id, 6 chars in CANDS order, A3lw-shared char). The
+/// scenario id is asserted against SCENS (same order). Rows that differ
+/// from i1g1 are the configuration-dependent dispositions published in
+/// `evidence/lifecycle.md` section 11.
+struct CfgSweep {
+    label: &'static str,
+    issue: u32,
+    guidance: u32,
+    rows: &'static [(&'static str, &'static str, char)],
+}
+
+const CFG_SWEEP: &[CfgSweep] = &[
+    CfgSweep {
+        label: "i2g1",
+        issue: 2,
+        guidance: 1,
+        rows: &[
+            ("S-LC-001", "SSSSSS", 'S'),
+            ("S-LC-002", "SSSSSS", 'S'),
+            ("S-LC-003", "SSSSSS", 'S'),
+            ("S-LC-004", "SSSSSS", 'S'),
+            ("S-LC-005", "SSSSSS", 'S'),
+            ("S-LC-006", "SSSSSS", 'S'),
+            ("S-LC-007", "SSSSSS", 'S'),
+            ("S-LC-008", "SSSSSS", 'S'),
+            ("S-LC-009", "SSSSSS", 'S'),
+            ("S-LC-010", "SSSSSS", 'S'),
+            ("S-LC-011", "SSSSSS", 'S'),
+            ("S-LC-012", "VVSSSS", 'S'),
+            ("S-LC-013", "VSSSSS", 'S'),
+            ("S-LC-014", "SSSSSS", 'S'),
+            ("S-LC-015", "VVSSSS", 'S'),
+            ("S-LC-016", "SVSSSS", 'S'),
+            ("S-LC-018", "SSSSSS", 'S'),
+            ("S-LC-019", "SSSSSS", 'S'),
+            ("S-LC-023", "VSSSSS", 'S'),
+            ("S-LC-025", "VSSSSS", 'S'),
+            ("S-LC-026", "SSSSSS", 'S'),
+            ("S-LC-027", "SSSSSS", 'S'),
+            ("S-LC-028", "NNSSSS", 'S'),
+            ("S-LC-029", "VSSSSS", 'S'),
+            ("S-LC-030", "SSSSSS", 'S'),
+            ("S-LC-031", "VNSNSN", 'S'),
+            ("S-LC-032", "SNSNVN", 'V'),
+            ("S-LC-033", "VSSSSS", 'S'),
+            ("S-LC-034", "SSSSSS", 'S'),
+            ("S-LC-036", "SSSSSS", 'V'),
+            ("S-LC-037", "SSSSSS", 'S'),
+            ("S-LC-038", "NNNNSS", 'S'),
+            ("S-LC-039", "VVSSVV", 'V'),
+            ("S-LC-040", "SSSSSS", 'S'),
+            ("S-LC-041", "SSSSSS", 'S'),
+            ("S-LC-042", "SSSSSS", 'S'),
+            ("S-LC-044", "SNSNSN", 'S'),
+            ("S-LC-045", "SSSSSS", 'S'),
+        ],
+    },
+    CfgSweep {
+        label: "i1g2",
+        issue: 1,
+        guidance: 2,
+        rows: &[
+            ("S-LC-001", "SSSSSS", 'S'),
+            ("S-LC-002", "SSSSSS", 'S'),
+            ("S-LC-003", "SSSSSS", 'S'),
+            ("S-LC-004", "SSSSSS", 'S'),
+            ("S-LC-005", "SSSSSS", 'S'),
+            ("S-LC-006", "SSSSSS", 'S'),
+            ("S-LC-007", "SSSSSS", 'S'),
+            ("S-LC-008", "SSSSSS", 'S'),
+            ("S-LC-009", "SSSSSS", 'S'),
+            ("S-LC-010", "VSSSSS", 'S'),
+            ("S-LC-011", "SSSSSS", 'S'),
+            ("S-LC-012", "VVSSSS", 'S'),
+            ("S-LC-013", "SSSSSS", 'S'),
+            ("S-LC-014", "SSSSSS", 'S'),
+            ("S-LC-015", "VVSSSS", 'S'),
+            ("S-LC-016", "SVSSSS", 'S'),
+            ("S-LC-018", "SSSSSS", 'S'),
+            ("S-LC-019", "VSSSSS", 'S'),
+            ("S-LC-023", "VSSSSS", 'S'),
+            ("S-LC-025", "VSSSSS", 'S'),
+            ("S-LC-026", "SSSSSS", 'S'),
+            ("S-LC-027", "SSSSSS", 'S'),
+            ("S-LC-028", "NNSSSS", 'S'),
+            ("S-LC-029", "VSSSSS", 'S'),
+            ("S-LC-030", "SSSSSS", 'S'),
+            ("S-LC-031", "VNSNSN", 'S'),
+            ("S-LC-032", "SNSNSN", 'S'),
+            ("S-LC-033", "VVSSSS", 'V'),
+            ("S-LC-034", "SSSSSS", 'S'),
+            ("S-LC-036", "NNNNNN", 'N'),
+            ("S-LC-037", "SSSSSS", 'S'),
+            ("S-LC-038", "NNNNSS", 'S'),
+            ("S-LC-039", "VVSSSS", 'V'),
+            ("S-LC-040", "SSSSSS", 'S'),
+            ("S-LC-041", "SSSSSS", 'S'),
+            ("S-LC-042", "SSSSSS", 'S'),
+            ("S-LC-044", "SNSNSN", 'S'),
+            ("S-LC-045", "SSSSSS", 'S'),
+        ],
+    },
+    CfgSweep {
+        label: "i2g2",
+        issue: 2,
+        guidance: 2,
+        rows: &[
+            ("S-LC-001", "SSSSSS", 'S'),
+            ("S-LC-002", "SSSSSS", 'S'),
+            ("S-LC-003", "SSSSSS", 'S'),
+            ("S-LC-004", "SSSSSS", 'S'),
+            ("S-LC-005", "SSSSSS", 'S'),
+            ("S-LC-006", "SSSSSS", 'S'),
+            ("S-LC-007", "SSSSSS", 'S'),
+            ("S-LC-008", "SSSSSS", 'S'),
+            ("S-LC-009", "SSSSSS", 'S'),
+            ("S-LC-010", "SSSSSS", 'S'),
+            ("S-LC-011", "SSSSSS", 'S'),
+            ("S-LC-012", "VVSSSS", 'S'),
+            ("S-LC-013", "SSSSSS", 'S'),
+            ("S-LC-014", "SSSSSS", 'S'),
+            ("S-LC-015", "VVSSSS", 'S'),
+            ("S-LC-016", "SVSSSS", 'S'),
+            ("S-LC-018", "SSSSSS", 'S'),
+            ("S-LC-019", "SSSSSS", 'S'),
+            ("S-LC-023", "VSSSSS", 'S'),
+            ("S-LC-025", "VSSSSS", 'S'),
+            ("S-LC-026", "SSSSSS", 'S'),
+            ("S-LC-027", "SSSSSS", 'S'),
+            ("S-LC-028", "NNSSSS", 'S'),
+            ("S-LC-029", "VSSSSS", 'S'),
+            ("S-LC-030", "SSSSSS", 'S'),
+            ("S-LC-031", "VNSNSN", 'S'),
+            ("S-LC-032", "SNSNVN", 'V'),
+            ("S-LC-033", "VSSSSS", 'S'),
+            ("S-LC-034", "SSSSSS", 'S'),
+            ("S-LC-036", "NNNNNN", 'N'),
+            ("S-LC-037", "SSSSSS", 'S'),
+            ("S-LC-038", "NNNNSS", 'S'),
+            ("S-LC-039", "VVSSVV", 'V'),
+            ("S-LC-040", "SSSSSS", 'S'),
+            ("S-LC-041", "SSSSSS", 'S'),
+            ("S-LC-042", "SSSSSS", 'S'),
+            ("S-LC-044", "SNSNSN", 'S'),
+            ("S-LC-045", "SSSSSS", 'S'),
+        ],
+    },
+];
+
 fn disposition(o: Obs) -> (char, String) {
     match o {
         Obs::Sat(s) => ('S', s),
@@ -3484,6 +3660,74 @@ fn lifecycle_models() {
         });
     }
     A3_LATER_WINS.with(|f| f.set(false));
+    // Issue 5.1 R5.1-C1: spec-configuration sweep (declared rows in CFG_SWEEP).
+    for cfg in CFG_SWEEP {
+        assert_eq!(
+            cfg.rows.len(),
+            SCENS.len(),
+            "CFG_SWEEP {} row count",
+            cfg.label
+        );
+        SPEC_CFG.with(|f| f.set((cfg.issue, cfg.guidance)));
+        let mut diffs = 0usize;
+        for (i, s) in SCENS.iter().enumerate() {
+            let (rid, exp6, explw) = cfg.rows[i];
+            assert_eq!(rid, s.id, "CFG_SWEEP {} row order", cfg.label);
+            let mut got_row = String::new();
+            let lanes: Vec<(String, char, Cand, bool)> = CANDS
+                .iter()
+                .enumerate()
+                .map(|(j, cand)| (cand.label(), exp6.as_bytes()[j] as char, *cand, false))
+                .chain(std::iter::once((
+                    "A3lw-shared".to_string(),
+                    explw,
+                    CANDS[4],
+                    true,
+                )))
+                .collect();
+            for (j, (lab, exp, cand, lw)) in lanes.into_iter().enumerate() {
+                let base = if j < 6 {
+                    s.exp.as_bytes()[j] as char
+                } else {
+                    A3LW_EXP.as_bytes()[i] as char
+                };
+                if exp != base {
+                    diffs += 1;
+                }
+                let id = format!("{}[{lab}@{}]", s.id, cfg.label);
+                A3_LATER_WINS.with(|f| f.set(lw));
+                let mut got = 'E';
+                c.run(&id, || {
+                    let (g, text) = check(exp, (s.f)(cand));
+                    got = g;
+                    let slot = match g {
+                        'S' => 0,
+                        'V' => 1,
+                        _ => 2,
+                    };
+                    tally
+                        .borrow_mut()
+                        .entry(format!("{lab}@{}", cfg.label))
+                        .or_insert([0; 3])[slot] += 1;
+                    let flag = if exp != base {
+                        format!(" | CONFIG-DEPENDENT: i1g1 declares {} here", word(base))
+                    } else {
+                        String::new()
+                    };
+                    format!("{text}{flag}")
+                });
+                A3_LATER_WINS.with(|f| f.set(false));
+                got_row.push(got);
+                got_row.push(' ');
+            }
+            println!("MATRIX-CFG {} {} | {}", cfg.label, s.id, got_row.trim_end());
+        }
+        println!(
+            "CFG-SWEEP {} issue=v{} guidance=v{} declared-dispositions-differing-from-i1g1={diffs}",
+            cfg.label, cfg.issue, cfg.guidance
+        );
+    }
+    SPEC_CFG.with(|f| f.set((1, 1)));
     // Issue 2.2 extension 2: A2 layered placement (shared + personal).
     A2_LAYERED.with(|f| f.set(true));
     c.run("S-LC-037[A2-layered]", || check('S', a2_layered_case()).1);

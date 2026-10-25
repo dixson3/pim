@@ -1346,6 +1346,8 @@ fn lc040() -> String {
     let t = task(&mut s, &n, "T");
     let o = task(&mut s, &n, "O");
     let e = edge(&mut s, &n, t, o, "blocks", json!({}));
+    let missing = std::path::Path::new("/nonexistent/pim-probe");
+    assert!(!missing.exists(), "ref target must not exist for this case");
     ap(
         &mut s,
         &n,
@@ -1365,8 +1367,13 @@ fn lc040() -> String {
         tags,
         vec!["create", "edge_add", "ref_add", "edge_remove", "tombstone"]
     );
+    // R5.1-C7: what is asserted is that replay succeeds although the ref
+    // target does not exist (so replay does not REQUIRE resolution). That a
+    // dereference was never ATTEMPTED is not observable here and is not claimed.
+    assert!(!missing.exists());
     format!(
-        "journal replay for tombstoned T: [{}]; ref never resolved",
+        "journal replay for tombstoned T: [{}]; replay succeeds with a ref to a nonexistent \
+         path (dereference attempt not asserted)",
         tags.join(",")
     )
 }

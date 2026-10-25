@@ -53,6 +53,15 @@ path the CLI calls. The Node facade `pim_node::Facade` / `facade::parse_mutation
 - Negative control: `PIM_PROBE_NEGATIVE_CONTROL=1` makes case `NC-001` panic. It is off by
   default. NC-001 is counted in the passing `CASES` total when off, so 49 of the 50 cases are
   scenario cases.
+- **Bare `cargo test` leaks a temp dir (Issue 5.1 review R5.1-C10; documented, not changed).**
+  Without run.sh, `PIM_PROBE_TMP` is unset and `probe_tmp()` (`probes/src/lib.rs`) falls back
+  to a `tempfile` dir `$TMPDIR/pim-probe-XXXXXX` that it deliberately `mem::forget`s, so the
+  dir (and every store below it) **outlives the process and is never removed**. Cleanup at
+  exit was not added because a `static` is never dropped and the `lifecycle_models` binary
+  could in principle run several `#[test]` functions sharing the root. Always use run.sh (its
+  EXIT trap removes the store dir); after a bare `cargo test`, remove
+  `$TMPDIR/pim-probe-*` by hand. The reviewer observed two such empty residue dirs from
+  pre-review non-wrapper runs; they live outside the checkout and were left in place.
 
 ## 2. Setup steps (separate from runs; recorded)
 
@@ -111,6 +120,9 @@ recorded setup step only.
 | Shared override | `PIM_PROBES_TARGET_DIR=/tmp/p6-probes-target bash docs/plans/plan-006-james-dixson-f3ddb6/probes/run.sh baseline` | exit 0, wall 1 s, `target-mode: override /private/tmp/p6-probes-target`, `CASES baseline=50`, `passed=50 failed=0`, `probe-exit: 0` |
 | Other cwd | `cd /tmp && bash <worktree>/docs/plans/plan-006-james-dixson-f3ddb6/probes/run.sh baseline` | `CASES baseline=50`, `probe-exit: 0` |
 | Lint | `cargo clippy --locked --offline --tests` and `cargo fmt --check` in probes/ | 0 warnings, fmt clean; `shellcheck run.sh` clean |
+| **Issue 5.1 review re-run** (after R5.1-C7 `lc040` change), fresh-temp | `bash docs/plans/plan-006-james-dixson-f3ddb6/probes/run.sh baseline` | exit 0, `target-mode: fresh-temp …/pim-probes-target.eDSF5e`, `CASES baseline=50`, `run=50 passed=50 failed=0`, `probe-exit: 0`; no `pim-probes-target.*` / `pim-probe-store.*` left in `$TMPDIR` |
+| Issue 5.1 negative control | `PIM_PROBE_NEGATIVE_CONTROL=1 PIM_PROBES_TARGET_DIR=/tmp/p6-probes-target bash …/run.sh baseline` | `CASE NC-001 FAIL`, `CASES baseline=49`, `failed=1`, `probe-exit: 101` |
+| Issue 5.1 lint | `cargo clippy --locked --offline --tests`; `rustfmt --edition 2024 --check tests/*.rs src/lib.rs` | 0 warnings; fmt clean |
 
 Environment: rustc/cargo 1.99.1 (stable per `rust-toolchain.toml`), macOS, 10 CPUs,
 `RUSTC_WRAPPER` unset. Last run 2026-10-25T22:02Z. The `/tmp/p6-probes-target` override dir
@@ -157,7 +169,7 @@ and the grounding anchors. `[sqlite]`/`[git]` cases ran the same function on bot
 | S-LC-030 [sqlite, git] | `rebuild()` equals live, and a fresh-handle rebuild equals live. The data includes closed, tombstoned and removed-edge nodes and 2 refs (path ref under tmp, `https://invalid.example`). A fresh store with an `on_close` trigger dispatches 0. The path ref target was never created | Matches LC-19. "No ref retrieval" is shown only for the filesystem path; network non-access is **inferred** from source (ADR 0013) |
 | S-LC-035 | Equal-lamport Close@a vs Reopen@b → open; Reopen@a vs Close@b → closed. Replica `b` wins by tiebreak; replicas converge | Matches A20/merge LWW |
 | S-LC-039 | Tombstoned node: all 12 ops rejected with `conflict` (set, close, reopen, tombstone, label_add, label_remove, comment, gate_resolve, edge_remove, ref_remove, edge_add, ref_add), plus an incoming edge_add; journal length unchanged | Matches A29. Broader than the existing 5-op unit test |
-| S-LC-040 | Journal replay for tombstoned T = [create, edge_add, ref_add, edge_remove, tombstone]; ref not resolved | Matches LC-35 |
+| S-LC-040 | Journal replay for tombstoned T = [create, edge_add, ref_add, edge_remove, tombstone]; replay succeeds although the ref's path does not exist (asserted). *Issue 5.1 R5.1-C7:* the earlier summary "ref never resolved" was not asserted and was withdrawn; whether a dereference is ever *attempted* is not observable by this case | Matches LC-35 (inertness of refs rests on source/ADR 0013, not on this case) |
 | S-LC-041 | `Op` serde rejects `untombstone`, `restore`, `undelete`, `edge_update`, `exclude`. Reopen on a tombstoned node → `conflict` | Matches A13 |
 | S-LC-042 | `waits-for` W blocked by children {C1, C2} (role Children). Tombstoning the unfinished C1 leaves only C2 blocking; closing C2 readies W | Matches A9/A10 (LC-25) |
 | S-LC-043 | Open gate blocks T; the gate is never ready. `GateResolve` → T ready, gate stays core `open` and is still not a candidate. Close(gate) also satisfies | Matches A9, G2 |
@@ -231,7 +243,11 @@ its own workspace. The empty production diff above was re-checked after formatti
 These are defects or discrepancies found while characterizing. Each has a runnable reproducer
 in `probes/tests/baseline.rs`. No production code was changed.
 
-- **F1: stale incoming index after same-ID endpoint replacement (S-EI-004, `ei004`).**
+Follow-up beads (local tracker, cross-referenced per Issue 5.1 review R5.1-C8): F1 `pim-jl8`,
+F2 `pim-fqy`, F3 `pim-pw6`.
+
+- **F1: stale incoming index after same-ID endpoint replacement (S-EI-004, `ei004`; bead
+  `pim-jl8`).**
   `Projection::insert_edge` (`crates/pim-core/src/merge.rs:198-208`) overwrites
   `edges_out[i]` and adds `(from, id)` to `edges_in[new_to]`, but it never removes the entry
   from `edges_in[old_to]`. `edges_in(old_to)` resolves that entry through `find_edge` and
@@ -245,12 +261,13 @@ in `probes/tests/baseline.rs`. No production code was changed.
     mutable endpoints (strategy B/EI-17). Impact on journals written by shipped pim is
     **inferred** to be nil.
   - Input for Issue 3.x (edge_models, EI-11/EI-17).
-- **F2: merged parent-cycle readiness depends on id order (S-LC-045, `lc045`).**
+- **F2: merged parent-cycle readiness depends on id order (S-LC-045, `lc045`; bead
+  `pim-fqy`).**
   `cycles` records only the re-entered node, not every member. This contradicts
   `readiness.rs:38-42`. Also, a child whose blocked parent sorts first by id is reported
   **ready** because of memoization during the cycle walk. Only reachable after a merge (local
   writes reject the cycle).
-- **F3: merged dependency-role cycles are not reported (S-EI-017, `ei017`).**
+- **F3: merged dependency-role cycles are not reported (S-EI-017, `ei017`; bead `pim-pw6`).**
   `ReadinessReport::cycles` stays empty for a merged `blocks` A↔B cycle. The two nodes just
   block each other. ADR 0004 `0004:66-68` says readiness reports merged blocking cycles in
   `cycles`. Either the ADR text or the implementation is wrong. Deciding which is outside this

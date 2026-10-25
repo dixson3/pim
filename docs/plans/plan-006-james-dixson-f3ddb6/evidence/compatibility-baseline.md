@@ -120,6 +120,8 @@ fixture set is the second freeze.
 | Other cwd | `cd /tmp && bash <worktree>/…/run.sh compatibility` | `CASES compatibility=20`, `probe-exit: 0` |
 | Negative control | `PIM_PROBE_NEGATIVE_CONTROL=1 PIM_PROBES_TARGET_DIR=/tmp/p6-probes-target-41 bash …/run.sh compatibility` | `CASE NC-001 baseline-real FAIL`, `CASES compatibility=19`, `failed=1`, `test result: FAILED`, `probe-exit: 101` |
 | Lint | `cargo clippy --locked --offline --manifest-path probes/Cargo.toml --test compatibility`; `rustfmt --edition 2024 --check tests/compatibility.rs` | 0 warnings; fmt clean. rustfmt was run on this file only, so the concurrently edited files were not touched |
+| **Issue 5.1 review re-run** (after R5.1-C7: `cm002_sqlite_version` (a) now asserts db + `-wal` + `-shm` bytes unchanged), fresh-temp | `bash docs/plans/plan-006-james-dixson-f3ddb6/probes/run.sh compatibility` | exit 0, `target-mode: fresh-temp …/pim-probes-target.sQPY7U`, `CASES compatibility=33` (`compatibility-model=13`), `run=33 passed=33 failed=0`, `TALLY-TOTAL declarations=53 satisfies=27 expected-violation=26`, `PERMUTATIONS folded=628`, `probe-exit: 0`. S-CM-002 line: `db+-wal+-shm bytes unchanged (asserted; files present ["db"])` for versions 2 and 0 |
+| Issue 5.1 negative control | `PIM_PROBE_NEGATIVE_CONTROL=1 PIM_PROBES_TARGET_DIR=/tmp/p6-probes-target bash …/run.sh compatibility` | `NC-001 FAIL` + `NC-002 FAIL`, `CASES compatibility=31`, `failed=2`, `probe-exit: 101` |
 
 The target prints `CASES compatibility=<n>` and asserts `n > 0` with zero failures
 (`src/lib.rs` `Cases::finish`). 20 cases: 17 scenario cases, 2 fixture-integrity cases
@@ -140,7 +142,7 @@ differ from pim-written ones only where they are deliberately tampered.
 | S-CM-001 frozen bytes and ids | `S-CM-001[regen-git]`, `[regen-sqlite]` | Re-running the generator with current code on a fresh Git **and** a fresh SQLite store reproduces all 64 records byte-identically: canonical bytes, sha256, journal JSON, SQLite op text, all 36 birth ids recomputed from the stored iotas, handles and Git batches. All 13 Op variants and 35 required labels are present. Birth ids recomputed from the frozen records also match (EI-01, EI-10) |
 | S-CM-001 legacy reader | `[read-sqlite]`, `[read-git]` | Copies of the frozen DB and Git store opened by current code replay exactly the frozen 64 iotas. SQLite op column text equals frozen. Git: 45 chunk event ids equal frozen; snapshots present in `rules` and `work`. The projection equals `projection.json` (nodes, effective status, incoming index, bindings, readiness). Reading changed no DB byte and wrote no Git ref |
 | S-CM-001 state survival (CM-11 input) | `[semantics-sqlite]`, `[semantics-git]` | t1 Close then Reopen: core open, effective open, `closed_at` and `close_reason` cleared. t4: core closed with reason `shipped`. t2 `Set status`: core open, effective `in_progress`. t5 tombstoned: core status still `open`, outgoing edge kept, not a readiness candidate. Removed edge: absent from both indexes, journal holds add + remove. r1 superseded, r3 retired (with comment), k2 retracted, k3 accepted: all **core open**, props only. Gate: `gate_resolved_by` = 1. Removed path ref gone, url ref kept. `_config`: `1:closed:active=false`, `2:closed:active=false`, `3:open:active=true`; `work` resolves to bind_work_3, not ambiguous. Identical on SQLite and Git |
-| S-CM-002 SQLite version | `S-CM-002[sqlite-version]` | See sections 6–7. `schema_version` 2 and 0 are refused at `SqliteJournal::open` with `[internal_error] unsupported schema_version N (expected 1)`; the file bytes were unchanged in the plain case. **Partial writes before refusal** in two variants. A missing version row is silently adopted. An extra column is accepted |
+| S-CM-002 SQLite version | `S-CM-002[sqlite-version]` | See sections 6–7. `schema_version` 2 and 0 are refused at `SqliteJournal::open` with `[internal_error] unsupported schema_version N (expected 1)`; the main DB and its `-wal`/`-shm` sidecars were byte-identical in the plain case (asserted since Issue 5.1 R5.1-C7; previously only the main file was hashed and the result was printed, not asserted). **Partial writes before refusal** in two variants. A missing version row is silently adopted. An extra column is accepted |
 | S-CM-003 unknown op / field (SQLite, Git) | `[sqlite-unknown-op]`, `[sqlite-unknown-field]`, `[git-unknown]` | Unknown variant `exclude`: refused at **replay**, not at open (sections 6–7). Unknown fields at op and iota level: **accepted and silently dropped**, never preserved |
 | S-CM-004 Git versions | `S-CM-004[git-versions]` | Chunk header v2: replay refused `chunk: unsupported version 2`. WAL `meta.json` v2: replay **and** `event_ids` refused `unsupported wal commit format pim-wal/2`. Newest snapshot with meta v2 and a garbage payload: skipped, projection == frozen. Newest snapshot with meta v1 and an undecodable (unknown-op) payload: replay **fails**; no fallback to the intact WAL |
 | S-CM-005 Git sync | `S-CM-005[git-sync]` | Sync transports the unknown-op chunk without decoding: push ok, fast-forward pull ok, diverged pull `Rebased{replayed:1}` ok (the rebase reads meta only). Refusal comes later, at `rebuild`/`Store::open`. A WAL-meta-v2 chunk: fast-forward pull ok, but a **diverged** pull is refused (`integrate` reads meta, `sync.rs:252-254` **source**) |
@@ -182,7 +184,7 @@ every namespace replays (`crates/pim-core/src/store.rs:252-264`).
 
 | # | Finding | Case |
 | :-- | :-- | :-- |
-| PW1 | **SQLite writes before the version check.** `SqliteJournal::open` runs `PRAGMA journal_mode=WAL` (`pim-sqlite/src/lib.rs:99`) and `CREATE TABLE/INDEX IF NOT EXISTS` (`lib.rs:113`) before it reads `schema_version` (`lib.rs:114-136`). A version-2 DB whose `iota` table was renamed (a plausible future schema) gained `table:iota`, `index:iota_ns_target` and `index:sqlite_autoindex_iota_1` **before** being refused. A version-2 DB in `journal_mode=delete` was converted to `wal` before being refused. Only the plain tamper (tables intact, already WAL) left the file bytes unchanged. So CM-09 ("refusal before any partial write") **does not hold** for SQLite today | `S-CM-002[sqlite-version]` |
+| PW1 | **SQLite writes before the version check.** `SqliteJournal::open` runs `PRAGMA journal_mode=WAL` (`pim-sqlite/src/lib.rs:99`) and `CREATE TABLE/INDEX IF NOT EXISTS` (`lib.rs:113`) before it reads `schema_version` (`lib.rs:114-136`). A version-2 DB whose `iota` table was renamed (a plausible future schema) gained `table:iota`, `index:iota_ns_target` and `index:sqlite_autoindex_iota_1` **before** being refused. A version-2 DB in `journal_mode=delete` was converted to `wal` before being refused. Only the plain tamper (tables intact, already WAL) left the bytes unchanged (main DB, `-wal` and `-shm`; asserted since Issue 5.1 R5.1-C7). So CM-09 ("refusal before any partial write") **does not hold** for SQLite today | `S-CM-002[sqlite-version]` |
 | PW2 | **Silent adoption.** A DB without a `schema_version` row is opened and gets `schema_version=1` **written** (`lib.rs:122-128`), whatever its real layout | `S-CM-002[sqlite-version]` |
 | PW3 | **Writes accepted after poison.** A `Store` opened before an unknown-op row arrived keeps appending (`apply` ok; journal length 65→66) although no fresh reader can replay the journal. The same holds in Git: after a fast-forward pull of a poisoned chunk, A's stale handle applied a Close on top of the poisoned chain. Its warm rebuild failed but kept serving the old projection | `[sqlite-unknown-op]`, `[git-sync]` |
 | PW4 | **Sync imports before refusal.** Git sync moves the local WAL ref to include the unknown-op chunk (fast-forward and diverged rebase both). After that, `Store::open` of that replica fails permanently. No pim operation can remove the chunk; history is append-only | `[git-sync]` |
@@ -232,22 +234,31 @@ No dependency was added to `probes/Cargo.toml`. Only the `[[test]]` entry was ap
 Each item has a runnable reproducer in `probes/tests/compatibility.rs`. No production code was
 changed. F1–F3 are in [baseline.md](baseline.md).
 
-- **F4: SQLite open mutates a DB it then refuses (PW1).** Reproducer: `cm002_sqlite_version`.
+Follow-up beads (local tracker, cross-referenced per Issue 5.1 review R5.1-C8): F4 `pim-7mk`,
+F5 `pim-2ir`, F6 `pim-xcs`, F7 `pim-iuj`, F8 `pim-71s`, F9 `pim-18x`.
+
+- **F4: SQLite open mutates a DB it then refuses (PW1; bead `pim-7mk`).** Reproducer:
+  `cm002_sqlite_version`.
   A pim that is older than the DB can create tables and switch the journal mode in a newer pim's
   DB before refusing it. This is a counterexample to CM-09 and to the S-CM-002 wording ("before
   any write"). A fix (check the version read-only before the pragma and DDL) is a production
-  change. See ESCALATE in the report.
-- **F5: unversioned DB silently adopted as v1 (PW2).** Reproducer: `cm002_sqlite_version` (d).
-- **F6: no fail-closed on write after replay failure (PW3, PW4).** Reproducers:
+  change. See ESCALATE in the report. *Issue 5.1 R5.1-C7 re-check (measured):* the plain
+  tamper (a) now **asserts** that the main DB **and** its `-wal`/`-shm` sidecars are byte-identical
+  before and after the refused open; it passes (files present before and after: `["db"]` only,
+  no sidecar created). So F4 is confined to variants (b) and (c); no sidecar-only write was
+  found.
+- **F5: unversioned DB silently adopted as v1 (PW2; bead `pim-2ir`).** Reproducer: `cm002_sqlite_version` (d).
+- **F6: no fail-closed on write after replay failure (PW3, PW4; bead `pim-xcs`).** Reproducers:
   `cm003_sqlite_unknown_op`, `cm005_git_sync`. `Store::apply` never re-validates journal
   decodability, and Git sync imports undecodable chunks. One poisoned namespace refuses
   `Store::open` and pim-app for the whole store.
-- **F7: unknown fields silently dropped; decoded creates may not re-hash to their id (PW6).**
+- **F7: unknown fields silently dropped; decoded creates may not re-hash to their id (PW6;
+  bead `pim-iuj`).**
   Reproducers: `cm003_sqlite_unknown_field`, `cm003_git_unknown`. Input to CM-08/CM-10 and to
   Issue 4.2's additive-field model (S-CM-007).
-- **F8: inconsistent snapshot fallback.** A snapshot with a mismatched meta version is skipped.
+- **F8: inconsistent snapshot fallback (bead `pim-71s`).** A snapshot with a mismatched meta version is skipped.
   A v1 snapshot whose payload does not decode is fatal, although the WAL is intact
   (`crates/pim-git/src/lib.rs:323-334`). Reproducer: `cm004_git_versions` (d). The grounding text for CM-03
   ("snapshot mismatch falls back to replay") holds only for the meta version.
-- **F9: sync asymmetry for a newer WAL meta (PW5).** Fast-forward transports it, but a diverged
+- **F9: sync asymmetry for a newer WAL meta (PW5; bead `pim-18x`).** Fast-forward transports it, but a diverged
   pull is refused. Reproducer: `cm005_git_sync`.

@@ -101,6 +101,22 @@ fn sha256_file(p: &Path) -> String {
     sha256_bytes(&std::fs::read(p).unwrap_or_else(|e| panic!("read {}: {e}", p.display())))
 }
 
+/// sha256 of a SQLite database AND its `-wal` / `-shm` sidecars (`None` =
+/// file absent), so a write that lands only in a sidecar is visible
+/// (Issue 5.1 review concern R5.1-C7).
+fn sqlite_file_set(db: &Path) -> Vec<(&'static str, Option<String>)> {
+    ["", "-wal", "-shm"]
+        .into_iter()
+        .map(|sfx| {
+            let p = PathBuf::from(format!("{}{sfx}", db.display()));
+            (
+                if sfx.is_empty() { "db" } else { sfx },
+                p.exists().then(|| sha256_file(&p)),
+            )
+        })
+        .collect()
+}
+
 /// Error text plus the stable envelope code the CLI would emit.
 fn err_desc(e: &Error) -> String {
     format!("[{}] {e}", Envelope::from_error(e).code().unwrap_or("?"))
@@ -1627,21 +1643,29 @@ fn cm002_sqlite_version() -> String {
             &format!("v{v}"),
             &format!("UPDATE meta SET value = '{v}' WHERE key = 'schema_version'"),
         );
-        let before = sha256_file(&db);
+        let before = sqlite_file_set(&db);
         let e = SqliteJournal::open(&db).unwrap_err();
         assert!(matches!(e, Error::Internal(_)), "{e:?}");
         assert!(
             e.to_string()
                 .contains(&format!("unsupported schema_version {v}"))
         );
-        let after = sha256_file(&db);
+        let after = sqlite_file_set(&db);
+        assert_eq!(
+            before, after,
+            "schema_version={v}: refused open changed the db or its -wal/-shm sidecars"
+        );
         let (objs, ver, _) = sqlite_inspect(&db);
         assert_eq!(ver.as_deref(), Some(v));
+        let present: Vec<&str> = after
+            .iter()
+            .filter(|(_, h)| h.is_some())
+            .map(|(n, _)| *n)
+            .collect();
         rows.push(format!(
-            "schema_version={v}: refused at SqliteJournal::open {}; file bytes unchanged={}; \
-             objects={}",
+            "schema_version={v}: refused at SqliteJournal::open {}; db+-wal+-shm bytes \
+             unchanged (asserted; files present {present:?}); objects={}",
             err_desc(&e),
-            before == after,
             objs.len()
         ));
     }

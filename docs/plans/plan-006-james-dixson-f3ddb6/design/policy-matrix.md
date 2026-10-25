@@ -14,6 +14,13 @@ with an optional narrowing personal layer). They are backed by **model** results
 Scenario IDs come from [scenario-matrix.md](scenario-matrix.md); policy names (P-SAT, P-CAND, …)
 and decision points (OD-n) from the ADR.
 
+**Configuration scope (Issue 5.1 review R5.1-C1).** Model results cited here were produced under
+AppSpec configuration i1g1 (issue v1, guidance v1) and re-run under i2g1, i1g2 and i2g2
+([lifecycle.md](../evidence/lifecycle.md) §11). Every **proposed (A2)** cell below holds in all
+four configurations (A2 ignores the spec's view rule, so this is by construction). Statements
+about the A3 alternative are configuration-dependent: under issue v2, A3's restore after a
+workflow move into `closed` leaves the node excluded (S-LC-039, S-LC-032; ADR OD-14).
+
 ## 1. Legend
 
 - **Axes:** P1 default list/search · P2 explicit-ID inspection · P3 normal traversal ·
@@ -118,14 +125,15 @@ Existing guards G1–G10 are defined in [scenario-matrix.md](scenario-matrix.md)
 
 | ID | Combination | Proposed guard | Evidence |
 | :-- | :-- | :-- | :-- |
-| PG-1 | Exclusion treated as satisfaction (any role, gate or layer) | P-SAT: satisfaction function takes no participation input | ORACLE-001 (violates LC-13), S-LC-005…010 |
+| PG-1 | Exclusion treated as satisfaction (any role, gate or layer) | P-SAT: satisfaction function takes no participation input | ORACLE-001 (violates LC-13), S-LC-005…010. **R5.1-C2:** for A2/A3 the S-LC-005…010 passes are a *definitional consequence* of P-SAT (the model's satisfaction takes no participation input); only the A1 rows, `S-LC-005[A1d-shared]` and ORACLE-001 discriminate. The guard must be earned in production by the ADR's Implementation-status item 9 probe (satisfaction ignores participation for every role and gate, with a mutation control) |
 | PG-2 | Exclude/restore of a tombstoned node or an edge whose `from` is tombstoned (local) | `conflict`, transactional, journal unchanged (replay remains total: G-P4) | S-LC-039, S-LC-041, S-LC-044 |
 | PG-3 | Restore used as undelete or as Reopen | `restore` writes only the participation register | S-LC-034, S-LC-041, S-LC-031 |
 | PG-4 | Participation change emitting Close/GateResolved/status triggers | None emitted (G-P3) | S-LC-029 |
 | PG-5 | Personal layer re-including a shared exclusion, or being journaled/synced | Personal layer can only narrow; never in the journal or `_config` | `S-LC-037[A2-layered]` |
 | PG-6 | Legacy Close (incl. `_config` binding Close) mapped to Excluded | Forbidden: Close stays domain/binding semantics; legacy default Included | S-CM-014, LC-16, CM-11 |
 | PG-7 | Participation encoded as an additive field on an existing op | Forbidden: unknown fields are dropped and may break id re-hashing (F7) | S-CM-003 (compatibility-baseline PW6) |
-| PG-8 | (A3 alternative only) temporal override precedence | Forbidden: 3 counterexamples | S-LC-033, S-LC-036, S-LC-039 `[A3lw-shared]` |
+| PG-8 | (A3 alternative only) temporal override precedence | Forbidden: 3 counterexamples under i1g1 (2–3 in the other configurations; S-LC-039 in all four) | S-LC-033, S-LC-036, S-LC-039 `[A3lw-shared]`; lifecycle.md §11.3 |
+| PG-10 | (A3 alternative only) restore = clear override after a workflow move into a derived-excluded state | Not a guard but a recorded semantic: the node stays excluded after restore. Admissible only if the operator adopts the counterfactual reading of LC-17 (ADR OD-14); otherwise A3 needs a re-including restore verb distinct from the sticky `pin` | S-LC-039 `[A3-shared@i2g1]`, `[A3-local@i2g1]`, S-LC-032 `[A3-shared@i2g1]` (and `@i2g2`) |
 | PG-9 | Domain transition denied because a node is excluded | Forbidden (G-P1): exclusion never adds transition guards | S-LC-039 (A1 counterexample) |
 
 ## 7. Closed-but-blocked explanation

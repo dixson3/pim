@@ -1,7 +1,7 @@
 ---
 type: Design
 okf_spec: OKF-PLAN
-description: PROPOSED lifecycle ADR - an orthogonal, reversible, shared participation register on nodes and edges (A2) with an optional narrowing personal layer; readiness never reads participation; A3 static kept as an operator alternative; every S-LC scenario dispositioned.
+description: PROPOSED lifecycle ADR - an orthogonal, reversible, shared participation register on nodes and edges (A2) with an optional narrowing personal layer; readiness never reads participation; A3 static kept as an operator alternative; every S-LC scenario dispositioned. Revised after the Issue 5.1 review: all model claims scoped to the AppSpec configuration that produced them; A2 recommendation re-examined and retained.
 ---
 # Proposed ADR: memory participation is an orthogonal, reversible register that readiness never reads
 
@@ -16,7 +16,9 @@ Labels follow the plan's evidence discipline: **measured** (baseline probe on re
 `e0d3abc`), **inferred**, **decision question**. Requirement IDs (`LC-`, `EI-`, `CM-`) and
 anchors `A1…A29` are in [grounding.md](grounding.md); scenario IDs in
 [scenario-matrix.md](scenario-matrix.md). Model evidence:
-[evidence/lifecycle.md](../evidence/lifecycle.md) (`lifecycle_models`, 272 cases). Real
+[evidence/lifecycle.md](../evidence/lifecycle.md) (`lifecycle_models`, 1070 cases: the 272
+Issue 2.x cases under configuration **i1g1** = issue v1 + guidance v1, plus a 798-case declared
+spec-configuration sweep over i2g1/i1g2/i2g2, evidence/lifecycle.md §11). Real
 evidence: [evidence/baseline.md](../evidence/baseline.md) (`baseline`, 50 cases) and
 [evidence/compatibility-baseline.md](../evidence/compatibility-baseline.md) (`compatibility`,
 20 cases).
@@ -41,6 +43,31 @@ evidence: [evidence/baseline.md](../evidence/baseline.md) (`baseline`, 50 cases)
     one added register, not a field triple, and argues it from evidence.
 - Acceptance, rejection or revision requires a separate operator decision after the plan's
   independent review (Issues 5.1–5.2). A rejection must not be converted into acceptance.
+
+## Revision after the independent review (Issue 5.1)
+
+The independent review ([evidence/independent-review.md](../evidence/independent-review.md))
+found that the model comparison depended on one AppSpec configuration (R5.1-C1, high). This
+revision:
+
+- **Scopes every model tally and "0 counterexample" claim** to the configuration that produced
+  it. Unqualified tallies below are **i1g1** (issue v1 `default_excluded = {archived}`, guidance
+  v1 `{retired}`). The sweep (evidence/lifecycle.md §11) adds issue v2 (`{archived, closed}`) and
+  guidance v2 (`{retired, superseded}`).
+- **Corrects two false statements.** "A2 and A3-static … differ on cost, not on any violated
+  scenario" and OD-1 "Both 0 violations" hold for i1g1 and i1g2 only: under issue v2, A3 has
+  expected counterexamples S-LC-039 (shared and local) and S-LC-032 (shared) — restore clears
+  the override and the node reverts to derived-excluded. "No single hide state works" for A1
+  holds for i1g1/i1g2 only: under issue v2 one `archived` state works for S-LC-005 and
+  S-LC-010, at the price of Close ≡ default-hidden.
+- **States that LC-13 under A2/A3 is definitional** (R5.1-C2) and **reframes A1's rejection**
+  as a missing capability with an explicit operator decision point (R5.1-C3, OD-13).
+- **The recommendation (A2) is retained**, and this is said plainly rather than protected: A2
+  has 0 expected counterexamples in all four configurations, while A3's result depends on the
+  bound spec. Two caveats limit what that shows: A2's invariance is **by construction** (the
+  A2 model ignores `default_excluded`), and A3's new counterexamples rest on one reading of
+  LC-17 that the operator may reject (OD-14). If the operator adopts the counterfactual reading
+  of LC-17, A2 and A3-static are again separated by cost only, in every swept configuration.
 
 ## Context
 
@@ -77,9 +104,11 @@ cross-app queries and unbound namespaces interact (#7 "Open questions").
 ## Options compared
 
 Six candidates ran on the **same 38 S-LC scenarios** (evidence/lifecycle.md §3–4). Placement:
-*shared* journals the hide action; *local* keeps it in never-journaled agent config.
+*shared* journals the hide action; *local* keeps it in never-journaled agent config. **The
+tallies in this table are for configuration i1g1 only**; the sweep table below gives every
+configuration.
 
-| Candidate | Definition (model) | S / V / N (of 38) |
+| Candidate | Definition (model) | S / V / N (of 38, i1g1) |
 | :-- | :-- | :-- |
 | A1-shared | App-only: hide = `SetStatus(hide_state)`; default view = status ∉ AppSpec `default_excluded` | 25 / **11** / 2 |
 | A1-local | App-only, personal filter by *state* per namespace | 28 / **5** / 5 |
@@ -93,13 +122,47 @@ Six candidates ran on the **same 38 S-LC scenarios** (evidence/lifecycle.md §3�
 N = not applicable with a recorded reason (local placements have no replicated events;
 S-LC-038 has no override layer outside A3; A1 cannot represent raw namespaces).
 
+**Spec-configuration sweep (model; evidence/lifecycle.md §11.3).** Expected counterexamples
+(V) per configuration; i1g1 = the table above.
+
+| Candidate | i1g1 | i2g1 (issue v2) | i1g2 (guidance v2) | i2g2 |
+| :-- | :-: | :-: | :-: | :-: |
+| A1-shared | 11 | 9 | 10 | 8 |
+| A1-local | 5 | 4 | 5 | 4 |
+| A2-shared / A2-local | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| A3-shared | 0 | **2** (S-LC-032, S-LC-039) | 0 | **2** |
+| A3-local | 0 | **1** (S-LC-039) | 0 | **1** |
+| A3lw-shared | 3 | 3 | 2 | 2 |
+
+In the `g2` columns S-LC-036 is N for every candidate (configuration-inapplicable: no v1→v2
+change left to test).
+
+**What the LC-13 rows do and do not show (R5.1-C2).** The model's satisfaction function reads
+participation only under the ORACLE-001 strawman policy. Under P-SAT, LC-13 for A2 and A3 is
+therefore a **definitional consequence of P-SAT**, not evidence that either alternative is
+better at it; any alternative whose hide does not write domain state passes by construction.
+The discriminating evidence for LC-13 is the A1 rows (whose hide writes domain state),
+`S-LC-005[A1d-shared]` and ORACLE-001 (A2 data under a participation-reading policy violates
+LC-13). Production must earn the property separately (Implementation status, item 9).
+
 ### Falsifying evidence per alternative (model)
 
-- **A1-shared — rejected.** 11 expected counterexamples (evidence/lifecycle.md §5 traces 1–10):
-  - *No single hide state works.* If `archived` is not done, hiding a done blocker un-satisfies
-    it (S-LC-010). If `archived` is done (variant A1d), hiding *unfinished* work releases
-    dependents (S-LC-005[A1d-shared]). Avoiding both needs one hide state per domain state,
-    i.e. an orthogonal dimension encoded in the vocabulary.
+- **A1-shared — rejected as the participation mechanism, because A1 cannot provide per-node
+  reversible exclusion independent of domain state** (R5.1-C3). Whether that capability is
+  required at all is operator decision **OD-13**; the counterexamples below are the cost of
+  *emulating* it with a hide state. 11 expected counterexamples under i1g1, 8–10 in the other
+  configurations (evidence/lifecycle.md §5 traces 1–10, §11):
+  - *No single hide state works — under i1g1 and i1g2.* If `archived` is not done, hiding a done
+    blocker un-satisfies it (S-LC-010). If `archived` is done (variant A1d), hiding *unfinished*
+    work releases dependents (S-LC-005[A1d-shared]). Avoiding both needs one hide state per
+    domain state, i.e. an orthogonal dimension encoded in the vocabulary. **Under issue v2 the
+    claim is false:** `closed` is itself default-excluded, so hiding a closed node is a no-op
+    and one non-done `archived` state satisfies both S-LC-005 and S-LC-010 (likewise S-LC-019;
+    and S-LC-013 under guidance v2). The actual reason against A1 in those rows is the
+    **trade-off, not a counterexample**: Close ≡ default-hidden, so the default view can never
+    show a closed node, a closed node cannot be hidden or shown independently of its domain
+    state, and "un-hiding" it requires a domain Reopen. That is in tension with LC-16 (close is
+    never equated with archive/hide) and is exactly the missing capability of OD-13.
   - *Hide overwrites domain state:* retirement/supersession/acceptance lost (S-LC-012, S-LC-013,
     S-LC-019, S-LC-023); mixed-app satisfaction regresses (S-LC-025).
   - *Hide is a workflow transition:* fires `status:*`, `close`/`reopen` triggers (S-LC-029).
@@ -108,17 +171,49 @@ S-LC-038 has no override layer outside A3; A1 cannot represent raw namespaces).
   - *Hidden work is frozen* by the hide state's transition guard (S-LC-039).
   - *Edges cannot be hidden*; the only approximation, `EdgeRemove`, releases waiters (S-LC-015).
   - *Raw/unbound namespaces* have no vocabulary to hide with (S-LC-028 N).
-- **A1-local — rejected as the participation mechanism.** 5 counterexamples: a state-granular
-  filter collaterally hides unrelated nodes (S-LC-012, S-LC-016, 2 collateral nodes in
-  S-LC-005), does not follow a node across state changes (S-LC-033, S-LC-039), and cannot hide
-  edges (S-LC-015). **Kept:** A1's *app views over domain state* (e.g. guidance `recall`) remain
+  - These remaining counterexamples (012, 015, 023, 025, 029, 031, 033, 039 in i2g2) are all
+    caused by the **per-node hide action** writing domain state.
+- **A1-views-only — named option, not rejected by the model (R5.1-C3).** A1 *without* any
+  generic per-node hide action: #7 is answered only by declarative domain views over domain
+  state (`default_excluded`, `recall`-style app verbs). The hide-action counterexamples above
+  would become N (capability absent), not V; this was **inferred** from the traces, not run as
+  a separate candidate. Its evidence is the A1 columns under issue v2 (evidence/lifecycle.md
+  §11.3): with `closed` view-excluded, LC-13 and S-LC-010/019 hold, and the cost is that
+  default visibility is a pure function of domain state (LC-16 tension; no per-node
+  exclusion, no edge exclusion, S-LC-015). It is the right choice **if** OD-13 is answered
+  "domain views suffice".
+- **A1-local — rejected as the participation mechanism.** 5 counterexamples under i1g1 (4 under
+  issue v2, where S-LC-033 passes because a concurrent Close lands the node in a view-excluded
+  state anyway): a state-granular filter collaterally hides unrelated nodes (S-LC-012,
+  S-LC-016, 2 collateral nodes in S-LC-005), does not follow a node across state changes
+  (S-LC-033 under i1g1/i1g2, S-LC-039), and cannot hide edges (S-LC-015). **Kept:** A1's *app views over domain state* (e.g. guidance `recall`) remain
   legitimate app verbs; they are domain queries, not participation (C8).
-- **A3lw-shared (temporal precedence) — rejected.** 3 counterexamples (evidence/lifecycle.md
-  §10.1): any workflow move re-includes a hidden node (S-LC-039); a concurrent Close that wins
+- **A3lw-shared (temporal precedence) — rejected.** 3 counterexamples under i1g1, 2–3 in the
+  other configurations; S-LC-039 fails in every configuration (evidence/lifecycle.md §10.1,
+  §11.3): any workflow move re-includes a hidden node (S-LC-039); a concurrent Close that wins
   the replica tiebreak re-includes it (S-LC-033); a later AppSpec rebind drops explicit hides
   and pins (S-LC-036).
-- **A2 and A3-static — no counterexample** in either placement. They differ on cost, not on any
-  violated scenario (evidence/lifecycle.md §6.2):
+- **A2 and A3-static — no counterexample in either placement under i1g1 and i1g2** (the
+  configurations in which no state reached by ordinary work is derived-excluded). Under those
+  configurations they differ on cost only (evidence/lifecycle.md §6.2). **Under issue v2 (i2g1,
+  i2g2) A3-static has expected counterexamples** and A2 has none (evidence/lifecycle.md §11.4):
+  - **S-LC-039[A3-shared], [A3-local]:** hide(A in_progress) → Close (permitted on a hidden
+    node) → restore = clear override → A reverts to *derived* participation, and `closed` is
+    derived-excluded: `participates=false status=closed`. The declared LC-17 check expects
+    restore to re-include.
+  - **S-LC-032[A3-shared]:** the same mechanism in the 720-ordering case. All orderings
+    converge (LC-18 proper holds) on `false|closed`; the check fails on the same restore
+    expectation.
+  - **Does LC-17 apply to A3's clear-override semantics?** Two readings, not settled by the
+    model (decision **OD-14**). *Counterfactual:* restore yields what the node would show had it
+    never been hidden; a never-hidden closed node is also excluded under issue v2, so A3
+    satisfies. *Re-include* (what the model checks, and A2's semantics): restore returns the node
+    to the default view; A3 fails, and its only re-including verb (`pin` = include-override)
+    is sticky against every later derivation and spec change (S-LC-036, S-LC-038). This ADR
+    **records it as an A3 counterexample under the declared check** and states the reading as
+    the operator's choice.
+
+  Comparison (rows marked † are configuration-dependent):
 
   | Aspect | A2 | A3-static |
   | :-- | :-- | :-- |
@@ -127,6 +222,8 @@ S-LC-038 has no override layer outside A3; A1 cannot represent raw namespaces).
   | New journal ops | 2 (node, edge) | 2 (node, edge) |
   | AppSpec change | None | A derivation table; `AppSpec` is `deny_unknown_fields` (`crates/pim-core/src/appspec.rs:344-345`), so old readers would reject it (**inferred, unprobed**) |
   | Edges / raw ns | Supported | Supported (derivation trivially Included) |
+  | † Restore after a workflow move into a derived-excluded state (issue v2) | Re-included (S-LC-039 S in every configuration) | Reverts to derived-excluded (S-LC-039, S-LC-032 V under i2g1/i2g2); re-including needs a sticky `pin` (OD-14) |
+  | † Model results across the four swept configurations | 0 V in all (by construction: A2 ignores the spec's view rule) | 0 V under i1g1/i1g2; 2 (shared) / 1 (local) V under issue v2 |
   | Reasoning about "why is X hidden?" | One register | Register + bound spec version + status |
 
 - **Placement.** Shared alone cannot express a personal view; local alone is not auditable or
@@ -136,6 +233,12 @@ S-LC-038 has no override layer outside A3; A1 cannot represent raw namespaces).
 
 ### Why A2 over A3-static (recommendation rationale; A3-static stays an operator option)
 
+0. **Configuration robustness (added after Issue 5.1; model).** A2 has 0 expected
+   counterexamples in every swept configuration. A3-static's result depends on the bound spec:
+   as soon as a workflow state reached by ordinary work is derived-excluded (issue v2 hides
+   `closed`, the natural A3 deployment for #7), "hide → close → restore" no longer re-includes
+   (S-LC-039, S-LC-032). This strengthens the recommendation only under the re-include reading
+   of LC-17 (OD-14), and A2's robustness is by construction, not an independent stress result.
 1. **Decoupling.** A2's participation is independent of AppSpec versions (S-LC-036), so a spec
    rebind can never silently change what is hidden. A3 couples three inputs.
 2. **Domain views already exist.** The legacy "retired/superseded should be out of the way"
@@ -183,7 +286,7 @@ Rules:
 
 | Policy | Rule (proposed) | Evidence |
 | :-- | :-- | :-- |
-| **P-SAT (guard)** | **Dependency satisfaction never reads node or edge participation**, in either layer, for every role (dependency, blocker, parent, children) and gate. Hidden unfinished blockers keep blocking; hidden done blockers stay satisfied. Edge *presence* (`EdgeRemove`) is consulted; edge *participation* is not | S-LC-005…010, S-LC-015, S-LC-016, S-LC-025, S-LC-028, S-LC-042, S-LC-045 (model); ORACLE-001 shows a policy that reads participation **breaks LC-13** |
+| **P-SAT (guard)** | **Dependency satisfaction never reads node or edge participation**, in either layer, for every role (dependency, blocker, parent, children) and gate. Hidden unfinished blockers keep blocking; hidden done blockers stay satisfied. Edge *presence* (`EdgeRemove`) is consulted; edge *participation* is not | S-LC-005…010, S-LC-015, S-LC-016, S-LC-025, S-LC-028, S-LC-042, S-LC-045 (model). **These A2/A3 rows are a definitional consequence of P-SAT** (the model's `sat()` takes no participation input), so they show the policy is consistent, not that it is earned (R5.1-C2). The discriminating evidence is the A1 rows, `S-LC-005[A1d-shared]` and ORACLE-001 (a policy that reads participation **breaks LC-13**). Production obligation: Implementation status item 9 |
 | P-CAND | Readiness **candidacy** default = `ready_all` ∩ participating (`ready_default`); an explicit `--all`-style request returns `ready_all`. Blockers and `blocked` are computed identically either way | S-LC-005 (`ready_all=true, ready_default=false`), `S-LC-037[A2-layered]`; LC-23 is **OD-2** |
 | P-EXPLAIN | Explanations list hidden blockers, flagged excluded; closed-but-blocked stays reported (not a candidate) | S-LC-016, S-LC-018; format **OD-6** |
 | P-LIST | Default list/search: live ∧ participating. Domain filters (`--status`, app views such as `recall`) are separate and apply on top; an explicit status query ignores participation | S-LC-012, S-LC-019 |
@@ -217,7 +320,10 @@ Rules:
 - **Override clearing:** not applicable under A2 (there is no derivation to fall back to);
   `restore` sets Included. If the operator chooses A3 instead (OD-1), only **static**
   precedence is admissible (override > derivation > Included; clearing reverts to derived;
-  S-LC-038), because temporal precedence has 3 counterexamples (§10.1).
+  S-LC-038), because temporal precedence has 3 counterexamples under i1g1 (§10.1; 2–3 in the
+  other configurations, §11.3). Under A3, "clearing reverts to derived" also means that a node
+  hidden, then moved into a derived-excluded state, stays excluded after restore (S-LC-039,
+  S-LC-032 under issue v2; OD-14).
 - **Unbound / raw namespaces:** participation is available and defaults to Included; generic
   lists honour it; there is still no `ready` verb (S-LC-028; ADR 0012 `0012:79-81`).
 
@@ -272,6 +378,13 @@ a separate implementation plan:
    core status today, C12), Python models (generated schema) — CM-13, Issue 4.2 / 5.2.
 8. **Legacy mapping:** default Included for all legacy nodes/edges; legacy Close is **never**
    mapped to Excluded (LC-16, CM-11; `_config` bindings use Close as "inactive", S-CM-014).
+9. **Production-level P-SAT probe (added after Issue 5.1 review R5.1-C2).** The model's LC-13
+   result for A2/A3 is definitional, so the implementation plan must carry a probe against the
+   real readiness code asserting that **satisfaction ignores participation for every readiness
+   role (dependency, blocker, parent, children) and every gate kind**, in both the shared
+   register and the personal layer, for node and edge participation — each exercised by
+   excluding an unfinished target (must still block) and a done target (must stay satisfied),
+   plus a mutation control that wires participation into satisfaction and must fail.
 
 ## Consequences
 
@@ -281,7 +394,7 @@ a separate implementation plan:
 - **Harder:** two new ops and a versioning story before any writer emits them; every query
   surface must pick default vs explicit semantics; legacy retired/superseded material stays in
   generic lists unless the operator chooses A3 (OD-1) or appends exclusions.
-- **Owed:** OD-1…OD-12 below; Issue 3.x edge-identity interaction; Issue 4.2 compatibility.
+- **Owed:** OD-1…OD-14 below; Issue 3.x edge-identity interaction; Issue 4.2 compatibility.
 
 ### Proposed partial supersession of accepted ADR provisions (proposed only)
 
@@ -303,7 +416,7 @@ None of these is applied; `docs/adr/` is unchanged. Anchors from [grounding.md](
 
 | ID | Question | Evidence available | Proposed default |
 | :-- | :-- | :-- | :-- |
-| OD-1 | A2 (recommended) or A3-static? (LC-24) | Both 0 violations; cost table above; A3 deny_unknown_fields impact **unprobed** | A2 |
+| OD-1 | A2 (recommended) or A3-static? (LC-24) | **Configuration-scoped** (evidence/lifecycle.md §11): both 0 violations under i1g1/i1g2; under issue v2 A3 has 2 (shared) / 1 (local) counterexamples (S-LC-039, S-LC-032: restore reverts to derived-excluded; OD-14), A2 none (by construction). Cost table above; A3 deny_unknown_fields impact **unprobed** | A2 |
 | OD-2 | Is an excluded actionable node a default `ready` candidate? (LC-23) | Model reports both `ready_all` and `ready_default` | No (ready_default), with explicit `--all` |
 | OD-3 | Should a tombstoned **unfinished** blocker keep satisfying dependents? (LC-25; D7 consequence) | Both settings modelled (S-LC-003, S-LC-009); current measured | Undecided; orthogonal to OD-1 |
 | OD-4 | Mixed-app satisfaction: source spec (current) or destination spec? (LC-28) | S-LC-025 both interpretations; A2/A3 neutral | Undecided |
@@ -315,6 +428,8 @@ None of these is applied; `docs/adr/` is unchanged. Anchors from [grounding.md](
 | OD-10 | Physical erasure / retention policy (LC-33) | none (no mechanism; U6) | Separate ADR |
 | OD-11 | Edge participation under same-ID replacement / identity-preserving update; F1 | Issue 3.x | Deferred to edge-identity ADR |
 | OD-12 | Naming: Included/Excluded vs active/inactive (collides with guidance `active`) | #7 text | Included/Excluded |
+| OD-13 | (R5.1-C3) Is **per-node reversible exclusion independent of domain state** a required capability, or do domain views suffice? Ties to LC-23 (does exclusion affect candidacy) and LC-24 (which alternative). "Domain views suffice" selects **A1-views-only**; "required" rules out every A1 form | A1 columns in all four configurations (evidence/lifecycle.md §11.3); C8 (`recall`) shows domain views already work today | Required (assistant recommendation, not a decision) |
+| OD-14 | (R5.1-C1) Does LC-17 ("exclude→restore is lossless") mean *restore re-includes* or *restore yields the never-hidden counterfactual*? Decides whether S-LC-039/S-LC-032 under issue v2 count against A3 | S-LC-039, S-LC-032 `[A3-*@i2g1]`, `[A3-*@i2g2]` traces (evidence/lifecycle.md §11.4) | Re-includes (the model's reading; A2's semantics) |
 
 ## Scenario dispositions (all S-LC IDs)
 
@@ -334,7 +449,7 @@ compatibility, measured), `model` (lifecycle_models).
 | S-LC-007 | covered | real (X0) + model | Hidden blocked parent propagates |
 | S-LC-008 | covered | real (X0/X2) + model | Hidden evidence keeps claim pending; `cites` inert |
 | S-LC-009 | covered (gate predicates beyond default: out of scope, #8/U3) | model | Exclusion is not a gate predicate |
-| S-LC-010 | covered | real + model | Hidden done blocker stays satisfied |
+| S-LC-010 | covered | real + model | Hidden done blocker stays satisfied. (A1-shared satisfies only under issue v2, where Close ≡ default-hidden) |
 | S-LC-011 | covered | real + model | P-INSPECT |
 | S-LC-012 | covered | real + model | P-LIST; `recall` stays a domain view |
 | S-LC-013 | covered | real + model | P-HIST follows lineage across exclusion and removal |
@@ -356,14 +471,14 @@ compatibility, measured), `model` (lifecycle_models).
 | S-LC-029 | covered (new event kind OD-7) | real + model | G-P3 |
 | S-LC-030 | covered | real + model | Rebuild = live; refs inert; personal layer untouched |
 | S-LC-031 | covered | model | LWW, lossless restore |
-| S-LC-032 | covered | model | 720 orderings converge |
+| S-LC-032 | covered | model | 720 orderings converge (every configuration). Under issue v2, A3 converges on `false\|closed` (restore reverts to derived-excluded; OD-14) — an A3-only expected counterexample, not an A2 one |
 | S-LC-033 | covered | model | G-P1 |
 | S-LC-034 | covered | model | Tombstone monotone; restore ≠ undelete |
 | S-LC-035 | covered | real | Close/Reopen LWW unchanged |
-| S-LC-036 | covered | model + real (S-CM-013 replay) | D4: version change does not move participation; A3lw rejected |
+| S-LC-036 | covered | model + real (S-CM-013 replay) | D4: version change does not move participation; A3lw rejected. Configuration-inapplicable (N) when guidance v2 is bound at boot; the reverse rebind v2→v1 is not modelled (scenario-matrix U10) |
 | S-LC-037 | covered | model | Shared + narrowing personal layer (G-P5) |
 | S-LC-038 | covered (applies to OD-1 alternative A3 only) | model | Static precedence admissible; temporal rejected |
-| S-LC-039 | covered | real (X2) + model | P-MUT |
+| S-LC-039 | covered | real (X2) + model | P-MUT. A2 satisfies in all four configurations; A3 fails the restore-after-close check under issue v2 (OD-14) |
 | S-LC-040 | covered | real + model | P-AUDIT |
 | S-LC-041 | covered (erasure: OD-10) | real + model | No untombstone; restore ≠ undelete |
 | S-LC-042 | unresolved-decision (OD-3) | real + model | Hidden child blocks (covered); tombstoned child satisfaction is OD-3 |
@@ -388,19 +503,20 @@ EOF
 ```
 
 **Lifecycle investigation: complete** in the plan's sense — every S-LC scenario has an
-explicit disposition above. "Complete" does not mean decided: OD-1…OD-12 remain operator
+explicit disposition above. "Complete" does not mean decided: OD-1…OD-14 remain operator
 decisions, and this ADR remains `proposed`.
 
 ## Evidence
 
 | Claim | Source | Quote / result |
 | :-- | :-- | :-- |
-| A1-shared fails 11, A2/A3 fail 0 | [evidence/lifecycle.md](../evidence/lifecycle.md) lines 193–201 | "A1-shared \| 25 \| 11 \| 2"; "A2-shared \| 37 \| 0 \| 1"; "A3-shared \| 38 \| 0 \| 0" (model) |
-| One hide state cannot work | evidence/lifecycle.md lines 244–246 | "With one hide state, A1 violates either S-LC-010 (hide state not done) or S-LC-005/LC-13 (hide state done)." (model) |
-| P-SAT is what makes A2/A3 pass | evidence/lifecycle.md lines 333–335 | "compliance comes from policy **P-SAT** (satisfaction never reads participation) … **Any candidate's ADR must state P-SAT explicitly.**" (model) |
-| A2 is spec-version independent; A3 is not | evidence/lifecycle.md line 365 | "No effect (0 nodes)" vs "Retroactive for non-overridden nodes (1 node)" (model) |
-| Temporal A3 precedence fails | evidence/lifecycle.md §10.1 (line 453) | "`TALLY A3lw-shared satisfies=35 expected-violation=3`" (model) |
-| Layered placement is sound | evidence/lifecycle.md §10.2 (line 476) | `S-LC-037[A2-layered]` satisfies LC-13/14/19/22/23/35 (model) |
+| A1-shared fails 11, A2/A3 fail 0 — **configuration i1g1 only** | [evidence/lifecycle.md](../evidence/lifecycle.md) §4 "Tallies (measured, configuration i1g1)" | "A1-shared \| 25 \| 11 \| 2"; "A2-shared \| 37 \| 0 \| 1"; "A3-shared \| 38 \| 0 \| 0" (model) |
+| Under issue v2 A3 has counterexamples; A2 has none in any configuration | evidence/lifecycle.md §11.3–11.4 | `TALLY A3-shared@i2g1 satisfies=36 expected-violation=2`; `S-LC-039[A3-shared@i2g1] … LC-17 VIOLATED: restore after close: participates=false status=Some("closed")`; `TALLY A2-shared@i2g2 satisfies=36 expected-violation=0` (model) |
+| One hide state cannot work — **i1g1/i1g2 only** | evidence/lifecycle.md §5 trace 2 | "Under configuration i1g1 (and i1g2), with one hide state, A1 violates either S-LC-010 (hide state not done) or S-LC-005/LC-13 (hide state done)." (model) |
+| P-SAT is what makes A2/A3 pass (definitional) | evidence/lifecycle.md §6.1 | "compliance comes from policy **P-SAT** … LC-13 under A2 and A3 is a **definitional consequence of P-SAT**" (model) |
+| A2 is spec-version independent; A3 is not | evidence/lifecycle.md §6.2, §11.5 | "No effect (0 nodes)" vs "Retroactive for non-overridden nodes (1 node)"; "A3's verdict depends on the bound spec" (model) |
+| Temporal A3 precedence fails | evidence/lifecycle.md §10.1, §11.3 | "`TALLY A3lw-shared satisfies=35 expected-violation=3`" (model) |
+| Layered placement is sound | evidence/lifecycle.md §10.2 | `S-LC-037[A2-layered]` satisfies LC-13/14/19/22/23/35 (model) |
 | Tombstone releases unfinished blockers today | [evidence/baseline.md](../evidence/baseline.md) line 135 | "Tombstoning an **unfinished** blocker (open or deferred) satisfies it: dependents ready." (measured) |
 | Old readers refuse unknown ops store-wide | [evidence/compatibility-baseline.md](../evidence/compatibility-baseline.md) line 193 | "An old reader **refuses** an unknown op variant … the refusal covers the whole store." (measured) |
 | AppSpec rejects unknown fields | `crates/pim-core/src/appspec.rs:344-345` | `#[serde(deny_unknown_fields)] pub struct AppSpec` (source; old-reader effect **inferred**) |

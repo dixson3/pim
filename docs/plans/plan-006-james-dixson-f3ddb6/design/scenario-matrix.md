@@ -210,9 +210,16 @@ uncovered (section 7, rationale given).
 | U7 | Python native tests beyond the binding-parity recipe; Node legacy `PimStore` beyond `query` | med | Recipe runs in Issue 5.2. S-CM-012 covers the status-filter divergence |
 | U8 | Multi-writer central-store concurrency (D4); SPARQL/RDF (D13); encryption codec | low | Deferred elsewhere or out of scope |
 | U9 | Ontology-style apps beyond the three shipped specs | low | No shipped spec; runtime AppSpecs exercised via S-LC-036 |
+| U10 | **AppSpec configuration dimension** of model results (added after Issue 5.1 review R5.1-C1; no scenario ID added or renumbered). Covered now: every `lifecycle_models` scenario × all candidates + A3lw under issue v1/v2 × guidance v1/v2 (declared rows `CFG_SWEEP`, lifecycle.md §11). Still uncovered: provenance spec variants (one model version), the reverse guidance rebind v2→v1 (S-LC-036 is N when v2 is bound at boot), mid-scenario rebinds other than S-LC-036, and configurations where other workflow states (`deferred`, `in_progress`) are derived-excluded | med (was **high** and uncovered: it changed A1/A3 dispositions) | Recorded reason for the addition: the reviewer showed (X-1) that binding issue v2 flips 8 declared dispositions, so the configuration is an axis of the comparison, not a fixed background. It is modelled as a configuration suffix on existing scenario IDs (`S-LC-NNN[cand@cfg]`) rather than new scenarios, because the scenarios themselves are unchanged |
 
 **HIGH-risk gaps:** none identified. High risks R1–R4, R6 and R7 map to covered scenarios:
 R2 → S-LC-005…010, S-LC-042; R3 → S-CM-001, S-CM-007; R4 → S-LC-044, S-EI-013;
 R6 → S-LC-026, S-LC-027, S-EI-015, S-LC-040; R1 → layer labels on every row; R7 → not a
 scenario (document review). If a later issue or reviewer finds an uncovered HIGH-risk
 combination, it **blocks review** (plan R8) until a scenario is added with a recorded reason.
+
+**Issue 5.1 addendum.** The independent review found one such combination: the AppSpec
+configuration under which `lifecycle_models` ran (R5.1-C1, high). It is now covered by the
+declared spec-configuration sweep and recorded as **U10** above (residual risk med); the
+statement "HIGH-risk gaps: none identified" was true of the scenario list but not of the
+model configuration, and is superseded by this addendum.
