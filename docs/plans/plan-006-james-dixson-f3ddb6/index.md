@@ -12,6 +12,8 @@ This plan folder is **portable** — a cold reader understands its purpose, envi
 - [context.md](context.md) - Project environment snapshot — tool versions, paths, operator, runtime assumptions at authoring time. What environment the plan assumes.
 - [log.md](log.md) - Newest-first update history — scoping, review, and intake entries (the OKF-reserved phase log).
 - [upstream-triage.md](upstream-triage.md) - Disposition of each candidate upstream issue (include / exclude / partial / supersede / deferred) with the reasoning. The triage record behind plan.md's Upstream Issues table.
+- [design/grounding.md](design/grounding.md) - Accepted-ADR provisions (reuse/possible supersession/preserve), verified source anchors at e0d3abc, operator decisions vs hypotheses, and stable LC/EI/CM requirement IDs.
+- [design/scenario-matrix.md](design/scenario-matrix.md) - Frozen S-LC/S-EI/S-CM scenario IDs crossing policy axes with state, existence, role and scope; invalid combinations and uncovered gaps.
 - [diagrams/decision-sequence.d2](diagrams/decision-sequence.d2)
 - [diagrams/decision-sequence.png](diagrams/decision-sequence.png)
 - [findings/exp-001-lifecycle.md](findings/exp-001-lifecycle.md) - Deferred work already blocks, but tombstones release dependencies and removed edges disappear from traversal.
