@@ -1,6 +1,7 @@
 # Log
 
 ## 2026-10-25
+- executing: epic 1 complete: grounding + 78-scenario frozen matrix (5bb41a0); baseline probes 50/50 (a3242d5); follow-ups F1 stale incoming index (pim-jl8), F2 parent-child cycle report (pim-fqy), F3 blocks cycle report (pim-pw6) recorded not fixed
 - executing: execute-start deviations: resolve-start-gate INCONCLUSIVE on bd 1.3.1 (wrapper pim-mol-8xn poured as type gate, bd children omits gates) so gate pim-mol-3h1 resolved and wrapper closed by hand with the generated REQ-PLAN-077 reason; duplicate 1.1 bead pim-mol-p9j.1.1 from a failed pour script closed as duplicate; pour_fidelity issues/edges/epics clean, gate count 2 vs 3 is the two-bead start gate; worktree .worktrees/plan-006-james-dixson-f3ddb6 branch plan-006-james-dixson-f3ddb6-execute base main (e0d3abc)
 - executing: start gate resolved; epic pim-mol-p9j poured at execute-start (10 issues, reconcile gate pim-mol-p9j.6/step pim-mol-p9j.7); investigation wisp pim-wisp-twm and source bead pim-k5l left untouched per operator; no coarse upstream tracker yet (pending intake item, no gh writes)
 - intake: epic pim-mol-p9j poured
