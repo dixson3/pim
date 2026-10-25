@@ -6,14 +6,18 @@ description: Design-only lifecycle and edge-identity investigation with proposed
 id: plan-006-james-dixson-f3ddb6
 author: james-dixson
 created: '2026-10-25'
-status: ready-for-approval
+status: approved
+deliverable_class: standard
+fingerprint: abdf60d6b2390184c0864c985f5dd8764f650971582bc15b2f5abcf0ee6f9895
 ---
 # Plan: Memory lifecycle and edge identity — design and probes
 
 **ID:** plan-006-james-dixson-f3ddb6
 **Author:** james-dixson
 **Created:** 2026-10-25
-**Status:** ready-for-approval
+**Status:** approved
+**Deliverable-class:** standard
+**Fingerprint:** abdf60d6b2390184c0864c985f5dd8764f650971582bc15b2f5abcf0ee6f9895
 
 ## Objective
 

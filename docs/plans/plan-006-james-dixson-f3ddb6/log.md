@@ -1,6 +1,7 @@
 # Log
 
 ## 2026-10-25
+- approved: Operator approved and requested execution in a new Herdr tab in the current workspace
 - ready-for-approval: Second review cycle: pass-2 APPROVE, three non-blocking concerns resolved (target-dir override, diff scope, 4.1 split into 4.1/4.2); 10 issues; audit and ready-check green
 - review-pass: pass-2 APPROVE (reading); measured cold-build cost C1 plus low C2 diff scope and C3 scheduling recorded before resolution.
 - ready-for-approval: Independent red-team APPROVE; non-blocking clarifications resolved; audit and ready-check pass. Gate consistency inconclusive because only Start/Reconcile gates exist.
