@@ -22,6 +22,13 @@ This plan folder is **portable** — a cold reader understands its purpose, envi
 - [probes/src/lib.rs](probes/src/lib.rs) - Shared probe harness: PIM_PROBE_TMP scratch dirs, case runner and CASES count, negative-control switch.
 - [probes/tests/baseline.rs](probes/tests/baseline.rs) - Baseline target: assertion-based characterization of current behaviour on real APIs.
 - [probes/fixtures/baseline-ops.json](probes/fixtures/baseline-ops.json) - Frozen canonical bytes, sha256 and derived ids for eight canonical ops.
+- [evidence/compatibility-baseline.md](evidence/compatibility-baseline.md) - Compatibility baseline (20 baseline-real cases): legacy fixture manifest, equivalence, legacy-reader, unknown-op/field and version refusal timing, partial writes, follow-ups F4-F9.
+- [probes/tests/compatibility.rs](probes/tests/compatibility.rs) - Compatibility target: legacy generator, freeze, baseline-real cases; candidate model section reserved for Issue 4.2.
+- [probes/fixtures/legacy/manifest.json](probes/fixtures/legacy/manifest.json) - sha256 manifest and freeze command for the legacy fixtures.
+- [probes/fixtures/legacy/ops.json](probes/fixtures/legacy/ops.json) - 64 frozen legacy iotas: canonical bytes, sha256, birth ids, journal JSON, labels, handles, batches, Git event ids.
+- [probes/fixtures/legacy/projection.json](probes/fixtures/legacy/projection.json) - Frozen projection of the legacy fixture (nodes, effective status, bindings, readiness).
+- [probes/fixtures/legacy/legacy.db](probes/fixtures/legacy/legacy.db) - Real legacy SQLite journal (copied to temp before use).
+- [probes/fixtures/legacy/legacy-git.tar.gz](probes/fixtures/legacy/legacy-git.tar.gz) - Real legacy bare Git store (WAL chunks + snapshots), extracted to temp before use.
 - [diagrams/decision-sequence.d2](diagrams/decision-sequence.d2)
 - [diagrams/decision-sequence.png](diagrams/decision-sequence.png)
 - [findings/exp-001-lifecycle.md](findings/exp-001-lifecycle.md) - Deferred work already blocks, but tombstones release dependencies and removed edges disappear from traversal.

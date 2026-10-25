@@ -35,3 +35,7 @@ tempfile = "3"
 [[test]]
 name = "baseline"
 path = "tests/baseline.rs"
+
+[[test]]
+name = "compatibility"
+path = "tests/compatibility.rs"
