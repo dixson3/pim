@@ -12,3 +12,9 @@ This plan folder is **portable** — a cold reader understands its purpose, envi
 - [context.md](context.md) - Project environment snapshot — tool versions, paths, operator, runtime assumptions at authoring time. What environment the plan assumes.
 - [log.md](log.md) - Newest-first update history — scoping, review, and intake entries (the OKF-reserved phase log).
 - [upstream-triage.md](upstream-triage.md) - Disposition of each candidate upstream issue (include / exclude / partial / supersede / deferred) with the reasoning. The triage record behind plan.md's Upstream Issues table.
+- [diagrams/decision-sequence.d2](diagrams/decision-sequence.d2)
+- [diagrams/decision-sequence.png](diagrams/decision-sequence.png)
+- [findings/exp-001-lifecycle.md](findings/exp-001-lifecycle.md) - Deferred work already blocks, but tombstones release dependencies and removed edges disappear from traversal.
+- [findings/exp-002-compatibility.md](findings/exp-002-compatibility.md) - Creation hashing, replay validation gaps and multiple wire surfaces require independent compatibility probes.
+- [references/decision-authority.md](references/decision-authority.md) - Operator authorized design and probes, not migration or a new lifecycle API.
+- [references/upstream-7.md](references/upstream-7.md) - Upstream issue #7 - Separate memory participation and persistence lifecycle from app workflow states
