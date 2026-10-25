@@ -59,5 +59,7 @@ This was a read-only first-pass review of the plan, associated findings/referenc
 
 | Concern | Severity | Resolution | Actor | Status |
 | :-- | :-- | :-- | :-- | :-- |
-| C1 | medium | Pending isolation clarification. | main-session | unresolved |
-| C2 | low | Pending final-package review responsibility. | main-session | unresolved |
+| C1 | medium | Added the temporary-output wrapper contract, failure propagation/negative controls, locked probe builds, and disposable-copy workspace/binding validation preserving recipe paths. SC2–SC5 invoke the wrapper. Evidence: `grep -n 'probes/run.sh\|disposable copy' docs/plans/plan-006-james-dixson-f3ddb6/plan.md` → exit 0; doc_lint and strict plan extraction → exit 0. | main-session | resolved |
+| C2 | low | Issue 5.2 now requires fresh independent review of the finished package, traceability and validation report, records final-handoff-review.md, and sends changed claims back for review/probes. SC6 names that report. Evidence: `grep -n 'fresh read-only reviewer must' docs/plans/plan-006-james-dixson-f3ddb6/plan.md` → exit 0. | main-session | resolved |
+
+All concerns resolved by main-session on 2026-10-25. This pass is frozen. These are plan clarifications, not claims that future execution deliverables have passed.

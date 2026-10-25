@@ -18,3 +18,4 @@ This plan folder is **portable** — a cold reader understands its purpose, envi
 - [findings/exp-002-compatibility.md](findings/exp-002-compatibility.md) - Creation hashing, replay validation gaps and multiple wire surfaces require independent compatibility probes.
 - [references/decision-authority.md](references/decision-authority.md) - Operator authorized design and probes, not migration or a new lifecycle API.
 - [references/upstream-7.md](references/upstream-7.md) - Upstream issue #7 - Separate memory participation and persistence lifecycle from app workflow states
+- [reviews/pass-1.md](reviews/pass-1.md) - First independent reading pass approves the design-only plan with two non-blocking execution and handoff clarifications.
