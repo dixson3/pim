@@ -1,6 +1,9 @@
 # Log
 
 ## 2026-10-25
+- executing: execute-start deviations: resolve-start-gate INCONCLUSIVE on bd 1.3.1 (wrapper pim-mol-8xn poured as type gate, bd children omits gates) so gate pim-mol-3h1 resolved and wrapper closed by hand with the generated REQ-PLAN-077 reason; duplicate 1.1 bead pim-mol-p9j.1.1 from a failed pour script closed as duplicate; pour_fidelity issues/edges/epics clean, gate count 2 vs 3 is the two-bead start gate; worktree .worktrees/plan-006-james-dixson-f3ddb6 branch plan-006-james-dixson-f3ddb6-execute base main (e0d3abc)
+- executing: start gate resolved; epic pim-mol-p9j poured at execute-start (10 issues, reconcile gate pim-mol-p9j.6/step pim-mol-p9j.7); investigation wisp pim-wisp-twm and source bead pim-k5l left untouched per operator; no coarse upstream tracker yet (pending intake item, no gh writes)
+- intake: epic pim-mol-p9j poured
 - delegation: Operator requested a new tab in current Herdr workspace. Approved/fingerprinted at daf2273; fresh fingerprint verified. Agent plan-006 (pi), workspace w1Q, tab w1Q:tP, pane w1Q:pR; parent w1Q:pM. Execution owns pour. No remote push or new coarse upstream tracker created; upstream writes remain authorization-gated. Initial multiline start argument was rejected before launch; single-line contract start succeeded in the same tab.
 - approved: Operator approved and requested execution in a new Herdr tab in the current workspace
 - ready-for-approval: Second review cycle: pass-2 APPROVE, three non-blocking concerns resolved (target-dir override, diff scope, 4.1 split into 4.1/4.2); 10 issues; audit and ready-check green
