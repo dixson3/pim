@@ -6,14 +6,28 @@
 //! from [`model_json_schema`], i.e. from pim-core's `schemars` derive. No
 //! pyo3 type is shared with pydantic-core (plan risk R6: pydantic-core pins
 //! a different pyo3), so the two never need to agree on a pyo3 version.
+//!
+//! Two classes:
+//!
+//! * [`Pim`] — the envelope mirror over `pim_node::facade::Pim` (plan-005
+//!   Epic 3): generic verbs, app commands and builtins against `sqlite:` /
+//!   `git:` stores, each returning the CLI's `--json` `data` as JSON text.
+//! * [`Store`] — the original low-level API over `pim_node::Facade`.
+//!
+//! Errors are raised as the Python package's `pim.PimError(code, message)`
+//! (registered at import via `_set_error_type`); `Store` keeps raising
+//! `ValueError` for `invalid_args` / `app_spec_violation`.
 
 use std::sync::Mutex;
 
 use pim_core::{Edge, ExternalRef, Node};
 use pim_node::Facade;
+use pim_node::facade::{OpenOpts, Pim as FacadePim, VERBS, coerce_args};
 use pyo3::create_exception;
 use pyo3::exceptions::{PyException, PyValueError};
 use pyo3::prelude::*;
+use pyo3::sync::PyOnceLock;
+use pyo3::types::PyType;
 use serde_json::Value;
 
 create_exception!(
@@ -23,13 +37,47 @@ create_exception!(
     "A pim error; the message starts with a stable code, e.g. `[conflict] ...`."
 );
 
+/// The Python-level `pim.PimError(code, message)` class, once registered.
+static ERROR_TYPE: PyOnceLock<Py<PyType>> = PyOnceLock::new();
+
+/// Register the exception class pim errors are raised as; it is called
+/// `cls(code, message)`. Without it, errors are `_native.PimError`.
+#[pyfunction]
+fn _set_error_type(py: Python<'_>, cls: Bound<'_, PyType>) -> PyResult<()> {
+    let _ = ERROR_TYPE.set(py, cls.unbind());
+    Ok(())
+}
+
+/// A pim error as the registered `PimError(code, message)`.
+fn pim_err(code: &str, message: String) -> PyErr {
+    Python::attach(|py| match ERROR_TYPE.get(py) {
+        Some(ty) => PyErr::from_type(ty.bind(py).clone(), (code.to_owned(), message)),
+        None => PimError::new_err(format!("[{code}] {message}")),
+    })
+}
+
+/// `pim_core::Error` -> `PimError(code, message)`.
+fn to_pim_err(e: pim_core::Error) -> PyErr {
+    pim_err(e.code(), e.to_string())
+}
+
+/// The low-level `Store` mapping: argument errors stay `ValueError`.
 fn to_py(e: pim_core::Error) -> PyErr {
-    let msg = format!("[{}] {e}", e.code());
     match e {
         pim_core::Error::InvalidArgs(_) | pim_core::Error::AppSpecViolation { .. } => {
-            PyValueError::new_err(msg)
+            PyValueError::new_err(format!("[{}] {e}", e.code()))
         }
-        _ => PimError::new_err(msg),
+        _ => to_pim_err(e),
+    }
+}
+
+/// Parse a JSON argument (`None` = `null`); a parse failure is `invalid_args`.
+fn parse_arg(json: Option<&str>, what: &str) -> PyResult<Value> {
+    match json {
+        None => Ok(Value::Null),
+        Some(j) => {
+            serde_json::from_str(j).map_err(|e| pim_err("invalid_args", format!("{what}: {e}")))
+        }
     }
 }
 
@@ -56,7 +104,7 @@ impl Store {
         let mut guard = self
             .inner
             .lock()
-            .map_err(|_| PimError::new_err("[internal_error] store mutex poisoned"))?;
+            .map_err(|_| pim_err("internal_error", "store mutex poisoned".into()))?;
         f(&mut guard).map_err(to_py)
     }
 }
@@ -112,6 +160,113 @@ impl Store {
     }
 }
 
+/// An open pim store handle over `pim-app` (`pim_node::facade::Pim`).
+/// JSON text in, JSON text out; the Python `pim.Pim` wraps it.
+#[pyclass(module = "pim._native", name = "Pim")]
+struct Pim {
+    inner: Mutex<FacadePim>,
+}
+
+impl Pim {
+    /// Run `f` on the handle with the GIL released (gate commands may run
+    /// shell processes).
+    fn with<T: Send>(
+        &self,
+        py: Python<'_>,
+        f: impl FnOnce(&mut FacadePim) -> pim_core::Result<T> + Send,
+    ) -> PyResult<T> {
+        let res = py.detach(|| {
+            let mut guard = self.inner.lock().map_err(|_| None)?;
+            f(&mut guard).map_err(Some)
+        });
+        res.map_err(|e| match e {
+            Some(e) => to_pim_err(e),
+            None => pim_err("internal_error", "pim handle mutex poisoned".into()),
+        })
+    }
+}
+
+#[pymethods]
+impl Pim {
+    /// Open `store` (`sqlite:PATH` / `git:PATH`; `""` = discover from
+    /// `cwd`) on `namespace`. `opts_json` is the `OpenOpts` object
+    /// (`actor`, `raw`, `cwd`, `replica`, `create`).
+    #[new]
+    #[pyo3(signature = (store, namespace=None, opts_json=None))]
+    fn new(
+        py: Python<'_>,
+        store: String,
+        namespace: Option<String>,
+        opts_json: Option<&str>,
+    ) -> PyResult<Self> {
+        let opts =
+            OpenOpts::from_value(parse_arg(opts_json, "open options")?).map_err(to_pim_err)?;
+        let inner = py
+            .detach(|| FacadePim::open(&store, namespace.as_deref(), opts))
+            .map_err(to_pim_err)?;
+        Ok(Pim {
+            inner: Mutex::new(inner),
+        })
+    }
+
+    /// The store URI (the envelope `store` field).
+    #[getter]
+    fn store_uri(&self, py: Python<'_>) -> PyResult<String> {
+        self.with(py, |p| Ok(p.store_uri().to_owned()))
+    }
+
+    /// The namespace this handle was opened on, if one was given.
+    #[getter]
+    fn namespace(&self, py: Python<'_>) -> PyResult<Option<String>> {
+        self.with(py, |p| Ok(p.namespace().map(str::to_owned)))
+    }
+
+    /// `pim init --app <app>` in `dir`; `args_json` = `{force?, by?}`.
+    #[pyo3(signature = (dir, app, args_json=None))]
+    fn init(
+        &self,
+        py: Python<'_>,
+        dir: String,
+        app: String,
+        args_json: Option<&str>,
+    ) -> PyResult<String> {
+        let args = parse_arg(args_json, "init arguments")?;
+        self.with(py, |p| p.init(&dir, &app, args))
+            .map(|v| v.to_string())
+    }
+
+    /// Generic verb `name` (one of `VERBS`) with its JSON argument object.
+    #[pyo3(signature = (name, args_json=None))]
+    fn verb(&self, py: Python<'_>, name: String, args_json: Option<&str>) -> PyResult<String> {
+        let args = parse_arg(args_json, "verb arguments")?;
+        self.with(py, |p| p.verb(&name, args))
+            .map(|v| v.to_string())
+    }
+
+    /// The bound app's command `command`; `args_json` is an object of
+    /// strings and booleans.
+    #[pyo3(signature = (command, args_json=None, by=None))]
+    fn run(
+        &self,
+        py: Python<'_>,
+        command: String,
+        args_json: Option<&str>,
+        by: Option<String>,
+    ) -> PyResult<String> {
+        let args = coerce_args(parse_arg(args_json, "command arguments")?).map_err(to_pim_err)?;
+        self.with(py, |p| p.run(&command, &args, by.as_deref()))
+            .map(|v| v.to_string())
+    }
+
+    /// Registry builtin `id` as the bound app enables it.
+    #[pyo3(signature = (id, args_json=None))]
+    fn builtin(&self, py: Python<'_>, id: String, args_json: Option<&str>) -> PyResult<String> {
+        let args = coerce_args(parse_arg(args_json, "builtin arguments")?).map_err(to_pim_err)?;
+        self.with(py, |p| p.builtin(&id, &args))
+            .map(|v| v.to_string())
+    }
+}
+
 /// JSON Schema (draft 2020-12, from pim-core's `schemars` derive) with one
 /// `$defs` entry per model type: `Node`, `Edge`, `ExternalRef` and the types
 /// they reference. This is the input of `scripts/gen_models.py`.
@@ -144,7 +299,10 @@ fn model_json_schema() -> PyResult<String> {
 #[pymodule]
 fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<Store>()?;
+    m.add_class::<Pim>()?;
     m.add_function(wrap_pyfunction!(model_json_schema, m)?)?;
+    m.add_function(wrap_pyfunction!(_set_error_type, m)?)?;
+    m.add("VERBS", VERBS.to_vec())?;
     m.add("PimError", m.py().get_type::<PimError>())?;
     m.add("SCHEMA_VERSION", pim_core::SCHEMA_VERSION)?;
     Ok(())

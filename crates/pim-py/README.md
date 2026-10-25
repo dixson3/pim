@@ -12,14 +12,20 @@ node = store.get(nid)                              # pim.models.Node (pydantic v
 store.query(kind="issue", label="mem")             # list[Node]
 ```
 
-Errors: `ValueError("[invalid_args] ...")` for bad input / app-spec violations,
-`pim.PimError("[<code>] ...")` otherwise (codes = pim-core `Error::code`).
+`pim.Pim(store, namespace=None, *, actor=None, raw=False, cwd=None, replica=None, create=False)`
+(plan-005) mirrors the CLI over pim-app: snake_case generic verbs (`node_create(dict)` ...
+`namespace_list()`), `init(dir, app)`, `run(command, args, by=None)` and `builtin(id, args)`, each
+returning the `--json` envelope `data` as a `dict`; errors raise `pim.PimError(code, message)`.
+
+Errors: `pim.PimError` has `.code` / `.message` and `str()` = `[<code>] message` (codes =
+pim-core `Error::code`); the low-level `Store` raises `ValueError("[invalid_args] ...")` for bad
+input / app-spec violations, `pim.PimError` otherwise.
 
 ## Layout
 
 | path | what |
 | :-- | :-- |
-| `src/lib.rs` | native module `pim._native` (cdylib): `Store` (JSON text in/out), `model_json_schema()`, `PimError` |
+| `src/lib.rs` | native module `pim._native` (cdylib): `Pim`, `Store` (JSON text in/out), `model_json_schema()`, `VERBS` |
 | `python/pim/__init__.py` | typed wrapper: JSON <-> pydantic models |
 | `python/pim/models.py` | **generated** pydantic v2 models (`Node`, `Edge`, `ExternalRef`, ...) |
 | `schema/pim-model.schema.json` | **generated** JSON schema (schemars, draft 2020-12) the models are built from |
