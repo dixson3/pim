@@ -1,6 +1,7 @@
 # Log
 
 ## 2026-10-25
+- review-pass: pass-1 APPROVE (reading); non-blocking C1 build isolation and C2 final-package review recorded before resolution.
 - review: Conformance PASS: required sections, 9 issues, acyclic dependencies, SC ownership and upstream partial wiring; doc lint/strict extraction/audit pass
 - drafting: Synthesized two measured investigations into design-only work breakdown
 - investigating: Operator chose design and probes only; hidden unfinished work still blocks as hypothesis; two planning investigations
