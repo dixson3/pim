@@ -255,6 +255,33 @@ impl Pim {
     pub fn namespace_list(&mut self) -> Result<Value> {
         self.verb("namespace_list", Value::Null)
     }
+
+    /// Run the bound app's command `command` (a `[[commands]]` template or
+    /// builtin row), e.g. `run("create", {title: "t"})`. Switches are
+    /// `true`/`false` (or `"true"`/`"false"`), absent = the row default.
+    #[napi(ts_args_type = "command: string, args?: Record<string, string | boolean>, by?: string")]
+    pub fn run(
+        &mut self,
+        command: String,
+        args: Option<Value>,
+        by: Option<String>,
+    ) -> Result<Value> {
+        let args = facade::coerce_args(args.unwrap_or(Value::Null)).map_err(to_napi)?;
+        self.inner
+            .run(&command, &args, by.as_deref())
+            .map_err(to_napi)
+    }
+
+    /// Run registry builtin `id` as the bound app enables it (its row's
+    /// `defaults` apply); a builtin the app does not enable throws
+    /// `[invalid_args]`, as the CLI does.
+    #[napi(
+        ts_args_type = "id: 'readiness' | 'gate.resolve' | 'gate.show', args?: Record<string, string | boolean>"
+    )]
+    pub fn builtin(&mut self, id: String, args: Option<Value>) -> Result<Value> {
+        let args = facade::coerce_args(args.unwrap_or(Value::Null)).map_err(to_napi)?;
+        self.inner.builtin(&id, &args).map_err(to_napi)
+    }
 }
 
 impl Pim {

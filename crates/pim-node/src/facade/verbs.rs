@@ -221,6 +221,26 @@ impl Pim {
         }?;
         Ok(data)
     }
+
+    /// Run the bound app's `[[commands]]` row `command` (a template or a
+    /// builtin row) with plain-data arguments; `by` is the acting actor.
+    pub fn run(
+        &mut self,
+        command: &str,
+        args: &BTreeMap<String, String>,
+        by: Option<&str>,
+    ) -> Result<Value> {
+        let (data, _human) = pim_app::appcmd::run_command(&mut self.cx, command, args, by)?;
+        Ok(data)
+    }
+
+    /// Run registry builtin `id` (`readiness`, `gate.resolve`, `gate.show`)
+    /// as the bound app enables it: the spec row's `defaults` apply, and a
+    /// builtin the bound app does not enable is the CLI's `invalid_args`.
+    pub fn builtin(&mut self, id: &str, args: &BTreeMap<String, String>) -> Result<Value> {
+        let (data, _human) = pim_app::builtins::run_builtin(&mut self.cx, id, args)?;
+        Ok(data)
+    }
 }
 
 #[cfg(test)]

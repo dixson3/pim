@@ -66,6 +66,18 @@ export declare class Pim {
   appShow(args: any): any
   /** `pim namespace list`. */
   namespaceList(): any
+  /**
+   * Run the bound app's command `command` (a `[[commands]]` template or
+   * builtin row), e.g. `run("create", {title: "t"})`. Switches are
+   * `true`/`false` (or `"true"`/`"false"`), absent = the row default.
+   */
+  run(command: string, args?: Record<string, string | boolean>, by?: string): any
+  /**
+   * Run registry builtin `id` as the bound app enables it (its row's
+   * `defaults` apply); a builtin the app does not enable throws
+   * `[invalid_args]`, as the CLI does.
+   */
+  builtin(id: 'readiness' | 'gate.resolve' | 'gate.show', args?: Record<string, string | boolean>): any
 }
 
 /** A pim store backed by SQLite (`pim-sqlite`). */

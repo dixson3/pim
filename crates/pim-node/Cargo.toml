@@ -43,6 +43,10 @@ required-features = ["napi"]
 name = "verbs_roundtrip"
 required-features = ["napi"]
 
+[[test]]
+name = "app_verbs"
+required-features = ["napi"]
+
 [build-dependencies]
 napi-build = "2"
 
