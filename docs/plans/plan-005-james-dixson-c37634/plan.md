@@ -7,17 +7,19 @@ description: 'Bindings parity: expose store/namespace/app resolution, generic ve
 id: plan-005-james-dixson-c37634
 author: james-dixson
 created: '2026-10-24'
-status: approved
+status: reconciling
 deliverable_class: standard
 fingerprint: 98a6cbf13fc6e7b52dd0266ef357bec41bd21ddf27c41c5e6b5b738f848b0e73
+epic: pim-mol-tjr
 ---
 # Plan: Bindings parity: expose store/namespace/app resolution, generic verbs, the AppSpec `[[commands]]` runner and registry builtins (readiness, gate.resolve, gate.show) through pim-node (napi) and pim-py (pyo3), mirroring pim-cli semantics
 
 **ID:** plan-005-james-dixson-c37634
 **Author:** james-dixson
 **Created:** 2026-10-24
-**Status:** approved
+**Status:** reconciling
 **Deliverable-class:** standard
+**Epic:** pim-mol-tjr
 **Fingerprint:** 98a6cbf13fc6e7b52dd0266ef357bec41bd21ddf27c41c5e6b5b738f848b0e73
 
 ## Objective
