@@ -2062,8 +2062,10 @@ dependencies = [
  "napi",
  "napi-build",
  "napi-derive",
+ "pim-app",
  "pim-core",
  "pim-sqlite",
+ "serde",
  "serde_json",
  "tempfile",
 ]

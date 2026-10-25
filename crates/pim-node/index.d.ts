@@ -9,6 +9,65 @@
  */
 export declare const __napiBindingTarget: 'native' | 'wasm32-wasi' | 'wasm32-wasip1'
 
+/**
+ * A pim store handle over `pim-app`: every method returns the `data`
+ * object the CLI's `--json` envelope would carry and throws
+ * `[code] message` on error. Generic-verb arguments are one object whose
+ * keys are the CLI long names (`prop-str`, `to-namespace`, ...) or the
+ * positional's name, with JSON booleans for switches.
+ */
+export declare class Pim {
+  /**
+   * Open `store` (`sqlite:PATH` or `git:PATH`; `""` = discover from
+   * `cwd`) on `namespace` (default: the store's default namespace).
+   */
+  static open(store: string, namespace?: string | undefined | null, opts?: OpenOptions | undefined | null): Pim
+  /** The store URI (the envelope `store` field). */
+  get storeUri(): string
+  /**
+   * `pim init --app <app>` in `dir`: import the app, bind the handle's
+   * namespace and make it the default; writes `dir/.pim/pim.toml`.
+   * `args` = `{force?: boolean, by?: string}`.
+   */
+  init(dir: string, app: string, args?: { force?: boolean, by?: string }): any
+  /** `pim node create`: `{kind, prop?: string[], "prop-str"?: string[], label?: string[], by?}`. */
+  nodeCreate(args: any): any
+  /** `pim node show`: `{id}`. */
+  nodeShow(args: any): any
+  /** `pim node update`: `{id, set?, "set-str"?, status?, "add-label"?, "rm-label"?, by?}`. */
+  nodeUpdate(args: any): any
+  /** `pim node close`: `{id, reason?, by?}`. */
+  nodeClose(args: any): any
+  /** `pim node reopen`: `{id, by?}`. */
+  nodeReopen(args: any): any
+  /** `pim node rm`: `{id, yes: true, by?}`. */
+  nodeRm(args: any): any
+  /** `pim node list`: `{kind?, status?, label?, stamp?, open?, closed?, limit?}`. */
+  nodeList(args?: any | undefined | null): any
+  /** `pim edge add`: `{from, to, type, prop?, "to-namespace"?, by?}`. */
+  edgeAdd(args: any): any
+  /** `pim edge rm`: `{from, edge, by?}`. */
+  edgeRm(args: any): any
+  /** `pim edge list`: `{id, incoming?}`. */
+  edgeList(args: any): any
+  /** `pim label add`: `{id, label, by?}`. */
+  labelAdd(args: any): any
+  /** `pim label rm`: `{id, label, by?}`. */
+  labelRm(args: any): any
+  /** `pim comment`: `{id, text, by?}`. */
+  comment(args: any): any
+  /** `pim ref add`: `{node, kind, target, role?, by?}`. */
+  refAdd(args: any): any
+  /** `pim ref list`: `{node}`. */
+  refList(args: any): any
+  /** `pim app bind`: `{ns, app, force?, by?}`. */
+  appBind(args: any): any
+  /** `pim app show`: `{app}`. */
+  appShow(args: any): any
+  /** `pim namespace list`. */
+  namespaceList(): any
+}
+
 /** A pim store backed by SQLite (`pim-sqlite`). */
 export declare class PimStore {
   /**
@@ -26,4 +85,18 @@ export declare class PimStore {
   get(id: string): any | null
   /** Query nodes: `{kind?, status?, label?, ids?, limit?}` -> Node[]. */
   query(query?: any | undefined | null, namespace?: string | undefined | null): any
+}
+
+/** Options for [`Pim::open`]. */
+export interface OpenOptions {
+  /** Default actor when a verb gets no `by` (the CLI's `$PIM_ACTOR`). */
+  actor?: string
+  /** Bypass AppSpec validation; the actor is recorded as `raw:<actor>`. */
+  raw?: boolean
+  /** Working directory (discovery, relative paths, gate commands). */
+  cwd?: string
+  /** Replica id stamped on new iotas. */
+  replica?: string
+  /** Create the store if it is missing (else a missing store is `not_found`). */
+  create?: boolean
 }

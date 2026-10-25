@@ -1,6 +1,6 @@
 [package]
 name = "pim-node"
-description = "pim: Node.js (napi-rs 3) binding over pim-core + pim-sqlite"
+description = "pim: Node.js (napi-rs 3) binding over pim-app (sqlite and git stores)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -22,6 +22,10 @@ napi = ["dep:napi", "dep:napi-derive"]
 [dependencies]
 pim-core = { workspace = true }
 pim-sqlite = { path = "../pim-sqlite" }
+# The application layer (generic verbs, app commands, builtins). Pulls in
+# pim-git unconditionally (plan-005 D4, EXP-002): no `git` feature.
+pim-app = { path = "../pim-app" }
+serde = { workspace = true }
 serde_json = { workspace = true }
 # Default features keep `dyn-symbols`: N-API symbols are resolved at load
 # time instead of link time, so `cargo test` can link a test binary that
@@ -29,6 +33,15 @@ serde_json = { workspace = true }
 # `_napi_wrap` & co. -- measured).
 napi = { version = "3", features = ["serde-json"], optional = true }
 napi-derive = { version = "3", optional = true }
+
+# The integration tests drive the `#[napi]` classes.
+[[test]]
+name = "roundtrip"
+required-features = ["napi"]
+
+[[test]]
+name = "verbs_roundtrip"
+required-features = ["napi"]
 
 [build-dependencies]
 napi-build = "2"
