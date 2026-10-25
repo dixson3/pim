@@ -70,6 +70,8 @@ This was a read-only reading pass over the plan, pass-1, both findings, both ref
 
 | Concern | Severity | Resolution | Actor | Status |
 | :-- | :-- | :-- | :-- | :-- |
-| C1 | low-medium | Pending target-dir override clarification. | main-session | unresolved |
-| C2 | low | Pending explicit production-diff scope. | main-session | unresolved |
-| C3 | low | Pending scheduling decision. | main-session | unresolved |
+| C1 | low-medium | `run.sh` contract now keeps the store/fixture-output directory fresh per run, accepts `PIM_PROBES_TARGET_DIR` (must resolve outside the checkout) with `mktemp -d` as default, and prints the selected target mode for evidence. Evidence: `grep -n 'PIM_PROBES_TARGET_DIR' docs/plans/plan-006-james-dixson-f3ddb6/plan.md` → exit 0. | main-session | resolved |
+| C2 | low | Issue 5.1 names the exact diff scope (`git diff --stat <execution-start> -- crates apps Cargo.toml Cargo.lock rust-toolchain.toml scripts examples skills` empty; plan-directory changes expected). The reviewer's suggested `schemas` root path does not exist; generated schemas live under `crates/pim-py/schema/` and are covered by `crates`. Evidence: `grep -n 'git diff --stat <execution-start>' docs/plans/plan-006-james-dixson-f3ddb6/plan.md` → exit 0. | main-session | resolved |
+| C3 | low | Split adopted: 4.1 freezes legacy fixtures and baseline measurements (depends-on 1.2, runs alongside Epics 2–3); 4.2 writes the merge/migration contract and candidate cases (depends-on 3.2, 4.1); 5.1 now depends on 4.2. Plan has 10 issues. Evidence: `grep -n 'Issue 4.2' docs/plans/plan-006-james-dixson-f3ddb6/plan.md` → exit 0; strict `plan_extract` → exit 0. | main-session | resolved |
+
+All concerns resolved by main-session on 2026-10-25. This pass is frozen. These are plan clarifications, not claims that execution deliverables have passed.
