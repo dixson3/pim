@@ -6,11 +6,12 @@ use std::path::{Path, PathBuf};
 
 use clap::{Args, Subcommand};
 use pim_core::{Error, Result};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::config::{self, Ctx, SpecEntry};
-use crate::store::{GlobalArgs, OpenMode, actor, with_store};
+use crate::config::{self, SpecEntry};
+use crate::context::Context;
+use crate::store::{GlobalArgs, OpenMode, with_store};
 
 /// `pim app` arguments.
 #[derive(Debug, Args)]
@@ -37,37 +38,44 @@ pub enum AppCommand {
 }
 
 /// `pim app import` arguments.
-#[derive(Debug, Args)]
+#[derive(Debug, Args, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ImportArgs {
     /// AppSpec TOML file.
     pub file: PathBuf,
     /// Store under this app name instead of the document's `[app].name`.
     #[arg(long)]
+    #[serde(default)]
     pub name: Option<String>,
     /// Acting actor.
     #[arg(long)]
+    #[serde(default)]
     pub by: Option<String>,
 }
 
 /// `pim app export` arguments.
-#[derive(Debug, Args)]
+#[derive(Debug, Args, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ExportArgs {
     /// `name` or `name@hashprefix`.
     pub app: String,
     /// Write to this file instead of stdout.
     #[arg(short = 'o', long)]
+    #[serde(default)]
     pub output: Option<PathBuf>,
 }
 
 /// `pim app show` arguments.
-#[derive(Debug, Args)]
+#[derive(Debug, Args, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct AppShowArgs {
     /// `name` or `name@hashprefix`.
     pub app: String,
 }
 
 /// `pim app bind` arguments.
-#[derive(Debug, Args)]
+#[derive(Debug, Args, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct BindArgs {
     /// Namespace.
     pub ns: String,
@@ -75,19 +83,23 @@ pub struct BindArgs {
     pub app: String,
     /// Rebind even if the namespace holds nodes stamped by another app.
     #[arg(long)]
+    #[serde(default)]
     pub force: bool,
     /// Acting actor.
     #[arg(long)]
+    #[serde(default)]
     pub by: Option<String>,
 }
 
 /// `pim app unbind` arguments.
-#[derive(Debug, Args)]
+#[derive(Debug, Args, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct UnbindArgs {
     /// Namespace.
     pub ns: String,
     /// Acting actor.
     #[arg(long)]
+    #[serde(default)]
     pub by: Option<String>,
 }
 
@@ -110,22 +122,26 @@ pub enum NamespaceCommand {
 }
 
 /// `pim namespace create` arguments.
-#[derive(Debug, Args)]
+#[derive(Debug, Args, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct NamespaceCreateArgs {
     /// Namespace.
     pub ns: String,
     /// Acting actor.
     #[arg(long)]
+    #[serde(default)]
     pub by: Option<String>,
 }
 
 /// `pim namespace default` arguments.
-#[derive(Debug, Args)]
+#[derive(Debug, Args, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct NamespaceDefaultArgs {
     /// Namespace.
     pub ns: String,
     /// Acting actor.
     #[arg(long)]
+    #[serde(default)]
     pub by: Option<String>,
 }
 
@@ -163,7 +179,7 @@ struct NsInfo {
     default: bool,
 }
 
-fn ns_infos(ctx: &Ctx) -> Vec<NsInfo> {
+fn ns_infos(ctx: &Context) -> Vec<NsInfo> {
     let default = ctx
         .view
         .settings
@@ -219,13 +235,19 @@ pub fn run(args: &AppArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, St
         AppCommand::Import(_) => OpenMode::Create,
         _ => OpenMode::Existing,
     };
-    let ctx = Ctx::open(global, cwd, mode)?;
-    let store_uri = ctx.handle.uri.to_string();
-    match &args.command {
+    let mut cx = Context::open(global, cwd, mode)?;
+    run_in(&args.command, &mut cx)
+}
+
+/// Run one `pim app` subcommand against an open [`Context`]. `import`
+/// reads and `export --output` writes a file (CLI conveniences).
+pub fn run_in(command: &AppCommand, ctx: &mut Context) -> Result<(Value, String)> {
+    ctx.enter_config()?;
+    let store_uri = ctx.store_uri.clone();
+    match command {
         AppCommand::Import(ImportArgs { file, name, by }) => {
             let text = std::fs::read_to_string(file)?;
-            let by = actor(by.as_deref());
-            let mut ctx = ctx.for_config_writes();
+            let by = ctx.actor_of(by.as_deref());
             let imp = with_store!(&mut ctx.handle.opened, s => {
                 config::import_spec(s, &text, name.as_deref(), Some(&by))
             })?;
@@ -273,7 +295,7 @@ pub fn run(args: &AppArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, St
         }
         AppCommand::List => {
             let specs: Vec<SpecInfo> = ctx.view.specs.iter().map(SpecInfo::from).collect();
-            let namespaces = ns_infos(&ctx);
+            let namespaces = ns_infos(ctx);
             let mut human = format!("{} app(s)", specs.len());
             for s in &specs {
                 human.push_str(&format!("\n  {}@{} v{}", s.name, &s.hash[..12], s.version));
@@ -332,8 +354,7 @@ pub fn run(args: &AppArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, St
                      pass --force to rebind anyway"
                 )));
             }
-            let by = actor(by.as_deref());
-            let mut ctx = ctx.for_config_writes();
+            let by = ctx.actor_of(by.as_deref());
             let binding = with_store!(&mut ctx.handle.opened, s => -> Result<_> {
                 config::create_namespace(s, ns, Some(&by))?;
                 config::bind(s, ns, entry.node, Some(&by))
@@ -346,8 +367,7 @@ pub fn run(args: &AppArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, St
         }
         AppCommand::Unbind(UnbindArgs { ns, by }) => {
             config::validate_user_ns(ns)?;
-            let by = actor(by.as_deref());
-            let mut ctx = ctx.for_config_writes();
+            let by = ctx.actor_of(by.as_deref());
             let n = with_store!(&mut ctx.handle.opened, s => config::unbind(s, ns, Some(&by)))?;
             if n == 0 {
                 return Err(Error::NotFound(format!("namespace {ns:?} is not bound")));
@@ -370,11 +390,17 @@ pub fn run_namespace(
         NamespaceCommand::List => OpenMode::Existing,
         _ => OpenMode::Create,
     };
-    let ctx = Ctx::open(global, cwd, mode)?;
-    let store_uri = ctx.handle.uri.to_string();
-    match &args.command {
+    let mut cx = Context::open(global, cwd, mode)?;
+    run_namespace_in(&args.command, &mut cx)
+}
+
+/// Run one `pim namespace` subcommand against an open [`Context`].
+pub fn run_namespace_in(command: &NamespaceCommand, ctx: &mut Context) -> Result<(Value, String)> {
+    ctx.enter_config()?;
+    let store_uri = ctx.store_uri.clone();
+    match command {
         NamespaceCommand::List => {
-            let infos = ns_infos(&ctx);
+            let infos = ns_infos(ctx);
             let human = render_ns(&infos);
             Ok((
                 json!({"store": store_uri, "namespaces": to_value(&infos)?}),
@@ -382,8 +408,7 @@ pub fn run_namespace(
             ))
         }
         NamespaceCommand::Create(NamespaceCreateArgs { ns, by }) => {
-            let by = actor(by.as_deref());
-            let mut ctx = ctx.for_config_writes();
+            let by = ctx.actor_of(by.as_deref());
             let created = with_store!(&mut ctx.handle.opened, s => {
                 config::create_namespace(s, ns, Some(&by))
             })?;
@@ -396,8 +421,7 @@ pub fn run_namespace(
             ))
         }
         NamespaceCommand::Default(NamespaceDefaultArgs { ns, by }) => {
-            let by = actor(by.as_deref());
-            let mut ctx = ctx.for_config_writes();
+            let by = ctx.actor_of(by.as_deref());
             with_store!(&mut ctx.handle.opened, s => -> Result<_> {
                 config::create_namespace(s, ns, Some(&by))?;
                 config::set_default_namespace(s, ns, Some(&by))

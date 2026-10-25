@@ -669,8 +669,9 @@ pub fn foreign_stamps<J: Journal>(store: &Store<J>, ns: &str, app: &str) -> usiz
         .count()
 }
 
-/// An opened store with `_config` folded: the starting point of every
-/// store-backed command.
+/// An opened store with `_config` folded, for the one-shot CLI-only paths
+/// (`prime`, `formula`, the verb-list pre-resolution). Verbs reachable from
+/// the bindings take a [`crate::Context`] instead.
 pub struct Ctx {
     /// The store handle.
     pub handle: StoreHandle,
@@ -691,12 +692,6 @@ impl Ctx {
         resolve(&self.view, global, self.handle.local.as_ref())
     }
 
-    /// Attach the built-in `_config` spec (before any `_config` write).
-    pub fn for_config_writes(mut self) -> Ctx {
-        self.handle.opened = self.handle.opened.with_spec(config_spec());
-        self
-    }
-
     /// Attach the bound spec of `resolved` unless `raw` (before any
     /// user-namespace write). Generic mode attaches nothing.
     pub fn for_user_writes(mut self, resolved: &Resolved, raw: bool) -> Ctx {
@@ -704,12 +699,6 @@ impl Ctx {
             self.handle.opened = self.handle.opened.with_spec(spec.clone());
         }
         self
-    }
-
-    /// Re-fold `_config` after writes.
-    pub fn refresh(&mut self) -> Result<()> {
-        self.view = with_store!(&self.handle.opened, s => fold(s))?;
-        Ok(())
     }
 }
 
@@ -721,9 +710,16 @@ pub struct UserInfo {
     pub resolved: Resolved,
     /// `--raw` was given.
     pub raw: bool,
+    /// Default actor injected by the front end (see [`store::actor`]).
+    pub actor: Option<String>,
 }
 
 impl UserInfo {
+    /// The actor to record for `by` (`raw:`-prefixed under `--raw`).
+    pub fn actor_for(&self, by: Option<&str>) -> String {
+        store::actor_for(by, self.actor.as_deref(), self.raw)
+    }
+
     /// The common envelope head: `{store, ns, app}`.
     pub fn head(&self) -> serde_json::Map<String, Value> {
         let mut m = serde_json::Map::new();
@@ -734,32 +730,15 @@ impl UserInfo {
     }
 }
 
-/// A store opened for a user-namespace command: `_config` folded, the
-/// namespace resolved, and the bound spec attached unless `--raw`. The two
-/// fields are separate so commands can borrow the handle mutably while
-/// reading the info.
-pub struct UserCtx {
+/// A store entered for a user-namespace command (see
+/// [`crate::Context::user`]): `_config` re-folded, the namespace resolved,
+/// and the bound spec attached unless `--raw`. The two fields are separate
+/// so commands can borrow the handle mutably while reading the info.
+pub struct UserCtx<'a> {
     /// Resolution results.
     pub info: UserInfo,
     /// The store handle.
-    pub opened: crate::store::Opened,
-}
-
-impl UserCtx {
-    /// Open, fold, resolve; attach the bound spec unless `raw`.
-    pub fn open(global: &GlobalArgs, cwd: &Path) -> Result<UserCtx> {
-        let ctx = Ctx::open(global, cwd, OpenMode::Existing)?;
-        let resolved = ctx.resolve(global)?;
-        let ctx = ctx.for_user_writes(&resolved, global.raw);
-        Ok(UserCtx {
-            info: UserInfo {
-                store_uri: ctx.handle.uri.to_string(),
-                resolved,
-                raw: global.raw,
-            },
-            opened: ctx.handle.opened,
-        })
-    }
+    pub opened: &'a mut crate::store::Opened,
 }
 
 #[cfg(test)]

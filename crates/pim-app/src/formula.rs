@@ -8,6 +8,7 @@ use std::path::Path;
 use clap::{Args, Subcommand};
 use pim_core::{ActorId, Error, Journal, Namespace, NodeId, Result, Store};
 use pim_formula::{Formula, PourOptions, PourResult};
+use serde::Deserialize;
 use serde_json::Value;
 
 use crate::config::{self, Ctx, Resolved};
@@ -28,25 +29,35 @@ pub enum FormulaCommand {
 }
 
 /// `pim formula pour` arguments.
-#[derive(Debug, Args)]
+#[derive(Debug, Args, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct PourArgs {
     /// Formula name (searched in .pim/formulas, ~/.pim/formulas) or a path.
     pub formula: String,
     /// Variable substitution `key=value` (repeatable).
     #[arg(long = "var", value_name = "KEY=VALUE")]
+    #[serde(default, rename = "var")]
     pub vars: Vec<String>,
     /// Actor recorded on every iota.
     #[arg(long)]
+    #[serde(default)]
     pub actor: Option<String>,
     /// Attach the new root under this existing node (parent-child edge).
     #[arg(long)]
+    #[serde(default, rename = "attach-to")]
     pub attach_to: Option<String>,
     /// Kind of the root node.
     #[arg(long, default_value = "epic")]
+    #[serde(default = "default_root_kind", rename = "root-kind")]
     pub root_kind: String,
     /// Preview what would be created; write nothing.
     #[arg(long)]
+    #[serde(default, rename = "dry-run")]
     pub dry_run: bool,
+}
+
+fn default_root_kind() -> String {
+    "epic".into()
 }
 
 /// Pour `formula` into `ns` as one transactional apply. On a bound
@@ -105,7 +116,11 @@ fn run_pour(p: &PourArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, Str
     let opts = PourOptions {
         vars: parse_vars(&p.vars)?,
         by: if global.raw {
-            Some(ActorId::new(actor_for(p.actor.as_deref(), true)))
+            Some(ActorId::new(actor_for(
+                p.actor.as_deref(),
+                global.actor.as_deref(),
+                true,
+            )))
         } else {
             p.actor.as_deref().map(ActorId::new)
         },

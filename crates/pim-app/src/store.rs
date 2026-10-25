@@ -48,24 +48,29 @@ pub struct GlobalArgs {
     /// Bypass AppSpec validation; the actor is recorded as `raw:<actor>`.
     #[arg(long, global = true)]
     pub raw: bool,
+    /// Default actor when a verb gets no `--by`. Not a flag: the front end
+    /// injects it (the CLI from `$PIM_ACTOR`/`$USER`/`$USERNAME`, a binding
+    /// from its `actor` option); `pim-app` never reads the environment.
+    #[arg(skip)]
+    pub actor: Option<String>,
 }
 
-/// The acting actor: `--by`, else `$PIM_ACTOR`, `$USER`, `$USERNAME`, else `cli`.
-pub fn actor(by: Option<&str>) -> String {
-    by.map(str::to_string)
-        .filter(|s| !s.is_empty())
-        .or_else(|| {
-            ["PIM_ACTOR", "USER", "USERNAME"]
-                .iter()
-                .find_map(|k| std::env::var(k).ok().filter(|v| !v.is_empty()))
-        })
-        .unwrap_or_else(|| "cli".to_string())
+/// Where a store is and how to resolve the namespace/app in it: the global
+/// options as plain data (what a binding passes to [`crate::open`]).
+pub type StoreLocator = GlobalArgs;
+
+/// The acting actor: `by`, else the injected `default`, else `cli`.
+pub fn actor(by: Option<&str>, default: Option<&str>) -> String {
+    by.filter(|s| !s.is_empty())
+        .or(default.filter(|s| !s.is_empty()))
+        .unwrap_or("cli")
+        .to_string()
 }
 
 /// The actor to record: [`actor`], prefixed `raw:` when validation is
 /// bypassed with `--raw` (so raw writes are identifiable in the journal).
-pub fn actor_for(by: Option<&str>, raw: bool) -> String {
-    let a = actor(by);
+pub fn actor_for(by: Option<&str>, default: Option<&str>, raw: bool) -> String {
+    let a = actor(by, default);
     if raw && !a.starts_with("raw:") {
         format!("raw:{a}")
     } else {
@@ -274,10 +279,17 @@ pub use with_store;
 
 impl Opened {
     /// Attach (or replace) the AppSpec enforced by future applies.
-    pub fn with_spec(self, spec: AppSpec) -> Opened {
+    pub fn with_spec(mut self, spec: AppSpec) -> Opened {
+        self.set_spec(Some(spec));
+        self
+    }
+
+    /// Attach, replace or (with `None`) detach the AppSpec in place, so a
+    /// long-lived handle re-attaches the right spec at every verb entry.
+    pub fn set_spec(&mut self, spec: Option<AppSpec>) {
         match self {
-            Opened::Sqlite(s) => Opened::Sqlite(s.with_appspec(spec)),
-            Opened::Git(s) => Opened::Git(s.with_appspec(spec)),
+            Opened::Sqlite(s) => s.set_appspec(spec),
+            Opened::Git(s) => s.set_appspec(spec),
         }
     }
 

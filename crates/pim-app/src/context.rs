@@ -1,0 +1,200 @@
+//! [`Context`]: an opened store plus everything a verb needs to resolve
+//! namespace and app — the plain-data seam shared by the CLI and the
+//! language bindings.
+//!
+//! A `Context` keeps the store handle for its whole lifetime, but every verb
+//! entry re-folds `_config`, recomputes [`Resolved`] and re-attaches the
+//! right spec to the handle ([`Opened::set_spec`]): the built-in `_config`
+//! spec for config writes ([`Context::enter_config`]), the bound spec unless
+//! `raw` for user-namespace work ([`Context::enter_user`]). So an `init` or
+//! `app bind` made through a handle is visible to the next call on the same
+//! handle, exactly as the CLI resolves afresh per invocation.
+
+use std::path::{Path, PathBuf};
+
+use pim_core::Result;
+
+use crate::config::{self, ConfigView, Resolved, UserCtx, UserInfo};
+use crate::store::{self, OpenMode, Opened, StoreHandle, StoreLocator, with_store};
+
+/// An opened store and its resolution inputs.
+pub struct Context {
+    /// Store, namespace and app selection (the global options).
+    pub locator: StoreLocator,
+    /// Working directory (discovery, relative paths, gate commands).
+    pub cwd: PathBuf,
+    /// Default actor when a verb gets no `by` (never read from the env here).
+    pub actor: Option<String>,
+    /// Bypass AppSpec validation; the actor is recorded as `raw:<actor>`.
+    pub raw: bool,
+    /// Store URI (the envelope `store` field).
+    pub store_uri: String,
+    /// The open store handle and where it was resolved from.
+    pub handle: StoreHandle,
+    /// `_config`, folded at the last verb entry.
+    pub view: ConfigView,
+    /// Namespace/binding/spec from the last [`Context::enter_user`].
+    pub resolved: Option<Resolved>,
+}
+
+/// Open the store described by `locator` (discovery starts at `cwd`).
+pub fn open(locator: &StoreLocator, cwd: &Path, mode: OpenMode) -> Result<Context> {
+    Context::open(locator, cwd, mode)
+}
+
+impl Context {
+    /// Resolve and open the store, fold `_config` (codec checked first).
+    pub fn open(locator: &StoreLocator, cwd: &Path, mode: OpenMode) -> Result<Context> {
+        let handle = store::open(locator, cwd, mode)?;
+        let view = with_store!(&handle.opened, s => config::fold(s))?;
+        Ok(Context {
+            locator: locator.clone(),
+            cwd: cwd.to_path_buf(),
+            actor: locator.actor.clone(),
+            raw: locator.raw,
+            store_uri: handle.uri.to_string(),
+            handle,
+            view,
+            resolved: None,
+        })
+    }
+
+    /// Re-fold `_config`.
+    pub fn refresh(&mut self) -> Result<()> {
+        self.view = with_store!(&self.handle.opened, s => config::fold(s))?;
+        Ok(())
+    }
+
+    /// Verb entry for `_config` work: re-fold and attach the `_config` spec.
+    pub fn enter_config(&mut self) -> Result<()> {
+        self.refresh()?;
+        self.handle.opened.set_spec(Some(config::config_spec()));
+        Ok(())
+    }
+
+    /// Resolve namespace/binding/spec against the current `_config` without
+    /// touching the handle's spec.
+    pub fn resolve(&self) -> Result<Resolved> {
+        config::resolve(&self.view, &self.locator, self.handle.local.as_ref())
+    }
+
+    /// Verb entry for user-namespace work: re-fold, resolve, and attach the
+    /// bound spec unless `raw` (generic mode attaches nothing).
+    pub fn enter_user(&mut self) -> Result<&Resolved> {
+        self.refresh()?;
+        self.handle.opened.set_spec(None);
+        let resolved = self.resolve()?;
+        if !self.raw {
+            self.handle.opened.set_spec(resolved.spec.clone());
+        }
+        Ok(self.resolved.insert(resolved))
+    }
+
+    /// [`Context::enter_user`], split into the resolution info and the
+    /// mutable store handle.
+    pub fn user(&mut self) -> Result<UserCtx<'_>> {
+        let resolved = self.enter_user()?.clone();
+        Ok(UserCtx {
+            info: UserInfo {
+                store_uri: self.store_uri.clone(),
+                resolved,
+                raw: self.raw,
+                actor: self.actor.clone(),
+            },
+            opened: &mut self.handle.opened,
+        })
+    }
+
+    /// The store handle.
+    pub fn opened(&mut self) -> &mut Opened {
+        &mut self.handle.opened
+    }
+
+    /// The acting actor for `by` (no `raw:` prefix).
+    pub fn actor_of(&self, by: Option<&str>) -> String {
+        store::actor(by, self.actor.as_deref())
+    }
+
+    /// The actor to record for `by`: `raw:`-prefixed under `raw`.
+    pub fn actor_for(&self, by: Option<&str>, raw: bool) -> String {
+        store::actor_for(by, self.actor.as_deref(), raw)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::app::{AppCommand, BindArgs, NamespaceCommand};
+    use crate::node::{CreateArgs, NodeCommand};
+
+    fn locator(dir: &Path) -> StoreLocator {
+        StoreLocator {
+            store: Some(format!("sqlite:{}", dir.join("pim.db").display())),
+            namespace: Some("work".into()),
+            actor: Some("tester".into()),
+            ..StoreLocator::default()
+        }
+    }
+
+    fn create(kind: &str) -> NodeCommand {
+        NodeCommand::Create(CreateArgs {
+            kind: kind.into(),
+            props: vec![],
+            prop_strs: vec!["title=t".into()],
+            labels: vec![],
+            by: None,
+        })
+    }
+
+    /// `init` and `app bind` through one handle are visible to the next
+    /// call on the same handle (spec re-attached per verb entry).
+    #[test]
+    fn context_rebinds_on_same_handle() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut cx = open(&locator(dir.path()), dir.path(), OpenMode::Create).unwrap();
+        // Generic mode: any kind goes, unstamped.
+        let (v, _) = crate::node::run_in(&create("anything"), &mut cx).unwrap();
+        assert_eq!(v["app"], serde_json::Value::Null);
+
+        crate::init::run_in(&mut cx, dir.path(), Some("issue"), &Default::default()).unwrap();
+        let (v, _) = crate::node::run_in(&create("task"), &mut cx).unwrap();
+        assert_eq!(v["app"], "issue");
+        let e = crate::node::run_in(&create("anything"), &mut cx).unwrap_err();
+        assert_eq!(e.code(), "appspec_violation");
+
+        // Rebind to guidance: `task` is no longer a kind.
+        crate::app::run_namespace_in(
+            &NamespaceCommand::Create(crate::app::NamespaceCreateArgs {
+                ns: "other".into(),
+                by: None,
+            }),
+            &mut cx,
+        )
+        .unwrap();
+        crate::app::run_in(
+            &AppCommand::Import(crate::app::ImportArgs {
+                file: Path::new(env!("CARGO_MANIFEST_DIR")).join("../pim-cli/apps/guidance.toml"),
+                name: None,
+                by: None,
+            }),
+            &mut cx,
+        )
+        .unwrap();
+        cx.locator.namespace = Some("other".into());
+        let bind = AppCommand::Bind(BindArgs {
+            ns: "other".into(),
+            app: "guidance".into(),
+            force: false,
+            by: None,
+        });
+        crate::app::run_in(&bind, &mut cx).unwrap();
+        let e = crate::node::run_in(&create("task"), &mut cx).unwrap_err();
+        assert_eq!(e.code(), "appspec_violation");
+        assert_eq!(cx.resolved.as_ref().unwrap().app(), Some("guidance"));
+
+        // Raw bypasses the bound spec and skips the stamp.
+        cx.raw = true;
+        let (v, _) = crate::node::run_in(&create("task"), &mut cx).unwrap();
+        assert!(v["node"]["props"].get("app").is_none());
+    }
+}

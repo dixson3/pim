@@ -14,9 +14,9 @@ use pim_core::{
     Store,
 };
 
-use crate::config::Ctx;
+use crate::context::Context;
 use crate::store::{GlobalArgs, OpenMode, actor_for, find_node, with_store};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 /// `pim ref` arguments.
@@ -38,14 +38,16 @@ pub enum RefCommand {
 }
 
 /// `pim ref list` arguments.
-#[derive(Debug, Args)]
+#[derive(Debug, Args, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct NodeArgs {
     /// Node id (full hex or a unique prefix).
     pub node: String,
 }
 
 /// `pim ref add` arguments.
-#[derive(Debug, Args)]
+#[derive(Debug, Args, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct AddArgs {
     /// Node id (full hex or a unique prefix).
     pub node: String,
@@ -58,14 +60,17 @@ pub struct AddArgs {
     pub target: String,
     /// Role of the reference relative to the node (e.g. `source`).
     #[arg(long)]
+    #[serde(default)]
     pub role: Option<String>,
     /// Acting actor.
     #[arg(long)]
+    #[serde(default)]
     pub by: Option<String>,
 }
 
 /// `pim ref rm` arguments.
-#[derive(Debug, Args)]
+#[derive(Debug, Args, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct RmArgs {
     /// Node id (full hex or a unique prefix).
     pub node: String,
@@ -73,6 +78,7 @@ pub struct RmArgs {
     pub reference: String,
     /// Acting actor.
     #[arg(long)]
+    #[serde(default)]
     pub by: Option<String>,
 }
 
@@ -91,12 +97,21 @@ struct RefData {
 /// Run a `pim ref` subcommand: returns the JSON `data` payload and its
 /// human rendering.
 pub fn run(args: &RefArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, String)> {
-    let ctx = Ctx::open(global, cwd, OpenMode::Existing)?;
-    let resolved = ctx.resolve(global)?;
-    let mut ctx = ctx.for_user_writes(&resolved, global.raw);
-    let backend = ctx.handle.opened.backend();
-    let data = with_store!(&mut ctx.handle.opened, s => {
-        execute(s, backend, &resolved.ns, global.raw, &args.command)
+    let mut cx = Context::open(global, cwd, OpenMode::Existing)?;
+    run_in(&args.command, &mut cx)
+}
+
+/// Run one `pim ref` subcommand against an open [`Context`].
+pub fn run_in(command: &RefCommand, cx: &mut Context) -> Result<(Value, String)> {
+    let ctx = cx.user()?;
+    let backend = ctx.opened.backend();
+    let (ns, raw, actor) = (
+        &ctx.info.resolved.ns,
+        ctx.info.raw,
+        ctx.info.actor.as_deref(),
+    );
+    let data = with_store!(&mut *ctx.opened, s => {
+        execute(s, backend, ns, (raw, actor), command)
     })?;
     let human = render(&data);
     let value = serde_json::to_value(&data).map_err(|e| Error::Internal(e.to_string()))?;
@@ -107,7 +122,7 @@ fn execute<J: Journal>(
     store: &mut Store<J>,
     backend: &'static str,
     ns: &Namespace,
-    raw: bool,
+    (raw, actor): (bool, Option<&str>),
     command: &RefCommand,
 ) -> Result<RefData> {
     let node_raw = match command {
@@ -124,7 +139,7 @@ fn execute<J: Journal>(
         RefCommand::Add(a) => {
             let before = refs_of(store, &node)?;
             let mut m = Mutation::ref_add(node, parse_kind(&a.kind)?, &a.target, a.role.clone());
-            m.by = Some(ActorId::new(actor_for(a.by.as_deref(), raw)));
+            m.by = Some(ActorId::new(actor_for(a.by.as_deref(), actor, raw)));
             store.apply(&ns, vec![m])?;
             added = refs_of(store, &node)?
                 .into_iter()
@@ -133,7 +148,7 @@ fn execute<J: Journal>(
         RefCommand::Rm(a) => {
             let id = find_ref(&refs_of(store, &node)?, &a.reference)?;
             let mut m = Mutation::on(node, Op::RefRemove { id });
-            m.by = Some(ActorId::new(actor_for(a.by.as_deref(), raw)));
+            m.by = Some(ActorId::new(actor_for(a.by.as_deref(), actor, raw)));
             store.apply(&ns, vec![m])?;
             removed = Some(id);
         }

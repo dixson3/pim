@@ -2,14 +2,15 @@
 //!
 //! Arguments: `GATE` (node id, full hex or a unique prefix).
 
-use clap::{Arg, ArgAction, ArgMatches};
+use std::collections::BTreeMap;
+
 use pim_core::gate::{self, GateSpec, GateState};
 use pim_core::{Error, Journal, Namespace, Node, NodeId, Result, Store};
 use serde_json::Value;
 
-use super::{Builtin, Invocation};
-use crate::config::Ctx;
-use crate::store::{OpenMode, find_node, with_store};
+use super::{ArgDef, Builtin};
+use crate::context::Context;
+use crate::store::{find_node, with_store};
 
 /// The `gate.show` builtin.
 pub struct GateShow;
@@ -23,33 +24,32 @@ impl Builtin for GateShow {
         "show a gate's evaluated state"
     }
 
-    fn clap_args(&self) -> Vec<Arg> {
-        vec![gate_arg()]
+    fn args(&self) -> Vec<ArgDef> {
+        vec![GATE_ARG]
     }
 
-    fn run(&self, inv: &Invocation<'_>, matches: &ArgMatches) -> Result<(Value, String)> {
-        let gate = matches
-            .get_one::<String>("gate")
+    fn run(&self, cx: &mut Context, args: &BTreeMap<String, String>) -> Result<(Value, String)> {
+        let gate = args
+            .get("gate")
             .ok_or_else(|| Error::InvalidArgs("GATE is required".into()))?;
-        run(inv, gate)
+        run(cx, gate)
     }
 }
 
 /// The positional `GATE` argument shared by the gate builtins.
-pub(super) fn gate_arg() -> Arg {
-    Arg::new("gate")
-        .value_name("GATE")
-        .required(true)
-        .action(ArgAction::Set)
-        .help("Gate node id (full hex or a unique prefix)")
-}
+pub(super) const GATE_ARG: ArgDef = ArgDef {
+    name: "gate",
+    long: false,
+    switch: false,
+    value_name: "GATE",
+    help: "Gate node id (full hex or a unique prefix)",
+    conflicts_with: None,
+};
 
 /// Show gate `gate` in the resolved namespace.
-pub fn run(inv: &Invocation<'_>, gate: &str) -> Result<(Value, String)> {
-    let ctx = Ctx::open(inv.global, inv.cwd, OpenMode::Existing)?;
-    let resolved = ctx.resolve(inv.global)?;
-    let ns = &resolved.ns;
-    with_store!(&ctx.handle.opened, s => show(gate, s, ns))
+pub fn run(cx: &mut Context, gate: &str) -> Result<(Value, String)> {
+    let ns = cx.enter_user()?.ns.clone();
+    with_store!(&cx.handle.opened, s => show(gate, s, &ns))
 }
 
 fn show<J: Journal>(gate: &str, store: &Store<J>, ns: &Namespace) -> Result<(Value, String)> {

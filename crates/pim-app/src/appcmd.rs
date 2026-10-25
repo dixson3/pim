@@ -1,13 +1,10 @@
 //! App verbs as data: the runner for an AppSpec's `[[commands]]`
 //! (plan-002 S3, ADR 0012).
 //!
-//! The verbs available depend on the namespace's binding, which depends on
-//! the global options — so those are resolved by an **argv pre-scan**
-//! ([`prescan`]: `--k v` and `--k=v`, at any position) before the clap tree
-//! is built. A first-pass clap parse is not used because it drops global
-//! options that follow an unknown subcommand. When the store cannot be
-//! opened or the namespace resolved, the static tree is used (so `--help`
-//! works anywhere).
+//! The verbs available depend on the namespace's binding; the front end
+//! resolves them first ([`resolve_commands`]; the CLI's argv pre-scan and
+//! clap tree live in `pim-cli`). Arguments arrive as plain data
+//! (`name -> value`) and are validated by [`crate::args::collect_args`].
 //!
 //! A command expands to mutations applied in **one** transactional
 //! `Store::apply`. Templates support only `{arg}`, `{actor}` and `{now}`;
@@ -17,8 +14,6 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use clap::builder::PossibleValuesParser;
-use clap::{Arg, ArgAction, ArgMatches};
 use pim_core::appspec::commands::{
     BUILTIN_ACTOR, BUILTIN_NOW, CommandSpec, EdgeTemplate, Segment, parse_template,
 };
@@ -26,53 +21,10 @@ use pim_core::appspec::{AppSpec, STATUS_PROP};
 use pim_core::{ActorId, Error, Journal, Mutation, Node, NodeId, Op, Props, Result, Store};
 use serde_json::{Value, json};
 
-use crate::config::{Ctx, UserCtx, UserInfo};
+use crate::config::{Ctx, UserInfo};
+use crate::context::Context;
 use crate::node::{ListArgs, create_node, list_output, select, status_ops};
 use crate::store::{GlobalArgs, OpenMode, actor_for, find_node, with_store};
-
-/// Global options that take a value.
-const VALUE_GLOBALS: &[&str] = &["store", "namespace", "app", "replica"];
-
-/// Pre-scan `argv` (without the program name) for the global options and
-/// the first subcommand token.
-pub fn prescan(argv: &[String]) -> (GlobalArgs, Option<String>) {
-    let mut g = GlobalArgs::default();
-    let mut sub = None;
-    let mut i = 0;
-    while i < argv.len() {
-        let a = &argv[i];
-        if a == "--" {
-            break;
-        }
-        if let Some(rest) = a.strip_prefix("--") {
-            let (key, inline) = match rest.split_once('=') {
-                Some((k, v)) => (k, Some(v.to_string())),
-                None => (rest, None),
-            };
-            if VALUE_GLOBALS.contains(&key) {
-                let value = match inline {
-                    Some(v) => Some(v),
-                    None => {
-                        i += 1;
-                        argv.get(i).cloned()
-                    }
-                };
-                match key {
-                    "store" => g.store = value,
-                    "namespace" => g.namespace = value,
-                    "app" => g.app = value,
-                    _ => g.replica = value,
-                }
-            } else if key == "raw" {
-                g.raw = true;
-            }
-        } else if sub.is_none() && !a.starts_with('-') {
-            sub = Some(a.clone());
-        }
-        i += 1;
-    }
-    (g, sub)
-}
 
 /// The resolved spec's commands, if a bound namespace can be resolved now.
 /// Never errors: any failure yields the reason instead.
@@ -84,63 +36,42 @@ pub fn resolve_commands(global: &GlobalArgs, cwd: &Path) -> std::result::Result<
         .ok_or_else(|| format!("namespace {} is not bound to an app", resolved.ns))
 }
 
-/// Build the clap subcommand for one app command. A `builtin` row takes
-/// its fixed arguments from the registry, with the row's `defaults`
-/// applied; an unknown id (rejected at import) yields `None`.
-pub fn clap_command(app: &str, spec: &CommandSpec) -> Option<clap::Command> {
-    if let Some(id) = &spec.builtin {
-        let b = crate::builtins::lookup(id)?;
-        let about = format!(
-            "[{app}] {}",
-            spec.description.as_deref().unwrap_or(b.about())
-        );
-        return Some(crate::builtins::clap_command(
-            b,
-            &spec.name,
-            about,
-            &spec.defaults,
-        ));
-    }
-    let about = format!(
-        "[{app}] {}",
-        spec.description.as_deref().unwrap_or("app command")
-    );
-    let mut cmd = clap::Command::new(spec.name.clone()).about(about);
-    for a in &spec.args {
-        let mut arg = Arg::new(a.name.clone()).action(ArgAction::Set);
-        if a.flag {
-            arg = arg.long(a.name.clone());
-        }
-        let value_name = if a.node {
-            "NODE".to_string()
-        } else {
-            a.name.to_ascii_uppercase()
-        };
-        arg = arg.value_name(value_name);
-        if let Some(h) = &a.help {
-            arg = arg.help(h.clone());
-        } else if a.node {
-            arg = arg.help("node id (full hex or a unique prefix)");
-        }
-        if !a.choices.is_empty() {
-            arg = arg.value_parser(PossibleValuesParser::new(a.choices.clone()));
-        }
-        if let Some(d) = &a.default {
-            arg = arg.default_value(d.clone());
-        }
-        if a.required && a.default.is_none() {
-            arg = arg.required(true);
-        }
-        cmd = cmd.arg(arg);
-    }
-    Some(
-        cmd.arg(
-            Arg::new("by")
-                .long("by")
-                .value_name("ACTOR")
-                .help("Acting actor (default: $PIM_ACTOR, $USER)"),
-        ),
-    )
+/// The bound spec of the context's namespace, re-resolved now; the reason
+/// when there is none (same wording as [`resolve_commands`]).
+pub fn bound_spec(cx: &mut Context) -> std::result::Result<AppSpec, String> {
+    cx.refresh().map_err(|e| e.to_string())?;
+    let resolved = cx.resolve().map_err(|e| e.to_string())?;
+    resolved
+        .spec
+        .ok_or_else(|| format!("namespace {} is not bound to an app", resolved.ns))
+}
+
+/// Run the bound app's command `name` (a template or builtin row) with
+/// plain-data arguments, failing like the CLI does for a verb the bound app
+/// does not expose.
+pub fn run_command(
+    cx: &mut Context,
+    name: &str,
+    args: &BTreeMap<String, String>,
+    by: Option<&str>,
+) -> Result<(Value, String)> {
+    let retired = crate::builtins::retired_verb(name);
+    let spec = bound_spec(cx).map_err(|reason| {
+        Error::InvalidArgs(
+            crate::builtins::no_such_verb(name, retired, Some(&reason)).unwrap_or_default(),
+        )
+    })?;
+    let row = spec
+        .commands
+        .iter()
+        .find(|c| c.name == name && !crate::builtins::GENERIC_VERBS.contains(&c.name.as_str()))
+        .ok_or_else(|| {
+            Error::InvalidArgs(
+                crate::builtins::no_such_verb(name, retired, None)
+                    .unwrap_or_else(|| format!("unrecognized subcommand '{name}'")),
+            )
+        })?;
+    run(row, args, by, cx)
 }
 
 /// Values of one invocation: argument name → value (given or default).
@@ -301,26 +232,40 @@ fn edge_muts(from: NodeId, planned: Vec<PlannedEdge>, by: &Option<ActorId>) -> V
     muts
 }
 
-/// Run one app command.
+/// Run one app command with plain-data arguments (validated and
+/// defaulted by [`crate::args::collect_args`]). `by` is the acting actor of
+/// a template command; a builtin takes its actor from its own `by`
+/// argument, which `by` fills when not given.
 pub fn run(
     spec_cmd: &CommandSpec,
-    matches: &ArgMatches,
-    global: &GlobalArgs,
-    cwd: &Path,
+    args: &BTreeMap<String, String>,
+    by: Option<&str>,
+    cx: &mut Context,
 ) -> Result<(Value, String)> {
     if let Some(id) = &spec_cmd.builtin {
         let b = crate::builtins::lookup(id)
             .ok_or_else(|| Error::InvalidArgs(format!("unknown builtin {id:?}")))?;
+        let mut given = args.clone();
+        if let Some(by) = by {
+            if !b.args().iter().any(|a| a.name == "by") {
+                return Err(Error::InvalidArgs(format!(
+                    "builtin {id:?} takes no actor (`by`)"
+                )));
+            }
+            given.entry("by".into()).or_insert_with(|| by.to_string());
+        }
+        let args = crate::args::collect_args(spec_cmd, &given)?;
         // The data shape is the builtin's own (pinned by builtin_envelope_*).
-        return b.run(&crate::builtins::Invocation { global, cwd }, matches);
+        return b.run(cx, &args);
     }
-    if global.raw {
+    let given = crate::args::collect_args(spec_cmd, args)?;
+    if cx.raw {
         return Err(Error::InvalidArgs(format!(
             "--raw does not apply to app command {:?}; use the generic verbs",
             spec_cmd.name
         )));
     }
-    let mut ctx = UserCtx::open(global, cwd)?;
+    let ctx = cx.user()?;
     let u: &UserInfo = &ctx.info;
     // The spec the tree was built from must still be the bound one.
     let bound = u
@@ -340,12 +285,12 @@ pub fn run(
         ));
     }
     let ns = u.resolved.ns.clone();
-    let actor = actor_for(matches.get_one::<String>("by").map(String::as_str), false);
+    let actor = actor_for(by, u.actor.as_deref(), false);
     let by = Some(ActorId::new(actor.clone()));
-    with_store!(&mut ctx.opened, s => -> Result<(Value, String)> {
+    with_store!(&mut *ctx.opened, s => -> Result<(Value, String)> {
         let mut vals = BTreeMap::new();
         for a in &spec_cmd.args {
-            if let Some(v) = matches.get_one::<String>(&a.name) {
+            if let Some(v) = given.get(&a.name) {
                 let v = if a.node { find_node(s, &ns, v)?.to_hex() } else { v.clone() };
                 vals.insert(a.name.clone(), v);
             }
@@ -438,33 +383,4 @@ pub fn run(
         }
         Ok((data, human))
     })
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn argv(s: &str) -> Vec<String> {
-        s.split_whitespace().map(str::to_string).collect()
-    }
-
-    #[test]
-    fn dynamic_help_prescan_finds_globals_anywhere() {
-        let (g, sub) = prescan(&argv(
-            "--json claim abc --namespace work --store=sqlite:x.db --raw",
-        ));
-        assert_eq!(sub.as_deref(), Some("claim"));
-        assert_eq!(g.namespace.as_deref(), Some("work"));
-        assert_eq!(g.store.as_deref(), Some("sqlite:x.db"));
-        assert!(g.raw);
-        let (g, sub) = prescan(&argv("--app=issue --replica r2 ready"));
-        assert_eq!(sub.as_deref(), Some("ready"));
-        assert_eq!(g.app.as_deref(), Some("issue"));
-        assert_eq!(g.replica.as_deref(), Some("r2"));
-        // Nothing after `--` is an option.
-        let (g, _) = prescan(&argv("remember -- --namespace x"));
-        assert_eq!(g.namespace, None);
-        let (_, sub) = prescan(&argv("--help"));
-        assert_eq!(sub, None);
-    }
 }

@@ -6,16 +6,17 @@
 //!
 //! Flags: `--explain` (also list blocked nodes and what blocks them).
 
-use clap::{Arg, ArgAction, ArgMatches};
+use std::collections::BTreeMap;
+
 use pim_core::appspec::readiness::{NodeReadiness, gate_resolved, readiness_with};
 use pim_core::gate::{gate_satisfied, now_ms};
 use pim_core::{AppSpec, Error, Journal, Namespace, Result, Store};
 use serde::Serialize;
 use serde_json::Value;
 
-use super::{Builtin, Invocation};
-use crate::config::Ctx;
-use crate::store::{OpenMode, with_store};
+use super::{ArgDef, Builtin};
+use crate::context::Context;
+use crate::store::with_store;
 
 /// The `readiness` builtin.
 pub struct Readiness;
@@ -29,17 +30,19 @@ impl Builtin for Readiness {
         "list ready work per the bound app's readiness rules"
     }
 
-    fn clap_args(&self) -> Vec<Arg> {
-        vec![
-            Arg::new("explain")
-                .long("explain")
-                .action(ArgAction::SetTrue)
-                .help("Also list blocked nodes and what blocks them"),
-        ]
+    fn args(&self) -> Vec<ArgDef> {
+        vec![ArgDef {
+            name: "explain",
+            long: true,
+            switch: true,
+            value_name: "",
+            help: "Also list blocked nodes and what blocks them",
+            conflicts_with: None,
+        }]
     }
 
-    fn run(&self, inv: &Invocation<'_>, matches: &ArgMatches) -> Result<(Value, String)> {
-        run(inv, matches.get_flag("explain"))
+    fn run(&self, cx: &mut Context, args: &BTreeMap<String, String>) -> Result<(Value, String)> {
+        run(cx, crate::args::switch(args, "explain"))
     }
 }
 
@@ -64,9 +67,8 @@ fn title<J: Journal>(n: &NodeReadiness, store: &Store<J>) -> String {
 }
 
 /// Run readiness over the resolved namespace.
-pub fn run(inv: &Invocation<'_>, explain: bool) -> Result<(Value, String)> {
-    let ctx = Ctx::open(inv.global, inv.cwd, OpenMode::Existing)?;
-    let resolved = ctx.resolve(inv.global)?;
+pub fn run(cx: &mut Context, explain: bool) -> Result<(Value, String)> {
+    let resolved = cx.enter_user()?.clone();
     // Only a bound spec can enable this builtin, so a missing one means the
     // binding changed between building the verb list and running it.
     let spec = resolved.spec.clone().ok_or_else(|| {
@@ -75,7 +77,7 @@ pub fn run(inv: &Invocation<'_>, explain: bool) -> Result<(Value, String)> {
             resolved.ns
         ))
     })?;
-    with_store!(&ctx.handle.opened, store => report(explain, store, &resolved.ns, &spec))
+    with_store!(&cx.handle.opened, store => report(explain, store, &resolved.ns, &spec))
 }
 
 fn report<J: Journal>(

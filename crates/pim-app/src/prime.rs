@@ -19,7 +19,8 @@ use crate::config::Ctx;
 use crate::store::{self, GlobalArgs, OpenMode, with_store};
 
 /// `pim prime` arguments (the store is chosen by the global options).
-#[derive(Debug, Args)]
+#[derive(Debug, Args, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct PrimeArgs {}
 
 #[derive(Debug, Serialize)]

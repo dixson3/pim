@@ -12,17 +12,17 @@
 //! recorded and the gate stays open. A recorded failure is a successful
 //! command (exit 0, `ok: true`) — inspect `data.state.satisfied`.
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use clap::{Arg, ArgAction, ArgMatches};
 use pim_core::gate::{self, Outcome, ResolveReport, ShellRunner};
-use pim_core::{ActorId, Journal, Namespace, NodeId, Result, Store};
+use pim_core::{ActorId, Error, Journal, Namespace, NodeId, Result, Store};
 use serde_json::{Value, json};
 
-use super::gate_show::{gate_arg, render_state, spec_of};
-use super::{Builtin, Invocation};
-use crate::config::Ctx;
-use crate::store::{OpenMode, actor_for, find_node, with_store};
+use super::gate_show::{GATE_ARG, render_state, spec_of};
+use super::{ArgDef, Builtin};
+use crate::context::Context;
+use crate::store::{actor_for, find_node, with_store};
 
 /// The `gate.resolve` builtin.
 pub struct GateResolve;
@@ -55,61 +55,70 @@ impl Builtin for GateResolve {
         "resolve (or run) a gate's conditions; closes it when satisfied"
     }
 
-    fn clap_args(&self) -> Vec<Arg> {
+    fn args(&self) -> Vec<ArgDef> {
+        let flag = |name, value_name, help| ArgDef {
+            name,
+            long: true,
+            switch: false,
+            value_name,
+            help,
+            conflicts_with: None,
+        };
+        let switch = |name, help, conflicts_with| ArgDef {
+            name,
+            long: true,
+            switch: true,
+            value_name: "",
+            help,
+            conflicts_with,
+        };
         vec![
-            gate_arg(),
-            Arg::new("condition")
-                .long("condition")
-                .value_name("ID")
-                .help("Condition id to resolve / run"),
-            Arg::new("reject")
-                .long("reject")
-                .action(ArgAction::SetTrue)
-                .conflicts_with("run")
-                .help("Record a failure (rejection) instead of a pass"),
-            Arg::new("run")
-                .long("run")
-                .action(ArgAction::SetTrue)
-                .help("Run the gate's command conditions"),
-            Arg::new("reason")
-                .long("reason")
-                .value_name("TEXT")
-                .help("Note stored with the result"),
-            Arg::new("by")
-                .long("by")
-                .value_name("ACTOR")
-                .help("Acting actor (default: $PIM_ACTOR, then $USER, then `cli`)"),
-            Arg::new("cwd")
-                .long("cwd")
-                .value_name("DIR")
-                .value_parser(clap::value_parser!(PathBuf))
-                .help("Working directory for command conditions"),
+            GATE_ARG,
+            flag("condition", "ID", "Condition id to resolve / run"),
+            switch(
+                "reject",
+                "Record a failure (rejection) instead of a pass",
+                Some("run"),
+            ),
+            switch("run", "Run the gate's command conditions", None),
+            flag("reason", "TEXT", "Note stored with the result"),
+            flag(
+                "by",
+                "ACTOR",
+                "Acting actor (default: $PIM_ACTOR, then $USER, then `cli`)",
+            ),
+            flag("cwd", "DIR", "Working directory for command conditions"),
         ]
     }
 
-    fn run(&self, inv: &Invocation<'_>, m: &ArgMatches) -> Result<(Value, String)> {
-        let s = |k: &str| m.get_one::<String>(k).cloned();
+    fn run(&self, cx: &mut Context, args: &BTreeMap<String, String>) -> Result<(Value, String)> {
+        let s = |k: &str| args.get(k).cloned();
+        let cwd = match args.get("cwd") {
+            Some(d) if d.is_empty() => {
+                return Err(Error::InvalidArgs(
+                    "a value is required for '--cwd <DIR>' but none was supplied".into(),
+                ));
+            }
+            d => d.map(PathBuf::from),
+        };
         let opts = ResolveOpts {
             gate: s("gate").unwrap_or_default(),
             condition: s("condition"),
-            reject: m.get_flag("reject"),
-            run: m.get_flag("run"),
+            reject: crate::args::switch(args, "reject"),
+            run: crate::args::switch(args, "run"),
             reason: s("reason"),
             by: s("by"),
-            cwd: m.get_one::<PathBuf>("cwd").cloned(),
+            cwd,
         };
-        run(inv, &opts)
+        run(cx, &opts)
     }
 }
 
 /// Resolve a gate in the resolved namespace.
-pub fn run(inv: &Invocation<'_>, a: &ResolveOpts) -> Result<(Value, String)> {
-    let ctx = Ctx::open(inv.global, inv.cwd, OpenMode::Existing)?;
-    let resolved = ctx.resolve(inv.global)?;
-    let mut ctx = ctx.for_user_writes(&resolved, inv.global.raw);
-    let ns = &resolved.ns;
-    let raw = inv.global.raw;
-    with_store!(&mut ctx.handle.opened, s => resolve(a, s, ns, raw))
+pub fn run(cx: &mut Context, a: &ResolveOpts) -> Result<(Value, String)> {
+    let ns = cx.enter_user()?.ns.clone();
+    let (raw, actor) = (cx.raw, cx.actor.clone());
+    with_store!(&mut cx.handle.opened, s => resolve(a, s, &ns, raw, actor.as_deref()))
 }
 
 fn resolve<J: Journal>(
@@ -117,9 +126,10 @@ fn resolve<J: Journal>(
     store: &mut Store<J>,
     ns: &Namespace,
     raw: bool,
+    actor: Option<&str>,
 ) -> Result<(Value, String)> {
     let id = find_node(store, ns, &a.gate)?;
-    let by = ActorId::new(actor_for(a.by.as_deref(), raw));
+    let by = ActorId::new(actor_for(a.by.as_deref(), actor, raw));
     let runner = ShellRunner { cwd: a.cwd.clone() };
 
     let report = if a.run {

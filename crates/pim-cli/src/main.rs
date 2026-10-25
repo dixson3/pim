@@ -9,6 +9,8 @@ use serde::Serialize;
 use serde_json::Map;
 use std::process::ExitCode;
 
+mod appcli;
+
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 #[derive(Debug, Parser)]
@@ -218,7 +220,8 @@ fn main() -> ExitCode {
     // App commands depend on the namespace binding, which depends on the
     // global options: pre-scan them (any position) and, unless the
     // subcommand is a built-in, resolve the bound spec first.
-    let (global, sub) = appcmd::prescan(&raw[1..]);
+    let (mut global, sub) = appcli::prescan(&raw[1..]);
+    global.actor = appcli::env_actor();
     let generic = generic_verb_names();
     let mut tree = Cli::command();
     let mut app_cmds = Vec::new();
@@ -231,7 +234,7 @@ fn main() -> ExitCode {
                     if generic.contains(&c.name) {
                         continue;
                     }
-                    if let Some(cmd) = appcmd::clap_command(&spec.app.name, &c) {
+                    if let Some(cmd) = appcli::clap_command(&spec.app.name, &c) {
                         tree = tree.subcommand(cmd);
                         app_cmds.push(c);
                     }
@@ -251,17 +254,9 @@ fn main() -> ExitCode {
                 && let Some(name) = &sub
             {
                 let retired = builtins::retired_verb(name);
-                let message = match (retired, &unresolved) {
-                    (Some(id), Some(reason)) => {
-                        format!("no such verb {name:?}; bind an app that exposes `{id}` ({reason})")
-                    }
-                    (Some(id), None) => format!(
-                        "no such verb {name:?} in the bound app; bind an app that exposes `{id}`"
-                    ),
-                    (None, Some(reason)) => {
-                        format!("unknown command {name:?} (no app commands available: {reason})")
-                    }
-                    (None, None) => return clap_failure(err, wants_json),
+                let Some(message) = builtins::no_such_verb(name, retired, unresolved.as_deref())
+                else {
+                    return clap_failure(err, wants_json);
                 };
                 let env = Envelope::error("invalid_args", &message, Map::new());
                 if wants_json {
@@ -278,14 +273,19 @@ fn main() -> ExitCode {
     if let Some((name, sub_m)) = matches.subcommand()
         && let Some(cmd) = app_cmds.iter().find(|c| c.name == name)
     {
-        let result = cwd().and_then(|cwd| appcmd::run(cmd, sub_m, &global, &cwd));
+        let (args, by) = appcli::flatten(cmd, sub_m);
+        let result = cwd().and_then(|cwd| {
+            let mut cx = pim_app::open(&global, &cwd, store::OpenMode::Existing)?;
+            appcmd::run(cmd, &args, by.as_deref(), &mut cx)
+        });
         return emit(outcome_of(result), wants_json);
     }
 
-    let cli = match Cli::from_arg_matches(&matches) {
+    let mut cli = match Cli::from_arg_matches(&matches) {
         Ok(cli) => cli,
         Err(err) => return clap_failure(err, wants_json),
     };
+    cli.global.actor = appcli::env_actor();
     let outcome = match run(&cli.command, &cli.global) {
         Ok(outcome) => outcome,
         Err(err) => Outcome {

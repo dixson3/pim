@@ -22,27 +22,16 @@
 //! the spec enables.
 
 use std::collections::BTreeMap;
-use std::path::Path;
 
-use clap::{Arg, ArgAction, ArgMatches};
 use pim_core::{AppSpec, Error, Result};
 use serde_json::Value;
 
-use crate::store::GlobalArgs;
+pub use crate::args::ArgDef;
+use crate::context::Context;
 
 pub mod gate_resolve;
 pub mod gate_show;
 pub mod readiness;
-
-/// Where a builtin runs: the global options and the working directory. The
-/// builtin opens the store and resolves the namespace itself (a write needs
-/// a writable context, a read does not).
-pub struct Invocation<'a> {
-    /// Global options of this invocation.
-    pub global: &'a GlobalArgs,
-    /// Working directory (store discovery starts here).
-    pub cwd: &'a Path,
-}
 
 /// One built-in verb.
 pub trait Builtin: Sync {
@@ -52,29 +41,30 @@ pub trait Builtin: Sync {
     /// Fallback help text when the spec row has no `description`.
     fn about(&self) -> &'static str;
 
-    /// The fixed argument and flag set.
-    fn clap_args(&self) -> Vec<Arg>;
+    /// The fixed argument and flag set, as plain data.
+    fn args(&self) -> Vec<ArgDef>;
 
-    /// Run against the resolved store: the JSON `data` payload and its
-    /// human rendering.
-    fn run(&self, inv: &Invocation<'_>, matches: &ArgMatches) -> Result<(Value, String)>;
+    /// Run against the context's resolved namespace with arguments already
+    /// validated by [`crate::args::collect_args`] (switches `"true"` /
+    /// `"false"`): the JSON `data` payload and its human rendering.
+    fn run(&self, cx: &mut Context, args: &BTreeMap<String, String>) -> Result<(Value, String)>;
 
     /// Check a spec row's `defaults`: every key names a flag of this
     /// builtin, boolean flags take a bool and value flags a string or
     /// integer.
     fn check_defaults(&self, defaults: &BTreeMap<String, toml::Value>) -> Result<()> {
-        let args = self.clap_args();
+        let args = self.args();
         for (key, value) in defaults {
             let arg = args
                 .iter()
-                .find(|a| a.get_id() == key.as_str() && a.get_long().is_some())
+                .find(|a| a.name == key.as_str() && a.long)
                 .ok_or_else(|| {
                     Error::InvalidArgs(format!(
                         "appspec: builtin {:?}: defaults key {key:?} is not a flag of this builtin",
                         self.id()
                     ))
                 })?;
-            let ok = if is_switch(arg) {
+            let ok = if arg.switch {
                 value.is_bool()
             } else {
                 value.is_str() || value.is_integer()
@@ -88,10 +78,6 @@ pub trait Builtin: Sync {
         }
         Ok(())
     }
-}
-
-fn is_switch(arg: &Arg) -> bool {
-    matches!(arg.get_action(), ArgAction::SetTrue | ArgAction::SetFalse)
 }
 
 static REGISTRY: &[&dyn Builtin] = &[
@@ -115,26 +101,48 @@ pub fn lookup(id: &str) -> Option<&'static dyn Builtin> {
     registry().iter().copied().find(|b| b.id() == id)
 }
 
-/// Build the clap subcommand `name` for builtin `b`, with the spec's flag
-/// `defaults` applied (already checked by [`Builtin::check_defaults`]).
-pub fn clap_command(
-    b: &dyn Builtin,
-    name: &str,
-    about: String,
-    defaults: &BTreeMap<String, toml::Value>,
-) -> clap::Command {
-    let mut cmd = clap::Command::new(name.to_string()).about(about);
-    for mut arg in b.clap_args() {
-        if let Some(v) = defaults.get(arg.get_id().as_str()) {
-            let text = match v {
-                toml::Value::String(s) => s.clone(),
-                other => other.to_string(),
-            };
-            arg = arg.default_value(text);
-        }
-        cmd = cmd.arg(arg);
+/// Run builtin `id` the way the CLI would run the bound app's verb for it:
+/// the bound spec must enable it in a `[[commands]]` row (the first such
+/// row's `defaults` apply), else the same `invalid_args` "no such verb"
+/// error the CLI gives for a verb the bound app does not expose.
+pub fn run_builtin(
+    cx: &mut Context,
+    id: &str,
+    args: &BTreeMap<String, String>,
+) -> Result<(Value, String)> {
+    if lookup(id).is_none() {
+        return Err(Error::InvalidArgs(format!(
+            "unknown builtin {id:?} (registry: {})",
+            ids().join(", ")
+        )));
     }
-    cmd
+    let spec = crate::appcmd::bound_spec(cx).map_err(|reason| {
+        Error::InvalidArgs(no_such_verb(id, Some(id), Some(&reason)).unwrap_or_default())
+    })?;
+    let row = spec
+        .commands
+        .iter()
+        .find(|c| c.builtin.as_deref() == Some(id) && !GENERIC_VERBS.contains(&c.name.as_str()))
+        .ok_or_else(|| Error::InvalidArgs(no_such_verb(id, Some(id), None).unwrap_or_default()))?;
+    crate::appcmd::run(row, args, None, cx)
+}
+
+/// The message for an unknown verb `name`: `retired` names the builtin an
+/// app must enable to get it, `unresolved` why no app verbs were available.
+/// `None` when neither applies (the front end's own "unknown verb" error).
+pub fn no_such_verb(name: &str, retired: Option<&str>, unresolved: Option<&str>) -> Option<String> {
+    Some(match (retired, unresolved) {
+        (Some(id), Some(reason)) => {
+            format!("no such verb {name:?}; bind an app that exposes `{id}` ({reason})")
+        }
+        (Some(id), None) => {
+            format!("no such verb {name:?} in the bound app; bind an app that exposes `{id}`")
+        }
+        (None, Some(reason)) => {
+            format!("unknown command {name:?} (no app commands available: {reason})")
+        }
+        (None, None) => return None,
+    })
 }
 
 /// The builtin a retired generic verb now lives in (`pim ready` / `pim gate`
@@ -151,16 +159,11 @@ pub fn retired_verb(name: &str) -> Option<&'static str> {
 /// `ready [--explain]` or `resolve GATE [--run] [--by ACTOR]`.
 pub fn usage(b: &dyn Builtin, name: &str) -> String {
     let mut out = name.to_string();
-    for a in b.clap_args() {
-        let value = a
-            .get_value_names()
-            .and_then(|v| v.first())
-            .map(|v| v.to_string())
-            .unwrap_or_else(|| a.get_id().as_str().to_ascii_uppercase());
-        match a.get_long() {
-            None => out.push_str(&format!(" {value}")),
-            Some(long) if is_switch(&a) => out.push_str(&format!(" [--{long}]")),
-            Some(long) => out.push_str(&format!(" [--{long} {value}]")),
+    for a in b.args() {
+        match (a.long, a.switch) {
+            (false, _) => out.push_str(&format!(" {}", a.value_name)),
+            (true, true) => out.push_str(&format!(" [--{}]", a.name)),
+            (true, false) => out.push_str(&format!(" [--{} {}]", a.name, a.value_name)),
         }
     }
     out
@@ -224,26 +227,39 @@ mod tests {
     }
 
     #[test]
-    fn registry_flags_parse() {
+    fn registry_argdefs_well_formed() {
         for b in registry() {
-            let cmd = clap_command(*b, "x", b.about().into(), &BTreeMap::new());
-            cmd.clone().debug_assert();
-            // Every flag accepts its own value shape.
-            for arg in b.clap_args() {
-                let Some(long) = arg.get_long() else { continue };
-                let mut argv = vec!["x".to_string()];
-                if b.id() != "readiness" {
-                    argv.push("abc".into());
+            let args = b.args();
+            for a in &args {
+                assert!(
+                    a.long || !a.switch,
+                    "{}: positional switch {}",
+                    b.id(),
+                    a.name
+                );
+                assert!(
+                    a.switch || !a.value_name.is_empty(),
+                    "{}: {}",
+                    b.id(),
+                    a.name
+                );
+                if let Some(c) = a.conflicts_with {
+                    assert!(
+                        args.iter().any(|o| o.name == c && o.switch),
+                        "{}: {c}",
+                        b.id()
+                    );
                 }
-                argv.push(format!("--{long}"));
-                if !is_switch(&arg) {
-                    argv.push("v".into());
-                }
-                cmd.clone()
-                    .try_get_matches_from(&argv)
-                    .unwrap_or_else(|e| panic!("{}: {argv:?}: {e}", b.id()));
             }
         }
+        assert_eq!(
+            usage(lookup("readiness").unwrap(), "ready"),
+            "ready [--explain]"
+        );
+        assert_eq!(
+            usage(lookup("gate.resolve").unwrap(), "resolve"),
+            "resolve GATE [--condition ID] [--reject] [--run] [--reason TEXT] [--by ACTOR] [--cwd DIR]"
+        );
     }
 
     #[test]
@@ -268,25 +284,6 @@ mod tests {
         );
         g.check_defaults(&defaults(&[("by", toml::Value::String("ci".into()))]))
             .unwrap();
-
-        let on = defaults(&[("explain", toml::Value::Boolean(true))]);
-        let m = clap_command(r, "pending", "p".into(), &on)
-            .try_get_matches_from(["pending"])
-            .unwrap();
-        assert!(m.get_flag("explain"));
-        let m = clap_command(r, "ready", "r".into(), &BTreeMap::new())
-            .try_get_matches_from(["ready"])
-            .unwrap();
-        assert!(!m.get_flag("explain"));
-        let m = clap_command(
-            g,
-            "resolve",
-            "r".into(),
-            &defaults(&[("by", toml::Value::String("ci".into()))]),
-        )
-        .try_get_matches_from(["resolve", "abc"])
-        .unwrap();
-        assert_eq!(m.get_one::<String>("by").map(String::as_str), Some("ci"));
     }
 
     // ---- golden envelope shapes (the `--json` `data` payloads) ----
@@ -299,7 +296,7 @@ mod tests {
     struct Fixture {
         _dir: tempfile::TempDir,
         cwd: std::path::PathBuf,
-        global: GlobalArgs,
+        global: crate::store::GlobalArgs,
         blocker: String,
         blocked: String,
         gate: String,
@@ -353,10 +350,10 @@ mod tests {
         )
         .unwrap();
         drop(s);
-        let global = GlobalArgs {
+        let global = crate::store::GlobalArgs {
             store: Some(format!("sqlite:{}", db.display())),
             namespace: Some("local".into()),
-            ..GlobalArgs::default()
+            ..Default::default()
         };
         Fixture {
             cwd: dir.path().to_path_buf(),
@@ -368,18 +365,30 @@ mod tests {
         }
     }
 
+    /// Run builtin `id` with CLI-style `argv` (`--flag`, `--key value`,
+    /// positionals in order), through the plain-data path.
     fn call(f: &Fixture, id: &str, argv: &[&str]) -> Result<(Value, String)> {
         let b = lookup(id).unwrap();
-        let m = clap_command(b, "x", String::new(), &BTreeMap::new())
-            .try_get_matches_from(std::iter::once("x").chain(argv.iter().copied()))
-            .unwrap();
-        b.run(
-            &Invocation {
-                global: &f.global,
-                cwd: &f.cwd,
-            },
-            &m,
-        )
+        let defs = b.args();
+        let mut given = BTreeMap::new();
+        let mut positional = defs.iter().filter(|d| !d.long);
+        let mut it = argv.iter();
+        while let Some(a) = it.next() {
+            if let Some(name) = a.strip_prefix("--") {
+                let d = defs.iter().find(|d| d.name == name).unwrap();
+                let v = if d.switch {
+                    "true".to_string()
+                } else {
+                    it.next().unwrap().to_string()
+                };
+                given.insert(name.to_string(), v);
+            } else {
+                given.insert(positional.next().unwrap().name.to_string(), a.to_string());
+            }
+        }
+        let args = crate::args::collect_builtin(&defs, &BTreeMap::new(), &given)?;
+        let mut cx = crate::open(&f.global, &f.cwd, crate::store::OpenMode::Existing)?;
+        b.run(&mut cx, &args)
     }
 
     fn keys(v: &Value) -> Vec<&str> {
@@ -465,5 +474,47 @@ mod tests {
         // Already closed: conflict.
         let e = call(&f, "gate.resolve", &[&f.gate, "--by", "alice"]).unwrap_err();
         assert_eq!(e.code(), "conflict");
+    }
+
+    /// Builtins and app commands by name/id: enablement and defaults come
+    /// from the bound spec, as on the CLI.
+    #[test]
+    fn builtin_dispatch_by_id_and_name() {
+        let f = fixture();
+        let mut cx = crate::open(&f.global, &f.cwd, crate::store::OpenMode::Existing).unwrap();
+        let (v, _) = run_builtin(&mut cx, "readiness", &BTreeMap::new()).unwrap();
+        assert_eq!(v["app"], "issue");
+        assert!(v.get("blocked").is_none());
+        let explain = BTreeMap::from([("explain".to_string(), "true".to_string())]);
+        let (v, _) = crate::appcmd::run_command(&mut cx, "ready", &explain, None).unwrap();
+        assert!(v.get("blocked").is_some());
+        let e = run_builtin(
+            &mut cx,
+            "readiness",
+            &BTreeMap::from([("x".into(), "1".into())]),
+        )
+        .unwrap_err();
+        assert_eq!(e.code(), "invalid_args");
+        let claim = BTreeMap::from([("id".to_string(), f.blocker.clone())]);
+        let (v, _) = crate::appcmd::run_command(&mut cx, "claim", &claim, Some("zed")).unwrap();
+        assert_eq!(v["node"]["props"]["assignee"], "zed");
+
+        // An unbound namespace: the CLI's "no such verb" error.
+        cx.locator.namespace = Some("scratch".into());
+        let e = run_builtin(&mut cx, "gate.show", &BTreeMap::new()).unwrap_err();
+        assert_eq!(e.code(), "invalid_args");
+        assert!(e.to_string().contains("no such verb \"gate.show\""), "{e}");
+        let e = crate::appcmd::run_command(&mut cx, "ready", &BTreeMap::new(), None).unwrap_err();
+        assert!(
+            e.to_string()
+                .contains("bind an app that exposes `readiness`"),
+            "{e}"
+        );
+        assert_eq!(
+            run_builtin(&mut cx, "nope", &BTreeMap::new())
+                .unwrap_err()
+                .code(),
+            "invalid_args"
+        );
     }
 }
