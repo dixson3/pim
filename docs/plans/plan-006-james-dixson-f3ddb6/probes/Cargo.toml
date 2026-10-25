@@ -39,3 +39,7 @@ path = "tests/baseline.rs"
 [[test]]
 name = "compatibility"
 path = "tests/compatibility.rs"
+
+[[test]]
+name = "lifecycle_models"
+path = "tests/lifecycle_models.rs"

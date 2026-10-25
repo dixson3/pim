@@ -21,6 +21,8 @@ This plan folder is **portable** — a cold reader understands its purpose, envi
 - [probes/.gitignore](probes/.gitignore) - Ignores probe build output.
 - [probes/src/lib.rs](probes/src/lib.rs) - Shared probe harness: PIM_PROBE_TMP scratch dirs, case runner and CASES count, negative-control switch.
 - [probes/tests/baseline.rs](probes/tests/baseline.rs) - Baseline target: assertion-based characterization of current behaviour on real APIs.
+- [evidence/lifecycle.md](evidence/lifecycle.md) - MODEL results: lifecycle alternatives A1/A2/A3 x shared/local over 38 common S-LC scenarios (233 cases, 2236 permutations), dispositions, counterexample traces and cost analysis; no recommendation.
+- [probes/tests/lifecycle_models.rs](probes/tests/lifecycle_models.rs) - lifecycle_models target: isolated reference models of A1/A2/A3 with declared per-candidate dispositions, permutation convergence checks, oracles and spec calibration.
 - [probes/fixtures/baseline-ops.json](probes/fixtures/baseline-ops.json) - Frozen canonical bytes, sha256 and derived ids for eight canonical ops.
 - [evidence/compatibility-baseline.md](evidence/compatibility-baseline.md) - Compatibility baseline (20 baseline-real cases): legacy fixture manifest, equivalence, legacy-reader, unknown-op/field and version refusal timing, partial writes, follow-ups F4-F9.
 - [probes/tests/compatibility.rs](probes/tests/compatibility.rs) - Compatibility target: legacy generator, freeze, baseline-real cases; candidate model section reserved for Issue 4.2.
