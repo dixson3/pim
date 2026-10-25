@@ -1,6 +1,7 @@
 # Log
 
 ## 2026-10-25
+- executing: epic 4 complete: proposed compatibility/migration contract (eeaf936): migration writes nothing, Close never mapped to archive, legacy ids valid, version gate + fail-closed proposals; operator decision points carried into the package: replicas-upgrade-first policy (F4/sync), separating journal version from CLI envelope schema_version (CD-2), core-write-path gate for native low-level APIs
 - executing: epic 3 complete: edge models 88 cases/31503 permutations (ff2f323); proposed edge-identity ADR (29af3a0) recommends stable birth-id assertion instances, immutable endpoints/type as proposal (ED-2), per-key payload, F1 index repair precondition; relation-key identity rejected (merges independent assertions, 0/8 legacy ids match)
 - executing: epic 2 complete: lifecycle models 272 cases/2974 permutations (c1abcec, 497cafa); proposed ADR recommends A2 orthogonal participation register with participation-blind readiness guard, A3 static-precedence kept as OD-1; A1 rejected on counterexamples; 4.1 compatibility baseline 20/20 (72e552a) with follow-ups F4-F9 (pim-7mk, pim-2ir, pim-xcs, pim-iuj, pim-71s, pim-18x)
 - executing: epic 1 complete: grounding + 78-scenario frozen matrix (5bb41a0); baseline probes 50/50 (a3242d5); follow-ups F1 stale incoming index (pim-jl8), F2 parent-child cycle report (pim-fqy), F3 blocks cycle report (pim-pw6) recorded not fixed
