@@ -1,25 +1,15 @@
 //! `pim` command-line front end.
 
-mod app;
-mod appcmd;
-mod builtins;
-mod config;
-mod dag;
-mod envelope;
-mod formula;
-mod init;
-mod node;
-mod prime;
-mod ref_cmd;
-mod store;
-
 use clap::error::ErrorKind;
 use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
-use envelope::Envelope;
+use pim_app::envelope::Envelope;
+use pim_app::{app, appcmd, builtins, dag, formula, init, node, prime, ref_cmd, store};
 use pim_core::SCHEMA_VERSION;
 use serde::Serialize;
 use serde_json::Map;
 use std::process::ExitCode;
+
+mod appcli;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -230,7 +220,8 @@ fn main() -> ExitCode {
     // App commands depend on the namespace binding, which depends on the
     // global options: pre-scan them (any position) and, unless the
     // subcommand is a built-in, resolve the bound spec first.
-    let (global, sub) = appcmd::prescan(&raw[1..]);
+    let (mut global, sub) = appcli::prescan(&raw[1..]);
+    global.actor = appcli::env_actor();
     let generic = generic_verb_names();
     let mut tree = Cli::command();
     let mut app_cmds = Vec::new();
@@ -243,7 +234,7 @@ fn main() -> ExitCode {
                     if generic.contains(&c.name) {
                         continue;
                     }
-                    if let Some(cmd) = appcmd::clap_command(&spec.app.name, &c) {
+                    if let Some(cmd) = appcli::clap_command(&spec.app.name, &c) {
                         tree = tree.subcommand(cmd);
                         app_cmds.push(c);
                     }
@@ -258,30 +249,21 @@ fn main() -> ExitCode {
         Err(err) => {
             // An unknown verb: a retired generic verb names the builtin an
             // app must enable; outside a bound namespace, say why no app
-            // commands were available.
+            // commands were available. Reported as the `invalid_args` core
+            // error pim-app raises for the same call (`run_command`), so
+            // the envelope message matches the bindings'.
             if err.kind() == ErrorKind::InvalidSubcommand
                 && let Some(name) = &sub
             {
                 let retired = builtins::retired_verb(name);
-                let message = match (retired, &unresolved) {
-                    (Some(id), Some(reason)) => {
-                        format!("no such verb {name:?}; bind an app that exposes `{id}` ({reason})")
-                    }
-                    (Some(id), None) => format!(
-                        "no such verb {name:?} in the bound app; bind an app that exposes `{id}`"
-                    ),
-                    (None, Some(reason)) => {
-                        format!("unknown command {name:?} (no app commands available: {reason})")
-                    }
-                    (None, None) => return clap_failure(err, wants_json),
+                let Some(message) = builtins::no_such_verb(name, retired, unresolved.as_deref())
+                else {
+                    return clap_failure(err, wants_json);
                 };
-                let env = Envelope::error("invalid_args", &message, Map::new());
-                if wants_json {
-                    println!("{}", env.to_json());
-                } else {
-                    eprintln!("error[invalid_args]: {message}");
-                }
-                return exit(env.exit_code());
+                return emit(
+                    outcome_of(Err(pim_core::Error::InvalidArgs(message))),
+                    wants_json,
+                );
             }
             return clap_failure(err, wants_json);
         }
@@ -290,14 +272,19 @@ fn main() -> ExitCode {
     if let Some((name, sub_m)) = matches.subcommand()
         && let Some(cmd) = app_cmds.iter().find(|c| c.name == name)
     {
-        let result = cwd().and_then(|cwd| appcmd::run(cmd, sub_m, &global, &cwd));
+        let (args, by) = appcli::flatten(cmd, sub_m);
+        let result = cwd().and_then(|cwd| {
+            let mut cx = pim_app::open(&global, &cwd, store::OpenMode::Existing)?;
+            appcmd::run(cmd, &args, by.as_deref(), &mut cx)
+        });
         return emit(outcome_of(result), wants_json);
     }
 
-    let cli = match Cli::from_arg_matches(&matches) {
+    let mut cli = match Cli::from_arg_matches(&matches) {
         Ok(cli) => cli,
         Err(err) => return clap_failure(err, wants_json),
     };
+    cli.global.actor = appcli::env_actor();
     let outcome = match run(&cli.command, &cli.global) {
         Ok(outcome) => outcome,
         Err(err) => Outcome {
@@ -314,4 +301,25 @@ fn cwd() -> pim_core::Result<std::path::PathBuf> {
 
 fn exit(code: i32) -> ExitCode {
     ExitCode::from(u8::try_from(code).unwrap_or(1))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeSet;
+
+    /// `pim_app` validates specs against a constant generic-verb list; it
+    /// must equal the list derived from this clap tree.
+    #[test]
+    fn generic_verbs_match_clap() {
+        let clap: BTreeSet<String> = super::generic_verb_names().into_iter().collect();
+        let constant: BTreeSet<String> = super::builtins::GENERIC_VERBS
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        assert_eq!(clap, constant);
+        assert_eq!(
+            super::generic_verb_names().len(),
+            super::builtins::GENERIC_VERBS.len()
+        );
+    }
 }

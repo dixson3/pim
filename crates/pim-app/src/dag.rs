@@ -13,11 +13,13 @@ use clap::{Args, Subcommand};
 use pim_core::{
     ActorId, EdgeId, Error, Journal, Mutation, Namespace, Node, Op, Props, Result, Store,
 };
+use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::config::{UserCtx, UserInfo};
+use crate::config::UserInfo;
+use crate::context::Context;
 use crate::node::{parse_kv, render_node, title_of};
-use crate::store::{GlobalArgs, actor_for, find_node, with_store};
+use crate::store::{GlobalArgs, OpenMode, find_node, with_store};
 
 const EDGE_HELP: &str = "Edge direction follows `bd dep add <from> <to>`: an edge from -> to \
 means `from` depends on / is held by `to` (the iota is written on the dependent). In the \
@@ -29,92 +31,129 @@ child -> parent.";
 #[command(after_help = EDGE_HELP)]
 pub struct EdgeArgs {
     #[command(subcommand)]
-    command: EdgeCommand,
+    pub command: EdgeCommand,
 }
 
+/// `pim edge` subcommands.
 #[derive(Debug, Subcommand)]
-enum EdgeCommand {
+pub enum EdgeCommand {
     /// Add an edge from -> to.
     #[command(after_help = EDGE_HELP)]
-    Add {
-        /// Source node (the dependent).
-        from: String,
-        /// Target node (the dependency / parent).
-        to: String,
-        /// Edge type (must be declared by the bound app, if any).
-        #[arg(long = "type")]
-        ty: String,
-        /// Edge property `key=value` (JSON, else string).
-        #[arg(long = "prop", value_name = "KEY=VALUE")]
-        props: Vec<String>,
-        /// Namespace of `to`, when it differs from the resolved namespace.
-        #[arg(long)]
-        to_namespace: Option<String>,
-        /// Acting actor.
-        #[arg(long)]
-        by: Option<String>,
-    },
+    Add(EdgeAddArgs),
     /// Remove an edge (by id) from its source node.
-    Rm {
-        /// Source node.
-        from: String,
-        /// Edge id (full hex or a unique prefix among the node's edges).
-        edge: String,
-        /// Acting actor.
-        #[arg(long)]
-        by: Option<String>,
-    },
+    Rm(EdgeRmArgs),
     /// List a node's outgoing (or incoming) edges.
-    List {
-        /// Node.
-        id: String,
-        /// List incoming edges instead.
-        #[arg(long)]
-        incoming: bool,
-    },
+    List(EdgeListArgs),
+}
+
+/// `pim edge add` arguments.
+#[derive(Debug, Args, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EdgeAddArgs {
+    /// Source node (the dependent).
+    pub from: String,
+    /// Target node (the dependency / parent).
+    pub to: String,
+    /// Edge type (must be declared by the bound app, if any).
+    #[arg(long = "type")]
+    #[serde(rename = "type")]
+    pub ty: String,
+    /// Edge property `key=value` (JSON, else string).
+    #[arg(long = "prop", value_name = "KEY=VALUE")]
+    #[serde(default, rename = "prop")]
+    pub props: Vec<String>,
+    /// Namespace of `to`, when it differs from the resolved namespace.
+    #[arg(long)]
+    #[serde(default, rename = "to-namespace")]
+    pub to_namespace: Option<String>,
+    /// Acting actor.
+    #[arg(long)]
+    #[serde(default)]
+    pub by: Option<String>,
+}
+
+/// `pim edge rm` arguments.
+#[derive(Debug, Args, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EdgeRmArgs {
+    /// Source node.
+    pub from: String,
+    /// Edge id (full hex or a unique prefix among the node's edges).
+    pub edge: String,
+    /// Acting actor.
+    #[arg(long)]
+    #[serde(default)]
+    pub by: Option<String>,
+}
+
+/// `pim edge list` arguments.
+#[derive(Debug, Args, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EdgeListArgs {
+    /// Node.
+    pub id: String,
+    /// List incoming edges instead.
+    #[arg(long)]
+    #[serde(default)]
+    pub incoming: bool,
 }
 
 /// `pim label` arguments.
 #[derive(Debug, Args)]
 pub struct LabelArgs {
     #[command(subcommand)]
-    command: LabelCommand,
+    pub command: LabelCommand,
 }
 
+/// `pim label` subcommands.
 #[derive(Debug, Subcommand)]
-enum LabelCommand {
+pub enum LabelCommand {
     /// Add a label (exclusive label sets are enforced by the bound app).
-    Add {
-        /// Node.
-        id: String,
-        /// Label, e.g. `priority:p1`.
-        label: String,
-        /// Acting actor.
-        #[arg(long)]
-        by: Option<String>,
-    },
+    Add(LabelAddArgs),
     /// Remove a label.
-    Rm {
-        /// Node.
-        id: String,
-        /// Label.
-        label: String,
-        /// Acting actor.
-        #[arg(long)]
-        by: Option<String>,
-    },
+    Rm(LabelRmArgs),
+}
+
+/// `pim label add` arguments.
+#[derive(Debug, Args, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LabelAddArgs {
+    /// Node.
+    pub id: String,
+    /// Label, e.g. `priority:p1`.
+    pub label: String,
+    /// Acting actor.
+    #[arg(long)]
+    #[serde(default)]
+    pub by: Option<String>,
+}
+
+/// `pim label rm` arguments.
+#[derive(Debug, Args, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LabelRmArgs {
+    /// Node.
+    pub id: String,
+    /// Label.
+    pub label: String,
+    /// Acting actor.
+    #[arg(long)]
+    #[serde(default)]
+    pub by: Option<String>,
 }
 
 /// `pim comment` arguments.
-#[derive(Debug, Args)]
+#[derive(Debug, Args, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct CommentArgs {
     /// Node.
-    id: String,
+    pub id: String,
     /// Comment text.
-    text: String,
+    pub text: String,
     /// Acting actor.
     #[arg(long)]
-    by: Option<String>,
+    #[serde(default)]
+    pub by: Option<String>,
 }
 
 fn edge_json(store: &Store<impl Journal>, e: &pim_core::Edge) -> Value {
@@ -160,8 +199,8 @@ fn get(store: &Store<impl Journal>, id: &pim_core::NodeId) -> Result<Node> {
         .ok_or_else(|| Error::NotFound(format!("node {}", id.short())))
 }
 
-fn by_of(by: Option<&str>, raw: bool) -> Option<ActorId> {
-    Some(ActorId::new(actor_for(by, raw)))
+fn by_of(u: &UserInfo, by: Option<&str>) -> Option<ActorId> {
+    Some(ActorId::new(u.actor_for(by)))
 }
 
 fn node_out(u: &UserInfo, node: &Node, verb: &str) -> (Value, String) {
@@ -175,12 +214,18 @@ fn node_out(u: &UserInfo, node: &Node, verb: &str) -> (Value, String) {
 
 /// Run `pim edge`.
 pub fn run_edge(args: &EdgeArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, String)> {
-    let mut ctx = UserCtx::open(global, cwd)?;
+    let mut cx = Context::open(global, cwd, OpenMode::Existing)?;
+    run_edge_in(&args.command, &mut cx)
+}
+
+/// Run one `pim edge` subcommand against an open [`Context`].
+pub fn run_edge_in(command: &EdgeCommand, cx: &mut Context) -> Result<(Value, String)> {
+    let ctx = cx.user()?;
     let u = &ctx.info;
     let ns = u.resolved.ns.clone();
-    with_store!(&mut ctx.opened, s => -> Result<(Value, String)> {
-        match &args.command {
-            EdgeCommand::Add { from, to, ty, props, to_namespace, by } => {
+    with_store!(&mut *ctx.opened, s => -> Result<(Value, String)> {
+        match command {
+            EdgeCommand::Add(EdgeAddArgs { from, to, ty, props, to_namespace, by }) => {
                 let from = find_node(s, &ns, from)?;
                 let to_ns = to_namespace.as_deref().map(Namespace::new).unwrap_or_else(|| ns.clone());
                 let to = find_node(s, &to_ns, to)?;
@@ -190,7 +235,7 @@ pub fn run_edge(args: &EdgeArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Val
                     p.insert(k, v);
                 }
                 let mut m = Mutation::edge_add(from, to, ty.clone(), p);
-                m.by = by_of(by.as_deref(), u.raw);
+                m.by = by_of(u, by.as_deref());
                 s.apply(&ns, vec![m])?;
                 let node = get(s, &from)?;
                 let edge = node
@@ -209,18 +254,18 @@ pub fn run_edge(args: &EdgeArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Val
                 );
                 Ok((Value::Object(out), human))
             }
-            EdgeCommand::Rm { from, edge, by } => {
+            EdgeCommand::Rm(EdgeRmArgs { from, edge, by }) => {
                 let from = find_node(s, &ns, from)?;
                 let id = find_edge(&get(s, &from)?, edge)?;
                 let mut m = Mutation::on(from, Op::EdgeRemove { id });
-                m.by = by_of(by.as_deref(), u.raw);
+                m.by = by_of(u, by.as_deref());
                 s.apply(&ns, vec![m])?;
                 let mut out = u.head();
                 out.insert("removed".into(), json!(id.to_hex()));
                 out.insert("from".into(), json!(from.to_hex()));
                 Ok((Value::Object(out), format!("removed edge {} from {}", id.short(), from.short())))
             }
-            EdgeCommand::List { id, incoming } => {
+            EdgeCommand::List(EdgeListArgs { id, incoming }) => {
                 let id = find_node(s, &ns, id)?;
                 let edges: Vec<pim_core::Edge> = if *incoming {
                     s.projection().edges_in(&id).cloned().collect()
@@ -254,17 +299,23 @@ pub fn run_edge(args: &EdgeArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Val
 
 /// Run `pim label`.
 pub fn run_label(args: &LabelArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, String)> {
-    let mut ctx = UserCtx::open(global, cwd)?;
+    let mut cx = Context::open(global, cwd, OpenMode::Existing)?;
+    run_label_in(&args.command, &mut cx)
+}
+
+/// Run one `pim label` subcommand against an open [`Context`].
+pub fn run_label_in(command: &LabelCommand, cx: &mut Context) -> Result<(Value, String)> {
+    let ctx = cx.user()?;
     let u = &ctx.info;
     let ns = u.resolved.ns.clone();
-    with_store!(&mut ctx.opened, s => -> Result<(Value, String)> {
-        let (id, op, by, verb) = match &args.command {
-            LabelCommand::Add { id, label, by } => (id, Op::LabelAdd { label: label.clone() }, by, "labelled"),
-            LabelCommand::Rm { id, label, by } => (id, Op::LabelRemove { label: label.clone() }, by, "unlabelled"),
+    with_store!(&mut *ctx.opened, s => -> Result<(Value, String)> {
+        let (id, op, by, verb) = match command {
+            LabelCommand::Add(LabelAddArgs { id, label, by }) => (id, Op::LabelAdd { label: label.clone() }, by, "labelled"),
+            LabelCommand::Rm(LabelRmArgs { id, label, by }) => (id, Op::LabelRemove { label: label.clone() }, by, "unlabelled"),
         };
         let id = find_node(s, &ns, id)?;
         let mut m = Mutation::on(id, op);
-        m.by = by_of(by.as_deref(), u.raw);
+        m.by = by_of(u, by.as_deref());
         s.apply(&ns, vec![m])?;
         Ok(node_out(u, &get(s, &id)?, verb))
     })
@@ -272,16 +323,22 @@ pub fn run_label(args: &LabelArgs, global: &GlobalArgs, cwd: &Path) -> Result<(V
 
 /// Run `pim comment`.
 pub fn run_comment(args: &CommentArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, String)> {
-    let mut ctx = UserCtx::open(global, cwd)?;
+    let mut cx = Context::open(global, cwd, OpenMode::Existing)?;
+    run_comment_in(args, &mut cx)
+}
+
+/// Run `pim comment` against an open [`Context`].
+pub fn run_comment_in(args: &CommentArgs, cx: &mut Context) -> Result<(Value, String)> {
+    let ctx = cx.user()?;
     let u = &ctx.info;
     let ns = u.resolved.ns.clone();
     if args.text.trim().is_empty() {
         return Err(Error::InvalidArgs("comment text must not be empty".into()));
     }
-    with_store!(&mut ctx.opened, s => -> Result<(Value, String)> {
+    with_store!(&mut *ctx.opened, s => -> Result<(Value, String)> {
         let id = find_node(s, &ns, &args.id)?;
         let mut m = Mutation::on(id, Op::Comment { body: args.text.clone() });
-        m.by = by_of(args.by.as_deref(), u.raw);
+        m.by = by_of(u, args.by.as_deref());
         s.apply(&ns, vec![m])?;
         Ok(node_out(u, &get(s, &id)?, "commented on"))
     })

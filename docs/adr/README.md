@@ -18,9 +18,9 @@ allocated by the plan; a record is never deleted, only superseded.
 | [0007](0007-appspec-rule-layer.md) | The TOML AppSpec validator stays the only enforced rule layer; cross-object rules are listed, not hard-coded, and go to ascent (not rhai) when a rule layer is built | accepted | 2026-10-22 |
 | [0008](0008-formula-model.md) | Formulas are a beads TOML subset poured by a public-API library function in one transactional apply; composition, typed vars and re-pour idempotency are deferred | accepted | 2026-10-22 |
 | [0009](0009-gates-and-loops.md) | Loops are formula partials re-poured by a store trigger that fires only on local writes; no native loop construct | accepted | 2026-10-22 |
-| [0010](0010-embedding-architecture.md) | Embedding order is CLI `--json` → napi-rs → pyo3; the fourth slot is a sidecar, not wasm | accepted | 2026-10-22 |
+| [0010](0010-embedding-architecture.md) | Embedding order is CLI `--json` → napi-rs → pyo3; the fourth slot is a sidecar, not wasm; Amendment 1 git backend in the bindings | accepted | 2026-10-22 (amended 2026-10-25) |
 | [0011](0011-dsl-and-ontology-verdicts.md) | DSL and ontology verdicts: Datalog-style queries and formula language deferred; OWL/SHACL/SPARQL is an optional export | accepted | 2026-10-22 |
-| [0012](0012-cli-surface-and-journal-bindings.md) | CLI surface: `--store`/`--namespace`/`--app`, journal-resident AppSpec bindings in `_config`, generic verbs plus app verbs from `[[commands]]` | accepted | 2026-10-24 |
+| [0012](0012-cli-surface-and-journal-bindings.md) | CLI surface: `--store`/`--namespace`/`--app`, journal-resident AppSpec bindings in `_config`, generic verbs plus app verbs from `[[commands]]`; Amendment 1 built-in registry; Amendment 2 `pim-app` library crate | accepted | 2026-10-24 (amended 2026-10-25) |
 
 ## Decision
 

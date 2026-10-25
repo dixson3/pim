@@ -22,9 +22,11 @@ is a pluggable journal, with sqlite and git implementations
 
 ![pim architecture (plan-001 intake diagram)](diagrams/architecture.png)
 
-Source: [diagrams/architecture.d2](diagrams/architecture.d2). It is copied unchanged from the
-plan's intake diagram (`docs/plans/plan-001-james-dixson-c3af0a/diagrams/`). The diagram was
-drawn before execution and differs from the build in these ways:
+Source: [diagrams/architecture.d2](diagrams/architecture.d2). It was copied from the plan's
+intake diagram (`docs/plans/plan-001-james-dixson-c3af0a/diagrams/`); the only later edit is
+plan-005's `pim-app` box, the library crate the CLI and both bindings now call instead of
+`pim-core` directly. The diagram was drawn before execution and differs from the build in
+these ways:
 
 | Diagram says | As built | Source |
 | :-- | :-- | :-- |
@@ -32,7 +34,7 @@ drawn before execution and differs from the build in these ways:
 | AppSpec carries "rules" | The AppSpec TOML validator is the only enforced rule layer. Cross-object rules (P4, P6–P9, G1–G3) are listed in ADR 0007 and are not enforced. | [ADR 0007](adr/0007-appspec-rule-layer.md) Decision |
 | Backends named `JournalSqlite` / `JournalGitObjects` | `SqliteJournal` (`crates/pim-sqlite`) and `GitJournal` (`crates/pim-git`), with tenant handles `SqliteTenant` / `TenantJournal` | [ADR 0006](adr/0006-storage-backends.md) Context |
 | Each backend serves both shapes equally | Both do, but the defaults differ: git for project-local, sqlite for central | [ADR 0006](adr/0006-storage-backends.md) Decision |
-| `pim-node` / `pim-py` sit over the whole core | Both bind `pim-core` + `pim-sqlite` only, with no gix | [ADR 0010](adr/0010-embedding-architecture.md) Decision; `crates/pim-node/Cargo.toml`, `crates/pim-py/Cargo.toml` descriptions |
+| `pim-node` / `pim-py` sit over the whole core | Through plan-001 both bound `pim-core` + `pim-sqlite` only, with no gix. Since plan-005 both also link `pim-app`, which pulls in `pim-git`, so they open `sqlite:` and `git:` stores | [ADR 0010](adr/0010-embedding-architecture.md) Decision; plan-005 D4; `crates/pim-node/Cargo.toml`, `crates/pim-py/Cargo.toml` |
 | Research box with no outcome | DSL: **Defer**. OWL/SHACL/SPARQL: **optional-export**. | [ADR 0011](adr/0011-dsl-and-ontology-verdicts.md) Decision |
 | No wasm or sidecar slot | The fourth embedding slot is an out-of-process sidecar, and wasm is not supported | [ADR 0010](adr/0010-embedding-architecture.md) Decision |
 | No probe crates | `pim-linkprobe` and `pim-rules-probe` exist as experiment crates outside the workspace | `Cargo.toml` `exclude`; [ADR 0007](adr/0007-appspec-rule-layer.md) |
@@ -160,12 +162,13 @@ kept outside the workspace build graph.
 | Path | Role | Notes |
 | :-- | :-- | :-- |
 | `crates/pim-core` | model, ids, journal trait + `MemoryJournal`, merge, transactional `Store`, AppSpec loader/validator, readiness, gates, triggers | front-end-free: no `println!` (SC7b) |
-| `crates/pim-cli` | `pim` binary (clap). Generic verbs (DAG shape): `status`, `prime`, `init`, `app`, `namespace`, `node`, `edge`, `label`, `comment`, `formula pour`, `ref`. App verbs from the bound spec's `[[commands]]`: templates, and builtins from the registry `readiness`, `gate.resolve`, `gate.show` (issue: `ready`, `resolve`, `gate`; provenance: `pending`) | generic verbs: `crates/pim-cli/src/main.rs` `enum Command`; templates: `appcmd.rs`; builtins: `builtins/` ([ADR 0012](adr/0012-cli-surface-and-journal-bindings.md) Amendment 1). Global `--store`/`--namespace`/`--app` |
+| `crates/pim-app` | library behind the CLI and both bindings (plan-005): store/namespace/app resolution, `Context`, the generic verbs, the `[[commands]]` runner, the builtin registry and the envelope; every verb returns `(data, human)` | `crates/pim-app/src/lib.rs`; depends on `pim-core`, `pim-sqlite`, `pim-git`, `pim-formula` |
+| `crates/pim-cli` | `pim` binary: a clap shell over `pim-app` (argv parsing, env reads, envelope printing). Generic verbs (DAG shape): `status`, `prime`, `init`, `app`, `namespace`, `node`, `edge`, `label`, `comment`, `formula pour`, `ref`. App verbs from the bound spec's `[[commands]]`: templates, and builtins from the registry `readiness`, `gate.resolve`, `gate.show` (issue: `ready`, `resolve`, `gate`; provenance: `pending`) | generic verbs: `crates/pim-cli/src/main.rs` `enum Command`; templates: `appcmd.rs`; builtins: `builtins/` ([ADR 0012](adr/0012-cli-surface-and-journal-bindings.md) Amendment 1). Global `--store`/`--namespace`/`--app` |
 | `crates/pim-sqlite` | `SqliteJournal` (rusqlite bundled, WAL), `SqliteTenant`, `PROJECT_DB = ".pim/pim.db"` | ADR 0006 |
 | `crates/pim-git` | `GitJournal` (gix 0.89, grite chunk format, `refs/pim/<ns>/{wal,snapshots}`), `TenantJournal`, sync | `tests/bench.rs` is the ADR 0006 benchmark |
 | `crates/pim-formula` | formula TOML v1 parser, validator, hydrator, `pour` | trigger-loop tests in `tests/trigger_loop.rs` |
-| `crates/pim-node` | napi-rs 3 binding (`PimStore.open` / `apply` / `create` / `get` / `query`) over core + sqlite | `README.md` records build times and packaging shape |
-| `crates/pim-py` | pyo3 0.30 + maturin binding. Pydantic v2 models are generated from `schema/pim-model.schema.json` | `docs/pydantic-ai-tool-interface.md`; tests under `tests/` |
+| `crates/pim-node` | napi-rs 3 binding. `Pim` (plan-005): the envelope mirror over `pim-app` (one method per generic verb, `run`, `builtin`); `PimStore` (`open` / `apply` / `create` / `get` / `query`): the low-level API over core + sqlite | `README.md` records build times and packaging shape; surface: `skills/pim/SKILL.md` "Bindings" |
+| `crates/pim-py` | pyo3 0.30 + maturin binding: `pim.Pim` (same envelope mirror, shared `pim-node` facade) and the low-level `pim.Store`. Pydantic v2 models are generated from `schema/pim-model.schema.json` | `docs/pydantic-ai-tool-interface.md`; tests under `tests/` |
 | `crates/pim-linkprobe` | probe: gix + rusqlite cdylib link spike (EXP-010) | excluded in root `Cargo.toml` |
 | `crates/pim-rules-probe` | probe: provenance rules in ascent and rhai vs TOML | has its own `[workspace]` table (ADR 0007) |
 | `apps/` | `issue.toml`, `guidance.toml`, `provenance.toml` AppSpecs | ADR 0003 / 0007 |

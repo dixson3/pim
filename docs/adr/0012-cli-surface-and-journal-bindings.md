@@ -258,3 +258,56 @@ rejection.
 | `defaults` apply at dispatch | `builtin_dispatch.rs` `builtin_dispatch_defaults_applied` |
 | Generic `ready`/`gate` are gone | `crates/pim-cli/tests/ready.rs` `generic_ready_removed_*` |
 | Provenance `pending` semantics | `crates/pim-cli/tests/convenience_cli.rs` `convenience_builtin_provenance_pending` |
+
+## Amendment 2: `pim-app` library crate (plan-005, 2026-10-25)
+
+**Plan:** plan-005-james-dixson-c37634. **Beads:** `pim-71y`, `pim-1jg`, `pim-1ya`.
+
+### Context
+
+Everything this record describes — store and namespace resolution, `_config` bindings, generic
+verbs, the `[[commands]]` runner and the builtin registry — lived in `crates/pim-cli`, a
+bin-only crate. The in-process bindings (`pim-node`, `pim-py`) could not link it, so they
+exposed only the raw `pim-core` API with no namespace resolution, app binding or app verbs.
+
+### Decision
+
+- **`crates/pim-app` is the library; `pim-cli` is the clap shell.** All verb modules
+  (`app`, `appcmd`, `builtins/*`, `config`, `dag`, `envelope`, `formula`, `init`, `node`,
+  `prime`, `ref_cmd`, `store`) moved to `pim-app`. `pim-cli/src/main.rs` keeps argv pre-scan,
+  the clap tree, env/cwd reads, envelope wrapping, printing and exit codes. The tables above
+  that cite `crates/pim-cli/src/...` now read `crates/pim-app/src/...`.
+- **Plain-data seams.** `Context` (opened store, `store_uri`, resolved ns/binding/spec, `raw`,
+  `actor`, `cwd`) replaces `UserCtx`/`Invocation`; it re-resolves the binding and re-attaches
+  the spec (`Opened::set_spec`) at every verb entry, so a long-lived handle sees `init`/`app
+  bind` made through it. `appcmd::run` and `Builtin::run` take a `BTreeMap<String,String>`
+  validated by `collect_args` (the single validation point); `Builtin::args()` returns plain
+  `ArgDef`s, from which `pim-cli` rebuilds clap `Arg`s. Generic-verb arg structs derive
+  `serde::Deserialize` with the CLI long names, so a binding passes one JSON object per verb.
+- **No env reads in `pim-app`.** The actor default (`PIM_ACTOR` → `USER` → `USERNAME`) is read
+  by `pim-cli` and injected into `Context`; bindings pass `actor` explicitly.
+- **`clap` stays a `pim-app` dependency** (derive attributes in place); a `cli` feature to drop
+  it from the addons is a later size optimisation.
+- **Bindings mirror the envelope.** `pim-node` (`class Pim`) and `pim-py` (`pim.Pim`) expose one
+  method per generic verb, `run(command, args, by)` and `builtin(id, args)`, each returning the
+  CLI envelope's `data`; builtins honour the bound spec's enablement and `defaults` through the
+  same `pim-app` code the CLI uses. CLI-only: `sync`, `formula`, `prime`, `app import/export`.
+- **Generic verb names** are `pim_app::builtins::GENERIC_VERBS`; a `pim-cli` test asserts it
+  equals the clap-derived list.
+
+### Consequences
+
+- One implementation serves three surfaces; `scripts/binding-parity.sh` diffs their `data`
+  for a fixture sequence (`PIM_BINDINGS=1 scripts/harness-smoke.sh`).
+- The CLI's unknown-verb error now carries the same `invalid arguments:` prefix as every other
+  `invalid_args` error (parity fix found by the harness).
+- This resolves the "Owed" item of Amendment 1.
+
+### Evidence
+
+| Claim | Source |
+| :-- | :-- |
+| Coupling was shallow; extraction needs one stub | [exp-001](../plans/plan-005-james-dixson-c37634/findings/exp-001-clap-coupling.md) |
+| Plain-data validation matches clap | `crates/pim-app` tests `collect_args_*`, `argnames_match_clap`, `conflicts_rechecked`; `crates/pim-cli` tests `argdef_roundtrip_*` |
+| Handle re-resolves per call | `crates/pim-app` test `context_rebinds_on_same_handle`; `crates/pim-node/tests/app_verbs.rs` `init_then_run_on_same_handle` |
+| CLI, Node and Python agree | **measured**: `bash scripts/binding-parity.sh` → exit 0, "PASS (15 steps identical across CLI, Node and Python)" |

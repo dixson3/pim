@@ -2,6 +2,7 @@
 resolver = "2"
 members = [
     "crates/pim-core",
+    "crates/pim-app",
     "crates/pim-cli",
     "crates/pim-sqlite",
     "crates/pim-git",

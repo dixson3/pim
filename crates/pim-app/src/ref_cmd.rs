@@ -14,20 +14,21 @@ use pim_core::{
     Store,
 };
 
-use crate::config::Ctx;
+use crate::context::Context;
 use crate::store::{GlobalArgs, OpenMode, actor_for, find_node, with_store};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 /// `pim ref` arguments.
 #[derive(Debug, Args)]
 pub struct RefArgs {
     #[command(subcommand)]
-    command: RefCommand,
+    pub command: RefCommand,
 }
 
+/// `pim ref` subcommands.
 #[derive(Debug, Subcommand)]
-enum RefCommand {
+pub enum RefCommand {
     /// Attach an external reference to a node.
     Add(AddArgs),
     /// List a node's external references.
@@ -36,40 +37,49 @@ enum RefCommand {
     Rm(RmArgs),
 }
 
-#[derive(Debug, Args)]
-struct NodeArgs {
+/// `pim ref list` arguments.
+#[derive(Debug, Args, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NodeArgs {
     /// Node id (full hex or a unique prefix).
-    node: String,
+    pub node: String,
 }
 
-#[derive(Debug, Args)]
-struct AddArgs {
+/// `pim ref add` arguments.
+#[derive(Debug, Args, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AddArgs {
     /// Node id (full hex or a unique prefix).
-    node: String,
+    pub node: String,
     /// What the reference points at: url, path, node, commit, blob, or any
     /// other name (stored as a custom kind; `custom:<name>` also works).
     #[arg(long)]
-    kind: String,
+    pub kind: String,
     /// The pointer itself (URL, path, hash, ...).
     #[arg(long)]
-    target: String,
+    pub target: String,
     /// Role of the reference relative to the node (e.g. `source`).
     #[arg(long)]
-    role: Option<String>,
+    #[serde(default)]
+    pub role: Option<String>,
     /// Acting actor.
     #[arg(long)]
-    by: Option<String>,
+    #[serde(default)]
+    pub by: Option<String>,
 }
 
-#[derive(Debug, Args)]
-struct RmArgs {
+/// `pim ref rm` arguments.
+#[derive(Debug, Args, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RmArgs {
     /// Node id (full hex or a unique prefix).
-    node: String,
+    pub node: String,
     /// Reference id (full hex or a unique prefix among the node's refs).
-    reference: String,
+    pub reference: String,
     /// Acting actor.
     #[arg(long)]
-    by: Option<String>,
+    #[serde(default)]
+    pub by: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -87,12 +97,21 @@ struct RefData {
 /// Run a `pim ref` subcommand: returns the JSON `data` payload and its
 /// human rendering.
 pub fn run(args: &RefArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, String)> {
-    let ctx = Ctx::open(global, cwd, OpenMode::Existing)?;
-    let resolved = ctx.resolve(global)?;
-    let mut ctx = ctx.for_user_writes(&resolved, global.raw);
-    let backend = ctx.handle.opened.backend();
-    let data = with_store!(&mut ctx.handle.opened, s => {
-        execute(s, backend, &resolved.ns, global.raw, &args.command)
+    let mut cx = Context::open(global, cwd, OpenMode::Existing)?;
+    run_in(&args.command, &mut cx)
+}
+
+/// Run one `pim ref` subcommand against an open [`Context`].
+pub fn run_in(command: &RefCommand, cx: &mut Context) -> Result<(Value, String)> {
+    let ctx = cx.user()?;
+    let backend = ctx.opened.backend();
+    let (ns, raw, actor) = (
+        &ctx.info.resolved.ns,
+        ctx.info.raw,
+        ctx.info.actor.as_deref(),
+    );
+    let data = with_store!(&mut *ctx.opened, s => {
+        execute(s, backend, ns, (raw, actor), command)
     })?;
     let human = render(&data);
     let value = serde_json::to_value(&data).map_err(|e| Error::Internal(e.to_string()))?;
@@ -103,7 +122,7 @@ fn execute<J: Journal>(
     store: &mut Store<J>,
     backend: &'static str,
     ns: &Namespace,
-    raw: bool,
+    (raw, actor): (bool, Option<&str>),
     command: &RefCommand,
 ) -> Result<RefData> {
     let node_raw = match command {
@@ -120,7 +139,7 @@ fn execute<J: Journal>(
         RefCommand::Add(a) => {
             let before = refs_of(store, &node)?;
             let mut m = Mutation::ref_add(node, parse_kind(&a.kind)?, &a.target, a.role.clone());
-            m.by = Some(ActorId::new(actor_for(a.by.as_deref(), raw)));
+            m.by = Some(ActorId::new(actor_for(a.by.as_deref(), actor, raw)));
             store.apply(&ns, vec![m])?;
             added = refs_of(store, &node)?
                 .into_iter()
@@ -129,7 +148,7 @@ fn execute<J: Journal>(
         RefCommand::Rm(a) => {
             let id = find_ref(&refs_of(store, &node)?, &a.reference)?;
             let mut m = Mutation::on(node, Op::RefRemove { id });
-            m.by = Some(ActorId::new(actor_for(a.by.as_deref(), raw)));
+            m.by = Some(ActorId::new(actor_for(a.by.as_deref(), actor, raw)));
             store.apply(&ns, vec![m])?;
             removed = Some(id);
         }

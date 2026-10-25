@@ -196,6 +196,22 @@ impl<J: Journal> Store<J> {
         self
     }
 
+    /// Attach, replace or (with `None`) detach the [`AppSpec`] in place.
+    /// Detaching restores the default blocking edge types (`{"blocks"}`),
+    /// so a long-lived handle can move between specs.
+    pub fn set_appspec(&mut self, spec: Option<AppSpec>) {
+        match spec {
+            Some(spec) => {
+                self.blocking_edge_types = spec.blocking_edge_types();
+                self.appspec = Some(spec);
+            }
+            None => {
+                self.blocking_edge_types = BTreeSet::from(["blocks".to_string()]);
+                self.appspec = None;
+            }
+        }
+    }
+
     /// The attached app spec, if any.
     pub fn appspec(&self) -> Option<&AppSpec> {
         self.appspec.as_ref()

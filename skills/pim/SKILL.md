@@ -102,6 +102,60 @@ same kind and moves the old node to `superseded`.
 
 Run `pim <command> --help` for flags; do not guess them.
 
+## Bindings
+
+`pim-node` (napi) and `pim-py` (pyo3) embed the same `pim-app` layer in-process, on `sqlite:`
+and `git:` stores. **Envelope-mirror rule:** a method returns exactly the `data` object
+`pim --json` would print for the same call; on error Node throws an `Error` whose message is
+`[code] message`, Python raises `pim.PimError(code, message)` (`.code`, `.message`). Branch on
+`code`, never on message text.
+
+Open: Node `Pim.open(store, namespace?, {actor?, raw?, cwd?, replica?, create?})`, Python
+`pim.Pim(store, namespace=None, *, actor=None, raw=False, cwd=None, replica=None, create=False)`.
+`store` is a `--store` value (`""` discovers from `cwd`, like the CLI); `actor` stands in for
+`$PIM_ACTOR`; `create` creates a missing store (else `not_found`). The handle re-resolves
+namespace and app on every call, so `init` / `appBind` on an open handle are seen by the next call.
+
+One method per generic verb, derived from the generic-verb table above (`VERBS` in
+`crates/pim-node/src/facade/verbs.rs`). Each takes one args object: keys are the CLI long names
+(`prop-str`, `to-namespace`, `add-label`), positionals by their id (`id`, `from`, `node`, ...),
+repeatable flags as arrays, unknown keys `invalid_args`:
+
+| CLI | Node | Python | Args keys |
+|:--|:--|:--|:--|
+| `init --app A` | `init(dir, app, {force?, by?})` | `init(dir, app, *, force, by)` | writes `dir/.pim/pim.toml` |
+| `node create` | `nodeCreate` | `node_create` | `kind`, `prop[]`, `prop-str[]`, `label[]`, `by` |
+| `node show` | `nodeShow` | `node_show` | `id` |
+| `node update` | `nodeUpdate` | `node_update` | `id`, `set[]`, `set-str[]`, `status`, `add-label[]`, `rm-label[]`, `by` |
+| `node close` / `reopen` | `nodeClose` / `nodeReopen` | `node_close` / `node_reopen` | `id`, `reason` (close), `by` |
+| `node rm` | `nodeRm` | `node_rm` | `id`, `yes: true`, `by` |
+| `node list` | `nodeList` | `node_list` | `kind`, `status`, `label[]`, `stamp`, `open`, `closed`, `limit` |
+| `edge add` | `edgeAdd` | `edge_add` | `from`, `to`, `type`, `prop[]`, `to-namespace`, `by` |
+| `edge rm` / `edge list` | `edgeRm` / `edgeList` | `edge_rm` / `edge_list` | `from`, `edge`, `by` / `id`, `incoming` |
+| `label add` / `rm` | `labelAdd` / `labelRm` | `label_add` / `label_rm` | `id`, `label`, `by` |
+| `comment` | `comment` | `comment` | `id`, `text`, `by` |
+| `ref add` / `ref list` | `refAdd` / `refList` | `ref_add` / `ref_list` | `node`, `kind`, `target`, `role`, `by` / `node` |
+| `app bind` / `app show` | `appBind` / `appShow` | `app_bind` / `app_show` | `ns`, `app`, `force`, `by` / `app` |
+| `namespace list` | `namespaceList()` | `namespace_list()` | none |
+| app verb `CMD` | `run(command, args?, by?)` | `run(command, args=None, by=None)` | the `[[commands]]` row's args |
+| builtin | `builtin(id, args?)` | `builtin(id, args=None)` | `id` = `readiness`, `gate.resolve`, `gate.show` |
+
+`run` dispatches a bound app's `[[commands]]` row (template or builtin row) by name.
+`builtin` calls a registry builtin by id as the bound spec enables it: the row's `defaults`
+apply, and an unbound namespace or a spec that does not enable it is `invalid_args`, as on the
+CLI. Python generic verbs also accept keyword args (`prop_str=` becomes `prop-str`).
+
+Two boolean encodings: generic-verb args take **JSON booleans** (`{"open": true}`); `run` /
+`builtin` args are a string map, so switches are `"true"` / `"false"` (the bindings coerce
+`true` / `false`; other value types are `invalid_args`); absent = false unless the row's
+`defaults` pin it.
+
+CLI-only (no binding method): `sync` (`GitJournal::sync` shells out to `git`; not yet a
+`pim` subcommand either), `formula pour`, `prime`, `status`, `app import` / `app export` (file I/O stays in the
+shell), `app list`, `app unbind`, `namespace create` / `namespace default`, `ref rm`. The
+low-level `PimStore` (Node) / `Store` (Python) `create` / `apply` / `get` / `query` API over
+sqlite remains for compatibility.
+
 ## Rules
 
 - Always pass `--json`; parse with a JSON parser.

@@ -11,6 +11,7 @@
 # crates/pim-cli with cargo and use target/debug/pim (so the check exercises the
 # source, not a stale install); else `pim` on PATH. Exits 0 on success.
 # Envelope checks use jq when available (SMOKE_NO_JQ=1 forces the shell fallback).
+# PIM_BINDINGS=1 also runs scripts/binding-parity.sh (CLI / Node / Python parity).
 #
 # MIT, James Dixson.
 set -euo pipefail
@@ -108,4 +109,11 @@ case "$j" in *"$id"*) ;; *) fail "node list does not show $id: $j" ;; esac
 j="$(run close "${id:0:12}" --reason smoke)"; check_envelope "$j" true
 case "$j" in *'"close_reason":"smoke"'*) ;; *) fail "close did not record the reason: $j" ;; esac
 echo "smoke: issue loop ok (init --app issue, node create, pim ready, claim, node list, close)"
+
+# Binding parity (plan-005 4.1): CLI vs Node vs Python on one fixture. Opt-in
+# (PIM_BINDINGS=1): it builds pim-node (npm) and pim-py (uv + maturin).
+if [ "${PIM_BINDINGS:-}" = 1 ]; then
+  bash "$root/scripts/binding-parity.sh" || fail "binding parity (scripts/binding-parity.sh)"
+  echo "smoke: binding parity ok"
+fi
 echo "smoke: PASS ($pim)"

@@ -14,108 +14,151 @@ use pim_core::model::STATUS_CLOSED;
 use pim_core::{
     ActorId, AppSpec, Error, Journal, Mutation, Namespace, Node, NodeId, Op, Props, Result, Store,
 };
+use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::config::{self, STAMP_APP, STAMP_APP_HASH, UserCtx, UserInfo};
-use crate::store::{GlobalArgs, actor_for, find_node, with_store};
+use crate::config::{self, STAMP_APP, STAMP_APP_HASH, UserInfo};
+use crate::context::Context;
+use crate::store::{GlobalArgs, OpenMode, find_node, with_store};
 
 /// `pim node` arguments.
 #[derive(Debug, Args)]
 pub struct NodeArgs {
     #[command(subcommand)]
-    command: NodeCommand,
+    pub command: NodeCommand,
 }
 
+/// `pim node` subcommands.
 #[derive(Debug, Subcommand)]
-enum NodeCommand {
+pub enum NodeCommand {
     /// Create a node.
     Create(CreateArgs),
     /// Show a node.
-    Show {
-        /// Node id (full hex or a unique prefix).
-        id: String,
-    },
+    Show(ShowArgs),
     /// Set props, status and labels on a node.
     Update(UpdateArgs),
     /// Close a node.
-    Close {
-        /// Node id (full hex or a unique prefix).
-        id: String,
-        /// Why it was closed.
-        #[arg(long)]
-        reason: Option<String>,
-        /// Acting actor.
-        #[arg(long)]
-        by: Option<String>,
-    },
+    Close(CloseArgs),
     /// Reopen a closed node.
-    Reopen {
-        /// Node id (full hex or a unique prefix).
-        id: String,
-        /// Acting actor.
-        #[arg(long)]
-        by: Option<String>,
-    },
+    Reopen(ReopenArgs),
     /// Tombstone (delete) a node. Requires --yes.
-    Rm {
-        /// Node id (full hex or a unique prefix).
-        id: String,
-        /// Confirm the deletion.
-        #[arg(long)]
-        yes: bool,
-        /// Acting actor.
-        #[arg(long)]
-        by: Option<String>,
-    },
+    Rm(RmArgs),
     /// List nodes in the namespace.
     List(ListArgs),
 }
 
-#[derive(Debug, Args)]
-struct CreateArgs {
+/// `pim node create` arguments.
+#[derive(Debug, Args, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CreateArgs {
     /// Node kind (must be declared by the bound app, if any).
     #[arg(long)]
-    kind: String,
+    pub kind: String,
     /// Property `key=value`; the value is parsed as JSON, else taken as a string.
     #[arg(long = "prop", value_name = "KEY=VALUE")]
-    props: Vec<String>,
+    #[serde(default, rename = "prop")]
+    pub props: Vec<String>,
     /// Property `key=value`; the value is always a string.
     #[arg(long = "prop-str", value_name = "KEY=VALUE")]
-    prop_strs: Vec<String>,
+    #[serde(default, rename = "prop-str")]
+    pub prop_strs: Vec<String>,
     /// Label (repeatable).
     #[arg(long = "label")]
-    labels: Vec<String>,
+    #[serde(default, rename = "label")]
+    pub labels: Vec<String>,
     /// Acting actor.
     #[arg(long)]
-    by: Option<String>,
+    #[serde(default)]
+    pub by: Option<String>,
 }
 
-#[derive(Debug, Args)]
-struct UpdateArgs {
+/// `pim node show` arguments.
+#[derive(Debug, Args, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ShowArgs {
     /// Node id (full hex or a unique prefix).
-    id: String,
+    pub id: String,
+}
+
+/// `pim node update` arguments.
+#[derive(Debug, Args, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UpdateArgs {
+    /// Node id (full hex or a unique prefix).
+    pub id: String,
     /// Set a property `key=value` (JSON, else string). `key=null` unsets it.
     #[arg(long = "set", value_name = "KEY=VALUE")]
-    sets: Vec<String>,
+    #[serde(default, rename = "set")]
+    pub sets: Vec<String>,
     /// Set a property `key=value`; the value is always a string.
     #[arg(long = "set-str", value_name = "KEY=VALUE")]
-    set_strs: Vec<String>,
+    #[serde(default, rename = "set-str")]
+    pub set_strs: Vec<String>,
     /// Move to this status (`closed` closes the node).
     #[arg(long)]
-    status: Option<String>,
+    #[serde(default)]
+    pub status: Option<String>,
     /// Add a label (repeatable).
     #[arg(long = "add-label")]
-    add_labels: Vec<String>,
+    #[serde(default, rename = "add-label")]
+    pub add_labels: Vec<String>,
     /// Remove a label (repeatable).
     #[arg(long = "rm-label")]
-    rm_labels: Vec<String>,
+    #[serde(default, rename = "rm-label")]
+    pub rm_labels: Vec<String>,
     /// Acting actor.
     #[arg(long)]
-    by: Option<String>,
+    #[serde(default)]
+    pub by: Option<String>,
+}
+
+/// `pim node close` arguments.
+#[derive(Debug, Args, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CloseArgs {
+    /// Node id (full hex or a unique prefix).
+    pub id: String,
+    /// Why it was closed.
+    #[arg(long)]
+    #[serde(default)]
+    pub reason: Option<String>,
+    /// Acting actor.
+    #[arg(long)]
+    #[serde(default)]
+    pub by: Option<String>,
+}
+
+/// `pim node reopen` arguments.
+#[derive(Debug, Args, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReopenArgs {
+    /// Node id (full hex or a unique prefix).
+    pub id: String,
+    /// Acting actor.
+    #[arg(long)]
+    #[serde(default)]
+    pub by: Option<String>,
+}
+
+/// `pim node rm` arguments.
+#[derive(Debug, Args, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RmArgs {
+    /// Node id (full hex or a unique prefix).
+    pub id: String,
+    /// Confirm the deletion.
+    #[arg(long)]
+    #[serde(default)]
+    pub yes: bool,
+    /// Acting actor.
+    #[arg(long)]
+    #[serde(default)]
+    pub by: Option<String>,
 }
 
 /// `pim node list` filters (shared by app `list` templates).
-#[derive(Debug, Args, Default, Clone)]
+#[derive(Debug, Args, Default, Clone, Deserialize)]
+#[serde(deny_unknown_fields, default)]
 pub struct ListArgs {
     /// Only this kind.
     #[arg(long)]
@@ -125,6 +168,7 @@ pub struct ListArgs {
     pub status: Option<String>,
     /// Only nodes carrying this label (repeatable; all must match).
     #[arg(long = "label")]
+    #[serde(rename = "label")]
     pub labels: Vec<String>,
     /// Only nodes stamped with this app.
     #[arg(long = "stamp", value_name = "APP")]
@@ -187,8 +231,8 @@ pub fn title_of(n: &Node) -> String {
         .to_string()
 }
 
-fn by_of(by: Option<&str>, raw: bool) -> Option<ActorId> {
-    Some(ActorId::new(actor_for(by, raw)))
+fn by_of(u: &UserInfo, by: Option<&str>) -> Option<ActorId> {
+    Some(ActorId::new(u.actor_for(by)))
 }
 
 fn with_by(mut m: Mutation, by: &Option<ActorId>) -> Mutation {
@@ -400,12 +444,34 @@ pub fn list_output(u: &UserInfo, nodes: &[&Node], show: &[String]) -> (Value, St
 
 /// Run `pim node`.
 pub fn run(args: &NodeArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, String)> {
-    let mut ctx = UserCtx::open(global, cwd)?;
+    let mut cx = Context::open(global, cwd, OpenMode::Existing)?;
+    run_in(&args.command, &mut cx)
+}
+
+impl ListArgs {
+    /// Re-check the clap constraints the derive path cannot see
+    /// (`--open` conflicts with `--closed`).
+    pub fn check(&self) -> Result<()> {
+        if self.open && self.closed {
+            return Err(Error::InvalidArgs(
+                "the argument '--open' cannot be used with '--closed'".into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
+/// Run one `pim node` subcommand against an open [`Context`].
+pub fn run_in(command: &NodeCommand, cx: &mut Context) -> Result<(Value, String)> {
+    if let NodeCommand::List(a) = command {
+        a.check()?;
+    }
+    let ctx = cx.user()?;
     let u = &ctx.info;
     let raw = u.raw;
     let ns = u.resolved.ns.clone();
-    with_store!(&mut ctx.opened, s => -> Result<(Value, String)> {
-        match &args.command {
+    with_store!(&mut *ctx.opened, s => -> Result<(Value, String)> {
+        match command {
             NodeCommand::Create(a) => {
                 let mut props = Props::new();
                 for kv in &a.props {
@@ -418,18 +484,18 @@ pub fn run(args: &NodeArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, S
                 }
                 let keys: Vec<&str> = props.keys().map(String::as_str).collect();
                 reject_stamp_fields(&keys, raw)?;
-                let by = by_of(a.by.as_deref(), raw);
+                let by = by_of(u, a.by.as_deref());
                 let id = create_node(s, u, &a.kind, props, &a.labels, |_| Ok(vec![]), by)?;
                 Ok(done(u, &get(s, &id)?, "created"))
             }
-            NodeCommand::Show { id } => {
+            NodeCommand::Show(ShowArgs { id }) => {
                 let id = find_node(s, &ns, id)?;
                 Ok(done(u, &get(s, &id)?, ""))
             }
             NodeCommand::Update(a) => {
                 let id = find_node(s, &ns, &a.id)?;
                 let node = get(s, &id)?;
-                let by = by_of(a.by.as_deref(), raw);
+                let by = by_of(u, a.by.as_deref());
                 let mut ops = Vec::new();
                 let mut keys = Vec::new();
                 for (kv, json) in a
@@ -458,16 +524,16 @@ pub fn run(args: &NodeArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, S
                 s.apply(&ns, muts)?;
                 Ok(done(u, &get(s, &id)?, "updated"))
             }
-            NodeCommand::Close { id, reason, by } => {
+            NodeCommand::Close(CloseArgs { id, reason, by }) => {
                 let id = find_node(s, &ns, id)?;
-                let by = by_of(by.as_deref(), raw);
+                let by = by_of(u, by.as_deref());
                 s.apply(&ns, vec![with_by(Mutation::on(id, Op::Close { reason: reason.clone() }), &by)])?;
                 Ok(done(u, &get(s, &id)?, "closed"))
             }
-            NodeCommand::Reopen { id, by } => {
+            NodeCommand::Reopen(ReopenArgs { id, by }) => {
                 let id = find_node(s, &ns, id)?;
                 let node = get(s, &id)?;
-                let by = by_of(by.as_deref(), raw);
+                let by = by_of(u, by.as_deref());
                 let open = u
                     .resolved
                     .spec
@@ -487,7 +553,7 @@ pub fn run(args: &NodeArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, S
                 s.apply(&ns, muts)?;
                 Ok(done(u, &get(s, &id)?, "reopened"))
             }
-            NodeCommand::Rm { id, yes, by } => {
+            NodeCommand::Rm(RmArgs { id, yes, by }) => {
                 let id = find_node(s, &ns, id)?;
                 if !yes {
                     return Err(Error::InvalidArgs(format!(
@@ -495,7 +561,7 @@ pub fn run(args: &NodeArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, S
                         id.short()
                     )));
                 }
-                let by = by_of(by.as_deref(), raw);
+                let by = by_of(u, by.as_deref());
                 s.apply(&ns, vec![with_by(Mutation::on(id, Op::Tombstone), &by)])?;
                 Ok(done(u, &get(s, &id)?, "deleted"))
             }

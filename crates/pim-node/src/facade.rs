@@ -1,4 +1,12 @@
-//! Binding-neutral JSON facade over `Store<SqliteJournal>`.
+//! Binding-neutral JSON facade.
+//!
+//! Two layers live here, both free of napi so `pim-py` can reuse them:
+//!
+//! * [`Pim`] (in `verbs`) — the envelope mirror over `pim-app`: generic
+//!   verbs, app commands and builtins against `sqlite:` or `git:` stores,
+//!   each returning the CLI's `--json` `data` value.
+//! * [`Facade`] — the original low-level API over `Store<SqliteJournal>`
+//!   (kept for compatibility; described below).
 //!
 //! Every language binding (napi here, pyo3 in `pim-py`) speaks the same
 //! JSON shapes across the FFI boundary, so the binding layers stay thin and
@@ -18,6 +26,10 @@ use std::path::Path;
 use pim_core::{Error, Mutation, Namespace, Node, NodeId, Op, ReplicaId, Result, Store};
 use pim_sqlite::SqliteJournal;
 use serde_json::{Map, Value, json};
+
+mod verbs;
+
+pub use verbs::{OpenOpts, Pim, VERBS, coerce_args};
 
 /// A SQLite-backed pim store plus a default namespace.
 pub struct Facade {

@@ -135,3 +135,41 @@ The build-cost figures below set what each surface costs. Every row in the table
 | pim-git and pim-sqlite fail on wasip1; only core and sqlite build for unknown-unknown | **measured** in this issue | probe table above (exit codes 0 / 101, first errors verbatim) |
 | A trimmed gix compiles for wasip1 but not for unknown-unknown | **measured** in this issue | supplementary probe table above |
 | The harness smoke check passes and is cheap | **measured** in Issue 6.1 | `bash scripts/harness-smoke.sh` → exit 0, "smoke: status ok (28 ms)"; 0.27 s end to end |
+
+## Amendment 1: git backend in the in-process bindings (plan-005, 2026-10-25)
+
+**Plan:** plan-005-james-dixson-c37634 (decision D4).
+
+### Context
+
+The Decision above calls `pim-node` "a thin binding over `pim-core` + `pim-sqlite`, with no
+gix". plan-005 makes the bindings open the same `sqlite:` and `git:` stores as the CLI, through
+the shared `pim-app` crate (ADR 0012 Amendment 2), which depends on `pim-git`.
+
+### Decision
+
+- `pim-node` and `pim-py` link `pim-git` **unconditionally** (via `pim-app`); there is no `git`
+  cargo feature. Both store schemes resolve in-process.
+- `sync` is **not** exposed in the bindings: gix 0.89 has no push and `pim-git` shells out to
+  the `git` binary, so a binding `sync` would need `git` on PATH. Filed as a follow-on.
+- Everything else in this record stands: the order CLI → napi → pyo3 → sidecar, the envelope
+  as the contract, `pim-core` compiling for wasm, no publishing yet.
+
+### Consequences
+
+- Release artifacts roughly double (macOS arm64, measured): `libpim_node.dylib` 3.3 → 7.0 MB,
+  wheel 1.6 → 3.0 MB, `_native.abi3.so` 3.6 → 7.2 MB; dev dylib 7.0 → 21.1 MB. Cold dev build
+  +1.2 s; release CPU ≈2.8×. A `git` feature to drop gix is a documented option if a host
+  objects to the size.
+- `otool -L` is unchanged (libiconv, libSystem only): gix brings no `-sys`, OpenSSL or SSH
+  crates; zlib is pure Rust.
+- Linux and Windows artifacts are unmeasured; the publishing follow-on carries the CI matrix.
+
+### Evidence
+
+| Claim | Source |
+| :-- | :-- |
+| Links and runs in the napi cdylib and the abi3 wheel; sizes and build times | [exp-002](../plans/plan-005-james-dixson-c37634/findings/exp-002-gix-in-addons.md) measurements table |
+| No new dynamic dependencies | exp-002, `otool -L` output |
+| Sync needs the `git` binary | `crates/pim-git/src/sync.rs:33`; exp-002 |
+| sqlite and git stores both work through the bindings | `crates/pim-node/tests/verbs_roundtrip.rs` `verbs_roundtrip_git`; `crates/pim-py/tests/test_verbs.py` `test_verbs_roundtrip_git` |

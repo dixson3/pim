@@ -11,6 +11,16 @@ authors = [{ name = "James Dixson", email = "dixson3@gmail.com" }]
 requires-python = ">=3.10"
 dependencies = ["pydantic>=2,<3"]
 
+[dependency-groups]
+dev = ["pytest", "maturin"]
+
+[tool.uv]
+# Do not build/install `pim` itself into the uv env: uv's build cache keys
+# on pyproject.toml only, so a Rust change would leave a stale extension.
+# tests/conftest.py builds the wheel instead (scripts/build_native.py, an
+# incremental cargo build) and puts it first on sys.path.
+package = false
+
 [tool.maturin]
 python-source = "python"
 module-name = "pim._native"

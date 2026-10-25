@@ -6,6 +6,8 @@ consumers: Consumers {
   py: "pim-py (pyo3)\npydantic models"
 }
 
+app: "pim-app (Rust lib, plan-005)\nstore/namespace/app resolution · generic verbs\n[[commands]] runner · builtins · envelope"
+
 core: pim-core (Rust) {
   formula: "Formula\nTOML v1 → hydrate → pour"
   appspec: "AppSpec (memory apps)\nkinds · label sets · edge types · rules"
@@ -34,9 +36,12 @@ research: Research-only (this plan) {
   style.stroke-dash: 3
 }
 
-consumers.cli -> core
-consumers.node -> core
-consumers.py -> core
+consumers.cli -> app
+consumers.node -> app
+consumers.py -> app
+app -> core
+app -> backends.git: "git: stores"
+app -> backends.sqlite: "sqlite: stores"
 core.journal -> backends.sqlite
 core.journal -> backends.git
 backends.sqlite -> deploy.local

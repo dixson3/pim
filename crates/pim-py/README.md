@@ -1,7 +1,10 @@
 # pim-py
 
-Python binding for pim: pyo3 0.30 + maturin over `pim-core` + `pim-sqlite`, with pydantic v2
-models generated from pim-core's `schemars` JSON schema. Plan-001 Issue 6.3.
+Python binding for pim: pyo3 0.30 + maturin, with pydantic v2 models generated from pim-core's
+`schemars` JSON schema. Plan-001 Issue 6.3 (`Store`, over `pim-core` + `pim-sqlite`); plan-005
+Epic 3 (`Pim`, over `pim-app`, `sqlite:` and `git:` stores).
+
+The low-level API (kept for compatibility):
 
 ```python
 from pim import Store
@@ -12,14 +15,52 @@ node = store.get(nid)                              # pim.models.Node (pydantic v
 store.query(kind="issue", label="mem")             # list[Node]
 ```
 
-Errors: `ValueError("[invalid_args] ...")` for bad input / app-spec violations,
-`pim.PimError("[<code>] ...")` otherwise (codes = pim-core `Error::code`).
+## `Pim`: the envelope mirror (plan-005)
+
+```python
+from pim import Pim, PimError
+pim = Pim("sqlite:/tmp/pim.db", "work", actor="me", create=True)   # or "git:PATH"; "" = discover
+pim.init("/tmp", "issue")                                          # force=, by=; writes /tmp/.pim/pim.toml
+node = pim.node_create({"kind": "task", "prop-str": ["title=hi"]})["node"]
+pim.run("claim", {"id": node["id"]}, by="alice")                    # app verb: a [[commands]] row
+pim.builtin("readiness", {"explain": True})                         # registry builtin
+pim.node_list(open=True, limit=10)                                  # kwargs: prop_str= -> "prop-str"
+```
+
+`Pim(store, namespace=None, *, actor=None, raw=False, cwd=None, replica=None, create=False)`
+opens a store over pim-app. Every method returns the `data` dict `pim --json` prints for the same
+call; errors raise `pim.PimError(code, message)`.
+
+- **Generic verbs**, one snake_case method each (`pim.VERBS`): `node_create`, `node_show`,
+  `node_update`, `node_close`, `node_reopen`, `node_rm`, `node_list`, `edge_add`, `edge_rm`,
+  `edge_list`, `label_add`, `label_rm`, `comment`, `ref_add`, `ref_list`, `app_bind`, `app_show`,
+  `namespace_list`, plus `init(dir, app, *, force=False, by=None)` and `verb(name, args)`. Args are
+  one dict whose keys are the CLI long names (`prop-str`, `to-namespace`) or the positional's id
+  (`id`, `from`, `node`); repeatable flags are lists, switches are Python **bools**, unknown keys
+  raise `PimError("invalid_args", ...)`.
+- **`run(command, args=None, by=None)`** runs the bound app's `[[commands]]` row `command`.
+  **`builtin(id, args=None)`** runs `readiness`, `gate.resolve` or `gate.show` honouring the bound
+  spec's enablement and row `defaults`; disabled or unbound raises `invalid_args`, as the CLI
+  does. Their `args` map is `str -> str | bool`: bools are coerced to `"true"` / `"false"`,
+  absent = false (unless a row default pins it).
+- The handle re-resolves namespace and app per call, so `init` / `app_bind` on an open handle take
+  effect on the next call.
+- CLI-only, no method: `sync`, `formula pour`, `prime`, `status`, `app import` / `export` /
+  `list` / `unbind`, `namespace create` / `default`, `ref rm`.
+
+Full method/flag table: `skills/pim/SKILL.md`, "Bindings".
+
+## Errors
+
+Errors: `pim.PimError` has `.code` / `.message` and `str()` = `[<code>] message` (codes =
+pim-core `Error::code`); the low-level `Store` raises `ValueError("[invalid_args] ...")` for bad
+input / app-spec violations, `pim.PimError` otherwise.
 
 ## Layout
 
 | path | what |
 | :-- | :-- |
-| `src/lib.rs` | native module `pim._native` (cdylib): `Store` (JSON text in/out), `model_json_schema()`, `PimError` |
+| `src/lib.rs` | native module `pim._native` (cdylib): `Pim`, `Store` (JSON text in/out), `model_json_schema()`, `VERBS` |
 | `python/pim/__init__.py` | typed wrapper: JSON <-> pydantic models |
 | `python/pim/models.py` | **generated** pydantic v2 models (`Node`, `Edge`, `ExternalRef`, ...) |
 | `schema/pim-model.schema.json` | **generated** JSON schema (schemars, draft 2020-12) the models are built from |

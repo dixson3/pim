@@ -7,11 +7,13 @@ use std::path::{Path, PathBuf};
 
 use clap::Args;
 use pim_core::{Error, Result};
+use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::config::{self, Ctx};
+use crate::config;
+use crate::context::Context;
 use crate::store::{
-    GlobalArgs, LOCAL_CONFIG, LocalConfig, OpenMode, PIM_DIR, StoreSource, actor, with_store,
+    GlobalArgs, LOCAL_CONFIG, LocalConfig, OpenMode, PIM_DIR, StoreSource, with_store,
 };
 
 /// The namespace `init` uses when `--namespace` is not given.
@@ -19,9 +21,12 @@ pub const DEFAULT_NS: &str = "local";
 
 /// Shipped AppSpecs, embedded byte-equal to the repository's `apps/*.toml`.
 pub const SHIPPED: &[(&str, &str)] = &[
-    ("issue", include_str!("../apps/issue.toml")),
-    ("guidance", include_str!("../apps/guidance.toml")),
-    ("provenance", include_str!("../apps/provenance.toml")),
+    ("issue", include_str!("../../pim-cli/apps/issue.toml")),
+    ("guidance", include_str!("../../pim-cli/apps/guidance.toml")),
+    (
+        "provenance",
+        include_str!("../../pim-cli/apps/provenance.toml"),
+    ),
 ];
 
 /// The text of a shipped spec.
@@ -30,15 +35,18 @@ pub fn shipped(name: &str) -> Option<&'static str> {
 }
 
 /// `pim init` arguments. `--app` and `--namespace` are the global options.
-#[derive(Debug, Args)]
+#[derive(Debug, Default, Args, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct InitArgs {
     /// Rebind the namespace even if it is bound to a different spec or holds
     /// nodes stamped by another app.
     #[arg(long)]
-    force: bool,
+    #[serde(default)]
+    pub force: bool,
     /// Acting actor.
     #[arg(long)]
-    by: Option<String>,
+    #[serde(default)]
+    pub by: Option<String>,
 }
 
 fn spec_text(app: &str, cwd: &Path) -> Result<String> {
@@ -91,8 +99,33 @@ pub fn run(args: &InitArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, S
         app: None,
         ..global.clone()
     };
-    let ctx = Ctx::open(&open_args, cwd, OpenMode::Create)?;
-    let ns = global
+    let mut ctx = Context::open(&open_args, cwd, OpenMode::Create)?;
+    init_with(&mut ctx, cwd, text, args)
+}
+
+/// `pim init` against an open [`Context`]: import `app` (a shipped name or
+/// a spec file relative to `dir`), create and bind the namespace (the
+/// context's `namespace`, else [`DEFAULT_NS`]) and make it the default;
+/// `dir` receives `.pim/pim.toml` as the CLI would write it there.
+pub fn run_in(
+    ctx: &mut Context,
+    dir: &Path,
+    app: Option<&str>,
+    args: &InitArgs,
+) -> Result<(Value, String)> {
+    let text = app.map(|a| spec_text(a, dir)).transpose()?;
+    init_with(ctx, dir, text, args)
+}
+
+fn init_with(
+    ctx: &mut Context,
+    cwd: &Path,
+    text: Option<String>,
+    args: &InitArgs,
+) -> Result<(Value, String)> {
+    ctx.enter_config()?;
+    let ns = ctx
+        .locator
         .namespace
         .clone()
         .unwrap_or_else(|| DEFAULT_NS.to_string());
@@ -103,16 +136,15 @@ pub fn run(args: &InitArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, S
         StoreSource::LocalConfig => None,
         StoreSource::Flag => Some(write_local_config(
             cwd,
-            global.store.as_deref().unwrap_or_default(),
+            ctx.locator.store.as_deref().unwrap_or_default(),
         )?),
         StoreSource::DiscoveredGit => Some(write_local_config(ctx.handle.uri.path(), "git:.")?),
         StoreSource::DefaultSqlite => Some(write_local_config(cwd, "sqlite:.pim/pim.db")?),
     };
 
-    let by = actor(args.by.as_deref());
+    let by = ctx.actor_of(args.by.as_deref());
     let current = ctx.view.binding(&ns).cloned();
-    let store_uri = ctx.handle.uri.to_string();
-    let mut ctx = ctx.for_config_writes();
+    let store_uri = ctx.store_uri.clone();
     let (imported, bound) = with_store!(&mut ctx.handle.opened, s => -> Result<_> {
         let imported = match &text {
             Some(t) => Some(config::import_spec(s, t, None, Some(&by))?),
@@ -191,7 +223,7 @@ mod tests {
                 "crates/pim-cli/apps/{name}.toml drifted from apps/"
             );
             let spec = pim_core::AppSpec::from_toml(text).unwrap();
-            crate::builtins::check_spec(&spec).unwrap();
+            crate::builtins::check_spec(&spec, crate::builtins::GENERIC_VERBS).unwrap();
         }
     }
 }

@@ -2,7 +2,7 @@
 	"name": "@dixson3/pim-node",
 	"version": "0.1.0",
 	"private": true,
-	"description": "pim agent memory: Node.js binding (napi-rs 3) over pim-core + pim-sqlite",
+	"description": "pim agent memory: Node.js binding (napi-rs 3) over pim-app (sqlite and git stores)",
 	"license": "MIT",
 	"author": "James Dixson <dixson3@gmail.com>",
 	"repository": "https://github.com/dixson3/pim",
@@ -24,8 +24,8 @@
 		]
 	},
 	"scripts": {
-		"build": "napi build --platform --release",
-		"build:debug": "napi build --platform"
+		"build": "napi build --platform --release && node scripts/copy-addon.js",
+		"build:debug": "napi build --platform && node scripts/copy-addon.js"
 	},
 	"devDependencies": {
 		"@napi-rs/cli": "^3"
