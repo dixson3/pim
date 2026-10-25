@@ -1,0 +1,18 @@
+direction: down
+baseline: "1. Current behavior + ADR obligations\nAll three apps; API and replay evidence"
+lifecycle: "2. Lifecycle alternatives + probes\nViews vs explicit vs derived participation"
+identity: "3. Edge identity alternatives + probes\nFresh ID vs stable instance vs relation key"
+contracts: "4. Combined contracts\nQueries, history, merge, compatibility"
+review: "5. Independent evidence review\nProposed ADRs + traceability + limitations"
+operator: "Operator decision\nAccept, revise or reject ADRs" {
+  shape: diamond
+}
+future: "Separate implementation plan\nNo shipped behavior changes in this plan" {
+  style.stroke-dash: 3
+}
+baseline -> lifecycle
+lifecycle -> identity: lifecycle investigation complete
+identity -> contracts
+contracts -> review
+review -> operator
+operator -> future: separate authorization

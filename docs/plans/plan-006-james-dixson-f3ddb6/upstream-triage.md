@@ -16,5 +16,5 @@ Labels: enhancement
 > ## Purpose and operator direction
 Seed a future yf-plan investigation into memory-native lifecycle primitives, with an explicit ADR before implementation. The 2026-10-25 ADR audit exposed two status r...
 
-**Disposition:**
-**Notes:**
+**Disposition:** partial
+**Notes:** Operator selected design and probes only on 2026-10-25. Include lifecycle alternatives, subsequent edge-identity evaluation, proposed ADRs, query/readiness and merge/migration contracts, and executable evidence. Defer all shipped behavior changes and implementation to a separately approved plan; leave #7 open.
