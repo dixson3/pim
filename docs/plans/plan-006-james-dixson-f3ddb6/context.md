@@ -10,8 +10,7 @@ records the machine and date of capture._
 
 ## Project environment
 
-Describe the project this plan belongs to: what it does, what stack it uses,
-any non-obvious setup. A cold reader should not need to infer this from code.
+pim is a Rust agent-memory library and CLI with SQLite/git-backed journals, AppSpec-defined applications, typed edges, formulas, gates and Node/Python bindings. Baseline: `60e5caa7bec392181b6ba0d8d23f214d8528a48d`. Planning is decision-first and does not authorize changes to shipped behavior.
 
 ## Tool inventory
 
@@ -34,19 +33,17 @@ any non-obvious setup. A cold reader should not need to infer this from code.
 ## Operator identity
 
 - Git user: `james-dixson`
-- Attribution: fill in role, contact, and authority scope before intake.
+- Attribution: James Dixson (dixson3), Yoshiko Studios LLC, MIT; operator approves architecture and implementation independently.
+- Operator explicitly chose design and probes only, with excluded unfinished work still blocking as the starting hypothesis.
 
 ## Runtime assumptions
 
-List the assumptions this plan makes about the environment it will execute in
-(OS, shell, network access, credentials, side-effect permissions). A cold
-reader on a different machine should be able to decide whether the plan is
-safe to run as-is.
+Run commands from the repository root with its pinned Rust toolchain. Python helpers use uv-managed Python only. Cargo may require network access for uncached dependencies; record unavailable tools rather than claiming a pass. Use isolated temporary stores and fixtures, never operator memory stores. Beads is local-only embedded Dolt: planning preflight passed with a non-blocking server-profile warning; do not migrate its engine. GitHub reads are authorized; upstream writes and code landing require separate authorization. Commit plan bookkeeping locally as it changes. No cryptography, dereferencing external references or production data migration is authorized.
 
 ## Adjacent-concept glossary
 
-_Optional._ Terms, acronyms, or project-specific jargon the plan uses.
+Participation means inclusion in normal views, not necessarily completion or existence. Domain state means app-defined issue/guidance/claim workflow. Tombstone means the existing irreversible node deletion marker, not physical erasure. Edge identity names an assertion instance, and is distinct from endpoint/type relation-key deduplication. These distinctions are analytical, not approval of additional stored fields.
 
 ## Additional context
 
-_Optional._ Anything else a cold reader needs that does not fit above.
+Issue #7 is captured in `references/upstream-7.md`. Issues #8 (gate semantics) and #9 (binding portability) are adjacent only; encryption plan-003 remains scoping. The current planning investigation uses wisp `pim-wisp-twm`; the existing design bead is `pim-k5l`. No execution molecule is poured before approval and a new execute session.
