@@ -1,6 +1,7 @@
 # Log
 
 ## 2026-10-25
+- delegation: Operator requested a new tab in current Herdr workspace. Approved/fingerprinted at daf2273; fresh fingerprint verified. Agent plan-006 (pi), workspace w1Q, tab w1Q:tP, pane w1Q:pR; parent w1Q:pM. Execution owns pour. No remote push or new coarse upstream tracker created; upstream writes remain authorization-gated. Initial multiline start argument was rejected before launch; single-line contract start succeeded in the same tab.
 - approved: Operator approved and requested execution in a new Herdr tab in the current workspace
 - ready-for-approval: Second review cycle: pass-2 APPROVE, three non-blocking concerns resolved (target-dir override, diff scope, 4.1 split into 4.1/4.2); 10 issues; audit and ready-check green
 - review-pass: pass-2 APPROVE (reading); measured cold-build cost C1 plus low C2 diff scope and C3 scheduling recorded before resolution.
