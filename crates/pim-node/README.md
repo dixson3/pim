@@ -1,6 +1,44 @@
 # pim-node
 
-Node.js binding for pim (napi-rs 3) over `pim-core` + `pim-sqlite`. Plan-001 Issue 6.2.
+Node.js binding for pim (napi-rs 3). Plan-001 Issue 6.2 (`PimStore`, over `pim-core` +
+`pim-sqlite`); plan-005 Epic 2 (`Pim`, over `pim-app`, `sqlite:` and `git:` stores).
+
+## `Pim`: the envelope mirror
+
+```js
+const { Pim } = require("./pim.node");
+const pim = Pim.open("sqlite:/tmp/pim.db", "work", { actor: "me", create: true });
+// opts: {actor?, raw?, cwd?, replica?, create?}; store "" = discover from cwd; also "git:PATH"
+pim.init("/tmp", "issue");                                    // {force?, by?}; writes /tmp/.pim/pim.toml
+const { node } = pim.nodeCreate({ kind: "task", "prop-str": ["title=hi"] });
+pim.run("claim", { id: node.id }, "alice");                   // app verb: a [[commands]] row
+pim.builtin("readiness", { explain: true });                  // registry builtin, as the spec enables it
+pim.nodeList({ open: true, limit: 10 });
+```
+
+Every method returns the `data` object `pim --json` prints for the same call, and throws an
+`Error` whose message is `[code] message` (e.g. `[not_found] ...`) on failure.
+
+- **Generic verbs**, one camelCase method each (`VERBS` in `src/facade/verbs.rs`):
+  `nodeCreate`, `nodeShow`, `nodeUpdate`, `nodeClose`, `nodeReopen`, `nodeRm`, `nodeList`,
+  `edgeAdd`, `edgeRm`, `edgeList`, `labelAdd`, `labelRm`, `comment`, `refAdd`, `refList`,
+  `appBind`, `appShow`, `namespaceList`, plus `init(dir, app, args?)`. Each takes one object
+  whose keys are the CLI long names (`prop-str`, `to-namespace`, `add-label`) or the positional's
+  id (`id`, `from`, `node`); repeatable flags are arrays, switches are **JSON booleans**, unknown
+  keys are `[invalid_args]`.
+- **`run(command, args?, by?)`** runs the bound app's `[[commands]]` row `command` (template or
+  builtin row). **`builtin(id, args?)`** runs `readiness`, `gate.resolve` or `gate.show`
+  honouring the bound spec's enablement and row `defaults`; disabled or unbound throws
+  `[invalid_args]`, as the CLI does. Their `args` is `Record<string, string | boolean>`:
+  booleans are coerced to `"true"` / `"false"`, absent = false (unless a row default pins it).
+- The handle re-resolves namespace and app per call, so `init` / `appBind` on an open handle
+  take effect on the next call. `storeUri` is the envelope `store` field.
+- CLI-only, no method: `sync`, `formula pour`, `prime`, `status`, `app import` / `export` /
+  `list` / `unbind`, `namespace create` / `default`, `ref rm`.
+
+Full method/flag table: `skills/pim/SKILL.md`, "Bindings".
+
+## `PimStore`: the low-level API (kept for compatibility)
 
 ```js
 const { PimStore } = require("@dixson3/pim-node"); // or require("./pim.node")
@@ -20,7 +58,12 @@ Errors are thrown as JS `Error`s whose message starts with pim's stable code, e.
   feature). The wire shapes (mutation `{target?, by?, op}` with pim-core's `"op"`-tagged `Op`, apply
   report `{created, iotas}`, Node JSON, query object) are defined once in `src/facade.rs` (`Facade`)
   and reused by the Python binding (`pim-py` depends on this crate with `default-features = false`,
-  i.e. without napi). `edge_add` / `ref_add` may omit the store-derived `id` / `from`.
+  i.e. without napi). `edge_add` / `ref_add` may omit the store-derived `id` / `from`. The `Pim`
+  class's logic is the binding-neutral `facade::Pim` (`src/facade/verbs.rs`), also shared with
+  `pim-py`; `src/binding.rs` only adds the `#[napi]` glue and the error mapping.
+- **git in the addon.** `pim-app` pulls in `pim-git` (gix) unconditionally (plan-005 D4), so the
+  addon opens `git:` stores; the build-time and size figures below predate that and were measured
+  without gix.
 - **Features.** `napi` (default) = the addon. napi is used with its default features so that
   `dyn-symbols` is on: N-API symbols are resolved at load time, which is what lets `cargo test`
   link a test binary containing the `#[napi]` glue. With `default-features = false` on napi the
