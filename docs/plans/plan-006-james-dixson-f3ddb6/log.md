@@ -1,6 +1,7 @@
 # Log
 
 ## 2026-10-25
+- executing: epic 3 complete: edge models 88 cases/31503 permutations (ff2f323); proposed edge-identity ADR (29af3a0) recommends stable birth-id assertion instances, immutable endpoints/type as proposal (ED-2), per-key payload, F1 index repair precondition; relation-key identity rejected (merges independent assertions, 0/8 legacy ids match)
 - executing: epic 2 complete: lifecycle models 272 cases/2974 permutations (c1abcec, 497cafa); proposed ADR recommends A2 orthogonal participation register with participation-blind readiness guard, A3 static-precedence kept as OD-1; A1 rejected on counterexamples; 4.1 compatibility baseline 20/20 (72e552a) with follow-ups F4-F9 (pim-7mk, pim-2ir, pim-xcs, pim-iuj, pim-71s, pim-18x)
 - executing: epic 1 complete: grounding + 78-scenario frozen matrix (5bb41a0); baseline probes 50/50 (a3242d5); follow-ups F1 stale incoming index (pim-jl8), F2 parent-child cycle report (pim-fqy), F3 blocks cycle report (pim-pw6) recorded not fixed
 - executing: execute-start deviations: resolve-start-gate INCONCLUSIVE on bd 1.3.1 (wrapper pim-mol-8xn poured as type gate, bd children omits gates) so gate pim-mol-3h1 resolved and wrapper closed by hand with the generated REQ-PLAN-077 reason; duplicate 1.1 bead pim-mol-p9j.1.1 from a failed pour script closed as duplicate; pour_fidelity issues/edges/epics clean, gate count 2 vs 3 is the two-bead start gate; worktree .worktrees/plan-006-james-dixson-f3ddb6 branch plan-006-james-dixson-f3ddb6-execute base main (e0d3abc)
