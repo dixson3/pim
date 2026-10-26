@@ -160,8 +160,9 @@
   "S-F3-06": {
    "verdict": "diverges-from-consumer",
    "measured": "with P > C > T and P > U: ready --json returned {P, C, T, U}; ready --parent P returned {C, T, U} including grandchild T (ready --parent is RECURSIVE, unlike list --parent/children in S-F3-04). Closing T left epic C open; closing U left P open (plain epics do not auto-close).",
-   "inferred": "Containers are in the frontier at every level, so a consumer loop that drains ready must filter issue_type epic itself. Auto-close is specific to poured molecule roots (S-F6-01), not epics.",
-   "version_specific": true
+   "inferred": "Open epics are in the frontier at every level, so a consumer loop that drains ready must filter issue_type epic itself (yoshiko-flow SKILL.md mentions stale ready containers, showing partial awareness). Poured molecule roots were not in ready (S-F6-01). Auto-close is specific to poured molecule roots, not epics.",
+   "version_specific": true,
+   "title_note": "Epics, not all containers: in S-F6-01 the open molecule root was NOT returned by ready."
   }
  }
 }

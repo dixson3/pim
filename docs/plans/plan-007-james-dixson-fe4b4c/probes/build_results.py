@@ -60,7 +60,7 @@ def main() -> int:
         f["scenarios"].append(sc["id"])
         if r["status"] == "run":
             f["run"] += 1
-            f["diverging"] += (r["all_checks_matched"] is False)
+            f["diverging"] += ("diverg" in ((r.get("interpretation") or {}).get("verdict") or ""))
         else:
             f["not_run"] += 1
     for k, f in fam.items():
@@ -76,7 +76,8 @@ def main() -> int:
         "counts": {"scenarios": len(rows), "run": sum(r["status"] == "run" for r in rows),
                    "not_run": sum(r["status"] == "not-run" for r in rows),
                    "all_checks_matched": sum(r.get("all_checks_matched") is True for r in rows),
-                   "with_divergence": sum(r.get("all_checks_matched") is False for r in rows)},
+                   "with_unmatched_checks": sum(r.get("all_checks_matched") is False for r in rows),
+                   "diverging_by_verdict": sum("diverg" in ((r.get("interpretation") or {}).get("verdict") or "") for r in rows)},
         "scenarios": rows,
         "revisions": scen.get("revisions", []),
     }

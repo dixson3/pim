@@ -100,7 +100,7 @@ environment, which resembles an agent session but is not the only way consumers 
 2. **Poured molecule roots auto-close** when their last step closes (`close_reason: "all steps
    complete"`; R-35, S-F6-01); plain epics do not (S-F3-06). yoshiko-flow expects its own
    cascade to close containers.
-3. **Open epics are in the ready frontier** at every nesting level, and `ready --parent` is
+3. **Open epics (not molecule roots) are in the ready frontier** at every nesting level, and `ready --parent` is
    recursive while `list --parent` is direct-only (R-11, R-06, S-F5-01, S-F3-06). A consumer loop
    that drains `ready` must filter containers.
 4. **Epic-blocking rule not enforced** (R-13, S-F3-02, S-F3-05) in either direction.
@@ -111,9 +111,10 @@ environment, which resembles an agent session but is not the only way consumers 
 7. **No gate auto-resolution** (R-16, S-F5-02): "the reconcile gate auto-resolves" is not bd
    behavior.
 8. **Id-less `close` is refused** *(harness environment)* (R-10, S-F2-04), as the help documents
-   for non-terminal stdin; an interactive shell keeps the hazard.
-9. **Row order is unstable** across identical runs (R-36): 10 of 34 scenarios differ only in
-   order.
+   for non-terminal stdin; per the help text (not measured) an interactive shell keeps the hazard.
+
+Not a divergence, but a measured property consumers must tolerate: **row order is unstable**
+across identical runs (R-36): 10 of 34 scenarios differ only in order, S-F5-03 in content.
 
 Contradictions inside the consumer source that the baseline settles: close of a blocked bead is
 refused by bd, but as a backstop the consumer does not rely on (R-08, now optional); whole-object `--metadata` merges (R-23, CC-B-08);

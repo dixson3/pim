@@ -203,7 +203,7 @@ def check_baseline(b: Path, rep: Report):
                     rep.err(S, f"{sid}: hash mismatch {f['path']}")
                     continue
                 text = p.read_text()
-                if "/Users/" in text or "/var/folders/" in text:
+                if re.search(r"/Users/|/var/folders/|/private/tmp/plan007-|/tmp/plan007-", text):
                     rep.err(S, f"{sid}: raw file contains a host path: {f['path']}")
                 raw = json.loads(text)
                 if raw.get("state_before") is None or raw.get("state_after") is None:
@@ -219,6 +219,11 @@ def check_baseline(b: Path, rep: Report):
                 rep.err(S, f"{sid}: check without a matched/unmatched outcome")
             if not r.get("interpretation"):
                 rep.err(S, f"{sid}: run scenario without interpretation")
+            verdict = (r.get("interpretation") or {}).get("verdict", "")
+            if r.get("all_checks_matched") is False and "diverg" not in verdict:
+                excused = {v.get("scenario") for v in sc.get("revisions", []) if v.get("kind") == "check-misspecified"}
+                if sid not in excused:
+                    rep.err(S, f"{sid}: failed checks but a non-diverging verdict without a recorded revision")
         else:
             if r.get("status") != "not-run" or r.get("evidence") != "unknown":
                 rep.err(S, f"{sid}: not-run scenario must be status not-run / evidence unknown")

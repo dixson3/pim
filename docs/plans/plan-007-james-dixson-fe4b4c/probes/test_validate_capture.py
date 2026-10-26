@@ -163,6 +163,31 @@ class Mutations(unittest.TestCase):
         self.edit_json("capture/requirements.json", lambda d: d["requirements"][0].update(boundary="core"))
         self.assertRejects("requirements", "bad boundary")
 
+    def test_rejects_consistent_row_citing_diverging_scenario(self):
+        def f(d):
+            r = next(x for x in d["requirements"] if x["id"] == "R-18")
+            r.update(evidence_status="measured-consistent")
+        self.edit_json("capture/requirements.json", f)
+        self.assertRejects("requirements", "measured-consistent while citing a diverging scenario")
+
+    def test_rejects_verdict_that_hides_failed_checks(self):
+        def f(d):
+            r = next(x for x in d["scenarios"] if x["id"] == "S-F6-01")
+            r["interpretation"]["verdict"] = "matches-consumer"
+        self.edit_json("evidence/baseline/results.json", f)
+        self.assertRejects("baseline", "non-diverging verdict without a recorded revision")
+
+    def test_rejects_tmp_host_path_in_raw(self):
+        res = json.loads((self.tmp / "evidence/baseline/results.json").read_text())
+        p = self.tmp / res["scenarios"][0]["raw_files"][0]["path"]
+        d = json.loads(p.read_text())
+        d["calls"][0]["stdout"] += "/private/tmp/plan007-fx-abcdef12/work"
+        p.write_text(json.dumps(d))
+        import hashlib  # re-hash so the host-path rule, not the hash rule, is what fires
+        res["scenarios"][0]["raw_files"][0]["sha256"] = hashlib.sha256(p.read_bytes()).hexdigest()
+        (self.tmp / "evidence/baseline/results.json").write_text(json.dumps(res))
+        self.assertRejects("baseline", "host path")
+
     # ---------------------------------------------------------------- docs
     def test_rejects_missing_handoff_section(self):
         p = self.tmp / "capture/handoff.md"

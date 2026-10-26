@@ -97,7 +97,7 @@ I ran `probes/run_scenarios.py --repeats 1 --only S-F6-01 S-F3-05 S-F1-04 S-F5-0
 | F10 | low | Accepted. Runner normalizes check `actual` values and re-sanitizes retained raw files at summarize time; validator rejects `/Users/` or `/var/folders/` anywhere in raw files. | `probes/run_scenarios.py` HOST_SANDBOX_RX; `validate_capture.py` baseline | resolved |
 | F11 | low | Accepted. R-18 and R-11 statements split into "general capability" and "beads app policy on top". | R-11, R-18 | resolved |
 
-**Unresolved high findings at delivery: none** (pending the confirmation pass below).
+**Unresolved high findings at delivery: none** (confirmed by the pass below).
 
 ## Post-resolution checks
 
@@ -109,3 +109,89 @@ Run 2026-10-25 from the worktree root after all resolutions:
 | Negative controls | `uv run --no-project python -m unittest discover -s docs/plans/plan-007-james-dixson-fe4b4c/probes -p 'test_*.py'` | 40 tests OK (16 isolation, 24 validator) |
 | Diff scope | `git diff --name-only 9f97cd5 -- . ':!docs/plans/plan-007-james-dixson-fe4b4c'` | 0 files outside the bundle |
 | External source unchanged | `git -C <yoshiko-flow> rev-parse HEAD; status --porcelain` | `8c97581e…`, porcelain empty |
+
+## Confirmation pass
+
+A second fresh agent, with no producing-session context, verified each resolution in commit
+`df24efd`, reproduced S-F3-06 through the confined harness and re-ran the validator and tests.
+Report verbatim:
+
+#### plan-007 confirmation review (F1–F11 resolutions, commit df24efd)
+
+**Verdict: CONFIRMED-WITH-NOTES.** All 11 findings are resolved. F1 (HIGH) is correctly relabelled everywhere I checked, and I reproduced it. No HIGH issues remain. The notes below are low or medium and do not block delivery.
+
+#### Checks performed
+- `run_scenarios.py --repeats 1 --only S-F3-06` → exit 0. Check vector `[F,T,T]`, the same as both retained runs.
+- `validate_capture.py --section all` → exit 0, 0 errors, 0 warnings.
+- `unittest discover` → 40 tests OK.
+- yoshiko-flow is at `8c97581e`, with empty porcelain.
+- Worktree status is clean.
+
+#### Findings table
+
+| F | Status | Evidence |
+| :-- | :-- | :-- |
+| F1 (H) | resolved | **Repro (`/tmp/p7-confirm/repro/raw/S-F3-06/run-1.json`):** `ready` returned {P epic, C epic, T, U}. `ready --parent P` returned {C, T(grandchild), U}, so it is recursive. After T closed, C stayed `open`. After U closed, P stayed `open`. The final `ready` still holds P and C, so a loop that drains `ready` until it is empty never terminates. **Labels:** R-05 and R-11 are `measured-mixed`. R-11's notes state the divergence. The S-F5-01 and S-F3-06 verdicts are `diverges-from-consumer`. requirements.md divergence #3, handoff item 2 ("Measured divergence") and the Version-specific section all state it. **Consumer basis:** confirmed at coordinator.md:49-51 and 265-268. |
+| F2 | resolved | Raw S-F6-01 `state_after` shows the molecule `closed`, "all steps complete". This is in R-35, divergence #2, handoff 7a and the S-F6-01 interpretation. |
+| F3 | resolved | R-08 is now `optional` and its statement is corrected. Handoff item 4 is rewritten. |
+| F4 | resolved | The S-F10-03 verdict is "matches-consumer (check mis-specified, R5)". It is removed from the divergence list. R-28 is `measured-consistent`, and its notes say the wedged case is unknown. |
+| F5 | resolved (qualified) | S-F1-04 and S-F2-04 carry "(harness-environment observation)" in the verdict, in R-04/R-10 `version_specific`, in requirements.md #5/#8 and in handoff. The help's "default 50" contradiction is stated and left unexplained (help line 39 verified). See Note 4. |
+| F6 | resolved | I recomputed from results.json: 10 scenarios are order-only unstable (S-F1-01/03/04/05, S-F3-01/03, S-F5-01, S-F6-01/02, S-F7-01) and 1 is content-unstable (S-F5-03). Check outcomes are consistent across repeats for all 34 run scenarios. R-36's numbers are accurate. |
+| F7 | resolved (documented) | Added to call-sites.json `known_gaps`, with the reviewer's examples. The rows were not re-adjudicated, as the resolution states. |
+| F8 | resolved | `REAL_HOME` now comes from `pwd.getpwuid`. isolation.md §2 now says "before any **further** command" and states that init writes come before the routing check. `test_unix_socket_connect_is_denied` has a differential control and passes. |
+| F9 | resolved | NB-4 marks the cross-app edge as hypothetical. |
+| F10 | resolved | No `/Users/`, `/var/folders/`, `/private/tmp` or `/tmp/plan007` paths appear in evidence/raw, results or capture. The only hits are in prose (review and isolation docs). |
+| F11 | resolved | R-11 and R-18 statements are split into "General capability" and "Beads app policy on top". |
+
+#### R-35 and R-36 accuracy
+- **R-35:** accurate. Plain epics do not auto-close (S-F3-06, reproduced). The molecule root does auto-close (S-F6-01). `measured-mixed` is the right label.
+- **R-36:** the counts are accurate, and the cited scenarios (S-F1-03, S-F3-01, S-F3-03) are all order-unstable. There is a labelling inconsistency, covered in Note 3.
+
+#### Validator loophole (verdict-derived divergence)
+The loophole is real and has no mechanical bound. `diverges()` is a substring test for "diverg" on a free-text verdict. Two cases pass silently:
+- a scenario whose checks all fail but whose verdict is written as "matches-consumer";
+- a scenario with unmatched checks and no verdict. The only guard against this is that a verdict must exist.
+
+Nothing requires a non-diverging verdict on a scenario with unmatched checks to point to a `revisions[]` entry for that scenario.
+
+**Current exposure:** exactly one scenario has unmatched checks and a non-diverging verdict (S-F10-03), and it is backed by revision R5. I judged R5 to be correct. S-F5-01 (R1) still counts as diverging, so it does not use the loophole.
+
+**Documentation:** partial. requirements.md says divergence is judged per scenario and names R1/R5. It does not say that the validator trusts the verdict text.
+
+**Tests:** there are no negative tests for the two new errors ("measured-consistent while citing a diverging scenario" and "unmatched checks and no recorded verdict"). test_validate_capture.py covers only the older divergent-without-divergence case.
+
+**Assessment:** acceptable for delivery because the single use is reviewed and correct. It should still be tightened (Note 1).
+
+#### New findings (none HIGH)
+1. **MEDIUM (process): verdict-trust loophole, above.** Fix: require any scenario with `all_checks_matched: false` and a non-"diverg" verdict to match a `scenarios.json` revision for that scenario id. Add negative tests for both new error paths.
+2. **LOW: "Containers" overgeneralises in two places.** The S-F3-06 interpretation (`inferred`: "Containers are in the frontier at every level") and the S-F3-06 scenario title both say "containers". S-F6-01 `ready1`/`ready2` returned `[]` while the molecule root was open, so molecules are *not* in ready. The consumer also documents this (CC row "molecule ... do not appear in bd ready"). R-11, requirements.md and handoff correctly say "epics". The interpretation should say "epics (not molecule roots)". Related: yoshiko-flow SKILL.md:1682 already mentions "stale 'ready' containers". It could be cited as partial consumer awareness, but that does not cancel the divergence for epics that still have open children.
+3. **LOW: R-36 labels conflict.** R-36 is `measured-consistent`, but row-order instability is listed as item 9 under "Measured divergences" in requirements.md.
+4. **LOW: two unmeasured or stale statements.**
+   - requirements.md #8 says "an interactive shell keeps the hazard". This comes from the help text and was not measured. The S-F2-04 interpretation attributes it to the help, but #8 reads as a measured fact.
+   - results.json `counts.with_divergence: 9` still counts raw unmatched checks (it includes S-F10-03). Under verdict semantics the count is 8.
+5. **LOW: undocumented evidence swap.** R-02's citation changed from S-F5-01 to S-F9-02. Without the change, the stricter validator would reject R-02. The swap is defensible (the S-F5-01 divergence is not about create), but it is not recorded in the Resolutions table.
+6. **LOW: R-28 label stronger than its evidence.** R-28 is `measured-consistent`, but the clause it centres on (an error key on a wedged store) is unmeasured. The notes disclose this.
+7. **LOW: validator host-path check is narrower than the runner's sanitiser.** The validator looks only for `/Users/` and `/var/folders/`, not `/tmp/plan007-`/`/private/tmp`. The runner's regex covers `/tmp`, and there are currently no hits.
+
+#### Not checked
+- The 33 retained scenarios other than S-F3-06 were not re-run.
+- Contract semantics beyond CC-A-09, B-13, B-16, B-30, C-02, D-27 and D-20.
+- The full requirements.json beyond R-02/04/05/08/10/11/18/28/33/35/36.
+- Whether the `HOST_SANDBOX_RX` re-sanitisation changed any raw byte other than paths. Hash and validator pass only.
+- Seatbelt logs, installed-skill hashes, upstream issues and the yf-research coordinator's handling of epics in ready.
+
+
+### Resolutions of confirmation findings
+
+| # | Severity | Resolution | Status |
+| :-- | :-- | :-- | :-- |
+| 1 | medium | Validator: a run scenario with failed checks and a non-diverging verdict now **requires** a revision with `kind: check-misspecified` naming it (R1, R5 carry that kind). Negative tests added: verdict hiding failed checks, consistent row citing a diverging scenario. | resolved |
+| 2 | low | S-F3-06 title and interpretation say epics, not containers; molecule roots were not in ready (S-F6-01). requirements.md item 3 qualified. | resolved |
+| 3 | low | Row order moved out of the divergence list into a separate "measured property" note; R-36 stays measured-consistent. | resolved |
+| 4 | low | "Interactive shell keeps the hazard" now attributed to the help text (not measured). results.json counts split into `with_unmatched_checks` (9) and `diverging_by_verdict` (8); family `diverging` counts use verdicts. | resolved |
+| 5 | low | R-02 evidence change recorded as revision R7 in scenarios.json. | resolved |
+| 6 | low | R-28 kept measured-consistent for the measured clauses; its notes state the wedged-store clause is unknown. | accepted as documented |
+| 7 | low | Raw-file host-path check extended to `/private/tmp/plan007-` and `/tmp/plan007-`, with a negative test. | resolved |
+
+Final mechanical state after these fixes: `validate_capture.py --section all` exit 0 (0 errors,
+0 warnings); `unittest discover` 43 tests OK.

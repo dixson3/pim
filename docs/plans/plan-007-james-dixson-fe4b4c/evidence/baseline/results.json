@@ -134,7 +134,7 @@
    ],
    "run": 3,
    "not_run": 2,
-   "diverging": 1,
+   "diverging": 0,
    "disposition": "measured",
    "note": "batch / retry / resume / partial success"
   }
@@ -144,7 +144,8 @@
   "run": 34,
   "not_run": 3,
   "all_checks_matched": 25,
-  "with_divergence": 9
+  "with_unmatched_checks": 9,
+  "diverging_by_verdict": 8
  },
  "scenarios": [
   {
@@ -4257,7 +4258,7 @@
    "id": "S-F3-06",
    "family": "F3",
    "polarity": "negative",
-   "title": "nested epics: containers in the frontier; container auto-close on last child",
+   "title": "nested epics: epics in the frontier; container auto-close on last child",
    "consumer_basis": [
     "CC-D-27",
     "CC-B-13",
@@ -4335,8 +4336,9 @@
    "interpretation": {
     "verdict": "diverges-from-consumer",
     "measured": "with P > C > T and P > U: ready --json returned {P, C, T, U}; ready --parent P returned {C, T, U} including grandchild T (ready --parent is RECURSIVE, unlike list --parent/children in S-F3-04). Closing T left epic C open; closing U left P open (plain epics do not auto-close).",
-    "inferred": "Containers are in the frontier at every level, so a consumer loop that drains ready must filter issue_type epic itself. Auto-close is specific to poured molecule roots (S-F6-01), not epics.",
-    "version_specific": true
+    "inferred": "Open epics are in the frontier at every level, so a consumer loop that drains ready must filter issue_type epic itself (yoshiko-flow SKILL.md mentions stale ready containers, showing partial awareness). Poured molecule roots were not in ready (S-F6-01). Auto-close is specific to poured molecule roots, not epics.",
+    "version_specific": true,
+    "title_note": "Epics, not all containers: in S-F6-01 the open molecule root was NOT returned by ready."
    }
   },
   {
@@ -7386,7 +7388,8 @@
    "id": "R1",
    "scenario": "S-F5-01",
    "change": "added gate-not-in-ready checks",
-   "why": "original ready1/ready2 checks were over-specified: the open parent epic is itself returned by ready, so 'frontier == {}' conflated two properties. The consumer expectation (CC-A-29) is only that gates never appear."
+   "why": "original ready1/ready2 checks were over-specified: the open parent epic is itself returned by ready, so 'frontier == {}' conflated two properties. The consumer expectation (CC-A-29) is only that gates never appear.",
+   "kind": "check-misspecified"
   },
   {
    "id": "R2",
@@ -7410,13 +7413,20 @@
    "id": "R5",
    "scenario": "S-F10-03",
    "change": "interpretation relabelled (check retained)",
-   "why": "independent review F4: the 'error key' check reflects neither cited consumer. CC-D-01 (beads_init.rs) classifies 'no .beads and no JSON document' as not_initialized and CC-C-17 treats any non-zero status as a problem; both handle the measured shape. The unmatched check is a scenario-design error, not a bd divergence."
+   "why": "independent review F4: the 'error key' check reflects neither cited consumer. CC-D-01 (beads_init.rs) classifies 'no .beads and no JSON document' as not_initialized and CC-C-17 treats any non-zero status as a problem; both handle the measured shape. The unmatched check is a scenario-design error, not a bd divergence.",
+   "kind": "check-misspecified"
   },
   {
    "id": "R6",
    "scenario": "S-F3-06",
    "change": "new scenario after independent review",
    "why": "review F1/F2: confirm open epics in ready with a nested epic, and test container auto-close for plain epics (S-F6-01 showed the poured molecule auto-closing)."
+  },
+  {
+   "id": "R7",
+   "scenario": "R-02 (requirements.json)",
+   "change": "R-02 cited scenarios changed from S-F5-01 to S-F9-02",
+   "why": "after F1, S-F5-01 diverges for reasons unrelated to create; gate creation with metadata stays evidenced under R-16. Recorded per confirmation review."
   }
  ]
 }

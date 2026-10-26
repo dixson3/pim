@@ -1622,7 +1622,7 @@
    "polarity": "negative",
    "disposition": "run",
    "added": "post-review R6",
-   "title": "nested epics: containers in the frontier; container auto-close on last child",
+   "title": "nested epics: epics in the frontier; container auto-close on last child",
    "consumer_basis": [
     "CC-D-27",
     "CC-B-13",
@@ -3607,7 +3607,8 @@
    "id": "R1",
    "scenario": "S-F5-01",
    "change": "added gate-not-in-ready checks",
-   "why": "original ready1/ready2 checks were over-specified: the open parent epic is itself returned by ready, so 'frontier == {}' conflated two properties. The consumer expectation (CC-A-29) is only that gates never appear."
+   "why": "original ready1/ready2 checks were over-specified: the open parent epic is itself returned by ready, so 'frontier == {}' conflated two properties. The consumer expectation (CC-A-29) is only that gates never appear.",
+   "kind": "check-misspecified"
   },
   {
    "id": "R2",
@@ -3631,13 +3632,20 @@
    "id": "R5",
    "scenario": "S-F10-03",
    "change": "interpretation relabelled (check retained)",
-   "why": "independent review F4: the 'error key' check reflects neither cited consumer. CC-D-01 (beads_init.rs) classifies 'no .beads and no JSON document' as not_initialized and CC-C-17 treats any non-zero status as a problem; both handle the measured shape. The unmatched check is a scenario-design error, not a bd divergence."
+   "why": "independent review F4: the 'error key' check reflects neither cited consumer. CC-D-01 (beads_init.rs) classifies 'no .beads and no JSON document' as not_initialized and CC-C-17 treats any non-zero status as a problem; both handle the measured shape. The unmatched check is a scenario-design error, not a bd divergence.",
+   "kind": "check-misspecified"
   },
   {
    "id": "R6",
    "scenario": "S-F3-06",
    "change": "new scenario after independent review",
    "why": "review F1/F2: confirm open epics in ready with a nested epic, and test container auto-close for plain epics (S-F6-01 showed the poured molecule auto-closing)."
+  },
+  {
+   "id": "R7",
+   "scenario": "R-02 (requirements.json)",
+   "change": "R-02 cited scenarios changed from S-F5-01 to S-F9-02",
+   "why": "after F1, S-F5-01 diverges for reasons unrelated to create; gate creation with metadata stays evidenced under R-16. Recorded per confirmation review."
   }
  ]
 }
