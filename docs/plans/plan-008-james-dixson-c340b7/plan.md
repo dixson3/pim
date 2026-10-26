@@ -90,6 +90,8 @@ Deletion (#24), walk ownership (#25), gate redesign (#8), retention/purge (#26),
 ### Start Gate (mandatory)
 - Type: human
 - Approvers: operator
+- Condition: Operator approves the reviewed plan and begins execution in a fresh session.
+- Blocks: 1.1
 - Test-class: consent
 - Cwd: repo-root
 
