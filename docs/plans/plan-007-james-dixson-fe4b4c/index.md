@@ -24,3 +24,4 @@ This plan folder is **portable** — a cold reader understands its purpose, envi
 - [scope-answers.md](scope-answers.md) - Stage 1 captures consumer contracts and a representative beads baseline; implementation and app design remain deferred.
 - [reviews/conformance.md](reviews/conformance.md) - Mechanical conformance passes for seven issues, explicit prerequisites, partial upstream wiring and verifiable criteria.
 - [reviews/pass-1.md](reviews/pass-1.md) - Independent reading review approves requirements capture with two low nonblocking execution-evidence cautions.
+- [references/upstream-31.md](references/upstream-31.md) - Upstream issue 31 tracks future execution of the approved requirements-capture plan.
