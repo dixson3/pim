@@ -6,14 +6,14 @@ description: 'Design-only comparison for issue 23: app-only views, shared partic
 id: plan-008-james-dixson-c340b7
 author: james-dixson
 created: '2026-10-26'
-status: investigating
+status: drafting
 ---
 # Plan: Investigate participation, views-only selection and optional workflow state classes for #23
 
 **ID:** plan-008-james-dixson-c340b7
 **Author:** james-dixson
 **Created:** 2026-10-26
-**Status:** investigating
+**Status:** drafting
 
 ## Objective
 Prepare an evidence-backed lifecycle ADR and decision package for #23, comparing app-only declarative views, independent reversible Included/Excluded participation, AppSpec-derived participation with override policy, and optional progress classes. Actual views-only probes are required. This plan does not authorize production changes or acceptance of a preferred model.
