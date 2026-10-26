@@ -1,6 +1,7 @@
 # Log
 
 ## 2026-10-25
+- approved: Operator explicitly approved plan-007 intake; execution remains deferred to a fresh session
 - ready-for-approval: Independent pass 1 APPROVE; both low cautions clarified; portability audit and ready-check pass; success artifacts intentionally not yet produced
 - review-pass: Pass 1 APPROVE (reading); two low nonblocking guidance items recorded verbatim in reviews/pass-1.md.
 - review: Conformance PASS; independent adversarial pass 1 dispatched
