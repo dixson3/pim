@@ -25,3 +25,15 @@ This plan folder is **portable** — a cold reader understands its purpose, envi
 - [reviews/conformance.md](reviews/conformance.md) - Mechanical conformance passes for seven issues, explicit prerequisites, partial upstream wiring and verifiable criteria.
 - [reviews/pass-1.md](reviews/pass-1.md) - Independent reading review approves requirements capture with two low nonblocking execution-evidence cautions.
 - [references/upstream-31.md](references/upstream-31.md) - Upstream issue 31 tracks future execution of the approved requirements-capture plan.
+- [capture/call-site-adjudications.json](capture/call-site-adjudications.json)
+- [capture/call-sites.json](capture/call-sites.json)
+- [capture/consumer-contracts.json](capture/consumer-contracts.json)
+- [capture/handoff.md](capture/handoff.md) - Partial
+- [capture/non-beads-scenarios.md](capture/non-beads-scenarios.md) - Non-beads graph/memory scenarios that expose where yoshiko-flow's beads requirements must not become universal pim core rules.
+- [capture/requirements.json](capture/requirements.json)
+- [capture/requirements.md](capture/requirements.md) - What yoshiko-flow requires of bd, joined to verified source contracts and a measured bd 1.3.1 baseline; tentative boundaries only.
+- [capture/scenarios.json](capture/scenarios.json)
+- [capture/source-manifest.json](capture/source-manifest.json)
+- [capture/source-scope.md](capture/source-scope.md) - Pinned yoshiko-flow source boundary, installed-copy divergence and tool identity for plan-007 consumer capture.
+- [evidence/](evidence/)
+- [probes/](probes/)
