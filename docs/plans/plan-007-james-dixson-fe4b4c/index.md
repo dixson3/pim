@@ -23,3 +23,4 @@ This plan folder is **portable** — a cold reader understands its purpose, envi
 - [references/upstream-7.md](references/upstream-7.md) - Upstream issue #7 - Separate memory participation and persistence lifecycle from app workflow states
 - [scope-answers.md](scope-answers.md) - Stage 1 captures consumer contracts and a representative beads baseline; implementation and app design remain deferred.
 - [reviews/conformance.md](reviews/conformance.md) - Mechanical conformance passes for seven issues, explicit prerequisites, partial upstream wiring and verifiable criteria.
+- [reviews/pass-1.md](reviews/pass-1.md) - Independent reading review approves requirements capture with two low nonblocking execution-evidence cautions.

@@ -65,5 +65,5 @@ Excluding #23, #30, #27 and #7 from completion is justified. Local external refe
 
 | Concern | Severity | Resolution | Actor | Status |
 | :-- | :-- | :-- | :-- | :-- |
-| C1 | low | Pending clarification of source-boundary change recording. | main-session | unresolved |
-| C2 | low | Pending clarification of isolation evidence categories and limits. | main-session | unresolved |
+| C1 | low | Issue 1.1 now requires recorded boundary changes and retention of difficult consumers as unresolved. Evidence: `grep -q 'record every boundary change and reason' docs/plans/plan-007-james-dixson-fe4b4c/plan.md` → exit 0. | main-session | resolved |
+| C2 | low | Issue 2.1 now separates enforced controls, actual routing, observed effects and residual limits; fixtures/mocks alone are insufficient. Evidence: `grep -q 'Successful fixture creation or mocked argument rejection alone is not confinement proof' docs/plans/plan-007-james-dixson-fe4b4c/plan.md` → exit 0. | main-session | resolved |
