@@ -30,6 +30,10 @@ Plain terminal: workspace `w1Q`, tab `w1Q:tQ`, pane `w1Q:pS`, no agent started. 
 - Writes used the upstream skill. Each bug mapping was verified by bd read-back. Local follow-up beads were hoisted with reversible close reasons; this means parked upstream, NOT fixed. The helper advertised coarse grouping but created one issue per bead; record this tooling discrepancy rather than claiming grouping succeeded. Unsupported upstream labels were skipped by its restrict-and-drop policy.
 - Pending-intake statements in the original decision package describe its execution-time snapshot; the tracker and publication are now supplied by this record.
 
+## Cleanup verified
+
+Tracker #13 was closed after the upstream skill's closable check confirmed all mapped execution beads closed; #7 and bug issues #14–#22 remain open. The execution worktree/branch was removed by the plan-manager teardown. The clean development worktree was verified ancestral to main, then removed and its branch deleted without force. Git worktree prune and remote fetch/prune completed; only the primary checkout remains. The completed execution tab `w1Q:tP` and plain landing tab `w1Q:tQ`, both created by this session, were closed. Unrelated tabs were preserved. The Pi execution transcript remains in session storage. Temporary validation config was removed. Working tree was clean and main/origin divergence was `0 0` before this cleanup note's final bookkeeping commit.
+
 ## Remaining architecture work
 
 All proposed designs remain proposed. Core open/closed versus domain state, tombstoned-blocker satisfaction and mixed-app completion authority still need explicit decisions. The 1,241 passing characterization/model cases include expected counterexamples and not-applicable classifications; they are not production implementation proof. Bug fixes and new primitives require a separately authorized implementation plan.
