@@ -1,0 +1,696 @@
+{
+  "config": {
+    "bindings": [
+      {
+        "active": false,
+        "appspec": "de9a16c7fca2ba5fcb8feb34e9c204d31eaa7567b87b3931ff38999dbf8fe8dd",
+        "created_at": 1767225603000,
+        "namespace": "work",
+        "node": "c9c9174b892ca9af383381765418956585acc393eee0af566acb8f8eb90ce554"
+      },
+      {
+        "active": true,
+        "appspec": "69461fd172bd97d71380b9a108c2d9182641070e8b8fcf4095bff1b59211630c",
+        "created_at": 1767225633000,
+        "namespace": "rules",
+        "node": "815fbfb17ddd721635e43d679a8e5e87c3d6ca9ac1f5174ebe46d6fe51ddcd21"
+      },
+      {
+        "active": true,
+        "appspec": "b78e8b0def268b3ea5ed30a84e35d6fda332a404bc09bc78c4c059afbfc30960",
+        "created_at": 1767225647000,
+        "namespace": "prov",
+        "node": "6521e4c040ae80655b2748a4987d1d5b991375417c08d25937deddbd3a61d9c0"
+      },
+      {
+        "active": false,
+        "appspec": "b78e8b0def268b3ea5ed30a84e35d6fda332a404bc09bc78c4c059afbfc30960",
+        "created_at": 1767225661000,
+        "namespace": "work",
+        "node": "745ae24340c92aebd38b46108ffc7d4d5cad95998a1a9ba3bc94771ee7c627b7"
+      },
+      {
+        "active": true,
+        "appspec": "de9a16c7fca2ba5fcb8feb34e9c204d31eaa7567b87b3931ff38999dbf8fe8dd",
+        "created_at": 1767225664000,
+        "namespace": "work",
+        "node": "3ee514b3a94dbd4aabcc966ac4c332e869f6f506e2c1a96bd75718d81f333c42"
+      }
+    ],
+    "resolved": {
+      "prov": "provenance",
+      "rules": "guidance",
+      "work": "issue"
+    }
+  },
+  "nodes": [
+    {
+      "created_at": 1767225604000,
+      "edges_in": [],
+      "effective_status": "open",
+      "id": "0daf12ec90ac99100aeb972fad2d8557285f411d84a04ec7440a88ce296e9503",
+      "kind": "settings",
+      "ns": "_config",
+      "props": {
+        "codec": "none",
+        "default_namespace": "prov",
+        "status": "open"
+      },
+      "status": "open",
+      "tombstoned": false
+    },
+    {
+      "created_at": 1767225635000,
+      "edges_in": [
+        "6c97fc4fe796177194bc1b0bb8157f9fcc64e75eb9b642e223af62316b93f244"
+      ],
+      "effective_status": "superseded",
+      "id": "26f1c2f24b288690b71ead603836d668128bed390871e067a07931e1fe2eb018",
+      "kind": "rule",
+      "labels": [
+        "scope:global"
+      ],
+      "ns": "rules",
+      "props": {
+        "app": "guidance",
+        "app_hash": "5a9e4a8cca06ef59757657bbf8a3db49059788c283630a7ce0d36b9549764187",
+        "status": "superseded",
+        "text": "old rule"
+      },
+      "status": "open",
+      "tombstoned": false
+    },
+    {
+      "created_at": 1767225664000,
+      "edges_in": [],
+      "effective_status": "open",
+      "id": "3ee514b3a94dbd4aabcc966ac4c332e869f6f506e2c1a96bd75718d81f333c42",
+      "kind": "binding",
+      "ns": "_config",
+      "props": {
+        "active": true,
+        "appspec": "de9a16c7fca2ba5fcb8feb34e9c204d31eaa7567b87b3931ff38999dbf8fe8dd",
+        "namespace": "work",
+        "status": "open"
+      },
+      "status": "open",
+      "tombstoned": false
+    },
+    {
+      "created_at": 1767225637000,
+      "edges_in": [],
+      "edges_out": [
+        {
+          "from": "46128486e9997ddecf0d907099515d6e800f9ba50da0607b07f46ccfd6dd717b",
+          "id": "6c97fc4fe796177194bc1b0bb8157f9fcc64e75eb9b642e223af62316b93f244",
+          "to": "26f1c2f24b288690b71ead603836d668128bed390871e067a07931e1fe2eb018",
+          "type": "supersedes"
+        }
+      ],
+      "effective_status": "active",
+      "id": "46128486e9997ddecf0d907099515d6e800f9ba50da0607b07f46ccfd6dd717b",
+      "kind": "rule",
+      "labels": [
+        "scope:global"
+      ],
+      "ns": "rules",
+      "props": {
+        "app": "guidance",
+        "app_hash": "5a9e4a8cca06ef59757657bbf8a3db49059788c283630a7ce0d36b9549764187",
+        "status": "active",
+        "text": "new rule"
+      },
+      "status": "open",
+      "tombstoned": false
+    },
+    {
+      "created_at": 1767225647000,
+      "edges_in": [],
+      "effective_status": "open",
+      "id": "6521e4c040ae80655b2748a4987d1d5b991375417c08d25937deddbd3a61d9c0",
+      "kind": "binding",
+      "ns": "_config",
+      "props": {
+        "active": true,
+        "appspec": "b78e8b0def268b3ea5ed30a84e35d6fda332a404bc09bc78c4c059afbfc30960",
+        "namespace": "prov",
+        "status": "open"
+      },
+      "status": "open",
+      "tombstoned": false
+    },
+    {
+      "comments": [
+        {
+          "at": 1767225644000,
+          "body": "obsolete",
+          "by": "legacy-actor",
+          "stamp": {
+            "lamport": 44,
+            "replica": "legacy-r1"
+          }
+        }
+      ],
+      "created_at": 1767225641000,
+      "edges_in": [],
+      "effective_status": "retired",
+      "id": "66c6fe8ab5589bba71d20346921fb0ef78b134d23423d5cff09884c5a74fff50",
+      "kind": "guidance",
+      "labels": [
+        "scope:repo"
+      ],
+      "ns": "rules",
+      "props": {
+        "app": "guidance",
+        "app_hash": "5a9e4a8cca06ef59757657bbf8a3db49059788c283630a7ce0d36b9549764187",
+        "status": "retired",
+        "text": "temp guidance"
+      },
+      "status": "open",
+      "tombstoned": false
+    },
+    {
+      "created_at": 1767225631000,
+      "edges_in": [],
+      "effective_status": "open",
+      "id": "69461fd172bd97d71380b9a108c2d9182641070e8b8fcf4095bff1b59211630c",
+      "kind": "appspec",
+      "ns": "_config",
+      "props": {
+        "hash": "5a9e4a8cca06ef59757657bbf8a3db49059788c283630a7ce0d36b9549764187",
+        "name": "guidance",
+        "status": "open",
+        "toml": "# guidance: rules and guidance an agent should follow, scoped, with\n# explicit supersession.\n#\n# A `rule` is normative (\"must / should / may\"); a `guidance` node is\n# advisory prose. Both carry exactly one `scope:*` label. Replacing a rule\n# is a `supersedes` edge new -> old plus moving the old node to\n# `superseded`; nodes are retired, never closed.\n#\n# Rules this file cannot express (docs/adr/0007-appspec-rule-layer.md, R4):\n#   G1  every node carries a scope:* label          (label sets are optional)\n#   G2  a supersedes target is in status superseded  (cross-node)\n#   G3  supersedes connects nodes of the same kind   (variable over kinds)\n#\n# MIT, James Dixson.\n\n[app]\nname = \"guidance\"\nversion = 1\n\n[[kinds]]\nname = \"rule\"\nrequired_props = [\"text\"]\nstatuses = [\"active\", \"superseded\", \"retired\"]\ninitial_status = \"active\"\n\n[[kinds]]\nname = \"guidance\"\nrequired_props = [\"text\"]\nstatuses = [\"active\", \"superseded\", \"retired\"]\ninitial_status = \"active\"\n\n[[label_sets]]\nname = \"scope\"\nvalues = [\"global\", \"user\", \"repo\", \"path\", \"session\"]\nexclusive = true\n\n[[label_sets]]\nname = \"strength\"\nvalues = [\"must\", \"should\", \"may\"]\nexclusive = true\napplies_to = [\"rule\"]\n\n[[label_sets]]\nname = \"topic\"\nvalues = [\"style\", \"testing\", \"security\", \"process\", \"tooling\"]\n\n[[edge_types]]\nname = \"supersedes\"\nfrom = [\"rule\", \"guidance\"]\nto = [\"rule\", \"guidance\"]\n\n# A guidance node may elaborate a rule.\n[[edge_types]]\nname = \"elaborates\"\nfrom = [\"guidance\"]\nto = [\"rule\"]\n\n[[transitions]]\nfrom = \"active\"\nto = [\"superseded\", \"retired\"]\n\n[[transitions]]\nfrom = \"superseded\"\nto = [\"active\", \"retired\"]\n\n[[transitions]]\nfrom = \"retired\"\nto = [\"active\"]\n\n# App commands (plan-002, ADR 0012): verbs available on a namespace bound to\n# this app. Templates support `{arg}`, `{actor}` and `{now}` only.\n\n[[commands]]\nname = \"remember\"\ndescription = \"record a rule or guidance (optionally superseding an older one)\"\nargs = [\n  { name = \"text\", positional = true, required = true },\n  { name = \"scope\", flag = true, required = true, enum = [\"global\", \"user\", \"repo\", \"path\", \"session\"] },\n  { name = \"kind\", flag = true, default = \"rule\", enum = [\"rule\", \"guidance\"] },\n  { name = \"strength\", flag = true, enum = [\"must\", \"should\", \"may\"] },\n  { name = \"supersedes\", flag = true, node = true, help = \"the node this one replaces (same kind)\" },\n]\n[commands.create]\nkind = \"{kind}\"\nprops = { text = \"{text}\" }\nlabels = [\"scope:{scope}\", \"strength:{strength}\"]\nedges = [\n  { when = \"supersedes\", to = \"{supersedes}\", type = \"supersedes\", same_kind = true, then_set_target = { status = \"superseded\" } },\n]\n\n[[commands]]\nname = \"recall\"\ndescription = \"list active rules and guidance\"\nargs = [\n  { name = \"scope\", flag = true, enum = [\"global\", \"user\", \"repo\", \"path\", \"session\"] },\n  { name = \"kind\", flag = true, enum = [\"rule\", \"guidance\"] },\n]\n[commands.list]\nfilter = { status = \"active\", kind = \"{kind}\", labels = [\"scope:{scope}\"] }\nshow = [\"text\"]\n\n[[commands]]\nname = \"retire\"\ndescription = \"retire a rule or guidance\"\nargs = [\n  { name = \"id\", positional = true, required = true, node = true },\n  { name = \"reason\", flag = true },\n]\n[commands.update]\ntarget = \"{id}\"\nset = { status = \"retired\" }\ncomment = \"{reason}\"\n",
+        "version": 1
+      },
+      "status": "open",
+      "tombstoned": false
+    },
+    {
+      "close_reason": "rebound",
+      "closed_at": 1767225663000,
+      "created_at": 1767225661000,
+      "edges_in": [],
+      "effective_status": "closed",
+      "id": "745ae24340c92aebd38b46108ffc7d4d5cad95998a1a9ba3bc94771ee7c627b7",
+      "kind": "binding",
+      "ns": "_config",
+      "props": {
+        "active": false,
+        "appspec": "b78e8b0def268b3ea5ed30a84e35d6fda332a404bc09bc78c4c059afbfc30960",
+        "namespace": "work",
+        "status": "open"
+      },
+      "status": "closed",
+      "tombstoned": false
+    },
+    {
+      "created_at": 1767225608000,
+      "edges_in": [
+        "7fd68d3e09e15a828492d84a6c83cfb01361040691fc43f22f3805acc9decd75"
+      ],
+      "effective_status": "open",
+      "id": "7d71fe8fbe8ee1210d6a085ddf5ecfe6cd56c0c259f1407cc6db411572ab5280",
+      "kind": "epic",
+      "ns": "work",
+      "props": {
+        "app": "issue",
+        "app_hash": "6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5",
+        "status": "open",
+        "title": "E"
+      },
+      "status": "open",
+      "tombstoned": false
+    },
+    {
+      "created_at": 1767225633000,
+      "edges_in": [],
+      "effective_status": "open",
+      "id": "815fbfb17ddd721635e43d679a8e5e87c3d6ca9ac1f5174ebe46d6fe51ddcd21",
+      "kind": "binding",
+      "ns": "_config",
+      "props": {
+        "active": true,
+        "appspec": "69461fd172bd97d71380b9a108c2d9182641070e8b8fcf4095bff1b59211630c",
+        "namespace": "rules",
+        "status": "open"
+      },
+      "status": "open",
+      "tombstoned": false
+    },
+    {
+      "created_at": 1767225650000,
+      "edges_in": [
+        "89074a6541bd74d6b2f6d7b8cbbe8ba8a3b4201e949d85ae125075a27e604d7c"
+      ],
+      "edges_out": [
+        {
+          "from": "8a421c3c70b9cf745061ffca85cc0d41ac4c417866bed24ed5e29ebc28c7885a",
+          "id": "e1d09e6219c4635c4a4f9cbd16ca08254dbb27efd12da316771431495f7dab57",
+          "to": "c6551193adbccbb6b65f4664ba57149772baad705453c6ee2ee2cbb9d8e44ce4",
+          "type": "cites"
+        }
+      ],
+      "effective_status": "proposed",
+      "id": "8a421c3c70b9cf745061ffca85cc0d41ac4c417866bed24ed5e29ebc28c7885a",
+      "kind": "claim",
+      "ns": "prov",
+      "props": {
+        "app": "provenance",
+        "app_hash": "0ea5031f1a97a6b201417315bf880bb6fc8d52b513515c84808b4377734ebfa5",
+        "statement": "claim one",
+        "status": "proposed"
+      },
+      "status": "open",
+      "tombstoned": false
+    },
+    {
+      "created_at": 1767225610000,
+      "edges_in": [],
+      "edges_out": [
+        {
+          "from": "91964fbe951015b8d238f1a9fa98689a5ae3c01e2ad40297e855726dadadd5a4",
+          "id": "7fd68d3e09e15a828492d84a6c83cfb01361040691fc43f22f3805acc9decd75",
+          "to": "7d71fe8fbe8ee1210d6a085ddf5ecfe6cd56c0c259f1407cc6db411572ab5280",
+          "type": "parent-child"
+        }
+      ],
+      "effective_status": "open",
+      "id": "91964fbe951015b8d238f1a9fa98689a5ae3c01e2ad40297e855726dadadd5a4",
+      "kind": "task",
+      "ns": "work",
+      "props": {
+        "app": "issue",
+        "app_hash": "6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5",
+        "status": "open",
+        "title": "T3"
+      },
+      "status": "open",
+      "tombstoned": false
+    },
+    {
+      "close_reason": "gate satisfied: 1 of 1 conditions passed",
+      "closed_at": 1767225627000,
+      "created_at": 1767225612000,
+      "edges_in": [],
+      "effective_status": "closed",
+      "gate_resolved_by": [
+        "legacy-actor"
+      ],
+      "id": "9831b461f4947baace6b8f393343175df710678842135b23480ad4ad8ffe5347",
+      "kind": "gate",
+      "ns": "work",
+      "props": {
+        "app": "issue",
+        "app_hash": "6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5",
+        "gate": {
+          "composition": {
+            "mode": "all"
+          },
+          "conditions": [
+            {
+              "id": "ok",
+              "kind": "human"
+            }
+          ]
+        },
+        "gate_result:ok": {
+          "by": "legacy-actor",
+          "outcome": "pass"
+        },
+        "status": "open",
+        "title": "G"
+      },
+      "status": "closed",
+      "tombstoned": false
+    },
+    {
+      "created_at": 1767225605000,
+      "edges_in": [
+        "0dacbc6537527ad7237ac00c07879303a3ff205384c769698898cd4cf6a7f312",
+        "76c89d702bf3f17f484bbc43c6b9cc411720f38ce176f43384d312a88e2fea28"
+      ],
+      "effective_status": "open",
+      "id": "a2bb1cd4185738ff991e179c2a86b0add4efa5e08b646d576a1ceb3875ecb6b5",
+      "kind": "task",
+      "ns": "work",
+      "props": {
+        "app": "issue",
+        "app_hash": "6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5",
+        "status": "open",
+        "title": "T1"
+      },
+      "refs": [
+        {
+          "id": "0a2785967716ba42500ec90376b42a89b0ece3293242d04e7be1bb4a94e27a3f",
+          "kind": "url",
+          "role": "source",
+          "target": "https://invalid.example/pim-legacy"
+        }
+      ],
+      "status": "open",
+      "tombstoned": false
+    },
+    {
+      "created_at": 1767225645000,
+      "edges_in": [],
+      "effective_status": "open",
+      "id": "b78e8b0def268b3ea5ed30a84e35d6fda332a404bc09bc78c4c059afbfc30960",
+      "kind": "appspec",
+      "ns": "_config",
+      "props": {
+        "hash": "0ea5031f1a97a6b201417315bf880bb6fc8d52b513515c84808b4377734ebfa5",
+        "name": "provenance",
+        "status": "open",
+        "toml": "# provenance: claim-atlas-style claims, sources and evidence with\n# confidence on relations.\n#\n# * `claim`    - a statement the memory holds (status machine below).\n# * `source`   - something outside the graph; carries an ExternalRef\n#                (`RefAdd`, role \"cites\") pointing at the URL / path / commit.\n# * `evidence` - an observation drawn from a source that bears on a claim.\n#\n# Relations: `supports` / `refutes` (evidence|claim -> claim, with a\n# required `confidence`), `cites` (claim|evidence -> source; the source\n# node holds the ExternalRef), `derived-from` (claim -> claim).\n#\n# Rules this file cannot express (see docs/adr/0007-appspec-rule-layer.md,\n# plan risk R4), re-expressed in crates/pim-rules-probe:\n#   P4    confidence is a number in [0, 1]          (prop type / range)\n#   P6    a cited source carries >= 1 ExternalRef   (cross-object)\n#   P7    one evidence may not both support and refute one claim (cross-edge)\n#   P8    a claim becomes `accepted` only with a support of confidence >= 0.7\n#         and no refutation of higher confidence    (state guard over edges)\n#   P9    derived: a claim's best support / best refutation (aggregation)\n#\n# Readiness (plan-004; the `pending` verb): a claim is pending review while\n# anything that bears on it is still open.\n#   supports / refutes  blocker     edge evidence|claim -> claim: the target\n#                                   claim is held while the source evidence\n#                                   (or claim) is not done\n#   derived-from        dependency  a derived claim is held until its parent\n#                                   claim is done (deliberate)\n# `done_statuses` is cross-kind by design: `closed` for source / evidence,\n# `accepted` / `retracted` for claims. Sources and evidence are never listed.\n#\n# MIT, James Dixson.\n\n[app]\nname = \"provenance\"\nversion = 1\n\n[[kinds]]\nname = \"claim\"\nrequired_props = [\"statement\"]\nstatuses = [\"proposed\", \"accepted\", \"contested\", \"retracted\"]\ninitial_status = \"proposed\"\n\n[[kinds]]\nname = \"source\"\nrequired_props = [\"title\"]\nstatuses = [\"open\", \"closed\"]\n\n[[kinds]]\nname = \"evidence\"\nrequired_props = [\"summary\"]\nstatuses = [\"open\", \"closed\"]\n\n[[label_sets]]\nname = \"evidence\"\nvalues = [\"observation\", \"experiment\", \"measurement\", \"citation\", \"testimony\", \"inference\"]\nexclusive = true\napplies_to = [\"evidence\"]\n\n[[label_sets]]\nname = \"source\"\nvalues = [\"paper\", \"web\", \"code\", \"dataset\", \"conversation\"]\nexclusive = true\napplies_to = [\"source\"]\n\n[[edge_types]]\nname = \"supports\"\nblocking = true\nreadiness = \"blocker\"\nfrom = [\"evidence\", \"claim\"]\nto = [\"claim\"]\nrequired_props = [\"confidence\"]\n\n[[edge_types]]\nname = \"refutes\"\nblocking = true\nreadiness = \"blocker\"\nfrom = [\"evidence\", \"claim\"]\nto = [\"claim\"]\nrequired_props = [\"confidence\"]\n\n[[edge_types]]\nname = \"cites\"\nfrom = [\"claim\", \"evidence\"]\nto = [\"source\"]\n\n[[edge_types]]\nname = \"derived-from\"\nblocking = true\nreadiness = \"dependency\"\nfrom = [\"claim\"]\nto = [\"claim\"]\n\n[readiness]\nactionable_statuses = [\"proposed\", \"contested\"]\ndone_statuses = [\"closed\", \"accepted\", \"retracted\"]\nexclude_kinds = [\"source\", \"evidence\"]\n\n[[transitions]]\nkind = \"claim\"\nfrom = \"proposed\"\nto = [\"accepted\", \"contested\", \"retracted\"]\n\n[[transitions]]\nkind = \"claim\"\nfrom = \"accepted\"\nto = [\"contested\", \"retracted\"]\n\n[[transitions]]\nkind = \"claim\"\nfrom = \"contested\"\nto = [\"accepted\", \"retracted\"]\n\n[[transitions]]\nkind = \"claim\"\nfrom = \"retracted\"\nto = [\"proposed\"]\n\n# App commands (plan-002, ADR 0012): verbs available on a namespace bound to\n# this app. Templates support `{arg}`, `{actor}` and `{now}` only.\n\n[[commands]]\nname = \"claim-fact\"\ndescription = \"record a claim (optionally citing a source node)\"\nargs = [\n  { name = \"statement\", positional = true, required = true },\n  { name = \"source\", flag = true, node = true },\n]\n[commands.create]\nkind = \"claim\"\nprops = { statement = \"{statement}\" }\nedges = [{ when = \"source\", to = \"{source}\", type = \"cites\" }]\n\n[[commands]]\nname = \"cite\"\ndescription = \"cite a source node from a claim\"\nargs = [\n  { name = \"claim\", positional = true, required = true, node = true },\n  { name = \"source\", positional = true, required = true, node = true },\n]\n[commands.update]\ntarget = \"{claim}\"\nedges = [{ to = \"{source}\", type = \"cites\" }]\n\n[[commands]]\nname = \"support\"\ndescription = \"record evidence supporting a claim\"\nargs = [\n  { name = \"claim\", positional = true, required = true, node = true },\n  { name = \"summary\", positional = true, required = true },\n  { name = \"confidence\", flag = true, default = \"0.8\" },\n  { name = \"evidence\", flag = true, enum = [\"observation\", \"experiment\", \"measurement\", \"citation\", \"testimony\", \"inference\"] },\n]\n[commands.create]\nkind = \"evidence\"\nprops = { summary = \"{summary}\" }\nlabels = [\"evidence:{evidence}\"]\nedges = [{ to = \"{claim}\", type = \"supports\", props = { confidence = \"{confidence}\" } }]\n\n[[commands]]\nname = \"refute\"\ndescription = \"record evidence refuting a claim\"\nargs = [\n  { name = \"claim\", positional = true, required = true, node = true },\n  { name = \"summary\", positional = true, required = true },\n  { name = \"confidence\", flag = true, default = \"0.8\" },\n  { name = \"evidence\", flag = true, enum = [\"observation\", \"experiment\", \"measurement\", \"citation\", \"testimony\", \"inference\"] },\n]\n[commands.create]\nkind = \"evidence\"\nprops = { summary = \"{summary}\" }\nlabels = [\"evidence:{evidence}\"]\nedges = [{ to = \"{claim}\", type = \"refutes\", props = { confidence = \"{confidence}\" } }]\n\n# Built-in verbs (plan-004, ADR 0012 Amendment 1).\n\n[[commands]]\nname = \"pending\"\ndescription = \"claims awaiting review, and what holds the rest\"\nbuiltin = \"readiness\"\ndefaults = { explain = true }\n",
+        "version": 1
+      },
+      "status": "open",
+      "tombstoned": false
+    },
+    {
+      "created_at": 1767225649000,
+      "edges_in": [
+        "e1d09e6219c4635c4a4f9cbd16ca08254dbb27efd12da316771431495f7dab57"
+      ],
+      "effective_status": "open",
+      "id": "c6551193adbccbb6b65f4664ba57149772baad705453c6ee2ee2cbb9d8e44ce4",
+      "kind": "source",
+      "ns": "prov",
+      "props": {
+        "app": "provenance",
+        "app_hash": "0ea5031f1a97a6b201417315bf880bb6fc8d52b513515c84808b4377734ebfa5",
+        "status": "open",
+        "title": "S"
+      },
+      "status": "open",
+      "tombstoned": false
+    },
+    {
+      "created_at": 1767225606000,
+      "edges_in": [],
+      "edges_out": [
+        {
+          "from": "c7c2d71c80633fc50b8ed866114ceab560c842db3015f5ebe1723f646df2afb7",
+          "id": "76c89d702bf3f17f484bbc43c6b9cc411720f38ce176f43384d312a88e2fea28",
+          "to": "a2bb1cd4185738ff991e179c2a86b0add4efa5e08b646d576a1ceb3875ecb6b5",
+          "type": "blocks"
+        }
+      ],
+      "effective_status": "in_progress",
+      "id": "c7c2d71c80633fc50b8ed866114ceab560c842db3015f5ebe1723f646df2afb7",
+      "kind": "task",
+      "ns": "work",
+      "props": {
+        "app": "issue",
+        "app_hash": "6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5",
+        "status": "in_progress",
+        "title": "T2"
+      },
+      "status": "open",
+      "tombstoned": false
+    },
+    {
+      "close_reason": "rebound",
+      "closed_at": 1767225660000,
+      "created_at": 1767225603000,
+      "edges_in": [],
+      "effective_status": "closed",
+      "id": "c9c9174b892ca9af383381765418956585acc393eee0af566acb8f8eb90ce554",
+      "kind": "binding",
+      "ns": "_config",
+      "props": {
+        "active": false,
+        "appspec": "de9a16c7fca2ba5fcb8feb34e9c204d31eaa7567b87b3931ff38999dbf8fe8dd",
+        "namespace": "work",
+        "status": "open"
+      },
+      "status": "closed",
+      "tombstoned": false
+    },
+    {
+      "created_at": 1767225622000,
+      "edges_in": [],
+      "edges_out": [
+        {
+          "from": "cc3b0663c39162f2fea951c37c2cf119e49d5ca031764137e53a96891a823b2d",
+          "id": "0dacbc6537527ad7237ac00c07879303a3ff205384c769698898cd4cf6a7f312",
+          "to": "a2bb1cd4185738ff991e179c2a86b0add4efa5e08b646d576a1ceb3875ecb6b5",
+          "type": "blocks"
+        }
+      ],
+      "effective_status": "open",
+      "id": "cc3b0663c39162f2fea951c37c2cf119e49d5ca031764137e53a96891a823b2d",
+      "kind": "task",
+      "ns": "work",
+      "props": {
+        "app": "issue",
+        "app_hash": "6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5",
+        "status": "open",
+        "title": "T5"
+      },
+      "status": "open",
+      "tombstoned": true
+    },
+    {
+      "created_at": 1767225657000,
+      "edges_in": [],
+      "effective_status": "accepted",
+      "id": "ccb9ac2fdf7dc3cab048fc59dceb52a0aa3225d5bb334014aca1f4725fda914b",
+      "kind": "claim",
+      "ns": "prov",
+      "props": {
+        "app": "provenance",
+        "app_hash": "0ea5031f1a97a6b201417315bf880bb6fc8d52b513515c84808b4377734ebfa5",
+        "statement": "claim three",
+        "status": "accepted"
+      },
+      "status": "open",
+      "tombstoned": false
+    },
+    {
+      "created_at": 1767225652000,
+      "edges_in": [],
+      "edges_out": [
+        {
+          "from": "d08b481f4f48c5765a5ebca51478c552d867f253377472c59420ccd32482c087",
+          "id": "89074a6541bd74d6b2f6d7b8cbbe8ba8a3b4201e949d85ae125075a27e604d7c",
+          "props": {
+            "confidence": "0.8"
+          },
+          "to": "8a421c3c70b9cf745061ffca85cc0d41ac4c417866bed24ed5e29ebc28c7885a",
+          "type": "supports"
+        }
+      ],
+      "effective_status": "open",
+      "id": "d08b481f4f48c5765a5ebca51478c552d867f253377472c59420ccd32482c087",
+      "kind": "evidence",
+      "labels": [
+        "evidence:observation"
+      ],
+      "ns": "prov",
+      "props": {
+        "app": "provenance",
+        "app_hash": "0ea5031f1a97a6b201417315bf880bb6fc8d52b513515c84808b4377734ebfa5",
+        "status": "open",
+        "summary": "ev one"
+      },
+      "status": "open",
+      "tombstoned": false
+    },
+    {
+      "created_at": 1767225632000,
+      "edges_in": [],
+      "effective_status": "open",
+      "id": "d7d37fe6884588a7caea8be13b0b793b99017b89cfb082bcb593e70d894c2f51",
+      "kind": "namespace",
+      "ns": "_config",
+      "props": {
+        "name": "rules",
+        "status": "open"
+      },
+      "status": "open",
+      "tombstoned": false
+    },
+    {
+      "created_at": 1767225601000,
+      "edges_in": [],
+      "effective_status": "open",
+      "id": "de9a16c7fca2ba5fcb8feb34e9c204d31eaa7567b87b3931ff38999dbf8fe8dd",
+      "kind": "appspec",
+      "ns": "_config",
+      "props": {
+        "hash": "6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5",
+        "name": "issue",
+        "status": "open",
+        "toml": "# issue: a beads-style issue tracker as a pim memory app.\n#\n# Vocabulary borrowed from beads (exp-002 §D/§E): kinds task / epic / gate,\n# edge types blocks / parent-child / waits-for (blocking) and\n# discovered-from / related (soft), and the beads status machine.\n#\n# Edge direction follows `bd dep add <from> <to>`: an edge `from -> to`\n# means `from` depends on / is held by `to` (the iota is written on the\n# dependent, exactly as beads stores the dependency on the dependent\n# issue). `parent-child` edges go child -> parent.\n#\n# MIT, James Dixson.\n\n[app]\nname = \"issue\"\nversion = 1\n\n[[kinds]]\nname = \"task\"\nrequired_props = [\"title\"]\nstatuses = [\"open\", \"in_progress\", \"blocked\", \"deferred\", \"closed\"]\ninitial_status = \"open\"\n\n[[kinds]]\nname = \"epic\"\nrequired_props = [\"title\"]\nstatuses = [\"open\", \"in_progress\", \"blocked\", \"deferred\", \"closed\"]\ninitial_status = \"open\"\n\n# A gate is a sibling issue a step waits on (beads cook.go: gate issue +\n# `blocks` edge step -> gate). It is resolved by `GateResolve` or by\n# closing it.\n[[kinds]]\nname = \"gate\"\nrequired_props = [\"title\"]\nstatuses = [\"open\", \"closed\"]\ninitial_status = \"open\"\n\n[[label_sets]]\nname = \"priority\"\nvalues = [\"p0\", \"p1\", \"p2\", \"p3\", \"p4\"]\nexclusive = true\n\n[[label_sets]]\nname = \"await\"\nvalues = [\"human\", \"timer\", \"command\", \"external\", \"auto\"]\nexclusive = true\napplies_to = [\"gate\"]\n\n# Readiness roles (crates/pim-core/src/appspec/readiness.rs):\n#   blocks       dependency  from is blocked until `to` is closed / its gate is satisfied\n#   parent-child parent      a child inherits its parent's blocked state\n#   waits-for    children    from waits until every child of `to` is closed\n[[edge_types]]\nname = \"blocks\"\nblocking = true\nreadiness = \"dependency\"\n\n[[edge_types]]\nname = \"parent-child\"\nblocking = true\nreadiness = \"parent\"\nfrom = [\"task\", \"epic\", \"gate\"]\nto = [\"epic\", \"task\"]\n\n[[edge_types]]\nname = \"waits-for\"\nblocking = true\nreadiness = \"children\"\n\n[[edge_types]]\nname = \"discovered-from\"\n\n[[edge_types]]\nname = \"related\"\n\n# `bd ready`: only `open` work is ready (in_progress / blocked / deferred are\n# not); gates are never listed and unblock when closed or resolved.\n[readiness]\nactionable_statuses = [\"open\"]\ndone_statuses = [\"closed\"]\ngate_kinds = [\"gate\"]\nexclude_kinds = [\"gate\"]\n\n# beads status machine (task / epic). Same-status moves are always allowed.\n[[transitions]]\nkind = \"task\"\nfrom = \"open\"\nto = [\"in_progress\", \"blocked\", \"deferred\", \"closed\"]\n\n[[transitions]]\nkind = \"task\"\nfrom = \"in_progress\"\nto = [\"open\", \"blocked\", \"deferred\", \"closed\"]\n\n[[transitions]]\nkind = \"task\"\nfrom = \"blocked\"\nto = [\"open\", \"in_progress\", \"closed\"]\n\n[[transitions]]\nkind = \"task\"\nfrom = \"deferred\"\nto = [\"open\", \"closed\"]\n\n[[transitions]]\nkind = \"task\"\nfrom = \"closed\"\nto = [\"open\"]\n\n[[transitions]]\nkind = \"epic\"\nfrom = \"open\"\nto = [\"in_progress\", \"blocked\", \"deferred\", \"closed\"]\n\n[[transitions]]\nkind = \"epic\"\nfrom = \"in_progress\"\nto = [\"open\", \"blocked\", \"deferred\", \"closed\"]\n\n[[transitions]]\nkind = \"epic\"\nfrom = \"blocked\"\nto = [\"open\", \"in_progress\", \"closed\"]\n\n[[transitions]]\nkind = \"epic\"\nfrom = \"deferred\"\nto = [\"open\", \"closed\"]\n\n[[transitions]]\nkind = \"epic\"\nfrom = \"closed\"\nto = [\"open\"]\n\n[[transitions]]\nkind = \"gate\"\nfrom = \"open\"\nto = [\"closed\"]\n\n[[transitions]]\nkind = \"gate\"\nfrom = \"closed\"\nto = [\"open\"]\n\n# App commands (plan-002, ADR 0012): verbs available on a namespace bound to\n# this app. Templates support `{arg}`, `{actor}` and `{now}` only.\n\n[[commands]]\nname = \"create\"\ndescription = \"create a task (or epic)\"\nargs = [\n  { name = \"title\", positional = true, required = true },\n  { name = \"kind\", flag = true, default = \"task\", enum = [\"task\", \"epic\"] },\n  { name = \"priority\", flag = true, enum = [\"p0\", \"p1\", \"p2\", \"p3\", \"p4\"] },\n  { name = \"parent\", flag = true, node = true, help = \"parent epic or task (parent-child edge)\" },\n  { name = \"needs\", flag = true, node = true, help = \"a node this one depends on (blocks edge)\" },\n]\n[commands.create]\nkind = \"{kind}\"\nprops = { title = \"{title}\" }\nlabels = [\"priority:{priority}\"]\nedges = [\n  { when = \"parent\", to = \"{parent}\", type = \"parent-child\" },\n  { when = \"needs\", to = \"{needs}\", type = \"blocks\" },\n]\n\n[[commands]]\nname = \"claim\"\ndescription = \"claim a task: in_progress and assigned to you\"\nargs = [{ name = \"id\", positional = true, required = true, node = true }]\n[commands.update]\ntarget = \"{id}\"\nset = { status = \"in_progress\", assignee = \"{actor}\" }\nrefuse_if = { assignee_set_to_other = true }\n\n[[commands]]\nname = \"close\"\ndescription = \"close a task\"\nargs = [\n  { name = \"id\", positional = true, required = true, node = true },\n  { name = \"reason\", flag = true },\n]\n[commands.update]\ntarget = \"{id}\"\nset = { status = \"closed\" }\nreason = \"{reason}\"\n\n[[commands]]\nname = \"reopen\"\ndescription = \"reopen a closed task\"\nargs = [{ name = \"id\", positional = true, required = true, node = true }]\n[commands.update]\ntarget = \"{id}\"\nset = { status = \"open\" }\n\n# Built-in verbs (plan-004, ADR 0012 Amendment 1): algorithms the template\n# language cannot express, enabled and named here. Arguments are fixed per\n# builtin; `defaults` may pin flag defaults.\n\n[[commands]]\nname = \"ready\"\ndescription = \"tasks with nothing blocking them (--explain: and what blocks the rest)\"\nbuiltin = \"readiness\"\n\n[[commands]]\nname = \"resolve\"\ndescription = \"resolve (or --run) a gate's conditions; closes it when satisfied\"\nbuiltin = \"gate.resolve\"\n\n[[commands]]\nname = \"gate\"\ndescription = \"show a gate's evaluated state\"\nbuiltin = \"gate.show\"\n",
+        "version": 1
+      },
+      "status": "open",
+      "tombstoned": false
+    },
+    {
+      "close_reason": "shipped",
+      "closed_at": 1767225619000,
+      "created_at": 1767225618000,
+      "edges_in": [],
+      "effective_status": "closed",
+      "id": "e185c5cfff929c9aaea2834bfaed42dcaa33ad698606261cbc511531aeb7eb08",
+      "kind": "task",
+      "ns": "work",
+      "props": {
+        "app": "issue",
+        "app_hash": "6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5",
+        "status": "open",
+        "title": "T4"
+      },
+      "status": "closed",
+      "tombstoned": false
+    },
+    {
+      "created_at": 1767225602000,
+      "edges_in": [],
+      "effective_status": "open",
+      "id": "eb45d7cd48aa999e5cec434419bf236d133f7220685ee74700e9dfbb92e35211",
+      "kind": "namespace",
+      "ns": "_config",
+      "props": {
+        "name": "work",
+        "status": "open"
+      },
+      "status": "open",
+      "tombstoned": false
+    },
+    {
+      "created_at": 1767225646000,
+      "edges_in": [],
+      "effective_status": "open",
+      "id": "f1a2e3fdfb69e5d4368097c348fad6626f1a00b5d9c7a6ef4fbd1e7360f75d7f",
+      "kind": "namespace",
+      "ns": "_config",
+      "props": {
+        "name": "prov",
+        "status": "open"
+      },
+      "status": "open",
+      "tombstoned": false
+    },
+    {
+      "created_at": 1767225655000,
+      "edges_in": [],
+      "effective_status": "retracted",
+      "id": "ffdc8ebd1a2338b3ee5bd2ed1916842af88a5b29336f6e0860d365bfe796b687",
+      "kind": "claim",
+      "ns": "prov",
+      "props": {
+        "app": "provenance",
+        "app_hash": "0ea5031f1a97a6b201417315bf880bb6fc8d52b513515c84808b4377734ebfa5",
+        "statement": "claim two",
+        "status": "retracted"
+      },
+      "status": "open",
+      "tombstoned": false
+    }
+  ],
+  "readiness": {
+    "prov": {
+      "nodes": {
+        "8a421c3c70b9cf745061ffca85cc0d41ac4c417866bed24ed5e29ebc28c7885a": {
+          "blocked": true,
+          "blockers": [
+            {
+              "edge_type": "supports",
+              "node": "d08b481f4f48c5765a5ebca51478c552d867f253377472c59420ccd32482c087",
+              "role": "blocker"
+            }
+          ],
+          "id": "8a421c3c70b9cf745061ffca85cc0d41ac4c417866bed24ed5e29ebc28c7885a",
+          "kind": "claim",
+          "ready": false,
+          "status": "proposed"
+        },
+        "c6551193adbccbb6b65f4664ba57149772baad705453c6ee2ee2cbb9d8e44ce4": {
+          "blocked": false,
+          "id": "c6551193adbccbb6b65f4664ba57149772baad705453c6ee2ee2cbb9d8e44ce4",
+          "kind": "source",
+          "ready": false,
+          "status": "open"
+        },
+        "ccb9ac2fdf7dc3cab048fc59dceb52a0aa3225d5bb334014aca1f4725fda914b": {
+          "blocked": false,
+          "id": "ccb9ac2fdf7dc3cab048fc59dceb52a0aa3225d5bb334014aca1f4725fda914b",
+          "kind": "claim",
+          "ready": false,
+          "status": "accepted"
+        },
+        "d08b481f4f48c5765a5ebca51478c552d867f253377472c59420ccd32482c087": {
+          "blocked": false,
+          "id": "d08b481f4f48c5765a5ebca51478c552d867f253377472c59420ccd32482c087",
+          "kind": "evidence",
+          "ready": false,
+          "status": "open"
+        },
+        "ffdc8ebd1a2338b3ee5bd2ed1916842af88a5b29336f6e0860d365bfe796b687": {
+          "blocked": false,
+          "id": "ffdc8ebd1a2338b3ee5bd2ed1916842af88a5b29336f6e0860d365bfe796b687",
+          "kind": "claim",
+          "ready": false,
+          "status": "retracted"
+        }
+      }
+    },
+    "work": {
+      "nodes": {
+        "7d71fe8fbe8ee1210d6a085ddf5ecfe6cd56c0c259f1407cc6db411572ab5280": {
+          "blocked": false,
+          "id": "7d71fe8fbe8ee1210d6a085ddf5ecfe6cd56c0c259f1407cc6db411572ab5280",
+          "kind": "epic",
+          "ready": true,
+          "status": "open"
+        },
+        "91964fbe951015b8d238f1a9fa98689a5ae3c01e2ad40297e855726dadadd5a4": {
+          "blocked": false,
+          "id": "91964fbe951015b8d238f1a9fa98689a5ae3c01e2ad40297e855726dadadd5a4",
+          "kind": "task",
+          "ready": true,
+          "status": "open"
+        },
+        "9831b461f4947baace6b8f393343175df710678842135b23480ad4ad8ffe5347": {
+          "blocked": false,
+          "id": "9831b461f4947baace6b8f393343175df710678842135b23480ad4ad8ffe5347",
+          "kind": "gate",
+          "ready": false,
+          "status": "closed"
+        },
+        "a2bb1cd4185738ff991e179c2a86b0add4efa5e08b646d576a1ceb3875ecb6b5": {
+          "blocked": false,
+          "id": "a2bb1cd4185738ff991e179c2a86b0add4efa5e08b646d576a1ceb3875ecb6b5",
+          "kind": "task",
+          "ready": true,
+          "status": "open"
+        },
+        "c7c2d71c80633fc50b8ed866114ceab560c842db3015f5ebe1723f646df2afb7": {
+          "blocked": true,
+          "blockers": [
+            {
+              "edge_type": "blocks",
+              "node": "a2bb1cd4185738ff991e179c2a86b0add4efa5e08b646d576a1ceb3875ecb6b5",
+              "role": "dependency"
+            }
+          ],
+          "id": "c7c2d71c80633fc50b8ed866114ceab560c842db3015f5ebe1723f646df2afb7",
+          "kind": "task",
+          "ready": false,
+          "status": "in_progress"
+        },
+        "e185c5cfff929c9aaea2834bfaed42dcaa33ad698606261cbc511531aeb7eb08": {
+          "blocked": false,
+          "id": "e185c5cfff929c9aaea2834bfaed42dcaa33ad698606261cbc511531aeb7eb08",
+          "kind": "task",
+          "ready": false,
+          "status": "closed"
+        }
+      }
+    }
+  }
+}
