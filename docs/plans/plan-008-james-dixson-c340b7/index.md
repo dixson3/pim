@@ -20,3 +20,5 @@ This plan folder is **portable** — a cold reader understands its purpose, envi
 - [references/upstream-29.md](references/upstream-29.md) - Upstream issue #29 - Define yoshiko-flow beads compatibility contracts, pim apps, and conformance tests
 - [references/upstream-7.md](references/upstream-7.md) - Upstream issue #7 - Separate memory participation and persistence lifecycle from app workflow states
 - [scope-answers.md](scope-answers.md) - #23 is a design-and-probes investigation comparing four lifecycle alternatives, with no production implementation or automatic design acceptance.
+- [reviews/conformance.md](reviews/conformance.md) - PASS: eight issues form an acyclic DAG, criteria and upstream wiring are complete, and portability and gate consistency pass.
+- [reviews/pass-1.md](reviews/pass-1.md) - APPROVE: lifecycle investigation covers issue 23; one nonblocking consumer-traceability clarification.

@@ -64,4 +64,6 @@ The investigation can proceed without resolving inferred concern C1 first. Its o
 
 | Concern | Severity | Resolution | Actor | Status |
 | :-- | :-- | :-- | :-- | :-- |
-| C1 | low-medium | Pending traceability clarification. | main-session | unresolved |
+| C1 | low-medium | Issue 1.1 and SC1 now require handoff-question and requirement-ID dispositions. Named examples cover independent filters, claim/resume, readiness/satisfaction, completion/gates/tombstones and container completion while preserving consumer-versus-bd distinctions. Verify with `grep -n 'handoff questions\|handoff-question\|R-35' docs/plans/plan-008-james-dixson-c340b7/plan.md` (exit 0). | main-session | resolved |
+
+Final status: C1 resolved; report frozen. The change clarifies traceability only; no major-concern revision or scope expansion.
