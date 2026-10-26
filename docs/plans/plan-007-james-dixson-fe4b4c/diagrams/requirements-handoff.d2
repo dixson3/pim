@@ -1,0 +1,17 @@
+direction: right
+sources: "Pinned yoshiko-flow source\n+ installed-copy differences"
+inventory: "Consumer inventory\ncommands, parsers, assumptions"
+probes: "Isolated real-bd captures\nrepresentative scenarios only"
+nonbeads: "Non-beads constraints\nontology, provenance, guidance"
+matrix: "Requirements matrix\nrequired vs observed vs unresolved"
+review: "Independent evidence review"
+handoff: "Handoff to #23\n#29 remains open"
+later: "Later plans\napps + full conformance + emulator"
+sources -> inventory
+inventory -> probes
+inventory -> matrix
+probes -> matrix
+nonbeads -> matrix
+matrix -> review
+review -> handoff
+handoff -> later: "not implemented here"

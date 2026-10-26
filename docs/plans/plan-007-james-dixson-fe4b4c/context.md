@@ -10,8 +10,7 @@ records the machine and date of capture._
 
 ## Project environment
 
-Describe the project this plan belongs to: what it does, what stack it uses,
-any non-obvious setup. A cold reader should not need to infer this from code.
+pim is a Rust library/CLI for general agent graph/memory, with app-defined workflows, provenance/ontology ambitions, and SQLite/Git backends. This plan captures consumer requirements for one application (beads compatibility), not a core redesign. Source repos are `dixson3/pim` and `dixson3/yoshiko-flow`; current baseline and source scoping will be pinned in execution evidence. The available yoshiko-flow checkout at planning was clean at `8c97581e85fd48ebdfac45866b03fd213b9a783a`.
 
 ## Tool inventory
 
@@ -34,19 +33,16 @@ any non-obvious setup. A cold reader should not need to infer this from code.
 ## Operator identity
 
 - Git user: `james-dixson`
-- Attribution: fill in role, contact, and authority scope before intake.
+- Attribution: James Dixson (dixson3), Yoshiko Studios LLC. Operator approves scope and later execution; planning is not authorization to change production behavior or replace bd.
 
 ## Runtime assumptions
 
-List the assumptions this plan makes about the environment it will execute in
-(OS, shell, network access, credentials, side-effect permissions). A cold
-reader on a different machine should be able to decide whether the plan is
-safe to run as-is.
+Use uv-managed Python and a pinned available bd binary. The source gate resolves `YF_SOURCE_ROOT` when supplied, otherwise the sibling yoshiko-flow checkout relative to the primary pim checkout (not an execution worktree). Read source/install manifests without modifying them. Probe execution is offline in disposable directories with isolated home/config/database and explicitly neutralized beads routing; never print environment values or use live databases. Do not execute arbitrary consumer shell/command gates or launch upstream helpers; use inert fixtures only. Active pim stores do not exist per operator; real beads stores are not disposable. Network is limited to read-only source/issue retrieval and separately authorized upstream reconciliation. Source relocation and tool-version differences are recorded, not silently treated as equivalent.
 
 ## Adjacent-concept glossary
 
-_Optional._ Terms, acronyms, or project-specific jargon the plan uses.
+Consumer contract: behavior a yoshiko-flow caller requires, distinct from incidental bd output. Baseline capture: pinned real-bd observations, not a pim implementation. Conformance suite: later cross-implementation tests, outside this stage. Participation: default inclusion, distinct from workflow completion or deletion. Non-beads counterexample: a use case exposing overfitting, not an approved ontology architecture.
 
 ## Additional context
 
-_Optional._ Anything else a cold reader needs that does not fit above.
+Read [scope-answers.md](scope-answers.md) and [references/operator-direction.md](references/operator-direction.md) before implementation. #29 remains open after partial delivery; #23 may begin on this evidence without waiting for app definitions or emulator completion. Plan-003 encryption remains scoping.
