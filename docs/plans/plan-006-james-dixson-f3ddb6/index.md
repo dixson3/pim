@@ -53,3 +53,4 @@ This plan folder is **portable** — a cold reader understands its purpose, envi
 - [reviews/pass-2.md](reviews/pass-2.md) - Second independent reading pass approves again; one measured cold-build cost concern and two low clarifications, none blocking.
 - [evidence/final-handoff-review.md](evidence/final-handoff-review.md) - Issue 5.2 final fresh read-only handoff review: APPROVE-WITH-CONCERNS, SC6 may discharge, eight low findings carried as errata.
 - [assets/upstream-drafts/7.md](assets/upstream-drafts/7.md) - Local draft of the #7 partial-delivery mention (posted only at an operator-authorized landing; #7 stays open).
+- [evidence/landing.md](evidence/landing.md) - Authorized plain-terminal landing passed merged validation; explicit gate-check fallback retained other close checks and published the design-only package.
