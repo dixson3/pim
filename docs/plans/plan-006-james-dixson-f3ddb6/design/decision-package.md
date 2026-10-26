@@ -18,6 +18,29 @@ Labels: **measured** = a command run on real pim (shipped code at `e0d3abc`, unc
 **model** = an isolated reference model; never proof of production behaviour. **source** =
 `path:line`. **inferred**. **decision** = open for the operator.
 
+## Errata from the final handoff review (read first)
+
+The final fresh review ([evidence/final-handoff-review.md](../evidence/final-handoff-review.md),
+verdict APPROVE-WITH-CONCERNS, SC6 may discharge) found eight **low** issues. The design text
+below is left exactly as reviewed; apply these corrections when reading it:
+
+- **FH-1:** A1's remaining counterexamples come from the per-node hide writing domain state
+  **plus the absence of edge exclusion** (S-LC-015). Not only the former.
+- **FH-2:** every "A3 2/1 V under issue v2" count holds **only under the re-include reading of
+  LC-17 (OD-14)**. The proposed OD-14 default equals A2's semantics. Under A2, a spec-level
+  "closed is default-hidden" intent must be expressed as an app domain view.
+- **FH-3:** probe output labels S-LC-032[A3-*@i2*] "LC-18 VIOLATED" although convergence holds.
+  The failing property is the LC-17 restore expectation (see evidence/lifecycle.md §11.4).
+- **FH-4:** "as the brief requires" in evidence/validation.md means the coordinator's Issue 5.2
+  instructions. The post-commit boundary re-check is the final review's check at `e8f2bcc`.
+- **FH-5:** the LC-level table lives in [traceability.md](traceability.md), not in the lifecycle ADR.
+- **FH-6:** §2 should read "**Issue #7 records** a preference for stable edge-instance identity"
+  (decision-authority line 15). It is not an operator decision.
+- **FH-7:** "A3lw V on S-LC-033" (traceability LC-31, policy-matrix PG-8) applies only to i1g1.
+  For the other configurations see evidence/lifecycle.md §11.3.
+- **FH-8:** run `traceability_check.py check` **with `--logs`**. Without logs it skips the
+  per-scenario case checks.
+
 ## 1. Summary
 
 Issue #7 asks for memory that stays followable and auditable while it is left out of the
