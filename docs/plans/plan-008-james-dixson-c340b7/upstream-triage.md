@@ -3,7 +3,7 @@ type: Reference
 okf_spec: OKF-PLAN
 description: 'Include #23 for its design investigation; #7 and #29 are context-only and remain open.'
 ---
-# Upstream issue triage
+# Upstream Issue Triage: #23 lifecycle comparison
 
 ## #23 — Investigate participation, views-only selection, and optional workflow state classes
 

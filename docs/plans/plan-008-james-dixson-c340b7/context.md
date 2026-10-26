@@ -10,8 +10,7 @@ records the machine and date of capture._
 
 ## Project environment
 
-Describe the project this plan belongs to: what it does, what stack it uses,
-any non-obvious setup. A cold reader should not need to infer this from code.
+Pim is a Rust library/CLI for typed graph and agent memory, with AppSpec-defined domain workflows, SQLite/Git journals, Node/Python bindings and ontology/provenance use cases. This design-only plan adds a standalone probe crate and evidence inside its bundle, without changing production code. The baseline is a2c2679; plan-006 provides earlier probe infrastructure and plan-007 the consumer requirements.
 
 ## Tool inventory
 
@@ -34,19 +33,17 @@ any non-obvious setup. A cold reader should not need to infer this from code.
 ## Operator identity
 
 - Git user: `james-dixson`
-- Attribution: fill in role, contact, and authority scope before intake.
+- Attribution: James Dixson (dixson3), Yoshiko Studios LLC, dixson3@gmail.com; MIT.
+- Authority: operator authorized planning on #23 only. Execution requires plan approval and a fresh session. Publication/push and lifecycle recommendation acceptance are separate decisions.
 
 ## Runtime assumptions
 
-List the assumptions this plan makes about the environment it will execute in
-(OS, shell, network access, credentials, side-effect permissions). A cold
-reader on a different machine should be able to decide whether the plan is
-safe to run as-is.
+Authoring host is macOS arm64 with bash, Cargo/Rust, uv-managed Python and d2 0.9.0. The scout ran relevant Rust tests offline successfully. Execution uses a clean isolated worktree, external build output and newly created disposable SQLite/Git stores only. Dependency downloads may be needed on a cold host and must be recorded, not mistaken for an offline guarantee. No real pim/beads store, operator-home scan, credential requirement or host-side trigger effect is part of a probe. Existing bd tracking is embedded/local-only; do not migrate it as part of this plan. All Python commands use uv. Installed yf-plan tools are resolved from the active skill directory, not an assumed vendored repository path.
 
 ## Adjacent-concept glossary
 
-_Optional._ Terms, acronyms, or project-specific jargon the plan uses.
+AppSpec is an app's schema/workflow/command definition. V is app-only views, P independent participation, D derived participation, C optional progress classification. A candidate-model result measures that model, not shipped pim capability. As-of means an explicitly pinned historical cutoff and AppSpec interpretation; it does not promise wall-clock causality.
 
 ## Additional context
 
-_Optional._ Anything else a cold reader needs that does not fit above.
+No active pim stores exist; regression fixtures still matter and real beads stores are not disposable. #7 is the broader umbrella; #29 app mapping/full conformance and #30 emulator are not delivered here. The proposal may reject universal progress classes. See scope-answers.md and references/operator-direction.md for preserved boundaries.
