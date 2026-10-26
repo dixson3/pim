@@ -3,7 +3,9 @@ type: Reference
 okf_spec: OKF-PLAN
 description: Only stage 1 of issue 29 is in scope; lifecycle, emulator, migration and umbrella completion are excluded.
 ---
-# Upstream triage
+# Upstream Issue Triage: Issue 29 stage 1
+
+Allowed dispositions: include, exclude, partial, supersede, deferred.
 
 The operator explicitly requested #29 requirements capture stage 1; no clarification of dispositions is needed. Full issue snapshots are in `references/upstream-<N>.md`.
 

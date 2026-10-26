@@ -6,14 +6,14 @@ description: Capture actual yoshiko-flow beads consumer requirements and a bound
 id: plan-007-james-dixson-fe4b4c
 author: james-dixson
 created: '2026-10-25'
-status: drafting
+status: review
 ---
 # Plan: Capture yoshiko-flow beads consumer requirements and representative behavior for #29 stage 1
 
 **ID:** plan-007-james-dixson-fe4b4c
 **Author:** james-dixson
 **Created:** 2026-10-25
-**Status:** drafting
+**Status:** review
 
 ## Objective
 
