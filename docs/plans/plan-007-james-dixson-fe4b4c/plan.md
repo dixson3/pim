@@ -6,17 +6,19 @@ description: Capture actual yoshiko-flow beads consumer requirements and a bound
 id: plan-007-james-dixson-fe4b4c
 author: james-dixson
 created: '2026-10-25'
-status: approved
+status: executing
 deliverable_class: standard
 fingerprint: e7513af54baee920a676089f609e552125bfc82baf36818dc85916bc92583dd2
+epic: pim-mol-72i
 ---
 # Plan: Capture yoshiko-flow beads consumer requirements and representative behavior for #29 stage 1
 
 **ID:** plan-007-james-dixson-fe4b4c
 **Author:** james-dixson
 **Created:** 2026-10-25
-**Status:** approved
+**Status:** executing
 **Deliverable-class:** standard
+**Epic:** pim-mol-72i
 **Fingerprint:** e7513af54baee920a676089f609e552125bfc82baf36818dc85916bc92583dd2
 
 ## Objective
