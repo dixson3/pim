@@ -15,7 +15,7 @@ This plan folder is **portable** — a cold reader understands its purpose, envi
 - [design/grounding.md](design/grounding.md) - Accepted-ADR provisions (reuse/possible supersession/preserve), verified source anchors at e0d3abc, operator decisions vs hypotheses, and stable LC/EI/CM requirement IDs.
 - [design/scenario-matrix.md](design/scenario-matrix.md) - Frozen S-LC/S-EI/S-CM scenario IDs crossing policy axes with state, existence, role and scope; invalid combinations and uncovered gaps.
 - [evidence/baseline.md](evidence/baseline.md) - Measured baseline characterization (50 cases, SQLite+Git), setup/lock/fixture steps, negative controls, cleanup proof and follow-ups F1-F3.
-- [probes/run.sh](probes/run.sh) - Probe wrapper: one named target from Cargo.toml [[test]] entries, fresh mktemp store, out-of-checkout target dir, exit propagation and cleanup.
+- [probes/run.sh](probes/run.sh) - Probe wrapper: one named target from Cargo.toml `[[test]]` entries, fresh mktemp store, out-of-checkout target dir, exit propagation and cleanup.
 - [probes/Cargo.toml](probes/Cargo.toml) - Standalone probe package (empty [workspace]) with path deps to the unchanged crates.
 - [probes/Cargo.lock](probes/Cargo.lock) - Probe lock seeded from the root lock (strict version subset).
 - [probes/.gitignore](probes/.gitignore) - Ignores probe build output.
