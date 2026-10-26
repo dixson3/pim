@@ -6,7 +6,7 @@ description: Pinned yoshiko-flow source boundary, installed-copy divergence and 
 # Source scope and provenance (Issue 1.1)
 
 Machine-readable companion: [source-manifest.json](source-manifest.json), produced by
-[`probes/source_manifest.py`](../probes/source_manifest.py). Evidence labels: **measured**
+`probes/source_manifest.py` (bundle-root path). Evidence labels: **measured**
 (observed by a command recorded here), **inferred** (reasoned from measured facts),
 **unresolved** (not determined).
 

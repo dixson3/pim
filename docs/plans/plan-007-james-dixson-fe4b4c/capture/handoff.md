@@ -12,7 +12,7 @@ the full conformance suite and the emulator (#30) are **not** delivered; #29 sta
 
 Read in this order: [requirements.md](requirements.md) →
 [non-beads-scenarios.md](non-beads-scenarios.md) →
-[results.json](../evidence/baseline/results.json) (with `interpretation.json` beside it) →
+`evidence/baseline/results.json` (with `interpretation.json` beside it; bundle-root path) →
 [consumer-contracts.json](consumer-contracts.json) for any row's source.
 
 ## For #23

@@ -11,10 +11,12 @@ overfitting*: a candidate requirement that one of these scenarios breaks belongs
 adapter or app boundary, not in universal core. They do not approve a reasoner, an ontology
 standard, a participation model or a new universal state machine; #23 decides those.
 
-Evidence basis: pim's shipped AppSpecs [`apps/guidance.toml`](../../../../apps/guidance.toml)
-and [`apps/provenance.toml`](../../../../apps/provenance.toml) (pim repo, read at the execution
-base), #23's captured questions ([references/upstream-23.md](../references/upstream-23.md)) and
-the operator direction ([references/operator-direction.md](../references/operator-direction.md)).
+Evidence basis: pim's shipped AppSpecs [`apps/guidance.toml`](https://github.com/dixson3/pim/blob/d0b17f0e2b745b772c2abd95a93a6bf9fbccb9ee/apps/guidance.toml)
+and [`apps/provenance.toml`](https://github.com/dixson3/pim/blob/d0b17f0e2b745b772c2abd95a93a6bf9fbccb9ee/apps/provenance.toml) (pim repo; permalinks pin
+`origin/main` `d0b17f0`, whose blobs `d3016a30`/`48fa9faf` are identical to the execution base
+`9f97cd5`), #23's captured questions (`references/upstream-23.md`) and
+the operator direction (`references/operator-direction.md`; both paths relative to
+this plan bundle's root).
 Everything here is **model** (reasoned use case), not a measurement; no pim or bd behavior was
 probed for this file. Protégé/OWL vocabulary is a domain reference only.
 

@@ -14,6 +14,10 @@ below; one host temp path was redacted for portability (marked `[redacted]`). Re
 
 ## Report (verbatim)
 
+> Path note (added in the portability repair, not part of the report): the help captures this
+> report cites as `evidence/bd-1.3.1-help/*.txt` are now verbatim wrappers `*.md` with identical
+> captured bytes; see `evidence/execution-corrections.md`.
+
 ### plan-007 independent review (read-only, adversarial)
 
 **Verdict: APPROVE-WITH-FINDINGS.** One HIGH finding (F1) must be resolved before delivery under SC6.

@@ -10,8 +10,8 @@ Machine-readable form: [requirements.json](requirements.json) (36 rows). Inputs:
 [call-sites.json](call-sites.json) (2,446 candidates, every one dispositioned),
 [consumer-contracts.json](consumer-contracts.json) (128 contracts, all mechanically verified
 against the pinned source), [scenarios.json](scenarios.json) and
-[results.json](../evidence/baseline/results.json) (34 scenarios measured twice in confined
-disposable stores; [isolation.md](../evidence/isolation.md)). Counterexamples:
+`evidence/baseline/results.json` (34 scenarios measured twice in confined
+disposable stores; `evidence/isolation.md`; both paths relative to this plan bundle's root). Counterexamples:
 [non-beads-scenarios.md](non-beads-scenarios.md). Handoff: [handoff.md](handoff.md).
 
 ## How to read
@@ -41,7 +41,7 @@ check matching is retained beside it. Two checks were mis-specified and are docu
 than changed: S-F5-01's empty-frontier check (revision R1) and S-F10-03's error-key check (R5).
 The validator rejects a *measured-consistent* row citing a diverging scenario and a
 *measured-divergent* row citing none. Rows were revised after the independent review
-([independent-review.md](../evidence/independent-review.md)).
+(`evidence/independent-review.md`, bundle-root path).
 
 ## Requirements
 

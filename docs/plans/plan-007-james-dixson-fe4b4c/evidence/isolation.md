@@ -5,8 +5,8 @@ description: How plan-007 confines real-bd captures to disposable stores, what w
 ---
 # Capture isolation (Issue 2.1)
 
-Tooling: [`probes/capture.py`](../probes/capture.py); controls:
-[`probes/test_capture.py`](../probes/test_capture.py) (16 tests, `uv run --no-project python -m
+Tooling: `probes/capture.py`; controls: `probes/test_capture.py` (paths relative to this plan
+bundle's root; 16 tests, `uv run --no-project python -m
 unittest discover -s probes -p 'test_*.py'` → `OK`, measured 2026-10-25 on macOS / bd 1.3.1).
 Revised after independent review (F8): routing-check timing corrected, the real home is taken
 from the passwd database instead of `$HOME`, and a unix-socket control was added.

@@ -2,7 +2,7 @@
  "schema": "plan-007/call-site-adjudications/v1",
  "note": "Manual dispositions for rows the scanner rules left unresolved. Applied by probes/scan_call_sites.py by (path, line); the automatic rule is preserved as auto_rule. Every entry was read in context at source rev 8c97581e.",
  "entries": [
-  {"path": "skills/yf-beads-extra/SKILL.md", "line": 30, "disposition": "historical", "reason": "Lists verbs used by the third-party beads plugin docs (`bd gate approve|eval|close`) in order to say they are wrong; negative requirement. bd 1.3.1 gate vocabulary still lacks them (evidence/bd-1.3.1-help/bd-gate--help.txt)."},
+  {"path": "skills/yf-beads-extra/SKILL.md", "line": 30, "disposition": "historical", "reason": "Lists verbs used by the third-party beads plugin docs (`bd gate approve|eval|close`) in order to say they are wrong; negative requirement. bd 1.3.1 gate vocabulary still lacks them (evidence/bd-1.3.1-help/bd-gate--help.md)."},
   {"path": "skills/yf-beads-extra/SKILL.md", "line": 33, "disposition": "historical", "reason": "Bare `bd pour`/`bd wisp` named as `unknown command` (continues on line 34); real verbs are `bd mol pour`/`bd mol wisp`. Absent from bd 1.3.1 top-level vocabulary."},
   {"path": "skills/yf-beads-extra/SKILL.md", "line": 63, "disposition": "historical", "reason": "States there is no `bd gate approve` subcommand; negative requirement, still true in 1.3.1."},
   {"path": "skills/yf-beads-extra/SPEC.md", "line": 87, "disposition": "historical", "reason": "Requirement text cataloguing wrong third-party verbs (bare pour/wisp, mol catalog); negative."},

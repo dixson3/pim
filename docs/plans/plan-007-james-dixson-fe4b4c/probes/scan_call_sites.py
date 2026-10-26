@@ -29,7 +29,10 @@ TWO_LEVEL = {"dep", "gate", "mol", "dolt", "config", "migrate", "formula", "labe
              "admin", "repo", "worktree", "slot", "merge-slot", "agent", "audit", "wisp", "remote",
              "backup", "federation", "kv", "memory", "rules", "context"}
 UPSTREAM_FAMILIES = {"github", "gitlab", "linear", "jira", "sync", "federation", "ado", "notion"}
-HELP = Path(__file__).resolve().parent.parent / "evidence" / "bd-1.3.1-help" / "bd--help.txt"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from verbatim import read_verbatim  # noqa: E402  (verbatim evidence wrappers; hash-checked)
+
+HELP = Path(__file__).resolve().parent.parent / "evidence" / "bd-1.3.1-help" / "bd--help.md"
 def _commands(help_text: str) -> set[str]:
     """Command names listed in a cobra help page: 2-space-indented words before `Flags:`."""
     body = help_text.split("\nFlags:", 1)[0]
@@ -38,13 +41,13 @@ def _commands(help_text: str) -> set[str]:
     return set(re.findall(r"^ {2}([a-z][a-z-]+) +\S", body, re.M))
 
 
-SUBVOCAB = {f.name[3:-len("--help.txt")]: _commands(f.read_text())
-            for f in HELP.parent.glob("bd-*--help.txt") if f.name != "bd--help.txt"}
+SUBVOCAB = {f.name[3:-len("--help.md")]: _commands(read_verbatim(f).decode())
+            for f in HELP.parent.glob("bd-*--help.md") if f.name != "bd--help.md"}
 for _v in SUBVOCAB.values():
     _v.discard("bd")
 SUBVOCAB["setup"] = {"cursor", "claude", "copilot", "gemini", "aider", "factory", "codex", "mux", "opencode", "junie",
                      "kiro", "windsurf", "cody", "kilocode"}
-VOCAB = _commands(HELP.read_text()) | {"--version", "--help", "-h", "version"}
+VOCAB = _commands(read_verbatim(HELP).decode()) | {"--version", "--help", "-h", "version"}
 WRAPPERS = {  # wrapper function -> implied leading argv (None = first literal arg supplies it)
     "_bd": None, "_bd_ex": None, "run_bd": None, "_bd_list": ["list"], "_bd_show": ["show"],
     "_bd_show_ex": ["show"], "_bd_show_one": ["show"], "_bd_close": ["close"],
