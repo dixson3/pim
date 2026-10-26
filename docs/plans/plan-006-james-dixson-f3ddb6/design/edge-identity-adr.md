@@ -21,11 +21,11 @@ G-Pn) and decision points (OD-n) are in [lifecycle-adr.md](lifecycle-adr.md) and
 
 Evidence:
 
-- Model: [evidence/edge-identity.md](../evidence/edge-identity.md), produced by
-  [probes/tests/edge_models.rs](../probes/tests/edge_models.rs) (`edge_models`: 88 cases,
+- Model: [evidence/edge-identity.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/evidence/edge-identity.md), produced by
+  [probes/tests/edge_models.rs](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/edge_models.rs) (`edge_models`: 88 cases,
   31503 permutations).
-- Real: [evidence/baseline.md](../evidence/baseline.md) (`baseline`, 50 cases) and
-  [evidence/compatibility-baseline.md](../evidence/compatibility-baseline.md)
+- Real: [evidence/baseline.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/evidence/baseline.md) (`baseline`, 50 cases) and
+  [evidence/compatibility-baseline.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/evidence/compatibility-baseline.md)
   (`compatibility`, 20 cases).
 
 **Model re-verified for this ADR (measured, 2026-10-25).** The command was
@@ -40,7 +40,7 @@ line was identical to evidence/edge-identity.md §5. This ADR relies on no unmod
 - **No operator acceptance of this ADR has occurred.** Its status is `proposed`, and it lives
   in the plan bundle (`design/`), not in `docs/adr/`. `docs/adr/` and its index are untouched.
 - **Plan approval is not ADR acceptance.** The operator approved an *investigation* (plan
-  Start Gate; [decision-authority](../references/decision-authority.md) lines 10–12, 19–21).
+  Start Gate; [decision-authority](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/references/decision-authority.md) lines 10–12, 19–21).
   That approval covers neither this recommendation nor any implementation.
 - **The operator's stable-instance preference is recorded, and it is not approval.** Issue #7
   and the ADR 0004 audit clarification record that the operator is "leaning toward B, with the
@@ -593,18 +593,18 @@ EOF
 
 | Claim | Source | Quote / result |
 | :-- | :-- | :-- |
-| Same-scenario matrix and tallies | [evidence/edge-identity.md](../evidence/edge-identity.md) §5; re-run for this ADR | `MATRIX S-EI-005 \| S S S S V V`; `TALLY I2-imm-key satisfies=11 expected-violation=1 not-applicable=1` (model, re-verified) |
+| Same-scenario matrix and tallies | [evidence/edge-identity.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/evidence/edge-identity.md) §5; re-run for this ADR | `MATRIX S-EI-005 \| S S S S V V`; `TALLY I2-imm-key satisfies=11 expected-violation=1 not-applicable=1` (model, re-verified) |
 | Which V's are requirement violations | evidence/edge-identity.md §5 | "Candidate-invariant violations: I3 on EI-09/EI-16 … I3 on EI-10 … and I3-nsless on EI-14. Every other V is a DQ property" (model) |
 | Legacy ids under I3 | run output `MIG-001[I3]` | "0/8 legacy EdgeIds equal their relation key; legacy ids need an alias table or a second identity scheme" (model) |
 | Legacy ids under I2 | run output `MIG-001[I2]` | "8 frozen EdgeAdd birth ids re-derived by pim_core (legacy 7 + baseline 1); identity = stored birth id for all 8" (model over frozen fixtures) |
 | I2-mut makes F1 locally reachable | run output `ORACLE-EI-002` | "after ra@6 [work] EdgeRetarget { id: "8a06c15bb9d4", to: "B" }: EI-11 STALE incoming index {"A": {"8a06c15bb9d4"}, "B": {"8a06c15bb9d4"}}" (model) |
-| F1 is real on production | [evidence/baseline.md](../evidence/baseline.md) §8 F1 | "`Projection::insert_edge` … never removes the entry from `edges_in[old_to]`" (measured) |
+| F1 is real on production | [evidence/baseline.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/evidence/baseline.md) §8 F1 | "`Projection::insert_edge` … never removes the entry from `edges_in[old_to]`" (measured) |
 | Repair restores order independence | evidence/edge-identity.md §6 | "`S-EI-004[legacy-replace fixed-index]` … both orders `inn(K1)={}`, K1 unblocked, 0 faults, converge" (model) |
 | CIT-TY under mutable type | run output `S-EI-012[I2-mut-key]` | "C cited bba16f49f316 as `relates`; after retype it resolves as Some("blocks")" (model) |
 | REPL-2 under mutable endpoints | run output `S-EI-010[I2-mut-key]` | "replicas retargeted e to A2 and A3 concurrently; live targets {"A3"}" (model) |
 | Per-key keeps both edits | run output `S-EI-007[I2-imm-key]` | "2 orderings converge; final ["{\"p\":1,\"q\":2}"]" (model) |
 | Nested siblings lost everywhere | run output `S-EI-008[I2-imm-key]`; evidence §8 | "PROFILE nested-siblings-both-kept=N" (model) |
 | Restore/participation keep id | run output `S-EI-014[I2-imm-key]` | "PROFILE remove+restore: same-id=Y still-excluded=Y" (model) |
-| Old readers refuse new ops store-wide | [evidence/compatibility-baseline.md](../evidence/compatibility-baseline.md) §7 | "An old reader **refuses** an unknown op variant … the refusal covers the whole store" (measured) |
-| Operator preference is not a decision | [references/decision-authority.md](../references/decision-authority.md) line 15 | "The issue records a preference for stable edge-instance identity. It is not a decision" (source) |
+| Old readers refuse new ops store-wide | [evidence/compatibility-baseline.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/evidence/compatibility-baseline.md) §7 | "An old reader **refuses** an unknown op variant … the refusal covers the whole store" (measured) |
+| Operator preference is not a decision | [references/decision-authority.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/references/decision-authority.md) line 15 | "The issue records a preference for stable edge-instance identity. It is not a decision" (source) |
 | Stable identity is ADR 0004 option B | `docs/adr/0004-first-class-edges.md:92`, `:95-98` | "B: Stable edge-instance identity … Keep endpoints/type immutable unless separately decided"; "leaning toward B" (source) |

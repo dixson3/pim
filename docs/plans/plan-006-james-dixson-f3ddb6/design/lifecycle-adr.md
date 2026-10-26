@@ -1,7 +1,8 @@
 ---
 type: Design
 okf_spec: OKF-PLAN
-description: PROPOSED lifecycle ADR - an orthogonal, reversible, shared participation register on nodes and edges (A2) with an optional narrowing personal layer; readiness never reads participation; A3 static kept as an operator alternative; every S-LC scenario dispositioned. Revised after the Issue 5.1 review: all model claims scoped to the AppSpec configuration that produced them; A2 recommendation re-examined and retained.
+description: >-
+  PROPOSED lifecycle ADR - an orthogonal, reversible, shared participation register on nodes and edges (A2) with an optional narrowing personal layer; readiness never reads participation; A3 static kept as an operator alternative; every S-LC scenario dispositioned. Revised after the Issue 5.1 review: all model claims scoped to the AppSpec configuration that produced them; A2 recommendation re-examined and retained.
 ---
 # Proposed ADR: memory participation is an orthogonal, reversible register that readiness never reads
 
@@ -16,11 +17,11 @@ Labels follow the plan's evidence discipline: **measured** (baseline probe on re
 `e0d3abc`), **inferred**, **decision question**. Requirement IDs (`LC-`, `EI-`, `CM-`) and
 anchors `A1…A29` are in [grounding.md](grounding.md); scenario IDs in
 [scenario-matrix.md](scenario-matrix.md). Model evidence:
-[evidence/lifecycle.md](../evidence/lifecycle.md) (`lifecycle_models`, 1070 cases: the 272
+[evidence/lifecycle.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/evidence/lifecycle.md) (`lifecycle_models`, 1070 cases: the 272
 Issue 2.x cases under configuration **i1g1** = issue v1 + guidance v1, plus a 798-case declared
 spec-configuration sweep over i2g1/i1g2/i2g2, evidence/lifecycle.md §11). Real
-evidence: [evidence/baseline.md](../evidence/baseline.md) (`baseline`, 50 cases) and
-[evidence/compatibility-baseline.md](../evidence/compatibility-baseline.md) (`compatibility`,
+evidence: [evidence/baseline.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/evidence/baseline.md) (`baseline`, 50 cases) and
+[evidence/compatibility-baseline.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/evidence/compatibility-baseline.md) (`compatibility`,
 20 cases).
 
 ## Approval provenance
@@ -29,7 +30,7 @@ evidence: [evidence/baseline.md](../evidence/baseline.md) (`baseline`, 50 cases)
   the plan bundle (`design/`), not in `docs/adr/`. The accepted ADR index
   (`docs/adr/README.md`) is untouched.
 - **Plan approval is not ADR acceptance.** The operator approved an *investigation* (plan
-  Start Gate; [decision-authority](../references/decision-authority.md) lines 10–12, 19–21).
+  Start Gate; [decision-authority](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/references/decision-authority.md) lines 10–12, 19–21).
   That approval covers neither this recommendation nor any implementation.
 - The recommendation is the assistant's. Green model tests and shipped behaviour are not
   operator approval (decision-authority line 21; grounding §1).
@@ -46,7 +47,7 @@ evidence: [evidence/baseline.md](../evidence/baseline.md) (`baseline`, 50 cases)
 
 ## Revision after the independent review (Issue 5.1)
 
-The independent review ([evidence/independent-review.md](../evidence/independent-review.md))
+The independent review ([evidence/independent-review.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/evidence/independent-review.md))
 found that the model comparison depended on one AppSpec configuration (R5.1-C1, high). This
 revision:
 
@@ -75,7 +76,7 @@ revision:
 
 Issue #7 asks for memory that stays **followable and auditable** while optionally
 **omitted from the normal/default/active flow**, without confusing that with an app's
-open/closed workflow ([upstream-7.md](../references/upstream-7.md), "Purpose and operator
+open/closed workflow ([upstream-7.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/references/upstream-7.md), "Purpose and operator
 direction"). It names three concerns to separate: existence/deletion, default participation,
 and domain state. It asks whether hiding affects readiness, whether visibility is shared or
 personal, whether node and edge participation are independent, and how AppSpec versions,
@@ -510,14 +511,14 @@ decisions, and this ADR remains `proposed`.
 
 | Claim | Source | Quote / result |
 | :-- | :-- | :-- |
-| A1-shared fails 11, A2/A3 fail 0 — **configuration i1g1 only** | [evidence/lifecycle.md](../evidence/lifecycle.md) §4 "Tallies (measured, configuration i1g1)" | "A1-shared \| 25 \| 11 \| 2"; "A2-shared \| 37 \| 0 \| 1"; "A3-shared \| 38 \| 0 \| 0" (model) |
+| A1-shared fails 11, A2/A3 fail 0 — **configuration i1g1 only** | [evidence/lifecycle.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/evidence/lifecycle.md) §4 "Tallies (measured, configuration i1g1)" | "A1-shared \| 25 \| 11 \| 2"; "A2-shared \| 37 \| 0 \| 1"; "A3-shared \| 38 \| 0 \| 0" (model) |
 | Under issue v2 A3 has counterexamples; A2 has none in any configuration | evidence/lifecycle.md §11.3–11.4 | `TALLY A3-shared@i2g1 satisfies=36 expected-violation=2`; `S-LC-039[A3-shared@i2g1] … LC-17 VIOLATED: restore after close: participates=false status=Some("closed")`; `TALLY A2-shared@i2g2 satisfies=36 expected-violation=0` (model) |
 | One hide state cannot work — **i1g1/i1g2 only** | evidence/lifecycle.md §5 trace 2 | "Under configuration i1g1 (and i1g2), with one hide state, A1 violates either S-LC-010 (hide state not done) or S-LC-005/LC-13 (hide state done)." (model) |
 | P-SAT is what makes A2/A3 pass (definitional) | evidence/lifecycle.md §6.1 | "compliance comes from policy **P-SAT** … LC-13 under A2 and A3 is a **definitional consequence of P-SAT**" (model) |
 | A2 is spec-version independent; A3 is not | evidence/lifecycle.md §6.2, §11.5 | "No effect (0 nodes)" vs "Retroactive for non-overridden nodes (1 node)"; "A3's verdict depends on the bound spec" (model) |
 | Temporal A3 precedence fails | evidence/lifecycle.md §10.1, §11.3 | "`TALLY A3lw-shared satisfies=35 expected-violation=3`" (model) |
 | Layered placement is sound | evidence/lifecycle.md §10.2 | `S-LC-037[A2-layered]` satisfies LC-13/14/19/22/23/35 (model) |
-| Tombstone releases unfinished blockers today | [evidence/baseline.md](../evidence/baseline.md) line 135 | "Tombstoning an **unfinished** blocker (open or deferred) satisfies it: dependents ready." (measured) |
-| Old readers refuse unknown ops store-wide | [evidence/compatibility-baseline.md](../evidence/compatibility-baseline.md) line 193 | "An old reader **refuses** an unknown op variant … the refusal covers the whole store." (measured) |
+| Tombstone releases unfinished blockers today | [evidence/baseline.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/evidence/baseline.md) line 135 | "Tombstoning an **unfinished** blocker (open or deferred) satisfies it: dependents ready." (measured) |
+| Old readers refuse unknown ops store-wide | [evidence/compatibility-baseline.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/evidence/compatibility-baseline.md) line 193 | "An old reader **refuses** an unknown op variant … the refusal covers the whole store." (measured) |
 | AppSpec rejects unknown fields | `crates/pim-core/src/appspec.rs:344-345` | `#[serde(deny_unknown_fields)] pub struct AppSpec` (source; old-reader effect **inferred**) |
 | Op is closed and tagged | `crates/pim-core/src/model.rs:100-102` | `#[serde(tag = "op", rename_all = "snake_case")] pub enum Op` (source) |

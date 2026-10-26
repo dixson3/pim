@@ -12,7 +12,7 @@ description: Operator handoff for plan-006 (Issue 5.2) - PROPOSED lifecycle, edg
 made.
 **Evidence base:** commit `9c6e10d` on branch `plan-006-james-dixson-f3ddb6-execute`. Execution
 started at `e0d3abc`. Every probe and validation result was re-run for this package
-([evidence/validation.md](../evidence/validation.md)).
+([evidence/validation.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/evidence/validation.md)).
 
 Labels: **measured** = a command run on real pim (shipped code at `e0d3abc`, unchanged).
 **model** = an isolated reference model; never proof of production behaviour. **source** =
@@ -20,7 +20,7 @@ Labels: **measured** = a command run on real pim (shipped code at `e0d3abc`, unc
 
 ## Errata from the final handoff review (read first)
 
-The final fresh review ([evidence/final-handoff-review.md](../evidence/final-handoff-review.md),
+The final fresh review ([evidence/final-handoff-review.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/evidence/final-handoff-review.md),
 verdict APPROVE-WITH-CONCERNS, SC6 may discharge) found eight **low** issues. The design text
 below is left exactly as reviewed; apply these corrections when reading it:
 
@@ -53,10 +53,10 @@ default flow, without being confused with app workflow. Nine issues of design-on
   - [compatibility.md](compatibility.md);
 - four reproducible probe targets: 1241 passing cases in total (baseline 50, lifecycle_models
   1070, edge_models 88, compatibility 33);
-- an independent review ([evidence/independent-review.md](../evidence/independent-review.md)).
+- an independent review ([evidence/independent-review.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/evidence/independent-review.md)).
   Its one high concern (R5.1-C1) was resolved. C4, C6 and C9 were deferred to this issue and
   are discharged in [traceability.md](traceability.md),
-  [evidence/validation.md](../evidence/validation.md) and §5 below.
+  [evidence/validation.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/evidence/validation.md) and §5 below.
 
 The assistant recommends:
 
@@ -74,7 +74,7 @@ were found and recorded, not fixed.
   `Status: proposed` and lives in this bundle's `design/`. `docs/adr/` and its index are
   unchanged (measured: `git diff --stat e0d3abc -- docs/adr` is empty).
 - **Plan approval is not ADR acceptance.** The operator approved an *investigation* (Start
-  Gate; [decision-authority](../references/decision-authority.md) lines 10–12 and 19–21).
+  Gate; [decision-authority](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/references/decision-authority.md) lines 10–12 and 19–21).
 - **The operator's preference is recorded; it is not approval.** The operator prefers stable
   edge-instance identity (decision-authority line 15; ADR 0004 `0004:95-98`). The edge ADR
   recommends the same thing (I2). That agreement does not make the recommendation accepted.
@@ -182,7 +182,7 @@ None of these supersessions has been applied.
   the A1 traces under issue v2.
 - **The checker's sensitivity is shown by mutation.** NC-001 shows exit propagation only. The
   expectation-flip and assertion mutations show that the targets are not vacuous
-  ([validation.md](../evidence/validation.md) §1.3). The sweep rows characterise measured
+  ([validation.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/evidence/validation.md) §1.3). The sweep rows characterise measured
   behaviour; they are not a-priori predictions (lifecycle.md §11.2).
 - **Model simplifications:**
   - one domain-status register (no core/props split);
@@ -372,7 +372,7 @@ Additional obligations from this plan:
 
 - No production change: `git diff --stat e0d3abc -- crates apps Cargo.toml Cargo.lock
   rust-toolchain.toml scripts examples skills` prints nothing. Root `Cargo.lock` sha256 is
-  unchanged (`1dafbd41…8e8145`). `docs/adr` is unchanged ([validation.md](../evidence/validation.md) §4).
+  unchanged (`1dafbd41…8e8145`). `docs/adr` is unchanged ([validation.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/evidence/validation.md) §4).
 - No ADR is accepted (validation.md §5). No implementation was started. No push. No upstream or
   bead write.
 - #7 stays **OPEN** with this remainder recorded. Closing it requires the implementation plan.

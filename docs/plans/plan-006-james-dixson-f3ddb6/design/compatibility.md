@@ -12,10 +12,10 @@ description: PROPOSED compatibility and migration contract for the proposed life
 **Depends on:** [lifecycle-adr.md](lifecycle-adr.md) and [edge-identity-adr.md](edge-identity-adr.md)
 (both proposed, not accepted). Every clause below is conditional on those decisions.
 
-Labels: **measured** (real pim on real backends; [evidence/compatibility-baseline.md](../evidence/compatibility-baseline.md),
+Labels: **measured** (real pim on real backends; [evidence/compatibility-baseline.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/evidence/compatibility-baseline.md),
 `compatibility` baseline-real cases), **model** (the isolated reference model in
-[probes/tests/compatibility.rs](../probes/tests/compatibility.rs), section
-`CANDIDATE MODEL CASES (Issue 4.2)`; results in [evidence/compatibility.md](../evidence/compatibility.md)),
+[probes/tests/compatibility.rs](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/compatibility.rs), section
+`CANDIDATE MODEL CASES (Issue 4.2)`; results in [evidence/compatibility.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/evidence/compatibility.md)),
 **source** (`path:line` at `e0d3abc`), **inferred**, **decision question** (CD-n here; OD-n
 lifecycle; ED-n edge identity). Requirement and scenario IDs: [grounding.md](grounding.md),
 [scenario-matrix.md](scenario-matrix.md).

@@ -17,7 +17,7 @@ Scenario IDs (`S-…`) are defined in [scenario-matrix.md](scenario-matrix.md).
   "possible partial supersession" is a question a **proposed** ADR may raise. It is not a
   decision. No accepted ADR is amended by this plan (plan Approach; risk R7).
 - Shipped behaviour is not operator approval
-  ([decision-authority](../references/decision-authority.md) lines 19–21).
+  ([decision-authority](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/references/decision-authority.md) lines 19–21).
 
 ## 2. Accepted ADR provisions
 
@@ -129,7 +129,7 @@ Scenario IDs (`S-…`) are defined in [scenario-matrix.md](scenario-matrix.md).
 
 ## 4. Operator decisions vs hypotheses
 
-Source: [references/decision-authority.md](../references/decision-authority.md) lines 10–15, 19–21 and 30. The decision table below cites lines 12, 13, 15, 21 and 30.
+Source: [references/decision-authority.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/references/decision-authority.md) lines 10–15, 19–21 and 30. The decision table below cites lines 12, 13, 15, 21 and 30.
 
 | Item | Standing |
 | :-- | :-- |
@@ -225,7 +225,7 @@ decision; evidence informs it). IDs are stable: later issues cite them. Scenario
 | EI-05 | Same-ID replacement with a changed `to` may leave a stale incoming-index entry (unverified) | baseline | A17; EXP-002 | S-EI-004 |
 | EI-06 | No public edge update/restore op. The Node facade fills `EdgeAdd` placeholders | baseline | A13, A27 | S-EI-018 |
 | EI-07 | New edges into tombstoned targets are rejected locally, but replay can materialize them | baseline | A14, A15 | S-EI-013, S-EI-019 |
-| EI-08 | Blocking cycles are rejected at write, can appear after merge, and readiness reports them. **Annotation (Issue 5.1 review R5.1-C5): measured: contradicted** for the "readiness reports them" clause — merged `blocks` cycles leave `cycles` empty (S-EI-017, F3, bead `pim-pw6`); merged parent cycles report one node per cycle and a child can be reported ready (S-LC-045, F2, bead `pim-fqy`); see [baseline.md](../evidence/baseline.md) §8. Write-time rejection and post-merge appearance hold as measured | baseline (partly contradicted, measured) | ADR 0004 `0004:52-58`, `0004:66-69`; `readiness.rs:38-42` (**measured: contradicted** by F2/F3; the module doc's "every node on such a cycle is reported" does not hold) | S-EI-017, S-LC-045, S-EI-012 |
+| EI-08 | Blocking cycles are rejected at write, can appear after merge, and readiness reports them. **Annotation (Issue 5.1 review R5.1-C5): measured: contradicted** for the "readiness reports them" clause — merged `blocks` cycles leave `cycles` empty (S-EI-017, F3, bead `pim-pw6`); merged parent cycles report one node per cycle and a child can be reported ready (S-LC-045, F2, bead `pim-fqy`); see [baseline.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/evidence/baseline.md) §8. Write-time rejection and post-merge appearance hold as measured | baseline (partly contradicted, measured) | ADR 0004 `0004:52-58`, `0004:66-69`; `readiness.rs:38-42` (**measured: contradicted** by F2/F3; the module doc's "every node on such a cycle is reported" does not hold) | S-EI-017, S-LC-045, S-EI-012 |
 | EI-09 | Independent parallel assertions with the same `(from, type, to)` stay distinct, citable and individually removable | candidate-invariant | `upstream-7.md` alternatives; ADR 0004 `0004:93` | S-EI-005, S-EI-010 |
 | EI-10 | Legacy EdgeIds and creation bytes never change | candidate-invariant | ADR 0002 `0002:30-38`; risk R3 | S-EI-001, S-CM-001 |
 | EI-11 | Incoming and outgoing indexes agree with live edges after every event permutation | candidate-invariant | A16, A17 | S-EI-004, S-EI-011, S-EI-016 |

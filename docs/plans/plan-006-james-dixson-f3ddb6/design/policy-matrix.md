@@ -6,17 +6,17 @@ description: Policy matrix for the PROPOSED lifecycle ADR - eight policy axes x 
 # Lifecycle policy matrix (plan-006 Issue 2.2, companion to the proposed ADR)
 
 This matrix belongs to [lifecycle-adr.md](lifecycle-adr.md) (**Status: proposed**, not
-accepted). "Current" cells are **measured** on real pim ([baseline.md](../evidence/baseline.md),
-[compatibility-baseline.md](../evidence/compatibility-baseline.md)) unless marked *source*.
+accepted). "Current" cells are **measured** on real pim ([baseline.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/evidence/baseline.md),
+[compatibility-baseline.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/evidence/compatibility-baseline.md)) unless marked *source*.
 "Proposed" cells describe the recommended future contract (A2: orthogonal participation register
 with an optional narrowing personal layer). They are backed by **model** results
-([lifecycle.md](../evidence/lifecycle.md)), never by production. Nothing here is implemented.
+([lifecycle.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/evidence/lifecycle.md)), never by production. Nothing here is implemented.
 Scenario IDs come from [scenario-matrix.md](scenario-matrix.md); policy names (P-SAT, P-CAND, …)
 and decision points (OD-n) from the ADR.
 
 **Configuration scope (Issue 5.1 review R5.1-C1).** Model results cited here were produced under
 AppSpec configuration i1g1 (issue v1, guidance v1) and re-run under i2g1, i1g2 and i2g2
-([lifecycle.md](../evidence/lifecycle.md) §11). Every **proposed (A2)** cell below holds in all
+([lifecycle.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/evidence/lifecycle.md) §11). Every **proposed (A2)** cell below holds in all
 four configurations (A2 ignores the spec's view rule, so this is by construction). Statements
 about the A3 alternative are configuration-dependent: under issue v2, A3's restore after a
 workflow move into `closed` leaves the node excluded (S-LC-039, S-LC-032; ADR OD-14).

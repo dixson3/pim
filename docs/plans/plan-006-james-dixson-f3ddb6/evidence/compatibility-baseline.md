@@ -13,21 +13,21 @@ legacy states is applied.
 
 Labels: **measured** (command in section 4, case id given), **source** (path:line at `e0d3abc`),
 **inferred**. Scenario and requirement ids come from
-[scenario-matrix.md](../design/scenario-matrix.md) and [grounding.md](../design/grounding.md).
+[scenario-matrix.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/design/scenario-matrix.md) and [grounding.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/design/grounding.md).
 Production source is unchanged (section 9).
 
 ## 1. Artifacts
 
 | Path | Role |
 | :-- | :-- |
-| [probes/tests/compatibility.rs](../probes/tests/compatibility.rs) | The `compatibility` target: legacy generator, freeze, 20 baseline-real cases, empty candidate-model section for Issue 4.2 |
-| [probes/Cargo.toml](../probes/Cargo.toml) | Adds `[[test]] name = "compatibility"`. No new dependency; the probe `Cargo.lock` is unchanged |
-| [probes/fixtures/legacy/manifest.json](../probes/fixtures/legacy/manifest.json) | sha256 and size of every fixture file, plus the freeze command |
-| [probes/fixtures/legacy/ops.json](../probes/fixtures/legacy/ops.json) | 64 frozen iotas: canonical bytes, sha256, birth ids, journal JSON, SQLite op text, labels, handles, batches, Git event ids |
-| [probes/fixtures/legacy/projection.json](../probes/fixtures/legacy/projection.json) | Frozen projection: node JSON plus effective status and incoming index, `_config` bindings and resolution, readiness of `work` and `prov` |
-| [probes/fixtures/legacy/legacy.db](../probes/fixtures/legacy/legacy.db) | Real SQLite journal (schema_version 1, WAL mode, checkpointed, no `-wal` file) |
-| [probes/fixtures/legacy/.gitignore](../probes/fixtures/legacy/.gitignore) | Negates the root `*.db` ignore and the global `*.gz` ignore, so both binary fixtures are committed. No ignore file outside this directory was changed |
-| [probes/fixtures/legacy/legacy-git.tar.gz](../probes/fixtures/legacy/legacy-git.tar.gz) | Real bare Git store `legacy.git`: `refs/pim/<ns>/wal` chains of chunk commits, snapshot refs for `work` (mid-chain) and `rules` (at head) |
+| [probes/tests/compatibility.rs](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/compatibility.rs) | The `compatibility` target: legacy generator, freeze, 20 baseline-real cases, empty candidate-model section for Issue 4.2 |
+| [probes/Cargo.toml](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/probes/Cargo.toml) | Adds `[[test]] name = "compatibility"`. No new dependency; the probe `Cargo.lock` is unchanged |
+| [probes/fixtures/legacy/manifest.json](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/probes/fixtures/legacy/manifest.json) | sha256 and size of every fixture file, plus the freeze command |
+| [probes/fixtures/legacy/ops.json](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/probes/fixtures/legacy/ops.json) | 64 frozen iotas: canonical bytes, sha256, birth ids, journal JSON, SQLite op text, labels, handles, batches, Git event ids |
+| [probes/fixtures/legacy/projection.json](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/probes/fixtures/legacy/projection.json) | Frozen projection: node JSON plus effective status and incoming index, `_config` bindings and resolution, readiness of `work` and `prov` |
+| [probes/fixtures/legacy/legacy.db](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/probes/fixtures/legacy/legacy.db) | Real SQLite journal (schema_version 1, WAL mode, checkpointed, no `-wal` file) |
+| [probes/fixtures/legacy/.gitignore](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/probes/fixtures/legacy/.gitignore) | Negates the root `*.db` ignore and the global `*.gz` ignore, so both binary fixtures are committed. No ignore file outside this directory was changed |
+| [probes/fixtures/legacy/legacy-git.tar.gz](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/probes/fixtures/legacy/legacy-git.tar.gz) | Real bare Git store `legacy.git`: `refs/pim/<ns>/wal` chains of chunk commits, snapshot refs for `work` (mid-chain) and `rules` (at head) |
 
 External tools used by the target: `git` (pim-git sync already shells out to it,
 `crates/pim-git/src/sync.rs:33-36` **source**) and `tar` (the Git fixture is a tarball).

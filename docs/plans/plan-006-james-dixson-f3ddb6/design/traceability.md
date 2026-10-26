@@ -20,7 +20,7 @@ Sources:
 - decision IDs: OD-n (lifecycle), ED-n (edge), CD-n (compat), PD-n
   ([decision-package.md](decision-package.md) §6.1);
 - probe cases: the `CASE` lines of the four fresh-temp runs recorded in
-  [evidence/validation.md](../evidence/validation.md) §1.
+  [evidence/validation.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/evidence/validation.md) §1.
 
 ## 1. How the map is built and verified
 

@@ -8,7 +8,7 @@ description: Assertion-based characterization of current pim lifecycle and edge 
 Everything below labelled **measured** came from the commands in section 3, run in the worktree
 on branch `plan-006-james-dixson-f3ddb6-execute`. Production source is unchanged from the
 execution-start commit `e0d3abc` (section 7). Scenario IDs and requirement IDs come from
-[scenario-matrix.md](../design/scenario-matrix.md) and [grounding.md](../design/grounding.md).
+[scenario-matrix.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/design/scenario-matrix.md) and [grounding.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/design/grounding.md).
 The probes assert **current** behaviour, including behaviour the investigation may judge
 undesirable. Nothing was fixed.
 
@@ -16,13 +16,13 @@ undesirable. Nothing was fixed.
 
 | Path | Role |
 | :-- | :-- |
-| [probes/run.sh](../probes/run.sh) | Wrapper: one named target, fresh store dir, target-dir policy, exit propagation, cleanup |
-| [probes/Cargo.toml](../probes/Cargo.toml) | Package `pim-plan006-probes`, empty `[workspace]`, path deps to unchanged crates |
-| [probes/Cargo.lock](../probes/Cargo.lock) | Own lock, a strict version subset of the root lock |
-| [probes/.gitignore](../probes/.gitignore) | Ignores `target/` |
-| [probes/src/lib.rs](../probes/src/lib.rs) | Shared harness: `PIM_PROBE_TMP` scratch dirs, case runner, `CASES` count, negative-control switch |
-| [probes/tests/baseline.rs](../probes/tests/baseline.rs) | The `baseline` target: 50 cases over real APIs |
-| [probes/fixtures/baseline-ops.json](../probes/fixtures/baseline-ops.json) | Frozen canonical bytes, sha256, derived ids and journal JSON for 8 ops |
+| [probes/run.sh](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/probes/run.sh) | Wrapper: one named target, fresh store dir, target-dir policy, exit propagation, cleanup |
+| [probes/Cargo.toml](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/probes/Cargo.toml) | Package `pim-plan006-probes`, empty `[workspace]`, path deps to unchanged crates |
+| [probes/Cargo.lock](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/probes/Cargo.lock) | Own lock, a strict version subset of the root lock |
+| [probes/.gitignore](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/probes/.gitignore) | Ignores `target/` |
+| [probes/src/lib.rs](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/probes/src/lib.rs) | Shared harness: `PIM_PROBE_TMP` scratch dirs, case runner, `CASES` count, negative-control switch |
+| [probes/tests/baseline.rs](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/baseline.rs) | The `baseline` target: 50 cases over real APIs |
+| [probes/fixtures/baseline-ops.json](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/probes/fixtures/baseline-ops.json) | Frozen canonical bytes, sha256, derived ids and journal JSON for 8 ops |
 
 APIs exercised (all unchanged crates): `pim_core::Store` over `pim_sqlite::SqliteJournal`
 (file DB) and `pim_git::GitJournal` (bare repo), including tenant handles
@@ -137,7 +137,7 @@ store is created below `PIM_PROBE_TMP`. No operator store was opened.
 ## 4. Scenario results
 
 Layer `real` throughout. "Matches" compares the measurement with the planning findings
-([exp-001](../findings/exp-001-lifecycle.md), [exp-002](../findings/exp-002-compatibility.md))
+([exp-001](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/findings/exp-001-lifecycle.md), [exp-002](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/findings/exp-002-compatibility.md))
 and the grounding anchors. `[sqlite]`/`[git]` cases ran the same function on both backends.
 
 | Case | Measured result (asserted) | vs planning |

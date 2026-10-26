@@ -8,10 +8,10 @@ description: Candidate merge/migration MODEL cases (13) added to the compatibili
 Scope: the **model** half of the `compatibility` probe target. The baseline-real half (20 cases,
 real current backends) is unchanged and documented in
 [compatibility-baseline.md](compatibility-baseline.md). The proposed contract these cases test is
-[design/compatibility.md](../design/compatibility.md) (clauses C1–C13, decisions CD-1…CD-9).
+[design/compatibility.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/design/compatibility.md) (clauses C1–C13, decisions CD-1…CD-9).
 
 Labels: **measured** = a command run for this issue (section 2). **model** = output of the
-reference model in [probes/tests/compatibility.rs](../probes/tests/compatibility.rs) below the
+reference model in [probes/tests/compatibility.rs](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/compatibility.rs) below the
 marker `// === CANDIDATE MODEL CASES (Issue 4.2) ===`. A model result is never evidence about
 production pim, and **no future pim reader or writer exists**: every "new reader"/"new writer"
 below is the model.
@@ -156,7 +156,7 @@ The target prints these rows as `RWMATRIX reader=… writer=… layer=…` lines
 
 ## 7. Follow-up test obligations (for the implementation plan)
 
-T1–T14 are defined in [design/compatibility.md](../design/compatibility.md) §C13. Summary:
+T1–T14 are defined in [design/compatibility.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/design/compatibility.md) §C13. Summary:
 
 - **T1:** real old-binary × new-binary matrix.
 - **T2:** new reader over the frozen fixtures, byte/id/projection identity.
