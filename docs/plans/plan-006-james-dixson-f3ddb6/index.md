@@ -20,4 +20,3 @@ This plan folder is **portable** — a cold reader understands its purpose, envi
 - [references/upstream-7.md](references/upstream-7.md) - Upstream issue #7 - Separate memory participation and persistence lifecycle from app workflow states
 - [reviews/pass-1.md](reviews/pass-1.md) - First independent reading pass approves the design-only plan with two non-blocking execution and handoff clarifications.
 - [reviews/pass-2.md](reviews/pass-2.md) - Second independent reading pass approves again; one measured cold-build cost concern and two low clarifications, none blocking.
-- [assets/upstream-drafts/7.md](assets/upstream-drafts/7.md)
