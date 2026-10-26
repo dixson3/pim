@@ -46,3 +46,7 @@ Consumer contract: behavior a yoshiko-flow caller requires, distinct from incide
 ## Additional context
 
 Read [scope-answers.md](scope-answers.md) and [references/operator-direction.md](references/operator-direction.md) before implementation. #29 remains open after partial delivery; #23 may begin on this evidence without waiting for app definitions or emulator completion. Plan-003 encryption remains scoping.
+
+## Intake handoff
+
+Operator approved intake. Fingerprint is recorded in plan.md. Coarse execution tracker: https://github.com/dixson3/pim/issues/31, mapped to intake tracking bead `pim-acj`. No execution molecule exists yet. At execute start, pour once and stamp the same tracker URL on the execution epic. At final reconciliation close the intake tracking bead only after actual completion; otherwise the tracker retains an open mapping. #29 remains open after partial delivery. Plan commits are local on main; repository push remains separately authorized.

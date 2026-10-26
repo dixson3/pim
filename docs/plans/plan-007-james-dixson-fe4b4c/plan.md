@@ -33,6 +33,7 @@ Scope and authority are recorded in [scope-answers.md](scope-answers.md), [conte
 
 | Issue | Title | Disposition | Notes | Resolved By |
 | :-- | :-- | :-- | :-- | :-- |
+| #31 | plan-007-james-dixson-fe4b4c execution tracking | tracker | https://github.com/dixson3/pim/issues/31; intake bead pim-acj; stamp this URL on the execution epic after pour. | — |
 | #29 | Beads consumer contracts, apps and conformance | partial | Deliver inventory, representative baseline and requirements handoff only; keep OPEN for app definitions and full conformance. | 3.2 |
 | #23 | Participation, views-only and optional classes | exclude | Receives this plan's handoff; no lifecycle selection or implementation here. | — |
 | #30 | Beads emulator | exclude | No adapter or app implementation; no bd executable replacement. | — |
