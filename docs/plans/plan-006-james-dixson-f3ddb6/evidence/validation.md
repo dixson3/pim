@@ -194,7 +194,7 @@ No `CHANGE-VALIDATION.md` exists in the repository.
 | test | `cargo test --workspace --locked` | 0 | 25 s (`Finished … in 19.83s` for the build) | 44 test binaries (unit, integration, doc), all `ok`: **297 passed, 0 failed, 1 ignored** (the `pim-git` `bench` test, ignored by design, README:61), 0 filtered — **PASS** |
 
 The test totals match the 297 passed / 1 ignored recorded in the #7 handoff
-([upstream-7.md](../references/upstream-7.md), "Verified in this handoff").
+([upstream-7.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/references/upstream-7.md), "Verified in this handoff").
 
 ## 3. Binding parity (unchanged recipe, same disposable copy)
 
@@ -282,7 +282,7 @@ was added to the accepted index.
 | V10 | `bash scripts/binding-parity.sh` (disposable copy, unchanged recipe) | **PASS** (15 steps identical) |
 | V11 | Production-diff boundary, `docs/adr` diff, root lock sha256 | **PASS** (empty, empty, unchanged) |
 | V12 | ADR status grep | **PASS** (all proposed; no "accepted") |
-| V13 | `uv run --no-project python $B/design/traceability_check.py check --logs /tmp/p6-val/probes` | **PASS** (exit 0; 69/69 requirements, 78/78 scenarios, 0 errors; [traceability.md](../design/traceability.md) §1) |
+| V13 | `uv run --no-project python $B/design/traceability_check.py check --logs /tmp/p6-val/probes` | **PASS** (exit 0; 69/69 requirements, 78/78 scenarios, 0 errors; [traceability.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/design/traceability.md) §1) |
 
 No FAIL and no INCONCLUSIVE result occurred. No test was fixed or modified.
 
@@ -290,9 +290,9 @@ No FAIL and no INCONCLUSIVE result occurred. No test was fixed or modified.
 
 | SC | Evidence | Status |
 | :-- | :-- | :-- |
-| SC1 | [grounding.md](../design/grounding.md); proposed ADRs ([lifecycle-adr.md](../design/lifecycle-adr.md), [edge-identity-adr.md](../design/edge-identity-adr.md), [compatibility.md](../design/compatibility.md)); [traceability.md](../design/traceability.md): every requirement maps to evidence or a defined decision (69/69, 0 errors); accepted-ADR precedence preserved (traceability §3; `docs/adr` unchanged) | Evidence complete. The operator review the SC asks for is pending |
+| SC1 | [grounding.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/design/grounding.md); proposed ADRs ([lifecycle-adr.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/design/lifecycle-adr.md), [edge-identity-adr.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/design/edge-identity-adr.md), [compatibility.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/design/compatibility.md)); [traceability.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/design/traceability.md): every requirement maps to evidence or a defined decision (69/69, 0 errors); accepted-ADR precedence preserved (traceability §3; `docs/adr` unchanged) | Evidence complete. The operator review the SC asks for is pending |
 | SC2 | V1; [baseline.md](baseline.md) | **PASS** (exit 0) |
 | SC3 | V2; [lifecycle.md](lifecycle.md) | **PASS** (exit 0) |
 | SC4 | V3; [edge-identity.md](edge-identity.md) | **PASS** (exit 0) |
 | SC5 | V4; [compatibility-baseline.md](compatibility-baseline.md), [compatibility.md](compatibility.md) | **PASS** (exit 0) |
-| SC6 | [independent-review.md](independent-review.md) (C1 resolved; C4/C6/C9 discharged in 5.2); this file (V1–V13); [decision-package.md](../design/decision-package.md) (#7 remainder, proposed status); `evidence/final-handoff-review.md` — **not yet written** | **Pending final handoff review.** SC6 cannot discharge before that fresh review |
+| SC6 | [independent-review.md](independent-review.md) (C1 resolved; C4/C6/C9 discharged in 5.2); this file (V1–V13); [decision-package.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/design/decision-package.md) (#7 remainder, proposed status); `evidence/final-handoff-review.md` — **not yet written** | **Pending final handoff review.** SC6 cannot discharge before that fresh review |

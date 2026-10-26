@@ -6,21 +6,21 @@ description: Isolated reference models of edge-identity strategies I1 fresh / I2
 # Edge identity: reference-model evidence (plan-006 Issue 3.1, discharges SC4 in part)
 
 > **MODEL RESULTS — not production proof.** Everything in sections 4–9 comes from isolated
-> reference models in [probes/tests/edge_models.rs](../probes/tests/edge_models.rs). The models
+> reference models in [probes/tests/edge_models.rs](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/edge_models.rs). The models
 > are pure Rust, self-contained in that file, and never call a pim write path. They add **no
 > production operation and no public update API**. A model result is evidence about a *design*,
 > not about shipped pim or a future client. Current production behaviour is in
 > [baseline.md](baseline.md) and [compatibility-baseline.md](compatibility-baseline.md)
 > (measured). This file makes **no recommendation**; the decision belongs to Issue 3.2's
 > proposed ADR. The operator's preference for stable instance identity (I2) is a preference,
-> not a decision ([decision-authority](../references/decision-authority.md) line 15; risk R5).
+> not a decision ([decision-authority](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/references/decision-authority.md) line 15; risk R5).
 
 Labels: **measured** = output of the commands in section 2; **model** = a property of a reference
 model (itself measured as model output); **source** = `path:line` at `e0d3abc`; **inferred**;
 **decision question (DQ)**. Requirement IDs (`EI-`, `LC-`, `CM-`) and scenario IDs come from
-[grounding.md](../design/grounding.md) and [scenario-matrix.md](../design/scenario-matrix.md);
+[grounding.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/design/grounding.md) and [scenario-matrix.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/design/scenario-matrix.md);
 policy names (P-SAT, P-NORMAL, P-HIST, PG-n, G-P1) and decision points (OD-n) from the proposed
-[lifecycle-adr.md](../design/lifecycle-adr.md) and [policy-matrix.md](../design/policy-matrix.md).
+[lifecycle-adr.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/design/lifecycle-adr.md) and [policy-matrix.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/design/policy-matrix.md).
 
 ## 1. Placement and inputs
 
@@ -28,7 +28,7 @@ policy names (P-SAT, P-NORMAL, P-HIST, PG-n, G-P1) and decision points (OD-n) fr
   unchanged: `pim_plan006_probes::{Cases, negative_control}`. The lifecycle model was **not**
   imported. Its clock/LWW/permutation idioms (`Stamp`, `Lww`, `perms`, `converge`, declared
   S/V/N rows, `check`) were re-implemented in the same shape as
-  [lifecycle_models.rs](../probes/tests/lifecycle_models.rs), as that file's evidence asked
+  [lifecycle_models.rs](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/lifecycle_models.rs), as that file's evidence asked
   (lifecycle.md §1: "3.1 may copy or lift parts and must record that it did").
 - **Lifecycle input (proposed A2, not accepted).** Every strategy carries the A2 participation
   register on nodes and on edges (keyed by the strategy's edge id) and applies the proposed
@@ -39,7 +39,7 @@ policy names (P-SAT, P-NORMAL, P-HIST, PG-n, G-P1) and decision points (OD-n) fr
 - `pim_core` is used only by `MIG-001`: it decodes the frozen iotas in
   `fixtures/legacy/ops.json` and `fixtures/baseline-ops.json` and re-derives their birth ids
   with `Iota::derived_edge_id` (`crates/pim-core/src/model.rs:276-278`, source).
-- `[[test]] name = "edge_models"` was appended to [probes/Cargo.toml](../probes/Cargo.toml). No
+- `[[test]] name = "edge_models"` was appended to [probes/Cargo.toml](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/probes/Cargo.toml). No
   dependency was added (`serde_json`, `sha2`, `hex` were already present).
 
 ## 2. Runs (measured, 2026-10-25, branch `plan-006-james-dixson-f3ddb6-execute`)

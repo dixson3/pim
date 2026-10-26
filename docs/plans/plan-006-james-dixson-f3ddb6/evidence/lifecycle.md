@@ -7,7 +7,7 @@ description: Isolated reference models of lifecycle alternatives A1/A2/A3 x shar
 
 > **MODEL RESULTS — these do not add production operations and do not certify production
 > backends.** Everything in sections 3–6 comes from isolated reference models in
-> [probes/tests/lifecycle_models.rs](../probes/tests/lifecycle_models.rs). The models are pure
+> [probes/tests/lifecycle_models.rs](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/lifecycle_models.rs). The models are pure
 > Rust, self-contained in that file, and never call a pim write path. A model result is
 > evidence about a *design*, not about shipped pim or a future client. Current production
 > behaviour is in [baseline.md](baseline.md) (measured). This file makes **no recommendation**.
@@ -23,8 +23,8 @@ description: Isolated reference models of lifecycle alternatives A1/A2/A3 x shar
 
 Labels: **measured** = output of the run in section 2; **model** = a property of the reference
 model (also measured, as model output); **source** = `path:line` at `e0d3abc`; **inferred**.
-Scenario and requirement IDs come from [scenario-matrix.md](../design/scenario-matrix.md) and
-[grounding.md](../design/grounding.md).
+Scenario and requirement IDs come from [scenario-matrix.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/design/scenario-matrix.md) and
+[grounding.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/design/grounding.md).
 
 ## 1. Placement of the model code
 
@@ -462,9 +462,9 @@ PIM_PROBE_NEGATIVE_CONTROL=1 bash docs/plans/plan-006-james-dixson-f3ddb6/probes
 
 ## 10. Issue 2.2 extension (model; added 2026-10-25T22:32Z)
 
-Issue 2.2's proposed ADR ([design/lifecycle-adr.md](../design/lifecycle-adr.md)) needed two
+Issue 2.2's proposed ADR ([design/lifecycle-adr.md](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/design/lifecycle-adr.md)) needed two
 claims that Issue 2.1 had not modelled. Both were added to
-[probes/tests/lifecycle_models.rs](../probes/tests/lifecycle_models.rs) as declared-expectation
+[probes/tests/lifecycle_models.rs](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/lifecycle_models.rs) as declared-expectation
 cases under the same pass rule (observed disposition must equal the declared one). No scenario
 ID was added; the new cases re-run existing S-LC scenarios under a variant. Nothing in sections
 3–6 changed: the 233 Issue 2.1 cases still pass with their original declarations.
