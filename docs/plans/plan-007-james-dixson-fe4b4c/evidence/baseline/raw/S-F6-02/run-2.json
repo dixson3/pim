@@ -1,0 +1,367 @@
+{
+ "status": "run",
+ "calls": [
+  {
+   "phase": "step",
+   "name": "pour",
+   "argv": [
+    "bd",
+    "mol",
+    "pour",
+    "yf-research",
+    "--var",
+    "topic=probe",
+    "--var",
+    "research_dir=docs/research/000-probe",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "{\n  \"attached\": 0,\n  \"created\": 9,\n  \"id_mapping\": {\n    \"yf-research\": \"fx-mol-aek\",\n    \"yf-research.critique\": \"fx-mol-8xv\",\n    \"yf-research.gate\": \"fx-mol-fsd\",\n    \"yf-research.gate-gate\": \"fx-mol-b62\",\n    \"yf-research.package\": \"fx-mol-qt4\",\n    \"yf-research.refine\": \"fx-mol-arc\",\n    \"yf-research.synthesize\": \"fx-mol-vyh\",\n    \"yf-research.tooling\": \"fx-mol-dy4\",\n    \"yf-research.triangulate\": \"fx-mol-h5r\"\n  },\n  \"new_epic_id\": \"fx-mol-aek\",\n  \"phase\": \"liquid\",\n  \"schema_version\": 1\n}\n",
+   "stderr": "",
+   "seconds": 0.415
+  },
+  {
+   "phase": "step",
+   "name": "ready",
+   "argv": [
+    "bd",
+    "ready",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "[]\n",
+   "stderr": "",
+   "seconds": 0.235
+  },
+  {
+   "phase": "step",
+   "name": "all",
+   "argv": [
+    "bd",
+    "list",
+    "--all",
+    "--include-gates",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"fx-mol-8xv\",\n    \"title\": \"Critique: probe\",\n    \"description\": \"Red-team review. Identify gaps, unsupported claims, bias. NO access to plan.yaml (fresh eyes).\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"created_at\": \"2026-10-26T04:34:57Z\",\n    \"updated_at\": \"2026-10-26T04:34:57Z\",\n    \"dependencies\": [\n      {\n        \"issue_id\": \"fx-mol-8xv\",\n        \"depends_on_id\": \"fx-mol-vyh\",\n        \"type\": \"blocks\",\n        \"created_at\": \"2026-10-26T04:34:57Z\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      },\n      {\n        \"issue_id\": \"fx-mol-8xv\",\n        \"depends_on_id\": \"fx-mol-aek\",\n        \"type\": \"parent-child\",\n        \"created_at\": \"2026-10-26T04:34:57Z\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      }\n    ],\n    \"dependency_count\": 1,\n    \"dependent_count\": 1,\n    \"comment_count\": 0,\n    \"parent\": \"fx-mol-aek\"\n  },\n  {\n    \"id\": \"fx-mol-aek\",\n    \"title\": \"yf-research\",\n    \"description\": \"Multi-phase research pipeline with source credibility scoring\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"molecule\",\n    \"created_at\": \"2026-10-26T04:34:57Z\",\n    \"updated_at\": \"2026-10-26T04:34:57Z\",\n    \"dependency_count\": 0,\n    \"dependent_count\": 0,\n    \"comment_count\": 0\n  },\n  {\n    \"id\": \"fx-mol-arc\",\n    \"title\": \"Refine: probe\",\n    \"description\": \"Address critique findings. May spawn new retrieve beads via discovered-from if gaps found.\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"created_at\": \"2026-10-26T04:34:57Z\",\n    \"updated_at\": \"2026-10-26T04:34:57Z\",\n    \"dependencies\": [\n      {\n        \"issue_id\": \"fx-mol-arc\",\n        \"depends_on_id\": \"fx-mol-8xv\",\n        \"type\": \"blocks\",\n        \"created_at\": \"2026-10-26T04:34:57Z\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      },\n      {\n        \"issue_id\": \"fx-mol-arc\",\n        \"depends_on_id\": \"fx-mol-aek\",\n        \"type\": \"parent-child\",\n        \"created_at\": \"2026-10-26T04:34:57Z\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      }\n    ],\n    \"dependency_count\": 1,\n    \"dependent_count\": 1,\n    \"comment_count\": 0,\n    \"parent\": \"fx-mol-aek\"\n  },\n  {\n    \"id\": \"fx-mol-b62\",\n    \"title\": \"Gate: human\",\n    \"description\": \"Async gate for step gate\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"gate\",\n    \"created_at\": \"2026-10-26T04:34:57Z\",\n    \"updated_at\": \"2026-10-26T04:34:57Z\",\n    \"dependencies\": [\n      {\n        \"issue_id\": \"fx-mol-b62\",\n        \"depends_on_id\": \"fx-mol-aek\",\n        \"type\": \"parent-child\",\n        \"created_at\": \"2026-10-26T04:34:57Z\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      }\n    ],\n    \"await_type\": \"human\",\n    \"dependency_count\": 0,\n    \"dependent_count\": 1,\n    \"comment_count\": 0,\n    \"parent\": \"fx-mol-aek\"\n  },\n  {\n    \"id\": \"fx-mol-dy4\",\n    \"title\": \"Build tooling: probe\",\n    \"description\": \"Create/validate data collection scripts needed for this research.\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"created_at\": \"2026-10-26T04:34:57Z\",\n    \"updated_at\": \"2026-10-26T04:34:57Z\",\n    \"dependencies\": [\n      {\n        \"issue_id\": \"fx-mol-dy4\",\n        \"depends_on_id\": \"fx-mol-fsd\",\n        \"type\": \"blocks\",\n        \"created_at\": \"2026-10-26T04:34:57Z\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      },\n      {\n        \"issue_id\": \"fx-mol-dy4\",\n        \"depends_on_id\": \"fx-mol-aek\",\n        \"type\": \"parent-child\",\n        \"created_at\": \"2026-10-26T04:34:57Z\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      }\n    ],\n    \"dependency_count\": 1,\n    \"dependent_count\": 1,\n    \"comment_count\": 0,\n    \"parent\": \"fx-mol-aek\"\n  },\n  {\n    \"id\": \"fx-mol-fsd\",\n    \"title\": \"Begin research: probe\",\n    \"description\": \"Human gate. Resolve to start research execution.\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"gate\",\n    \"created_at\": \"2026-10-26T04:34:57Z\",\n    \"updated_at\": \"2026-10-26T04:34:57Z\",\n    \"dependencies\": [\n      {\n        \"issue_id\": \"fx-mol-fsd\",\n        \"depends_on_id\": \"fx-mol-aek\",\n        \"type\": \"parent-child\",\n        \"created_at\": \"2026-10-26T04:34:57Z\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      },\n      {\n        \"issue_id\": \"fx-mol-fsd\",\n        \"depends_on_id\": \"fx-mol-b62\",\n        \"type\": \"blocks\",\n        \"created_at\": \"2026-10-26T04:34:57Z\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      }\n    ],\n    \"dependency_count\": 1,\n    \"dependent_count\": 1,\n    \"comment_count\": 0,\n    \"parent\": \"fx-mol-aek\"\n  },\n  {\n    \"id\": \"fx-mol-h5r\",\n    \"title\": \"Triangulate: probe\",\n    \"description\": \"Cross-reference sources across clusters. Score credibility. Identify contradictions and consensus.\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"created_at\": \"2026-10-26T04:34:57Z\",\n    \"updated_at\": \"2026-10-26T04:34:57Z\",\n    \"dependencies\": [\n      {\n        \"issue_id\": \"fx-mol-h5r\",\n        \"depends_on_id\": \"fx-mol-aek\",\n        \"type\": \"parent-child\",\n        \"created_at\": \"2026-10-26T04:34:57Z\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      },\n      {\n        \"issue_id\": \"fx-mol-h5r\",\n        \"depends_on_id\": \"fx-mol-dy4\",\n        \"type\": \"blocks\",\n        \"created_at\": \"2026-10-26T04:34:57Z\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      }\n    ],\n    \"dependency_count\": 1,\n    \"dependent_count\": 1,\n    \"comment_count\": 0,\n    \"parent\": \"fx-mol-aek\"\n  },\n  {\n    \"id\": \"fx-mol-qt4\",\n    \"title\": \"Package: probe\",\n    \"description\": \"Finalize Summary.md, update index.md, hoist reusable scripts, close epic, and report a git handoff (commit/push only on explicit authorization).\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"created_at\": \"2026-10-26T04:34:57Z\",\n    \"updated_at\": \"2026-10-26T04:34:57Z\",\n    \"dependencies\": [\n      {\n        \"issue_id\": \"fx-mol-qt4\",\n        \"depends_on_id\": \"fx-mol-aek\",\n        \"type\": \"parent-child\",\n        \"created_at\": \"2026-10-26T04:34:57Z\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      },\n      {\n        \"issue_id\": \"fx-mol-qt4\",\n        \"depends_on_id\": \"fx-mol-arc\",\n        \"type\": \"blocks\",\n        \"created_at\": \"2026-10-26T04:34:57Z\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      }\n    ],\n    \"dependency_count\": 1,\n    \"dependent_count\": 0,\n    \"comment_count\": 0,\n    \"parent\": \"fx-mol-aek\"\n  },\n  {\n    \"id\": \"fx-mol-vyh\",\n    \"title\": \"Synthesize: probe\",\n    \"description\": \"Build narrative from verified sources. Every claim must cite a specific source. Produce draft Summary.md.\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"created_at\": \"2026-10-26T04:34:57Z\",\n    \"updated_at\": \"2026-10-26T04:34:57Z\",\n    \"dependencies\": [\n      {\n        \"issue_id\": \"fx-mol-vyh\",\n        \"depends_on_id\": \"fx-mol-aek\",\n        \"type\": \"parent-child\",\n        \"created_at\": \"2026-10-26T04:34:57Z\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      },\n      {\n        \"issue_id\": \"fx-mol-vyh\",\n        \"depends_on_id\": \"fx-mol-h5r\",\n        \"type\": \"blocks\",\n        \"created_at\": \"2026-10-26T04:34:57Z\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      }\n    ],\n    \"dependency_count\": 1,\n    \"dependent_count\": 1,\n    \"comment_count\": 0,\n    \"parent\": \"fx-mol-aek\"\n  }\n]\n",
+   "stderr": "",
+   "seconds": 0.38
+  }
+ ],
+ "checks": [
+  {
+   "check": {
+    "kind": "json",
+    "step": "pour",
+    "path": "new_epic_id",
+    "op": "truthy"
+   },
+   "actual": "fx-mol-aek",
+   "expected": null,
+   "matched": true
+  },
+  {
+   "check": {
+    "kind": "json",
+    "step": "ready",
+    "path": "",
+    "op": "len_eq",
+    "value": 0
+   },
+   "actual": [],
+   "expected": 0,
+   "matched": true
+  }
+ ],
+ "state_before": [],
+ "state_after": [
+  {
+   "_type": "issue",
+   "id": "fx-mol-8xv",
+   "title": "Critique: probe",
+   "description": "Red-team review. Identify gaps, unsupported claims, bias. NO access to plan.yaml (fresh eyes).",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "task",
+   "created_at": "2026-10-26T04:34:57Z",
+   "updated_at": "2026-10-26T04:34:57Z",
+   "dependencies": [
+    {
+     "issue_id": "fx-mol-8xv",
+     "depends_on_id": "fx-mol-aek",
+     "type": "parent-child",
+     "created_at": "2026-10-26T04:34:57Z",
+     "created_by": "plan007-fixture",
+     "metadata": "{}"
+    },
+    {
+     "issue_id": "fx-mol-8xv",
+     "depends_on_id": "fx-mol-vyh",
+     "type": "blocks",
+     "created_at": "2026-10-26T04:34:57Z",
+     "created_by": "plan007-fixture",
+     "metadata": "{}"
+    }
+   ],
+   "dependency_count": 1,
+   "dependent_count": 1,
+   "comment_count": 0
+  },
+  {
+   "_type": "issue",
+   "id": "fx-mol-aek",
+   "title": "yf-research",
+   "description": "Multi-phase research pipeline with source credibility scoring",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "molecule",
+   "created_at": "2026-10-26T04:34:57Z",
+   "updated_at": "2026-10-26T04:34:57Z",
+   "dependency_count": 0,
+   "dependent_count": 0,
+   "comment_count": 0
+  },
+  {
+   "_type": "issue",
+   "id": "fx-mol-arc",
+   "title": "Refine: probe",
+   "description": "Address critique findings. May spawn new retrieve beads via discovered-from if gaps found.",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "task",
+   "created_at": "2026-10-26T04:34:57Z",
+   "updated_at": "2026-10-26T04:34:57Z",
+   "dependencies": [
+    {
+     "issue_id": "fx-mol-arc",
+     "depends_on_id": "fx-mol-8xv",
+     "type": "blocks",
+     "created_at": "2026-10-26T04:34:57Z",
+     "created_by": "plan007-fixture",
+     "metadata": "{}"
+    },
+    {
+     "issue_id": "fx-mol-arc",
+     "depends_on_id": "fx-mol-aek",
+     "type": "parent-child",
+     "created_at": "2026-10-26T04:34:57Z",
+     "created_by": "plan007-fixture",
+     "metadata": "{}"
+    }
+   ],
+   "dependency_count": 1,
+   "dependent_count": 1,
+   "comment_count": 0
+  },
+  {
+   "_type": "issue",
+   "id": "fx-mol-b62",
+   "title": "Gate: human",
+   "description": "Async gate for step gate",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "gate",
+   "created_at": "2026-10-26T04:34:57Z",
+   "updated_at": "2026-10-26T04:34:57Z",
+   "dependencies": [
+    {
+     "issue_id": "fx-mol-b62",
+     "depends_on_id": "fx-mol-aek",
+     "type": "parent-child",
+     "created_at": "2026-10-26T04:34:57Z",
+     "created_by": "plan007-fixture",
+     "metadata": "{}"
+    }
+   ],
+   "await_type": "human",
+   "dependency_count": 0,
+   "dependent_count": 1,
+   "comment_count": 0
+  },
+  {
+   "_type": "issue",
+   "id": "fx-mol-dy4",
+   "title": "Build tooling: probe",
+   "description": "Create/validate data collection scripts needed for this research.",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "task",
+   "created_at": "2026-10-26T04:34:57Z",
+   "updated_at": "2026-10-26T04:34:57Z",
+   "dependencies": [
+    {
+     "issue_id": "fx-mol-dy4",
+     "depends_on_id": "fx-mol-aek",
+     "type": "parent-child",
+     "created_at": "2026-10-26T04:34:57Z",
+     "created_by": "plan007-fixture",
+     "metadata": "{}"
+    },
+    {
+     "issue_id": "fx-mol-dy4",
+     "depends_on_id": "fx-mol-fsd",
+     "type": "blocks",
+     "created_at": "2026-10-26T04:34:57Z",
+     "created_by": "plan007-fixture",
+     "metadata": "{}"
+    }
+   ],
+   "dependency_count": 1,
+   "dependent_count": 1,
+   "comment_count": 0
+  },
+  {
+   "_type": "issue",
+   "id": "fx-mol-fsd",
+   "title": "Begin research: probe",
+   "description": "Human gate. Resolve to start research execution.",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "gate",
+   "created_at": "2026-10-26T04:34:57Z",
+   "updated_at": "2026-10-26T04:34:57Z",
+   "dependencies": [
+    {
+     "issue_id": "fx-mol-fsd",
+     "depends_on_id": "fx-mol-aek",
+     "type": "parent-child",
+     "created_at": "2026-10-26T04:34:57Z",
+     "created_by": "plan007-fixture",
+     "metadata": "{}"
+    },
+    {
+     "issue_id": "fx-mol-fsd",
+     "depends_on_id": "fx-mol-b62",
+     "type": "blocks",
+     "created_at": "2026-10-26T04:34:57Z",
+     "created_by": "plan007-fixture",
+     "metadata": "{}"
+    }
+   ],
+   "dependency_count": 1,
+   "dependent_count": 1,
+   "comment_count": 0
+  },
+  {
+   "_type": "issue",
+   "id": "fx-mol-h5r",
+   "title": "Triangulate: probe",
+   "description": "Cross-reference sources across clusters. Score credibility. Identify contradictions and consensus.",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "task",
+   "created_at": "2026-10-26T04:34:57Z",
+   "updated_at": "2026-10-26T04:34:57Z",
+   "dependencies": [
+    {
+     "issue_id": "fx-mol-h5r",
+     "depends_on_id": "fx-mol-aek",
+     "type": "parent-child",
+     "created_at": "2026-10-26T04:34:57Z",
+     "created_by": "plan007-fixture",
+     "metadata": "{}"
+    },
+    {
+     "issue_id": "fx-mol-h5r",
+     "depends_on_id": "fx-mol-dy4",
+     "type": "blocks",
+     "created_at": "2026-10-26T04:34:57Z",
+     "created_by": "plan007-fixture",
+     "metadata": "{}"
+    }
+   ],
+   "dependency_count": 1,
+   "dependent_count": 1,
+   "comment_count": 0
+  },
+  {
+   "_type": "issue",
+   "id": "fx-mol-qt4",
+   "title": "Package: probe",
+   "description": "Finalize Summary.md, update index.md, hoist reusable scripts, close epic, and report a git handoff (commit/push only on explicit authorization).",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "task",
+   "created_at": "2026-10-26T04:34:57Z",
+   "updated_at": "2026-10-26T04:34:57Z",
+   "dependencies": [
+    {
+     "issue_id": "fx-mol-qt4",
+     "depends_on_id": "fx-mol-aek",
+     "type": "parent-child",
+     "created_at": "2026-10-26T04:34:57Z",
+     "created_by": "plan007-fixture",
+     "metadata": "{}"
+    },
+    {
+     "issue_id": "fx-mol-qt4",
+     "depends_on_id": "fx-mol-arc",
+     "type": "blocks",
+     "created_at": "2026-10-26T04:34:57Z",
+     "created_by": "plan007-fixture",
+     "metadata": "{}"
+    }
+   ],
+   "dependency_count": 1,
+   "dependent_count": 0,
+   "comment_count": 0
+  },
+  {
+   "_type": "issue",
+   "id": "fx-mol-vyh",
+   "title": "Synthesize: probe",
+   "description": "Build narrative from verified sources. Every claim must cite a specific source. Produce draft Summary.md.",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "task",
+   "created_at": "2026-10-26T04:34:57Z",
+   "updated_at": "2026-10-26T04:34:57Z",
+   "dependencies": [
+    {
+     "issue_id": "fx-mol-vyh",
+     "depends_on_id": "fx-mol-aek",
+     "type": "parent-child",
+     "created_at": "2026-10-26T04:34:57Z",
+     "created_by": "plan007-fixture",
+     "metadata": "{}"
+    },
+    {
+     "issue_id": "fx-mol-vyh",
+     "depends_on_id": "fx-mol-h5r",
+     "type": "blocks",
+     "created_at": "2026-10-26T04:34:57Z",
+     "created_by": "plan007-fixture",
+     "metadata": "{}"
+    }
+   ],
+   "dependency_count": 1,
+   "dependent_count": 1,
+   "comment_count": 0
+  }
+ ],
+ "normalized": [
+  {
+   "name": "pour",
+   "argv": "bd mol pour yf-research --var topic=probe --var research_dir=docs/research/000-probe --json",
+   "exit": 0,
+   "stdout": "{\n  \"attached\": 0,\n  \"created\": 9,\n  \"id_mapping\": {\n    \"yf-research\": \"<ID1>\",\n    \"yf-research.critique\": \"<ID2>\",\n    \"yf-research.gate\": \"<ID3>\",\n    \"yf-research.gate-gate\": \"<ID4>\",\n    \"yf-research.package\": \"<ID5>\",\n    \"yf-research.refine\": \"<ID6>\",\n    \"yf-research.synthesize\": \"<ID7>\",\n    \"yf-research.tooling\": \"<ID8>\",\n    \"yf-research.triangulate\": \"<ID9>\"\n  },\n  \"new_epic_id\": \"<ID1>\",\n  \"phase\": \"liquid\",\n  \"schema_version\": 1\n}\n",
+   "stderr": ""
+  },
+  {
+   "name": "ready",
+   "argv": "bd ready --json",
+   "exit": 0,
+   "stdout": "[]\n",
+   "stderr": ""
+  },
+  {
+   "name": "all",
+   "argv": "bd list --all --include-gates --json",
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"<ID2>\",\n    \"title\": \"Critique: probe\",\n    \"description\": \"Red-team review. Identify gaps, unsupported claims, bias. NO access to plan.yaml (fresh eyes).\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"created_at\": \"<TS>\",\n    \"updated_at\": \"<TS>\",\n    \"dependencies\": [\n      {\n        \"issue_id\": \"<ID2>\",\n        \"depends_on_id\": \"<ID7>\",\n        \"type\": \"blocks\",\n        \"created_at\": \"<TS>\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      },\n      {\n        \"issue_id\": \"<ID2>\",\n        \"depends_on_id\": \"<ID1>\",\n        \"type\": \"parent-child\",\n        \"created_at\": \"<TS>\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      }\n    ],\n    \"dependency_count\": 1,\n    \"dependent_count\": 1,\n    \"comment_count\": 0,\n    \"parent\": \"<ID1>\"\n  },\n  {\n    \"id\": \"<ID1>\",\n    \"title\": \"yf-research\",\n    \"description\": \"Multi-phase research pipeline with source credibility scoring\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"molecule\",\n    \"created_at\": \"<TS>\",\n    \"updated_at\": \"<TS>\",\n    \"dependency_count\": 0,\n    \"dependent_count\": 0,\n    \"comment_count\": 0\n  },\n  {\n    \"id\": \"<ID6>\",\n    \"title\": \"Refine: probe\",\n    \"description\": \"Address critique findings. May spawn new retrieve beads via discovered-from if gaps found.\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"created_at\": \"<TS>\",\n    \"updated_at\": \"<TS>\",\n    \"dependencies\": [\n      {\n        \"issue_id\": \"<ID6>\",\n        \"depends_on_id\": \"<ID2>\",\n        \"type\": \"blocks\",\n        \"created_at\": \"<TS>\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      },\n      {\n        \"issue_id\": \"<ID6>\",\n        \"depends_on_id\": \"<ID1>\",\n        \"type\": \"parent-child\",\n        \"created_at\": \"<TS>\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      }\n    ],\n    \"dependency_count\": 1,\n    \"dependent_count\": 1,\n    \"comment_count\": 0,\n    \"parent\": \"<ID1>\"\n  },\n  {\n    \"id\": \"<ID4>\",\n    \"title\": \"Gate: human\",\n    \"description\": \"Async gate for step gate\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"gate\",\n    \"created_at\": \"<TS>\",\n    \"updated_at\": \"<TS>\",\n    \"dependencies\": [\n      {\n        \"issue_id\": \"<ID4>\",\n        \"depends_on_id\": \"<ID1>\",\n        \"type\": \"parent-child\",\n        \"created_at\": \"<TS>\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      }\n    ],\n    \"await_type\": \"human\",\n    \"dependency_count\": 0,\n    \"dependent_count\": 1,\n    \"comment_count\": 0,\n    \"parent\": \"<ID1>\"\n  },\n  {\n    \"id\": \"<ID8>\",\n    \"title\": \"Build tooling: probe\",\n    \"description\": \"Create/validate data collection scripts needed for this research.\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"created_at\": \"<TS>\",\n    \"updated_at\": \"<TS>\",\n    \"dependencies\": [\n      {\n        \"issue_id\": \"<ID8>\",\n        \"depends_on_id\": \"<ID3>\",\n        \"type\": \"blocks\",\n        \"created_at\": \"<TS>\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      },\n      {\n        \"issue_id\": \"<ID8>\",\n        \"depends_on_id\": \"<ID1>\",\n        \"type\": \"parent-child\",\n        \"created_at\": \"<TS>\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      }\n    ],\n    \"dependency_count\": 1,\n    \"dependent_count\": 1,\n    \"comment_count\": 0,\n    \"parent\": \"<ID1>\"\n  },\n  {\n    \"id\": \"<ID3>\",\n    \"title\": \"Begin research: probe\",\n    \"description\": \"Human gate. Resolve to start research execution.\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"gate\",\n    \"created_at\": \"<TS>\",\n    \"updated_at\": \"<TS>\",\n    \"dependencies\": [\n      {\n        \"issue_id\": \"<ID3>\",\n        \"depends_on_id\": \"<ID1>\",\n        \"type\": \"parent-child\",\n        \"created_at\": \"<TS>\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      },\n      {\n        \"issue_id\": \"<ID3>\",\n        \"depends_on_id\": \"<ID4>\",\n        \"type\": \"blocks\",\n        \"created_at\": \"<TS>\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      }\n    ],\n    \"dependency_count\": 1,\n    \"dependent_count\": 1,\n    \"comment_count\": 0,\n    \"parent\": \"<ID1>\"\n  },\n  {\n    \"id\": \"<ID9>\",\n    \"title\": \"Triangulate: probe\",\n    \"description\": \"Cross-reference sources across clusters. Score credibility. Identify contradictions and consensus.\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"created_at\": \"<TS>\",\n    \"updated_at\": \"<TS>\",\n    \"dependencies\": [\n      {\n        \"issue_id\": \"<ID9>\",\n        \"depends_on_id\": \"<ID1>\",\n        \"type\": \"parent-child\",\n        \"created_at\": \"<TS>\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      },\n      {\n        \"issue_id\": \"<ID9>\",\n        \"depends_on_id\": \"<ID8>\",\n        \"type\": \"blocks\",\n        \"created_at\": \"<TS>\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      }\n    ],\n    \"dependency_count\": 1,\n    \"dependent_count\": 1,\n    \"comment_count\": 0,\n    \"parent\": \"<ID1>\"\n  },\n  {\n    \"id\": \"<ID5>\",\n    \"title\": \"Package: probe\",\n    \"description\": \"Finalize Summary.md, update index.md, hoist reusable scripts, close epic, and report a git handoff (commit/push only on explicit authorization).\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"created_at\": \"<TS>\",\n    \"updated_at\": \"<TS>\",\n    \"dependencies\": [\n      {\n        \"issue_id\": \"<ID5>\",\n        \"depends_on_id\": \"<ID1>\",\n        \"type\": \"parent-child\",\n        \"created_at\": \"<TS>\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      },\n      {\n        \"issue_id\": \"<ID5>\",\n        \"depends_on_id\": \"<ID6>\",\n        \"type\": \"blocks\",\n        \"created_at\": \"<TS>\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      }\n    ],\n    \"dependency_count\": 1,\n    \"dependent_count\": 0,\n    \"comment_count\": 0,\n    \"parent\": \"<ID1>\"\n  },\n  {\n    \"id\": \"<ID7>\",\n    \"title\": \"Synthesize: probe\",\n    \"description\": \"Build narrative from verified sources. Every claim must cite a specific source. Produce draft Summary.md.\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"created_at\": \"<TS>\",\n    \"updated_at\": \"<TS>\",\n    \"dependencies\": [\n      {\n        \"issue_id\": \"<ID7>\",\n        \"depends_on_id\": \"<ID1>\",\n        \"type\": \"parent-child\",\n        \"created_at\": \"<TS>\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      },\n      {\n        \"issue_id\": \"<ID7>\",\n        \"depends_on_id\": \"<ID9>\",\n        \"type\": \"blocks\",\n        \"created_at\": \"<TS>\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      }\n    ],\n    \"dependency_count\": 1,\n    \"dependent_count\": 1,\n    \"comment_count\": 0,\n    \"parent\": \"<ID1>\"\n  }\n]\n",
+   "stderr": ""
+  }
+ ],
+ "raw_sandbox_root": "<SANDBOX>"
+}

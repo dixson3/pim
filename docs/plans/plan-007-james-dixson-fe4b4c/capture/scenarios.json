@@ -1,0 +1,3651 @@
+{
+ "schema": "plan-007/scenarios/v1",
+ "note": "Representative, consumer-backed real-bd scenarios for the ten declared families. Not a compatibility suite. Checks encode the CONSUMER expectation cited in consumer_basis; a mismatch is a measured finding. Executed by probes/run_scenarios.py in confined disposable embedded stores (evidence/isolation.md). Step DSL: args are bd arguments; {{step.path}} substitutes from an earlier step's JSON stdout.",
+ "families": {
+  "F1": "node/task/epic create-show-list and JSON",
+  "F2": "claim/close/reopen and error behavior",
+  "F3": "typed dependencies and multi-ready frontier",
+  "F4": "cycles and graph diagnostics",
+  "F5": "gates and enumeration",
+  "F6": "formula instantiation",
+  "F7": "loop growth",
+  "F8": "wisps / ephemeral lifecycle",
+  "F9": "local refs and linkage",
+  "F10": "batch / retry / resume / partial success"
+ },
+ "scenarios": [
+  {
+   "id": "S-F1-01",
+   "family": "F1",
+   "polarity": "positive",
+   "disposition": "run",
+   "title": "create/show/list JSON shapes for task and epic",
+   "consumer_basis": [
+    "CC-A-01",
+    "CC-A-02",
+    "CC-D-23",
+    "CC-D-24",
+    "CC-B-16"
+   ],
+   "expectation": "create --json yields an object with id; show --json yields a ONE-ELEMENT ARRAY even for one id; list --json yields an array of row objects with id/status/issue_type.",
+   "setup": [],
+   "steps": [
+    {
+     "name": "t",
+     "args": [
+      "create",
+      "Task one",
+      "-t",
+      "task",
+      "-p",
+      "2",
+      "-d",
+      "line1\nline2",
+      "--json"
+     ]
+    },
+    {
+     "name": "e",
+     "args": [
+      "create",
+      "Epic one",
+      "-t",
+      "epic",
+      "--json"
+     ]
+    },
+    {
+     "name": "show",
+     "args": [
+      "show",
+      "{{t.id}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "list",
+     "args": [
+      "list",
+      "--json"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "json",
+     "step": "t",
+     "path": "id",
+     "op": "truthy"
+    },
+    {
+     "kind": "json",
+     "step": "show",
+     "path": "",
+     "op": "type",
+     "value": "list"
+    },
+    {
+     "kind": "json",
+     "step": "show",
+     "path": "",
+     "op": "len_eq",
+     "value": 1
+    },
+    {
+     "kind": "json",
+     "step": "show",
+     "path": "0.description",
+     "op": "eq",
+     "value": "line1\nline2"
+    },
+    {
+     "kind": "json",
+     "step": "show",
+     "path": "0.issue_type",
+     "op": "eq",
+     "value": "task"
+    },
+    {
+     "kind": "json_ids",
+     "step": "list",
+     "path": "",
+     "op": "set_eq",
+     "value": [
+      "{{t.id}}",
+      "{{e.id}}"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "S-F1-02",
+   "family": "F1",
+   "polarity": "negative",
+   "disposition": "run",
+   "title": "show of a missing id vs a healthy-store probe",
+   "consumer_basis": [
+    "CC-A-03",
+    "CC-C-19"
+   ],
+   "expectation": "show <missing> exits non-zero; a bead-independent probe (list --limit 1 --json) exits 0, so the caller can distinguish 'absent' from 'bd unavailable'.",
+   "setup": [],
+   "steps": [
+    {
+     "name": "missing",
+     "args": [
+      "show",
+      "fx-zzzz",
+      "--json"
+     ]
+    },
+    {
+     "name": "probe",
+     "args": [
+      "list",
+      "--limit",
+      "1",
+      "--json"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "exit",
+     "step": "missing",
+     "op": "ne",
+     "value": 0
+    },
+    {
+     "kind": "exit",
+     "step": "probe",
+     "op": "eq",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "S-F1-03",
+   "family": "F1",
+   "polarity": "positive",
+   "disposition": "run",
+   "title": "default list hides closed; --all includes closed",
+   "consumer_basis": [
+    "CC-C-01",
+    "CC-A-06",
+    "CC-D-25"
+   ],
+   "expectation": "plain list omits closed beads; list --all returns closed and open (consumers pass --all where they need history).",
+   "setup": [
+    {
+     "name": "a",
+     "args": [
+      "create",
+      "A",
+      "-t",
+      "task",
+      "--json"
+     ]
+    },
+    {
+     "name": "b",
+     "args": [
+      "create",
+      "B",
+      "-t",
+      "task",
+      "--json"
+     ]
+    },
+    {
+     "name": "ca",
+     "args": [
+      "close",
+      "{{a.id}}",
+      "-r",
+      "done"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "name": "plain",
+     "args": [
+      "list",
+      "--json"
+     ]
+    },
+    {
+     "name": "all",
+     "args": [
+      "list",
+      "--all",
+      "--json"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "json_ids",
+     "step": "plain",
+     "path": "",
+     "op": "set_eq",
+     "value": [
+      "{{b.id}}"
+     ]
+    },
+    {
+     "kind": "json_ids",
+     "step": "all",
+     "path": "",
+     "op": "set_eq",
+     "value": [
+      "{{a.id}}",
+      "{{b.id}}"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "S-F1-04",
+   "family": "F1",
+   "polarity": "negative",
+   "disposition": "run",
+   "title": "default list page truncation at 50 and how to lift it",
+   "consumer_basis": [
+    "CC-D-25",
+    "CC-C-01",
+    "CC-A-22"
+   ],
+   "expectation": "list truncates at 50 by default and exits 0 (silent truncation); consumers pass --limit 0/explicit limits or rely on --all. Whether --all lifts the cap is an open question (group C).",
+   "setup": [
+    {
+     "name": "bulk",
+     "args": [
+      "batch",
+      "-m",
+      "fixture bulk"
+     ],
+     "stdin": "create task 2 r01\ncreate task 2 r02\ncreate task 2 r03\ncreate task 2 r04\ncreate task 2 r05\ncreate task 2 r06\ncreate task 2 r07\ncreate task 2 r08\ncreate task 2 r09\ncreate task 2 r10\ncreate task 2 r11\ncreate task 2 r12\ncreate task 2 r13\ncreate task 2 r14\ncreate task 2 r15\ncreate task 2 r16\ncreate task 2 r17\ncreate task 2 r18\ncreate task 2 r19\ncreate task 2 r20\ncreate task 2 r21\ncreate task 2 r22\ncreate task 2 r23\ncreate task 2 r24\ncreate task 2 r25\ncreate task 2 r26\ncreate task 2 r27\ncreate task 2 r28\ncreate task 2 r29\ncreate task 2 r30\ncreate task 2 r31\ncreate task 2 r32\ncreate task 2 r33\ncreate task 2 r34\ncreate task 2 r35\ncreate task 2 r36\ncreate task 2 r37\ncreate task 2 r38\ncreate task 2 r39\ncreate task 2 r40\ncreate task 2 r41\ncreate task 2 r42\ncreate task 2 r43\ncreate task 2 r44\ncreate task 2 r45\ncreate task 2 r46\ncreate task 2 r47\ncreate task 2 r48\ncreate task 2 r49\ncreate task 2 r50\ncreate task 2 r51\ncreate task 2 r52\ncreate task 2 r53\ncreate task 2 r54\ncreate task 2 r55\n"
+    }
+   ],
+   "steps": [
+    {
+     "name": "default",
+     "args": [
+      "list",
+      "--json"
+     ]
+    },
+    {
+     "name": "all",
+     "args": [
+      "list",
+      "--all",
+      "--json"
+     ]
+    },
+    {
+     "name": "limit0",
+     "args": [
+      "list",
+      "--limit",
+      "0",
+      "--json"
+     ]
+    },
+    {
+     "name": "limit500",
+     "args": [
+      "list",
+      "--limit",
+      "500",
+      "--json"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "exit",
+     "step": "default",
+     "op": "eq",
+     "value": 0
+    },
+    {
+     "kind": "json",
+     "step": "default",
+     "path": "",
+     "op": "len_eq",
+     "value": 50
+    },
+    {
+     "kind": "json",
+     "step": "all",
+     "path": "",
+     "op": "len_eq",
+     "value": 55
+    },
+    {
+     "kind": "json",
+     "step": "limit0",
+     "path": "",
+     "op": "len_eq",
+     "value": 55
+    },
+    {
+     "kind": "json",
+     "step": "limit500",
+     "path": "",
+     "op": "len_eq",
+     "value": 55
+    },
+    {
+     "kind": "state_count",
+     "op": "eq",
+     "value": 55
+    }
+   ]
+  },
+  {
+   "id": "S-F1-05",
+   "family": "F1",
+   "polarity": "positive",
+   "disposition": "run",
+   "title": "gate beads: hidden from plain list, visible via --type gate, --include-gates and show",
+   "consumer_basis": [
+    "CC-C-18",
+    "CC-D-25",
+    "CC-A-06",
+    "CC-A-29"
+   ],
+   "expectation": "plain list and list --all omit gates; list --type gate and list --include-gates return them; show sees them.",
+   "setup": [
+    {
+     "name": "t",
+     "args": [
+      "create",
+      "T",
+      "-t",
+      "task",
+      "--json"
+     ]
+    },
+    {
+     "name": "g",
+     "args": [
+      "create",
+      "Gate: G",
+      "-t",
+      "gate",
+      "--json"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "name": "plain",
+     "args": [
+      "list",
+      "--json"
+     ]
+    },
+    {
+     "name": "all",
+     "args": [
+      "list",
+      "--all",
+      "--json"
+     ]
+    },
+    {
+     "name": "typed",
+     "args": [
+      "list",
+      "--type",
+      "gate",
+      "--json"
+     ]
+    },
+    {
+     "name": "incl",
+     "args": [
+      "list",
+      "--all",
+      "--include-gates",
+      "--json"
+     ]
+    },
+    {
+     "name": "show",
+     "args": [
+      "show",
+      "{{g.id}}",
+      "--json"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "json_ids",
+     "step": "plain",
+     "path": "",
+     "op": "set_eq",
+     "value": [
+      "{{t.id}}"
+     ]
+    },
+    {
+     "kind": "json_ids",
+     "step": "all",
+     "path": "",
+     "op": "set_eq",
+     "value": [
+      "{{t.id}}"
+     ]
+    },
+    {
+     "kind": "json_ids",
+     "step": "typed",
+     "path": "",
+     "op": "set_eq",
+     "value": [
+      "{{g.id}}"
+     ]
+    },
+    {
+     "kind": "json_ids",
+     "step": "incl",
+     "path": "",
+     "op": "set_eq",
+     "value": [
+      "{{t.id}}",
+      "{{g.id}}"
+     ]
+    },
+    {
+     "kind": "json",
+     "step": "show",
+     "path": "0.issue_type",
+     "op": "eq",
+     "value": "gate"
+    }
+   ]
+  },
+  {
+   "id": "S-F1-06",
+   "family": "F1",
+   "polarity": "positive",
+   "disposition": "run",
+   "title": "version probe spellings and healthy status JSON",
+   "consumer_basis": [
+    "CC-D-03",
+    "CC-A-32",
+    "CC-C-17",
+    "CC-D-01"
+   ],
+   "expectation": "bd version and bd --version print a parseable M.N.P on stdout and exit 0; status --json on a healthy store exits 0 with no top-level error key.",
+   "setup": [],
+   "steps": [
+    {
+     "name": "v1",
+     "args": [
+      "version"
+     ]
+    },
+    {
+     "name": "v2",
+     "args": [
+      "--version"
+     ]
+    },
+    {
+     "name": "status",
+     "args": [
+      "status",
+      "--json"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "stdout",
+     "step": "v1",
+     "op": "contains",
+     "value": "1.3.1"
+    },
+    {
+     "kind": "stdout",
+     "step": "v2",
+     "op": "contains",
+     "value": "1.3.1"
+    },
+    {
+     "kind": "exit",
+     "step": "status",
+     "op": "eq",
+     "value": 0
+    },
+    {
+     "kind": "json",
+     "step": "status",
+     "path": "error",
+     "op": "falsy"
+    }
+   ]
+  },
+  {
+   "id": "S-F2-01",
+   "family": "F2",
+   "polarity": "positive",
+   "disposition": "run",
+   "title": "close with reason persists close_reason; reopen via update --status open",
+   "consumer_basis": [
+    "CC-A-09",
+    "CC-A-12",
+    "CC-C-07",
+    "CC-C-08",
+    "CC-C-09"
+   ],
+   "expectation": "close -r stores close_reason (tombstone text round-trips); update --status open returns the bead to open (un-hoist).",
+   "setup": [
+    {
+     "name": "a",
+     "args": [
+      "create",
+      "A",
+      "-t",
+      "task",
+      "--json"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "name": "close",
+     "args": [
+      "close",
+      "{{a.id}}",
+      "-r",
+      "upstream #12 closed",
+      "--json"
+     ]
+    },
+    {
+     "name": "s1",
+     "args": [
+      "show",
+      "{{a.id}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "reopen",
+     "args": [
+      "update",
+      "{{a.id}}",
+      "--status",
+      "open",
+      "--json"
+     ]
+    },
+    {
+     "name": "s2",
+     "args": [
+      "show",
+      "{{a.id}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "reclose",
+     "args": [
+      "close",
+      "{{a.id}}",
+      "-r",
+      "again",
+      "--json"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "exit",
+     "step": "close",
+     "op": "eq",
+     "value": 0
+    },
+    {
+     "kind": "json",
+     "step": "s1",
+     "path": "0.status",
+     "op": "eq",
+     "value": "closed"
+    },
+    {
+     "kind": "json",
+     "step": "s1",
+     "path": "0.close_reason",
+     "op": "eq",
+     "value": "upstream #12 closed"
+    },
+    {
+     "kind": "json",
+     "step": "s2",
+     "path": "0.status",
+     "op": "eq",
+     "value": "open"
+    },
+    {
+     "kind": "exit",
+     "step": "reclose",
+     "op": "eq",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "S-F2-02",
+   "family": "F2",
+   "polarity": "negative",
+   "disposition": "run",
+   "title": "close of a bead blocked by an open dependency; close of a blocker with open dependents",
+   "consumer_basis": [
+    "CC-A-16",
+    "CC-D-22",
+    "CC-A-09"
+   ],
+   "expectation": "CONTESTED in source: CC-A-16 expects bd to refuse closing a blocked bead (wrapper close must follow gate resolve); CC-D-22 expects close not to enforce ordering. Closing the blocker itself is expected to succeed.",
+   "setup": [
+    {
+     "name": "a",
+     "args": [
+      "create",
+      "Blocker",
+      "-t",
+      "task",
+      "--json"
+     ]
+    },
+    {
+     "name": "b",
+     "args": [
+      "create",
+      "Blocked",
+      "-t",
+      "task",
+      "--deps",
+      "{{a.id}}",
+      "--json"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "name": "close_blocked",
+     "args": [
+      "close",
+      "{{b.id}}",
+      "-r",
+      "x",
+      "--json"
+     ]
+    },
+    {
+     "name": "sb",
+     "args": [
+      "show",
+      "{{b.id}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "force",
+     "args": [
+      "close",
+      "{{b.id}}",
+      "-r",
+      "forced",
+      "--force",
+      "--json"
+     ]
+    },
+    {
+     "name": "close_blocker",
+     "args": [
+      "close",
+      "{{a.id}}",
+      "-r",
+      "x",
+      "--json"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "exit",
+     "step": "close_blocked",
+     "op": "ne",
+     "value": 0
+    },
+    {
+     "kind": "json",
+     "step": "sb",
+     "path": "0.status",
+     "op": "eq",
+     "value": "open"
+    },
+    {
+     "kind": "exit",
+     "step": "force",
+     "op": "eq",
+     "value": 0
+    },
+    {
+     "kind": "exit",
+     "step": "close_blocker",
+     "op": "eq",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "S-F2-03",
+   "family": "F2",
+   "polarity": "positive",
+   "disposition": "run",
+   "title": "claim marks in_progress with owner; claimed bead leaves the ready frontier",
+   "consumer_basis": [
+    "CC-B-15",
+    "CC-A-08",
+    "CC-C-16",
+    "CC-D-27"
+   ],
+   "expectation": "update --claim sets status in_progress and an assignee/owner; ready no longer returns it.",
+   "setup": [
+    {
+     "name": "a",
+     "args": [
+      "create",
+      "A",
+      "-t",
+      "task",
+      "--json"
+     ]
+    },
+    {
+     "name": "b",
+     "args": [
+      "create",
+      "B",
+      "-t",
+      "task",
+      "--json"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "name": "claim",
+     "args": [
+      "update",
+      "{{a.id}}",
+      "--claim",
+      "--json"
+     ]
+    },
+    {
+     "name": "show",
+     "args": [
+      "show",
+      "{{a.id}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "ready",
+     "args": [
+      "ready",
+      "--json"
+     ]
+    },
+    {
+     "name": "claim_again",
+     "args": [
+      "update",
+      "{{a.id}}",
+      "--claim",
+      "--json"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "json",
+     "step": "show",
+     "path": "0.status",
+     "op": "eq",
+     "value": "in_progress"
+    },
+    {
+     "kind": "json",
+     "step": "show",
+     "path": "0.assignee",
+     "op": "truthy"
+    },
+    {
+     "kind": "json_ids",
+     "step": "ready",
+     "path": "",
+     "op": "set_eq",
+     "value": [
+      "{{b.id}}"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "S-F2-04",
+   "family": "F2",
+   "polarity": "negative",
+   "disposition": "run",
+   "title": "bd close with no id argument (hazard)",
+   "consumer_basis": [
+    "CC-A-17",
+    "CC-B-17"
+   ],
+   "expectation": "Consumers treat bare `bd close` as a hazard that can close an unrelated in-progress bead; they must always pass an id. Observe what bd does.",
+   "setup": [
+    {
+     "name": "a",
+     "args": [
+      "create",
+      "A",
+      "-t",
+      "task",
+      "--json"
+     ]
+    },
+    {
+     "name": "claim",
+     "args": [
+      "update",
+      "{{a.id}}",
+      "--claim",
+      "--json"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "name": "bare",
+     "args": [
+      "close",
+      "-r",
+      "no id",
+      "--json"
+     ]
+    },
+    {
+     "name": "show",
+     "args": [
+      "show",
+      "{{a.id}}",
+      "--json"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "json",
+     "step": "show",
+     "path": "0.status",
+     "op": "eq",
+     "value": "closed"
+    }
+   ]
+  },
+  {
+   "id": "S-F2-05",
+   "family": "F2",
+   "polarity": "negative",
+   "disposition": "run",
+   "title": "failure branch: per-key attempt metadata, re-queue (open) vs escalate (blocked)",
+   "consumer_basis": [
+    "CC-B-18",
+    "CC-B-14",
+    "CC-B-19"
+   ],
+   "expectation": "set-metadata yf_attempts merges; status open keeps the bead in ready; status blocked removes it from ready.",
+   "setup": [
+    {
+     "name": "a",
+     "args": [
+      "create",
+      "A",
+      "-t",
+      "task",
+      "--metadata",
+      "{\"plan_issue\":\"1.1\"}",
+      "--json"
+     ]
+    },
+    {
+     "name": "claim",
+     "args": [
+      "update",
+      "{{a.id}}",
+      "--claim",
+      "--json"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "name": "inc",
+     "args": [
+      "update",
+      "{{a.id}}",
+      "--set-metadata",
+      "yf_attempts=1",
+      "--json"
+     ]
+    },
+    {
+     "name": "requeue",
+     "args": [
+      "update",
+      "{{a.id}}",
+      "--status",
+      "open",
+      "--json"
+     ]
+    },
+    {
+     "name": "ready1",
+     "args": [
+      "ready",
+      "--json"
+     ]
+    },
+    {
+     "name": "escalate",
+     "args": [
+      "update",
+      "{{a.id}}",
+      "--status",
+      "blocked",
+      "--json"
+     ]
+    },
+    {
+     "name": "ready2",
+     "args": [
+      "ready",
+      "--json"
+     ]
+    },
+    {
+     "name": "show",
+     "args": [
+      "show",
+      "{{a.id}}",
+      "--json"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "json_ids",
+     "step": "ready1",
+     "path": "",
+     "op": "set_eq",
+     "value": [
+      "{{a.id}}"
+     ]
+    },
+    {
+     "kind": "json",
+     "step": "ready2",
+     "path": "",
+     "op": "len_eq",
+     "value": 0
+    },
+    {
+     "kind": "json",
+     "step": "show",
+     "path": "0.metadata.plan_issue",
+     "op": "eq",
+     "value": "1.1"
+    },
+    {
+     "kind": "json",
+     "step": "show",
+     "path": "0.metadata.yf_attempts",
+     "op": "in",
+     "value": [
+      "1",
+      1
+     ]
+    }
+   ]
+  },
+  {
+   "id": "S-F3-01",
+   "family": "F3",
+   "polarity": "positive",
+   "disposition": "run",
+   "title": "multi-ready frontier under an epic, advancing on close",
+   "consumer_basis": [
+    "CC-B-13",
+    "CC-B-07",
+    "CC-D-20",
+    "CC-D-27"
+   ],
+   "expectation": "ready returns every unblocked open task (multi-ready), scoped by --parent; a task with an open blocks-dependency is withheld until the blocker closes.",
+   "setup": [
+    {
+     "name": "e",
+     "args": [
+      "create",
+      "E",
+      "-t",
+      "epic",
+      "--json"
+     ]
+    },
+    {
+     "name": "t1",
+     "args": [
+      "create",
+      "T1",
+      "-t",
+      "task",
+      "--parent",
+      "{{e.id}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "t2",
+     "args": [
+      "create",
+      "T2",
+      "-t",
+      "task",
+      "--parent",
+      "{{e.id}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "t3",
+     "args": [
+      "create",
+      "T3",
+      "-t",
+      "task",
+      "--parent",
+      "{{e.id}}",
+      "--deps",
+      "{{t1.id}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "x",
+     "args": [
+      "create",
+      "Outside",
+      "-t",
+      "task",
+      "--json"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "name": "r1",
+     "args": [
+      "ready",
+      "--parent",
+      "{{e.id}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "rall",
+     "args": [
+      "ready",
+      "--json"
+     ]
+    },
+    {
+     "name": "c1",
+     "args": [
+      "close",
+      "{{t1.id}}",
+      "-r",
+      "done"
+     ]
+    },
+    {
+     "name": "r2",
+     "args": [
+      "ready",
+      "--parent",
+      "{{e.id}}",
+      "--json"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "json_ids",
+     "step": "r1",
+     "path": "",
+     "op": "set_eq",
+     "value": [
+      "{{t1.id}}",
+      "{{t2.id}}"
+     ]
+    },
+    {
+     "kind": "json_ids",
+     "step": "r2",
+     "path": "",
+     "op": "set_eq",
+     "value": [
+      "{{t2.id}}",
+      "{{t3.id}}"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "S-F3-02",
+   "family": "F3",
+   "polarity": "negative",
+   "disposition": "run",
+   "title": "a task may not block an epic",
+   "consumer_basis": [
+    "CC-D-21",
+    "CC-B-06"
+   ],
+   "expectation": "bd rejects an epic depending on (blocked by) a task: 'epics can only block other epics, not tasks'. Consumers therefore create child epics with --parent only.",
+   "setup": [
+    {
+     "name": "e",
+     "args": [
+      "create",
+      "E",
+      "-t",
+      "epic",
+      "--json"
+     ]
+    },
+    {
+     "name": "t",
+     "args": [
+      "create",
+      "T",
+      "-t",
+      "task",
+      "--json"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "name": "add",
+     "args": [
+      "dep",
+      "add",
+      "{{e.id}}",
+      "{{t.id}}"
+     ]
+    },
+    {
+     "name": "create_dep",
+     "args": [
+      "create",
+      "E2",
+      "-t",
+      "epic",
+      "--deps",
+      "{{t.id}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "child",
+     "args": [
+      "create",
+      "C",
+      "-t",
+      "epic",
+      "--parent",
+      "{{e.id}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "rev",
+     "args": [
+      "dep",
+      "add",
+      "{{t.id}}",
+      "{{e.id}}"
+     ],
+     "added": "post-pilot R2"
+    }
+   ],
+   "checks": [
+    {
+     "kind": "exit",
+     "step": "add",
+     "op": "ne",
+     "value": 0
+    },
+    {
+     "kind": "exit",
+     "step": "create_dep",
+     "op": "ne",
+     "value": 0
+    },
+    {
+     "kind": "exit",
+     "step": "child",
+     "op": "eq",
+     "value": 0
+    },
+    {
+     "kind": "exit",
+     "step": "rev",
+     "op": "ne",
+     "value": 0,
+     "added": "post-pilot R2 (alternative reading of 'task cannot block epic': epic blocking a task)"
+    }
+   ]
+  },
+  {
+   "id": "S-F3-03",
+   "family": "F3",
+   "polarity": "positive",
+   "disposition": "run",
+   "title": "typed edges: only blocking types gate readiness; dep list direction",
+   "consumer_basis": [
+    "CC-D-20",
+    "CC-C-15",
+    "CC-C-02",
+    "CC-B-25"
+   ],
+   "expectation": "discovered-from / related edges do not withhold readiness; blocks does. dep list <id> (down) lists the bead's own dependencies; --direction up lists dependents.",
+   "setup": [
+    {
+     "name": "a",
+     "args": [
+      "create",
+      "A",
+      "-t",
+      "task",
+      "--json"
+     ]
+    },
+    {
+     "name": "b",
+     "args": [
+      "create",
+      "B",
+      "-t",
+      "task",
+      "--json"
+     ]
+    },
+    {
+     "name": "c",
+     "args": [
+      "create",
+      "C",
+      "-t",
+      "task",
+      "--json"
+     ]
+    },
+    {
+     "name": "d",
+     "args": [
+      "create",
+      "D",
+      "-t",
+      "task",
+      "--json"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "name": "df",
+     "args": [
+      "dep",
+      "add",
+      "{{b.id}}",
+      "{{a.id}}",
+      "--type",
+      "discovered-from"
+     ]
+    },
+    {
+     "name": "rel",
+     "args": [
+      "dep",
+      "add",
+      "{{c.id}}",
+      "{{a.id}}",
+      "--type",
+      "related"
+     ]
+    },
+    {
+     "name": "blk",
+     "args": [
+      "dep",
+      "add",
+      "{{d.id}}",
+      "{{a.id}}"
+     ]
+    },
+    {
+     "name": "ready",
+     "args": [
+      "ready",
+      "--json"
+     ]
+    },
+    {
+     "name": "down",
+     "args": [
+      "dep",
+      "list",
+      "{{d.id}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "up",
+     "args": [
+      "dep",
+      "list",
+      "{{a.id}}",
+      "--direction",
+      "up",
+      "--json"
+     ]
+    },
+    {
+     "name": "showd",
+     "args": [
+      "show",
+      "{{d.id}}",
+      "--json"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "json_ids",
+     "step": "ready",
+     "path": "",
+     "op": "set_eq",
+     "value": [
+      "{{a.id}}",
+      "{{b.id}}",
+      "{{c.id}}"
+     ]
+    },
+    {
+     "kind": "json",
+     "step": "down",
+     "path": "",
+     "op": "len_eq",
+     "value": 1
+    },
+    {
+     "kind": "json",
+     "step": "up",
+     "path": "",
+     "op": "len_eq",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "id": "S-F3-04",
+   "family": "F3",
+   "polarity": "positive",
+   "disposition": "run",
+   "title": "parent-child scope: --parent and children are direct-only; dotted child ids",
+   "consumer_basis": [
+    "CC-A-04",
+    "CC-A-05",
+    "CC-A-15",
+    "CC-C-14"
+   ],
+   "expectation": "Open question (group C): list --parent returns direct children only, or descendants? Consumers (close_cascade) walk levels themselves. Child ids are dotted under the parent (<epic>.N).",
+   "setup": [
+    {
+     "name": "e",
+     "args": [
+      "create",
+      "E",
+      "-t",
+      "epic",
+      "--json"
+     ]
+    },
+    {
+     "name": "c",
+     "args": [
+      "create",
+      "Child epic",
+      "-t",
+      "epic",
+      "--parent",
+      "{{e.id}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "g",
+     "args": [
+      "create",
+      "Grandchild",
+      "-t",
+      "task",
+      "--parent",
+      "{{c.id}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "k",
+     "args": [
+      "create",
+      "Closed child",
+      "-t",
+      "task",
+      "--parent",
+      "{{e.id}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "ck",
+     "args": [
+      "close",
+      "{{k.id}}",
+      "-r",
+      "done"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "name": "lp",
+     "args": [
+      "list",
+      "--parent",
+      "{{e.id}}",
+      "--all",
+      "--json"
+     ]
+    },
+    {
+     "name": "ch",
+     "args": [
+      "children",
+      "{{e.id}}",
+      "--json"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "json_ids",
+     "step": "lp",
+     "path": "",
+     "op": "set_eq",
+     "value": [
+      "{{c.id}}",
+      "{{k.id}}"
+     ]
+    },
+    {
+     "kind": "json_ids",
+     "step": "ch",
+     "path": "",
+     "op": "set_eq",
+     "value": [
+      "{{c.id}}",
+      "{{k.id}}"
+     ]
+    },
+    {
+     "kind": "json",
+     "step": "c",
+     "path": "id",
+     "op": "contains",
+     "value": "."
+    }
+   ]
+  },
+  {
+   "id": "S-F3-05",
+   "family": "F3",
+   "polarity": "negative",
+   "disposition": "run",
+   "added": "post-baseline R4",
+   "title": "epic blocking a task, without a pre-existing opposite edge",
+   "consumer_basis": [
+    "CC-D-21",
+    "CC-B-06"
+   ],
+   "expectation": "Alternative reading of the consumer rule 'epics can only block other epics, not tasks': a task depending on an epic is rejected.",
+   "setup": [
+    {
+     "name": "e",
+     "args": [
+      "create",
+      "E",
+      "-t",
+      "epic",
+      "--json"
+     ]
+    },
+    {
+     "name": "t",
+     "args": [
+      "create",
+      "T",
+      "-t",
+      "task",
+      "--json"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "name": "add",
+     "args": [
+      "dep",
+      "add",
+      "{{t.id}}",
+      "{{e.id}}"
+     ]
+    },
+    {
+     "name": "ready",
+     "args": [
+      "ready",
+      "--json"
+     ]
+    },
+    {
+     "name": "create_dep",
+     "args": [
+      "create",
+      "T2",
+      "-t",
+      "task",
+      "--deps",
+      "{{e.id}}",
+      "--json"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "exit",
+     "step": "add",
+     "op": "ne",
+     "value": 0
+    },
+    {
+     "kind": "exit",
+     "step": "create_dep",
+     "op": "ne",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "S-F3-06",
+   "family": "F3",
+   "polarity": "negative",
+   "disposition": "run",
+   "added": "post-review R6",
+   "title": "nested epics: epics in the frontier; container auto-close on last child",
+   "consumer_basis": [
+    "CC-D-27",
+    "CC-B-13",
+    "CC-A-09"
+   ],
+   "expectation": "yf-plan's coordinator claims beads from ready under the plan epic until ready is empty, and container epics are closed only by its own close cascade (never auto-closed). So ready should hold only leaf work, and closing the last child should leave the container open.",
+   "setup": [
+    {
+     "name": "p",
+     "args": [
+      "create",
+      "P",
+      "-t",
+      "epic",
+      "--json"
+     ]
+    },
+    {
+     "name": "c",
+     "args": [
+      "create",
+      "C",
+      "-t",
+      "epic",
+      "--parent",
+      "{{p.id}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "t",
+     "args": [
+      "create",
+      "T",
+      "-t",
+      "task",
+      "--parent",
+      "{{c.id}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "u",
+     "args": [
+      "create",
+      "U",
+      "-t",
+      "task",
+      "--parent",
+      "{{p.id}}",
+      "--json"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "name": "rall",
+     "args": [
+      "ready",
+      "--json"
+     ]
+    },
+    {
+     "name": "rp",
+     "args": [
+      "ready",
+      "--parent",
+      "{{p.id}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "ct",
+     "args": [
+      "close",
+      "{{t.id}}",
+      "-r",
+      "done",
+      "--json"
+     ]
+    },
+    {
+     "name": "sc",
+     "args": [
+      "show",
+      "{{c.id}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "cu",
+     "args": [
+      "close",
+      "{{u.id}}",
+      "-r",
+      "done",
+      "--json"
+     ]
+    },
+    {
+     "name": "sp",
+     "args": [
+      "show",
+      "{{p.id}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "rend",
+     "args": [
+      "ready",
+      "--json"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "json_ids",
+     "step": "rall",
+     "path": "",
+     "op": "set_eq",
+     "value": [
+      "{{t.id}}",
+      "{{u.id}}"
+     ]
+    },
+    {
+     "kind": "json",
+     "step": "sc",
+     "path": "0.status",
+     "op": "eq",
+     "value": "open"
+    },
+    {
+     "kind": "json",
+     "step": "sp",
+     "path": "0.status",
+     "op": "eq",
+     "value": "open"
+    }
+   ]
+  },
+  {
+   "id": "S-F4-01",
+   "family": "F4",
+   "polarity": "negative",
+   "disposition": "run",
+   "title": "cycle creation and bd dep cycles output",
+   "consumer_basis": [
+    "CC-C-22",
+    "CC-D-22"
+   ],
+   "expectation": "Consumers run dep cycles only as an advisory health print; whether bd rejects a cycle at add time, and the cycles output/exit, are unresolved in source.",
+   "setup": [
+    {
+     "name": "a",
+     "args": [
+      "create",
+      "A",
+      "-t",
+      "task",
+      "--json"
+     ]
+    },
+    {
+     "name": "b",
+     "args": [
+      "create",
+      "B",
+      "-t",
+      "task",
+      "--json"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "name": "clean",
+     "args": [
+      "dep",
+      "cycles",
+      "--json"
+     ]
+    },
+    {
+     "name": "ab",
+     "args": [
+      "dep",
+      "add",
+      "{{a.id}}",
+      "{{b.id}}"
+     ]
+    },
+    {
+     "name": "ba",
+     "args": [
+      "dep",
+      "add",
+      "{{b.id}}",
+      "{{a.id}}"
+     ]
+    },
+    {
+     "name": "after",
+     "args": [
+      "dep",
+      "cycles",
+      "--json"
+     ]
+    },
+    {
+     "name": "ready",
+     "args": [
+      "ready",
+      "--json"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "exit",
+     "step": "clean",
+     "op": "eq",
+     "value": 0
+    },
+    {
+     "kind": "exit",
+     "step": "ba",
+     "op": "ne",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "S-F4-02",
+   "family": "F4",
+   "polarity": "negative",
+   "disposition": "run",
+   "title": "dangling edge after target deletion: visibility and removal",
+   "consumer_basis": [
+    "CC-C-19",
+    "CC-C-20",
+    "CC-C-21",
+    "CC-C-27"
+   ],
+   "expectation": "Hygiene treats an edge whose target no longer exists as dangling and removes it with dep remove; whether bd leaves such edges after delete is unresolved. Consumers never call delete themselves (CC-C-27); this probe uses it only to manufacture the state.",
+   "setup": [
+    {
+     "name": "a",
+     "args": [
+      "create",
+      "A",
+      "-t",
+      "task",
+      "--json"
+     ]
+    },
+    {
+     "name": "b",
+     "args": [
+      "create",
+      "B",
+      "-t",
+      "task",
+      "--deps",
+      "{{a.id}}",
+      "--json"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "name": "del",
+     "args": [
+      "delete",
+      "{{a.id}}",
+      "--force",
+      "--json"
+     ]
+    },
+    {
+     "name": "showb",
+     "args": [
+      "show",
+      "{{b.id}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "depl",
+     "args": [
+      "dep",
+      "list",
+      "{{b.id}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "ready",
+     "args": [
+      "ready",
+      "--json"
+     ]
+    },
+    {
+     "name": "rm",
+     "args": [
+      "dep",
+      "remove",
+      "{{b.id}}",
+      "{{a.id}}"
+     ]
+    },
+    {
+     "name": "readd",
+     "args": [
+      "dep",
+      "add",
+      "{{b.id}}",
+      "{{a.id}}"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "exit",
+     "step": "del",
+     "op": "eq",
+     "value": 0
+    },
+    {
+     "kind": "json_ids",
+     "step": "ready",
+     "path": "",
+     "op": "set_eq",
+     "value": [
+      "{{b.id}}"
+     ]
+    },
+    {
+     "kind": "exit",
+     "step": "readd",
+     "op": "ne",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "S-F5-01",
+   "family": "F5",
+   "polarity": "positive",
+   "disposition": "run",
+   "title": "gate create with metadata, enumeration surfaces, resolve, never in ready",
+   "consumer_basis": [
+    "CC-B-09",
+    "CC-B-21",
+    "CC-B-22",
+    "CC-A-29",
+    "CC-A-30",
+    "CC-D-17",
+    "CC-D-18"
+   ],
+   "expectation": "A -t gate bead carries structured metadata visible via list --type gate and show (not via gate list); ready never returns gates; gate resolve -r closes it.",
+   "setup": [
+    {
+     "name": "e",
+     "args": [
+      "create",
+      "E",
+      "-t",
+      "epic",
+      "--json"
+     ]
+    },
+    {
+     "name": "g",
+     "args": [
+      "create",
+      "Gate: cap",
+      "-t",
+      "gate",
+      "--parent",
+      "{{e.id}}",
+      "--metadata",
+      "{\"gate_type\":\"auto\",\"test_class\":\"probe\"}",
+      "--json"
+     ]
+    },
+    {
+     "name": "t",
+     "args": [
+      "create",
+      "T",
+      "-t",
+      "task",
+      "--parent",
+      "{{e.id}}",
+      "--deps",
+      "{{g.id}}",
+      "--json"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "name": "ready1",
+     "args": [
+      "ready",
+      "--json"
+     ]
+    },
+    {
+     "name": "lg",
+     "args": [
+      "list",
+      "--type",
+      "gate",
+      "--limit",
+      "500",
+      "--json"
+     ]
+    },
+    {
+     "name": "gl",
+     "args": [
+      "gate",
+      "list",
+      "--json"
+     ]
+    },
+    {
+     "name": "res",
+     "args": [
+      "gate",
+      "resolve",
+      "{{g.id}}",
+      "-r",
+      "probe PASS"
+     ]
+    },
+    {
+     "name": "sg",
+     "args": [
+      "show",
+      "{{g.id}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "ready2",
+     "args": [
+      "ready",
+      "--json"
+     ]
+    },
+    {
+     "name": "inclg",
+     "args": [
+      "ready",
+      "--include-gates",
+      "--json"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "json_ids",
+     "step": "ready1",
+     "path": "",
+     "op": "set_eq",
+     "value": []
+    },
+    {
+     "kind": "json",
+     "step": "lg",
+     "path": "0.metadata.gate_type",
+     "op": "eq",
+     "value": "auto"
+    },
+    {
+     "kind": "json",
+     "step": "gl",
+     "path": "0.metadata",
+     "op": "falsy"
+    },
+    {
+     "kind": "json",
+     "step": "sg",
+     "path": "0.status",
+     "op": "eq",
+     "value": "closed"
+    },
+    {
+     "kind": "json_ids",
+     "step": "ready2",
+     "path": "",
+     "op": "set_eq",
+     "value": [
+      "{{t.id}}"
+     ]
+    },
+    {
+     "kind": "exit",
+     "step": "inclg",
+     "op": "ne",
+     "value": 0
+    },
+    {
+     "kind": "json_ids",
+     "step": "ready1",
+     "path": "",
+     "op": "not_contains",
+     "value": "{{g.id}}",
+     "added": "post-pilot R1"
+    },
+    {
+     "kind": "json_ids",
+     "step": "ready2",
+     "path": "",
+     "op": "not_contains",
+     "value": "{{g.id}}",
+     "added": "post-pilot R1"
+    }
+   ]
+  },
+  {
+   "id": "S-F5-02",
+   "family": "F5",
+   "polarity": "negative",
+   "disposition": "run",
+   "title": "gate with blockers: does bd auto-resolve it when blockers close?",
+   "consumer_basis": [
+    "CC-A-27",
+    "CC-B-12"
+   ],
+   "expectation": "UNRESOLVED in source: the reconcile gate is documented as 'auto-resolves when all execution beads close' but no consumer code resolves it. Observe gate status after its blocker closes.",
+   "setup": [
+    {
+     "name": "t",
+     "args": [
+      "create",
+      "Work",
+      "-t",
+      "task",
+      "--json"
+     ]
+    },
+    {
+     "name": "g",
+     "args": [
+      "create",
+      "Gate: Reconcile",
+      "-t",
+      "gate",
+      "--deps",
+      "{{t.id}}",
+      "--json"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "name": "ct",
+     "args": [
+      "close",
+      "{{t.id}}",
+      "-r",
+      "done"
+     ]
+    },
+    {
+     "name": "sg",
+     "args": [
+      "show",
+      "{{g.id}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "check",
+     "args": [
+      "gate",
+      "check",
+      "--json"
+     ]
+    },
+    {
+     "name": "sg2",
+     "args": [
+      "show",
+      "{{g.id}}",
+      "--json"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "json",
+     "step": "sg2",
+     "path": "0.status",
+     "op": "eq",
+     "value": "closed"
+    }
+   ]
+  },
+  {
+   "id": "S-F5-03",
+   "family": "F5",
+   "polarity": "negative",
+   "disposition": "run",
+   "title": "gate enumeration default page truncation",
+   "consumer_basis": [
+    "CC-A-29",
+    "CC-B-21",
+    "CC-D-25"
+   ],
+   "expectation": "gate list default page truncates (measured upstream: 50 of 117, exit 0); consumers must pass an explicit --limit.",
+   "setup": [
+    {
+     "name": "bulk",
+     "args": [
+      "batch"
+     ],
+     "stdin": "create gate 2 g01\ncreate gate 2 g02\ncreate gate 2 g03\ncreate gate 2 g04\ncreate gate 2 g05\ncreate gate 2 g06\ncreate gate 2 g07\ncreate gate 2 g08\ncreate gate 2 g09\ncreate gate 2 g10\ncreate gate 2 g11\ncreate gate 2 g12\ncreate gate 2 g13\ncreate gate 2 g14\ncreate gate 2 g15\ncreate gate 2 g16\ncreate gate 2 g17\ncreate gate 2 g18\ncreate gate 2 g19\ncreate gate 2 g20\ncreate gate 2 g21\ncreate gate 2 g22\ncreate gate 2 g23\ncreate gate 2 g24\ncreate gate 2 g25\ncreate gate 2 g26\ncreate gate 2 g27\ncreate gate 2 g28\ncreate gate 2 g29\ncreate gate 2 g30\ncreate gate 2 g31\ncreate gate 2 g32\ncreate gate 2 g33\ncreate gate 2 g34\ncreate gate 2 g35\ncreate gate 2 g36\ncreate gate 2 g37\ncreate gate 2 g38\ncreate gate 2 g39\ncreate gate 2 g40\ncreate gate 2 g41\ncreate gate 2 g42\ncreate gate 2 g43\ncreate gate 2 g44\ncreate gate 2 g45\ncreate gate 2 g46\ncreate gate 2 g47\ncreate gate 2 g48\ncreate gate 2 g49\ncreate gate 2 g50\ncreate gate 2 g51\ncreate gate 2 g52\n"
+    }
+   ],
+   "steps": [
+    {
+     "name": "gl",
+     "args": [
+      "gate",
+      "list",
+      "--json"
+     ]
+    },
+    {
+     "name": "gl500",
+     "args": [
+      "gate",
+      "list",
+      "--limit",
+      "500",
+      "--json"
+     ]
+    },
+    {
+     "name": "lt",
+     "args": [
+      "list",
+      "--type",
+      "gate",
+      "--json"
+     ]
+    },
+    {
+     "name": "lt500",
+     "args": [
+      "list",
+      "--type",
+      "gate",
+      "--limit",
+      "500",
+      "--json"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "exit",
+     "step": "gl",
+     "op": "eq",
+     "value": 0
+    },
+    {
+     "kind": "json",
+     "step": "gl",
+     "path": "",
+     "op": "len_eq",
+     "value": 50
+    },
+    {
+     "kind": "json",
+     "step": "gl500",
+     "path": "",
+     "op": "len_eq",
+     "value": 52
+    },
+    {
+     "kind": "json",
+     "step": "lt500",
+     "path": "",
+     "op": "len_eq",
+     "value": 52
+    }
+   ]
+  },
+  {
+   "id": "S-F6-01",
+   "family": "F6",
+   "polarity": "positive",
+   "disposition": "run",
+   "title": "pour staged plan-execute: result keys, start-gate wrapper type and linkage",
+   "consumer_basis": [
+    "CC-A-13",
+    "CC-A-14",
+    "CC-A-26",
+    "CC-B-01",
+    "CC-D-12",
+    "CC-D-13",
+    "CC-D-14"
+   ],
+   "expectation": "mol pour --json returns new_epic_id and id_mapping with keys plan-execute.start-gate (a TASK wrapper) and plan-execute.gate-start-gate (the real gate), the wrapper blocked by the gate; resolving the gate readies the wrapper.",
+   "files": [
+    {
+     "fixture": "fixtures/plan-execute.formula.toml",
+     "dest": ".beads/formulas/plan-execute.formula.toml"
+    }
+   ],
+   "setup": [],
+   "steps": [
+    {
+     "name": "pour",
+     "args": [
+      "mol",
+      "pour",
+      "plan-execute",
+      "--var",
+      "objective=Probe objective",
+      "--var",
+      "plan_dir=docs/plans/plan-x",
+      "--json"
+     ]
+    },
+    {
+     "name": "wrap",
+     "args": [
+      "show",
+      "{{pour.id_mapping[plan-execute.start-gate]}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "gate",
+     "args": [
+      "show",
+      "{{pour.id_mapping[plan-execute.gate-start-gate]}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "epic",
+     "args": [
+      "show",
+      "{{pour.new_epic_id}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "ready1",
+     "args": [
+      "ready",
+      "--json"
+     ]
+    },
+    {
+     "name": "res",
+     "args": [
+      "gate",
+      "resolve",
+      "{{pour.id_mapping[plan-execute.gate-start-gate]}}",
+      "-r",
+      "probe"
+     ]
+    },
+    {
+     "name": "ready2",
+     "args": [
+      "ready",
+      "--json"
+     ]
+    },
+    {
+     "name": "wrap2",
+     "args": [
+      "show",
+      "{{pour.id_mapping[plan-execute.start-gate]}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "close_wrap",
+     "args": [
+      "close",
+      "{{pour.id_mapping[plan-execute.start-gate]}}",
+      "-r",
+      "wrapper closed after gate",
+      "--json"
+     ],
+     "added": "post-pilot R3"
+    },
+    {
+     "name": "wrap3",
+     "args": [
+      "show",
+      "{{pour.id_mapping[plan-execute.start-gate]}}",
+      "--json"
+     ],
+     "added": "post-pilot R3"
+    }
+   ],
+   "checks": [
+    {
+     "kind": "json",
+     "step": "pour",
+     "path": "new_epic_id",
+     "op": "truthy"
+    },
+    {
+     "kind": "json",
+     "step": "wrap",
+     "path": "0.issue_type",
+     "op": "eq",
+     "value": "task"
+    },
+    {
+     "kind": "json",
+     "step": "wrap",
+     "path": "0.title",
+     "op": "eq",
+     "value": "Begin: Probe objective"
+    },
+    {
+     "kind": "json",
+     "step": "gate",
+     "path": "0.issue_type",
+     "op": "eq",
+     "value": "gate"
+    },
+    {
+     "kind": "json",
+     "step": "epic",
+     "path": "0.issue_type",
+     "op": "in",
+     "value": [
+      "epic",
+      "molecule"
+     ]
+    },
+    {
+     "kind": "json_ids",
+     "step": "ready2",
+     "path": "",
+     "op": "set_eq",
+     "value": [
+      "{{pour.id_mapping[plan-execute.start-gate]}}"
+     ]
+    },
+    {
+     "kind": "json",
+     "step": "wrap3",
+     "path": "0.status",
+     "op": "eq",
+     "value": "closed",
+     "added": "post-pilot R3"
+    }
+   ]
+  },
+  {
+   "id": "S-F6-02",
+   "family": "F6",
+   "polarity": "positive",
+   "disposition": "run",
+   "title": "pour yf-research: needs-chain becomes blocking edges; only the gated start is withheld",
+   "consumer_basis": [
+    "CC-B-02",
+    "CC-B-28",
+    "CC-D-29"
+   ],
+   "expectation": "steps with needs = [...] are wired as blocking dependencies; after pour nothing downstream of the human gate is ready.",
+   "files": [
+    {
+     "fixture": "fixtures/yf-research.formula.toml",
+     "dest": ".beads/formulas/yf-research.formula.toml"
+    }
+   ],
+   "setup": [],
+   "steps": [
+    {
+     "name": "pour",
+     "args": [
+      "mol",
+      "pour",
+      "yf-research",
+      "--var",
+      "topic=probe",
+      "--var",
+      "research_dir=docs/research/000-probe",
+      "--json"
+     ]
+    },
+    {
+     "name": "ready",
+     "args": [
+      "ready",
+      "--json"
+     ]
+    },
+    {
+     "name": "all",
+     "args": [
+      "list",
+      "--all",
+      "--include-gates",
+      "--json"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "json",
+     "step": "pour",
+     "path": "new_epic_id",
+     "op": "truthy"
+    },
+    {
+     "kind": "json",
+     "step": "ready",
+     "path": "",
+     "op": "len_eq",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "S-F6-03",
+   "family": "F6",
+   "polarity": "negative",
+   "disposition": "run",
+   "title": "pour of an unstaged formula; formula list/show shapes",
+   "consumer_basis": [
+    "CC-D-12",
+    "CC-A-24",
+    "CC-A-25"
+   ],
+   "expectation": "pour of a formula absent from .beads/formulas fails non-zero (consumers stage first); formula list --json names staged formulas; formula show --json exposes steps.",
+   "files": [
+    {
+     "fixture": "fixtures/plan-investigate.formula.toml",
+     "dest": ".beads/formulas/plan-investigate.formula.toml"
+    }
+   ],
+   "setup": [],
+   "steps": [
+    {
+     "name": "missing",
+     "args": [
+      "mol",
+      "pour",
+      "plan-execute",
+      "--var",
+      "objective=x",
+      "--var",
+      "plan_dir=y",
+      "--json"
+     ]
+    },
+    {
+     "name": "fl",
+     "args": [
+      "formula",
+      "list",
+      "--json"
+     ]
+    },
+    {
+     "name": "fs",
+     "args": [
+      "formula",
+      "show",
+      "plan-investigate",
+      "--json"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "exit",
+     "step": "missing",
+     "op": "ne",
+     "value": 0
+    },
+    {
+     "kind": "stdout",
+     "step": "fl",
+     "op": "contains",
+     "value": "plan-investigate"
+    },
+    {
+     "kind": "exit",
+     "step": "fs",
+     "op": "eq",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "S-F7-01",
+   "family": "F7",
+   "polarity": "positive",
+   "disposition": "run",
+   "title": "loop growth: discovered-from bead joins the frontier; runtime dep add holds a downstream bead",
+   "consumer_basis": [
+    "CC-B-25",
+    "CC-B-26",
+    "CC-D-27",
+    "CC-C-14",
+    "CC-C-15"
+   ],
+   "expectation": "a bead created mid-execution with --deps discovered-from:<parent> and --parent <epic> is immediately ready; adding a blocks edge from a not-yet-ready downstream bead onto it withholds the downstream until it closes.",
+   "setup": [
+    {
+     "name": "e",
+     "args": [
+      "create",
+      "E",
+      "-t",
+      "epic",
+      "--json"
+     ]
+    },
+    {
+     "name": "t",
+     "args": [
+      "create",
+      "T",
+      "-t",
+      "task",
+      "--parent",
+      "{{e.id}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "x",
+     "args": [
+      "create",
+      "X",
+      "-t",
+      "task",
+      "--parent",
+      "{{e.id}}",
+      "--deps",
+      "{{t.id}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "claim",
+     "args": [
+      "update",
+      "{{t.id}}",
+      "--claim",
+      "--json"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "name": "d",
+     "args": [
+      "create",
+      "Discovered",
+      "-t",
+      "task",
+      "--parent",
+      "{{e.id}}",
+      "--deps",
+      "discovered-from:{{t.id}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "r1",
+     "args": [
+      "ready",
+      "--parent",
+      "{{e.id}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "hold",
+     "args": [
+      "dep",
+      "add",
+      "{{x.id}}",
+      "{{d.id}}"
+     ]
+    },
+    {
+     "name": "ct",
+     "args": [
+      "close",
+      "{{t.id}}",
+      "-r",
+      "done"
+     ]
+    },
+    {
+     "name": "r2",
+     "args": [
+      "ready",
+      "--parent",
+      "{{e.id}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "cd",
+     "args": [
+      "close",
+      "{{d.id}}",
+      "-r",
+      "done"
+     ]
+    },
+    {
+     "name": "r3",
+     "args": [
+      "ready",
+      "--parent",
+      "{{e.id}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "sub",
+     "args": [
+      "list",
+      "--parent",
+      "{{e.id}}",
+      "--all",
+      "--json"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "json_ids",
+     "step": "r1",
+     "path": "",
+     "op": "set_eq",
+     "value": [
+      "{{d.id}}"
+     ]
+    },
+    {
+     "kind": "json_ids",
+     "step": "r2",
+     "path": "",
+     "op": "set_eq",
+     "value": [
+      "{{d.id}}"
+     ]
+    },
+    {
+     "kind": "json_ids",
+     "step": "r3",
+     "path": "",
+     "op": "set_eq",
+     "value": [
+      "{{x.id}}"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "S-F8-01",
+   "family": "F8",
+   "polarity": "positive",
+   "disposition": "run",
+   "title": "wisp lifecycle: plan-investigate wisp create, visibility, forced burn",
+   "consumer_basis": [
+    "CC-B-03",
+    "CC-B-04",
+    "CC-A-28",
+    "CC-D-16"
+   ],
+   "expectation": "mol wisp <proto> --json returns the wisp root id; default list omits ephemeral beads (--include-ephemeral shows them); mol burn <id> --force removes it non-interactively.",
+   "files": [
+    {
+     "fixture": "fixtures/plan-investigate.formula.toml",
+     "dest": ".beads/formulas/plan-investigate.formula.toml"
+    }
+   ],
+   "setup": [],
+   "steps": [
+    {
+     "name": "w",
+     "args": [
+      "mol",
+      "wisp",
+      "plan-investigate",
+      "--var",
+      "objective=Probe",
+      "--var",
+      "plan_dir=docs/plans/plan-x",
+      "--json"
+     ]
+    },
+    {
+     "name": "plain",
+     "args": [
+      "list",
+      "--json"
+     ]
+    },
+    {
+     "name": "eph",
+     "args": [
+      "list",
+      "--include-ephemeral",
+      "--json"
+     ]
+    },
+    {
+     "name": "wl",
+     "args": [
+      "mol",
+      "wisp",
+      "list",
+      "--json"
+     ]
+    },
+    {
+     "name": "burn",
+     "args": [
+      "mol",
+      "burn",
+      "{{w.new_epic_id}}",
+      "--force",
+      "--json"
+     ]
+    },
+    {
+     "name": "after",
+     "args": [
+      "list",
+      "--all",
+      "--include-ephemeral",
+      "--json"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "exit",
+     "step": "w",
+     "op": "eq",
+     "value": 0
+    },
+    {
+     "kind": "json",
+     "step": "plain",
+     "path": "",
+     "op": "len_eq",
+     "value": 0
+    },
+    {
+     "kind": "exit",
+     "step": "burn",
+     "op": "eq",
+     "value": 0
+    },
+    {
+     "kind": "json",
+     "step": "after",
+     "path": "",
+     "op": "len_eq",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "S-F9-01",
+   "family": "F9",
+   "polarity": "positive",
+   "disposition": "run",
+   "title": "external_ref: set, read via show and list, filter, overwrite behavior",
+   "consumer_basis": [
+    "CC-A-18",
+    "CC-C-04",
+    "CC-C-06",
+    "CC-A-19"
+   ],
+   "expectation": "update --external-ref persists the URL, visible on show and list rows; re-stamping the same value succeeds. Never-clobber is CONSUMER policy (stamp-tracker reads first), so observe whether bd itself overwrites a different value.",
+   "setup": [
+    {
+     "name": "a",
+     "args": [
+      "create",
+      "A",
+      "-t",
+      "epic",
+      "--json"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "name": "set",
+     "args": [
+      "update",
+      "{{a.id}}",
+      "--external-ref",
+      "https://github.com/example/repo/issues/31",
+      "--json"
+     ]
+    },
+    {
+     "name": "show",
+     "args": [
+      "show",
+      "{{a.id}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "list",
+     "args": [
+      "list",
+      "--all",
+      "--json"
+     ]
+    },
+    {
+     "name": "filter",
+     "args": [
+      "list",
+      "--external-ref",
+      "https://github.com/example/repo/issues/31",
+      "--json"
+     ]
+    },
+    {
+     "name": "same",
+     "args": [
+      "update",
+      "{{a.id}}",
+      "--external-ref",
+      "https://github.com/example/repo/issues/31",
+      "--json"
+     ]
+    },
+    {
+     "name": "other",
+     "args": [
+      "update",
+      "{{a.id}}",
+      "--external-ref",
+      "gh-99",
+      "--json"
+     ]
+    },
+    {
+     "name": "show2",
+     "args": [
+      "show",
+      "{{a.id}}",
+      "--json"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "json",
+     "step": "show",
+     "path": "0.external_ref",
+     "op": "eq",
+     "value": "https://github.com/example/repo/issues/31"
+    },
+    {
+     "kind": "json",
+     "step": "list",
+     "path": "0.external_ref",
+     "op": "eq",
+     "value": "https://github.com/example/repo/issues/31"
+    },
+    {
+     "kind": "json_ids",
+     "step": "filter",
+     "path": "",
+     "op": "set_eq",
+     "value": [
+      "{{a.id}}"
+     ]
+    },
+    {
+     "kind": "exit",
+     "step": "same",
+     "op": "eq",
+     "value": 0
+    },
+    {
+     "kind": "json",
+     "step": "show2",
+     "path": "0.external_ref",
+     "op": "eq",
+     "value": "gh-99"
+    }
+   ]
+  },
+  {
+   "id": "S-F9-02",
+   "family": "F9",
+   "polarity": "positive",
+   "disposition": "run",
+   "title": "metadata: whole-object --metadata merge vs replace; per-key set/unset; field filter",
+   "consumer_basis": [
+    "CC-B-08",
+    "CC-B-19",
+    "CC-B-05",
+    "CC-B-29",
+    "CC-A-07",
+    "CC-D-29"
+   ],
+   "expectation": "UNRESOLVED in source whether whole-object --metadata merges (yoshiko-flow relies on merge but calls it undocumented); --set-metadata/--unset-metadata are per-key; list --metadata-field k=v finds the epic by plan_dir.",
+   "setup": [
+    {
+     "name": "a",
+     "args": [
+      "create",
+      "A",
+      "-t",
+      "epic",
+      "--metadata",
+      "{\"plan\":\"p1\",\"upstream\":\"#29\"}",
+      "--json"
+     ]
+    },
+    {
+     "name": "b",
+     "args": [
+      "create",
+      "B",
+      "-t",
+      "epic",
+      "--json"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "name": "whole",
+     "args": [
+      "update",
+      "{{a.id}}",
+      "--metadata",
+      "{\"plan_dir\":\"docs/plans/p1\"}",
+      "--json"
+     ]
+    },
+    {
+     "name": "s1",
+     "args": [
+      "show",
+      "{{a.id}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "setk",
+     "args": [
+      "update",
+      "{{a.id}}",
+      "--set-metadata",
+      "yf_attempts=2",
+      "--json"
+     ]
+    },
+    {
+     "name": "unset",
+     "args": [
+      "update",
+      "{{a.id}}",
+      "--unset-metadata",
+      "yf_attempts",
+      "--json"
+     ]
+    },
+    {
+     "name": "s2",
+     "args": [
+      "show",
+      "{{a.id}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "find",
+     "args": [
+      "list",
+      "--metadata-field",
+      "plan_dir=docs/plans/p1",
+      "--all",
+      "--json"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "json",
+     "step": "s1",
+     "path": "0.metadata.plan",
+     "op": "eq",
+     "value": "p1"
+    },
+    {
+     "kind": "json",
+     "step": "s1",
+     "path": "0.metadata.plan_dir",
+     "op": "eq",
+     "value": "docs/plans/p1"
+    },
+    {
+     "kind": "json",
+     "step": "s2",
+     "path": "0.metadata.yf_attempts",
+     "op": "falsy"
+    },
+    {
+     "kind": "json",
+     "step": "s2",
+     "path": "0.metadata.upstream",
+     "op": "eq",
+     "value": "#29"
+    },
+    {
+     "kind": "json_ids",
+     "step": "find",
+     "path": "",
+     "op": "set_eq",
+     "value": [
+      "{{a.id}}"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "S-F9-03",
+   "family": "F9",
+   "polarity": "positive",
+   "disposition": "run",
+   "title": "config get/set: unset sentinel in text and --json; custom key round-trip",
+   "consumer_basis": [
+    "CC-C-11",
+    "CC-D-08",
+    "CC-D-09",
+    "CC-C-13"
+   ],
+   "expectation": "CONTESTED in source: upstream.py expects text '(not set)' for an unset key and never trusts the exit code; the Rust kernel expects --json with an empty value. Observe both; set then get a custom.* key.",
+   "setup": [],
+   "steps": [
+    {
+     "name": "unset_txt",
+     "args": [
+      "config",
+      "get",
+      "custom.upstream.enabled"
+     ]
+    },
+    {
+     "name": "unset_json",
+     "args": [
+      "config",
+      "get",
+      "custom.upstream.enabled",
+      "--json"
+     ]
+    },
+    {
+     "name": "set",
+     "args": [
+      "config",
+      "set",
+      "custom.upstream.enabled",
+      "true"
+     ]
+    },
+    {
+     "name": "get_txt",
+     "args": [
+      "config",
+      "get",
+      "custom.upstream.enabled"
+     ]
+    },
+    {
+     "name": "get_json",
+     "args": [
+      "config",
+      "get",
+      "custom.upstream.enabled",
+      "--json"
+     ]
+    },
+    {
+     "name": "local_only",
+     "args": [
+      "config",
+      "get",
+      "dolt.local-only",
+      "--json"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "stdout",
+     "step": "unset_txt",
+     "op": "contains",
+     "value": "(not set)"
+    },
+    {
+     "kind": "json",
+     "step": "unset_json",
+     "path": "value",
+     "op": "eq",
+     "value": ""
+    },
+    {
+     "kind": "stdout",
+     "step": "get_txt",
+     "op": "contains",
+     "value": "true"
+    }
+   ]
+  },
+  {
+   "id": "S-F9-04",
+   "family": "F9",
+   "polarity": "positive",
+   "disposition": "run",
+   "title": "label filter combined with metadata on a standalone bead",
+   "consumer_basis": [
+    "CC-A-20",
+    "CC-B-34"
+   ],
+   "expectation": "create -l <label> --metadata ... without a parent; list --label finds it with metadata on the row.",
+   "setup": [],
+   "steps": [
+    {
+     "name": "v",
+     "args": [
+      "create",
+      "Deferred validation",
+      "-t",
+      "task",
+      "-l",
+      "deferred-validation",
+      "--metadata",
+      "{\"plan\":\"plan-x\"}",
+      "--json"
+     ]
+    },
+    {
+     "name": "find",
+     "args": [
+      "list",
+      "--label",
+      "deferred-validation",
+      "--json"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "json_ids",
+     "step": "find",
+     "path": "",
+     "op": "set_eq",
+     "value": [
+      "{{v.id}}"
+     ]
+    },
+    {
+     "kind": "json",
+     "step": "find",
+     "path": "0.metadata.plan",
+     "op": "eq",
+     "value": "plan-x"
+    }
+   ]
+  },
+  {
+   "id": "S-F10-01",
+   "family": "F10",
+   "polarity": "positive",
+   "disposition": "run",
+   "title": "bd batch dep wiring commits atomically; a failing line rolls back the whole batch",
+   "consumer_basis": [
+    "CC-B-10",
+    "CC-D-26"
+   ],
+   "expectation": "batch applies 'dep add A B' lines in one transaction; any failing line rolls back every line (no partial wiring).",
+   "setup": [
+    {
+     "name": "a",
+     "args": [
+      "create",
+      "A",
+      "-t",
+      "task",
+      "--json"
+     ]
+    },
+    {
+     "name": "b",
+     "args": [
+      "create",
+      "B",
+      "-t",
+      "task",
+      "--json"
+     ]
+    },
+    {
+     "name": "c",
+     "args": [
+      "create",
+      "C",
+      "-t",
+      "task",
+      "--json"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "name": "ok",
+     "args": [
+      "batch",
+      "-m",
+      "wiring"
+     ],
+     "stdin": "dep add {{b.id}} {{a.id}}\n"
+    },
+    {
+     "name": "bad",
+     "args": [
+      "batch",
+      "-m",
+      "wiring-bad"
+     ],
+     "stdin": "dep add {{c.id}} {{a.id}}\ndep add {{c.id}} fx-nonexistent\n"
+    },
+    {
+     "name": "depc",
+     "args": [
+      "dep",
+      "list",
+      "{{c.id}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "depb",
+     "args": [
+      "dep",
+      "list",
+      "{{b.id}}",
+      "--json"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "exit",
+     "step": "ok",
+     "op": "eq",
+     "value": 0
+    },
+    {
+     "kind": "exit",
+     "step": "bad",
+     "op": "ne",
+     "value": 0
+    },
+    {
+     "kind": "json",
+     "step": "depc",
+     "path": "",
+     "op": "len_eq",
+     "value": 0
+    },
+    {
+     "kind": "json",
+     "step": "depb",
+     "path": "",
+     "op": "len_eq",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "S-F10-02",
+   "family": "F10",
+   "polarity": "positive",
+   "disposition": "run",
+   "title": "resume orphan sweep: a stuck in_progress bead reset to open re-enters ready",
+   "consumer_basis": [
+    "CC-B-20",
+    "CC-D-28",
+    "CC-A-08"
+   ],
+   "expectation": "a crashed session leaves a claimed bead in_progress (absent from ready); update --status open makes it ready again; nothing is closed.",
+   "setup": [
+    {
+     "name": "a",
+     "args": [
+      "create",
+      "A",
+      "-t",
+      "task",
+      "--json"
+     ]
+    },
+    {
+     "name": "claim",
+     "args": [
+      "update",
+      "{{a.id}}",
+      "--claim",
+      "--json"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "name": "stuck",
+     "args": [
+      "list",
+      "--status",
+      "in_progress",
+      "--json"
+     ]
+    },
+    {
+     "name": "r0",
+     "args": [
+      "ready",
+      "--json"
+     ]
+    },
+    {
+     "name": "reset",
+     "args": [
+      "update",
+      "{{a.id}}",
+      "--status",
+      "open",
+      "--json"
+     ]
+    },
+    {
+     "name": "r1",
+     "args": [
+      "ready",
+      "--json"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "json_ids",
+     "step": "stuck",
+     "path": "",
+     "op": "set_eq",
+     "value": [
+      "{{a.id}}"
+     ]
+    },
+    {
+     "kind": "json",
+     "step": "r0",
+     "path": "",
+     "op": "len_eq",
+     "value": 0
+    },
+    {
+     "kind": "json_ids",
+     "step": "r1",
+     "path": "",
+     "op": "set_eq",
+     "value": [
+      "{{a.id}}"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "S-F10-03",
+   "family": "F10",
+   "polarity": "negative",
+   "disposition": "run",
+   "title": "status in an uninitialized directory (health classification input)",
+   "consumer_basis": [
+    "CC-D-01",
+    "CC-D-02",
+    "CC-C-17"
+   ],
+   "expectation": "Consumers classify health from the status --json error key, never from the exit code alone (an error JSON can exit 0). Observe status in a directory with no store above it.",
+   "setup": [],
+   "steps": [
+    {
+     "name": "uninit",
+     "args": [
+      "status",
+      "--json"
+     ],
+     "workdir": "empty"
+    },
+    {
+     "name": "list_uninit",
+     "args": [
+      "list",
+      "--json"
+     ],
+     "workdir": "empty"
+    }
+   ],
+   "checks": [
+    {
+     "kind": "json",
+     "step": "uninit",
+     "path": "error",
+     "op": "truthy"
+    }
+   ]
+  },
+  {
+   "id": "S-F10-04",
+   "family": "F10",
+   "polarity": "positive",
+   "disposition": "not-run",
+   "title": "shared-DB resolution from a linked git worktree",
+   "consumer_basis": [
+    "CC-A-21"
+   ],
+   "not_run_reason": "Requires git worktree creation inside the sandbox; the harness deliberately runs only bd (evidence/isolation.md). Recorded as an explicit unknown for a later stage, not a pass."
+  },
+  {
+   "id": "S-F10-05",
+   "family": "F10",
+   "polarity": "negative",
+   "disposition": "not-run",
+   "title": "partial success of non-transactional per-bead close loops",
+   "consumer_basis": [
+    "CC-C-07",
+    "CC-C-10"
+   ],
+   "not_run_reason": "The partial-success behavior is in the consumer (per-bead loops over bash -c), not in bd; per-call close behavior is covered by S-F2-01/S-F2-02. No bd behavior to measure beyond those."
+  },
+  {
+   "id": "S-F4-03",
+   "family": "F4",
+   "polarity": "positive",
+   "disposition": "not-run",
+   "title": "bd doctor advisory scrape",
+   "consumer_basis": [
+    "CC-D-04"
+   ],
+   "not_run_reason": "bd doctor checks hooks, git and server state that the confined embedded fixture deliberately lacks; output would characterize the sandbox, not consumer-relevant graph diagnostics. Optional contract; left unknown."
+  }
+ ],
+ "revisions": [
+  {
+   "id": "pilot",
+   "note": "A plumbing pilot ran every scenario once into a scratch directory (not retained). No expectation value or original check was changed afterwards; checks below marked 'added' were appended."
+  },
+  {
+   "id": "R1",
+   "scenario": "S-F5-01",
+   "change": "added gate-not-in-ready checks",
+   "why": "original ready1/ready2 checks were over-specified: the open parent epic is itself returned by ready, so 'frontier == {}' conflated two properties. The consumer expectation (CC-A-29) is only that gates never appear.",
+   "kind": "check-misspecified"
+  },
+  {
+   "id": "R2",
+   "scenario": "S-F3-02",
+   "change": "added reverse-direction step and check",
+   "why": "pilot showed epic-depends-on-task is accepted; the consumer rule's direction is ambiguous in prose, so the other direction is also observed."
+  },
+  {
+   "id": "R3",
+   "scenario": "S-F6-01",
+   "change": "added wrapper close after gate resolve",
+   "why": "pilot showed the wrapper is gate-typed and never enters ready; yf-plan's resolve-start-gate closes the wrapper directly, so that step is observed."
+  },
+  {
+   "id": "R4",
+   "scenario": "S-F3-05",
+   "change": "new scenario after the retained baseline",
+   "why": "R2's reverse-direction step was confounded: bd refused it as a cycle because the forward edge already existed. S-F3-05 observes the epic-blocks-task direction cleanly. R2's check result is reported as confounded, not as evidence for the rule."
+  },
+  {
+   "id": "R5",
+   "scenario": "S-F10-03",
+   "change": "interpretation relabelled (check retained)",
+   "why": "independent review F4: the 'error key' check reflects neither cited consumer. CC-D-01 (beads_init.rs) classifies 'no .beads and no JSON document' as not_initialized and CC-C-17 treats any non-zero status as a problem; both handle the measured shape. The unmatched check is a scenario-design error, not a bd divergence.",
+   "kind": "check-misspecified"
+  },
+  {
+   "id": "R6",
+   "scenario": "S-F3-06",
+   "change": "new scenario after independent review",
+   "why": "review F1/F2: confirm open epics in ready with a nested epic, and test container auto-close for plain epics (S-F6-01 showed the poured molecule auto-closing)."
+  },
+  {
+   "id": "R7",
+   "scenario": "R-02 (requirements.json)",
+   "change": "R-02 cited scenarios changed from S-F5-01 to S-F9-02",
+   "why": "after F1, S-F5-01 diverges for reasons unrelated to create; gate creation with metadata stays evidenced under R-16. Recorded per confirmation review."
+  }
+ ]
+}

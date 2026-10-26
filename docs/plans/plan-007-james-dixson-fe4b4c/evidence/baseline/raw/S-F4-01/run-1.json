@@ -1,0 +1,256 @@
+{
+ "status": "run",
+ "calls": [
+  {
+   "phase": "setup",
+   "name": "a",
+   "argv": [
+    "bd",
+    "create",
+    "A",
+    "-t",
+    "task",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "{\n  \"created_at\": \"2026-10-26T04:33:11.228489Z\",\n  \"created_by\": \"plan007-fixture\",\n  \"id\": \"fx-s7p\",\n  \"issue_type\": \"task\",\n  \"owner\": \"fixture@invalid\",\n  \"priority\": 2,\n  \"schema_version\": 1,\n  \"status\": \"open\",\n  \"title\": \"A\",\n  \"updated_at\": \"2026-10-26T04:33:11.228489Z\"\n}\n",
+   "stderr": ""
+  },
+  {
+   "phase": "setup",
+   "name": "b",
+   "argv": [
+    "bd",
+    "create",
+    "B",
+    "-t",
+    "task",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "{\n  \"created_at\": \"2026-10-26T04:33:11.707508Z\",\n  \"created_by\": \"plan007-fixture\",\n  \"id\": \"fx-1wq\",\n  \"issue_type\": \"task\",\n  \"owner\": \"fixture@invalid\",\n  \"priority\": 2,\n  \"schema_version\": 1,\n  \"status\": \"open\",\n  \"title\": \"B\",\n  \"updated_at\": \"2026-10-26T04:33:11.707508Z\"\n}\n",
+   "stderr": ""
+  },
+  {
+   "phase": "step",
+   "name": "clean",
+   "argv": [
+    "bd",
+    "dep",
+    "cycles",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "[]\n",
+   "stderr": "",
+   "seconds": 0.181
+  },
+  {
+   "phase": "step",
+   "name": "ab",
+   "argv": [
+    "bd",
+    "dep",
+    "add",
+    "fx-s7p",
+    "fx-1wq"
+   ],
+   "exit": 0,
+   "stdout": "\u2713 Added dependency: fx-s7p (A) depends on fx-1wq (B) (blocks)\n",
+   "stderr": "",
+   "seconds": 0.522
+  },
+  {
+   "phase": "step",
+   "name": "ba",
+   "argv": [
+    "bd",
+    "dep",
+    "add",
+    "fx-1wq",
+    "fx-s7p"
+   ],
+   "exit": 1,
+   "stdout": "",
+   "stderr": "Error: adding dependency would create a cycle\n",
+   "seconds": 0.302
+  },
+  {
+   "phase": "step",
+   "name": "after",
+   "argv": [
+    "bd",
+    "dep",
+    "cycles",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "[]\n",
+   "stderr": "",
+   "seconds": 0.172
+  },
+  {
+   "phase": "step",
+   "name": "ready",
+   "argv": [
+    "bd",
+    "ready",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"fx-1wq\",\n    \"title\": \"B\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"2026-10-26T04:33:12Z\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"2026-10-26T04:33:12Z\",\n    \"dependency_count\": 0,\n    \"dependent_count\": 1,\n    \"comment_count\": 0\n  }\n]\n",
+   "stderr": "",
+   "seconds": 0.241
+  }
+ ],
+ "checks": [
+  {
+   "check": {
+    "kind": "exit",
+    "step": "clean",
+    "op": "eq",
+    "value": 0
+   },
+   "actual": 0,
+   "expected": 0,
+   "matched": true
+  },
+  {
+   "check": {
+    "kind": "exit",
+    "step": "ba",
+    "op": "ne",
+    "value": 0
+   },
+   "actual": 1,
+   "expected": 0,
+   "matched": true
+  }
+ ],
+ "state_before": [
+  {
+   "_type": "issue",
+   "id": "fx-1wq",
+   "title": "B",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "task",
+   "owner": "fixture@invalid",
+   "created_at": "2026-10-26T04:33:12Z",
+   "created_by": "plan007-fixture",
+   "updated_at": "2026-10-26T04:33:12Z",
+   "dependency_count": 0,
+   "dependent_count": 0,
+   "comment_count": 0
+  },
+  {
+   "_type": "issue",
+   "id": "fx-s7p",
+   "title": "A",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "task",
+   "owner": "fixture@invalid",
+   "created_at": "2026-10-26T04:33:11Z",
+   "created_by": "plan007-fixture",
+   "updated_at": "2026-10-26T04:33:11Z",
+   "dependency_count": 0,
+   "dependent_count": 0,
+   "comment_count": 0
+  }
+ ],
+ "state_after": [
+  {
+   "_type": "issue",
+   "id": "fx-1wq",
+   "title": "B",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "task",
+   "owner": "fixture@invalid",
+   "created_at": "2026-10-26T04:33:12Z",
+   "created_by": "plan007-fixture",
+   "updated_at": "2026-10-26T04:33:12Z",
+   "dependency_count": 0,
+   "dependent_count": 1,
+   "comment_count": 0
+  },
+  {
+   "_type": "issue",
+   "id": "fx-s7p",
+   "title": "A",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "task",
+   "owner": "fixture@invalid",
+   "created_at": "2026-10-26T04:33:11Z",
+   "created_by": "plan007-fixture",
+   "updated_at": "2026-10-26T04:33:11Z",
+   "dependencies": [
+    {
+     "issue_id": "fx-s7p",
+     "depends_on_id": "fx-1wq",
+     "type": "blocks",
+     "created_at": "2026-10-26T04:33:13Z",
+     "created_by": "plan007-fixture",
+     "metadata": "{}"
+    }
+   ],
+   "dependency_count": 1,
+   "dependent_count": 0,
+   "comment_count": 0
+  }
+ ],
+ "normalized": [
+  {
+   "name": "a",
+   "argv": "bd create A -t task --json",
+   "exit": 0,
+   "stdout": "{\n  \"created_at\": \"<TS>\",\n  \"created_by\": \"plan007-fixture\",\n  \"id\": \"<ID1>\",\n  \"issue_type\": \"task\",\n  \"owner\": \"fixture@invalid\",\n  \"priority\": 2,\n  \"schema_version\": 1,\n  \"status\": \"open\",\n  \"title\": \"A\",\n  \"updated_at\": \"<TS>\"\n}\n",
+   "stderr": ""
+  },
+  {
+   "name": "b",
+   "argv": "bd create B -t task --json",
+   "exit": 0,
+   "stdout": "{\n  \"created_at\": \"<TS>\",\n  \"created_by\": \"plan007-fixture\",\n  \"id\": \"<ID2>\",\n  \"issue_type\": \"task\",\n  \"owner\": \"fixture@invalid\",\n  \"priority\": 2,\n  \"schema_version\": 1,\n  \"status\": \"open\",\n  \"title\": \"B\",\n  \"updated_at\": \"<TS>\"\n}\n",
+   "stderr": ""
+  },
+  {
+   "name": "clean",
+   "argv": "bd dep cycles --json",
+   "exit": 0,
+   "stdout": "[]\n",
+   "stderr": ""
+  },
+  {
+   "name": "ab",
+   "argv": "bd dep add <ID1> <ID2>",
+   "exit": 0,
+   "stdout": "\u2713 Added dependency: <ID1> (A) depends on <ID2> (B) (blocks)\n",
+   "stderr": ""
+  },
+  {
+   "name": "ba",
+   "argv": "bd dep add <ID2> <ID1>",
+   "exit": 1,
+   "stdout": "",
+   "stderr": "Error: adding dependency would create a cycle\n"
+  },
+  {
+   "name": "after",
+   "argv": "bd dep cycles --json",
+   "exit": 0,
+   "stdout": "[]\n",
+   "stderr": ""
+  },
+  {
+   "name": "ready",
+   "argv": "bd ready --json",
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"<ID2>\",\n    \"title\": \"B\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"<TS>\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"<TS>\",\n    \"dependency_count\": 0,\n    \"dependent_count\": 1,\n    \"comment_count\": 0\n  }\n]\n",
+   "stderr": ""
+  }
+ ],
+ "raw_sandbox_root": "<SANDBOX>"
+}

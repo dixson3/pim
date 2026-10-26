@@ -1,0 +1,249 @@
+{
+ "status": "run",
+ "calls": [
+  {
+   "phase": "step",
+   "name": "t",
+   "argv": [
+    "bd",
+    "create",
+    "Task one",
+    "-t",
+    "task",
+    "-p",
+    "2",
+    "-d",
+    "line1\nline2",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "{\n  \"created_at\": \"2026-10-26T04:29:16.906894Z\",\n  \"created_by\": \"plan007-fixture\",\n  \"description\": \"line1\\nline2\",\n  \"id\": \"fx-0z2\",\n  \"issue_type\": \"task\",\n  \"owner\": \"fixture@invalid\",\n  \"priority\": 2,\n  \"schema_version\": 1,\n  \"status\": \"open\",\n  \"title\": \"Task one\",\n  \"updated_at\": \"2026-10-26T04:29:16.906894Z\"\n}\n",
+   "stderr": "",
+   "seconds": 0.488
+  },
+  {
+   "phase": "step",
+   "name": "e",
+   "argv": [
+    "bd",
+    "create",
+    "Epic one",
+    "-t",
+    "epic",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "{\n  \"created_at\": \"2026-10-26T04:29:17.380624Z\",\n  \"created_by\": \"plan007-fixture\",\n  \"id\": \"fx-9gg\",\n  \"issue_type\": \"epic\",\n  \"owner\": \"fixture@invalid\",\n  \"priority\": 2,\n  \"schema_version\": 1,\n  \"status\": \"open\",\n  \"title\": \"Epic one\",\n  \"updated_at\": \"2026-10-26T04:29:17.380624Z\"\n}\n",
+   "stderr": "",
+   "seconds": 0.494
+  },
+  {
+   "phase": "step",
+   "name": "show",
+   "argv": [
+    "bd",
+    "show",
+    "fx-0z2",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"fx-0z2\",\n    \"title\": \"Task one\",\n    \"description\": \"line1\\nline2\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"2026-10-26T04:29:17Z\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"2026-10-26T04:29:17Z\",\n    \"dependent_count\": 0,\n    \"dependency_count\": 0,\n    \"comment_count\": 0,\n    \"revision\": \"-6959186112481887232\"\n  }\n]\n",
+   "stderr": "",
+   "seconds": 0.347
+  },
+  {
+   "phase": "step",
+   "name": "list",
+   "argv": [
+    "bd",
+    "list",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"fx-0z2\",\n    \"title\": \"Task one\",\n    \"description\": \"line1\\nline2\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"2026-10-26T04:29:17Z\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"2026-10-26T04:29:17Z\",\n    \"dependency_count\": 0,\n    \"dependent_count\": 0,\n    \"comment_count\": 0\n  },\n  {\n    \"id\": \"fx-9gg\",\n    \"title\": \"Epic one\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"epic\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"2026-10-26T04:29:17Z\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"2026-10-26T04:29:17Z\",\n    \"dependency_count\": 0,\n    \"dependent_count\": 0,\n    \"comment_count\": 0\n  }\n]\n",
+   "stderr": "",
+   "seconds": 0.393
+  }
+ ],
+ "checks": [
+  {
+   "check": {
+    "kind": "json",
+    "step": "t",
+    "path": "id",
+    "op": "truthy"
+   },
+   "actual": "fx-0z2",
+   "expected": null,
+   "matched": true
+  },
+  {
+   "check": {
+    "kind": "json",
+    "step": "show",
+    "path": "",
+    "op": "type",
+    "value": "list"
+   },
+   "actual": [
+    {
+     "id": "fx-0z2",
+     "title": "Task one",
+     "description": "line1\nline2",
+     "status": "open",
+     "priority": 2,
+     "issue_type": "task",
+     "owner": "fixture@invalid",
+     "created_at": "2026-10-26T04:29:17Z",
+     "created_by": "plan007-fixture",
+     "updated_at": "2026-10-26T04:29:17Z",
+     "dependent_count": 0,
+     "dependency_count": 0,
+     "comment_count": 0,
+     "revision": "-6959186112481887232"
+    }
+   ],
+   "expected": "list",
+   "matched": true
+  },
+  {
+   "check": {
+    "kind": "json",
+    "step": "show",
+    "path": "",
+    "op": "len_eq",
+    "value": 1
+   },
+   "actual": [
+    {
+     "id": "fx-0z2",
+     "title": "Task one",
+     "description": "line1\nline2",
+     "status": "open",
+     "priority": 2,
+     "issue_type": "task",
+     "owner": "fixture@invalid",
+     "created_at": "2026-10-26T04:29:17Z",
+     "created_by": "plan007-fixture",
+     "updated_at": "2026-10-26T04:29:17Z",
+     "dependent_count": 0,
+     "dependency_count": 0,
+     "comment_count": 0,
+     "revision": "-6959186112481887232"
+    }
+   ],
+   "expected": 1,
+   "matched": true
+  },
+  {
+   "check": {
+    "kind": "json",
+    "step": "show",
+    "path": "0.description",
+    "op": "eq",
+    "value": "line1\nline2"
+   },
+   "actual": "line1\nline2",
+   "expected": "line1\nline2",
+   "matched": true
+  },
+  {
+   "check": {
+    "kind": "json",
+    "step": "show",
+    "path": "0.issue_type",
+    "op": "eq",
+    "value": "task"
+   },
+   "actual": "task",
+   "expected": "task",
+   "matched": true
+  },
+  {
+   "check": {
+    "kind": "json_ids",
+    "step": "list",
+    "path": "",
+    "op": "set_eq",
+    "value": [
+     "{{t.id}}",
+     "{{e.id}}"
+    ]
+   },
+   "actual": [
+    "fx-0z2",
+    "fx-9gg"
+   ],
+   "expected": [
+    "fx-0z2",
+    "fx-9gg"
+   ],
+   "matched": true
+  }
+ ],
+ "state_before": [],
+ "state_after": [
+  {
+   "_type": "issue",
+   "id": "fx-0z2",
+   "title": "Task one",
+   "description": "line1\nline2",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "task",
+   "owner": "fixture@invalid",
+   "created_at": "2026-10-26T04:29:17Z",
+   "created_by": "plan007-fixture",
+   "updated_at": "2026-10-26T04:29:17Z",
+   "dependency_count": 0,
+   "dependent_count": 0,
+   "comment_count": 0
+  },
+  {
+   "_type": "issue",
+   "id": "fx-9gg",
+   "title": "Epic one",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "epic",
+   "owner": "fixture@invalid",
+   "created_at": "2026-10-26T04:29:17Z",
+   "created_by": "plan007-fixture",
+   "updated_at": "2026-10-26T04:29:17Z",
+   "dependency_count": 0,
+   "dependent_count": 0,
+   "comment_count": 0
+  }
+ ],
+ "normalized": [
+  {
+   "name": "t",
+   "argv": "bd create Task one -t task -p 2 -d line1\nline2 --json",
+   "exit": 0,
+   "stdout": "{\n  \"created_at\": \"<TS>\",\n  \"created_by\": \"plan007-fixture\",\n  \"description\": \"line1\\nline2\",\n  \"id\": \"<ID1>\",\n  \"issue_type\": \"task\",\n  \"owner\": \"fixture@invalid\",\n  \"priority\": 2,\n  \"schema_version\": 1,\n  \"status\": \"open\",\n  \"title\": \"Task one\",\n  \"updated_at\": \"<TS>\"\n}\n",
+   "stderr": ""
+  },
+  {
+   "name": "e",
+   "argv": "bd create Epic one -t epic --json",
+   "exit": 0,
+   "stdout": "{\n  \"created_at\": \"<TS>\",\n  \"created_by\": \"plan007-fixture\",\n  \"id\": \"<ID2>\",\n  \"issue_type\": \"epic\",\n  \"owner\": \"fixture@invalid\",\n  \"priority\": 2,\n  \"schema_version\": 1,\n  \"status\": \"open\",\n  \"title\": \"Epic one\",\n  \"updated_at\": \"<TS>\"\n}\n",
+   "stderr": ""
+  },
+  {
+   "name": "show",
+   "argv": "bd show <ID1> --json",
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"<ID1>\",\n    \"title\": \"Task one\",\n    \"description\": \"line1\\nline2\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"<TS>\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"<TS>\",\n    \"dependent_count\": 0,\n    \"dependency_count\": 0,\n    \"comment_count\": 0,\n    \"revision\": \"<REV>\"\n  }\n]\n",
+   "stderr": ""
+  },
+  {
+   "name": "list",
+   "argv": "bd list --json",
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"<ID1>\",\n    \"title\": \"Task one\",\n    \"description\": \"line1\\nline2\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"<TS>\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"<TS>\",\n    \"dependency_count\": 0,\n    \"dependent_count\": 0,\n    \"comment_count\": 0\n  },\n  {\n    \"id\": \"<ID2>\",\n    \"title\": \"Epic one\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"epic\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"<TS>\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"<TS>\",\n    \"dependency_count\": 0,\n    \"dependent_count\": 0,\n    \"comment_count\": 0\n  }\n]\n",
+   "stderr": ""
+  }
+ ],
+ "raw_sandbox_root": "<SANDBOX>"
+}

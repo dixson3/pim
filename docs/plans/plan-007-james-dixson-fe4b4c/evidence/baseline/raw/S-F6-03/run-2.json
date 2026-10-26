@@ -1,0 +1,114 @@
+{
+ "status": "run",
+ "calls": [
+  {
+   "phase": "step",
+   "name": "missing",
+   "argv": [
+    "bd",
+    "mol",
+    "pour",
+    "plan-execute",
+    "--var",
+    "objective=x",
+    "--var",
+    "plan_dir=y",
+    "--json"
+   ],
+   "exit": 1,
+   "stdout": "",
+   "stderr": "Error: plan-execute not found as formula or proto ID\n",
+   "seconds": 0.325
+  },
+  {
+   "phase": "step",
+   "name": "fl",
+   "argv": [
+    "bd",
+    "formula",
+    "list",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "[\n  {\n    \"name\": \"plan-investigate\",\n    \"type\": \"workflow\",\n    \"description\": \"Ephemeral investigation for plan scoping\",\n    \"source\": \"<SANDBOX>/work/fx/.beads/formulas/plan-investigate.formula.toml\",\n    \"steps\": 0,\n    \"vars\": 2\n  }\n]\n",
+   "stderr": "",
+   "seconds": 0.085
+  },
+  {
+   "phase": "step",
+   "name": "fs",
+   "argv": [
+    "bd",
+    "formula",
+    "show",
+    "plan-investigate",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "{\n  \"description\": \"Ephemeral investigation for plan scoping\",\n  \"formula\": \"plan-investigate\",\n  \"phase\": \"vapor\",\n  \"schema_version\": 1,\n  \"source\": \"<SANDBOX>/work/fx/.beads/formulas/plan-investigate.formula.toml\",\n  \"type\": \"workflow\",\n  \"vars\": {\n    \"objective\": {\n      \"description\": \"Plan objective\",\n      \"required\": true\n    },\n    \"plan_dir\": {\n      \"description\": \"Plan directory path (e.g., docs/plans/plan-001-dixson3-abc123 or Incubator/\\u003cslug\\u003e/plans/plan-001-dixson3-abc123)\",\n      \"required\": true\n    }\n  },\n  \"version\": 1\n}\n",
+   "stderr": "",
+   "seconds": 0.069
+  }
+ ],
+ "checks": [
+  {
+   "check": {
+    "kind": "exit",
+    "step": "missing",
+    "op": "ne",
+    "value": 0
+   },
+   "actual": 1,
+   "expected": 0,
+   "matched": true
+  },
+  {
+   "check": {
+    "kind": "stdout",
+    "step": "fl",
+    "op": "contains",
+    "value": "plan-investigate"
+   },
+   "actual": "[\n  {\n    \"name\": \"plan-investigate\",\n    \"type\": \"workflow\",\n    \"description\": \"Ephemeral investigation for plan scoping\",\n    \"source\": \"<SANDBOX>/work/fx/.beads/formulas/plan-investigate.formula.toml\",\n    \"steps\": 0,\n    \"vars\": 2\n  }\n]\n",
+   "expected": "plan-investigate",
+   "matched": true
+  },
+  {
+   "check": {
+    "kind": "exit",
+    "step": "fs",
+    "op": "eq",
+    "value": 0
+   },
+   "actual": 0,
+   "expected": 0,
+   "matched": true
+  }
+ ],
+ "state_before": [],
+ "state_after": [],
+ "normalized": [
+  {
+   "name": "missing",
+   "argv": "bd mol pour plan-execute --var objective=x --var plan_dir=y --json",
+   "exit": 1,
+   "stdout": "",
+   "stderr": "Error: plan-execute not found as formula or proto ID\n"
+  },
+  {
+   "name": "fl",
+   "argv": "bd formula list --json",
+   "exit": 0,
+   "stdout": "[\n  {\n    \"name\": \"plan-investigate\",\n    \"type\": \"workflow\",\n    \"description\": \"Ephemeral investigation for plan scoping\",\n    \"source\": \"<SANDBOX>/work/fx/.beads/formulas/plan-investigate.formula.toml\",\n    \"steps\": 0,\n    \"vars\": 2\n  }\n]\n",
+   "stderr": ""
+  },
+  {
+   "name": "fs",
+   "argv": "bd formula show plan-investigate --json",
+   "exit": 0,
+   "stdout": "{\n  \"description\": \"Ephemeral investigation for plan scoping\",\n  \"formula\": \"plan-investigate\",\n  \"phase\": \"vapor\",\n  \"schema_version\": 1,\n  \"source\": \"<SANDBOX>/work/fx/.beads/formulas/plan-investigate.formula.toml\",\n  \"type\": \"workflow\",\n  \"vars\": {\n    \"objective\": {\n      \"description\": \"Plan objective\",\n      \"required\": true\n    },\n    \"plan_dir\": {\n      \"description\": \"Plan directory path (e.g., docs/plans/plan-001-dixson3-abc123 or Incubator/\\u003cslug\\u003e/plans/plan-001-dixson3-abc123)\",\n      \"required\": true\n    }\n  },\n  \"version\": 1\n}\n",
+   "stderr": ""
+  }
+ ],
+ "raw_sandbox_root": "<SANDBOX>"
+}

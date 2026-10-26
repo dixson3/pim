@@ -1,0 +1,248 @@
+{
+ "status": "run",
+ "calls": [
+  {
+   "phase": "setup",
+   "name": "a",
+   "argv": [
+    "bd",
+    "create",
+    "A",
+    "-t",
+    "task",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "{\n  \"created_at\": \"2026-10-26T04:31:18.906348Z\",\n  \"created_by\": \"plan007-fixture\",\n  \"id\": \"fx-kld\",\n  \"issue_type\": \"task\",\n  \"owner\": \"fixture@invalid\",\n  \"priority\": 2,\n  \"schema_version\": 1,\n  \"status\": \"open\",\n  \"title\": \"A\",\n  \"updated_at\": \"2026-10-26T04:31:18.906348Z\"\n}\n",
+   "stderr": ""
+  },
+  {
+   "phase": "setup",
+   "name": "b",
+   "argv": [
+    "bd",
+    "create",
+    "B",
+    "-t",
+    "task",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "{\n  \"created_at\": \"2026-10-26T04:31:19.389536Z\",\n  \"created_by\": \"plan007-fixture\",\n  \"id\": \"fx-j80\",\n  \"issue_type\": \"task\",\n  \"owner\": \"fixture@invalid\",\n  \"priority\": 2,\n  \"schema_version\": 1,\n  \"status\": \"open\",\n  \"title\": \"B\",\n  \"updated_at\": \"2026-10-26T04:31:19.389536Z\"\n}\n",
+   "stderr": ""
+  },
+  {
+   "phase": "step",
+   "name": "claim",
+   "argv": [
+    "bd",
+    "update",
+    "fx-kld",
+    "--claim",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"fx-kld\",\n    \"title\": \"A\",\n    \"status\": \"in_progress\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"assignee\": \"plan007-fixture\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"2026-10-26T04:31:19Z\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"2026-10-26T04:31:20Z\",\n    \"started_at\": \"2026-10-26T04:31:20Z\",\n    \"lease_expires_at\": \"2026-10-26T04:36:20Z\",\n    \"heartbeat_at\": \"2026-10-26T04:31:20Z\"\n  }\n]\n",
+   "stderr": "",
+   "seconds": 0.324
+  },
+  {
+   "phase": "step",
+   "name": "show",
+   "argv": [
+    "bd",
+    "show",
+    "fx-kld",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"fx-kld\",\n    \"title\": \"A\",\n    \"status\": \"in_progress\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"assignee\": \"plan007-fixture\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"2026-10-26T04:31:19Z\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"2026-10-26T04:31:20Z\",\n    \"started_at\": \"2026-10-26T04:31:20Z\",\n    \"lease_expires_at\": \"2026-10-26T04:36:20Z\",\n    \"heartbeat_at\": \"2026-10-26T04:31:20Z\",\n    \"dependent_count\": 0,\n    \"dependency_count\": 0,\n    \"comment_count\": 0,\n    \"revision\": \"-5896067635138532999\"\n  }\n]\n",
+   "stderr": "",
+   "seconds": 0.348
+  },
+  {
+   "phase": "step",
+   "name": "ready",
+   "argv": [
+    "bd",
+    "ready",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"fx-j80\",\n    \"title\": \"B\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"2026-10-26T04:31:19Z\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"2026-10-26T04:31:19Z\",\n    \"dependency_count\": 0,\n    \"dependent_count\": 0,\n    \"comment_count\": 0\n  }\n]\n",
+   "stderr": "",
+   "seconds": 0.255
+  },
+  {
+   "phase": "step",
+   "name": "claim_again",
+   "argv": [
+    "bd",
+    "update",
+    "fx-kld",
+    "--claim",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"fx-kld\",\n    \"title\": \"A\",\n    \"status\": \"in_progress\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"assignee\": \"plan007-fixture\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"2026-10-26T04:31:19Z\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"2026-10-26T04:31:20Z\",\n    \"started_at\": \"2026-10-26T04:31:20Z\",\n    \"lease_expires_at\": \"2026-10-26T04:36:20Z\",\n    \"heartbeat_at\": \"2026-10-26T04:31:20Z\"\n  }\n]\n",
+   "stderr": "",
+   "seconds": 0.258
+  }
+ ],
+ "checks": [
+  {
+   "check": {
+    "kind": "json",
+    "step": "show",
+    "path": "0.status",
+    "op": "eq",
+    "value": "in_progress"
+   },
+   "actual": "in_progress",
+   "expected": "in_progress",
+   "matched": true
+  },
+  {
+   "check": {
+    "kind": "json",
+    "step": "show",
+    "path": "0.assignee",
+    "op": "truthy"
+   },
+   "actual": "plan007-fixture",
+   "expected": null,
+   "matched": true
+  },
+  {
+   "check": {
+    "kind": "json_ids",
+    "step": "ready",
+    "path": "",
+    "op": "set_eq",
+    "value": [
+     "{{b.id}}"
+    ]
+   },
+   "actual": [
+    "fx-j80"
+   ],
+   "expected": [
+    "fx-j80"
+   ],
+   "matched": true
+  }
+ ],
+ "state_before": [
+  {
+   "_type": "issue",
+   "id": "fx-j80",
+   "title": "B",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "task",
+   "owner": "fixture@invalid",
+   "created_at": "2026-10-26T04:31:19Z",
+   "created_by": "plan007-fixture",
+   "updated_at": "2026-10-26T04:31:19Z",
+   "dependency_count": 0,
+   "dependent_count": 0,
+   "comment_count": 0
+  },
+  {
+   "_type": "issue",
+   "id": "fx-kld",
+   "title": "A",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "task",
+   "owner": "fixture@invalid",
+   "created_at": "2026-10-26T04:31:19Z",
+   "created_by": "plan007-fixture",
+   "updated_at": "2026-10-26T04:31:19Z",
+   "dependency_count": 0,
+   "dependent_count": 0,
+   "comment_count": 0
+  }
+ ],
+ "state_after": [
+  {
+   "_type": "issue",
+   "id": "fx-j80",
+   "title": "B",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "task",
+   "owner": "fixture@invalid",
+   "created_at": "2026-10-26T04:31:19Z",
+   "created_by": "plan007-fixture",
+   "updated_at": "2026-10-26T04:31:19Z",
+   "dependency_count": 0,
+   "dependent_count": 0,
+   "comment_count": 0
+  },
+  {
+   "_type": "issue",
+   "id": "fx-kld",
+   "title": "A",
+   "status": "in_progress",
+   "priority": 2,
+   "issue_type": "task",
+   "assignee": "plan007-fixture",
+   "owner": "fixture@invalid",
+   "created_at": "2026-10-26T04:31:19Z",
+   "created_by": "plan007-fixture",
+   "updated_at": "2026-10-26T04:31:20Z",
+   "started_at": "2026-10-26T04:31:20Z",
+   "lease_expires_at": "2026-10-26T04:36:20Z",
+   "heartbeat_at": "2026-10-26T04:31:20Z",
+   "dependency_count": 0,
+   "dependent_count": 0,
+   "comment_count": 0
+  }
+ ],
+ "normalized": [
+  {
+   "name": "a",
+   "argv": "bd create A -t task --json",
+   "exit": 0,
+   "stdout": "{\n  \"created_at\": \"<TS>\",\n  \"created_by\": \"plan007-fixture\",\n  \"id\": \"<ID1>\",\n  \"issue_type\": \"task\",\n  \"owner\": \"fixture@invalid\",\n  \"priority\": 2,\n  \"schema_version\": 1,\n  \"status\": \"open\",\n  \"title\": \"A\",\n  \"updated_at\": \"<TS>\"\n}\n",
+   "stderr": ""
+  },
+  {
+   "name": "b",
+   "argv": "bd create B -t task --json",
+   "exit": 0,
+   "stdout": "{\n  \"created_at\": \"<TS>\",\n  \"created_by\": \"plan007-fixture\",\n  \"id\": \"<ID2>\",\n  \"issue_type\": \"task\",\n  \"owner\": \"fixture@invalid\",\n  \"priority\": 2,\n  \"schema_version\": 1,\n  \"status\": \"open\",\n  \"title\": \"B\",\n  \"updated_at\": \"<TS>\"\n}\n",
+   "stderr": ""
+  },
+  {
+   "name": "claim",
+   "argv": "bd update <ID1> --claim --json",
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"<ID1>\",\n    \"title\": \"A\",\n    \"status\": \"in_progress\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"assignee\": \"plan007-fixture\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"<TS>\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"<TS>\",\n    \"started_at\": \"<TS>\",\n    \"lease_expires_at\": \"<TS>\",\n    \"heartbeat_at\": \"<TS>\"\n  }\n]\n",
+   "stderr": ""
+  },
+  {
+   "name": "show",
+   "argv": "bd show <ID1> --json",
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"<ID1>\",\n    \"title\": \"A\",\n    \"status\": \"in_progress\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"assignee\": \"plan007-fixture\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"<TS>\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"<TS>\",\n    \"started_at\": \"<TS>\",\n    \"lease_expires_at\": \"<TS>\",\n    \"heartbeat_at\": \"<TS>\",\n    \"dependent_count\": 0,\n    \"dependency_count\": 0,\n    \"comment_count\": 0,\n    \"revision\": \"<REV>\"\n  }\n]\n",
+   "stderr": ""
+  },
+  {
+   "name": "ready",
+   "argv": "bd ready --json",
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"<ID2>\",\n    \"title\": \"B\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"<TS>\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"<TS>\",\n    \"dependency_count\": 0,\n    \"dependent_count\": 0,\n    \"comment_count\": 0\n  }\n]\n",
+   "stderr": ""
+  },
+  {
+   "name": "claim_again",
+   "argv": "bd update <ID1> --claim --json",
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"<ID1>\",\n    \"title\": \"A\",\n    \"status\": \"in_progress\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"assignee\": \"plan007-fixture\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"<TS>\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"<TS>\",\n    \"started_at\": \"<TS>\",\n    \"lease_expires_at\": \"<TS>\",\n    \"heartbeat_at\": \"<TS>\"\n  }\n]\n",
+   "stderr": ""
+  }
+ ],
+ "raw_sandbox_root": "<SANDBOX>"
+}

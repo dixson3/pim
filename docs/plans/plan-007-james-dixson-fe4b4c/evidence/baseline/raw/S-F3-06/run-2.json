@@ -1,0 +1,489 @@
+{
+ "status": "run",
+ "calls": [
+  {
+   "phase": "setup",
+   "name": "p",
+   "argv": [
+    "bd",
+    "create",
+    "P",
+    "-t",
+    "epic",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "{\n  \"created_at\": \"2026-10-26T04:58:22.66764Z\",\n  \"created_by\": \"plan007-fixture\",\n  \"id\": \"fx-58k\",\n  \"issue_type\": \"epic\",\n  \"owner\": \"fixture@invalid\",\n  \"priority\": 2,\n  \"schema_version\": 1,\n  \"status\": \"open\",\n  \"title\": \"P\",\n  \"updated_at\": \"2026-10-26T04:58:22.66764Z\"\n}\n",
+   "stderr": ""
+  },
+  {
+   "phase": "setup",
+   "name": "c",
+   "argv": [
+    "bd",
+    "create",
+    "C",
+    "-t",
+    "epic",
+    "--parent",
+    "fx-58k",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "{\n  \"created_at\": \"2026-10-26T04:58:23.29317Z\",\n  \"created_by\": \"plan007-fixture\",\n  \"id\": \"fx-58k.1\",\n  \"issue_type\": \"epic\",\n  \"owner\": \"fixture@invalid\",\n  \"priority\": 2,\n  \"schema_version\": 1,\n  \"status\": \"open\",\n  \"title\": \"C\",\n  \"updated_at\": \"2026-10-26T04:58:23.29317Z\"\n}\n",
+   "stderr": ""
+  },
+  {
+   "phase": "setup",
+   "name": "t",
+   "argv": [
+    "bd",
+    "create",
+    "T",
+    "-t",
+    "task",
+    "--parent",
+    "fx-58k.1",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "{\n  \"created_at\": \"2026-10-26T04:58:23.969099Z\",\n  \"created_by\": \"plan007-fixture\",\n  \"id\": \"fx-58k.1.1\",\n  \"issue_type\": \"task\",\n  \"owner\": \"fixture@invalid\",\n  \"priority\": 2,\n  \"schema_version\": 1,\n  \"status\": \"open\",\n  \"title\": \"T\",\n  \"updated_at\": \"2026-10-26T04:58:23.969099Z\"\n}\n",
+   "stderr": ""
+  },
+  {
+   "phase": "setup",
+   "name": "u",
+   "argv": [
+    "bd",
+    "create",
+    "U",
+    "-t",
+    "task",
+    "--parent",
+    "fx-58k",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "{\n  \"created_at\": \"2026-10-26T04:58:24.651655Z\",\n  \"created_by\": \"plan007-fixture\",\n  \"id\": \"fx-58k.2\",\n  \"issue_type\": \"task\",\n  \"owner\": \"fixture@invalid\",\n  \"priority\": 2,\n  \"schema_version\": 1,\n  \"status\": \"open\",\n  \"title\": \"U\",\n  \"updated_at\": \"2026-10-26T04:58:24.651655Z\"\n}\n",
+   "stderr": ""
+  },
+  {
+   "phase": "step",
+   "name": "rall",
+   "argv": [
+    "bd",
+    "ready",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"fx-58k\",\n    \"title\": \"P\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"epic\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"2026-10-26T04:58:23Z\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"2026-10-26T04:58:23Z\",\n    \"dependency_count\": 0,\n    \"dependent_count\": 0,\n    \"comment_count\": 0\n  },\n  {\n    \"id\": \"fx-58k.1\",\n    \"title\": \"C\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"epic\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"2026-10-26T04:58:23Z\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"2026-10-26T04:58:23Z\",\n    \"dependencies\": [\n      {\n        \"issue_id\": \"fx-58k.1\",\n        \"depends_on_id\": \"fx-58k\",\n        \"type\": \"parent-child\",\n        \"created_at\": \"2026-10-26T04:58:23Z\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      }\n    ],\n    \"dependency_count\": 0,\n    \"dependent_count\": 0,\n    \"comment_count\": 0,\n    \"parent\": \"fx-58k\"\n  },\n  {\n    \"id\": \"fx-58k.1.1\",\n    \"title\": \"T\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"2026-10-26T04:58:24Z\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"2026-10-26T04:58:24Z\",\n    \"dependencies\": [\n      {\n        \"issue_id\": \"fx-58k.1.1\",\n        \"depends_on_id\": \"fx-58k.1\",\n        \"type\": \"parent-child\",\n        \"created_at\": \"2026-10-26T04:58:24Z\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      }\n    ],\n    \"dependency_count\": 0,\n    \"dependent_count\": 0,\n    \"comment_count\": 0,\n    \"parent\": \"fx-58k.1\"\n  },\n  {\n    \"id\": \"fx-58k.2\",\n    \"title\": \"U\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"2026-10-26T04:58:25Z\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"2026-10-26T04:58:25Z\",\n    \"dependencies\": [\n      {\n        \"issue_id\": \"fx-58k.2\",\n        \"depends_on_id\": \"fx-58k\",\n        \"type\": \"parent-child\",\n        \"created_at\": \"2026-10-26T04:58:25Z\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      }\n    ],\n    \"dependency_count\": 0,\n    \"dependent_count\": 0,\n    \"comment_count\": 0,\n    \"parent\": \"fx-58k\"\n  }\n]\n",
+   "stderr": "",
+   "seconds": 0.248
+  },
+  {
+   "phase": "step",
+   "name": "rp",
+   "argv": [
+    "bd",
+    "ready",
+    "--parent",
+    "fx-58k",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"fx-58k.1\",\n    \"title\": \"C\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"epic\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"2026-10-26T04:58:23Z\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"2026-10-26T04:58:23Z\",\n    \"dependencies\": [\n      {\n        \"issue_id\": \"fx-58k.1\",\n        \"depends_on_id\": \"fx-58k\",\n        \"type\": \"parent-child\",\n        \"created_at\": \"2026-10-26T04:58:23Z\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      }\n    ],\n    \"dependency_count\": 0,\n    \"dependent_count\": 0,\n    \"comment_count\": 0,\n    \"parent\": \"fx-58k\"\n  },\n  {\n    \"id\": \"fx-58k.1.1\",\n    \"title\": \"T\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"2026-10-26T04:58:24Z\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"2026-10-26T04:58:24Z\",\n    \"dependencies\": [\n      {\n        \"issue_id\": \"fx-58k.1.1\",\n        \"depends_on_id\": \"fx-58k.1\",\n        \"type\": \"parent-child\",\n        \"created_at\": \"2026-10-26T04:58:24Z\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      }\n    ],\n    \"dependency_count\": 0,\n    \"dependent_count\": 0,\n    \"comment_count\": 0,\n    \"parent\": \"fx-58k.1\"\n  },\n  {\n    \"id\": \"fx-58k.2\",\n    \"title\": \"U\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"2026-10-26T04:58:25Z\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"2026-10-26T04:58:25Z\",\n    \"dependencies\": [\n      {\n        \"issue_id\": \"fx-58k.2\",\n        \"depends_on_id\": \"fx-58k\",\n        \"type\": \"parent-child\",\n        \"created_at\": \"2026-10-26T04:58:25Z\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      }\n    ],\n    \"dependency_count\": 0,\n    \"dependent_count\": 0,\n    \"comment_count\": 0,\n    \"parent\": \"fx-58k\"\n  }\n]\n",
+   "stderr": "",
+   "seconds": 0.236
+  },
+  {
+   "phase": "step",
+   "name": "ct",
+   "argv": [
+    "bd",
+    "close",
+    "fx-58k.1.1",
+    "-r",
+    "done",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"fx-58k.1.1\",\n    \"title\": \"T\",\n    \"status\": \"closed\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"2026-10-26T04:58:24Z\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"2026-10-26T04:58:26Z\",\n    \"closed_at\": \"2026-10-26T04:58:26Z\",\n    \"close_reason\": \"done\"\n  }\n]\n",
+   "stderr": "",
+   "seconds": 0.473
+  },
+  {
+   "phase": "step",
+   "name": "sc",
+   "argv": [
+    "bd",
+    "show",
+    "fx-58k.1",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"fx-58k.1\",\n    \"title\": \"C\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"epic\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"2026-10-26T04:58:23Z\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"2026-10-26T04:58:23Z\",\n    \"dependencies\": [\n      {\n        \"id\": \"fx-58k\",\n        \"title\": \"P\",\n        \"status\": \"open\",\n        \"priority\": 2,\n        \"issue_type\": \"epic\",\n        \"owner\": \"fixture@invalid\",\n        \"created_at\": \"2026-10-26T04:58:23Z\",\n        \"created_by\": \"plan007-fixture\",\n        \"updated_at\": \"2026-10-26T04:58:23Z\",\n        \"dependency_type\": \"parent-child\"\n      }\n    ],\n    \"parent\": \"fx-58k\",\n    \"dependent_count\": 1,\n    \"dependency_count\": 1,\n    \"comment_count\": 0,\n    \"revision\": \"-421753928919327861\"\n  }\n]\n",
+   "stderr": "",
+   "seconds": 0.357
+  },
+  {
+   "phase": "step",
+   "name": "cu",
+   "argv": [
+    "bd",
+    "close",
+    "fx-58k.2",
+    "-r",
+    "done",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"fx-58k.2\",\n    \"title\": \"U\",\n    \"status\": \"closed\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"2026-10-26T04:58:25Z\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"2026-10-26T04:58:27Z\",\n    \"closed_at\": \"2026-10-26T04:58:27Z\",\n    \"close_reason\": \"done\"\n  }\n]\n",
+   "stderr": "",
+   "seconds": 0.457
+  },
+  {
+   "phase": "step",
+   "name": "sp",
+   "argv": [
+    "bd",
+    "show",
+    "fx-58k",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"fx-58k\",\n    \"title\": \"P\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"epic\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"2026-10-26T04:58:23Z\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"2026-10-26T04:58:23Z\",\n    \"dependent_count\": 2,\n    \"dependency_count\": 0,\n    \"comment_count\": 0,\n    \"revision\": \"3071770021967703348\"\n  }\n]\n",
+   "stderr": "",
+   "seconds": 0.356
+  },
+  {
+   "phase": "step",
+   "name": "rend",
+   "argv": [
+    "bd",
+    "ready",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"fx-58k\",\n    \"title\": \"P\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"epic\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"2026-10-26T04:58:23Z\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"2026-10-26T04:58:23Z\",\n    \"dependency_count\": 0,\n    \"dependent_count\": 0,\n    \"comment_count\": 0\n  },\n  {\n    \"id\": \"fx-58k.1\",\n    \"title\": \"C\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"epic\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"2026-10-26T04:58:23Z\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"2026-10-26T04:58:23Z\",\n    \"dependencies\": [\n      {\n        \"issue_id\": \"fx-58k.1\",\n        \"depends_on_id\": \"fx-58k\",\n        \"type\": \"parent-child\",\n        \"created_at\": \"2026-10-26T04:58:23Z\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      }\n    ],\n    \"dependency_count\": 0,\n    \"dependent_count\": 0,\n    \"comment_count\": 0,\n    \"parent\": \"fx-58k\"\n  }\n]\n",
+   "stderr": "",
+   "seconds": 0.267
+  }
+ ],
+ "checks": [
+  {
+   "check": {
+    "kind": "json_ids",
+    "step": "rall",
+    "path": "",
+    "op": "set_eq",
+    "value": [
+     "{{t.id}}",
+     "{{u.id}}"
+    ]
+   },
+   "actual": [
+    "fx-58k",
+    "fx-58k.1",
+    "fx-58k.1.1",
+    "fx-58k.2"
+   ],
+   "expected": [
+    "fx-58k.1.1",
+    "fx-58k.2"
+   ],
+   "matched": false
+  },
+  {
+   "check": {
+    "kind": "json",
+    "step": "sc",
+    "path": "0.status",
+    "op": "eq",
+    "value": "open"
+   },
+   "actual": "open",
+   "expected": "open",
+   "matched": true
+  },
+  {
+   "check": {
+    "kind": "json",
+    "step": "sp",
+    "path": "0.status",
+    "op": "eq",
+    "value": "open"
+   },
+   "actual": "open",
+   "expected": "open",
+   "matched": true
+  }
+ ],
+ "state_before": [
+  {
+   "_type": "issue",
+   "id": "fx-58k.2",
+   "title": "U",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "task",
+   "owner": "fixture@invalid",
+   "created_at": "2026-10-26T04:58:25Z",
+   "created_by": "plan007-fixture",
+   "updated_at": "2026-10-26T04:58:25Z",
+   "dependencies": [
+    {
+     "issue_id": "fx-58k.2",
+     "depends_on_id": "fx-58k",
+     "type": "parent-child",
+     "created_at": "2026-10-26T04:58:25Z",
+     "created_by": "plan007-fixture",
+     "metadata": "{}"
+    }
+   ],
+   "dependency_count": 0,
+   "dependent_count": 0,
+   "comment_count": 0
+  },
+  {
+   "_type": "issue",
+   "id": "fx-58k.1.1",
+   "title": "T",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "task",
+   "owner": "fixture@invalid",
+   "created_at": "2026-10-26T04:58:24Z",
+   "created_by": "plan007-fixture",
+   "updated_at": "2026-10-26T04:58:24Z",
+   "dependencies": [
+    {
+     "issue_id": "fx-58k.1.1",
+     "depends_on_id": "fx-58k.1",
+     "type": "parent-child",
+     "created_at": "2026-10-26T04:58:24Z",
+     "created_by": "plan007-fixture",
+     "metadata": "{}"
+    }
+   ],
+   "dependency_count": 0,
+   "dependent_count": 0,
+   "comment_count": 0
+  },
+  {
+   "_type": "issue",
+   "id": "fx-58k",
+   "title": "P",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "epic",
+   "owner": "fixture@invalid",
+   "created_at": "2026-10-26T04:58:23Z",
+   "created_by": "plan007-fixture",
+   "updated_at": "2026-10-26T04:58:23Z",
+   "dependency_count": 0,
+   "dependent_count": 0,
+   "comment_count": 0
+  },
+  {
+   "_type": "issue",
+   "id": "fx-58k.1",
+   "title": "C",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "epic",
+   "owner": "fixture@invalid",
+   "created_at": "2026-10-26T04:58:23Z",
+   "created_by": "plan007-fixture",
+   "updated_at": "2026-10-26T04:58:23Z",
+   "dependencies": [
+    {
+     "issue_id": "fx-58k.1",
+     "depends_on_id": "fx-58k",
+     "type": "parent-child",
+     "created_at": "2026-10-26T04:58:23Z",
+     "created_by": "plan007-fixture",
+     "metadata": "{}"
+    }
+   ],
+   "dependency_count": 0,
+   "dependent_count": 0,
+   "comment_count": 0
+  }
+ ],
+ "state_after": [
+  {
+   "_type": "issue",
+   "id": "fx-58k.2",
+   "title": "U",
+   "status": "closed",
+   "priority": 2,
+   "issue_type": "task",
+   "owner": "fixture@invalid",
+   "created_at": "2026-10-26T04:58:25Z",
+   "created_by": "plan007-fixture",
+   "updated_at": "2026-10-26T04:58:27Z",
+   "closed_at": "2026-10-26T04:58:27Z",
+   "close_reason": "done",
+   "dependencies": [
+    {
+     "issue_id": "fx-58k.2",
+     "depends_on_id": "fx-58k",
+     "type": "parent-child",
+     "created_at": "2026-10-26T04:58:25Z",
+     "created_by": "plan007-fixture",
+     "metadata": "{}"
+    }
+   ],
+   "dependency_count": 0,
+   "dependent_count": 0,
+   "comment_count": 0
+  },
+  {
+   "_type": "issue",
+   "id": "fx-58k.1.1",
+   "title": "T",
+   "status": "closed",
+   "priority": 2,
+   "issue_type": "task",
+   "owner": "fixture@invalid",
+   "created_at": "2026-10-26T04:58:24Z",
+   "created_by": "plan007-fixture",
+   "updated_at": "2026-10-26T04:58:26Z",
+   "closed_at": "2026-10-26T04:58:26Z",
+   "close_reason": "done",
+   "dependencies": [
+    {
+     "issue_id": "fx-58k.1.1",
+     "depends_on_id": "fx-58k.1",
+     "type": "parent-child",
+     "created_at": "2026-10-26T04:58:24Z",
+     "created_by": "plan007-fixture",
+     "metadata": "{}"
+    }
+   ],
+   "dependency_count": 0,
+   "dependent_count": 0,
+   "comment_count": 0
+  },
+  {
+   "_type": "issue",
+   "id": "fx-58k",
+   "title": "P",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "epic",
+   "owner": "fixture@invalid",
+   "created_at": "2026-10-26T04:58:23Z",
+   "created_by": "plan007-fixture",
+   "updated_at": "2026-10-26T04:58:23Z",
+   "dependency_count": 0,
+   "dependent_count": 0,
+   "comment_count": 0
+  },
+  {
+   "_type": "issue",
+   "id": "fx-58k.1",
+   "title": "C",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "epic",
+   "owner": "fixture@invalid",
+   "created_at": "2026-10-26T04:58:23Z",
+   "created_by": "plan007-fixture",
+   "updated_at": "2026-10-26T04:58:23Z",
+   "dependencies": [
+    {
+     "issue_id": "fx-58k.1",
+     "depends_on_id": "fx-58k",
+     "type": "parent-child",
+     "created_at": "2026-10-26T04:58:23Z",
+     "created_by": "plan007-fixture",
+     "metadata": "{}"
+    }
+   ],
+   "dependency_count": 0,
+   "dependent_count": 0,
+   "comment_count": 0
+  }
+ ],
+ "normalized": [
+  {
+   "name": "p",
+   "argv": "bd create P -t epic --json",
+   "exit": 0,
+   "stdout": "{\n  \"created_at\": \"<TS>\",\n  \"created_by\": \"plan007-fixture\",\n  \"id\": \"<ID1>\",\n  \"issue_type\": \"epic\",\n  \"owner\": \"fixture@invalid\",\n  \"priority\": 2,\n  \"schema_version\": 1,\n  \"status\": \"open\",\n  \"title\": \"P\",\n  \"updated_at\": \"<TS>\"\n}\n",
+   "stderr": ""
+  },
+  {
+   "name": "c",
+   "argv": "bd create C -t epic --parent <ID1> --json",
+   "exit": 0,
+   "stdout": "{\n  \"created_at\": \"<TS>\",\n  \"created_by\": \"plan007-fixture\",\n  \"id\": \"<ID2>\",\n  \"issue_type\": \"epic\",\n  \"owner\": \"fixture@invalid\",\n  \"priority\": 2,\n  \"schema_version\": 1,\n  \"status\": \"open\",\n  \"title\": \"C\",\n  \"updated_at\": \"<TS>\"\n}\n",
+   "stderr": ""
+  },
+  {
+   "name": "t",
+   "argv": "bd create T -t task --parent <ID2> --json",
+   "exit": 0,
+   "stdout": "{\n  \"created_at\": \"<TS>\",\n  \"created_by\": \"plan007-fixture\",\n  \"id\": \"<ID3>\",\n  \"issue_type\": \"task\",\n  \"owner\": \"fixture@invalid\",\n  \"priority\": 2,\n  \"schema_version\": 1,\n  \"status\": \"open\",\n  \"title\": \"T\",\n  \"updated_at\": \"<TS>\"\n}\n",
+   "stderr": ""
+  },
+  {
+   "name": "u",
+   "argv": "bd create U -t task --parent <ID1> --json",
+   "exit": 0,
+   "stdout": "{\n  \"created_at\": \"<TS>\",\n  \"created_by\": \"plan007-fixture\",\n  \"id\": \"<ID4>\",\n  \"issue_type\": \"task\",\n  \"owner\": \"fixture@invalid\",\n  \"priority\": 2,\n  \"schema_version\": 1,\n  \"status\": \"open\",\n  \"title\": \"U\",\n  \"updated_at\": \"<TS>\"\n}\n",
+   "stderr": ""
+  },
+  {
+   "name": "rall",
+   "argv": "bd ready --json",
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"<ID1>\",\n    \"title\": \"P\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"epic\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"<TS>\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"<TS>\",\n    \"dependency_count\": 0,\n    \"dependent_count\": 0,\n    \"comment_count\": 0\n  },\n  {\n    \"id\": \"<ID2>\",\n    \"title\": \"C\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"epic\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"<TS>\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"<TS>\",\n    \"dependencies\": [\n      {\n        \"issue_id\": \"<ID2>\",\n        \"depends_on_id\": \"<ID1>\",\n        \"type\": \"parent-child\",\n        \"created_at\": \"<TS>\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      }\n    ],\n    \"dependency_count\": 0,\n    \"dependent_count\": 0,\n    \"comment_count\": 0,\n    \"parent\": \"<ID1>\"\n  },\n  {\n    \"id\": \"<ID3>\",\n    \"title\": \"T\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"<TS>\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"<TS>\",\n    \"dependencies\": [\n      {\n        \"issue_id\": \"<ID3>\",\n        \"depends_on_id\": \"<ID2>\",\n        \"type\": \"parent-child\",\n        \"created_at\": \"<TS>\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      }\n    ],\n    \"dependency_count\": 0,\n    \"dependent_count\": 0,\n    \"comment_count\": 0,\n    \"parent\": \"<ID2>\"\n  },\n  {\n    \"id\": \"<ID4>\",\n    \"title\": \"U\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"<TS>\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"<TS>\",\n    \"dependencies\": [\n      {\n        \"issue_id\": \"<ID4>\",\n        \"depends_on_id\": \"<ID1>\",\n        \"type\": \"parent-child\",\n        \"created_at\": \"<TS>\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      }\n    ],\n    \"dependency_count\": 0,\n    \"dependent_count\": 0,\n    \"comment_count\": 0,\n    \"parent\": \"<ID1>\"\n  }\n]\n",
+   "stderr": ""
+  },
+  {
+   "name": "rp",
+   "argv": "bd ready --parent <ID1> --json",
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"<ID2>\",\n    \"title\": \"C\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"epic\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"<TS>\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"<TS>\",\n    \"dependencies\": [\n      {\n        \"issue_id\": \"<ID2>\",\n        \"depends_on_id\": \"<ID1>\",\n        \"type\": \"parent-child\",\n        \"created_at\": \"<TS>\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      }\n    ],\n    \"dependency_count\": 0,\n    \"dependent_count\": 0,\n    \"comment_count\": 0,\n    \"parent\": \"<ID1>\"\n  },\n  {\n    \"id\": \"<ID3>\",\n    \"title\": \"T\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"<TS>\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"<TS>\",\n    \"dependencies\": [\n      {\n        \"issue_id\": \"<ID3>\",\n        \"depends_on_id\": \"<ID2>\",\n        \"type\": \"parent-child\",\n        \"created_at\": \"<TS>\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      }\n    ],\n    \"dependency_count\": 0,\n    \"dependent_count\": 0,\n    \"comment_count\": 0,\n    \"parent\": \"<ID2>\"\n  },\n  {\n    \"id\": \"<ID4>\",\n    \"title\": \"U\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"<TS>\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"<TS>\",\n    \"dependencies\": [\n      {\n        \"issue_id\": \"<ID4>\",\n        \"depends_on_id\": \"<ID1>\",\n        \"type\": \"parent-child\",\n        \"created_at\": \"<TS>\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      }\n    ],\n    \"dependency_count\": 0,\n    \"dependent_count\": 0,\n    \"comment_count\": 0,\n    \"parent\": \"<ID1>\"\n  }\n]\n",
+   "stderr": ""
+  },
+  {
+   "name": "ct",
+   "argv": "bd close <ID3> -r done --json",
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"<ID3>\",\n    \"title\": \"T\",\n    \"status\": \"closed\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"<TS>\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"<TS>\",\n    \"closed_at\": \"<TS>\",\n    \"close_reason\": \"done\"\n  }\n]\n",
+   "stderr": ""
+  },
+  {
+   "name": "sc",
+   "argv": "bd show <ID2> --json",
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"<ID2>\",\n    \"title\": \"C\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"epic\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"<TS>\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"<TS>\",\n    \"dependencies\": [\n      {\n        \"id\": \"<ID1>\",\n        \"title\": \"P\",\n        \"status\": \"open\",\n        \"priority\": 2,\n        \"issue_type\": \"epic\",\n        \"owner\": \"fixture@invalid\",\n        \"created_at\": \"<TS>\",\n        \"created_by\": \"plan007-fixture\",\n        \"updated_at\": \"<TS>\",\n        \"dependency_type\": \"parent-child\"\n      }\n    ],\n    \"parent\": \"<ID1>\",\n    \"dependent_count\": 1,\n    \"dependency_count\": 1,\n    \"comment_count\": 0,\n    \"revision\": \"<REV>\"\n  }\n]\n",
+   "stderr": ""
+  },
+  {
+   "name": "cu",
+   "argv": "bd close <ID4> -r done --json",
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"<ID4>\",\n    \"title\": \"U\",\n    \"status\": \"closed\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"<TS>\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"<TS>\",\n    \"closed_at\": \"<TS>\",\n    \"close_reason\": \"done\"\n  }\n]\n",
+   "stderr": ""
+  },
+  {
+   "name": "sp",
+   "argv": "bd show <ID1> --json",
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"<ID1>\",\n    \"title\": \"P\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"epic\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"<TS>\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"<TS>\",\n    \"dependent_count\": 2,\n    \"dependency_count\": 0,\n    \"comment_count\": 0,\n    \"revision\": \"<REV>\"\n  }\n]\n",
+   "stderr": ""
+  },
+  {
+   "name": "rend",
+   "argv": "bd ready --json",
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"<ID1>\",\n    \"title\": \"P\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"epic\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"<TS>\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"<TS>\",\n    \"dependency_count\": 0,\n    \"dependent_count\": 0,\n    \"comment_count\": 0\n  },\n  {\n    \"id\": \"<ID2>\",\n    \"title\": \"C\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"epic\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"<TS>\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"<TS>\",\n    \"dependencies\": [\n      {\n        \"issue_id\": \"<ID2>\",\n        \"depends_on_id\": \"<ID1>\",\n        \"type\": \"parent-child\",\n        \"created_at\": \"<TS>\",\n        \"created_by\": \"plan007-fixture\",\n        \"metadata\": \"{}\"\n      }\n    ],\n    \"dependency_count\": 0,\n    \"dependent_count\": 0,\n    \"comment_count\": 0,\n    \"parent\": \"<ID1>\"\n  }\n]\n",
+   "stderr": ""
+  }
+ ],
+ "raw_sandbox_root": "<SANDBOX>"
+}

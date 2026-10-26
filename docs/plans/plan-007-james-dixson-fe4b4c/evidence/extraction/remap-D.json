@@ -1,0 +1,1522 @@
+{
+  "group": "D",
+  "files_read": [
+    "yf/src/beads_init.rs",
+    "yf/src/preflight.rs",
+    "yf/src/tool.rs",
+    "yf/src/cmd/doctor/checks.rs",
+    "yf/src/cmd/doctor/mod.rs",
+    "yf/src/cmd/doctor/check.rs",
+    "yf/src/cmd/harness/settings.rs",
+    "yf/src/cmd/harness/profile.rs",
+    "yf/src/cmd/harness/minimize.rs",
+    "yf/profiles/claude-code.json",
+    "yf/profiles/codex.json",
+    "yf/profiles/opencode.json",
+    "skills/yf-beads-init/SKILL.md",
+    "skills/yf-beads-init/SPEC.md",
+    "skills/yf-beads-init/protocols/BEADS_INIT.md",
+    "skills/yf-beads-init/scripts/beads_init.py",
+    "skills/yf-beads-init/evals/triggers.json",
+    "skills/yf-beads-extra/SKILL.md",
+    "skills/yf-beads-extra/spec/cli.md",
+    "skills/yf-beads-extra/spec/json-and-scope.md",
+    "skills/yf-beads-authoring/SKILL.md",
+    "skills/yf-beads-authoring/spec/orchestration.md",
+    "skills/yf-beads-authoring/spec/formulas.md"
+  ],
+  "contracts": [
+    {
+      "id": "CC-D-01",
+      "title": "bd status --json health classification by error key, not exit code",
+      "caller": {
+        "path": "yf/src/beads_init.rs",
+        "lines": "160-282",
+        "symbol": "classify / verify",
+        "role": "engine"
+      },
+      "command": "bd status",
+      "options": [
+        "--json"
+      ],
+      "input_assumptions": "Runs with cwd = repo root (run_in sets current_dir) so bd resolves the store for THAT repo; caller has already checked `.beads/` dir existence (repo_initialized) and that bd >= 1.0.5 is on PATH.",
+      "consumed_output": {
+        "shape": "object",
+        "fields": [
+          "error"
+        ],
+        "parse": "first_json_doc(): trims; whole-text JSON parse (object, or first object inside an array); else first balanced {...} block (tolerates leading log lines / multi-doc). Only presence of the `error` key is inspected; error value is stringified for diagnostics and lowercased for WEDGED_MARKERS ('schema migration','dirty table','pending schema'). Any other fields (e.g. open/closed/ready counts) are ignored."
+      },
+      "exit_handling": "Exit code is NOT used for classification (only echoed into the diagnostic text). doc with `error` + .beads present -> corrupted; no .beads and (no doc or error) -> not_initialized; unparseable/empty + .beads present -> corrupted; parseable without `error` -> ok. Spawn failure (bd missing) yields rc 127 + empty stdout -> treated as unparseable.",
+      "state_effects": "none (read-only)",
+      "classification": "required",
+      "requirement_basis": "Every beads-backed skill preflight routes through verify() (preflight.rs bd_init_status 690-720). A store that never emits a parseable JSON object on stdout from `bd status --json` is classed corrupted/not_initialized and preflight returns bd_not_initialized, blocking the skill. Unit tests 1640-1697 pin the shape: '{\"error\": ...}' and '{\"open\": 3, ...}'.",
+      "incidental": "The specific count fields of bd status output; the exact error text (only substrings matter for remediation wording, not status); bd's exit-0-with-error-JSON behavior is tolerated, not needed.",
+      "boundary": "adapter-syntax",
+      "boundary_note": "Health probe envelope: any status verb that returns a JSON object and signals failure with a top-level `error` key satisfies it.",
+      "families": [
+        "F2",
+        "F10"
+      ],
+      "call_site_ids": [
+        "CS-2bad04e26c",
+        "CS-d2c8f0f503",
+        "CS-37454eae8a",
+        "CS-46c59bee7a",
+        "CS-f43f748f5b",
+        "CS-05466f51cf",
+        "CS-0fc9096002",
+        "CS-5cc642a3b2",
+        "CS-13ef880b37",
+        "CS-70acf364de",
+        "CS-77fe236b68",
+        "CS-2697ef9011",
+        "CS-c59e192f03"
+      ],
+      "evidence": "source+mock",
+      "excerpt": "let (rc, out, err) = run_in(&[\"bd\", \"status\", \"--json\"], 60, repo_root);\n    let (status, functional) = classify(&out, r.repo_initialized);"
+    },
+    {
+      "id": "CC-D-02",
+      "title": "Preflight secondary bd status --json exit-code gate (process cwd)",
+      "caller": {
+        "path": "yf/src/preflight.rs",
+        "lines": "826-845",
+        "symbol": "bd_not_initialized_status",
+        "role": "engine"
+      },
+      "command": "bd status",
+      "options": [
+        "--json"
+      ],
+      "input_assumptions": "Reached only after verify() returned ok (bd_init_status -> None). Invoked WITHOUT current_dir, i.e. in the yf process cwd, not env.repo_root.",
+      "consumed_output": {
+        "shape": "exit-only",
+        "fields": [],
+        "parse": "stdout ignored; only o.status.success()"
+      },
+      "exit_handling": "exit 0 -> pass (None); nonzero or spawn error -> preflight status bd_not_initialized with 'Run: bd init'.",
+      "state_effects": "none",
+      "classification": "required",
+      "requirement_basis": "In the ok path the code runs `Command::new(\"bd\").args([\"status\",\"--json\"])...map(|o| o.status.success())`; a healthy store whose status verb exits nonzero would be rejected even though the JSON classifier passed. So a healthy `bd status --json` must exit 0.",
+      "incidental": "bd may exit 0 on error-JSON (the wedged case) — irrelevant here because verify already returned ok.",
+      "boundary": "adapter-syntax",
+      "boundary_note": "Exit-0-on-healthy is the only demand; cwd mismatch vs repo_root is a consumer quirk worth flagging.",
+      "families": [
+        "F2"
+      ],
+      "call_site_ids": [
+        "CS-74ee16f6c9",
+        "CS-d6219521e6"
+      ],
+      "evidence": "source",
+      "excerpt": "let ok = Command::new(\"bd\")\n        .args([\"status\", \"--json\"])\n        .output()\n        .map(|o| o.status.success())\n        .unwrap_or(false);"
+    },
+    {
+      "id": "CC-D-03",
+      "title": "bd version / bd --version prints a parseable M.N[.P] on stdout",
+      "caller": {
+        "path": "yf/src/tool.rs",
+        "lines": "63-126",
+        "symbol": "extract_version_tuple / tool_version",
+        "role": "engine"
+      },
+      "command": "bd version",
+      "options": [
+        "--version"
+      ],
+      "input_assumptions": "bd resolved on PATH (resolve_tool_in). beads_init.rs parse_bd_version (1577-1579) and doctor BinCheck (checks.rs 746-752) use the `version` subcommand; preflight.rs parse_bd_version (662) uses `--version`.",
+      "consumed_output": {
+        "shape": "text",
+        "fields": [
+          "major",
+          "minor",
+          "patch"
+        ],
+        "parse": "First \\d+.\\d+(.\\d+)? anywhere in stdout (patch defaults 0; tolerates 'bd version 1.0.5', 'v1.2', '1.0.5-rc1', 'beads v1.0.5 (abc)'). stderr ignored."
+      },
+      "exit_handling": "Non-success exit or no triple -> None -> 'bd' added to missing (deps_missing / system_deps_missing; doctor axis fail 'version unparseable'). Version < min -> 'bd>=X.Y.Z' missing + 'Upgrade beads: bd upgrade' instruction.",
+      "state_effects": "none",
+      "classification": "required",
+      "requirement_basis": "check_system_deps (preflight.rs 593-635) returns system_deps_missing when parse fails or v < min, aborting every bd-dependent skill. Minimum is 1.0.5 in code (MIN_BD_VERSION, BD_MIN, DEFAULT_MIN_BD_VERSION) but skill descriptors may raise it (yf-beads-init SKILL.md frontmatter min-bd-version: 1.1.0).",
+      "incidental": "Build hash / suffix text after the version; which of the two spellings bd actually supports beyond printing a version.",
+      "boundary": "adapter-syntax",
+      "boundary_note": "An emulator must answer BOTH `version` and `--version` with a semver >= the highest descriptor min (1.1.0) on stdout, exit 0.",
+      "families": [
+        "F1"
+      ],
+      "call_site_ids": [
+        "CS-4840686544",
+        "CS-5c9baac736",
+        "CS-2403eab718",
+        "CS-4560401f3b",
+        "CS-48c56531b3",
+        "CS-800ce5d93a",
+        "CS-37f6facc8d",
+        "CS-014fcc7229",
+        "CS-64f76f4644"
+      ],
+      "evidence": "source+mock",
+      "excerpt": "let out = Command::new(bin).arg(version_arg).output().ok()?;\n    if !out.status.success() {\n        return None;\n    }"
+    },
+    {
+      "id": "CC-D-04",
+      "title": "bd doctor text scraped for advisory error lines",
+      "caller": {
+        "path": "yf/src/beads_init.rs",
+        "lines": "303-310",
+        "symbol": "verify (step 4 advisory hygiene)",
+        "role": "engine"
+      },
+      "command": "bd doctor",
+      "options": [],
+      "input_assumptions": "Only after status classified ok; cwd = repo root.",
+      "consumed_output": {
+        "shape": "text",
+        "fields": [],
+        "parse": "Line scan: lines containing U+2716 and 'error' (case-insensitive) and not ' 0 ' are appended to diagnostics."
+      },
+      "exit_handling": "Exit code and stderr ignored; absent/failed doctor simply adds no diagnostics.",
+      "state_effects": "none",
+      "classification": "optional",
+      "requirement_basis": "Comment: 'advisory hygiene (does not change status)'; r.status is never modified in this block.",
+      "incidental": "bd doctor's human-readable layout, glyphs, check names (Remote Consistency, Dolt Status).",
+      "boundary": "app-policy",
+      "boundary_note": "Diagnostics-only; emulator may print nothing.",
+      "families": [
+        "F4"
+      ],
+      "call_site_ids": [
+        "CS-976c4acf90",
+        "CS-66384b0a26",
+        "CS-7fb0338ab5",
+        "CS-21a774d300"
+      ],
+      "evidence": "source",
+      "excerpt": "let (_, doctor_out, _) = run_in(&[\"bd\", \"doctor\"], 60, repo_root);"
+    },
+    {
+      "id": "CC-D-05",
+      "title": "bd init --skip-hooks --skip-agents creates a usable store",
+      "caller": {
+        "path": "yf/src/beads_init.rs",
+        "lines": "455-506",
+        "symbol": "repair (NotInitialized branch)",
+        "role": "engine"
+      },
+      "command": "bd init",
+      "options": [
+        "--skip-hooks",
+        "--skip-agents"
+      ],
+      "input_assumptions": "verify() said not_initialized (no .beads/); cwd = git root or cwd (dest::git_root_or_cwd). Operator confirmed intent (SKILL.md step 1).",
+      "consumed_output": {
+        "shape": "exit-only",
+        "fields": [],
+        "parse": "stdout discarded; rc and first 200 chars of stderr recorded in RepairStep."
+      },
+      "exit_handling": "Step rc is recorded but does not short-circuit the sequence; overall success is the post-repair verify() == ok, else `yf doctor --repair` bails 'repair did not reach a healthy state' (doctor/mod.rs 177-184).",
+      "state_effects": "Creates `.beads/` such that a subsequent `bd status --json` returns a JSON object without `error`. Must not install git hooks or write AGENTS.md/CLAUDE.md/.codex blocks.",
+      "classification": "required",
+      "requirement_basis": "The not_initialized repair path; after-verify must reach ok or the command fails. Gated integration test init_path_under_local_only_implies_remote_removal (1861-1897) exercises it against a real bd (skipped when bd absent).",
+      "incidental": "bd init auto-wiring a Dolt remote from git origin (measured, #160) — the consumer actively removes it; init's printed banner.",
+      "boundary": "adapter-syntax",
+      "boundary_note": "Store bootstrap; flags are bd harness-integration suppressions an emulator can accept as no-ops.",
+      "families": [
+        "F1"
+      ],
+      "call_site_ids": [
+        "CS-881ff2d5c3",
+        "CS-2028d101c9",
+        "CS-a759876512",
+        "CS-9657bf40cb",
+        "CS-2bb8a8886f",
+        "CS-61bf929e9e",
+        "CS-2512687165",
+        "CS-dc71bf21fd",
+        "CS-58746cad78"
+      ],
+      "evidence": "source+mock",
+      "excerpt": "plan.push(shelled(\n            \"initialize beads (suppress hooks + agents cruft)\",\n            &[\"bd\", \"init\", \"--skip-hooks\", \"--skip-agents\"],"
+    },
+    {
+      "id": "CC-D-06",
+      "title": "Wedged-migration repair: bd dolt stop -> bd migrate schema -> bd migrate",
+      "caller": {
+        "path": "yf/src/beads_init.rs",
+        "lines": "354-377",
+        "symbol": "wedged_migration_steps (used by repair 513-524)",
+        "role": "engine"
+      },
+      "command": "bd migrate schema",
+      "options": [],
+      "input_assumptions": "verify() == corrupted. Mode decided from .beads/metadata.json dolt_mode or dolt-server.{pid,port} presence (decide_embedded 679-693). Server mode prepends `bd dolt stop`; embedded mode prepends a native raw-dolt commit instead.",
+      "consumed_output": {
+        "shape": "exit-only",
+        "fields": [],
+        "parse": "rc + truncated stderr recorded per step."
+      },
+      "exit_handling": "Per-step rc not gating; final success = after-verify ok. verify() remediation text names these commands when the error contains a WEDGED_MARKER.",
+      "state_effects": "Pending schema migrations applied; subsequent bd status --json has no `error` key.",
+      "classification": "optional",
+      "requirement_basis": "Reached only when the store reports corrupted (error key). A store that never wedges never triggers it; but if it does report corrupted, the only automated recovery is this exact sequence. Unit tests corrupted_plan_has_migration_order (1733-1751) and corrupted_embedded_plan_uses_native_commit_not_dolt_stop (1753-1779) pin the order.",
+      "incidental": "Dolt server / embedded storage layout, metadata.json dolt_mode, BD_SMART_GATE remote-migrate gate.",
+      "boundary": "unresolved",
+      "boundary_note": "Dolt-storage maintenance; an emulator without migrations would make these exit-0 no-ops or never report corrupted.",
+      "families": [
+        "F10"
+      ],
+      "call_site_ids": [
+        "CS-d430a9f874",
+        "CS-d259d8bbc5",
+        "CS-3626287e48",
+        "CS-245eeae1dc",
+        "CS-e596d56db3",
+        "CS-857436c4b9",
+        "CS-04961813a9",
+        "CS-cdd1dee0a4",
+        "CS-8a5d187773",
+        "CS-101ca47b85",
+        "CS-96e9f1b63c",
+        "CS-700aa7b353",
+        "CS-37c6b72e96",
+        "CS-ba8e6511cb",
+        "CS-8c1ec5b684",
+        "CS-ad26dded55",
+        "CS-dafbc3d691"
+      ],
+      "evidence": "source+mock",
+      "excerpt": "(\"update db metadata version\", false, vec![\"bd\", \"migrate\"]),"
+    },
+    {
+      "id": "CC-D-07",
+      "title": "bd dolt commit as last-resort embedded working-set flush",
+      "caller": {
+        "path": "yf/src/beads_init.rs",
+        "lines": "850-882",
+        "symbol": "dolt_commit_embedded",
+        "role": "engine"
+      },
+      "command": "bd dolt commit",
+      "options": [],
+      "input_assumptions": "Embedded mode, Dolt repo root derivable, raw `dolt` NOT on PATH. cwd = repo root.",
+      "consumed_output": {
+        "shape": "exit-only",
+        "fields": [],
+        "parse": "rc only; stderr folded into failure message."
+      },
+      "exit_handling": "rc 0 -> step ok; nonzero -> step rc>=1 with remediation 'install dolt or commit the embedded working set manually'.",
+      "state_effects": "Dirty Dolt working set committed (data-preserving).",
+      "classification": "optional",
+      "requirement_basis": "Fallback only (`if which(\"dolt\").is_some()` returns earlier). SKILL.md: on bd >= 1.1.0 `bd dolt commit` opens a wedged embedded DB.",
+      "incidental": "Version-dependent ability of bd dolt/vc commit to open a wedged DB.",
+      "boundary": "unresolved",
+      "boundary_note": "Storage-engine specific; no graph semantics.",
+      "families": [
+        "F10"
+      ],
+      "call_site_ids": [
+        "CS-3ab31d4d13",
+        "CS-6a8a6b9ac1",
+        "CS-3e1f34d849",
+        "CS-316892dae3",
+        "CS-4307292982",
+        "CS-1ddb30da88"
+      ],
+      "evidence": "source",
+      "excerpt": "let (rc, _o, err) = run_in(&[\"bd\", \"dolt\", \"commit\"], 120, repo_root);"
+    },
+    {
+      "id": "CC-D-08",
+      "title": "bd config get <key> --json value envelope (unset = empty string)",
+      "caller": {
+        "path": "yf/src/beads_init.rs",
+        "lines": "1058-1105",
+        "symbol": "bd_config_value / parse_bd_config_value / has_local_only_remote",
+        "role": "engine"
+      },
+      "command": "bd config get",
+      "options": [
+        "--json"
+      ],
+      "input_assumptions": "cwd = repo root; keys read: dolt.local-only, sync.remote. Called from preflight detect_canonicalization_drift and doctor LocalOnlyRemoteCheck (checks.rs 709-740) only when .beads/ exists.",
+      "consumed_output": {
+        "shape": "object",
+        "fields": [
+          "value"
+        ],
+        "parse": "Strict serde_json::from_str of the WHOLE stdout (no warning-prefix tolerance). value String -> itself; missing/null -> \"\"; other JSON -> to_string. Unparseable -> None. The plain-text form is deliberately avoided because it prints '<key> (not set in config.yaml)' at exit 0 (#43)."
+      },
+      "exit_handling": "nonzero -> None -> treated as not local-only / no sync.remote (no drift reported).",
+      "state_effects": "none",
+      "classification": "required",
+      "requirement_basis": "has_local_only_remote drives the preflight drift offer and the doctor 'beads local-only remote' axis (fail). Test bd_config_value_unset_is_empty (2213-2232) pins '{\"key\":\"sync.remote\",\"location\":\"config.yaml\",\"value\":\"\"}'. A warning line before the JSON would silently disable detection.",
+      "incidental": "`key` and `location` fields; config.yaml as backing store.",
+      "boundary": "adapter-syntax",
+      "boundary_note": "Key/value config read; unset must serialize as value:\"\" or null.",
+      "families": [
+        "F9"
+      ],
+      "call_site_ids": [
+        "CS-7c3733476c",
+        "CS-732bcf32b2",
+        "CS-190ac1fcf3",
+        "CS-86f420963c",
+        "CS-580f917eb6",
+        "CS-795a3cdab5",
+        "CS-5c2dabbd29",
+        "CS-27f8c7e4a0"
+      ],
+      "evidence": "source+mock",
+      "excerpt": "let (rc, out, _) = run_in(&[\"bd\", \"config\", \"get\", key, \"--json\"], 30, repo_root);\n    if rc != 0 {\n        return None;\n    }"
+    },
+    {
+      "id": "CC-D-09",
+      "title": "bd config set for dolt.local-only and doctor.suppress.git-hooks",
+      "caller": {
+        "path": "yf/src/beads_init.rs",
+        "lines": "484-541",
+        "symbol": "repair",
+        "role": "engine"
+      },
+      "command": "bd config set",
+      "options": [],
+      "input_assumptions": "Store exists (after init or for an initialized repo with --local-only).",
+      "consumed_output": {
+        "shape": "exit-only",
+        "fields": [],
+        "parse": "rc + stderr recorded."
+      },
+      "exit_handling": "Not gating; success judged by after-verify.",
+      "state_effects": "Persist key=value so a later `bd config get <key> --json` returns value \"true\" (round-trip consumed by CC-D-08).",
+      "classification": "optional",
+      "requirement_basis": "Only on init path or with --local-only; config read-back (CC-D-08) is the part with an observable consumer effect.",
+      "incidental": "That dolt.local-only is an init-time skip flag, not a runtime guard (REQ-BINIT-027).",
+      "boundary": "adapter-syntax",
+      "boundary_note": "Generic config set/get round-trip.",
+      "families": [
+        "F9"
+      ],
+      "call_site_ids": [
+        "CS-1ffb3ce87d",
+        "CS-026b7a1205",
+        "CS-2163a3d153",
+        "CS-11c005f5c2",
+        "CS-9f6e2a4fe2",
+        "CS-93099d34dd",
+        "CS-ea9696df4f",
+        "CS-0ebe36d08a"
+      ],
+      "evidence": "source",
+      "excerpt": "&[\"bd\", \"config\", \"set\", \"dolt.local-only\", \"true\"],"
+    },
+    {
+      "id": "CC-D-10",
+      "title": "Hardening: bd doctor --fix, bd migrate, bd export -o .beads/issues.jsonl",
+      "caller": {
+        "path": "yf/src/beads_init.rs",
+        "lines": "526-546",
+        "symbol": "repair (hardening)",
+        "role": "engine"
+      },
+      "command": "bd export",
+      "options": [
+        "-o"
+      ],
+      "input_assumptions": "Runs on every repair when .beads exists (after init/migration).",
+      "consumed_output": {
+        "shape": "exit-only",
+        "fields": [],
+        "parse": "rc + stderr recorded; exported file not read back by yf."
+      },
+      "exit_handling": "Not gating.",
+      "state_effects": "Writes portable JSONL record at .beads/issues.jsonl (SKILL.md: ensure it is not gitignored); doctor --fix tops up gitignore.",
+      "classification": "optional",
+      "requirement_basis": "Nothing in yf parses issues.jsonl; the step's failure does not change the verdict.",
+      "incidental": "JSONL record schema; doctor --fix's specific fixes.",
+      "boundary": "app-policy",
+      "boundary_note": "Portable snapshot is a repo-hygiene policy, not consumed.",
+      "families": [
+        "F1"
+      ],
+      "call_site_ids": [
+        "CS-d72e4b7783",
+        "CS-cf3718c65e",
+        "CS-0f8f36e92f",
+        "CS-f647b2ac71",
+        "CS-98a769a5fc",
+        "CS-19ab9b2f21",
+        "CS-badfd6aff6",
+        "CS-d6cb3aa80e",
+        "CS-22c3ebff68",
+        "CS-5c874c7517"
+      ],
+      "evidence": "source",
+      "excerpt": "&[\"bd\", \"export\", \"-o\", \".beads/issues.jsonl\"],"
+    },
+    {
+      "id": "CC-D-11",
+      "title": "Cruft cleanup: bd hooks uninstall, bd setup claude|codex --remove",
+      "caller": {
+        "path": "yf/src/beads_init.rs",
+        "lines": "554-573",
+        "symbol": "repair (B.3/B.4 cleanup)",
+        "role": "engine"
+      },
+      "command": "bd setup claude",
+      "options": [
+        "--remove"
+      ],
+      "input_assumptions": "Idempotent; expected no-op on a clean repo.",
+      "consumed_output": {
+        "shape": "exit-only",
+        "fields": [],
+        "parse": "rc + stderr recorded."
+      },
+      "exit_handling": "Not gating.",
+      "state_effects": "Removes beads git hooks, CLAUDE.md/AGENTS.md managed blocks, .claude/settings.json hook entry, .agents/skills/beads, .codex setup (yf also does native marker-scoped fallbacks).",
+      "classification": "excluded",
+      "requirement_basis": "Harness-integration cruft owned by bd, not graph behavior; yf only wants these artifacts absent. Harness tune (settings.rs 14, profile.rs 101) merely preserves any bd setup claude hook block; no profile in yf/profiles/*.json carries a bd permission pattern (only claude-code.json todoFeatureEnabled=false rationale).",
+      "incidental": "Marker strings '<!-- BEGIN BEADS INTEGRATION' / 'BEADS CODEX SETUP'; hook shim content 'bd hooks run'.",
+      "boundary": "app-policy",
+      "boundary_note": "An emulator that never writes these artifacts satisfies the consumer; verbs may be exit-0 no-ops.",
+      "families": [],
+      "call_site_ids": [
+        "CS-6b7609a549",
+        "CS-f5cbb970c7",
+        "CS-f955ad516b",
+        "CS-bdfcc3a7e3",
+        "CS-6bce30558c",
+        "CS-5d7a2b44a7",
+        "CS-ca651bd056",
+        "CS-cc10f93d8b",
+        "CS-4ff3fbe77b"
+      ],
+      "evidence": "source",
+      "excerpt": "&[\"bd\", \"setup\", \"claude\", \"--remove\"],"
+    },
+    {
+      "id": "CC-D-12",
+      "title": "Formula protos resolved from <repo>/.beads/formulas/<name>.formula.toml",
+      "caller": {
+        "path": "yf/src/preflight.rs",
+        "lines": "1108-1180",
+        "symbol": "stage_formulas",
+        "role": "engine"
+      },
+      "command": "bd mol pour",
+      "options": [],
+      "input_assumptions": "Preflight copies each embedded formulas/*.formula.toml into .beads/formulas/ (only if .beads/ exists), records provenance in .beads/formulas/.yf-staged.json, and re-stages on every run; skills then call bare `bd mol pour|wisp <name>` with no per-call cp.",
+      "consumed_output": {
+        "shape": "none",
+        "fields": [],
+        "parse": "n/a (file staging)"
+      },
+      "exit_handling": "Staging I/O failure is surfaced as an instruction string, never fatal. Doc comment: missing destination 'would fail bd mol pour|wisp with proto not found'.",
+      "state_effects": "Formula TOML files present where bd looks them up; bd must ignore the .yf-staged.json marker file.",
+      "classification": "required",
+      "requirement_basis": "authoring SKILL.md 142-145: 'bd resolves molecule protos from a repo's .beads/formulas/, not the skill dir, so a formula must be present there for bd mol pour|wisp <name> to work.' Staging tests 1624-1760 pin the copy behaviour.",
+      "incidental": "Other bd formula search paths (user/global dirs) are not relied on.",
+      "boundary": "library-capability",
+      "boundary_note": "Formula lookup by name from a per-store directory of .formula.toml files.",
+      "families": [
+        "F6"
+      ],
+      "call_site_ids": [
+        "CS-6fce5674ab",
+        "CS-aafa8db92f",
+        "CS-11adddb16a",
+        "CS-c9e00f3c8c",
+        "CS-229f5bd407",
+        "CS-b6463894da"
+      ],
+      "evidence": "source+mock",
+      "excerpt": "write each embedded `formulas/*.formula.toml` into the project's\n/// `.beads/formulas/`, **verifying the destination on every run**"
+    },
+    {
+      "id": "CC-D-13",
+      "title": "bd mol pour <name> --var k=v --json returns {new_epic_id, id_mapping}",
+      "caller": {
+        "path": "skills/yf-beads-extra/SKILL.md",
+        "lines": "250-260",
+        "symbol": "`bd mol pour` output shape",
+        "role": "documentation"
+      },
+      "command": "bd mol pour",
+      "options": [
+        "--json",
+        "--var"
+      ],
+      "input_assumptions": "Formula staged (CC-D-12); vars supplied as repeated --var key=value; required vars declared in [vars.*].",
+      "consumed_output": {
+        "shape": "object",
+        "fields": [
+          "new_epic_id",
+          "id_mapping"
+        ],
+        "parse": "Prose: capture both; id_mapping keys are '<formula>.<step-id>' -> bead id. Actual parsers live in yf-plan/yf-research (other groups)."
+      },
+      "exit_handling": "Not specified here; 'proto not found' when unstaged.",
+      "state_effects": "Creates an epic (molecule root) plus one bead per step with needs-> blocks edges; step description propagates, [steps.metadata] does NOT propagate (authoring SKILL.md 265-266).",
+      "classification": "required",
+      "requirement_basis": "Prose-derived (REQ-CLI-007): 'Without id_mapping you cannot wire downstream beads to formula-created gates without re-discovering them.' Doctor test fixture checks.rs 1604-1613 uses the `$(bd mol pour plan-execute --var x=1 --json)` shape.",
+      "incidental": "Other fields in the pour result; molecule bead type.",
+      "boundary": "library-capability",
+      "boundary_note": "Template instantiation returning root id + step->id map.",
+      "families": [
+        "F6"
+      ],
+      "call_site_ids": [
+        "CS-7b021ba26d",
+        "CS-06934d93ac",
+        "CS-5e973ce111",
+        "CS-e6d60d34e4",
+        "CS-da8f3ecbb1",
+        "CS-285417a0c4",
+        "CS-6ebb056fc0"
+      ],
+      "evidence": "source+mock",
+      "excerpt": "`bd mol pour <formula> --json` returns one object with:\n\n- `new_epic_id` — the top-level epic bead created by the formula."
+    },
+    {
+      "id": "CC-D-14",
+      "title": "Formula gate step pours to wrapper task + real gate bead",
+      "caller": {
+        "path": "skills/yf-beads-authoring/SKILL.md",
+        "lines": "196-209",
+        "symbol": "Formula gate steps (1.0.5 gotcha)",
+        "role": "documentation"
+      },
+      "command": "bd gate resolve",
+      "options": [],
+      "input_assumptions": "Formula step `type = \"gate\"` with [steps.gate] type=human.",
+      "consumed_output": {
+        "shape": "object",
+        "fields": [
+          "id_mapping.<f>.<step>",
+          "id_mapping.<f>.gate-<step>"
+        ],
+        "parse": "Downstream --deps wire to id_mapping['<f>.<step>'] (task wrapper titled 'Begin: ...'); bd gate resolve targets id_mapping['<f>.gate-<step>']."
+      },
+      "exit_handling": "bd gate resolve on the wrapper fails with '... is not a gate issue (type=task)'.",
+      "state_effects": "Resolving the gate unblocks the wrapper, which the coordinator then closes, releasing downstream work.",
+      "classification": "required",
+      "requirement_basis": "Prose-derived (REQ-CLI-007 second clause); consumers key on both id_mapping names, so both must exist after pour.",
+      "incidental": "The 'Begin:' title prefix.",
+      "boundary": "library-capability",
+      "boundary_note": "Gate semantics compiled from formula: gate node blocks a wrapper task node.",
+      "families": [
+        "F5",
+        "F6"
+      ],
+      "call_site_ids": [
+        "CS-d858ea2f41",
+        "CS-ad89e5d337",
+        "CS-c12290ff70",
+        "CS-a57f5def45",
+        "CS-0e516afebe"
+      ],
+      "evidence": "source",
+      "excerpt": "So for a step `id = \"start-gate\"`: depend downstream work on `id_mapping[\"<f>.start-gate\"]`,\nbut resolve with `bd gate resolve id_mapping[\"<f>.gate-start-gate\"]`."
+    },
+    {
+      "id": "CC-D-15",
+      "title": "bd mol pour --dry-run validates a staged formula",
+      "caller": {
+        "path": "skills/yf-beads-authoring/SKILL.md",
+        "lines": "162-165",
+        "symbol": "Beads formulas",
+        "role": "documentation"
+      },
+      "command": "bd mol pour",
+      "options": [
+        "--dry-run"
+      ],
+      "input_assumptions": "Proto staged by a prior preflight.",
+      "consumed_output": {
+        "shape": "text",
+        "fields": [],
+        "parse": "Human inspection only."
+      },
+      "exit_handling": "Unspecified.",
+      "state_effects": "none expected",
+      "classification": "optional",
+      "requirement_basis": "Authoring-time test advice; no runtime code path depends on it.",
+      "incidental": "Dry-run output format.",
+      "boundary": "library-capability",
+      "boundary_note": "Template validation without instantiation.",
+      "families": [
+        "F6"
+      ],
+      "call_site_ids": [
+        "CS-20c1d5979a",
+        "CS-54d0696471",
+        "CS-607299a708"
+      ],
+      "evidence": "source",
+      "excerpt": "Test a formula with `bd mol pour <name> --dry-run` before\nwiring the full pipeline"
+    },
+    {
+      "id": "CC-D-16",
+      "title": "bd mol wisp / bd mol burn ephemeral formulas",
+      "caller": {
+        "path": "skills/yf-beads-extra/SKILL.md",
+        "lines": "258-260",
+        "symbol": "`bd mol pour` output shape",
+        "role": "documentation"
+      },
+      "command": "bd mol wisp",
+      "options": [
+        "--json"
+      ],
+      "input_assumptions": "Formula with phase = \"vapor\" staged in .beads/formulas/.",
+      "consumed_output": {
+        "shape": "object",
+        "fields": [],
+        "parse": "Not specified in group D; doctor fixture shows `WISP=$(bd mol wisp plan-investigate --json)`."
+      },
+      "exit_handling": "Unspecified.",
+      "state_effects": "Ephemeral instance; `bd mol burn <id>` discards it. Authoring resilience: vapor beads MAY be auto-closed on resume.",
+      "classification": "unresolved",
+      "requirement_basis": "Prose only: '(`bd mol wisp` is the ephemeral/vapor equivalent; `bd mol burn <id>` discards a wisp.)' No output fields stated here.",
+      "incidental": "",
+      "boundary": "unresolved",
+      "boundary_note": "Ephemeral lifecycle may be library-capability (TTL/discard) or app-policy.",
+      "families": [
+        "F8"
+      ],
+      "call_site_ids": [
+        "CS-4c310d2a2f",
+        "CS-16a8567c33",
+        "CS-f8d9647443",
+        "CS-a7454879a5"
+      ],
+      "evidence": "source+mock",
+      "excerpt": "(`bd mol wisp` is the ephemeral/vapor equivalent;\n`bd mol burn <id>` discards a wisp.)"
+    },
+    {
+      "id": "CC-D-17",
+      "title": "Gate resolution verbs: bd gate resolve or bd close; no approve/eval",
+      "caller": {
+        "path": "skills/yf-beads-extra/SKILL.md",
+        "lines": "57-73",
+        "symbol": "Gates",
+        "role": "documentation"
+      },
+      "command": "bd gate resolve",
+      "options": [],
+      "input_assumptions": "Target id is a gate-type bead.",
+      "consumed_output": {
+        "shape": "exit-only",
+        "fields": [],
+        "parse": "n/a"
+      },
+      "exit_handling": "Non-gate target errors (CC-D-14).",
+      "state_effects": "Gate becomes terminal/resolved; beads blocked by it become ready; resolved gate does not surface in bd ready (REQ-CLI-002).",
+      "classification": "required",
+      "requirement_basis": "Coordinate subcommand (authoring SKILL.md 415-421) resolves the start gate to begin execution; prose-derived.",
+      "incidental": "Gate verbs add-waiter/check/discover; gate types timer, gh:run, gh:pr, bead.",
+      "boundary": "library-capability",
+      "boundary_note": "Gate resolve = state transition that releases blocked dependents.",
+      "families": [
+        "F5"
+      ],
+      "call_site_ids": [
+        "CS-bb84f5ee89",
+        "CS-1f0126eef8",
+        "CS-3002184a53",
+        "CS-b3d98944ad",
+        "CS-a28b0986f2",
+        "CS-819bc7faeb",
+        "CS-28c98145bd",
+        "CS-dd609527bc",
+        "CS-d39e1e9276",
+        "CS-0c14bb3ae4",
+        "CS-ae2def7873",
+        "CS-3becb4843d",
+        "CS-fef38e1fd4"
+      ],
+      "evidence": "source",
+      "excerpt": "Resolve with `bd gate resolve <gate-id>` (or `bd close <gate-id>`). There is no\n  `bd gate approve` subcommand in 1.0.5"
+    },
+    {
+      "id": "CC-D-18",
+      "title": "bd gate list --json enumerates open gates with their parent epic",
+      "caller": {
+        "path": "skills/yf-beads-authoring/SKILL.md",
+        "lines": "397-408",
+        "symbol": "Coordinate subcommand / Gate auto-detection",
+        "role": "documentation"
+      },
+      "command": "bd gate list",
+      "options": [
+        "--json"
+      ],
+      "input_assumptions": "Multiple concurrent molecules may each have an open gate.",
+      "consumed_output": {
+        "shape": "array",
+        "fields": [
+          "id",
+          "status",
+          "parent"
+        ],
+        "parse": "Prose: filter 'open gates parented to epics poured from this skill's formula'; branch on count 0/1/N. Exact field names unresolved in group D."
+      },
+      "exit_handling": "Unspecified.",
+      "state_effects": "none",
+      "classification": "required",
+      "requirement_basis": "Prose-derived: gate auto-detection table (0 warn, 1 auto-resolve, N ask). Also listed as an audit universe source (extra SKILL.md 145-151).",
+      "incidental": "",
+      "boundary": "adapter-syntax",
+      "boundary_note": "Enumeration of open gates with parent linkage; field naming is adapter detail.",
+      "families": [
+        "F5",
+        "F9"
+      ],
+      "call_site_ids": [
+        "CS-40f578ed7a",
+        "CS-5c78bac64a",
+        "CS-448b8853fb",
+        "CS-7ced47fb17",
+        "CS-1a066c1ad5"
+      ],
+      "evidence": "source",
+      "excerpt": "With no identifier, query `bd gate list --json` for open gates parented to epics poured\nfrom this skill's formula"
+    },
+    {
+      "id": "CC-D-19",
+      "title": "Direct gate creation and issue-type enum for bd create -t",
+      "caller": {
+        "path": "skills/yf-beads-extra/SKILL.md",
+        "lines": "37-73",
+        "symbol": "Issue types / Gates",
+        "role": "documentation"
+      },
+      "command": "bd create",
+      "options": [
+        "-t",
+        "--parent"
+      ],
+      "input_assumptions": "Types bug|feature|task|epic|chore|decision plus built-ins gate|event|molecule.",
+      "consumed_output": {
+        "shape": "object",
+        "fields": [
+          "id"
+        ],
+        "parse": "See CC-D-23 for id capture."
+      },
+      "exit_handling": "Unknown type rejected with 'invalid issue type'.",
+      "state_effects": "Bead of the given type; `-t gate --parent <epic>` yields a real gate usable with bd gate resolve; molecule / resolved gate beads do not appear in bd ready.",
+      "classification": "required",
+      "requirement_basis": "REQ-CLI-001/002 (prose). Consumers create epics, tasks and gates by type; ready filtering of gates/molecules is relied on by the coordinator loop.",
+      "incidental": "event type and --event-* flags; type aliases (feat, adr); rejection of unknown types.",
+      "boundary": "library-capability",
+      "boundary_note": "Typed nodes; gate/molecule excluded from ready frontier.",
+      "families": [
+        "F1",
+        "F5"
+      ],
+      "call_site_ids": [
+        "CS-6b0982cf57",
+        "CS-5d9736fce6",
+        "CS-7b215104c5",
+        "CS-5c42b2810e",
+        "CS-857ece68ca",
+        "CS-21f9e69577",
+        "CS-7b4a3f051f",
+        "CS-f8f2e7224b"
+      ],
+      "evidence": "source",
+      "excerpt": "**Direct** — `bd create \"Gate: <name>\" -t gate --parent <epic>`."
+    },
+    {
+      "id": "CC-D-20",
+      "title": "Additive typed dependency edges: bd dep add / bd create --deps type:id",
+      "caller": {
+        "path": "skills/yf-beads-extra/SKILL.md",
+        "lines": "75-114",
+        "symbol": "Dependency-edge mutation",
+        "role": "documentation"
+      },
+      "command": "bd dep add",
+      "options": [
+        "--deps",
+        "--blocks",
+        "--type"
+      ],
+      "input_assumptions": "Both beads exist; arg order `bd dep add <blocked> <blocker>` == `bd dep <blocker> --blocks <blocked>`. Types used by consumers: blocks, parent-child, discovered-from, related (verify against `bd dep add --help`).",
+      "consumed_output": {
+        "shape": "exit-only",
+        "fields": [],
+        "parse": "n/a"
+      },
+      "exit_handling": "Unspecified beyond epic rule (CC-D-21).",
+      "state_effects": "Edge added without dropping existing edges; only `blocks` gates readiness. bd update has no --deps flag.",
+      "classification": "required",
+      "requirement_basis": "REQ-CLI-004 (prose); dynamic fan-out (authoring 211-219) and discovered-from re-entry depend on additive edges.",
+      "incidental": "Other accepted types (tracks, until, caused-by, validates, supersedes); waits-for/conditional-blocks absent in 1.1.2.",
+      "boundary": "library-capability",
+      "boundary_note": "Typed edges with only 'blocks' affecting readiness.",
+      "families": [
+        "F3",
+        "F7"
+      ],
+      "call_site_ids": [
+        "CS-6f62cf383e",
+        "CS-b9728e4e2d",
+        "CS-b75718ec4c",
+        "CS-79e034a8bc",
+        "CS-7d69877bf4",
+        "CS-59382be517",
+        "CS-c436027d9b",
+        "CS-a460118956",
+        "CS-8cce01a895"
+      ],
+      "evidence": "source",
+      "excerpt": "- **Add an edge with `bd dep` — it is additive.** Either form works and neither drops\n  existing edges:"
+    },
+    {
+      "id": "CC-D-21",
+      "title": "Epic blocking rule: a task cannot block an epic",
+      "caller": {
+        "path": "skills/yf-beads-extra/SKILL.md",
+        "lines": "116-121",
+        "symbol": "Epic blocking rule (still live)",
+        "role": "documentation"
+      },
+      "command": "bd dep add",
+      "options": [],
+      "input_assumptions": "blocked = epic, blocker = task.",
+      "consumed_output": {
+        "shape": "text",
+        "fields": [],
+        "parse": "Error text 'epics can only block other epics, not tasks'."
+      },
+      "exit_handling": "Error -> consumers avoid the shape (block epic's children instead).",
+      "state_effects": "none (rejected)",
+      "classification": "optional",
+      "requirement_basis": "Consumers design around the rejection ('Keep formulas flat', authoring 247-249) but no code path relies on bd rejecting; an implementation that accepted it would not break them.",
+      "incidental": "The rejection itself and its message.",
+      "boundary": "app-policy",
+      "boundary_note": "Structural constraint of bd; consumer wiring already avoids it.",
+      "families": [
+        "F3"
+      ],
+      "call_site_ids": [
+        "CS-187170b754",
+        "CS-d6662ddd46"
+      ],
+      "evidence": "source",
+      "excerpt": "`bd dep add <epic> <task>` returns `Error: epics can only block other epics, not tasks`."
+    },
+    {
+      "id": "CC-D-22",
+      "title": "bd close does not enforce close ordering; bd dep cycles integrity check",
+      "caller": {
+        "path": "skills/yf-beads-extra/SKILL.md",
+        "lines": "123-135",
+        "symbol": "Closing with open dependents / Detecting dependency cycles",
+        "role": "documentation"
+      },
+      "command": "bd dep cycles",
+      "options": [],
+      "input_assumptions": "Run after any bd dep add/remove.",
+      "consumed_output": {
+        "shape": "text",
+        "fields": [],
+        "parse": "Unspecified (read-only report of circular blocks chains)."
+      },
+      "exit_handling": "Unspecified whether a cycle yields nonzero.",
+      "state_effects": "none (read-only). bd close <id> closes even with open dependents.",
+      "classification": "unresolved",
+      "requirement_basis": "REQ-CLI-006/010 prose mandate the check, but group D has no parser/exit consumption; cycle output shape is unknown.",
+      "incidental": "Non-refusing close is incidental — consumers order closes themselves.",
+      "boundary": "library-capability",
+      "boundary_note": "Cycle detection over blocks edges.",
+      "families": [
+        "F2",
+        "F4"
+      ],
+      "call_site_ids": [
+        "CS-fb104e5dd7",
+        "CS-8f8becc2b1",
+        "CS-2ed86eeeee",
+        "CS-28cd2b595e",
+        "CS-7f75e68b31",
+        "CS-d14f4462e6",
+        "CS-d5c0c0426a"
+      ],
+      "evidence": "source",
+      "excerpt": "`bd dep cycles` reports any circular `blocks` chains in the graph. Run it after **any**\nedge mutation"
+    },
+    {
+      "id": "CC-D-23",
+      "title": "bd create --json yields an id (null-guarded); --metadata JSON; --parent",
+      "caller": {
+        "path": "skills/yf-beads-authoring/SKILL.md",
+        "lines": "441-452",
+        "symbol": "bd idioms in skill code",
+        "role": "documentation"
+      },
+      "command": "bd create",
+      "options": [
+        "--json",
+        "-t",
+        "--metadata",
+        "--parent",
+        "--deps"
+      ],
+      "input_assumptions": "Metadata built with jq -nc --arg; required keys agent and context; consumer extras namespaced (<skill>_<field>).",
+      "consumed_output": {
+        "shape": "object",
+        "fields": [
+          "id"
+        ],
+        "parse": "jq -r '.id // empty'; empty -> hard stop ('create failed')."
+      },
+      "exit_handling": "Empty id is treated as failure regardless of exit code.",
+      "state_effects": "New bead with metadata object persisted and parent-child linkage.",
+      "classification": "required",
+      "requirement_basis": "Prose: 'If a create returns empty, stop and fix — silent failures cascade into broken dependency graphs' (extra SKILL.md 237-243).",
+      "incidental": "Test-pattern title warnings on stdout (REQ-JSON-004).",
+      "boundary": "adapter-syntax",
+      "boundary_note": "Create returns a single object with top-level id.",
+      "families": [
+        "F1",
+        "F9"
+      ],
+      "call_site_ids": [
+        "CS-c67eb48824",
+        "CS-285afa1beb",
+        "CS-9e7323dd70",
+        "CS-d351d12bb4"
+      ],
+      "evidence": "source",
+      "excerpt": "ID=$(bd create \"...\" -t task --json | jq -r '.id // empty')\n  [ -z \"$ID\" ] && { echo \"ERROR: create failed\" >&2; exit 1; }"
+    },
+    {
+      "id": "CC-D-24",
+      "title": "--json may be warning-prefixed, an array (bd show even for one id) or concatenated",
+      "caller": {
+        "path": "skills/yf-beads-extra/SKILL.md",
+        "lines": "156-217",
+        "symbol": "`--json` is not always a single JSON document",
+        "role": "documentation"
+      },
+      "command": "bd show",
+      "options": [
+        "--json"
+      ],
+      "input_assumptions": "Consumers parse with first-balanced-block extraction or array-aware iteration (same algorithm as beads_init.rs first_json_doc 1532-1575).",
+      "consumed_output": {
+        "shape": "array",
+        "fields": [
+          "id",
+          "status",
+          "metadata"
+        ],
+        "parse": "bd show --json -> one-element array, unwrap data[0]; bd list --json -> array or object with `issues`; tolerate stdout warning prefixes."
+      },
+      "exit_handling": "n/a",
+      "state_effects": "none",
+      "classification": "required",
+      "requirement_basis": "REQ-JSON-002: consumers are written for array-wrapped show output; an object-only response would still pass the tolerant parsers, but fields must be at the record top level.",
+      "incidental": "Warning prefixes and multi-doc concatenation are tolerated, not needed.",
+      "boundary": "adapter-syntax",
+      "boundary_note": "Record shape + array wrapping is adapter syntax.",
+      "families": [
+        "F1"
+      ],
+      "call_site_ids": [
+        "CS-f014163f73",
+        "CS-eeb53dcc17",
+        "CS-af9c25f38c",
+        "CS-43a5c44309",
+        "CS-4deabb9020",
+        "CS-779e9af83e"
+      ],
+      "evidence": "source+mock",
+      "excerpt": "`bd show <id> --json` returns a one-element array — unwrap with `data[0]`"
+    },
+    {
+      "id": "CC-D-25",
+      "title": "bd list hides gates and truncates at 50; audits need --all, --type gate, show",
+      "caller": {
+        "path": "skills/yf-beads-extra/SKILL.md",
+        "lines": "137-154",
+        "symbol": "`bd list` hides gate beads AND truncates at 50 rows",
+        "role": "documentation"
+      },
+      "command": "bd list",
+      "options": [
+        "--all",
+        "--type"
+      ],
+      "input_assumptions": "Graph audit needs the full universe.",
+      "consumed_output": {
+        "shape": "array",
+        "fields": [
+          "id"
+        ],
+        "parse": "Universe = bd list --all ∪ bd list --all --type gate (or bd gate list); each edge target resolved via bd show <id>."
+      },
+      "exit_handling": "n/a",
+      "state_effects": "none",
+      "classification": "required",
+      "requirement_basis": "REQ-CLI-009: membership-based audits produced a destructive false positive; consumers require --all to be unbounded, --type gate to enumerate gates, and bd show to see gates.",
+      "incidental": "Hiding gates by default and the 50-row default limit are bd quirks consumers work around, not rely on.",
+      "boundary": "adapter-syntax",
+      "boundary_note": "Default list filtering/limits are adapter behaviour; full enumeration is the need.",
+      "families": [
+        "F1",
+        "F5"
+      ],
+      "call_site_ids": [
+        "CS-501b325f09",
+        "CS-d333542fc3",
+        "CS-32fc75248a",
+        "CS-305c155e3d",
+        "CS-2f9d572b22",
+        "CS-d4a89e3511",
+        "CS-22175e6609",
+        "CS-fc6f1fc61a"
+      ],
+      "evidence": "source",
+      "excerpt": "build the full universe from `bd list --all` **plus**\n`bd list --all --type gate` (or `bd gate list`), and resolve every individual edge target\nwith `bd show <id>`"
+    },
+    {
+      "id": "CC-D-26",
+      "title": "bd batch: newline commands on stdin, one atomic transaction",
+      "caller": {
+        "path": "skills/yf-beads-extra/SKILL.md",
+        "lines": "219-248",
+        "symbol": "Bulk intake — prefer `bd batch`",
+        "role": "documentation"
+      },
+      "command": "bd batch",
+      "options": [
+        "-m"
+      ],
+      "input_assumptions": "One command per line (close, update, create, dep add); ids already captured from individual creates; empty batch skipped.",
+      "consumed_output": {
+        "shape": "exit-only",
+        "fields": [],
+        "parse": "n/a"
+      },
+      "exit_handling": "Any error rolls back the whole batch (all-or-nothing).",
+      "state_effects": "All edges committed in one commit with message -m, or none.",
+      "classification": "required",
+      "requirement_basis": "REQ-CLI-008 prose; fallback to per-edge bd dep add exists for bd without batch, so atomicity is the relied-on property when batch is used.",
+      "incidental": "Dolt transaction/commit mechanics.",
+      "boundary": "library-capability",
+      "boundary_note": "Atomic multi-op mutation.",
+      "families": [
+        "F10",
+        "F3"
+      ],
+      "call_site_ids": [
+        "CS-0e71ca1983",
+        "CS-7cfdca8f2f",
+        "CS-d0d8f09aa9",
+        "CS-3853144846",
+        "CS-7e51c454ab",
+        "CS-b464217ce3",
+        "CS-d93509380f"
+      ],
+      "evidence": "source",
+      "excerpt": "printf '%b' \"${DEP_OPS}\" | bd batch -m \"plan-${plan_id} dep wiring\""
+    },
+    {
+      "id": "CC-D-27",
+      "title": "Coordinator loop: ready --json -> update --claim -> show --json -> close until ready empty",
+      "caller": {
+        "path": "skills/yf-beads-authoring/SKILL.md",
+        "lines": "297-315",
+        "symbol": "Coordinator agent",
+        "role": "documentation"
+      },
+      "command": "bd ready",
+      "options": [
+        "--json",
+        "--claim"
+      ],
+      "input_assumptions": "Epic id known; ready output filtered to the epic subtree.",
+      "consumed_output": {
+        "shape": "array",
+        "fields": [
+          "id",
+          "metadata.agent",
+          "metadata.context"
+        ],
+        "parse": "Defensive JSON (CC-D-24)."
+      },
+      "exit_handling": "Unspecified here.",
+      "state_effects": "claim marks in_progress atomically; close terminal; beads created mid-run with --deps discovered-from:<parent> re-enter ready once predecessors close; loop ends on ready empty.",
+      "classification": "required",
+      "requirement_basis": "Prose canonical loop (REQ-ORCH coordinator); concrete code lives in other groups.",
+      "incidental": "bd mol distill (optional step 9).",
+      "boundary": "library-capability",
+      "boundary_note": "Ready frontier + atomic claim.",
+      "families": [
+        "F2",
+        "F3",
+        "F7"
+      ],
+      "call_site_ids": [
+        "CS-9f647add4d",
+        "CS-a39ee739c8",
+        "CS-4deabb9020",
+        "CS-133cc1b2fb",
+        "CS-e8b7b9fc64",
+        "CS-3fcc96a02a",
+        "CS-8938485f22",
+        "CS-315e4225ad",
+        "CS-47f820badc"
+      ],
+      "evidence": "source",
+      "excerpt": "Beads created\nmid-run with `--deps discovered-from:<parent>` re-enter the loop automatically once their\npredecessors close"
+    },
+    {
+      "id": "CC-D-28",
+      "title": "Resume: reset stuck in_progress beads via bd update --status open",
+      "caller": {
+        "path": "skills/yf-beads-authoring/SKILL.md",
+        "lines": "334-348",
+        "symbol": "Stuck-bead sweep (resume only)",
+        "role": "documentation"
+      },
+      "command": "bd update",
+      "options": [
+        "--status"
+      ],
+      "input_assumptions": "Resume detected via durable epic pointer or metadata stamp; run before loop and before terminal gates.",
+      "consumed_output": {
+        "shape": "exit-only",
+        "fields": [],
+        "parse": "n/a"
+      },
+      "exit_handling": "Unspecified.",
+      "state_effects": "Bead returns to open and becomes ready-eligible again; epic stays non-terminal.",
+      "classification": "required",
+      "requirement_basis": "Prose: 'the ready loop skips non-open beads, so they stall forever' without reset.",
+      "incidental": "",
+      "boundary": "app-policy",
+      "boundary_note": "Re-queue policy; library need is just status open re-enters ready.",
+      "families": [
+        "F7",
+        "F10"
+      ],
+      "call_site_ids": [
+        "CS-ef88ecbcf7",
+        "CS-3ecf6b7f01"
+      ],
+      "evidence": "source",
+      "excerpt": "(`bd update <id> --status open`) — re-workable."
+    },
+    {
+      "id": "CC-D-29",
+      "title": "Post-pour metadata attach via bd update --metadata",
+      "caller": {
+        "path": "skills/yf-beads-authoring/SKILL.md",
+        "lines": "251-284",
+        "symbol": "Bead metadata",
+        "role": "documentation"
+      },
+      "command": "bd update",
+      "options": [
+        "--metadata"
+      ],
+      "input_assumptions": "JSON object built via jq -nc --arg; keys agent, context, namespaced extras.",
+      "consumed_output": {
+        "shape": "exit-only",
+        "fields": [],
+        "parse": "Read back later via bd show --json metadata."
+      },
+      "exit_handling": "Unspecified.",
+      "state_effects": "metadata persisted on the bead; merge-vs-replace semantics NOT stated in group D files.",
+      "classification": "required",
+      "requirement_basis": "Coordinator reads metadata.agent/context from bd show (authoring 305-306); [steps.metadata] not propagated by pour so post-pour update is the only path.",
+      "incidental": "",
+      "boundary": "library-capability",
+      "boundary_note": "Structured per-node metadata with read-back.",
+      "families": [
+        "F9",
+        "F6"
+      ],
+      "call_site_ids": [
+        "CS-6c969eec93",
+        "CS-fa1f831c6b"
+      ],
+      "evidence": "source",
+      "excerpt": "After pour, set each step's metadata via `bd update --metadata` with a structured JSON\npayload:"
+    },
+    {
+      "id": "CC-D-30",
+      "title": "Retired beads_init.py shim (no bd calls)",
+      "caller": {
+        "path": "skills/yf-beads-init/scripts/beads_init.py",
+        "lines": "1-46",
+        "symbol": "main",
+        "role": "documentation"
+      },
+      "command": "bd status",
+      "options": [],
+      "input_assumptions": "Stale callers invoking verify/repair/status.",
+      "consumed_output": {
+        "shape": "none",
+        "fields": [],
+        "parse": "n/a"
+      },
+      "exit_handling": "Always exits 2 with a stderr pointer to `yf preflight yf-beads-init --json` / `yf doctor --repair`.",
+      "state_effects": "none",
+      "classification": "excluded",
+      "requirement_basis": "Docstring: 'beads_init.py is retired: verify/repair moved to the yf kernel (plan-010).' All live contracts are in yf/src/beads_init.rs (CC-D-01..11).",
+      "incidental": "",
+      "boundary": "app-policy",
+      "boundary_note": "Not a bd consumer.",
+      "families": [],
+      "call_site_ids": [
+        "CS-34be8cde64",
+        "CS-8d8b24c942"
+      ],
+      "evidence": "source",
+      "excerpt": "This shim remains only so stale callers fail loudly with the new invocation."
+    }
+  ],
+  "scenario_candidates": [
+    {
+      "family": "F2",
+      "polarity": "positive",
+      "title": "Healthy store status JSON has no error key and exits 0",
+      "consumer_basis": [
+        "CC-D-01",
+        "CC-D-02"
+      ],
+      "steps": "bd init --skip-hooks --skip-agents in empty git repo; bd status --json",
+      "observe": "exit 0; stdout parses (first balanced object) to an object without `error`"
+    },
+    {
+      "family": "F2",
+      "polarity": "negative",
+      "title": "Uninitialized dir status",
+      "consumer_basis": [
+        "CC-D-01"
+      ],
+      "steps": "in a dir with no .beads: bd status --json",
+      "observe": "either unparseable stdout or object with `error`; record exit code (not relied upon)"
+    },
+    {
+      "family": "F1",
+      "polarity": "positive",
+      "title": "Version probe both spellings",
+      "consumer_basis": [
+        "CC-D-03"
+      ],
+      "steps": "bd version; bd --version",
+      "observe": "exit 0 and stdout contains M.N.P >= 1.1.0 for both"
+    },
+    {
+      "family": "F9",
+      "polarity": "positive",
+      "title": "config get JSON unset vs set",
+      "consumer_basis": [
+        "CC-D-08",
+        "CC-D-09"
+      ],
+      "steps": "bd config get sync.remote --json; bd config set dolt.local-only true; bd config get dolt.local-only --json",
+      "observe": "whole stdout is one JSON object; unset value == \"\" (or null); set value == \"true\"; no warning prefix"
+    },
+    {
+      "family": "F6",
+      "polarity": "positive",
+      "title": "Pour staged formula returns new_epic_id and id_mapping",
+      "consumer_basis": [
+        "CC-D-12",
+        "CC-D-13"
+      ],
+      "steps": "write .beads/formulas/t.formula.toml (one var, task step needs gate); bd mol pour t --var name=x --json",
+      "observe": "object with new_epic_id and id_mapping keyed '<f>.<step>'; bd show new_epic_id --json works"
+    },
+    {
+      "family": "F6",
+      "polarity": "negative",
+      "title": "Pour unstaged formula",
+      "consumer_basis": [
+        "CC-D-12"
+      ],
+      "steps": "bd mol pour missing-formula --json",
+      "observe": "nonzero exit and 'proto not found'-style error; no beads created"
+    },
+    {
+      "family": "F5",
+      "polarity": "positive",
+      "title": "Gate step pours wrapper + gate; resolve unblocks wrapper",
+      "consumer_basis": [
+        "CC-D-14",
+        "CC-D-17"
+      ],
+      "steps": "pour formula with a type=gate step; bd ready --json; bd gate resolve id_mapping['<f>.gate-<step>']; bd ready --json",
+      "observe": "wrapper (type task) absent from ready before, present after; gate not in ready"
+    },
+    {
+      "family": "F5",
+      "polarity": "negative",
+      "title": "gate resolve on wrapper task",
+      "consumer_basis": [
+        "CC-D-14"
+      ],
+      "steps": "bd gate resolve id_mapping['<f>.<step>']",
+      "observe": "nonzero exit, message 'is not a gate issue (type=task)'; state unchanged"
+    },
+    {
+      "family": "F5",
+      "polarity": "positive",
+      "title": "gate list --json enumerates open gates with parent",
+      "consumer_basis": [
+        "CC-D-18",
+        "CC-D-19"
+      ],
+      "steps": "bd create epic; bd create 'Gate: g' -t gate --parent <epic> --json; bd gate list --json",
+      "observe": "array containing gate id, open status and parent/epic linkage field name"
+    },
+    {
+      "family": "F1",
+      "polarity": "positive",
+      "title": "list --all vs gates visibility; show sees gate",
+      "consumer_basis": [
+        "CC-D-25",
+        "CC-D-24"
+      ],
+      "steps": "create 1 task + 1 gate; bd list --all --json; bd list --all --type gate --json; bd show <gate> --json",
+      "observe": "whether gate appears in plain list; --type gate lists it; show returns one-element array with id/status"
+    },
+    {
+      "family": "F3",
+      "polarity": "positive",
+      "title": "Additive dep edges and blocks-only readiness",
+      "consumer_basis": [
+        "CC-D-20"
+      ],
+      "steps": "create A,B,C; bd dep add C A; bd dep add C B; bd dep add B A --type related? (per help); bd ready --json",
+      "observe": "C blocked until both A and B closed; prior edge kept after second add; related edge does not block"
+    },
+    {
+      "family": "F3",
+      "polarity": "negative",
+      "title": "Task blocking epic rejected",
+      "consumer_basis": [
+        "CC-D-21"
+      ],
+      "steps": "create epic E, task T; bd dep add E T",
+      "observe": "error 'epics can only block other epics, not tasks'; no edge"
+    },
+    {
+      "family": "F4",
+      "polarity": "negative",
+      "title": "Cycle detection",
+      "consumer_basis": [
+        "CC-D-22"
+      ],
+      "steps": "create A,B; bd dep add A B; bd dep add B A; bd dep cycles; bd ready --json",
+      "observe": "whether add is refused; cycles output/exit; neither A nor B ready"
+    },
+    {
+      "family": "F2",
+      "polarity": "positive",
+      "title": "close with open dependents not refused",
+      "consumer_basis": [
+        "CC-D-22"
+      ],
+      "steps": "create A,B; bd dep add B A; bd close A? (A is blocker) and separately close B while A open",
+      "observe": "close exit codes; whether blocked close is allowed"
+    },
+    {
+      "family": "F10",
+      "polarity": "negative",
+      "title": "batch rollback on failing line",
+      "consumer_basis": [
+        "CC-D-26"
+      ],
+      "steps": "create A,B; printf 'dep add B A\\ndep add B nonexistent-id\\n' | bd batch -m test",
+      "observe": "nonzero exit; B has no edge to A afterwards (atomic rollback)"
+    },
+    {
+      "family": "F7",
+      "polarity": "positive",
+      "title": "discovered-from bead re-enters ready loop",
+      "consumer_basis": [
+        "CC-D-27",
+        "CC-D-20"
+      ],
+      "steps": "create P; bd update P --claim; bd create D --deps discovered-from:P --json; bd close P; bd ready --json",
+      "observe": "D ready (discovered-from does not block); edge persisted on bd show D"
+    },
+    {
+      "family": "F10",
+      "polarity": "positive",
+      "title": "Stuck claimed bead reset to open re-enters ready",
+      "consumer_basis": [
+        "CC-D-28"
+      ],
+      "steps": "create T; bd update T --claim; bd ready --json; bd update T --status open; bd ready --json",
+      "observe": "T absent from ready while in_progress, present after reset"
+    },
+    {
+      "family": "F9",
+      "polarity": "positive",
+      "title": "metadata set and read back; update merge semantics",
+      "consumer_basis": [
+        "CC-D-29",
+        "CC-D-23"
+      ],
+      "steps": "bd create T --metadata '{\"agent\":\"a\",\"context\":[]}' --json; bd update T --metadata '{\"x_k\":1}'; bd show T --json",
+      "observe": "metadata object present; whether agent survives the second update (merge vs replace)"
+    },
+    {
+      "family": "F8",
+      "polarity": "positive",
+      "title": "wisp then burn",
+      "consumer_basis": [
+        "CC-D-16"
+      ],
+      "steps": "stage vapor formula; bd mol wisp f --json; bd mol burn <id>; bd show <id> --json",
+      "observe": "wisp JSON fields; post-burn existence/status"
+    }
+  ],
+  "family_gaps": [
+    {
+      "family": "F1",
+      "note": "Group D has no real parser for bd create/show/list output; shapes are prose (yf-beads-extra) plus beads_init.rs first_json_doc. Concrete field consumption is in yf-plan/yf-research groups."
+    },
+    {
+      "family": "F4",
+      "note": "Only prose mandate for `bd dep cycles` and advisory `bd doctor` scraping; cycle output shape and exit semantics unresolved."
+    },
+    {
+      "family": "F6",
+      "note": "`formula list/show` mentioned only as a corrected verb name (extra SKILL.md 35); no consumer use in group D."
+    },
+    {
+      "family": "F8",
+      "note": "Wisp/burn documented in one sentence; no output fields or lifecycle checks consumed in group D."
+    },
+    {
+      "family": "F10",
+      "note": "Repair/migration contracts (CC-D-06/07) are Dolt-storage maintenance rather than graph batch/resume; they fit no family cleanly and are filed under F10. Health/init/config contracts (CC-D-01..11) likewise sit outside the ten graph families."
+    },
+    {
+      "family": "F9",
+      "note": "external_ref and plan_dir stamps not used in group D; only config keys and metadata. Harness profiles (yf/profiles/*.json) contain no bd permission patterns."
+    }
+  ],
+  "open_questions": [
+    "Minimum bd version is inconsistent: code constants are 1.0.5 (beads_init.rs MIN_BD_VERSION, checks.rs BD_MIN, preflight DEFAULT_MIN_BD_VERSION) while yf-beads-init's descriptor and SPEC require >= 1.1.0. Which floor should an emulator report?",
+    "beads_init.rs uses `bd version` but preflight.rs uses `bd --version`; both must succeed — confirm real bd prints the same triple on stdout for both.",
+    "preflight bd_not_initialized_status runs `bd status --json` in the process cwd, not repo_root; is this intentional or a latent bug (it matters when yf is run outside the repo root)?",
+    "`bd config get --json` is parsed strictly (whole stdout); does real bd ever prefix warnings on this verb?",
+    "`bd update --metadata` merge vs replace semantics are not stated anywhere in group D (prompt mentions a metadata-merge gotcha; not found in yf-beads-extra/authoring at 8c97581e).",
+    "Exact field names in `bd gate list --json` (parent/epic linkage, status) are not specified in group D prose.",
+    "Does `bd dep cycles` exit nonzero on a cycle, and does `bd dep add` refuse cycle-creating edges?",
+    "Wedged/corrupted classification depends on bd emitting error-JSON; should an emulator ever surface `corrupted`, or is the whole repair path (CC-D-06/07/10/11) out of scope?"
+  ]
+}

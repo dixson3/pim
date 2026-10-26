@@ -1,0 +1,311 @@
+{
+ "status": "run",
+ "calls": [
+  {
+   "phase": "setup",
+   "name": "t",
+   "argv": [
+    "bd",
+    "create",
+    "T",
+    "-t",
+    "task",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "{\n  \"created_at\": \"2026-10-26T04:30:12.03554Z\",\n  \"created_by\": \"plan007-fixture\",\n  \"id\": \"fx-0v6\",\n  \"issue_type\": \"task\",\n  \"owner\": \"fixture@invalid\",\n  \"priority\": 2,\n  \"schema_version\": 1,\n  \"status\": \"open\",\n  \"title\": \"T\",\n  \"updated_at\": \"2026-10-26T04:30:12.03554Z\"\n}\n",
+   "stderr": ""
+  },
+  {
+   "phase": "setup",
+   "name": "g",
+   "argv": [
+    "bd",
+    "create",
+    "Gate: G",
+    "-t",
+    "gate",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "{\n  \"created_at\": \"2026-10-26T04:30:12.494306Z\",\n  \"created_by\": \"plan007-fixture\",\n  \"id\": \"fx-zsy\",\n  \"issue_type\": \"gate\",\n  \"owner\": \"fixture@invalid\",\n  \"priority\": 2,\n  \"schema_version\": 1,\n  \"status\": \"open\",\n  \"title\": \"Gate: G\",\n  \"updated_at\": \"2026-10-26T04:30:12.494306Z\"\n}\n",
+   "stderr": ""
+  },
+  {
+   "phase": "step",
+   "name": "plain",
+   "argv": [
+    "bd",
+    "list",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"fx-0v6\",\n    \"title\": \"T\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"2026-10-26T04:30:12Z\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"2026-10-26T04:30:12Z\",\n    \"dependency_count\": 0,\n    \"dependent_count\": 0,\n    \"comment_count\": 0\n  }\n]\n",
+   "stderr": "",
+   "seconds": 0.386
+  },
+  {
+   "phase": "step",
+   "name": "all",
+   "argv": [
+    "bd",
+    "list",
+    "--all",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"fx-0v6\",\n    \"title\": \"T\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"2026-10-26T04:30:12Z\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"2026-10-26T04:30:12Z\",\n    \"dependency_count\": 0,\n    \"dependent_count\": 0,\n    \"comment_count\": 0\n  }\n]\n",
+   "stderr": "",
+   "seconds": 0.4
+  },
+  {
+   "phase": "step",
+   "name": "typed",
+   "argv": [
+    "bd",
+    "list",
+    "--type",
+    "gate",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"fx-zsy\",\n    \"title\": \"Gate: G\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"gate\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"2026-10-26T04:30:12Z\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"2026-10-26T04:30:12Z\",\n    \"dependency_count\": 0,\n    \"dependent_count\": 0,\n    \"comment_count\": 0\n  }\n]\n",
+   "stderr": "",
+   "seconds": 0.372
+  },
+  {
+   "phase": "step",
+   "name": "incl",
+   "argv": [
+    "bd",
+    "list",
+    "--all",
+    "--include-gates",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"fx-0v6\",\n    \"title\": \"T\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"2026-10-26T04:30:12Z\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"2026-10-26T04:30:12Z\",\n    \"dependency_count\": 0,\n    \"dependent_count\": 0,\n    \"comment_count\": 0\n  },\n  {\n    \"id\": \"fx-zsy\",\n    \"title\": \"Gate: G\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"gate\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"2026-10-26T04:30:12Z\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"2026-10-26T04:30:12Z\",\n    \"dependency_count\": 0,\n    \"dependent_count\": 0,\n    \"comment_count\": 0\n  }\n]\n",
+   "stderr": "",
+   "seconds": 0.383
+  },
+  {
+   "phase": "step",
+   "name": "show",
+   "argv": [
+    "bd",
+    "show",
+    "fx-zsy",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"fx-zsy\",\n    \"title\": \"Gate: G\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"gate\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"2026-10-26T04:30:12Z\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"2026-10-26T04:30:12Z\",\n    \"dependent_count\": 0,\n    \"dependency_count\": 0,\n    \"comment_count\": 0,\n    \"revision\": \"-8654190651199479165\"\n  }\n]\n",
+   "stderr": "",
+   "seconds": 0.351
+  }
+ ],
+ "checks": [
+  {
+   "check": {
+    "kind": "json_ids",
+    "step": "plain",
+    "path": "",
+    "op": "set_eq",
+    "value": [
+     "{{t.id}}"
+    ]
+   },
+   "actual": [
+    "fx-0v6"
+   ],
+   "expected": [
+    "fx-0v6"
+   ],
+   "matched": true
+  },
+  {
+   "check": {
+    "kind": "json_ids",
+    "step": "all",
+    "path": "",
+    "op": "set_eq",
+    "value": [
+     "{{t.id}}"
+    ]
+   },
+   "actual": [
+    "fx-0v6"
+   ],
+   "expected": [
+    "fx-0v6"
+   ],
+   "matched": true
+  },
+  {
+   "check": {
+    "kind": "json_ids",
+    "step": "typed",
+    "path": "",
+    "op": "set_eq",
+    "value": [
+     "{{g.id}}"
+    ]
+   },
+   "actual": [
+    "fx-zsy"
+   ],
+   "expected": [
+    "fx-zsy"
+   ],
+   "matched": true
+  },
+  {
+   "check": {
+    "kind": "json_ids",
+    "step": "incl",
+    "path": "",
+    "op": "set_eq",
+    "value": [
+     "{{t.id}}",
+     "{{g.id}}"
+    ]
+   },
+   "actual": [
+    "fx-0v6",
+    "fx-zsy"
+   ],
+   "expected": [
+    "fx-0v6",
+    "fx-zsy"
+   ],
+   "matched": true
+  },
+  {
+   "check": {
+    "kind": "json",
+    "step": "show",
+    "path": "0.issue_type",
+    "op": "eq",
+    "value": "gate"
+   },
+   "actual": "gate",
+   "expected": "gate",
+   "matched": true
+  }
+ ],
+ "state_before": [
+  {
+   "_type": "issue",
+   "id": "fx-0v6",
+   "title": "T",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "task",
+   "owner": "fixture@invalid",
+   "created_at": "2026-10-26T04:30:12Z",
+   "created_by": "plan007-fixture",
+   "updated_at": "2026-10-26T04:30:12Z",
+   "dependency_count": 0,
+   "dependent_count": 0,
+   "comment_count": 0
+  },
+  {
+   "_type": "issue",
+   "id": "fx-zsy",
+   "title": "Gate: G",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "gate",
+   "owner": "fixture@invalid",
+   "created_at": "2026-10-26T04:30:12Z",
+   "created_by": "plan007-fixture",
+   "updated_at": "2026-10-26T04:30:12Z",
+   "dependency_count": 0,
+   "dependent_count": 0,
+   "comment_count": 0
+  }
+ ],
+ "state_after": [
+  {
+   "_type": "issue",
+   "id": "fx-0v6",
+   "title": "T",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "task",
+   "owner": "fixture@invalid",
+   "created_at": "2026-10-26T04:30:12Z",
+   "created_by": "plan007-fixture",
+   "updated_at": "2026-10-26T04:30:12Z",
+   "dependency_count": 0,
+   "dependent_count": 0,
+   "comment_count": 0
+  },
+  {
+   "_type": "issue",
+   "id": "fx-zsy",
+   "title": "Gate: G",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "gate",
+   "owner": "fixture@invalid",
+   "created_at": "2026-10-26T04:30:12Z",
+   "created_by": "plan007-fixture",
+   "updated_at": "2026-10-26T04:30:12Z",
+   "dependency_count": 0,
+   "dependent_count": 0,
+   "comment_count": 0
+  }
+ ],
+ "normalized": [
+  {
+   "name": "t",
+   "argv": "bd create T -t task --json",
+   "exit": 0,
+   "stdout": "{\n  \"created_at\": \"<TS>\",\n  \"created_by\": \"plan007-fixture\",\n  \"id\": \"<ID1>\",\n  \"issue_type\": \"task\",\n  \"owner\": \"fixture@invalid\",\n  \"priority\": 2,\n  \"schema_version\": 1,\n  \"status\": \"open\",\n  \"title\": \"T\",\n  \"updated_at\": \"<TS>\"\n}\n",
+   "stderr": ""
+  },
+  {
+   "name": "g",
+   "argv": "bd create Gate: G -t gate --json",
+   "exit": 0,
+   "stdout": "{\n  \"created_at\": \"<TS>\",\n  \"created_by\": \"plan007-fixture\",\n  \"id\": \"<ID2>\",\n  \"issue_type\": \"gate\",\n  \"owner\": \"fixture@invalid\",\n  \"priority\": 2,\n  \"schema_version\": 1,\n  \"status\": \"open\",\n  \"title\": \"Gate: G\",\n  \"updated_at\": \"<TS>\"\n}\n",
+   "stderr": ""
+  },
+  {
+   "name": "plain",
+   "argv": "bd list --json",
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"<ID1>\",\n    \"title\": \"T\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"<TS>\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"<TS>\",\n    \"dependency_count\": 0,\n    \"dependent_count\": 0,\n    \"comment_count\": 0\n  }\n]\n",
+   "stderr": ""
+  },
+  {
+   "name": "all",
+   "argv": "bd list --all --json",
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"<ID1>\",\n    \"title\": \"T\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"<TS>\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"<TS>\",\n    \"dependency_count\": 0,\n    \"dependent_count\": 0,\n    \"comment_count\": 0\n  }\n]\n",
+   "stderr": ""
+  },
+  {
+   "name": "typed",
+   "argv": "bd list --type gate --json",
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"<ID2>\",\n    \"title\": \"Gate: G\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"gate\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"<TS>\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"<TS>\",\n    \"dependency_count\": 0,\n    \"dependent_count\": 0,\n    \"comment_count\": 0\n  }\n]\n",
+   "stderr": ""
+  },
+  {
+   "name": "incl",
+   "argv": "bd list --all --include-gates --json",
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"<ID1>\",\n    \"title\": \"T\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"<TS>\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"<TS>\",\n    \"dependency_count\": 0,\n    \"dependent_count\": 0,\n    \"comment_count\": 0\n  },\n  {\n    \"id\": \"<ID2>\",\n    \"title\": \"Gate: G\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"gate\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"<TS>\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"<TS>\",\n    \"dependency_count\": 0,\n    \"dependent_count\": 0,\n    \"comment_count\": 0\n  }\n]\n",
+   "stderr": ""
+  },
+  {
+   "name": "show",
+   "argv": "bd show <ID2> --json",
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"<ID2>\",\n    \"title\": \"Gate: G\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"gate\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"<TS>\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"<TS>\",\n    \"dependent_count\": 0,\n    \"dependency_count\": 0,\n    \"comment_count\": 0,\n    \"revision\": \"<REV>\"\n  }\n]\n",
+   "stderr": ""
+  }
+ ],
+ "raw_sandbox_root": "<SANDBOX>"
+}

@@ -1,0 +1,77 @@
+{
+ "status": "run",
+ "calls": [
+  {
+   "phase": "step",
+   "name": "missing",
+   "argv": [
+    "bd",
+    "show",
+    "fx-zzzz",
+    "--json"
+   ],
+   "exit": 1,
+   "stdout": "{\n  \"error\": \"no issues found matching the provided IDs\",\n  \"hint\": \"some IDs may reference deleted/purged records with no trace left in the live database \u2014 try 'bd history \\u003cid\\u003e' to check\",\n  \"schema_version\": 1\n}\n",
+   "stderr": "Issue fx-zzzz not found\nHint: this ID may have never existed, or may reference a deleted/purged record with no trace left in the live database \u2014 try 'bd history fx-zzzz'\n",
+   "seconds": 0.369
+  },
+  {
+   "phase": "step",
+   "name": "probe",
+   "argv": [
+    "bd",
+    "list",
+    "--limit",
+    "1",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "[]\n",
+   "stderr": "",
+   "seconds": 0.382
+  }
+ ],
+ "checks": [
+  {
+   "check": {
+    "kind": "exit",
+    "step": "missing",
+    "op": "ne",
+    "value": 0
+   },
+   "actual": 1,
+   "expected": 0,
+   "matched": true
+  },
+  {
+   "check": {
+    "kind": "exit",
+    "step": "probe",
+    "op": "eq",
+    "value": 0
+   },
+   "actual": 0,
+   "expected": 0,
+   "matched": true
+  }
+ ],
+ "state_before": [],
+ "state_after": [],
+ "normalized": [
+  {
+   "name": "missing",
+   "argv": "bd show <ID1> --json",
+   "exit": 1,
+   "stdout": "{\n  \"error\": \"no issues found matching the provided IDs\",\n  \"hint\": \"some IDs may reference deleted/purged records with no trace left in the live database \u2014 try 'bd history \\u003cid\\u003e' to check\",\n  \"schema_version\": 1\n}\n",
+   "stderr": "Issue <ID1> not found\nHint: this ID may have never existed, or may reference a deleted/purged record with no trace left in the live database \u2014 try 'bd history <ID1>'\n"
+  },
+  {
+   "name": "probe",
+   "argv": "bd list --limit 1 --json",
+   "exit": 0,
+   "stdout": "[]\n",
+   "stderr": ""
+  }
+ ],
+ "raw_sandbox_root": "<SANDBOX>"
+}

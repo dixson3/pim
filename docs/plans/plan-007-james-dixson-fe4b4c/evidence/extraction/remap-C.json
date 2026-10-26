@@ -1,0 +1,1499 @@
+{
+  "group": "C",
+  "files_read": [
+    "skills/yf-beads-upstream/scripts/upstream.py",
+    "skills/yf-beads-upstream/scripts/check_no_universe_fanout.py",
+    "skills/yf-beads-upstream/scripts/check_gh_direct.py",
+    "skills/yf-beads-upstream/scripts/test_upstream.py",
+    "skills/yf-beads-upstream/scripts/upstream_render.py",
+    "skills/yf-beads-upstream/SKILL.md",
+    "skills/yf-beads-upstream/spec/operations.md",
+    "skills/yf-beads-upstream/spec/safety.md",
+    "skills/yf-beads-upstream/spec/backends.md",
+    "skills/yf-beads-hygiene/scripts/beads_hygiene.py",
+    "skills/yf-beads-hygiene/scripts/test_beads_hygiene.py",
+    "skills/yf-beads-hygiene/SKILL.md",
+    "skills/yf-beads-hygiene/SPEC.md",
+    "_shared/json_extract.py",
+    "_shared/active_set.py",
+    "_shared/dag_guard.py"
+  ],
+  "contracts": [
+    {
+      "id": "CC-C-01",
+      "title": "Full-universe bulk read including closed beads (upstream)",
+      "caller": {
+        "path": "skills/yf-beads-upstream/scripts/upstream.py",
+        "lines": "609-630",
+        "symbol": "load_universe_rows (+ parse_json_array 494-532)",
+        "role": "engine"
+      },
+      "command": "bd list",
+      "options": [
+        "--all",
+        "--json"
+      ],
+      "input_assumptions": "cwd resolves the repo's beads store; no id arguments. Assumes --all returns EVERY bead, closed included, with no row truncation (prose measures 1019-1905 rows returned in one call).",
+      "consumed_output": {
+        "shape": "array",
+        "fields": [
+          "id",
+          "status",
+          "issue_type",
+          "owner",
+          "title",
+          "description",
+          "priority",
+          "labels",
+          "external_ref",
+          "dependencies",
+          "parent",
+          "close_reason",
+          "metadata"
+        ],
+        "parse": "parse_json_array: json.loads of whole text, else first balanced [..]/{..} block (tolerates warning prefix); list returned as-is, dict -> data.get('issues',[data]); unparseable/empty -> []. Rows without id are skipped."
+      },
+      "exit_handling": "run(): nonzero -> stderr echoed + SystemExit (whole verb aborts); 60 s timeout -> SystemExit naming bound and argv. In create_or_update an id missing from rows -> WriteError 'unknown bead id(s)' (fail-closed, nothing written).",
+      "state_effects": "none (read-only)",
+      "classification": "required",
+      "requirement_basis": "Sole data source for enumerate, push, hoist, land, closable and reconcile (create_or_update 1123-1155, cmd_closable 1745+, cmd_reconcile 1660+). load_universe_rows docstring: cmd_closable 'depends on closed rows being present ... filtering them out here would make every issue read as not-closable'. Tests pin exactly one bd list and zero bd show (test_closable_issues_one_bd_list_and_zero_bd_show, test_push_reads_universe_once).",
+      "incidental": "Row ordering; payload size (~3 MB); whether gates are included (this caller does not pass a gate flag and documents the gate-edge gap as preserved, not relied on).",
+      "boundary": "library-capability",
+      "boundary_note": "A complete, untruncated node enumeration with per-row properties is a store capability; the flag spelling is adapter-syntax.",
+      "families": [
+        "F1",
+        "F9"
+      ],
+      "call_site_ids": [
+        "CS-b61e8934f3",
+        "CS-703fb0459a",
+        "CS-19aed4b49b",
+        "CS-1ea84f6611",
+        "CS-b141d00c51",
+        "CS-3d8e9beb86",
+        "CS-2ff117a1f3",
+        "CS-b3eb2de7a0",
+        "CS-971bc78fd4",
+        "CS-5140c1db9d",
+        "CS-9ee7fb996e",
+        "CS-4c687b931f",
+        "CS-2d0ad3a378",
+        "CS-b39cb467e5",
+        "CS-eea1b8e496",
+        "CS-80382cb0fe",
+        "CS-b4290ac23d",
+        "CS-26ad755020",
+        "CS-bb51060f85"
+      ],
+      "evidence": "source+mock",
+      "excerpt": "return parse_json_array(run([\"bd\", \"list\", \"--all\", \"--json\"]))"
+    },
+    {
+      "id": "CC-C-02",
+      "title": "Embedded dependencies[] on list rows feed the parent-child ancestor walk",
+      "caller": {
+        "path": "skills/yf-beads-upstream/scripts/upstream.py",
+        "lines": "633-729",
+        "symbol": "collect_parent_edges / _warn_if_edges_vanished / edge_type (840-846)",
+        "role": "engine"
+      },
+      "command": "bd list",
+      "options": [
+        "--all",
+        "--json"
+      ],
+      "input_assumptions": "Rows from CC-C-01 carry their own dependencies[]; no further bd call is made (zero-subprocess invariant).",
+      "consumed_output": {
+        "shape": "array",
+        "fields": [
+          "dependencies[].depends_on_id",
+          "dependencies[].id",
+          "dependencies[].target",
+          "dependencies[].type",
+          "dependencies[].dependency_type",
+          "parent"
+        ],
+        "parse": "Defaulting read row.get('dependencies') or []; key absent/null/[] all mean no edges (omitempty). Edge type = dependency_type or type; target = depends_on_id or id or target; only type=='parent-child' kept; entries with no target skipped."
+      },
+      "exit_handling": "No subprocess here. If rows carry a non-empty 'parent' but zero parent-child edges are derived, prints a stdout WARNING (not fatal) that ancestor propagation is disabled.",
+      "state_effects": "none",
+      "classification": "required",
+      "requirement_basis": "classify_active consumes these edges to promote open ancestors of active beads; _warn_if_edges_vanished docstring: if bd stops emitting dependencies[] 'MORE beads read as non-active and become push candidates — the skill would fail toward EXTRA UPSTREAM WRITES'. Tests: test_collect_parent_edges_reads_dependencies_from_rows, _absent_dependencies_key_means_none, _handles_both_target_field_names.",
+      "incidental": "Non-parent-child edge types present in the same array (blocks, related) are ignored here; the dual field names (list says depends_on_id/type, show says id/dependency_type) are tolerated, not required.",
+      "boundary": "library-capability",
+      "boundary_note": "Typed out-edges returned inline with node rows; field names are adapter-syntax.",
+      "families": [
+        "F3",
+        "F9"
+      ],
+      "call_site_ids": [
+        "CS-f0e2e2e9f4",
+        "CS-c498ace688",
+        "CS-4095b3a9ed",
+        "CS-2dd6c8b582",
+        "CS-a008c4860c"
+      ],
+      "evidence": "source+mock",
+      "excerpt": "for dep in beads[bid].get(\"dependencies\") or []:"
+    },
+    {
+      "id": "CC-C-03",
+      "title": "Row 'parent' field is derived from parent-child edges (multi-parent tolerated)",
+      "caller": {
+        "path": "skills/yf-beads-upstream/scripts/upstream.py",
+        "lines": "687-729",
+        "symbol": "_warn_if_edges_vanished (docstring + predicate)",
+        "role": "engine"
+      },
+      "command": "bd dep add",
+      "options": [
+        "--type parent-child"
+      ],
+      "input_assumptions": "Consumer assumes `bd dep add --type parent-child` sets the child's `parent` row field and `bd dep remove` clears it, so `parent set => >=1 parent-child edge` holds; assumes bd accepts two parent-child edges on one bead (measured bd 1.2.2).",
+      "consumed_output": {
+        "shape": "array",
+        "fields": [
+          "parent",
+          "dependencies"
+        ],
+        "parse": "(row.get('parent') or '').strip() non-empty test; never compared by count."
+      },
+      "exit_handling": "Diagnostic only: violation produces a stdout WARNING, never a failure.",
+      "state_effects": "Consumer itself never calls dep add here; claim is about state produced by others.",
+      "classification": "optional",
+      "requirement_basis": "Only drives a warning predicate (687-729); nothing breaks if parent is absent. Test test_warning_predicate_is_not_count_equality pins multi-parent tolerance as mock-only evidence.",
+      "incidental": "Exact parent value when several parent-child edges exist.",
+      "boundary": "unresolved",
+      "boundary_note": "Whether a denormalised parent property is a store invariant or an adapter projection is open.",
+      "families": [
+        "F3",
+        "F9"
+      ],
+      "call_site_ids": [
+        "CS-48042a6e62",
+        "CS-a6b75c6425",
+        "CS-01babd5d6c",
+        "CS-cc5e6c30be",
+        "CS-183604acb5",
+        "CS-662c96e569"
+      ],
+      "evidence": "source+mock",
+      "excerpt": "`bd dep add --type parent-child` SETS `parent` and `bd dep remove` CLEARS it, so"
+    },
+    {
+      "id": "CC-C-04",
+      "title": "external_ref read off list rows (omitempty, any spelling)",
+      "caller": {
+        "path": "skills/yf-beads-upstream/scripts/upstream.py",
+        "lines": "535-596",
+        "symbol": "normalize_external_ref / external_from_row",
+        "role": "engine"
+      },
+      "command": "bd list",
+      "options": [
+        "--all",
+        "--json"
+      ],
+      "input_assumptions": "external_ref stored verbatim as a string; key absent when unset.",
+      "consumed_output": {
+        "shape": "array",
+        "fields": [
+          "external_ref"
+        ],
+        "parse": "row.get('external_ref'), stripped; non-str/empty/whitespace -> None. normalize_external_ref accepts URL .../issues/N, gh-N, #N, N; anything else reported as unparseable (never dropped)."
+      },
+      "exit_handling": "n/a (pure on rows)",
+      "state_effects": "none",
+      "classification": "required",
+      "requirement_basis": "plan_write (1027-1051): ref present -> 'update', absent -> 'create'; this is the idempotency that prevents duplicate upstream issues (SKILL push §, REQ-SAFE-003). closable/reconcile group and resolve by this field. test_external_from_row_is_omitempty_safe, test_a_non_url_external_ref_is_still_treated_as_mapped.",
+      "incidental": "Whether bd serialises null vs omits the key (both tolerated).",
+      "boundary": "library-capability",
+      "boundary_note": "Opaque string-valued external reference persisted per node and returned in bulk reads.",
+      "families": [
+        "F9"
+      ],
+      "call_site_ids": [
+        "CS-8a46f3bf9c",
+        "CS-638e6d922b"
+      ],
+      "evidence": "source+mock",
+      "excerpt": "val = row.get(\"external_ref\")"
+    },
+    {
+      "id": "CC-C-05",
+      "title": "bd show plain-text 'External:' line (mappings verb)",
+      "caller": {
+        "path": "skills/yf-beads-upstream/scripts/upstream.py",
+        "lines": "571-579",
+        "symbol": "external_for (used by cmd_mappings 827-837)",
+        "role": "engine"
+      },
+      "command": "bd show",
+      "options": [],
+      "input_assumptions": "Explicit operator-supplied id list (never the universe; enforced by check_no_universe_fanout rule e). Non-JSON human output.",
+      "consumed_output": {
+        "shape": "text",
+        "fields": [
+          "External: <url>"
+        ],
+        "parse": "EXTERNAL_RE ^\\s*External:\\s*(https?://\\S+) MULTILINE; first match or None (unmapped)."
+      },
+      "exit_handling": "run(): nonzero or timeout -> SystemExit (verb aborts).",
+      "state_effects": "none",
+      "classification": "required",
+      "requirement_basis": "The `mappings` verb is the documented partial-push recovery step (REQ-OP-007; SKILL §4 're-enumerate External: mappings, report pushed-vs-remaining'). Prose: mapping 'verified stable on bd 1.0.5'.",
+      "incidental": "All other lines of bd show text output; a non-URL ref (gh-91) is invisible to this regex (consumer inconsistency with CC-C-04, not a bd requirement).",
+      "boundary": "adapter-syntax",
+      "boundary_note": "A human-text rendering of external_ref; the underlying need is the same property as CC-C-04.",
+      "families": [
+        "F9",
+        "F10"
+      ],
+      "call_site_ids": [
+        "CS-f489cdd636",
+        "CS-b307d6c0dc",
+        "CS-293ee29f4b"
+      ],
+      "evidence": "source+mock",
+      "excerpt": "out = run([\"bd\", \"show\", bead_id])"
+    },
+    {
+      "id": "CC-C-06",
+      "title": "Record upstream mapping with bd update --external-ref",
+      "caller": {
+        "path": "skills/yf-beads-upstream/scripts/upstream.py",
+        "lines": "1078-1120",
+        "symbol": "apply_write",
+        "role": "engine"
+      },
+      "command": "bd update",
+      "options": [
+        "--external-ref",
+        "-q"
+      ],
+      "input_assumptions": "Bead id exists (verified against CC-C-01 rows beforehand); value is the issue URL returned by gh issue create.",
+      "consumed_output": {
+        "shape": "exit-only",
+        "fields": [],
+        "parse": "stdout ignored"
+      },
+      "exit_handling": "nonzero/timeout -> WriteError 'issue created at <url> but recording external_ref FAILED ... Re-running would create a DUPLICATE' (fail-closed: hoist/land close stage is never reached).",
+      "state_effects": "external_ref set on the bead; must read back verbatim via CC-C-04 (list rows) and CC-C-05 (show text External: line).",
+      "classification": "required",
+      "requirement_basis": "Without write-back a re-push creates a duplicate (test_create_records_the_mapping_so_a_repush_updates_not_duplicates; REQ-SAFE-003). The gh issue create/edit itself is EXCLUDED (see CC-C-26).",
+      "incidental": "-q quiet output; any update output text.",
+      "boundary": "library-capability",
+      "boundary_note": "Set/overwrite of an external-ref property on an existing node.",
+      "families": [
+        "F9",
+        "F10"
+      ],
+      "call_site_ids": [
+        "CS-29283a5c52",
+        "CS-20033fa698",
+        "CS-ccf6cc7cc1",
+        "CS-14390774e2",
+        "CS-b24b6b8afa",
+        "CS-e35b718272",
+        "CS-9c7e89bca7"
+      ],
+      "evidence": "source+mock",
+      "excerpt": "run([\"bd\", \"update\", plan[\"id\"], \"--external-ref\", url, \"-q\"])"
+    },
+    {
+      "id": "CC-C-07",
+      "title": "Hoist tombstone: bd close -r with destination reason (via bash -c), per bead",
+      "caller": {
+        "path": "skills/yf-beads-upstream/scripts/upstream.py",
+        "lines": "1164-1172",
+        "symbol": "hoist_close_commands; executed in cmd_land 1273-1345 and cmd_hoist 1348-1383",
+        "role": "engine"
+      },
+      "command": "bd close",
+      "options": [
+        "-r"
+      ],
+      "input_assumptions": "Runs only after every upstream write verified. Bead ids explicit; reason 'hoisted upstream to <dest> (reversible tombstone; un-hoist to restore)' embedded in a double-quoted shell string run via bash -c.",
+      "consumed_output": {
+        "shape": "exit-only",
+        "fields": [],
+        "parse": "stdout ignored"
+      },
+      "exit_handling": "run(['bash','-c',c]) nonzero/timeout -> SystemExit mid-loop: earlier beads stay closed, later ones untouched (no rollback, no record).",
+      "state_effects": "status -> closed; close_reason persisted verbatim and returned on list rows (consumed by CC-C-08 is_hoist_tombstone via prefix 'hoisted upstream to ' or substring 'reversible tombstone').",
+      "classification": "required",
+      "requirement_basis": "REQ-OP-012/REQ-BUP-045: removal must be a reversible tombstone; is_hoist_tombstone (1488-1497) depends on the reason round-tripping. Tests test_hoist_closes_NO_bead_when_the_write_fails, test_hoist_timeout_closes_no_bead (mock).",
+      "incidental": "Whether bd prints a confirmation line; shell quoting behaviour is a consumer concern.",
+      "boundary": "library-capability",
+      "boundary_note": "Close-with-reason persisted on the node; the tombstone meaning itself is app-policy.",
+      "families": [
+        "F2",
+        "F9",
+        "F10"
+      ],
+      "call_site_ids": [
+        "CS-32ada960ff",
+        "CS-70f47c66b5",
+        "CS-8540f27d85",
+        "CS-3c17ff30be",
+        "CS-3b08c51dcc",
+        "CS-ae104b5fe6",
+        "CS-da516f8238",
+        "CS-067c7ee927",
+        "CS-38e8a19508",
+        "CS-338c0a0330",
+        "CS-2f6f4bc013",
+        "CS-93551ec249",
+        "CS-862c40d9de",
+        "CS-0f0150fefe",
+        "CS-5daf1b97b5"
+      ],
+      "evidence": "source+mock",
+      "excerpt": "return [f'bd close {bid} -r \"{reason}\"' for bid in bead_ids]"
+    },
+    {
+      "id": "CC-C-08",
+      "title": "close_reason, title and metadata.plan/plan_issue on list rows (closable evidence)",
+      "caller": {
+        "path": "skills/yf-beads-upstream/scripts/upstream.py",
+        "lines": "1745-1879",
+        "symbol": "cmd_closable (+ closable_candidates 1526-1579, upstream_render.enrich 78-112)",
+        "role": "engine"
+      },
+      "command": "bd list",
+      "options": [
+        "--all",
+        "--json"
+      ],
+      "input_assumptions": "Closed rows present with their close_reason; metadata is a JSON object on the row.",
+      "consumed_output": {
+        "shape": "array",
+        "fields": [
+          "id",
+          "status",
+          "external_ref",
+          "close_reason",
+          "title",
+          "metadata.plan",
+          "metadata.plan_issue"
+        ],
+        "parse": "r.get('close_reason') or ''; r.get('metadata') or {}; md.get('plan'), md.get('plan_issue') stringified; missing -> no discharges (evidence_complete False)."
+      },
+      "exit_handling": "As CC-C-01. --fixture path bypasses bd entirely (absent file exit 1, malformed exit 2).",
+      "state_effects": "none (propose-only; gh issue close is printed, never run)",
+      "classification": "required",
+      "requirement_basis": "REQ-BUP-070: tombstone-only issues must be NOT closable; without close_reason every tombstoned issue reads discharged (comment at 1780-1783). metadata is optional (only enriches evidence).",
+      "incidental": "Other metadata keys; status spellings beyond closed/resolved/done.",
+      "boundary": "library-capability",
+      "boundary_note": "Persisted close reason plus a free-form metadata map on nodes; plan/plan_issue keys are app-policy.",
+      "families": [
+        "F2",
+        "F9"
+      ],
+      "call_site_ids": [
+        "CS-971bc78fd4",
+        "CS-a3b7557baa",
+        "CS-99aa1720aa",
+        "CS-798c7d3b24",
+        "CS-250cd1376f"
+      ],
+      "evidence": "source+mock",
+      "excerpt": "\"close_reason\": r.get(\"close_reason\") or \"\","
+    },
+    {
+      "id": "CC-C-09",
+      "title": "Un-hoist reopen: bd update --status open on a closed tombstone",
+      "caller": {
+        "path": "skills/yf-beads-upstream/scripts/upstream.py",
+        "lines": "1185-1188",
+        "symbol": "plan_unhoist; executed in cmd_unhoist 1882-1902",
+        "role": "engine"
+      },
+      "command": "bd update",
+      "options": [
+        "--status open"
+      ],
+      "input_assumptions": "Target bead is closed (hoist tombstone). Ids from --issues csv or a --record file with one id per line. Run via bash -c.",
+      "consumed_output": {
+        "shape": "exit-only",
+        "fields": [],
+        "parse": "stdout ignored"
+      },
+      "exit_handling": "nonzero -> SystemExit mid-loop (partial reopen, no rollback).",
+      "state_effects": "closed -> open (reopen). Upstream issue untouched.",
+      "classification": "required",
+      "requirement_basis": "REQ-OP-015: the only reversal path for a wrong hoist; hygiene reconcile advertises it as the round-trip handle. Test test_plan_unhoist_reopens_each_id / test_unhoist_record_round_trip (dry-run only).",
+      "incidental": "Whether close_reason/closed_at are retained after reopen (consumer only inspects close_reason on closed beads).",
+      "boundary": "library-capability",
+      "boundary_note": "Status transition closed->open on an existing node.",
+      "families": [
+        "F2"
+      ],
+      "call_site_ids": [
+        "CS-f1498ca4a1",
+        "CS-c43e88dec9",
+        "CS-a04e7c9798",
+        "CS-0431b4b33a"
+      ],
+      "evidence": "source+mock",
+      "excerpt": "return [f\"bd update {bid} --status open\" for bid in bead_ids]"
+    },
+    {
+      "id": "CC-C-10",
+      "title": "Reconcile local close for beads whose upstream issue is CLOSED",
+      "caller": {
+        "path": "skills/yf-beads-upstream/scripts/upstream.py",
+        "lines": "1660-1712",
+        "symbol": "cmd_reconcile (plan_reconcile 1620-1657)",
+        "role": "engine"
+      },
+      "command": "bd close",
+      "options": [
+        "-r"
+      ],
+      "input_assumptions": "Only with --apply and a conclusive upstream read; only non-closed mapped beads; argv form (no shell).",
+      "consumed_output": {
+        "shape": "exit-only",
+        "fields": [],
+        "parse": "stdout ignored"
+      },
+      "exit_handling": "nonzero -> SystemExit mid-loop; earlier closes persist (partial success).",
+      "state_effects": "status -> closed with close_reason 'upstream #N closed'.",
+      "classification": "required",
+      "requirement_basis": "REQ-BUP-061 local half is --apply-able because the close is reversible via unhoist (reconcile_supports_apply 1608-1617).",
+      "incidental": "Output text of bd close.",
+      "boundary": "library-capability",
+      "boundary_note": "Same capability as CC-C-07; policy for when to close is app-policy.",
+      "families": [
+        "F2",
+        "F10"
+      ],
+      "call_site_ids": [
+        "CS-9024f865f2",
+        "CS-144a4982f2",
+        "CS-63be5fb525",
+        "CS-96a0de63a1",
+        "CS-b26c21863f"
+      ],
+      "evidence": "source",
+      "excerpt": "run([\"bd\", \"close\", b[\"id\"], \"-r\", f\"upstream #{b['issue']} closed\"])"
+    },
+    {
+      "id": "CC-C-11",
+      "title": "bd config get text read with '(not set)' sentinel; exit code never trusted",
+      "caller": {
+        "path": "skills/yf-beads-upstream/scripts/upstream.py",
+        "lines": "250-350",
+        "symbol": "_config_get / granularity / auto_hoist_followons / upstream_state / owner_on_create",
+        "role": "engine"
+      },
+      "command": "bd config get",
+      "options": [],
+      "input_assumptions": "Keys in a custom namespace: custom.upstream.enabled, custom.upstream.backend, custom.upstream.granularity, custom.upstream.auto_hoist_followons, custom.upstream.owner_on_create.",
+      "consumed_output": {
+        "shape": "text",
+        "fields": [
+          "<value>\\n",
+          "(not set)"
+        ],
+        "parse": "Raw stdout; substring '(not set)' => unset; else strip() and compare to literal 'true'/'coarse'/'granular'/'none'."
+      },
+      "exit_handling": "Nonzero exit tolerated (stdout still inspected). TimeoutExpired -> CONFIG_UNDETERMINED sentinel -> push exits 1 'UNDETERMINED', never 'disabled'.",
+      "state_effects": "none",
+      "classification": "required",
+      "requirement_basis": "Default-deny gate on every upstream verb (cmd_push 1430+, cmd_reconcile, cmd_closable); NOT_SET_SENTINEL comment: '`bd config get <key>` prints this literal on stdout (exit 0) when a key is unset. NEVER trust exit code'. Tests test_granularity_never_trusts_exit_code, test_config_timeout_is_undetermined (fake_config mock).",
+      "incidental": "Trailing newline; exact exit code for unset keys.",
+      "boundary": "adapter-syntax",
+      "boundary_note": "Key/value config persistence is a library capability; the '(not set)' literal is adapter-syntax.",
+      "families": [
+        "F9"
+      ],
+      "call_site_ids": [
+        "CS-fa6559fb2c",
+        "CS-f82e166eb7",
+        "CS-6e326fee75",
+        "CS-20e139d099",
+        "CS-778257015c",
+        "CS-270aec9d83"
+      ],
+      "evidence": "source+mock",
+      "excerpt": "[\"bd\", \"config\", \"get\", key],"
+    },
+    {
+      "id": "CC-C-12",
+      "title": "Hygiene reads dolt.local-only to choose land-the-plane hint",
+      "caller": {
+        "path": "skills/yf-beads-hygiene/scripts/beads_hygiene.py",
+        "lines": "148-179",
+        "symbol": "land_the_plane_hint",
+        "role": "engine"
+      },
+      "command": "bd config get",
+      "options": [],
+      "input_assumptions": "Key dolt.local-only.",
+      "consumed_output": {
+        "shape": "text",
+        "fields": [
+          "true..."
+        ],
+        "parse": "stdout.strip().lower().startswith('true')"
+      },
+      "exit_handling": "check=False (exit ignored); BdError (bd missing) -> treated as not local-only (conservative text only).",
+      "state_effects": "none",
+      "classification": "optional",
+      "requirement_basis": "Only selects which advisory string is printed after a mutation; nothing executes it.",
+      "incidental": "'(not set)' output (reads as false).",
+      "boundary": "app-policy",
+      "boundary_note": "Dolt replication policy is bd/storage-specific.",
+      "families": [],
+      "call_site_ids": [
+        "CS-de06b94bd5"
+      ],
+      "evidence": "source",
+      "excerpt": "proc = run_bd([\"config\", \"get\", \"dolt.local-only\"], check=False)"
+    },
+    {
+      "id": "CC-C-13",
+      "title": "Init writes custom.* and github.* config keys (prose)",
+      "caller": {
+        "path": "skills/yf-beads-upstream/SKILL.md",
+        "lines": "218-309",
+        "symbol": "init §0-§3",
+        "role": "instruction"
+      },
+      "command": "bd config set",
+      "options": [],
+      "input_assumptions": "Arbitrary keys under custom.upstream.* and github.owner/github.repo are accepted and persisted; detection snippet assumes `bd config get` of an unset key yields EMPTY stdout ([ -z \"$ENABLED\" ]).",
+      "consumed_output": {
+        "shape": "none",
+        "fields": [],
+        "parse": "n/a"
+      },
+      "exit_handling": "not specified in prose",
+      "state_effects": "Config keys persisted; must read back through CC-C-11.",
+      "classification": "optional",
+      "requirement_basis": "Purely prose-derived (agent instruction, operator-confirmed init). Engine only reads config. Note contradiction with CC-C-11 sentinel.",
+      "incidental": "",
+      "boundary": "library-capability",
+      "boundary_note": "Namespaced string config store.",
+      "families": [
+        "F9"
+      ],
+      "call_site_ids": [
+        "CS-159ecf0c3d",
+        "CS-87c38e7712",
+        "CS-f75d00c458"
+      ],
+      "evidence": "source",
+      "excerpt": "bd config set custom.upstream.enabled true"
+    },
+    {
+      "id": "CC-C-14",
+      "title": "Plan-subtree listing for follow-on detection",
+      "caller": {
+        "path": "skills/yf-beads-upstream/scripts/upstream.py",
+        "lines": "1213-1232",
+        "symbol": "cmd_followons.list_subtree; cmd_land.list_subtree 1280-1281; detect_followons 860-903",
+        "role": "engine"
+      },
+      "command": "bd list",
+      "options": [
+        "--parent",
+        "--all",
+        "--json"
+      ],
+      "input_assumptions": "pid is the plan molecule/epic id; consumer expects 'descendants of the subtree' including closed ones (--all). Intake timestamp is RFC3339.",
+      "consumed_output": {
+        "shape": "array",
+        "fields": [
+          "id",
+          "status",
+          "owner",
+          "created_at",
+          "created"
+        ],
+        "parse": "parse_json_array; subtree_ids from id; created_at or created compared to intake as STRINGS (created > intake_ts)."
+      },
+      "exit_handling": "run(): nonzero/timeout -> SystemExit.",
+      "state_effects": "none",
+      "classification": "required",
+      "requirement_basis": "land (land-the-plane hoist, REQ-OP-013/014) cannot detect narrow or broad follow-ons without it. Mock: make_followon_fixture.",
+      "incidental": "dependencies[] on these rows (claimed by check_no_universe_fanout rule a, but not consumed: deps come from CC-C-15).",
+      "boundary": "library-capability",
+      "boundary_note": "Hierarchy query by parent; transitive vs direct is unresolved.",
+      "families": [
+        "F7",
+        "F9"
+      ],
+      "call_site_ids": [
+        "CS-1f0a88c443",
+        "CS-beee60bbb1",
+        "CS-f6d90cae2b"
+      ],
+      "evidence": "source+mock",
+      "excerpt": "run([\"bd\", \"list\", \"--parent\", pid, \"--all\", \"--json\"])"
+    },
+    {
+      "id": "CC-C-15",
+      "title": "Per-bead dependency list for discovered-from narrow signal",
+      "caller": {
+        "path": "skills/yf-beads-upstream/scripts/upstream.py",
+        "lines": "1219-1220",
+        "symbol": "cmd_followons.deps_for; cmd_land.deps_for 1283-1284; consumed in detect_followons 886-892",
+        "role": "engine"
+      },
+      "command": "bd dep list",
+      "options": [
+        "--json"
+      ],
+      "input_assumptions": "Returns the bead's OWN outgoing edges (bead depends-on target).",
+      "consumed_output": {
+        "shape": "array",
+        "fields": [
+          "type",
+          "dependency_type",
+          "depends_on_id",
+          "target",
+          "to"
+        ],
+        "parse": "parse_json_array; edge_type(d)=='discovered-from' and (depends_on_id or target or to) in subtree_ids."
+      },
+      "exit_handling": "run(): nonzero/timeout -> SystemExit (land aborts before any write).",
+      "state_effects": "none",
+      "classification": "required",
+      "requirement_basis": "Narrow signal is the ONLY set eligible for the no-prompt auto-hoist (plan_land_hoist 1235-1270, UPSTREAM_TRACKING.md). Tests test_narrow_signal_detects_discovered_from_nonactive (mock, 'type' = bd dep list shape).",
+      "incidental": "Edge direction fields of incoming edges, if bd includes them.",
+      "boundary": "library-capability",
+      "boundary_note": "Typed edge query per node; discovered-from as an edge type.",
+      "families": [
+        "F7",
+        "F3"
+      ],
+      "call_site_ids": [
+        "CS-d53a665fb1",
+        "CS-c99d531065",
+        "CS-9e5a5b362c",
+        "CS-68c4064568",
+        "CS-a5a1c6fb79",
+        "CS-aa0497c1ac",
+        "CS-1f756c7fbe",
+        "CS-008aded0a2",
+        "CS-607d4e6002",
+        "CS-dab9ddf6cb",
+        "CS-8c06ee597e"
+      ],
+      "evidence": "source+mock",
+      "excerpt": "return parse_json_array(run([\"bd\", \"dep\", \"list\", bid, \"--json\"]))"
+    },
+    {
+      "id": "CC-C-16",
+      "title": "Status/owner/issue_type vocabulary for the active-set classifier",
+      "caller": {
+        "path": "_shared/active_set.py",
+        "lines": "25-163",
+        "symbol": "classify_active / _directly_active / Edge.classify (vendored into upstream.py 353-491 and beads_hygiene.py)",
+        "role": "engine"
+      },
+      "command": "bd list",
+      "options": [
+        "--all",
+        "--json"
+      ],
+      "input_assumptions": "status in {open,in_progress,blocked,deferred,closed}; closed-equivalents {closed,resolved,done}; owner non-empty means claimed; issue_type 'gate' for gates and epic/molecule as containers. bd create may auto-assign owner (owner_on_create knob compensates).",
+      "consumed_output": {
+        "shape": "array",
+        "fields": [
+          "status",
+          "owner",
+          "issue_type"
+        ],
+        "parse": "lower-cased status; (owner or '').strip(); CONTAINER_TYPES {epic,molecule,gate} dropped from candidates (upstream 598-606)."
+      },
+      "exit_handling": "n/a (pure)",
+      "state_effects": "none",
+      "classification": "required",
+      "requirement_basis": "Single active-set definition for hygiene reconcile and upstream enumerate/push (enumerate_candidates 732-755); wrong vocabulary flips beads into push/hoist candidates. Tests test_classify_active_* (mock).",
+      "incidental": "bd create auto-assigning owner (consumer tolerates via custom.upstream.owner_on_create).",
+      "boundary": "app-policy",
+      "boundary_note": "Active/non-active is consumer policy over library status+owner properties.",
+      "families": [
+        "F1",
+        "F2",
+        "F5"
+      ],
+      "call_site_ids": [
+        "CS-67e5a2d848",
+        "CS-f01eadd6ab",
+        "CS-3a8f8fd4ee",
+        "CS-bf18e8e722"
+      ],
+      "evidence": "source+mock",
+      "excerpt": "if status == OPEN and _has_owner(bead):"
+    },
+    {
+      "id": "CC-C-17",
+      "title": "Wedged-DB detection: status --json error key with exit 0, list still works",
+      "caller": {
+        "path": "skills/yf-beads-hygiene/scripts/beads_hygiene.py",
+        "lines": "182-202",
+        "symbol": "db_is_wedged",
+        "role": "engine"
+      },
+      "command": "bd status",
+      "options": [
+        "--json"
+      ],
+      "input_assumptions": "Healthy store: exit 0 and parsed JSON is not a dict with a truthy 'error'. Falls back to `bd list --all --json` to tell wedged-but-queryable from failed.",
+      "consumed_output": {
+        "shape": "object",
+        "fields": [
+          "error"
+        ],
+        "parse": "parse_bd_json(stdout); dict.get('error'); list exit code only for the fallback."
+      },
+      "exit_handling": "check=False for both; status nonzero or error key -> wedged -> _route_to_init prints db_wedged and returns exit 2 (audit/repair/reconcile all stop).",
+      "state_effects": "none",
+      "classification": "required",
+      "requirement_basis": "REQ-HYG-010/016: every subcommand gates on it; a false 'wedged' blocks all hygiene, a false 'healthy' lets it clean a broken store.",
+      "incidental": "Other status fields; error text.",
+      "boundary": "adapter-syntax",
+      "boundary_note": "Store health probe; the error-JSON-with-exit-0 quirk is bd-specific.",
+      "families": [],
+      "call_site_ids": [
+        "CS-27e957b6c9",
+        "CS-b872f33d4c",
+        "CS-d537b3691c",
+        "CS-e46441049e",
+        "CS-53ea6a2beb",
+        "CS-e7cb34e350",
+        "CS-1af0953c13",
+        "CS-e3b8eddb1c",
+        "CS-163ebcc400",
+        "CS-91a79c6b38",
+        "CS-181bae891c"
+      ],
+      "evidence": "source",
+      "excerpt": "status = run_bd([\"status\", \"--json\"], check=False)"
+    },
+    {
+      "id": "CC-C-18",
+      "title": "Gate-inclusive universe: list --all plus list --all --type gate",
+      "caller": {
+        "path": "skills/yf-beads-hygiene/scripts/beads_hygiene.py",
+        "lines": "205-218",
+        "symbol": "load_universe",
+        "role": "engine"
+      },
+      "command": "bd list",
+      "options": [
+        "--all",
+        "--json",
+        "--type gate"
+      ],
+      "input_assumptions": "Plain list hides gate beads (and truncates at 50); --type gate returns gates; the two merged by id give the full universe.",
+      "consumed_output": {
+        "shape": "array",
+        "fields": [
+          "id",
+          "status",
+          "owner",
+          "issue_type",
+          "title",
+          "description"
+        ],
+        "parse": "rows_of(parse_bd_json(stdout)); later row with same id overwrites."
+      },
+      "exit_handling": "check=True: nonzero -> BdError -> main prints 'error: ...' and returns 1.",
+      "state_effects": "none",
+      "classification": "required",
+      "requirement_basis": "REQ-HYG-003 / GR-HYG-001: the #29 incident (11 live-gate edges flagged dangling) came from a gate-less, truncated universe.",
+      "incidental": "Whether the first query also returns gates (merge is idempotent).",
+      "boundary": "library-capability",
+      "boundary_note": "Enumerate all nodes including gate-typed ones; type filter flag is adapter-syntax.",
+      "families": [
+        "F1",
+        "F5"
+      ],
+      "call_site_ids": [
+        "CS-25758fe8b9",
+        "CS-fa895c6bd4",
+        "CS-5ad274cfee",
+        "CS-4b5a87796f",
+        "CS-7204752f97",
+        "CS-4ad1544fd8",
+        "CS-052946f96b",
+        "CS-e40aae4598",
+        "CS-970a8e5f60",
+        "CS-74e5f48e9f",
+        "CS-27697577bf",
+        "CS-c3d25932bf",
+        "CS-03056f891c",
+        "CS-27403a66d6",
+        "CS-383c293d8a",
+        "CS-24c24d61de",
+        "CS-7a0e314c8f",
+        "CS-9ba155169d",
+        "CS-876c1f245e",
+        "CS-59037713fd",
+        "CS-9567c898df",
+        "CS-d48e66be80",
+        "CS-444319b743"
+      ],
+      "evidence": "source",
+      "excerpt": "for extra in ([], [\"--type\", \"gate\"]):"
+    },
+    {
+      "id": "CC-C-19",
+      "title": "bd show --json as the existence oracle and edge source (sees gates)",
+      "caller": {
+        "path": "skills/yf-beads-hygiene/scripts/beads_hygiene.py",
+        "lines": "221-259",
+        "symbol": "show / collect_edges (+ Edge.classify in vendored active-set region)",
+        "role": "engine"
+      },
+      "command": "bd show",
+      "options": [
+        "--json"
+      ],
+      "input_assumptions": "Called on every universe bead and on each edge target not in the universe. A missing id exits nonzero. Output may be a one-element array.",
+      "consumed_output": {
+        "shape": "array",
+        "fields": [
+          "dependencies[].id",
+          "dependencies[].dependency_type",
+          "dependencies[].issue_type",
+          "dependencies[].status",
+          "issue_type",
+          "status"
+        ],
+        "parse": "rows_of(parse_bd_json)[0]; dependency_type default 'blocks'; target resolved from universe first, then show; gate classified by issue_type=='gate' and status in {closed,resolved,done}."
+      },
+      "exit_handling": "check=False: nonzero -> None = target does not exist -> 'truly-dangling' (or 'true-orphan' for parent-child).",
+      "state_effects": "none",
+      "classification": "required",
+      "requirement_basis": "REQ-HYG-002/004/005: removable class is decided by show's nonzero exit; a show that exits 0 for missing ids hides dangling edges, one that fails for gates un-gates live work (#29). Mock: test_collect_edges_resolves_gate_target_hidden_from_universe.",
+      "incidental": "Embedded target fields other than id/issue_type/status; text form of show.",
+      "boundary": "library-capability",
+      "boundary_note": "Get-by-id with not-found signal plus typed out-edges.",
+      "families": [
+        "F3",
+        "F4",
+        "F5"
+      ],
+      "call_site_ids": [
+        "CS-304ea4562c",
+        "CS-7fb3dea9ff",
+        "CS-ca9e760020",
+        "CS-4868c77f24",
+        "CS-054001b644",
+        "CS-bb00c26bff",
+        "CS-08330caf51",
+        "CS-43709307ac",
+        "CS-d34ab15fbc",
+        "CS-52521183af",
+        "CS-a5e66d9adf",
+        "CS-2f3f768d15",
+        "CS-e6087e9d71",
+        "CS-7af2539797",
+        "CS-fe2ac32ac5",
+        "CS-b2b9e61397",
+        "CS-dc762285b7",
+        "CS-f117d4bd97",
+        "CS-c8b369c251",
+        "CS-83d1f6d483",
+        "CS-36f712b1af",
+        "CS-c5da7fbd8d",
+        "CS-c637ea3318",
+        "CS-ef4f7c865a",
+        "CS-dff088e60b",
+        "CS-9589f989f6",
+        "CS-822149daa6",
+        "CS-434199a053",
+        "CS-0716b0205c"
+      ],
+      "evidence": "source+mock",
+      "excerpt": "proc = run_bd([\"show\", issue_id, \"--json\"], check=False)"
+    },
+    {
+      "id": "CC-C-20",
+      "title": "Remove a truly-dangling edge (repair)",
+      "caller": {
+        "path": "skills/yf-beads-hygiene/scripts/beads_hygiene.py",
+        "lines": "757-795",
+        "symbol": "cmd_repair",
+        "role": "engine"
+      },
+      "command": "bd dep remove",
+      "options": [],
+      "input_assumptions": "Positional <blocked> <blocker>; blocker typically does NOT exist as a bead. Only after --apply and confirm (--yes).",
+      "consumed_output": {
+        "shape": "exit-only",
+        "fields": [],
+        "parse": "stdout ignored"
+      },
+      "exit_handling": "check=True: nonzero -> BdError -> exit 1. Loop is non-transactional and the --record file is written only AFTER the loop, so a mid-loop failure leaves earlier removals unrecorded.",
+      "state_effects": "Edge removed from blocked's dependencies.",
+      "classification": "required",
+      "requirement_basis": "REQ-HYG-006: the only mutation repair performs.",
+      "incidental": "Removal output text.",
+      "boundary": "library-capability",
+      "boundary_note": "Edge delete by endpoints, including when the target node no longer exists.",
+      "families": [
+        "F3",
+        "F4",
+        "F10"
+      ],
+      "call_site_ids": [
+        "CS-7db185d7ea"
+      ],
+      "evidence": "source",
+      "excerpt": "run_bd([\"dep\", \"remove\", f[\"blocked\"], f[\"blocker\"]])"
+    },
+    {
+      "id": "CC-C-21",
+      "title": "Restore removed edges from record (untyped dep add)",
+      "caller": {
+        "path": "skills/yf-beads-hygiene/scripts/beads_hygiene.py",
+        "lines": "798-817",
+        "symbol": "cmd_restore",
+        "role": "engine"
+      },
+      "command": "bd dep add",
+      "options": [],
+      "input_assumptions": "Positional <blocked> <blocker> with NO --type although the record carries dep_type; the blocker was truly-dangling (non-existent) when removed.",
+      "consumed_output": {
+        "shape": "exit-only",
+        "fields": [],
+        "parse": "stdout ignored"
+      },
+      "exit_handling": "check=True: nonzero -> BdError -> exit 1 (partial restore).",
+      "state_effects": "Edge re-added with bd's default type.",
+      "classification": "unresolved",
+      "requirement_basis": "REQ-HYG-009 requires an exact round trip, but the code drops dep_type and would require bd to accept an edge to a missing target; neither is evidenced.",
+      "incidental": "",
+      "boundary": "unresolved",
+      "boundary_note": "Depends on whether edges to absent nodes are representable at all.",
+      "families": [
+        "F3",
+        "F4"
+      ],
+      "call_site_ids": [
+        "CS-e18c443a50",
+        "CS-c3fad6e4fd",
+        "CS-c458eb5ffe",
+        "CS-8d973a5fb1"
+      ],
+      "evidence": "source",
+      "excerpt": "run_bd([\"dep\", \"add\", r[\"blocked\"], r[\"blocker\"]])"
+    },
+    {
+      "id": "CC-C-22",
+      "title": "Post-mutation bd dep cycles (advisory print)",
+      "caller": {
+        "path": "skills/yf-beads-hygiene/scripts/beads_hygiene.py",
+        "lines": "791-793",
+        "symbol": "cmd_repair / cmd_restore 814-815",
+        "role": "engine"
+      },
+      "command": "bd dep cycles",
+      "options": [],
+      "input_assumptions": "Whole-graph scan, no args.",
+      "consumed_output": {
+        "shape": "text",
+        "fields": [],
+        "parse": "stdout.strip() printed verbatim; empty -> 'bd dep cycles: clean'."
+      },
+      "exit_handling": "check=False: exit code ignored; never changes the result.",
+      "state_effects": "none",
+      "classification": "optional",
+      "requirement_basis": "REQ-HYG-008 mandates running it, but the code never interprets it; it is operator-facing evidence only.",
+      "incidental": "Output format for a found cycle; exit code on cycles.",
+      "boundary": "library-capability",
+      "boundary_note": "Cycle diagnostic over the dependency graph.",
+      "families": [
+        "F4"
+      ],
+      "call_site_ids": [
+        "CS-4c942b965e",
+        "CS-bb9e59a3ab",
+        "CS-f02dd5e01f",
+        "CS-72c09a7ddf",
+        "CS-8967f1278f",
+        "CS-bbc694c434",
+        "CS-25bb79ab93",
+        "CS-86f8fd50bd",
+        "CS-29eaeaea5d",
+        "CS-4846484f5b"
+      ],
+      "evidence": "source",
+      "excerpt": "cycles = run_bd([\"dep\", \"cycles\"], check=False)"
+    },
+    {
+      "id": "CC-C-23",
+      "title": "Defensive --json tolerance (warning prefix, one-element array, issues envelope)",
+      "caller": {
+        "path": "skills/yf-beads-hygiene/scripts/beads_hygiene.py",
+        "lines": "83-127",
+        "symbol": "parse_bd_json / rows_of (siblings: _shared/json_extract.py 31-67 _extract_first_json; upstream.py parse_json_array 494-532)",
+        "role": "engine"
+      },
+      "command": "bd show",
+      "options": [
+        "--json"
+      ],
+      "input_assumptions": "bd --json may prepend warning lines, may emit an array for a single id, may wrap rows in {'issues':[...]}, may concatenate documents.",
+      "consumed_output": {
+        "shape": "envelope",
+        "fields": [
+          "issues"
+        ],
+        "parse": "fast json.loads, else first balanced [..] then {..}; list -> dict rows; dict with list 'issues' -> those; other dict -> [dict]; empty -> None."
+      },
+      "exit_handling": "n/a (parser); unparseable -> None/[]",
+      "state_effects": "none",
+      "classification": "required",
+      "requirement_basis": "Every bd JSON read in groups C goes through one of these parsers; bd must emit at least one of the tolerated shapes. Tests test_parse_bd_json_handles_warning_prefix_and_array, test_parse_json_array_tolerates_warning_prefix.",
+      "incidental": "Warning prefixes and concatenation are tolerated, not required.",
+      "boundary": "adapter-syntax",
+      "boundary_note": "Serialization quirks only.",
+      "families": [
+        "F1"
+      ],
+      "call_site_ids": [
+        "CS-dd6938c2c5",
+        "CS-4bbd10befd"
+      ],
+      "evidence": "source+mock",
+      "excerpt": "if isinstance(value.get(\"issues\"), list):"
+    },
+    {
+      "id": "CC-C-24",
+      "title": "Land-the-plane hint text mentions bd dolt commit (never executed)",
+      "caller": {
+        "path": "skills/yf-beads-hygiene/scripts/beads_hygiene.py",
+        "lines": "168-179",
+        "symbol": "land_the_plane_hint",
+        "role": "engine"
+      },
+      "command": "bd dolt commit",
+      "options": [],
+      "input_assumptions": "Printed for the operator after a mutation.",
+      "consumed_output": {
+        "shape": "none",
+        "fields": [],
+        "parse": "n/a"
+      },
+      "exit_handling": "n/a",
+      "state_effects": "none by the consumer",
+      "classification": "optional",
+      "requirement_basis": "String only; no code path runs it (REQ-HYG-008 prose).",
+      "incidental": "",
+      "boundary": "app-policy",
+      "boundary_note": "Storage-versioning step specific to bd's Dolt backend.",
+      "families": [],
+      "call_site_ids": [
+        "CS-06f9eef778",
+        "CS-35b962052f",
+        "CS-2c30c9623e",
+        "CS-2249feba59",
+        "CS-2edfe69961",
+        "CS-e5da58df05"
+      ],
+      "evidence": "source",
+      "excerpt": "Land the plane: bd dolt commit && git push "
+    },
+    {
+      "id": "CC-C-25",
+      "title": "bd dolt push (replication) — suppressed under local-only",
+      "caller": {
+        "path": "skills/yf-beads-hygiene/scripts/beads_hygiene.py",
+        "lines": "176-179",
+        "symbol": "land_the_plane_hint",
+        "role": "engine"
+      },
+      "command": "bd dolt push",
+      "options": [],
+      "input_assumptions": "Hint text only.",
+      "consumed_output": {
+        "shape": "none",
+        "fields": [],
+        "parse": "n/a"
+      },
+      "exit_handling": "n/a",
+      "state_effects": "none",
+      "classification": "excluded",
+      "requirement_basis": "Remote replication is out of scope; consumer never runs it and suppresses it under dolt.local-only.",
+      "incidental": "",
+      "boundary": "app-policy",
+      "boundary_note": "Remote sync excluded.",
+      "families": [],
+      "call_site_ids": [
+        "CS-7e721228e5",
+        "CS-8dbf384d42",
+        "CS-1b605924bb",
+        "CS-c4ef0dc75f",
+        "CS-3aaf745bde"
+      ],
+      "evidence": "source",
+      "excerpt": "Land the plane: bd dolt commit && bd dolt push && git push"
+    },
+    {
+      "id": "CC-C-26",
+      "title": "bd <backend> push/sync forbidden; gh issue writes/reads are the upstream path",
+      "caller": {
+        "path": "skills/yf-beads-upstream/scripts/upstream.py",
+        "lines": "41-56",
+        "symbol": "module docstring SAFETY INVARIANTS (+ apply_write gh calls 1078-1112, resolve_upstream_states 207-237)",
+        "role": "engine"
+      },
+      "command": "bd github push",
+      "options": [
+        "--dry-run"
+      ],
+      "input_assumptions": "Never issued (check_gh_direct.py enforces); gh issue create/edit/list/label list/close carry all upstream I/O.",
+      "consumed_output": {
+        "shape": "none",
+        "fields": [],
+        "parse": "n/a"
+      },
+      "exit_handling": "n/a",
+      "state_effects": "none on bd",
+      "classification": "excluded",
+      "requirement_basis": "GitHub sync excluded by scope; REQ-SAFE-001 'The skill issues no bd <backend> write command at all'.",
+      "incidental": "Historical: bd github push --dry-run printed 'Pushed N issues' even when nothing was pushed; bd created missing labels on demand.",
+      "boundary": "app-policy",
+      "boundary_note": "Upstream tracker sync is outside the library.",
+      "families": [
+        "F9"
+      ],
+      "call_site_ids": [
+        "CS-976617b6ba",
+        "CS-46b228d2d2",
+        "CS-9733509c33",
+        "CS-7d63e9ebfb"
+      ],
+      "evidence": "source",
+      "excerpt": "  - NO `bd <backend>` write command is issued at all — not a bare sync, not a scoped"
+    },
+    {
+      "id": "CC-C-27",
+      "title": "bd delete never used (removal is close -r)",
+      "caller": {
+        "path": "skills/yf-beads-upstream/scripts/upstream.py",
+        "lines": "48-48",
+        "symbol": "module docstring; cmd_hoist message 1372",
+        "role": "engine"
+      },
+      "command": "bd delete",
+      "options": [],
+      "input_assumptions": "Prohibited.",
+      "consumed_output": {
+        "shape": "none",
+        "fields": [],
+        "parse": "n/a"
+      },
+      "exit_handling": "n/a",
+      "state_effects": "none",
+      "classification": "excluded",
+      "requirement_basis": "Negative contract: test_plan_hoist_returns_only_the_local_close_stage asserts 'bd delete' never emitted.",
+      "incidental": "",
+      "boundary": "app-policy",
+      "boundary_note": "Consumer chooses reversible tombstones over deletion.",
+      "families": [
+        "F2"
+      ],
+      "call_site_ids": [
+        "CS-c91115f2fb",
+        "CS-9e4580dc4b",
+        "CS-6272ae788e",
+        "CS-6e8a26b451"
+      ],
+      "evidence": "source+mock",
+      "excerpt": "  - Removal is `bd close -r` (reversible tombstone), NEVER `bd delete`."
+    },
+    {
+      "id": "CC-C-28",
+      "title": "Disabled-upstream worklist fallback: bd ready then bd list --status open (prose)",
+      "caller": {
+        "path": "skills/yf-beads-upstream/SKILL.md",
+        "lines": "636-645",
+        "symbol": "Status / pull",
+        "role": "instruction"
+      },
+      "command": "bd ready",
+      "options": [],
+      "input_assumptions": "Agent-run; ready = unblocked open work; list --status open = full open inventory.",
+      "consumed_output": {
+        "shape": "text",
+        "fields": [],
+        "parse": "read by agent"
+      },
+      "exit_handling": "not specified",
+      "state_effects": "none",
+      "classification": "optional",
+      "requirement_basis": "Prose-derived only (REQ-OP-008); no engine code.",
+      "incidental": "",
+      "boundary": "library-capability",
+      "boundary_note": "Ready-frontier and status-filtered listing.",
+      "families": [
+        "F1",
+        "F3"
+      ],
+      "call_site_ids": [
+        "CS-6683ba3c72",
+        "CS-3828a738b7"
+      ],
+      "evidence": "source",
+      "excerpt": "disabled\" and fall back to the local worklist — `bd ready` (unblocked) then"
+    },
+    {
+      "id": "CC-C-29",
+      "title": "Description read-modify-write: show --json is a list; update --description replaces (prose)",
+      "caller": {
+        "path": "skills/yf-beads-upstream/SKILL.md",
+        "lines": "538-542",
+        "symbol": "Push step §6",
+        "role": "instruction"
+      },
+      "command": "bd update",
+      "options": [
+        "--description"
+      ],
+      "input_assumptions": "Read via `bd show <id> --json` indexing [0]; write replaces the whole description; notes/design are not mirrored.",
+      "consumed_output": {
+        "shape": "array",
+        "fields": [
+          "description"
+        ],
+        "parse": "agent indexes [0]"
+      },
+      "exit_handling": "not specified",
+      "state_effects": "description replaced (not appended).",
+      "classification": "optional",
+      "requirement_basis": "Prose-derived only (REQ-OP-009); the engine reads description from CC-C-01 rows for issue body.",
+      "incidental": "notes/design fields.",
+      "boundary": "library-capability",
+      "boundary_note": "Property overwrite semantics.",
+      "families": [
+        "F1"
+      ],
+      "call_site_ids": [
+        "CS-079454d36a",
+        "CS-edd98549b2"
+      ],
+      "evidence": "source",
+      "excerpt": "**`bd show <id> --json` returns a JSON *list*, not an object** (per `yf-beads-extra` defensive parsing)."
+    }
+  ],
+  "scenario_candidates": [
+    {
+      "family": "F1",
+      "polarity": "positive",
+      "title": "list --all --json returns every bead incl. closed, untruncated",
+      "consumer_basis": [
+        "CC-C-01",
+        "CC-C-23"
+      ],
+      "steps": "create 60 tasks (one with priority 1, labels, description); close 5; bd list --all --json; bd list --json",
+      "observe": "--all count == 60 incl. closed rows with status closed; default list count/truncation; row fields id,status,issue_type,title,description,priority,labels present; external_ref/dependencies keys absent when unset; top-level shape (array vs {issues})"
+    },
+    {
+      "family": "F1",
+      "polarity": "negative",
+      "title": "show of a missing id signals not-found",
+      "consumer_basis": [
+        "CC-C-19"
+      ],
+      "steps": "bd show nosuch-xyz --json; bd show <real-id> --json",
+      "observe": "missing: nonzero exit; real: exit 0, one-element array with dependencies[]"
+    },
+    {
+      "family": "F2",
+      "polarity": "positive",
+      "title": "close -r tombstone reason round-trips and reopen works",
+      "consumer_basis": [
+        "CC-C-07",
+        "CC-C-08",
+        "CC-C-09"
+      ],
+      "steps": "create A; bash -c 'bd close A -r \"hoisted upstream to plan-001 (reversible tombstone; un-hoist to restore)\"'; bd list --all --json; bd update A --status open; bd list --all --json",
+      "observe": "after close: status closed, close_reason verbatim; after update: status open; whether close_reason retained"
+    },
+    {
+      "family": "F2",
+      "polarity": "positive",
+      "title": "owner as claim signal and create auto-owner",
+      "consumer_basis": [
+        "CC-C-16"
+      ],
+      "steps": "create A without assignee; bd list --all --json; claim A (bd update A --claim); bd list --all --json",
+      "observe": "owner empty vs non-empty after create; owner non-empty and status after claim"
+    },
+    {
+      "family": "F3",
+      "polarity": "positive",
+      "title": "parent-child edge visible in list rows, show and dep list with differing field names",
+      "consumer_basis": [
+        "CC-C-02",
+        "CC-C-03",
+        "CC-C-15",
+        "CC-C-19"
+      ],
+      "steps": "create epic E, task T; bd dep add T E --type parent-child; bd list --all --json; bd show T --json; bd dep list T --json",
+      "observe": "list row T: parent==E, dependencies[] {depends_on_id:E,type:parent-child}; show: dependencies[] {id:E,dependency_type:parent-child,issue_type,status}; dep list: type/depends_on_id; whether dep list includes incoming edges for E"
+    },
+    {
+      "family": "F3",
+      "polarity": "positive",
+      "title": "multi-parent accepted and dep remove clears parent",
+      "consumer_basis": [
+        "CC-C-03",
+        "CC-C-20"
+      ],
+      "steps": "create P1,P2,C; dep add C P1 --type parent-child; dep add C P2 --type parent-child; list --all --json; dep remove C P1; dep remove C P2; list --all --json",
+      "observe": "second add exit 0 and two edges; parent value; after both removes parent absent/empty"
+    },
+    {
+      "family": "F4",
+      "polarity": "negative",
+      "title": "dangling edge after target deletion: detect, remove, re-add",
+      "consumer_basis": [
+        "CC-C-19",
+        "CC-C-20",
+        "CC-C-21"
+      ],
+      "steps": "DISPOSABLE store: create A,B; dep add A B; bd delete B --force; bd show A --json; bd show B --json; bd dep remove A B; bd dep add A B",
+      "observe": "whether A still lists B in dependencies and with what embedded fields; show B nonzero; dep remove exit; dep add to missing target exit (restore feasibility)"
+    },
+    {
+      "family": "F4",
+      "polarity": "negative",
+      "title": "dep cycles output and exit on clean vs cyclic graph",
+      "consumer_basis": [
+        "CC-C-22"
+      ],
+      "steps": "create X,Y; bd dep cycles; dep add X Y; dep add Y X; bd dep cycles",
+      "observe": "clean: stdout (empty?) and exit; whether second add is rejected; cyclic: stdout format and exit code"
+    },
+    {
+      "family": "F5",
+      "polarity": "positive",
+      "title": "gate beads hidden from plain list, returned by --type gate and show",
+      "consumer_basis": [
+        "CC-C-18",
+        "CC-C-19"
+      ],
+      "steps": "create gate G (type gate) and task T; dep add T G; bd list --all --json; bd list --all --json --type gate; bd show G --json; close G; bd show T --json",
+      "observe": "G absent from first list, present in second; show T dependency entry issue_type gate, status open then closed"
+    },
+    {
+      "family": "F7",
+      "polarity": "positive",
+      "title": "subtree listing and discovered-from follow-on",
+      "consumer_basis": [
+        "CC-C-14",
+        "CC-C-15"
+      ],
+      "steps": "create molecule M; child C1 (parent M); grandchild G1 (parent C1); task F with discovered-from:M and parent M; bd list --parent M --all --json; bd dep list F --json",
+      "observe": "whether G1 appears (transitive vs direct); created_at RFC3339 Z format; F dep list entry type discovered-from depends_on_id M"
+    },
+    {
+      "family": "F9",
+      "polarity": "positive",
+      "title": "external_ref persistence in URL and short forms",
+      "consumer_basis": [
+        "CC-C-04",
+        "CC-C-05",
+        "CC-C-06"
+      ],
+      "steps": "create A,B; bd update A --external-ref https://github.com/o/r/issues/91 -q; bd update B --external-ref gh-91 -q; bd list --all --json; bd show A; bd show B",
+      "observe": "exit 0; external_ref verbatim on rows; text show has a line starting 'External: ' for each (URL and non-URL)"
+    },
+    {
+      "family": "F9",
+      "polarity": "positive",
+      "title": "config get unset sentinel and custom key round-trip",
+      "consumer_basis": [
+        "CC-C-11",
+        "CC-C-13"
+      ],
+      "steps": "bd config get custom.upstream.enabled; bd config set custom.upstream.enabled true; bd config get custom.upstream.enabled",
+      "observe": "unset: stdout contains '(not set)' (vs empty) and exit code; after set: stdout 'true'"
+    },
+    {
+      "family": "F9",
+      "polarity": "positive",
+      "title": "metadata map surfaces on list rows",
+      "consumer_basis": [
+        "CC-C-08"
+      ],
+      "steps": "create A with metadata {\"plan\":\"plan-001\",\"plan_issue\":\"1.1\"}; close A -r done; bd list --all --json",
+      "observe": "row.metadata object with plan/plan_issue strings; close_reason 'done'"
+    },
+    {
+      "family": "F10",
+      "polarity": "negative",
+      "title": "non-transactional per-bead close loop",
+      "consumer_basis": [
+        "CC-C-07",
+        "CC-C-10"
+      ],
+      "steps": "create A,C; bd close A -r x; bd close nosuch -r x; bd close C -r x",
+      "observe": "A closed, second nonzero, C closable independently (no batch atomicity assumed)"
+    },
+    {
+      "family": "F1",
+      "polarity": "positive",
+      "title": "status --json on a healthy store has no error key",
+      "consumer_basis": [
+        "CC-C-17"
+      ],
+      "steps": "fresh disposable store; bd status --json; bd list --all --json",
+      "observe": "exit 0, parsed object without truthy 'error'; list exit 0"
+    }
+  ],
+  "family_gaps": [
+    {
+      "family": "F6",
+      "note": "No consumer evidence in group C: spec/backends.md REQ-BE-005 states yf-beads-upstream uses no formula / bd mol pour; hygiene does not pour."
+    },
+    {
+      "family": "F8",
+      "note": "No wisp/ephemeral or burn usage anywhere in group C."
+    },
+    {
+      "family": "F5",
+      "note": "Gates are only enumerated (--type gate) and classified by status; no gate create/resolve/await in group C."
+    },
+    {
+      "family": "F2",
+      "note": "Claim is only READ (owner non-empty); group C never claims. Reopen is via update --status open, not a reopen verb."
+    },
+    {
+      "family": "F4",
+      "note": "Cycles only as an advisory print; no consumer interprets cycle output. Dangling-edge handling depends on unresolved bd behaviour after target deletion."
+    },
+    {
+      "family": "F10",
+      "note": "No bd batch, retry or resume; partial success only arises from non-transactional per-bead loops (hoist/land/unhoist/reconcile/repair)."
+    },
+    {
+      "family": "F1",
+      "note": "_shared/dag_guard.py issues no bd calls at all (reads plan.md via _shared/plan_extract.py); no contracts from it."
+    }
+  ],
+  "open_questions": [
+    "Does `bd list --all` lift the 50-row truncation? Hygiene says bd list truncates at 50 and still relies on --all; upstream relies on one --all call returning 1019-1905 rows.",
+    "Are gate beads omitted from `bd list --all --json`? Hygiene assumes yes (needs --type gate); upstream refers to an `--include-gates` flag it deliberately omits. Which flag spelling exists at the bd version floor?",
+    "`bd list --parent <id>`: direct children only, or transitive descendants? detect_followons assumes 'descendants of the subtree'.",
+    "`bd dep list <id> --json`: only outgoing edges, or incoming too? If incoming are included, which field holds the other endpoint?",
+    "After deleting a dependency target, does the dependent's `bd show --json` still list the edge, and with what embedded fields? Can `bd dep add` create an edge to a missing id (needed for hygiene restore of a truly-dangling edge)?",
+    "Hygiene restore re-adds edges without --type, so non-blocks dangling edges (related, discovered-from) come back as the default type; a consumer defect, or does bd infer the type?",
+    "Hygiene `reconcile --record` writes JSON {\"hoisted\":[...]} but `upstream.py unhoist --record` reads one id per line, so the advertised round trip looks broken (consumer-side, not bd).",
+    "Does `bd update --status open` on a closed bead keep close_reason/closed_at? This is incidental to the consumer but relevant to emulation fidelity.",
+    "SKILL.md init uses `[ -z \"$ENABLED\" ]` to detect unset, but the engine says unset prints '(not set)' with exit 0, so the prose test may never fire.",
+    "Inventory gap: f-string commands executed via `bash -c` are not in call-sites.json: upstream.py:1172 (bd close -r), 1188 (bd update --status open), 1650 (bd close -r), executed at 1316/1343/1381/1900.",
+    "external_for() still matches URL-only `External:` lines, so a non-URL external_ref (gh-91) shows as unmapped in `mappings` while list-row readers treat it as mapped.",
+    "RESOLVED in plan-007 1.2 rescan: upstream.py:1172/1188/1650 string-built bd commands are now inventoried (rule R7c) and attached to CC-C-07/09/10."
+  ]
+}
