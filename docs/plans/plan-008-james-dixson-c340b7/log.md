@@ -1,6 +1,7 @@
 # Log
 
 ## 2026-10-26
+- ready-for-approval: Independent pass-1 APPROVE; nonblocking C1 clarified; portability audit, strict extraction, Markdown lint and ready-check pass. Future execution criteria correctly remain undischarged.
 - review-pass: pass-1 APPROVE (reading); one nonblocking consumer-requirement traceability concern recorded before resolution.
 - review: Drafted eight execution tasks across calibration, competing models, and reviewed decision package; no production changes.
 - drafting: EXP-001 found real declarative views but missing richer predicates and historical contracts; draft will separate current-library observations, candidate executions and proposals.

@@ -6,14 +6,14 @@ description: Design-only, eight-task investigation of views, participation and o
 id: plan-008-james-dixson-c340b7
 author: james-dixson
 created: '2026-10-26'
-status: review
+status: ready-for-approval
 ---
 # Plan: Investigate participation, views-only selection and optional workflow state classes for #23
 
 **ID:** plan-008-james-dixson-c340b7
 **Author:** james-dixson
 **Created:** 2026-10-26
-**Status:** review
+**Status:** ready-for-approval
 
 ## Objective
 Deliver an evidence-backed lifecycle ADR for #23 comparing (V) authoritative app state plus declarative views with no stored participation, (P) independent reversible Included/Excluded nodes and edges, (D) AppSpec-derived participation with explicit override policy, and (C) optional progress classes. C compares derived classification to an independent register and tests whether Active belongs to progress rather than participation. An actual executable views-only candidate is mandatory. Produce a recommendation, not production implementation or automatic operator acceptance.
