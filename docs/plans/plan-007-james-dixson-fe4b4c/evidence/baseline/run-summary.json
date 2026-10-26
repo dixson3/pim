@@ -368,6 +368,28 @@
   "normalized_stable_order_insensitive": true
  },
  {
+  "id": "S-F3-06",
+  "statuses": [
+   "run",
+   "run"
+  ],
+  "checks": [
+   [
+    false,
+    true,
+    true
+   ],
+   [
+    false,
+    true,
+    true
+   ]
+  ],
+  "checks_consistent_across_repeats": true,
+  "normalized_stable_exact": true,
+  "normalized_stable_order_insensitive": true
+ },
+ {
   "id": "S-F4-01",
   "statuses": [
    "run",

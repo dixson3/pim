@@ -347,7 +347,8 @@ def main() -> int:
             "Prose disposition (documented vs mention) is heuristic: bd followed by a 1.3.1 command word inside a fence or code span counts as a documented command even when the sentence describes, not prescribes, it. Polarity is a keyword heuristic.",
             "Commands assembled entirely from variables with no `bd` literal or known wrapper name nearby would be missed; a grep for $BD/BD_CMD/program=\"bd\" found none at the pinned rev.",
             "Sub-agent prompts and SKILL.md instructions are consumers only through an agent following them; their rows are instruction evidence, not executed calls.",
-            "Vocabulary is bd 1.3.1 help; commands valid only in other bd versions are classified against 1.3.1."
+            "Vocabulary is bd 1.3.1 help; commands valid only in other bd versions are classified against 1.3.1.",
+            "R11 (historical wording) is a keyword heuristic with known false positives: current text that merely contains 'legacy', 'removed' or similar is labelled historical (independent review F7 cites yf-beads-hygiene SKILL.md:210 and SPEC.md:54, yf-beads-upstream UPSTREAM_TRACKING.md:18, yf/src/preflight.rs:823). This affects disposition counts only; the behaviors are covered by contracts (CC-C-20/21, CC-C-07, CC-D-02)."
         ],
         "unresolved": [{"id": x["id"], "path": x["path"], "line": x["line"], "excerpt": x["excerpt"], "rule": x["rule"]}
                        for x in cands if x["disposition"] == "unresolved"],

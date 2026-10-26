@@ -69,7 +69,7 @@
     "op": "contains",
     "value": "plan-investigate"
    },
-   "actual": "[\n  {\n    \"name\": \"plan-investigate\",\n    \"type\": \"workflow\",\n    \"description\": \"Ephemeral investigation for plan scoping\",\n    \"source\": \"/private/var/folders/xc/y6k9w0m55k37b1571xch_2cw0000gn/T/plan007-s-f6-03-i6r2y4_l/work/fx/.beads/formulas/plan-investigate.formula.toml\",\n    \"steps\": 0,\n    \"vars\": 2\n  }\n]\n",
+   "actual": "[\n  {\n    \"name\": \"plan-investigate\",\n    \"type\": \"workflow\",\n    \"description\": \"Ephemeral investigation for plan scoping\",\n    \"source\": \"<SANDBOX>/work/fx/.beads/formulas/plan-investigate.formula.toml\",\n    \"steps\": 0,\n    \"vars\": 2\n  }\n]\n",
    "expected": "plan-investigate",
    "matched": true
   },

@@ -70,7 +70,10 @@ Concepts `Dog`, `Canine`, `Mammal`: `Dog subClassOf Canine`, `Canine equivalentT
 ## NB-4 Cross-app linkage: a claim citing work
 
 Provenance claim C cites issue I ("bd 1.3.1 types the start wrapper as gate" — see the baseline)
-and guidance rule R2 is `elaborates`-linked to C.
+and guidance rule R2 is linked to C by a **hypothetical cross-app edge**. No shipped AppSpec
+defines such an edge: guidance's `elaborates` runs guidance → rule *within* the guidance app
+(`apps/guidance.toml`). The scenario is a model of a plausible need, not grounded in a shipped
+definition.
 
 - **Breaks if universal:** external refs as the only cross-object linkage (F9) and single-app
   stores. Links cross kinds and apps; closing I must not change C's assessment.

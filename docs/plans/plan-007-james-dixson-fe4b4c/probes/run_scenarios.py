@@ -28,6 +28,7 @@ from capture import IsolationError, Sandbox  # noqa: E402
 TEMPLATE = re.compile(r"\{\{([A-Za-z0-9_-]+)((?:\.[^.}\[]+|\[[^\]]+\])*)\}\}")
 SEG = re.compile(r"\.([^.\[\]]+)|\[([^\]]+)\]")
 ID_RX = re.compile(r"\bfx-(?:mol-|wisp-)?[a-z0-9]{2,}(?:\.[0-9]+)*\b")
+HOST_SANDBOX_RX = re.compile(r"(?:/private)?(?:/var/folders/[^\"\s]*?|/tmp)/plan007-[a-z0-9-]+?-[a-z0-9_]{6,}")
 REV_RX = re.compile(r'"revision": "-?\d+"')
 TS_RX = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z?")
 
@@ -179,6 +180,9 @@ def run_once(sc: dict, base: Path | None):
                               "stdout": normalize(x["stdout"], sb, idmap), "stderr": normalize(x["stderr"], sb, idmap)}
                              for x in rec["calls"]]
         rec["raw_sandbox_root"] = "<SANDBOX>"
+        for chk in rec["checks"]:
+            if isinstance(chk.get("actual"), str):
+                chk["actual"] = sb.normalize(chk["actual"])
         for x in rec["calls"]:
             x["argv"] = [sb.normalize(a) for a in x["argv"]]
             x["stdout"], x["stderr"] = sb.normalize(x["stdout"]), sb.normalize(x["stderr"])
@@ -217,7 +221,7 @@ def summarize(out: Path, scen: dict) -> list:
         if sc.get("disposition") != "run":
             summary.append({"id": sc["id"], "statuses": ["not-run"], "reason": sc.get("not_run_reason")})
             continue
-        runs = [json.loads(f.read_text()) for f in sorted(d.glob("run-*.json"))]
+        runs = [json.loads(HOST_SANDBOX_RX.sub("<SANDBOX>", f.read_text())) for f in sorted(d.glob("run-*.json"))]
         for r, f in zip(runs, sorted(d.glob("run-*.json"))):
             r["normalized"] = renormalize(r)
             f.write_text(json.dumps(r, indent=1) + "\n")

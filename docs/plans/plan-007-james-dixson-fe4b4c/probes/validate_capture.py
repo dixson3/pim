@@ -202,7 +202,10 @@ def check_baseline(b: Path, rep: Report):
                 if hashlib.sha256(p.read_bytes()).hexdigest() != f["sha256"]:
                     rep.err(S, f"{sid}: hash mismatch {f['path']}")
                     continue
-                raw = json.loads(p.read_text())
+                text = p.read_text()
+                if "/Users/" in text or "/var/folders/" in text:
+                    rep.err(S, f"{sid}: raw file contains a host path: {f['path']}")
+                raw = json.loads(text)
                 if raw.get("state_before") is None or raw.get("state_after") is None:
                     rep.err(S, f"{sid}: raw run lacks before/after state")
                 for c in raw.get("calls", []):
@@ -276,10 +279,17 @@ def check_requirements(b: Path, rep: Report):
             rep.err(S, f"{rid}: {es} but cites no scenario that ran")
         if es in ("unknown", "source-only") and ran:
             rep.err(S, f"{rid}: {es} but cites a measured scenario")
-        if es == "measured-divergent" and not any(x.get("all_checks_matched") is False for x in ran):
+        # Divergence is read from the recorded interpretation verdict, not raw check matching:
+        # a check can be mis-specified, and that judgment is recorded (scenarios.json revisions).
+        def diverges(x):
+            return "diverg" in ((x.get("interpretation") or {}).get("verdict") or "")
+        if es == "measured-divergent" and not any(diverges(x) for x in ran):
             rep.err(S, f"{rid}: measured-divergent but no cited scenario diverged")
-        if es == "measured-consistent" and any(x.get("all_checks_matched") is False for x in ran):
-            rep.warn(S, f"{rid}: measured-consistent while a cited scenario has unmatched checks (verify the row's scope)")
+        if es == "measured-consistent" and any(diverges(x) for x in ran):
+            rep.err(S, f"{rid}: measured-consistent while citing a diverging scenario")
+        for x in ran:
+            if x.get("all_checks_matched") is False and not (x.get("interpretation") or {}).get("verdict"):
+                rep.err(S, f"{rid}: cites {x['id']} with unmatched checks and no recorded verdict")
     missing = contracts - used
     if missing:
         rep.err(S, f"{len(missing)} contracts not mapped to any requirement: {sorted(missing)[:5]}")

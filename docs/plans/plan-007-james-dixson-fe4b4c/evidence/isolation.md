@@ -6,8 +6,10 @@ description: How plan-007 confines real-bd captures to disposable stores, what w
 # Capture isolation (Issue 2.1)
 
 Tooling: [`probes/capture.py`](../probes/capture.py); controls:
-[`probes/test_capture.py`](../probes/test_capture.py) (15 tests, `uv run --no-project python -m
+[`probes/test_capture.py`](../probes/test_capture.py) (16 tests, `uv run --no-project python -m
 unittest discover -s probes -p 'test_*.py'` → `OK`, measured 2026-10-25 on macOS / bd 1.3.1).
+Revised after independent review (F8): routing-check timing corrected, the real home is taken
+from the passwd database instead of `$HOME`, and a unix-socket control was added.
 Labels: **enforced** (a mechanism outside bd prevents it), **checked** (verified by a command
 whose result gates execution), **observed** (measured side effect), **limit** (not established).
 
@@ -19,8 +21,9 @@ exercised with decoy paths, scratch git repos and a fake `bd` script.
 | Control | Mechanism | Negative control |
 | :-- | :-- | :-- |
 | No network, including loopback | `sandbox-exec` profile `(deny network*)` around every bd process | `test_network_is_denied_even_to_loopback`: a live 127.0.0.1 listener is reachable unconfined (control) and `nc` under the profile fails with `Operation not permitted`. |
+| No unix-domain socket connections | same `(deny network*)` | `test_unix_socket_connect_is_denied`: a live AF_UNIX listener outside the root is reachable unconfined and under the same profile **minus** the network deny (differential control), and is refused under the full profile. nc prints no message here, so the attribution rests on the differential. |
 | No writes outside the sandbox root | `(deny file-write* (subpath "/"))` then allow only the root, `/dev/null`, `/dev/tty`, `/dev/fd/*`, `/dev/dtracehelper` | `test_write_outside_root_is_denied`: `touch` of a sibling scratch canary fails with `Operation not permitted`, canary absent; `touch` inside the root succeeds. |
-| No reads of the operator's real home (every real store, config and repo on this host) | `(deny file-read* (subpath "<real home>"))` | `test_real_home_is_unreadable`: `ls <home>` fails with `Operation not permitted`. |
+| No reads of the operator's real home (every real store, config and repo on this host) | `(deny file-read* (subpath "<real home>"))`, real home from `pwd.getpwuid(uid)`, not `$HOME` | `test_real_home_is_unreadable`: `ls <home>` fails with `Operation not permitted`. |
 | No inherited environment | bd is launched via `env -i` with an allowlist: PATH (bd dir, /usr/bin, /bin), HOME/TMPDIR/XDG_* inside the root, `LANG=C`, `TZ=UTC`, `BD_NON_INTERACTIVE=1`, `BEADS_ACTOR=plan007-fixture`, fixed git identity, `GIT_CONFIG_NOSYSTEM=1` | `test_parent_routing_env_does_not_reach_bd` sets `BEADS_DIR`, `BEADS_DB`, `BEADS_DOLT_SERVER_HOST`, `BD_SOCKET` in the parent to decoys; bd still resolves inside the root and the decoy stays empty. |
 | No routing/server/telemetry variables can be added | `Sandbox.env` accepts only `BD_JSON_ENVELOPE`, `BD_NO_DEP_TYPE_WARNING`, `BEADS_MAX_ROWS`, and rejects any path value outside the root | `test_refuses_routing_variables_and_outside_paths` (BEADS_DIR, BEADS_DB, BD_SOCKET, BEADS_DOLT_SERVER_HOST, BEADS_DOLT_SHARED_SERVER, BD_OTEL_ENABLED, BEADS_METRICS_ENDPOINT, DOLT_REMOTE). |
 | Only bd runs; no consumer helpers, gates or shells | `Sandbox.run` fixes the program to the pinned bd realpath; `probe_raw` allows only touch/ls/nc/cat/true for self-tests | `test_argv_program_is_fixed_and_probe_tools_are_allowlisted`. |
@@ -30,8 +33,11 @@ exercised with decoy paths, scratch git repos and a fake `bd` script.
 ## 2. Actual bd routing checks
 
 - **checked:** after `bd init`, `bd where --json` must report `path` and `database_path` inside
-  the root, else `IsolationError` before any mutation (`verify_routing`;
+  the root, else `IsolationError` before any **further** command (`verify_routing`;
   `test_routing_outside_sandbox_fails_closed` feeds an outside answer and the harness refuses).
+  The first two calls, `bd metrics off` and `bd init`, are writes that precede this check; they
+  are confined by the kernel profile and the scratch environment, which are in force before the
+  first bd process starts. The routing check is defense in depth, not the primary barrier.
 - **checked:** a failed `bd init` raises `InitFailed`; no command follows
   (`test_failed_init_aborts_before_any_mutation` with a fake bd exiting 1; real bd:
   `test_second_init_fails_closed`, re-init of an initialized store).

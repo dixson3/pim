@@ -178,6 +178,34 @@ class KernelConfinement(unittest.TestCase):
         finally:
             srv.close()
 
+    def test_unix_socket_connect_is_denied(self):
+        path = str(self.outside / "s.sock")
+        srv = socket.socket(socket.AF_UNIX)
+        srv.bind(path)
+        srv.listen(4)
+        def serve():
+            try:
+                while True:
+                    srv.accept()[0].close()
+            except OSError:
+                return
+        threading.Thread(target=serve, daemon=True).start()
+        try:
+            argv = ["/usr/bin/nc", "-U", "-w", "1", path]
+            unconfined = subprocess.run(argv, input="", capture_output=True, text=True)
+            self.assertEqual(unconfined.returncode, 0, "control: unix listener reachable unconfined")
+            # Differential control: the same profile minus `(deny network*)` must connect, so the
+            # confined failure is attributable to the network denial (nc prints no message here).
+            alt = self.sb.root / "alt-no-network-deny.sb"
+            alt.write_text(self.sb.profile.read_text().replace("(deny network*)\n", ""))
+            allowed = subprocess.run(["/usr/bin/sandbox-exec", "-f", str(alt), *argv], input="",
+                                     capture_output=True, text=True)
+            self.assertEqual(allowed.returncode, 0, "control: profile without network deny connects")
+            confined = self.sb._exec(argv, self.sb.root / "work", "", 10)
+            self.assertNotEqual(confined.returncode, 0)
+        finally:
+            srv.close()
+
     def test_real_home_is_unreadable(self):
         p = self.sb.probe_raw(["/bin/ls", capture.REAL_HOME])
         self.assertNotEqual(p.returncode, 0)

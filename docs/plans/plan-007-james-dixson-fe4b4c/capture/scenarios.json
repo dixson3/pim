@@ -1617,6 +1617,155 @@
    ]
   },
   {
+   "id": "S-F3-06",
+   "family": "F3",
+   "polarity": "negative",
+   "disposition": "run",
+   "added": "post-review R6",
+   "title": "nested epics: containers in the frontier; container auto-close on last child",
+   "consumer_basis": [
+    "CC-D-27",
+    "CC-B-13",
+    "CC-A-09"
+   ],
+   "expectation": "yf-plan's coordinator claims beads from ready under the plan epic until ready is empty, and container epics are closed only by its own close cascade (never auto-closed). So ready should hold only leaf work, and closing the last child should leave the container open.",
+   "setup": [
+    {
+     "name": "p",
+     "args": [
+      "create",
+      "P",
+      "-t",
+      "epic",
+      "--json"
+     ]
+    },
+    {
+     "name": "c",
+     "args": [
+      "create",
+      "C",
+      "-t",
+      "epic",
+      "--parent",
+      "{{p.id}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "t",
+     "args": [
+      "create",
+      "T",
+      "-t",
+      "task",
+      "--parent",
+      "{{c.id}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "u",
+     "args": [
+      "create",
+      "U",
+      "-t",
+      "task",
+      "--parent",
+      "{{p.id}}",
+      "--json"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "name": "rall",
+     "args": [
+      "ready",
+      "--json"
+     ]
+    },
+    {
+     "name": "rp",
+     "args": [
+      "ready",
+      "--parent",
+      "{{p.id}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "ct",
+     "args": [
+      "close",
+      "{{t.id}}",
+      "-r",
+      "done",
+      "--json"
+     ]
+    },
+    {
+     "name": "sc",
+     "args": [
+      "show",
+      "{{c.id}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "cu",
+     "args": [
+      "close",
+      "{{u.id}}",
+      "-r",
+      "done",
+      "--json"
+     ]
+    },
+    {
+     "name": "sp",
+     "args": [
+      "show",
+      "{{p.id}}",
+      "--json"
+     ]
+    },
+    {
+     "name": "rend",
+     "args": [
+      "ready",
+      "--json"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "json_ids",
+     "step": "rall",
+     "path": "",
+     "op": "set_eq",
+     "value": [
+      "{{t.id}}",
+      "{{u.id}}"
+     ]
+    },
+    {
+     "kind": "json",
+     "step": "sc",
+     "path": "0.status",
+     "op": "eq",
+     "value": "open"
+    },
+    {
+     "kind": "json",
+     "step": "sp",
+     "path": "0.status",
+     "op": "eq",
+     "value": "open"
+    }
+   ]
+  },
+  {
    "id": "S-F4-01",
    "family": "F4",
    "polarity": "negative",
@@ -3477,6 +3626,18 @@
    "scenario": "S-F3-05",
    "change": "new scenario after the retained baseline",
    "why": "R2's reverse-direction step was confounded: bd refused it as a cycle because the forward edge already existed. S-F3-05 observes the epic-blocks-task direction cleanly. R2's check result is reported as confounded, not as evidence for the rule."
+  },
+  {
+   "id": "R5",
+   "scenario": "S-F10-03",
+   "change": "interpretation relabelled (check retained)",
+   "why": "independent review F4: the 'error key' check reflects neither cited consumer. CC-D-01 (beads_init.rs) classifies 'no .beads and no JSON document' as not_initialized and CC-C-17 treats any non-zero status as a problem; both handle the measured shape. The unmatched check is a scenario-design error, not a bd divergence."
+  },
+  {
+   "id": "R6",
+   "scenario": "S-F3-06",
+   "change": "new scenario after independent review",
+   "why": "review F1/F2: confirm open epics in ready with a nested epic, and test container auto-close for plain epics (S-F6-01 showed the poured molecule auto-closing)."
   }
  ]
 }

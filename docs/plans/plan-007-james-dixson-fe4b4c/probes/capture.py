@@ -11,8 +11,10 @@ Every bd process runs:
     (where every real beads store, config and repository on this host lives);
   * with an environment built from scratch (`env -i` semantics): an allowlist only, never an
     inherited variable, so no BEADS_*/BD_*/DOLT_* routing, socket or server setting leaks in;
-  * with cwd inside the sandbox, after `bd where --json` has confirmed the active database
-    resolves inside the sandbox root.
+  * with cwd inside the sandbox. Every call, including the first (`bd metrics off`, `bd init`),
+    is already confined by the kernel profile and the scratch environment; after init,
+    `bd where --json` must confirm the active database resolves inside the sandbox root before
+    any further command runs.
 
 The harness FAILS CLOSED: it refuses a sandbox base inside a git work tree or below any beads
 marker, a pre-existing destination, any non-allowlisted extra variable, any argv not starting
@@ -26,6 +28,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import pwd
 import shutil
 import subprocess
 import sys
@@ -35,7 +38,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 MARKER = ".plan007-sandbox"
-REAL_HOME = os.path.realpath(str(Path.home()))
+# From the passwd database, not $HOME: a parent with HOME overridden must not redirect the
+# read-deny and the base check away from the operator's real home.
+REAL_HOME = os.path.realpath(pwd.getpwuid(os.getuid()).pw_dir)
 BEADS_MARKERS = (".beads", ".beads-planning", ".beads.gate.lock")
 # Variables the harness itself sets. Nothing else ever reaches bd.
 ALLOWED_EXTRA = {"BD_JSON_ENVELOPE", "BD_NO_DEP_TYPE_WARNING", "BEADS_MAX_ROWS"}
