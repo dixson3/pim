@@ -12,3 +12,13 @@ This plan folder is **portable** — a cold reader understands its purpose, envi
 - [context.md](context.md) - Project environment snapshot — tool versions, paths, operator, runtime assumptions at authoring time. What environment the plan assumes.
 - [log.md](log.md) - Newest-first update history — scoping, review, and intake entries (the OKF-reserved phase log).
 - [upstream-triage.md](upstream-triage.md) - Disposition of each candidate upstream issue (include / exclude / partial / supersede / deferred) with the reasoning. The triage record behind plan.md's Upstream Issues table.
+- [diagrams/requirements-handoff.d2](diagrams/requirements-handoff.d2)
+- [diagrams/requirements-handoff.png](diagrams/requirements-handoff.png)
+- [findings/exp-001-consumer-scope.md](findings/exp-001-consumer-scope.md) - Consumer capture must include shared helpers and the Rust kernel; bd isolation is plausible but has not been demonstrated.
+- [references/operator-direction.md](references/operator-direction.md) - Operator authorized planning for requirements capture only; beads compatibility is one application of a broader pim platform.
+- [references/upstream-23.md](references/upstream-23.md) - Upstream issue #23 - Investigate participation, views-only selection, and optional workflow state classes
+- [references/upstream-27.md](references/upstream-27.md) - Upstream issue #27 - Define pre-v1 migration-forward policy and safe store upgrades
+- [references/upstream-29.md](references/upstream-29.md) - Upstream issue #29 - Define yoshiko-flow beads compatibility contracts, pim apps, and conformance tests
+- [references/upstream-30.md](references/upstream-30.md) - Upstream issue #30 - Implement beads-emulator CLI and JSON adapter backed by pim libraries
+- [references/upstream-7.md](references/upstream-7.md) - Upstream issue #7 - Separate memory participation and persistence lifecycle from app workflow states
+- [scope-answers.md](scope-answers.md) - Stage 1 captures consumer contracts and a representative beads baseline; implementation and app design remain deferred.
