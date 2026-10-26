@@ -27,7 +27,8 @@ from capture import IsolationError, Sandbox  # noqa: E402
 
 TEMPLATE = re.compile(r"\{\{([A-Za-z0-9_-]+)((?:\.[^.}\[]+|\[[^\]]+\])*)\}\}")
 SEG = re.compile(r"\.([^.\[\]]+)|\[([^\]]+)\]")
-ID_RX = re.compile(r"\bfx-[a-z0-9]{2,}(?:\.[0-9]+)*\b|\bfx-mol-[a-z0-9]+(?:\.[0-9]+)*\b|\bfx-wisp-[a-z0-9]+\b")
+ID_RX = re.compile(r"\bfx-(?:mol-|wisp-)?[a-z0-9]{2,}(?:\.[0-9]+)*\b")
+REV_RX = re.compile(r'"revision": "-?\d+"')
 TS_RX = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z?")
 
 
@@ -82,8 +83,11 @@ def subst(value, outputs):
     return TEMPLATE.sub(rep, value)
 
 
-def normalize(text: str, sb: Sandbox, idmap: dict) -> str:
-    t = sb.normalize(text)
+def normalize(text: str, sb, idmap: dict) -> str:
+    """Documented normalization: sandbox path, generated ids (by first appearance), timestamps and
+    the opaque per-write `revision` counter. Ordering is preserved (see order_insensitive)."""
+    t = sb.normalize(text) if sb is not None else text
+    t = REV_RX.sub('"revision": "<REV>"', t)
     t = ID_RX.sub(lambda m: idmap.setdefault(m.group(0), f"<ID{len(idmap) + 1}>"), t)
     return TS_RX.sub("<TS>", t)
 
@@ -183,16 +187,67 @@ def run_once(sc: dict, base: Path | None):
         sb.cleanup()
 
 
+def order_insensitive(norm_calls: list[dict]) -> list:
+    """Same transcript with JSON arrays sorted canonically: equality here but not in the exact
+    form means repeats differ ONLY in ordering (e.g. rows keyed by random ids)."""
+    def canon(v):
+        if isinstance(v, list):
+            return sorted((canon(x) for x in v), key=lambda x: json.dumps(x, sort_keys=True))
+        if isinstance(v, dict):
+            return {k: canon(x) for k, x in v.items()}
+        return v
+    out = []
+    for c in norm_calls:
+        j = parse_json(c["stdout"])
+        out.append([c["name"], c["exit"], canon(j) if j is not None else c["stdout"], c["stderr"]])
+    return out
+
+
+def renormalize(rec: dict) -> list[dict]:
+    idmap: dict = {}
+    return [{"name": x["name"], "argv": normalize(" ".join(x["argv"]), None, idmap), "exit": x["exit"],
+             "stdout": normalize(x["stdout"], None, idmap), "stderr": normalize(x["stderr"], None, idmap)}
+            for x in rec.get("calls", [])]
+
+
+def summarize(out: Path, scen: dict) -> list:
+    summary = []
+    for sc in scen["scenarios"]:
+        d = out / "raw" / sc["id"]
+        if sc.get("disposition") != "run":
+            summary.append({"id": sc["id"], "statuses": ["not-run"], "reason": sc.get("not_run_reason")})
+            continue
+        runs = [json.loads(f.read_text()) for f in sorted(d.glob("run-*.json"))]
+        for r, f in zip(runs, sorted(d.glob("run-*.json"))):
+            r["normalized"] = renormalize(r)
+            f.write_text(json.dumps(r, indent=1) + "\n")
+        norms = [r["normalized"] for r in runs]
+        summary.append({
+            "id": sc["id"], "statuses": [r["status"] for r in runs],
+            "checks": [[c.get("matched") for c in r.get("checks", [])] for r in runs],
+            "checks_consistent_across_repeats": len({json.dumps([c.get("matched") for c in r.get("checks", [])]) for r in runs}) == 1,
+            "normalized_stable_exact": len(runs) > 1 and all(n == norms[0] for n in norms),
+            "normalized_stable_order_insensitive": len(runs) > 1 and all(order_insensitive(n) == order_insensitive(norms[0]) for n in norms),
+        })
+    (out / "run-summary.json").write_text(json.dumps(summary, indent=1) + "\n")
+    return summary
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--scenarios", required=True)
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--repeats", type=int, default=2)
     ap.add_argument("--only", nargs="*")
+    ap.add_argument("--summarize-only", action="store_true", help="recompute normalization/summary from retained raw runs")
     a = ap.parse_args()
     scen = json.loads(Path(a.scenarios).read_text())
     out = Path(a.out_dir)
     (out / "raw").mkdir(parents=True, exist_ok=True)
+    if a.summarize_only:
+        for x in summarize(out, scen):
+            print(json.dumps(x))
+        return 0
     summary = []
     for sc in scen["scenarios"]:
         if sc.get("disposition") != "run" or (a.only and sc["id"] not in a.only):
@@ -209,7 +264,7 @@ def main() -> int:
         summary.append({"id": sc["id"], "statuses": [r["status"] for r in runs], "checks": checks,
                         "normalized_stable_across_repeats": stable})
         print(json.dumps(summary[-1]))
-    (out / "run-summary.json").write_text(json.dumps(summary, indent=1) + "\n")
+    summarize(out, scen)
     return 0
 
 

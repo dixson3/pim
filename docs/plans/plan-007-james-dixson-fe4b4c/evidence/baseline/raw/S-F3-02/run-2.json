@@ -1,0 +1,317 @@
+{
+ "status": "run",
+ "calls": [
+  {
+   "phase": "setup",
+   "name": "e",
+   "argv": [
+    "bd",
+    "create",
+    "E",
+    "-t",
+    "epic",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "{\n  \"created_at\": \"2026-10-26T04:32:23.93593Z\",\n  \"created_by\": \"plan007-fixture\",\n  \"id\": \"fx-k5b\",\n  \"issue_type\": \"epic\",\n  \"owner\": \"fixture@invalid\",\n  \"priority\": 2,\n  \"schema_version\": 1,\n  \"status\": \"open\",\n  \"title\": \"E\",\n  \"updated_at\": \"2026-10-26T04:32:23.93593Z\"\n}\n",
+   "stderr": ""
+  },
+  {
+   "phase": "setup",
+   "name": "t",
+   "argv": [
+    "bd",
+    "create",
+    "T",
+    "-t",
+    "task",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "{\n  \"created_at\": \"2026-10-26T04:32:24.416471Z\",\n  \"created_by\": \"plan007-fixture\",\n  \"id\": \"fx-dqe\",\n  \"issue_type\": \"task\",\n  \"owner\": \"fixture@invalid\",\n  \"priority\": 2,\n  \"schema_version\": 1,\n  \"status\": \"open\",\n  \"title\": \"T\",\n  \"updated_at\": \"2026-10-26T04:32:24.416471Z\"\n}\n",
+   "stderr": ""
+  },
+  {
+   "phase": "step",
+   "name": "add",
+   "argv": [
+    "bd",
+    "dep",
+    "add",
+    "fx-k5b",
+    "fx-dqe"
+   ],
+   "exit": 0,
+   "stdout": "\u2713 Added dependency: fx-k5b (E) depends on fx-dqe (T) (blocks)\n",
+   "stderr": "",
+   "seconds": 0.545
+  },
+  {
+   "phase": "step",
+   "name": "create_dep",
+   "argv": [
+    "bd",
+    "create",
+    "E2",
+    "-t",
+    "epic",
+    "--deps",
+    "fx-dqe",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "{\n  \"created_at\": \"2026-10-26T04:32:25.869364Z\",\n  \"created_by\": \"plan007-fixture\",\n  \"id\": \"fx-3a7\",\n  \"issue_type\": \"epic\",\n  \"owner\": \"fixture@invalid\",\n  \"priority\": 2,\n  \"schema_version\": 1,\n  \"status\": \"open\",\n  \"title\": \"E2\",\n  \"updated_at\": \"2026-10-26T04:32:25.869364Z\"\n}\n",
+   "stderr": "",
+   "seconds": 0.584
+  },
+  {
+   "phase": "step",
+   "name": "child",
+   "argv": [
+    "bd",
+    "create",
+    "C",
+    "-t",
+    "epic",
+    "--parent",
+    "fx-k5b",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "{\n  \"created_at\": \"2026-10-26T04:32:26.55133Z\",\n  \"created_by\": \"plan007-fixture\",\n  \"id\": \"fx-k5b.1\",\n  \"issue_type\": \"epic\",\n  \"owner\": \"fixture@invalid\",\n  \"priority\": 2,\n  \"schema_version\": 1,\n  \"status\": \"open\",\n  \"title\": \"C\",\n  \"updated_at\": \"2026-10-26T04:32:26.55133Z\"\n}\n",
+   "stderr": "",
+   "seconds": 0.686
+  },
+  {
+   "phase": "step",
+   "name": "rev",
+   "argv": [
+    "bd",
+    "dep",
+    "add",
+    "fx-dqe",
+    "fx-k5b"
+   ],
+   "exit": 1,
+   "stdout": "",
+   "stderr": "Error: adding dependency would create a cycle\n",
+   "seconds": 0.305
+  }
+ ],
+ "checks": [
+  {
+   "check": {
+    "kind": "exit",
+    "step": "add",
+    "op": "ne",
+    "value": 0
+   },
+   "actual": 0,
+   "expected": 0,
+   "matched": false
+  },
+  {
+   "check": {
+    "kind": "exit",
+    "step": "create_dep",
+    "op": "ne",
+    "value": 0
+   },
+   "actual": 0,
+   "expected": 0,
+   "matched": false
+  },
+  {
+   "check": {
+    "kind": "exit",
+    "step": "child",
+    "op": "eq",
+    "value": 0
+   },
+   "actual": 0,
+   "expected": 0,
+   "matched": true
+  },
+  {
+   "check": {
+    "kind": "exit",
+    "step": "rev",
+    "op": "ne",
+    "value": 0,
+    "added": "post-pilot R2 (alternative reading of 'task cannot block epic': epic blocking a task)"
+   },
+   "actual": 1,
+   "expected": 0,
+   "matched": true
+  }
+ ],
+ "state_before": [
+  {
+   "_type": "issue",
+   "id": "fx-dqe",
+   "title": "T",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "task",
+   "owner": "fixture@invalid",
+   "created_at": "2026-10-26T04:32:24Z",
+   "created_by": "plan007-fixture",
+   "updated_at": "2026-10-26T04:32:24Z",
+   "dependency_count": 0,
+   "dependent_count": 0,
+   "comment_count": 0
+  },
+  {
+   "_type": "issue",
+   "id": "fx-k5b",
+   "title": "E",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "epic",
+   "owner": "fixture@invalid",
+   "created_at": "2026-10-26T04:32:24Z",
+   "created_by": "plan007-fixture",
+   "updated_at": "2026-10-26T04:32:24Z",
+   "dependency_count": 0,
+   "dependent_count": 0,
+   "comment_count": 0
+  }
+ ],
+ "state_after": [
+  {
+   "_type": "issue",
+   "id": "fx-k5b.1",
+   "title": "C",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "epic",
+   "owner": "fixture@invalid",
+   "created_at": "2026-10-26T04:32:27Z",
+   "created_by": "plan007-fixture",
+   "updated_at": "2026-10-26T04:32:27Z",
+   "dependencies": [
+    {
+     "issue_id": "fx-k5b.1",
+     "depends_on_id": "fx-k5b",
+     "type": "parent-child",
+     "created_at": "2026-10-26T04:32:27Z",
+     "created_by": "plan007-fixture",
+     "metadata": "{}"
+    }
+   ],
+   "dependency_count": 0,
+   "dependent_count": 0,
+   "comment_count": 0
+  },
+  {
+   "_type": "issue",
+   "id": "fx-3a7",
+   "title": "E2",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "epic",
+   "owner": "fixture@invalid",
+   "created_at": "2026-10-26T04:32:26Z",
+   "created_by": "plan007-fixture",
+   "updated_at": "2026-10-26T04:32:26Z",
+   "dependencies": [
+    {
+     "issue_id": "fx-3a7",
+     "depends_on_id": "fx-dqe",
+     "type": "blocks",
+     "created_at": "2026-10-26T04:32:26Z",
+     "created_by": "plan007-fixture",
+     "metadata": "{}"
+    }
+   ],
+   "dependency_count": 1,
+   "dependent_count": 0,
+   "comment_count": 0
+  },
+  {
+   "_type": "issue",
+   "id": "fx-dqe",
+   "title": "T",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "task",
+   "owner": "fixture@invalid",
+   "created_at": "2026-10-26T04:32:24Z",
+   "created_by": "plan007-fixture",
+   "updated_at": "2026-10-26T04:32:24Z",
+   "dependency_count": 0,
+   "dependent_count": 2,
+   "comment_count": 0
+  },
+  {
+   "_type": "issue",
+   "id": "fx-k5b",
+   "title": "E",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "epic",
+   "owner": "fixture@invalid",
+   "created_at": "2026-10-26T04:32:24Z",
+   "created_by": "plan007-fixture",
+   "updated_at": "2026-10-26T04:32:24Z",
+   "dependencies": [
+    {
+     "issue_id": "fx-k5b",
+     "depends_on_id": "fx-dqe",
+     "type": "blocks",
+     "created_at": "2026-10-26T04:32:25Z",
+     "created_by": "plan007-fixture",
+     "metadata": "{}"
+    }
+   ],
+   "dependency_count": 1,
+   "dependent_count": 0,
+   "comment_count": 0
+  }
+ ],
+ "normalized": [
+  {
+   "name": "e",
+   "argv": "bd create E -t epic --json",
+   "exit": 0,
+   "stdout": "{\n  \"created_at\": \"<TS>\",\n  \"created_by\": \"plan007-fixture\",\n  \"id\": \"<ID1>\",\n  \"issue_type\": \"epic\",\n  \"owner\": \"fixture@invalid\",\n  \"priority\": 2,\n  \"schema_version\": 1,\n  \"status\": \"open\",\n  \"title\": \"E\",\n  \"updated_at\": \"<TS>\"\n}\n",
+   "stderr": ""
+  },
+  {
+   "name": "t",
+   "argv": "bd create T -t task --json",
+   "exit": 0,
+   "stdout": "{\n  \"created_at\": \"<TS>\",\n  \"created_by\": \"plan007-fixture\",\n  \"id\": \"<ID2>\",\n  \"issue_type\": \"task\",\n  \"owner\": \"fixture@invalid\",\n  \"priority\": 2,\n  \"schema_version\": 1,\n  \"status\": \"open\",\n  \"title\": \"T\",\n  \"updated_at\": \"<TS>\"\n}\n",
+   "stderr": ""
+  },
+  {
+   "name": "add",
+   "argv": "bd dep add <ID1> <ID2>",
+   "exit": 0,
+   "stdout": "\u2713 Added dependency: <ID1> (E) depends on <ID2> (T) (blocks)\n",
+   "stderr": ""
+  },
+  {
+   "name": "create_dep",
+   "argv": "bd create E2 -t epic --deps <ID2> --json",
+   "exit": 0,
+   "stdout": "{\n  \"created_at\": \"<TS>\",\n  \"created_by\": \"plan007-fixture\",\n  \"id\": \"<ID3>\",\n  \"issue_type\": \"epic\",\n  \"owner\": \"fixture@invalid\",\n  \"priority\": 2,\n  \"schema_version\": 1,\n  \"status\": \"open\",\n  \"title\": \"E2\",\n  \"updated_at\": \"<TS>\"\n}\n",
+   "stderr": ""
+  },
+  {
+   "name": "child",
+   "argv": "bd create C -t epic --parent <ID1> --json",
+   "exit": 0,
+   "stdout": "{\n  \"created_at\": \"<TS>\",\n  \"created_by\": \"plan007-fixture\",\n  \"id\": \"<ID4>\",\n  \"issue_type\": \"epic\",\n  \"owner\": \"fixture@invalid\",\n  \"priority\": 2,\n  \"schema_version\": 1,\n  \"status\": \"open\",\n  \"title\": \"C\",\n  \"updated_at\": \"<TS>\"\n}\n",
+   "stderr": ""
+  },
+  {
+   "name": "rev",
+   "argv": "bd dep add <ID2> <ID1>",
+   "exit": 1,
+   "stdout": "",
+   "stderr": "Error: adding dependency would create a cycle\n"
+  }
+ ],
+ "raw_sandbox_root": "<SANDBOX>"
+}

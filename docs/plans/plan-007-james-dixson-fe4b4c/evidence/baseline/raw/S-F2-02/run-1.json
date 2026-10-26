@@ -1,0 +1,280 @@
+{
+ "status": "run",
+ "calls": [
+  {
+   "phase": "setup",
+   "name": "a",
+   "argv": [
+    "bd",
+    "create",
+    "Blocker",
+    "-t",
+    "task",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "{\n  \"created_at\": \"2026-10-26T04:30:55.240715Z\",\n  \"created_by\": \"plan007-fixture\",\n  \"id\": \"fx-jjh\",\n  \"issue_type\": \"task\",\n  \"owner\": \"fixture@invalid\",\n  \"priority\": 2,\n  \"schema_version\": 1,\n  \"status\": \"open\",\n  \"title\": \"Blocker\",\n  \"updated_at\": \"2026-10-26T04:30:55.240715Z\"\n}\n",
+   "stderr": ""
+  },
+  {
+   "phase": "setup",
+   "name": "b",
+   "argv": [
+    "bd",
+    "create",
+    "Blocked",
+    "-t",
+    "task",
+    "--deps",
+    "fx-jjh",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "{\n  \"created_at\": \"2026-10-26T04:30:55.751Z\",\n  \"created_by\": \"plan007-fixture\",\n  \"id\": \"fx-9pd\",\n  \"issue_type\": \"task\",\n  \"owner\": \"fixture@invalid\",\n  \"priority\": 2,\n  \"schema_version\": 1,\n  \"status\": \"open\",\n  \"title\": \"Blocked\",\n  \"updated_at\": \"2026-10-26T04:30:55.751Z\"\n}\n",
+   "stderr": ""
+  },
+  {
+   "phase": "step",
+   "name": "close_blocked",
+   "argv": [
+    "bd",
+    "close",
+    "fx-9pd",
+    "-r",
+    "x",
+    "--json"
+   ],
+   "exit": 1,
+   "stdout": "",
+   "stderr": "cannot close blocked issue: fx-9pd is blocked by [fx-jjh] (use --force to override)\n",
+   "seconds": 0.246
+  },
+  {
+   "phase": "step",
+   "name": "sb",
+   "argv": [
+    "bd",
+    "show",
+    "fx-9pd",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"fx-9pd\",\n    \"title\": \"Blocked\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"2026-10-26T04:30:56Z\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"2026-10-26T04:30:56Z\",\n    \"dependencies\": [\n      {\n        \"id\": \"fx-jjh\",\n        \"title\": \"Blocker\",\n        \"status\": \"open\",\n        \"priority\": 2,\n        \"issue_type\": \"task\",\n        \"owner\": \"fixture@invalid\",\n        \"created_at\": \"2026-10-26T04:30:55Z\",\n        \"created_by\": \"plan007-fixture\",\n        \"updated_at\": \"2026-10-26T04:30:55Z\",\n        \"dependency_type\": \"blocks\"\n      }\n    ],\n    \"dependent_count\": 0,\n    \"dependency_count\": 1,\n    \"comment_count\": 0,\n    \"revision\": \"513747548615322229\"\n  }\n]\n",
+   "stderr": "",
+   "seconds": 0.341
+  },
+  {
+   "phase": "step",
+   "name": "force",
+   "argv": [
+    "bd",
+    "close",
+    "fx-9pd",
+    "-r",
+    "forced",
+    "--force",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"fx-9pd\",\n    \"title\": \"Blocked\",\n    \"status\": \"closed\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"2026-10-26T04:30:56Z\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"2026-10-26T04:30:57Z\",\n    \"closed_at\": \"2026-10-26T04:30:57Z\",\n    \"close_reason\": \"forced\"\n  }\n]\n",
+   "stderr": "",
+   "seconds": 0.406
+  },
+  {
+   "phase": "step",
+   "name": "close_blocker",
+   "argv": [
+    "bd",
+    "close",
+    "fx-jjh",
+    "-r",
+    "x",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"fx-jjh\",\n    \"title\": \"Blocker\",\n    \"status\": \"closed\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"2026-10-26T04:30:55Z\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"2026-10-26T04:30:58Z\",\n    \"closed_at\": \"2026-10-26T04:30:58Z\",\n    \"close_reason\": \"x\"\n  }\n]\n",
+   "stderr": "",
+   "seconds": 0.445
+  }
+ ],
+ "checks": [
+  {
+   "check": {
+    "kind": "exit",
+    "step": "close_blocked",
+    "op": "ne",
+    "value": 0
+   },
+   "actual": 1,
+   "expected": 0,
+   "matched": true
+  },
+  {
+   "check": {
+    "kind": "json",
+    "step": "sb",
+    "path": "0.status",
+    "op": "eq",
+    "value": "open"
+   },
+   "actual": "open",
+   "expected": "open",
+   "matched": true
+  },
+  {
+   "check": {
+    "kind": "exit",
+    "step": "force",
+    "op": "eq",
+    "value": 0
+   },
+   "actual": 0,
+   "expected": 0,
+   "matched": true
+  },
+  {
+   "check": {
+    "kind": "exit",
+    "step": "close_blocker",
+    "op": "eq",
+    "value": 0
+   },
+   "actual": 0,
+   "expected": 0,
+   "matched": true
+  }
+ ],
+ "state_before": [
+  {
+   "_type": "issue",
+   "id": "fx-9pd",
+   "title": "Blocked",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "task",
+   "owner": "fixture@invalid",
+   "created_at": "2026-10-26T04:30:56Z",
+   "created_by": "plan007-fixture",
+   "updated_at": "2026-10-26T04:30:56Z",
+   "dependencies": [
+    {
+     "issue_id": "fx-9pd",
+     "depends_on_id": "fx-jjh",
+     "type": "blocks",
+     "created_at": "2026-10-26T04:30:56Z",
+     "created_by": "plan007-fixture",
+     "metadata": "{}"
+    }
+   ],
+   "dependency_count": 1,
+   "dependent_count": 0,
+   "comment_count": 0
+  },
+  {
+   "_type": "issue",
+   "id": "fx-jjh",
+   "title": "Blocker",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "task",
+   "owner": "fixture@invalid",
+   "created_at": "2026-10-26T04:30:55Z",
+   "created_by": "plan007-fixture",
+   "updated_at": "2026-10-26T04:30:55Z",
+   "dependency_count": 0,
+   "dependent_count": 1,
+   "comment_count": 0
+  }
+ ],
+ "state_after": [
+  {
+   "_type": "issue",
+   "id": "fx-9pd",
+   "title": "Blocked",
+   "status": "closed",
+   "priority": 2,
+   "issue_type": "task",
+   "owner": "fixture@invalid",
+   "created_at": "2026-10-26T04:30:56Z",
+   "created_by": "plan007-fixture",
+   "updated_at": "2026-10-26T04:30:57Z",
+   "closed_at": "2026-10-26T04:30:57Z",
+   "close_reason": "forced",
+   "dependencies": [
+    {
+     "issue_id": "fx-9pd",
+     "depends_on_id": "fx-jjh",
+     "type": "blocks",
+     "created_at": "2026-10-26T04:30:56Z",
+     "created_by": "plan007-fixture",
+     "metadata": "{}"
+    }
+   ],
+   "dependency_count": 1,
+   "dependent_count": 0,
+   "comment_count": 0
+  },
+  {
+   "_type": "issue",
+   "id": "fx-jjh",
+   "title": "Blocker",
+   "status": "closed",
+   "priority": 2,
+   "issue_type": "task",
+   "owner": "fixture@invalid",
+   "created_at": "2026-10-26T04:30:55Z",
+   "created_by": "plan007-fixture",
+   "updated_at": "2026-10-26T04:30:58Z",
+   "closed_at": "2026-10-26T04:30:58Z",
+   "close_reason": "x",
+   "dependency_count": 0,
+   "dependent_count": 1,
+   "comment_count": 0
+  }
+ ],
+ "normalized": [
+  {
+   "name": "a",
+   "argv": "bd create Blocker -t task --json",
+   "exit": 0,
+   "stdout": "{\n  \"created_at\": \"<TS>\",\n  \"created_by\": \"plan007-fixture\",\n  \"id\": \"<ID1>\",\n  \"issue_type\": \"task\",\n  \"owner\": \"fixture@invalid\",\n  \"priority\": 2,\n  \"schema_version\": 1,\n  \"status\": \"open\",\n  \"title\": \"Blocker\",\n  \"updated_at\": \"<TS>\"\n}\n",
+   "stderr": ""
+  },
+  {
+   "name": "b",
+   "argv": "bd create Blocked -t task --deps <ID1> --json",
+   "exit": 0,
+   "stdout": "{\n  \"created_at\": \"<TS>\",\n  \"created_by\": \"plan007-fixture\",\n  \"id\": \"<ID2>\",\n  \"issue_type\": \"task\",\n  \"owner\": \"fixture@invalid\",\n  \"priority\": 2,\n  \"schema_version\": 1,\n  \"status\": \"open\",\n  \"title\": \"Blocked\",\n  \"updated_at\": \"<TS>\"\n}\n",
+   "stderr": ""
+  },
+  {
+   "name": "close_blocked",
+   "argv": "bd close <ID2> -r x --json",
+   "exit": 1,
+   "stdout": "",
+   "stderr": "cannot close blocked issue: <ID2> is blocked by [<ID1>] (use --force to override)\n"
+  },
+  {
+   "name": "sb",
+   "argv": "bd show <ID2> --json",
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"<ID2>\",\n    \"title\": \"Blocked\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"<TS>\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"<TS>\",\n    \"dependencies\": [\n      {\n        \"id\": \"<ID1>\",\n        \"title\": \"Blocker\",\n        \"status\": \"open\",\n        \"priority\": 2,\n        \"issue_type\": \"task\",\n        \"owner\": \"fixture@invalid\",\n        \"created_at\": \"<TS>\",\n        \"created_by\": \"plan007-fixture\",\n        \"updated_at\": \"<TS>\",\n        \"dependency_type\": \"blocks\"\n      }\n    ],\n    \"dependent_count\": 0,\n    \"dependency_count\": 1,\n    \"comment_count\": 0,\n    \"revision\": \"<REV>\"\n  }\n]\n",
+   "stderr": ""
+  },
+  {
+   "name": "force",
+   "argv": "bd close <ID2> -r forced --force --json",
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"<ID2>\",\n    \"title\": \"Blocked\",\n    \"status\": \"closed\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"<TS>\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"<TS>\",\n    \"closed_at\": \"<TS>\",\n    \"close_reason\": \"forced\"\n  }\n]\n",
+   "stderr": ""
+  },
+  {
+   "name": "close_blocker",
+   "argv": "bd close <ID1> -r x --json",
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"<ID1>\",\n    \"title\": \"Blocker\",\n    \"status\": \"closed\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"<TS>\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"<TS>\",\n    \"closed_at\": \"<TS>\",\n    \"close_reason\": \"x\"\n  }\n]\n",
+   "stderr": ""
+  }
+ ],
+ "raw_sandbox_root": "<SANDBOX>"
+}

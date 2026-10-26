@@ -1,0 +1,63 @@
+{
+ "status": "run",
+ "calls": [
+  {
+   "phase": "step",
+   "name": "uninit",
+   "argv": [
+    "bd",
+    "status",
+    "--json"
+   ],
+   "exit": 1,
+   "stdout": "",
+   "stderr": "Error: no beads database found\nHint: run 'bd where' to inspect the resolved workspace, or 'bd init' to create a new database\n      or set BEADS_DIR to point to your .beads directory\n",
+   "seconds": 0.121
+  },
+  {
+   "phase": "step",
+   "name": "list_uninit",
+   "argv": [
+    "bd",
+    "list",
+    "--json"
+   ],
+   "exit": 1,
+   "stdout": "",
+   "stderr": "Error: no beads database found\nHint: run 'bd where' to inspect the resolved workspace, or 'bd init' to create a new database\n      or set BEADS_DIR to point to your .beads directory\n",
+   "seconds": 0.101
+  }
+ ],
+ "checks": [
+  {
+   "check": {
+    "kind": "json",
+    "step": "uninit",
+    "path": "error",
+    "op": "truthy"
+   },
+   "actual": null,
+   "expected": null,
+   "matched": false
+  }
+ ],
+ "state_before": [],
+ "state_after": [],
+ "normalized": [
+  {
+   "name": "uninit",
+   "argv": "bd status --json",
+   "exit": 1,
+   "stdout": "",
+   "stderr": "Error: no beads database found\nHint: run 'bd where' to inspect the resolved workspace, or 'bd init' to create a new database\n      or set BEADS_DIR to point to your .beads directory\n"
+  },
+  {
+   "name": "list_uninit",
+   "argv": "bd list --json",
+   "exit": 1,
+   "stdout": "",
+   "stderr": "Error: no beads database found\nHint: run 'bd where' to inspect the resolved workspace, or 'bd init' to create a new database\n      or set BEADS_DIR to point to your .beads directory\n"
+  }
+ ],
+ "raw_sandbox_root": "<SANDBOX>"
+}

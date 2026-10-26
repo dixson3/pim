@@ -1,0 +1,401 @@
+{
+ "status": "run",
+ "calls": [
+  {
+   "phase": "step",
+   "name": "pour",
+   "argv": [
+    "bd",
+    "mol",
+    "pour",
+    "plan-execute",
+    "--var",
+    "objective=Probe objective",
+    "--var",
+    "plan_dir=docs/plans/plan-x",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "{\n  \"attached\": 0,\n  \"created\": 3,\n  \"id_mapping\": {\n    \"plan-execute\": \"fx-mol-6pe\",\n    \"plan-execute.gate-start-gate\": \"fx-mol-8bw\",\n    \"plan-execute.start-gate\": \"fx-mol-pyc\"\n  },\n  \"new_epic_id\": \"fx-mol-6pe\",\n  \"phase\": \"liquid\",\n  \"schema_version\": 1\n}\n",
+   "stderr": "",
+   "seconds": 0.287
+  },
+  {
+   "phase": "step",
+   "name": "wrap",
+   "argv": [
+    "bd",
+    "show",
+    "fx-mol-pyc",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"fx-mol-pyc\",\n    \"title\": \"Begin: Probe objective\",\n    \"description\": \"Start gate. Resolve in a new session via /yf-plan execute.\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"gate\",\n    \"created_at\": \"2026-10-26T04:34:32Z\",\n    \"updated_at\": \"2026-10-26T04:34:32Z\",\n    \"dependencies\": [\n      {\n        \"id\": \"fx-mol-8bw\",\n        \"title\": \"Gate: human\",\n        \"description\": \"Async gate for step start-gate\",\n        \"status\": \"open\",\n        \"priority\": 2,\n        \"issue_type\": \"gate\",\n        \"created_at\": \"2026-10-26T04:34:32Z\",\n        \"updated_at\": \"2026-10-26T04:34:32Z\",\n        \"await_type\": \"human\",\n        \"dependency_type\": \"blocks\"\n      },\n      {\n        \"id\": \"fx-mol-6pe\",\n        \"title\": \"plan-execute\",\n        \"description\": \"Plan execution pipeline with upstream reconciliation\",\n        \"status\": \"open\",\n        \"priority\": 2,\n        \"issue_type\": \"molecule\",\n        \"created_at\": \"2026-10-26T04:34:32Z\",\n        \"updated_at\": \"2026-10-26T04:34:32Z\",\n        \"dependency_type\": \"parent-child\"\n      }\n    ],\n    \"parent\": \"fx-mol-6pe\",\n    \"dependent_count\": 0,\n    \"dependency_count\": 2,\n    \"comment_count\": 0,\n    \"revision\": \"6799782773763472516\"\n  }\n]\n",
+   "stderr": "",
+   "seconds": 0.334
+  },
+  {
+   "phase": "step",
+   "name": "gate",
+   "argv": [
+    "bd",
+    "show",
+    "fx-mol-8bw",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"fx-mol-8bw\",\n    \"title\": \"Gate: human\",\n    \"description\": \"Async gate for step start-gate\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"gate\",\n    \"created_at\": \"2026-10-26T04:34:32Z\",\n    \"updated_at\": \"2026-10-26T04:34:32Z\",\n    \"await_type\": \"human\",\n    \"dependencies\": [\n      {\n        \"id\": \"fx-mol-6pe\",\n        \"title\": \"plan-execute\",\n        \"description\": \"Plan execution pipeline with upstream reconciliation\",\n        \"status\": \"open\",\n        \"priority\": 2,\n        \"issue_type\": \"molecule\",\n        \"created_at\": \"2026-10-26T04:34:32Z\",\n        \"updated_at\": \"2026-10-26T04:34:32Z\",\n        \"dependency_type\": \"parent-child\"\n      }\n    ],\n    \"parent\": \"fx-mol-6pe\",\n    \"dependent_count\": 1,\n    \"dependency_count\": 1,\n    \"comment_count\": 0,\n    \"revision\": \"2842844921927310532\"\n  }\n]\n",
+   "stderr": "",
+   "seconds": 0.352
+  },
+  {
+   "phase": "step",
+   "name": "epic",
+   "argv": [
+    "bd",
+    "show",
+    "fx-mol-6pe",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"fx-mol-6pe\",\n    \"title\": \"plan-execute\",\n    \"description\": \"Plan execution pipeline with upstream reconciliation\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"molecule\",\n    \"created_at\": \"2026-10-26T04:34:32Z\",\n    \"updated_at\": \"2026-10-26T04:34:32Z\",\n    \"dependent_count\": 2,\n    \"dependency_count\": 0,\n    \"comment_count\": 0,\n    \"revision\": \"-5616168883705748665\"\n  }\n]\n",
+   "stderr": "",
+   "seconds": 0.349
+  },
+  {
+   "phase": "step",
+   "name": "ready1",
+   "argv": [
+    "bd",
+    "ready",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "[]\n",
+   "stderr": "",
+   "seconds": 0.246
+  },
+  {
+   "phase": "step",
+   "name": "res",
+   "argv": [
+    "bd",
+    "gate",
+    "resolve",
+    "fx-mol-8bw",
+    "-r",
+    "probe"
+   ],
+   "exit": 0,
+   "stdout": "\u2713 Gate resolved: fx-mol-8bw\n  Reason: probe\n",
+   "stderr": "",
+   "seconds": 0.339
+  },
+  {
+   "phase": "step",
+   "name": "ready2",
+   "argv": [
+    "bd",
+    "ready",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "[]\n",
+   "stderr": "",
+   "seconds": 0.236
+  },
+  {
+   "phase": "step",
+   "name": "wrap2",
+   "argv": [
+    "bd",
+    "show",
+    "fx-mol-pyc",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"fx-mol-pyc\",\n    \"title\": \"Begin: Probe objective\",\n    \"description\": \"Start gate. Resolve in a new session via /yf-plan execute.\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"gate\",\n    \"created_at\": \"2026-10-26T04:34:32Z\",\n    \"updated_at\": \"2026-10-26T04:34:32Z\",\n    \"dependencies\": [\n      {\n        \"id\": \"fx-mol-8bw\",\n        \"title\": \"Gate: human\",\n        \"description\": \"Async gate for step start-gate\",\n        \"status\": \"closed\",\n        \"priority\": 2,\n        \"issue_type\": \"gate\",\n        \"created_at\": \"2026-10-26T04:34:32Z\",\n        \"updated_at\": \"2026-10-26T04:34:34Z\",\n        \"closed_at\": \"2026-10-26T04:34:34Z\",\n        \"close_reason\": \"probe\",\n        \"await_type\": \"human\",\n        \"dependency_type\": \"blocks\"\n      },\n      {\n        \"id\": \"fx-mol-6pe\",\n        \"title\": \"plan-execute\",\n        \"description\": \"Plan execution pipeline with upstream reconciliation\",\n        \"status\": \"open\",\n        \"priority\": 2,\n        \"issue_type\": \"molecule\",\n        \"created_at\": \"2026-10-26T04:34:32Z\",\n        \"updated_at\": \"2026-10-26T04:34:32Z\",\n        \"dependency_type\": \"parent-child\"\n      }\n    ],\n    \"parent\": \"fx-mol-6pe\",\n    \"dependent_count\": 0,\n    \"dependency_count\": 2,\n    \"comment_count\": 0,\n    \"revision\": \"6799782773763472516\"\n  }\n]\n",
+   "stderr": "",
+   "seconds": 0.34
+  },
+  {
+   "phase": "step",
+   "name": "close_wrap",
+   "argv": [
+    "bd",
+    "close",
+    "fx-mol-pyc",
+    "-r",
+    "wrapper closed after gate",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"fx-mol-pyc\",\n    \"title\": \"Begin: Probe objective\",\n    \"description\": \"Start gate. Resolve in a new session via /yf-plan execute.\",\n    \"status\": \"closed\",\n    \"priority\": 2,\n    \"issue_type\": \"gate\",\n    \"created_at\": \"2026-10-26T04:34:32Z\",\n    \"updated_at\": \"2026-10-26T04:34:35Z\",\n    \"closed_at\": \"2026-10-26T04:34:35Z\",\n    \"close_reason\": \"wrapper closed after gate\"\n  }\n]\n",
+   "stderr": "",
+   "seconds": 0.892
+  },
+  {
+   "phase": "step",
+   "name": "wrap3",
+   "argv": [
+    "bd",
+    "show",
+    "fx-mol-pyc",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"fx-mol-pyc\",\n    \"title\": \"Begin: Probe objective\",\n    \"description\": \"Start gate. Resolve in a new session via /yf-plan execute.\",\n    \"status\": \"closed\",\n    \"priority\": 2,\n    \"issue_type\": \"gate\",\n    \"created_at\": \"2026-10-26T04:34:32Z\",\n    \"updated_at\": \"2026-10-26T04:34:35Z\",\n    \"closed_at\": \"2026-10-26T04:34:35Z\",\n    \"close_reason\": \"wrapper closed after gate\",\n    \"dependencies\": [\n      {\n        \"id\": \"fx-mol-8bw\",\n        \"title\": \"Gate: human\",\n        \"description\": \"Async gate for step start-gate\",\n        \"status\": \"closed\",\n        \"priority\": 2,\n        \"issue_type\": \"gate\",\n        \"created_at\": \"2026-10-26T04:34:32Z\",\n        \"updated_at\": \"2026-10-26T04:34:34Z\",\n        \"closed_at\": \"2026-10-26T04:34:34Z\",\n        \"close_reason\": \"probe\",\n        \"await_type\": \"human\",\n        \"dependency_type\": \"blocks\"\n      },\n      {\n        \"id\": \"fx-mol-6pe\",\n        \"title\": \"plan-execute\",\n        \"description\": \"Plan execution pipeline with upstream reconciliation\",\n        \"status\": \"closed\",\n        \"priority\": 2,\n        \"issue_type\": \"molecule\",\n        \"created_at\": \"2026-10-26T04:34:32Z\",\n        \"updated_at\": \"2026-10-26T04:34:35Z\",\n        \"closed_at\": \"2026-10-26T04:34:35Z\",\n        \"close_reason\": \"all steps complete\",\n        \"dependency_type\": \"parent-child\"\n      }\n    ],\n    \"parent\": \"fx-mol-6pe\",\n    \"dependent_count\": 0,\n    \"dependency_count\": 2,\n    \"comment_count\": 0,\n    \"revision\": \"-2244216203770544044\"\n  }\n]\n",
+   "stderr": "",
+   "seconds": 0.346
+  }
+ ],
+ "checks": [
+  {
+   "check": {
+    "kind": "json",
+    "step": "pour",
+    "path": "new_epic_id",
+    "op": "truthy"
+   },
+   "actual": "fx-mol-6pe",
+   "expected": null,
+   "matched": true
+  },
+  {
+   "check": {
+    "kind": "json",
+    "step": "wrap",
+    "path": "0.issue_type",
+    "op": "eq",
+    "value": "task"
+   },
+   "actual": "gate",
+   "expected": "task",
+   "matched": false
+  },
+  {
+   "check": {
+    "kind": "json",
+    "step": "wrap",
+    "path": "0.title",
+    "op": "eq",
+    "value": "Begin: Probe objective"
+   },
+   "actual": "Begin: Probe objective",
+   "expected": "Begin: Probe objective",
+   "matched": true
+  },
+  {
+   "check": {
+    "kind": "json",
+    "step": "gate",
+    "path": "0.issue_type",
+    "op": "eq",
+    "value": "gate"
+   },
+   "actual": "gate",
+   "expected": "gate",
+   "matched": true
+  },
+  {
+   "check": {
+    "kind": "json",
+    "step": "epic",
+    "path": "0.issue_type",
+    "op": "in",
+    "value": [
+     "epic",
+     "molecule"
+    ]
+   },
+   "actual": "molecule",
+   "expected": [
+    "epic",
+    "molecule"
+   ],
+   "matched": true
+  },
+  {
+   "check": {
+    "kind": "json_ids",
+    "step": "ready2",
+    "path": "",
+    "op": "set_eq",
+    "value": [
+     "{{pour.id_mapping[plan-execute.start-gate]}}"
+    ]
+   },
+   "actual": [],
+   "expected": [
+    "fx-mol-pyc"
+   ],
+   "matched": false
+  },
+  {
+   "check": {
+    "kind": "json",
+    "step": "wrap3",
+    "path": "0.status",
+    "op": "eq",
+    "value": "closed",
+    "added": "post-pilot R3"
+   },
+   "actual": "closed",
+   "expected": "closed",
+   "matched": true
+  }
+ ],
+ "state_before": [],
+ "state_after": [
+  {
+   "_type": "issue",
+   "id": "fx-mol-6pe",
+   "title": "plan-execute",
+   "description": "Plan execution pipeline with upstream reconciliation",
+   "status": "closed",
+   "priority": 2,
+   "issue_type": "molecule",
+   "created_at": "2026-10-26T04:34:32Z",
+   "updated_at": "2026-10-26T04:34:35Z",
+   "closed_at": "2026-10-26T04:34:35Z",
+   "close_reason": "all steps complete",
+   "dependency_count": 0,
+   "dependent_count": 0,
+   "comment_count": 0
+  },
+  {
+   "_type": "issue",
+   "id": "fx-mol-8bw",
+   "title": "Gate: human",
+   "description": "Async gate for step start-gate",
+   "status": "closed",
+   "priority": 2,
+   "issue_type": "gate",
+   "created_at": "2026-10-26T04:34:32Z",
+   "updated_at": "2026-10-26T04:34:34Z",
+   "closed_at": "2026-10-26T04:34:34Z",
+   "close_reason": "probe",
+   "dependencies": [
+    {
+     "issue_id": "fx-mol-8bw",
+     "depends_on_id": "fx-mol-6pe",
+     "type": "parent-child",
+     "created_at": "2026-10-26T04:34:32Z",
+     "created_by": "plan007-fixture",
+     "metadata": "{}"
+    }
+   ],
+   "await_type": "human",
+   "dependency_count": 0,
+   "dependent_count": 1,
+   "comment_count": 0
+  },
+  {
+   "_type": "issue",
+   "id": "fx-mol-pyc",
+   "title": "Begin: Probe objective",
+   "description": "Start gate. Resolve in a new session via /yf-plan execute.",
+   "status": "closed",
+   "priority": 2,
+   "issue_type": "gate",
+   "created_at": "2026-10-26T04:34:32Z",
+   "updated_at": "2026-10-26T04:34:35Z",
+   "closed_at": "2026-10-26T04:34:35Z",
+   "close_reason": "wrapper closed after gate",
+   "dependencies": [
+    {
+     "issue_id": "fx-mol-pyc",
+     "depends_on_id": "fx-mol-6pe",
+     "type": "parent-child",
+     "created_at": "2026-10-26T04:34:32Z",
+     "created_by": "plan007-fixture",
+     "metadata": "{}"
+    },
+    {
+     "issue_id": "fx-mol-pyc",
+     "depends_on_id": "fx-mol-8bw",
+     "type": "blocks",
+     "created_at": "2026-10-26T04:34:32Z",
+     "created_by": "plan007-fixture",
+     "metadata": "{}"
+    }
+   ],
+   "dependency_count": 1,
+   "dependent_count": 0,
+   "comment_count": 0
+  }
+ ],
+ "normalized": [
+  {
+   "name": "pour",
+   "argv": "bd mol pour plan-execute --var objective=Probe objective --var plan_dir=docs/plans/plan-x --json",
+   "exit": 0,
+   "stdout": "{\n  \"attached\": 0,\n  \"created\": 3,\n  \"id_mapping\": {\n    \"plan-execute\": \"<ID1>\",\n    \"plan-execute.gate-start-gate\": \"<ID2>\",\n    \"plan-execute.start-gate\": \"<ID3>\"\n  },\n  \"new_epic_id\": \"<ID1>\",\n  \"phase\": \"liquid\",\n  \"schema_version\": 1\n}\n",
+   "stderr": ""
+  },
+  {
+   "name": "wrap",
+   "argv": "bd show <ID3> --json",
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"<ID3>\",\n    \"title\": \"Begin: Probe objective\",\n    \"description\": \"Start gate. Resolve in a new session via /yf-plan execute.\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"gate\",\n    \"created_at\": \"<TS>\",\n    \"updated_at\": \"<TS>\",\n    \"dependencies\": [\n      {\n        \"id\": \"<ID2>\",\n        \"title\": \"Gate: human\",\n        \"description\": \"Async gate for step start-gate\",\n        \"status\": \"open\",\n        \"priority\": 2,\n        \"issue_type\": \"gate\",\n        \"created_at\": \"<TS>\",\n        \"updated_at\": \"<TS>\",\n        \"await_type\": \"human\",\n        \"dependency_type\": \"blocks\"\n      },\n      {\n        \"id\": \"<ID1>\",\n        \"title\": \"plan-execute\",\n        \"description\": \"Plan execution pipeline with upstream reconciliation\",\n        \"status\": \"open\",\n        \"priority\": 2,\n        \"issue_type\": \"molecule\",\n        \"created_at\": \"<TS>\",\n        \"updated_at\": \"<TS>\",\n        \"dependency_type\": \"parent-child\"\n      }\n    ],\n    \"parent\": \"<ID1>\",\n    \"dependent_count\": 0,\n    \"dependency_count\": 2,\n    \"comment_count\": 0,\n    \"revision\": \"<REV>\"\n  }\n]\n",
+   "stderr": ""
+  },
+  {
+   "name": "gate",
+   "argv": "bd show <ID2> --json",
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"<ID2>\",\n    \"title\": \"Gate: human\",\n    \"description\": \"Async gate for step start-gate\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"gate\",\n    \"created_at\": \"<TS>\",\n    \"updated_at\": \"<TS>\",\n    \"await_type\": \"human\",\n    \"dependencies\": [\n      {\n        \"id\": \"<ID1>\",\n        \"title\": \"plan-execute\",\n        \"description\": \"Plan execution pipeline with upstream reconciliation\",\n        \"status\": \"open\",\n        \"priority\": 2,\n        \"issue_type\": \"molecule\",\n        \"created_at\": \"<TS>\",\n        \"updated_at\": \"<TS>\",\n        \"dependency_type\": \"parent-child\"\n      }\n    ],\n    \"parent\": \"<ID1>\",\n    \"dependent_count\": 1,\n    \"dependency_count\": 1,\n    \"comment_count\": 0,\n    \"revision\": \"<REV>\"\n  }\n]\n",
+   "stderr": ""
+  },
+  {
+   "name": "epic",
+   "argv": "bd show <ID1> --json",
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"<ID1>\",\n    \"title\": \"plan-execute\",\n    \"description\": \"Plan execution pipeline with upstream reconciliation\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"molecule\",\n    \"created_at\": \"<TS>\",\n    \"updated_at\": \"<TS>\",\n    \"dependent_count\": 2,\n    \"dependency_count\": 0,\n    \"comment_count\": 0,\n    \"revision\": \"<REV>\"\n  }\n]\n",
+   "stderr": ""
+  },
+  {
+   "name": "ready1",
+   "argv": "bd ready --json",
+   "exit": 0,
+   "stdout": "[]\n",
+   "stderr": ""
+  },
+  {
+   "name": "res",
+   "argv": "bd gate resolve <ID2> -r probe",
+   "exit": 0,
+   "stdout": "\u2713 Gate resolved: <ID2>\n  Reason: probe\n",
+   "stderr": ""
+  },
+  {
+   "name": "ready2",
+   "argv": "bd ready --json",
+   "exit": 0,
+   "stdout": "[]\n",
+   "stderr": ""
+  },
+  {
+   "name": "wrap2",
+   "argv": "bd show <ID3> --json",
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"<ID3>\",\n    \"title\": \"Begin: Probe objective\",\n    \"description\": \"Start gate. Resolve in a new session via /yf-plan execute.\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"gate\",\n    \"created_at\": \"<TS>\",\n    \"updated_at\": \"<TS>\",\n    \"dependencies\": [\n      {\n        \"id\": \"<ID2>\",\n        \"title\": \"Gate: human\",\n        \"description\": \"Async gate for step start-gate\",\n        \"status\": \"closed\",\n        \"priority\": 2,\n        \"issue_type\": \"gate\",\n        \"created_at\": \"<TS>\",\n        \"updated_at\": \"<TS>\",\n        \"closed_at\": \"<TS>\",\n        \"close_reason\": \"probe\",\n        \"await_type\": \"human\",\n        \"dependency_type\": \"blocks\"\n      },\n      {\n        \"id\": \"<ID1>\",\n        \"title\": \"plan-execute\",\n        \"description\": \"Plan execution pipeline with upstream reconciliation\",\n        \"status\": \"open\",\n        \"priority\": 2,\n        \"issue_type\": \"molecule\",\n        \"created_at\": \"<TS>\",\n        \"updated_at\": \"<TS>\",\n        \"dependency_type\": \"parent-child\"\n      }\n    ],\n    \"parent\": \"<ID1>\",\n    \"dependent_count\": 0,\n    \"dependency_count\": 2,\n    \"comment_count\": 0,\n    \"revision\": \"<REV>\"\n  }\n]\n",
+   "stderr": ""
+  },
+  {
+   "name": "close_wrap",
+   "argv": "bd close <ID3> -r wrapper closed after gate --json",
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"<ID3>\",\n    \"title\": \"Begin: Probe objective\",\n    \"description\": \"Start gate. Resolve in a new session via /yf-plan execute.\",\n    \"status\": \"closed\",\n    \"priority\": 2,\n    \"issue_type\": \"gate\",\n    \"created_at\": \"<TS>\",\n    \"updated_at\": \"<TS>\",\n    \"closed_at\": \"<TS>\",\n    \"close_reason\": \"wrapper closed after gate\"\n  }\n]\n",
+   "stderr": ""
+  },
+  {
+   "name": "wrap3",
+   "argv": "bd show <ID3> --json",
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"<ID3>\",\n    \"title\": \"Begin: Probe objective\",\n    \"description\": \"Start gate. Resolve in a new session via /yf-plan execute.\",\n    \"status\": \"closed\",\n    \"priority\": 2,\n    \"issue_type\": \"gate\",\n    \"created_at\": \"<TS>\",\n    \"updated_at\": \"<TS>\",\n    \"closed_at\": \"<TS>\",\n    \"close_reason\": \"wrapper closed after gate\",\n    \"dependencies\": [\n      {\n        \"id\": \"<ID2>\",\n        \"title\": \"Gate: human\",\n        \"description\": \"Async gate for step start-gate\",\n        \"status\": \"closed\",\n        \"priority\": 2,\n        \"issue_type\": \"gate\",\n        \"created_at\": \"<TS>\",\n        \"updated_at\": \"<TS>\",\n        \"closed_at\": \"<TS>\",\n        \"close_reason\": \"probe\",\n        \"await_type\": \"human\",\n        \"dependency_type\": \"blocks\"\n      },\n      {\n        \"id\": \"<ID1>\",\n        \"title\": \"plan-execute\",\n        \"description\": \"Plan execution pipeline with upstream reconciliation\",\n        \"status\": \"closed\",\n        \"priority\": 2,\n        \"issue_type\": \"molecule\",\n        \"created_at\": \"<TS>\",\n        \"updated_at\": \"<TS>\",\n        \"closed_at\": \"<TS>\",\n        \"close_reason\": \"all steps complete\",\n        \"dependency_type\": \"parent-child\"\n      }\n    ],\n    \"parent\": \"<ID1>\",\n    \"dependent_count\": 0,\n    \"dependency_count\": 2,\n    \"comment_count\": 0,\n    \"revision\": \"<REV>\"\n  }\n]\n",
+   "stderr": ""
+  }
+ ],
+ "raw_sandbox_root": "<SANDBOX>"
+}

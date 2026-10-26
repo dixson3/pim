@@ -1,0 +1,113 @@
+{
+ "status": "run",
+ "calls": [
+  {
+   "phase": "step",
+   "name": "v",
+   "argv": [
+    "bd",
+    "create",
+    "Deferred validation",
+    "-t",
+    "task",
+    "-l",
+    "deferred-validation",
+    "--metadata",
+    "{\"plan\":\"plan-x\"}",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "{\n  \"created_at\": \"2026-10-26T04:36:45.920673Z\",\n  \"created_by\": \"plan007-fixture\",\n  \"id\": \"fx-5tu\",\n  \"issue_type\": \"task\",\n  \"labels\": [\n    \"deferred-validation\"\n  ],\n  \"metadata\": {\n    \"plan\": \"plan-x\"\n  },\n  \"owner\": \"fixture@invalid\",\n  \"priority\": 2,\n  \"schema_version\": 1,\n  \"status\": \"open\",\n  \"title\": \"Deferred validation\",\n  \"updated_at\": \"2026-10-26T04:36:45.920673Z\"\n}\n",
+   "stderr": "",
+   "seconds": 0.492
+  },
+  {
+   "phase": "step",
+   "name": "find",
+   "argv": [
+    "bd",
+    "list",
+    "--label",
+    "deferred-validation",
+    "--json"
+   ],
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"fx-5tu\",\n    \"title\": \"Deferred validation\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"2026-10-26T04:36:46Z\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"2026-10-26T04:36:46Z\",\n    \"metadata\": {\n      \"plan\": \"plan-x\"\n    },\n    \"labels\": [\n      \"deferred-validation\"\n    ],\n    \"dependency_count\": 0,\n    \"dependent_count\": 0,\n    \"comment_count\": 0\n  }\n]\n",
+   "stderr": "",
+   "seconds": 0.393
+  }
+ ],
+ "checks": [
+  {
+   "check": {
+    "kind": "json_ids",
+    "step": "find",
+    "path": "",
+    "op": "set_eq",
+    "value": [
+     "{{v.id}}"
+    ]
+   },
+   "actual": [
+    "fx-5tu"
+   ],
+   "expected": [
+    "fx-5tu"
+   ],
+   "matched": true
+  },
+  {
+   "check": {
+    "kind": "json",
+    "step": "find",
+    "path": "0.metadata.plan",
+    "op": "eq",
+    "value": "plan-x"
+   },
+   "actual": "plan-x",
+   "expected": "plan-x",
+   "matched": true
+  }
+ ],
+ "state_before": [],
+ "state_after": [
+  {
+   "_type": "issue",
+   "id": "fx-5tu",
+   "title": "Deferred validation",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "task",
+   "owner": "fixture@invalid",
+   "created_at": "2026-10-26T04:36:46Z",
+   "created_by": "plan007-fixture",
+   "updated_at": "2026-10-26T04:36:46Z",
+   "metadata": {
+    "plan": "plan-x"
+   },
+   "labels": [
+    "deferred-validation"
+   ],
+   "dependency_count": 0,
+   "dependent_count": 0,
+   "comment_count": 0
+  }
+ ],
+ "normalized": [
+  {
+   "name": "v",
+   "argv": "bd create Deferred validation -t task -l deferred-validation --metadata {\"plan\":\"plan-x\"} --json",
+   "exit": 0,
+   "stdout": "{\n  \"created_at\": \"<TS>\",\n  \"created_by\": \"plan007-fixture\",\n  \"id\": \"<ID1>\",\n  \"issue_type\": \"task\",\n  \"labels\": [\n    \"deferred-validation\"\n  ],\n  \"metadata\": {\n    \"plan\": \"plan-x\"\n  },\n  \"owner\": \"fixture@invalid\",\n  \"priority\": 2,\n  \"schema_version\": 1,\n  \"status\": \"open\",\n  \"title\": \"Deferred validation\",\n  \"updated_at\": \"<TS>\"\n}\n",
+   "stderr": ""
+  },
+  {
+   "name": "find",
+   "argv": "bd list --label deferred-validation --json",
+   "exit": 0,
+   "stdout": "[\n  {\n    \"id\": \"<ID1>\",\n    \"title\": \"Deferred validation\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"issue_type\": \"task\",\n    \"owner\": \"fixture@invalid\",\n    \"created_at\": \"<TS>\",\n    \"created_by\": \"plan007-fixture\",\n    \"updated_at\": \"<TS>\",\n    \"metadata\": {\n      \"plan\": \"plan-x\"\n    },\n    \"labels\": [\n      \"deferred-validation\"\n    ],\n    \"dependency_count\": 0,\n    \"dependent_count\": 0,\n    \"comment_count\": 0\n  }\n]\n",
+   "stderr": ""
+  }
+ ],
+ "raw_sandbox_root": "<SANDBOX>"
+}

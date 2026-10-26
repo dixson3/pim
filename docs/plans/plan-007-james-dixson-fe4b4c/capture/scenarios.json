@@ -1538,6 +1538,85 @@
    ]
   },
   {
+   "id": "S-F3-05",
+   "family": "F3",
+   "polarity": "negative",
+   "disposition": "run",
+   "added": "post-baseline R4",
+   "title": "epic blocking a task, without a pre-existing opposite edge",
+   "consumer_basis": [
+    "CC-D-21",
+    "CC-B-06"
+   ],
+   "expectation": "Alternative reading of the consumer rule 'epics can only block other epics, not tasks': a task depending on an epic is rejected.",
+   "setup": [
+    {
+     "name": "e",
+     "args": [
+      "create",
+      "E",
+      "-t",
+      "epic",
+      "--json"
+     ]
+    },
+    {
+     "name": "t",
+     "args": [
+      "create",
+      "T",
+      "-t",
+      "task",
+      "--json"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "name": "add",
+     "args": [
+      "dep",
+      "add",
+      "{{t.id}}",
+      "{{e.id}}"
+     ]
+    },
+    {
+     "name": "ready",
+     "args": [
+      "ready",
+      "--json"
+     ]
+    },
+    {
+     "name": "create_dep",
+     "args": [
+      "create",
+      "T2",
+      "-t",
+      "task",
+      "--deps",
+      "{{e.id}}",
+      "--json"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "exit",
+     "step": "add",
+     "op": "ne",
+     "value": 0
+    },
+    {
+     "kind": "exit",
+     "step": "create_dep",
+     "op": "ne",
+     "value": 0
+    }
+   ]
+  },
+  {
    "id": "S-F4-01",
    "family": "F4",
    "polarity": "negative",
@@ -3392,6 +3471,12 @@
    "scenario": "S-F6-01",
    "change": "added wrapper close after gate resolve",
    "why": "pilot showed the wrapper is gate-typed and never enters ready; yf-plan's resolve-start-gate closes the wrapper directly, so that step is observed."
+  },
+  {
+   "id": "R4",
+   "scenario": "S-F3-05",
+   "change": "new scenario after the retained baseline",
+   "why": "R2's reverse-direction step was confounded: bd refused it as a cycle because the forward edge already existed. S-F3-05 observes the epic-blocks-task direction cleanly. R2's check result is reported as confounded, not as evidence for the rule."
   }
  ]
 }
