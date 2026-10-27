@@ -1,6 +1,7 @@
 # Log
 
 ## 2026-10-26
+- executing: epic-1 complete: 1.1 frozen oracles/coverage (10e1461), 1.2 probe crate + baseline 250 results, 10/10 mandatory, 17/17 negative controls (29c3f67); no amendments
 - executing: execute-start: epic pim-mol-z4n external_ref stamped https://github.com/dixson3/pim/issues/32 (intake chore pim-ba9 keeps the same ref); 8 task beads pim-mol-z4n.{1.1,1.2,2.1,2.2,2.3,3.1,3.2,3.3} carry canonical plan_issue metadata, no duplicate or failed-pour beads; pour_fidelity issues 8/8, edges 10/10 (0 dropped/0 invented), epics 3/3; gate count bd 3 vs plan 2 is the bd 1.3.1 two-bead start gate (wrapper pim-mol-9s7 typed gate + real human gate pim-mol-7dx) plus reconcile gate pim-mol-z4n.4 — not a defect, nothing deleted. Real human gate pim-mol-7dx resolved on operator approval; wrapper closed by hand with REQ-PLAN-077-form reason (resolve-start-gate inconclusive). Reconcile step pim-mol-z4n.5. Bead titles shortened to first sentence; full verbatim issue text in descriptions after provenance header. Planning wisp pim-wisp-iq7 burned per §5.2a. Autonomy autonomous (flag). Gate sweep: no probe/build gates; reconcile gate manual. Worktree .worktrees/plan-008-james-dixson-c340b7 branch plan-008-james-dixson-c340b7-execute base main (1caa5e6).
 - executing: start gate resolved (pim-mol-7dx; wrapper pim-mol-9s7 closed by hand — bd 1.3.1 gate-typed wrapper)
 - intake: epic pim-mol-z4n poured
