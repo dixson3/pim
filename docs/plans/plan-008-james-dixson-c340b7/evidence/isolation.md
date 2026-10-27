@@ -142,3 +142,21 @@ locked crates once (NOTICE printed).
   outside S-92/S-93, foreign-version databases or undecodable sync chunks.
 - Under `PIM_PROBE_NEGATIVE_CONTROL` only the targeted scenario's case runs (speed); the
   collector still requires the flipped assertion to be the only `fail`.
+
+## Final-HEAD re-verification (Issue 3.3; independent review RV-9)
+
+The sections above are the Issue 1.2 snapshot (HEAD `10e1461`; its pending-suite exit 1 was
+expected then). Re-verified at `f89c7f9` (the RV-1..RV-9 resolution commit) in the same
+worktree:
+
+| Check | Result |
+| :-- | :-- |
+| `env -u VIRTUAL_ENV PIM_PROBES_TARGET_DIR=/tmp/pim-p8-target bash probes/run.sh` (no args) | exit 0; 5 active suites, 1,994 results (250/388/449/372/535), 0 fail; mandatory measurements 10/10, 8/8, 8/8, 7/7, 9/9; negative controls 17/17, 20/20, 21/21, 16/16, 7/7; every evidence file "up to date (hashes match)"; "checkout git status unchanged by the run" |
+| `git diff --stat a2c2679 HEAD -- crates apps Cargo.toml Cargo.lock` | empty, exit 0 (production paths and the root manifest/lock equal the pim baseline) |
+| `git diff --stat 1caa5e6 HEAD -- crates apps Cargo.toml Cargo.lock docs/plans/plan-006-james-dixson-f3ddb6 docs/plans/plan-007-james-dixson-fe4b4c` | empty, exit 0 (plan-006/007 untouched) |
+| `git rev-parse HEAD:crates` / `HEAD:apps` | `2793bf2e…` / `05c30ce5…` (unchanged; `source_revision` of every evidence file) |
+| `git diff --name-only main...HEAD \| grep -v '^docs/plans/plan-008-james-dixson-c340b7/'` | no output (grep exit 1): 64 paths, all in the bundle |
+| `find . \( -name .pim -o -name '*.db' -o -name pim.git -o -name '*.db-wal' \)` | only the tracked plan-006 fixture `legacy.db`, never opened |
+| `git status --short` before and after | empty |
+
+No `bd`, `gh`, `herdr`, `pim` or `git push` command was run; no real store was opened.

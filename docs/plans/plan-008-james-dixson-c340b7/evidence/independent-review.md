@@ -149,3 +149,80 @@ See the Measurements table. All exits were as expected: run.sh 0, validator 0, u
 | R-C-D-S49-b-universal-census | candidate-model | pass | `classes/scen_b.rs:1572-1603` | reproduces frozen CM-1 (RV-5) |
 | R-C-R-S48-f-single-axis-register | candidate-model | pass | `classes/scen_b.rs:1454-1497` | yes: hypothetical register via real apply, disclosed |
 | R-C-R-S28-a-torn | candidate-model | pass | `classes/scen_b.rs:216-220` | yes; conditional on MG-2 (RV-4) |
+
+## Resolutions
+
+Appended by the Issue 3.3 resolution agent. The review body above is unchanged. Paths are
+relative to the bundle.
+
+| Finding | Severity | Resolution | Evidence (file / result ids / commands) | Status |
+| :-- | :-- | :-- | :-- | :-- |
+| RV-1 | medium | The V-rich cost row for "exclude a record with its incident edges" now reads "1 domain transition (not hide-only; declared) + 0 for coupling". In `comparison.json` the observed 0-write row is relabelled as coupling-only, and a declared 1-write row is added for the t2 deferral. ADR §4 is qualified: V hides an unfinished record only through oracle-permitted domain state (S-04) or agent-local `id_in` narrowing, and S-12's zero writes exclude the hide. The views_only README discloses that `s12` writes the deferral before its fingerprint. The oracle is **not** amended: S-12's representation_freedom does not grant the deferral, and amending it would favour V. The verdict is kept and its reading corrected. | `design/decision-package.md` cost table + RV notes; `design/lifecycle-adr.md` §4; `evidence/comparison.json` `declared_costs.V-rich`; `probes/tests/views_only/README.md`; R-V-R-S12-b, R-V-R-S13-a | resolved |
+| RV-2 | medium | Added a measured test: V-rich same-view concurrent redefinition. Two replicas `vdef_set` the shared view `work` (alice: include closed; bob: include gates), and observers receive them in both orders. Observed: the LWW winner is bob in both orders, both redefinitions are in history, the losing definition is in no node property of the converged projection, effects = 0, and no conflict is surfaced. This is the same silent-LWW hazard as P/D. The finding is disclosed in ADR §5.3 (not P-specific), AD-2 (concurrent redefinitions must be surfaced) and §11, in the cost table torn/dangling row, in `declared_costs.V-rich.torn_state_exposure` and in contracts MG-4. Only views_only was recaptured; it was run twice more in check mode with identical hashes, and `comparison.json` was regenerated with `--write-comparison`. | new result **R-V-R-S29-a-vdef-conflict** (candidate-model, pass; `probes/tests/views_only/rich.rs` `s29_vdef_conflict`); `evidence/views-only.json` 387 -> 388 results; cited as `[model: R-V-R-S29-a-vdef-conflict]` | resolved |
+| RV-3 | medium | R-PD-D-S39-b is relabelled a model-implementation choice: `d_model` derives from the library effective status, whereas V-rich got `Interp::AppStatus`. R-H-D-S39-b is cited alongside it (D works with 0 core Close under LS-3). It is removed from D's torn/dangling cost cell and no longer counted against D in ADR §5.4. | ADR §5.4; decision package cost table + RV-3 note; `comparison.json` `declared_costs.D`; `probes/tests/participation/README.md`; R-PD-D-S39-b, R-H-D-S39-b | resolved |
+| RV-4 | medium | The S-28 C-register tear is now stated as conditional on MG-2 core-close precedence. The C-register rejection rests mainly on R-C-R-S30-b, R-C-R-S22-b-drift, R-C-R-S32-c-migration and redundancy with the derived table. | ADR §5.5 and §6 confidence; decision package cost table + RV-4 note; `capture/contracts.md` MG-5; `comparison.json` `declared_costs.C-register`; classes and merge_history READMEs | resolved |
+| RV-5 | medium | "Rejected by measurement" is reworded to "counterexamples on the frozen fixtures show…". The text now notes that the census reproduces CM-1 by construction, that CM-U is probe-authored, that the rejection is a semantic NB-1/NB-2/NB-3 argument, and that a universal taxonomy with an n/a member reduces to optional classes. | ADR §5.5 and §6; decision package Counterexamples; `probes/tests/classes/README.md`; `comparison.json` `recommendation.confidence`; R-C-D-S49-b-universal-census | resolved |
+| RV-6 | low | Documentation only; no evidence changed. The by-construction literal fields are labelled: S-58.c `claims_exactly_once`, S-35.e `cutoff`/`wall_clock_used` and S-27.a-opid `retry_linked_to_intent` (merge_history README); S-42.f `app_declared_filters` (views_only README); R-C-D-S28-a-torn `invalid_*` (classes README); R-B-S36-d `separate_apis` (probes README). The ADR citations were re-based on measured results. S-42 switchability now cites R-V-R-S42-b..e and S-42.f is cited only for zero writes. At-most-once now cites R-H-B-S58-a/b with S58-c. Version dimensions now cite R-B-S36-a..d, with the literal flagged. No cited claim had to be withdrawn. | READMEs listed; ADR §5.2, §5.6, §10 | resolved |
+| RV-7 | low | `probes/README.md` now states that negative controls guard the comparison, not observation sensitivity. It cites the live-sink non-zero results: R-H-B-S58-a `effect_calls: 1`, R-H-B-S32-e `effects: 1` and R-H-B-S28-d `local_effects.a.close: 1`. The optional behaviour-mutating control was skipped (not trivial in the current harness). | `probes/README.md` "Negative controls" | resolved (optional control not added) |
+| RV-8 | low | ADR §5.3 tags P's cross-namespace refusal as partly a representation cost: the edge decision is hosted on the from-node because there is no edge-level Set (MG-7/MG-9). The same tag is in the cost table and `declared_costs.P`. | ADR §5.3; decision package cost table; R-PD-P-S12-b-atomic | resolved |
+| RV-9 | low | Appended a final-HEAD section to `evidence/isolation.md`, re-verified at `f89c7f9`. ADR §6 now cites this review instead of "not yet run", and `comparison.json` `recommendation.uncertainty` was updated to match. | `evidence/isolation.md` "Final-HEAD re-verification"; ADR §6 | resolved |
+
+**Recommendation and confidence after resolution.** No recommendation changed, and the
+confidence levels are unchanged. The uncertainty text now states three things:
+
+- RV-1/RV-2 narrow V's cost and conflict-exposure margin over P.
+- The universality rejection rests on counterexamples and a semantic argument, not a
+  discriminating measurement.
+- The C-register rejection does not rest on the MG-2-conditional tear.
+
+AD-2 now requires concurrent shared-view redefinitions to be surfaced, as AD-3 already did
+for decisions. `status: proposed` is unchanged.
+
+### Post-resolution verification
+
+Run from the worktree root at `f89c7f9`, with `BUNDLE=docs/plans/plan-008-james-dixson-c340b7`.
+
+| Command | Exit | Note |
+| :-- | --: | :-- |
+| `env -u VIRTUAL_ENV PIM_PROBES_TARGET_DIR=/tmp/pim-p8-target bash BUNDLE/probes/run.sh --capture views_only` | 0 | 388 results (V-rich 212, V-shipped 176); 0 fail; 8/8 measurements; 20/20 controls; wrote `evidence/views-only.json` (pre-commit; captured twice, the second after a note-text edit) |
+| `env -u VIRTUAL_ENV PIM_PROBES_TARGET_DIR=/tmp/pim-p8-target bash BUNDLE/probes/run.sh --only views_only` (x2) | 0, 0 | determinism: both "evidence up to date (388 hashes match)" |
+| `env -u VIRTUAL_ENV uv run --no-project BUNDLE/probes/validate_package.py --write-comparison` | 1 | wrote `comparison.json`; the only error was the hand-maintained matrix cell F-09 x V-rich (67/3/0 -> 68/3/0), then corrected |
+| `env -u VIRTUAL_ENV PIM_PROBES_TARGET_DIR=/tmp/pim-p8-target bash BUNDLE/probes/run.sh` (no args) | 0 | 1,994 results (250/388/449/372/535); 0 fail; measurements 10/10, 8/8, 8/8, 7/7, 9/9; controls 17/17, 20/20, 21/21, 16/16, 7/7; all evidence up to date; checkout git status unchanged |
+| SC1 `env -u VIRTUAL_ENV uv run --no-project BUNDLE/probes/validate_package.py --section coverage` | 0 | `[coverage] ok` |
+| SC3 `env -u VIRTUAL_ENV uv run --no-project python -m unittest discover -s BUNDLE/probes -p 'test_*.py'` | 0 | 36 tests OK; `BUNDLE/probes/__pycache__` deleted afterwards |
+| SC4 `env -u VIRTUAL_ENV uv run --no-project BUNDLE/probes/validate_package.py --section all` | 0 | coverage, evidence, comparison, report ok (the validator does not scan this review file) |
+| `uv run --no-project ~/.agents/skills/yf-markdown-lint/scripts/markdown_lint.py` on the ADR, decision package, `assets/upstream-drafts/23.md`, probes READMEs, contracts, this file, isolation.md | 0 | clean |
+| `git diff --stat a2c2679 HEAD -- crates apps Cargo.toml Cargo.lock` | 0 | empty |
+| `git status --short` | 0 | empty after commit |
+
+### Revision record
+
+- Reviewed revision: `d03c799a906c46a55765796caef62198507d2e4e`. The review record itself was
+  committed at `58ebef9`.
+- Resolution commits:
+  - `f89c7f9` (substantive resolutions, new probe variant, recaptured views_only evidence,
+    regenerated comparison, #23 draft).
+  - A following record-only commit appending this section and the isolation final-HEAD section.
+  - Range: `d03c799..HEAD`.
+- `git diff --name-only d03c799..HEAD` (bundle-only), at `f89c7f9`; the record commit adds
+  `evidence/isolation.md`:
+  - `assets/upstream-drafts/23.md`
+  - `capture/contracts.md`
+  - `design/decision-package.md`
+  - `design/lifecycle-adr.md`
+  - `evidence/comparison.json`
+  - `evidence/independent-review.md`
+  - `evidence/views-only.json`
+  - `probes/README.md`
+  - `probes/tests/classes/README.md`
+  - `probes/tests/merge_history/README.md`
+  - `probes/tests/participation/README.md`
+  - `probes/tests/views_only/README.md`
+  - `probes/tests/views_only/rich.rs`
+  - each prefixed `docs/plans/plan-008-james-dixson-c340b7/`
+- `git diff --name-only main...HEAD | grep -v '^docs/plans/plan-008-james-dixson-c340b7/'`: no
+  output (grep exit 1). Production files, the root `Cargo.toml`/`Cargo.lock` and plan-006/007
+  are unchanged.
+- Oracles: `capture/scenarios.json` unchanged and `capture/oracle-amendments.md` still empty.
+- #7 and #29 remain OPEN. The ADR stays proposed. Reconciliation and publication of #23 happen
+  only under a separately authorized landing.
