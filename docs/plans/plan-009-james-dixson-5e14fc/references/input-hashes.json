@@ -1,0 +1,36 @@
+[
+  {
+    "source": "docs/plans/plan-007-james-dixson-fe4b4c/capture/requirements.json",
+    "snapshot": "references/plan007-requirements.json",
+    "sha256": "db6b6f67cceb1997c237677877898f2626bdc83a104e98e9befcfec22ec6a79c",
+    "sourceCommit": "30052b3"
+  },
+  {
+    "source": "docs/plans/plan-007-james-dixson-fe4b4c/capture/consumer-contracts.json",
+    "snapshot": "references/plan007-consumer-contracts.json",
+    "sha256": "de26c5771982405a577b127880c3e5dc53e08084df47ff22dc45c41450357e80",
+    "sourceCommit": "30052b3"
+  },
+  {
+    "source": "docs/plans/plan-007-james-dixson-fe4b4c/capture/non-beads-scenarios.md",
+    "snapshot": "references/plan007-non-beads-scenarios.txt",
+    "sha256": "45ff3ebe5a348802ccbc31a1e97a932511b1bd8aa502934cb815b084e4293a82",
+    "sourceCommit": "30052b3"
+  },
+  {
+    "source": "docs/plans/plan-007-james-dixson-fe4b4c/capture/handoff.md",
+    "snapshot": "references/plan007-handoff.txt",
+    "sha256": "e8dbba8420ba3004c5ab380c42186f8bb0412a8cefd6fe3d0ed4f9def66acaf5",
+    "sourceCommit": "30052b3"
+  },
+  {
+    "snapshot": "references/lifecycle-accepted.txt",
+    "sha256": "71009c845b56a761463eabb591958f744aa50fed623c88a9b84af5c73b7dea4f",
+    "sourceCommit": "30052b3"
+  },
+  {
+    "snapshot": "references/lifecycle-review-record.json",
+    "sha256": "bf42f98ec58065ba390b398ab8e2182e0677e9ab0a02f761ba7760132b0817b3",
+    "sourceCommit": "30052b3"
+  }
+]

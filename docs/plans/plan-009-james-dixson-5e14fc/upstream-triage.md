@@ -1,112 +1,27 @@
 ---
-type: Reference
+type: Triage
 okf_spec: OKF-PLAN
-description: Disposition of each candidate upstream issue, with the reasoning behind
-  it — the triage record behind plan.md's Upstream Issues table.
+description: '#24 included; #7 partial and kept open; lifecycle acceptance is input; defects and downstream implementation/design remain deferred.'
 ---
-# Upstream Issue Triage: Node deletion, incident-edge tombstones and disconnected ready components for #24
+# Upstream Issue Triage: node deletion and topology (#24)
 
-Instructions: For each issue, set disposition to: include, exclude, partial, supersede, deferred.
-Add notes as needed. When done, say "triage ready".
+Disposition vocabulary: include, exclude, partial, supersede, deferred.
 
-_Full issue bodies are inlined under `references/upstream-<N>.md` (regenerated on re-triage)._
+Dispositions inherit the operator's request for #24 and the stated investigation sequence; no additional upstream execution scope is inferred. Full issue snapshots are under references. Current plan008 scoped acceptance overrides older lifecycle wording in snapshots.
 
-## #24 — Investigate node deletion, incident-edge tombstones, and disconnected ready components
+| Issue | Disposition | Scope / handoff |
+| :-- | :-- | :-- |
+| #24 | include | Deliver proposed deletion ADR, impact contract, deterministic probes and survivor alternatives. Issue 3.3 resolves design delivery after authorized publication. |
+| #7 | partial | Record this contribution, keep implementation umbrella open. Issue 3.3. |
+| #23 | exclude | Completed lifecycle investigation; accepted decisions are binding input, not new execution work. |
+| #15 | deferred | Parent-cycle/order defect used as baseline regression, no repair. |
+| #16 | deferred | Blocking-cycle diagnostic defect used as baseline regression, no repair. |
+| #25 | deferred | Walk ownership follows deletion interface; no full owner design here. |
+| #8 | deferred | Gate composition follows deletion/walk; no automatic synthesis. |
+| #26 | deferred | Retention and physical erasure remain separate. |
+| #27 | deferred | Record required forward-format obligations only. |
+| #28 | deferred | Stable edge identity direction constrains this design; no API implementation. |
+| #29 | deferred | Consumer requirements constrain probes; app mapping/full conformance remain open. |
+| #30 | deferred | No emulator implementation or shadow semantics. |
 
-> ## Purpose and authority
-Follow-up to #7. The operator's preferred model is that tombstoning a node removes that dependency by tombstoning its incident edges too. This can split a DAG into disconnecte...
-
-**Disposition:**
-**Notes:**
-
-## #7 — Separate memory participation and persistence lifecycle from app workflow states
-Labels: enhancement
-> ## Latest clarification — test-only pim stores and beads replacement
-
-The operator confirms **there are no active pim stores**: existing stores are repository test fixtures. Active-store migration req...
-
-**Disposition:**
-**Notes:**
-
-## #8 — Investigate gate types, execution authority, and partial-success semantics
-Labels: enhancement
-> ## Current coordination update — post-plan-006 operator review
-
-The authoritative updated decisions and recommended plan order are in #7. This supersedes the historical preference-only edge wording be...
-
-**Disposition:**
-**Notes:**
-
-## #15 — plan-006 follow-up F2: Merged parent-child cycle: readiness lists one node per cycle, child readiness depends on id sort (S-LC-045)
-
-> Plan: plan-006-james-dixson-f3ddb6 | Bundle: docs/plans/plan-006-james-dixson-f3ddb6 (repo-relative)
-Discovered by plan-006 Issue 1.2 baseline probes (design-only plan: recorded, NOT fixed). Reproduce...
-
-**Disposition:**
-**Notes:**
-
-## #16 — plan-006 follow-up F3: Merged blocks cycle not reported in ReadinessReport::cycles (S-EI-017)
-
-> Plan: plan-006-james-dixson-f3ddb6 | Bundle: docs/plans/plan-006-james-dixson-f3ddb6 (repo-relative)
-Discovered by plan-006 Issue 1.2 baseline probes (design-only plan: recorded, NOT fixed). Reproduce...
-
-**Disposition:**
-**Notes:**
-
-## #23 — Investigate participation, views-only selection, and optional workflow state classes
-
-> ## Added consumer constraint and migration scope
-
-The operator's primary adoption target is replacing DAG-oriented beads usage in yoshiko-flow. #29 inventories the actual consumer contract, proposes `...
-
-**Disposition:**
-**Notes:**
-
-## #25 — Investigate walk ownership, mixed-app completion, and durable run identity
-
-> ## Purpose and authority
-Follow-up to #7. The operator tentatively suggests the app of the first node determines completion of a walk, possibly using a session/run attribute that survives an ephemeral...
-
-**Disposition:**
-**Notes:**
-
-## #26 — Investigate ephemeral app instances, node retention, and safe physical purge
-
-> ## Purpose and authority
-Follow-up to #7. Investigate whether an app-instance/namespace can be ephemeral and have nodes/edges physically removed on DAG completion, versus per-node retention attributes...
-
-**Disposition:**
-**Notes:**
-
-## #27 — Define pre-v1 migration-forward policy and safe store upgrades
-
-> ## Current deployment scope — operator clarification
-
-**No active pim stores exist.** The operator reports that all pim stores created so far are repository test fixtures and will explicitly identify ...
-
-**Disposition:**
-**Notes:**
-
-## #28 — Implement the accepted stable edge-instance identity direction after lifecycle and migration decisions
-
-> ## Operator acceptance
-In the post-plan-006 review, the operator explicitly accepted the edge-identity recommendation: stable birth-hash assertion-instance identity; payload updates under that identit...
-
-**Disposition:**
-**Notes:**
-
-## #29 — Define yoshiko-flow beads compatibility contracts, pim apps, and conformance tests
-
-> ## Goal and operator authority
-A primary pim goal is replacing the operator's use of beads in yoshiko-flow. Define a compatibility/conformance suite for the DAG-oriented workflows actually depended on...
-
-**Disposition:**
-**Notes:**
-
-## #30 — Implement beads-emulator CLI and JSON adapter backed by pim libraries
-
-> ## Goal
-Implement a `beads-emulator` application using pim underneath, enabling replacement of the operator's DAG-oriented beads usage in yoshiko-flow. Reproduce the selected beads CLI/JSON consumer c...
-
-**Disposition:**
-**Notes:**
+No upstream mutation or closure occurs during planning. Plan003 encryption remains outside scope.

@@ -10,8 +10,7 @@ records the machine and date of capture._
 
 ## Project environment
 
-Describe the project this plan belongs to: what it does, what stack it uses,
-any non-obvious setup. A cold reader should not need to infer this from code.
+pim is a Rust agent-memory library/CLI with typed graph records, AppSpecs, readiness, formulas, ontology/provenance and SQLite/git journals. This is a bundle-only design/probe investigation for issue #24, not a production feature change. Baseline commit30052b3 includes the accepted plan008 operator decisions; source crates remain unchanged from that baseline. Primary-side plan documents are separate from disposable development/probe worktrees.
 
 ## Tool inventory
 
@@ -34,19 +33,17 @@ any non-obvious setup. A cold reader should not need to infer this from code.
 ## Operator identity
 
 - Git user: `james-dixson`
-- Attribution: fill in role, contact, and authority scope before intake.
+- Attribution: James Dixson (dixson3), Yoshiko Studios LLC, dixson3@gmail.com; MIT, 2026.
+- Authority: operator requested planning; no execution, deletion policy acceptance, implementation, publication or push granted by that request.
 
 ## Runtime assumptions
 
-List the assumptions this plan makes about the environment it will execute in
-(OS, shell, network access, credentials, side-effect permissions). A cold
-reader on a different machine should be able to decide whether the plan is
-safe to run as-is.
+Authoring host is macOS arm64. Probes use Rust/cargo, bash, and uv-managed Python; d2 produces documentation diagrams. Dependencies may be fetched normally; fixtures must use disposable MemoryJournal/SQLite/git stores, no real pim or beads data. GitHub issue snapshots were read via authenticated gh. No resolver/network access is allowed during replay or reference interpretation. Planning uses local-only beads; Git bookkeeping is committed locally, while publication/push need separate authorization. Paths above are context, not portable prerequisites. The approved execution session must recheck source fingerprints and tool availability.
 
 ## Adjacent-concept glossary
 
-_Optional._ Terms, acronyms, or project-specific jargon the plan uses.
+Tombstone: logical existence marker, not erasure or workflow completion. Incident edges: both incoming and outgoing assertion instances. C: explicit cascade candidate. L: endpoint-derived liveness candidate, unrelated to the rejected derived-participation model from plan008. Frontier: a scoped set of ready/blocked survivors, not a single next task. AD8: accepted readiness separation and explicit named journaled edge-removal constraint.
 
 ## Additional context
 
-_Optional._ Anything else a cold reader needs that does not fit above.
+No active pim stores exist; preserve intentional regression fixtures. Plan003 encryption remains scoping. #15/#16 are baseline defects, not silently repaired prerequisites. #25 walk ownership, #8 gates and #26 purge remain downstream. Original statements and captured consumer requirements are in bundle references; scope-answers.md and references/decision-authority.md define precedence over historical proposal wording.

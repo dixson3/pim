@@ -12,3 +12,9 @@ This plan folder is **portable** — a cold reader understands its purpose, envi
 - [context.md](context.md) - Project environment snapshot — tool versions, paths, operator, runtime assumptions at authoring time. What environment the plan assumes.
 - [log.md](log.md) - Newest-first update history — scoping, review, and intake entries (the OKF-reserved phase log).
 - [upstream-triage.md](upstream-triage.md) - Disposition of each candidate upstream issue (include / exclude / partial / supersede / deferred) with the reasoning. The triage record behind plan.md's Upstream Issues table.
+- [diagrams/deletion-investigation.d2](diagrams/deletion-investigation.d2)
+- [diagrams/deletion-investigation.png](diagrams/deletion-investigation.png)
+- [findings/exp-001-deletion-seams.md](findings/exp-001-deletion-seams.md) - 29 existing tests and 3 scratch probes pass: shipped tombstone releases readiness while retaining edges; same-namespace removal order matters, cross-namespace atomic cascade is unavailable, and restore/update are not shipped APIs.
+- [findings/exp-001-probe.rs](findings/exp-001-probe.rs)
+- [references/](references/)
+- [scope-answers.md](scope-answers.md) - #24 is a design/probe investigation, constrained by accepted plan-008 lifecycle decisions and stable edge identity; no production changes, cancellation, gate synthesis or destructive migration authorized.
