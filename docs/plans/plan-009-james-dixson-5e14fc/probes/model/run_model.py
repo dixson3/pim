@@ -367,6 +367,39 @@ class Run:
         return ok, obs
 
 
+MERGE_FAMILIES = ("F11", "F12")
+MERGE_EXTRA = ("S-F08-04", "S-F09-01", "S-F07-01", "S-F07-03")
+
+
+def ownership(s):
+    """Which namespace owns (journals) each record kind: edge records -> the edge's owner (from's
+    namespace); node records -> the node's home namespace. Counts per (kind, namespace)."""
+    out = {}
+    for r in s.records:
+        k = f'{r["kind"]}@{r.get("ns", "-")}'
+        out[k] = out.get(k, 0) + 1
+    return dict(sorted(out.items()))
+
+
+def as_of(pol, s, nodes):
+    """Snapshot-history explanation: readiness after each record prefix in canonical (stamp) order.
+    As-of is relative to merged stamp order, not wall-clock time."""
+    recs = sorted(s.records, key=lambda r: (tuple(r["stamp"]), r["id"]))
+    st = M.State(s.presence)
+    out, prev = [], None
+    for r in recs:
+        st.fold(r)
+        rep = M.Readiness(pol, st).report(nodes)
+        blocked = {n: [[b[0], b[1]] for b in v["blockers"]] for n, v in sorted(rep.items()) if v["blockers"]}
+        cur = {"ready": sorted(n for n, v in rep.items() if v["ready"]), "blocked": blocked,
+               "tombstoned": sorted(n for n in nodes if st.tombstoned(n))}
+        if cur != prev:
+            out.append({"stamp": r["stamp"], "record": r["kind"], "subject": r.get("edge") or r.get("node"),
+                        "cause": r.get("cause") or r.get("op"), **cur})
+            prev = cur
+    return out
+
+
 def walk_scope(s, root):
     if s.created(root) and not s.tombstoned(root):
         return {"state": "active", "root": root, "auto_rerooted": False, "options": []}
@@ -440,15 +473,22 @@ def main() -> int:
             per[cand]["runs"].append(run_rec)
             if r.schedule_info:
                 total_sched += r.schedule_info["schedules"]
+            if r.schedule_info or sc["family"] in MERGE_FAMILIES or sc["id"] in MERGE_EXTRA:
+                fs = r.final.state
+                rb = M.rebuild(fs.records, r.presence)
                 hist = {}
                 for lab, x in sorted(r.final.state.edges.items()):
                     hist[lab] = {"birth": x["birth"], "from": x["from"], "to": x["to"], "type": x["type"],
                                  "stored_live": r.final.state.stored_live(lab), "effective": r.pol.effective(r.final.state, lab),
                                  "removal_causes": sorted(x["removals"]), "restored_causes": sorted(x["restores"]),
                                  "payload": {k: v[1] for k, v in x["payload"].items()}}
-                merges.append({"scenario": sc["id"], "family": sc["family"], "candidate": cand, "schedules": r.schedule_info,
-                               "edge_history": hist, "dangling": dangling_report(r.pol, r.final.state),
-                               "final_digest": r.final.state.digest(),
+                merges.append({"scenario": sc["id"], "family": sc["family"], "candidate": cand,
+                               "mode": "replicas" if r.schedule_info else "sequential", "schedules": r.schedule_info,
+                               "edge_history": hist, "dangling": dangling_report(r.pol, fs),
+                               "final_digest": fs.digest(), "cold_rebuild_equal": rb.digest() == fs.digest(),
+                               "replay_effects": fs.effects + rb.effects, "replay_resolver_calls": fs.resolver.calls + rb.resolver.calls,
+                               "record_ownership": ownership(fs), "as_of": as_of(r.pol, fs, r.nodes),
+                               "responses": r.responses,
                                "assertions": [{k: x[k] for k in ("assertion", "obligation", "outcome")} for x in res]})
             if r.previews:
                 previews.append({"scenario": sc["id"], "candidate": cand, "kind": "frozen-scenario", "previews": r.previews,
@@ -561,7 +601,35 @@ def main() -> int:
                                "frontier_after": run["frontier_after"], "blocked_after": run["blocked_after"],
                                "components_after": run["components_after"]})
     (out / "survivors.json").write_text(json.dumps(dict(common, file="survivors", runs=survivors, comparison=comparison), indent=1) + "\n")
-    (out / "merge-history.json").write_text(json.dumps(dict(common, file="merge-history", runs=merges,
+    sched = {}
+    for m in merges:
+        if m["schedules"]:
+            d = sched.setdefault(m["candidate"], {"scenarios": 0, "schedules": 0, "enumerated": 0, "sampled": 0, "converged": 0})
+            d["scenarios"] += 1
+            d["schedules"] += m["schedules"]["schedules"]
+            d[m["schedules"]["mode"]] += 1
+            d["converged"] += int(m["schedules"]["converged"])
+    mcov = {
+        "schedule_basis": "two concurrent writer replicas (plus duplicate delivery) over a shared setup; every delivery order of non-setup records when <= 6, else 240 seeded orders (seed 9009); setup delivered first",
+        "per_candidate": sched,
+        "covered": ["late incoming edge (S-F11-01)", "late outgoing blocker-role edge (S-F11-02)",
+                    "delete vs independent removal (S-F11-03)", "duplicate delivery + retry (S-F11-04)",
+                    "interrupted multi-namespace delete + retry (S-F11-05, sequential)", "delete vs payload update (S-F11-06)",
+                    "delete vs completion + cold rebuild (S-F11-07)", "restore vs independent removal (S-F12-02 sequential, S-F12-03 concurrent)",
+                    "restore vs payload update (S-F12-04)", "restore vs late edge (S-F12-05)", "partial authority (S-F08-04)",
+                    "inert ref through rebuild (S-F09-01)"],
+        "not_covered": [
+            "three or more concurrent writers",
+            "concurrent deletion of both endpoints of one edge",
+            "concurrent deletion of the same node by two replicas with different operation names",
+            "restore racing a partially-applied (interrupted) cross-namespace deletion",
+            "preview/apply racing a concurrent replica merge (only a local add between preview and apply is covered)",
+            "late edges into a node deleted and then purged (#26; no purge exists)",
+            "concurrent AppSpec change of which edge types block",
+        ],
+        "limits": "Bounded representative pairs, not a convergence proof. Sampled scenarios cover 240 of up to 5040 orders. As-of explanations follow merged (lamport, replica) order, not wall-clock; a replica's local as-of before merge can differ. Restore is a candidate (model) operation only; shipped pim has none.",
+    }
+    (out / "merge-history.json").write_text(json.dumps(dict(common, file="merge-history", runs=merges, coverage=mcov,
                                                             controls=[c for c in controls if c["id"] in ("NC-02", "NC-04")],
                                                             hybrid="none: no hybrid candidate was frozen or run"), indent=1) + "\n")
     bad_ctl = [c["id"] for c in controls if not c["detected"]]
