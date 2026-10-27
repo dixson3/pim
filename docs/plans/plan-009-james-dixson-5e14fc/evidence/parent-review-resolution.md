@@ -1,7 +1,7 @@
 ---
 type: Review
 okf_spec: OKF-PLAN
-description: 'Dispositions of parent review PR-1 (reviewed 0c97c17): four model corrections, two documentation corrections, 16 supplemental regression cases, frozen counts unchanged; fresh independent verification recorded.'
+description: 'Dispositions of parent review PR-1 (reviewed 0c97c17): four model corrections, two documentation corrections, 22 supplemental cases (18 regressions, two counterexamples and two limitations), frozen counts unchanged; fresh independent verification recorded.'
 ---
 # Parent review PR-1 — resolution record
 
@@ -93,7 +93,7 @@ The rejection is for one problem the fix itself introduced (N1). Retry now rebui
 | # | status | evidence |
 | :-- | :-- | :-- |
 | 1 | true, with regression N1 | `pimmodel.py` `_run_phases` checks `can_write` on every phase on every call. `complete` is computed from journal state, so pending or unauthorized work reports `partial`. `self.ops` is removed. `find_op` rebuilds the operation from the tombstone record. Edge cases I tried: home revoked after the home phase → only `a` written (correct); revoke then retry → `partial`. There is no `grant` API, so "authority partially restored" could only be exercised through the PR1-1c path. N1 and N2 still hold. |
-| 2 | true | `run_model.py` uses the frozen allowed set with no `| {"propagated"}`. Parent releases are traced causally (`ALLOWED_ROOTS`); otherwise they become `propagated-unresolved`, which is never allowed. `comparison.json` has `int02_dependent_frozen_passes {cascade:0, liveness:0}` and INT-02 is `proposed-unaccepted`. One caveat: that count covers only `release_mechanisms` observations (N4), though my all-transition scan also found 0. |
+| 2 | true | `run_model.py` uses the frozen allowed set with no `\| {"propagated"}`. Parent releases are traced causally (`ALLOWED_ROOTS`); otherwise they become `propagated-unresolved`, which is never allowed. `comparison.json` has `int02_dependent_frozen_passes {cascade:0, liveness:0}` and INT-02 is `proposed-unaccepted`. One caveat: that count covers only `release_mechanisms` observations (N4), though my all-transition scan also found 0. |
 | 3 | true, with scope caveat N3 | `repair_dangling` refuses a non-dangling edge, an already-removed edge, and an edge without owner authority (all measured). |
 | 4 | true | Previews are registered at issue; edited node, edited mode and forged token are all refused. With a valid token, a snapshot change → `stale-snapshot`, an authority change → `stale-authority`, and reuse → `stale-snapshot`. `impact-preview.md` marks the registry as a model mechanism and as supplemental evidence, and limitation 4f is disclosed. |
 | 5 | true | ADR Context and REC-12 now say `EdgeRemove{id}` carries the birth-derived `EdgeId` and lacks a cause. `cascade.json` contract `unsupported_in_shipped` is corrected. |

@@ -645,10 +645,10 @@ class Replica:
 
     def find_op(self, op):
         """Reconstruct a deletion operation from replayed records (its tombstone carries op + node).
-        Returns (node, active). Only the operation whose tombstone is the node's CURRENT winning
-        tombstone/restore record is active (review N1/N2): a restored or re-deleted node never lets an
-        older operation resume, so retry can neither re-delete a restored node nor journal removals
-        under a superseded operation name."""
+        Returns (node, active). On the retrying replica's current view, only the operation whose
+        tombstone is the node's CURRENT winning tombstone/restore record is active (review N1/N2).
+        A locally observed restore or later deletion prevents the older operation resuming. This
+        does not prevent retry concurrent with an unseen restore (documented limitation PR1-1j)."""
         node = next((r["node"] for r in self.state.records if r["kind"] == "tombstone" and r.get("op") == op), None)
         if node is None:
             return None, False

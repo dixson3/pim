@@ -74,8 +74,10 @@ C without INT-01); no mixture with L was evaluated, since L's failures are its d
 
 - C writes more (mean 3.13, max 4 records per deletion vs 1) and needs write authority in every
   foreign namespace owning a removed blocking edge; strict mode refuses otherwise.
-- C leaves late, unauthorized or invisible edges **blocking** and reported (`dangling`); a person or
-  app must remove them explicitly. L releases them silently — which is precisely the AD-8 violation.
+- For dependency, blocker and children roles, C leaves late, unauthorized or invisible incident
+  edges **blocking**; `dangling` reports those within the reader's scope. A person or app must remove
+  them explicitly. Parent-role edges have the propagation exception below and are not included in
+  `dangling`. L releases through endpoint tombstones — the AD-8 violation.
 - L changes readiness in foreign namespaces from the tombstone itself, with no write there (PM-03).
   C never does so from a tombstone alone. It can do so through parent-role propagation: a child in
   another namespace becomes ready when its deleted parent's own blocking edges are removed by name

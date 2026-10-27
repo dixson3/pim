@@ -1,5 +1,5 @@
    Compiling pim-core v0.1.0 (/Users/james/.cache/pim-plan009/src-30052b3/crates/pim-core)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.46s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.68s
      Running tests/exp001_scratch.rs (/Users/james/.cache/pim-plan009/target/debug/deps/exp001_scratch-dda91e7d6e45e5b8)
 
 running 3 tests

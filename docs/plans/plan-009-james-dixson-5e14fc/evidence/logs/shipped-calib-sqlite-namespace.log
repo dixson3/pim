@@ -1,4 +1,4 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
      Running tests/shapes.rs (/Users/james/.cache/pim-plan009/target/debug/deps/shapes-f08b244b9f3942ab)
 
 running 2 tests

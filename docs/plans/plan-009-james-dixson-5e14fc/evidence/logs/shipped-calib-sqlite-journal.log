@@ -1,10 +1,10 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.08s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
      Running tests/journal.rs (/Users/james/.cache/pim-plan009/target/debug/deps/journal-200f9baf5ef931a8)
 
 running 6 tests
 test namespaces_are_separated ... ok
-test append_is_transactional_on_duplicate_key ... ok
 test replay_orders_by_lamport_then_replica ... ok
+test append_is_transactional_on_duplicate_key ... ok
 test file_db_uses_wal_and_persists_schema_version ... ok
 test rebuild_equivalence_exact_from_copied_iotas ... ok
 test rebuild_equivalence_memory_vs_sqlite_file ... ok

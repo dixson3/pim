@@ -1,5 +1,5 @@
    Compiling pim-core v0.1.0 (/Users/james/.cache/pim-plan009/src-30052b3/crates/pim-core)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.42s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.33s
      Running tests/plan009_core.rs (/Users/james/.cache/pim-plan009/target/debug/deps/plan009_core-4649ee919785b868)
 
 running 11 tests
