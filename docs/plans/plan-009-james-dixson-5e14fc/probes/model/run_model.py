@@ -455,9 +455,17 @@ def main() -> int:
                                  "responses": r.responses,
                                  "assertions": [{k: x[k] for k in ("assertion", "obligation", "outcome")} for x in res]})
             if sc["family"] == "F14":
+                fs = r.final.state
+                rr = M.Readiness(r.pol, fs).report(r.nodes)
+                done = set(app["done"])
                 survivors.append({"scenario": sc["id"], "candidate": cand, "app": sc["app"], "responses": r.responses,
-                                  "walks": {w: walk_scope(r.final.state, root) for w, root in r.walks.items()},
-                                  "final_status": {n: r.final.state.status(n) for n in r.nodes},
+                                  "walks": {w: walk_scope(fs, root) for w, root in r.walks.items()},
+                                  "final_status": {n: fs.status(n) for n in r.nodes},
+                                  "frontier_after": sorted(n for n, v in rr.items() if v["ready"]),
+                                  "blocked_after": {n: [b[0] for b in v["blockers"]] for n, v in sorted(rr.items()) if v["blockers"]},
+                                  "components_after": M.components(r.pol, fs, r.nodes),
+                                  "completed_by_policy": sorted(n for n in r.nodes if fs.status(n) in done and r.setup_state.status(n) not in done),
+                                  "canceled_by_policy": sorted(n for n in r.nodes if fs.status(n) == app.get("cancel_status") and app.get("cancel_status")),
                                   "assertions": [{k: x[k] for k in ("assertion", "obligation", "outcome")} for x in res]})
             if total_sched > budget["max_total_schedules"]:
                 print("INCONCLUSIVE: schedule budget exceeded", file=sys.stderr)
@@ -533,7 +541,26 @@ def main() -> int:
     (out / "cascade.json").write_text(json.dumps(c_doc, indent=1) + "\n")
     (out / "liveness.json").write_text(json.dumps(l_doc, indent=1) + "\n")
     (out / "preview.json").write_text(json.dumps(dict(common, file="preview", scenario_previews=previews, consistency=consistency), indent=1) + "\n")
-    (out / "survivors.json").write_text(json.dumps(dict(common, file="survivors", runs=survivors), indent=1) + "\n")
+    comparison = []
+    meta = {"retain-all": ("S-F14-02", "none", "never: default outcome of any deletion"),
+            "cancel-component": ("S-F14-03", "operator", "only on explicit operator selection of a component"),
+            "app-cascade": ("S-F14-06", "app declaration + operator", "only where the app declares a cascade rule (S-F14-04: undeclared -> refused)"),
+            "replace-sync": ("S-F14-05", "operator (explicit node and order)", "only with an explicit synchronization node and order; never inferred")}
+    for pol, (sid, who, when) in meta.items():
+        for cand in ("C", "L"):
+            run = next((x for x in survivors if x["scenario"] == sid and x["candidate"] == cand), None)
+            if run is None:
+                continue
+            steps = [x for x in run["responses"] if x.get("policy") == pol]
+            comparison.append({"policy": pol, "candidate": cand, "scenario": sid, "authorized_by": who, "runs_when": when,
+                               "automatic": False,
+                               "unauthorized_or_underspecified_outcome": steps[0]["outcome"] if len(steps) > 1 else None,
+                               "authorized_outcome": steps[-1]["outcome"] if steps else None,
+                               "status_changes": steps[-1].get("status_changes") if steps else None,
+                               "completed_by_policy": run["completed_by_policy"], "canceled_by_policy": run["canceled_by_policy"],
+                               "frontier_after": run["frontier_after"], "blocked_after": run["blocked_after"],
+                               "components_after": run["components_after"]})
+    (out / "survivors.json").write_text(json.dumps(dict(common, file="survivors", runs=survivors, comparison=comparison), indent=1) + "\n")
     (out / "merge-history.json").write_text(json.dumps(dict(common, file="merge-history", runs=merges,
                                                             controls=[c for c in controls if c["id"] in ("NC-02", "NC-04")],
                                                             hybrid="none: no hybrid candidate was frozen or run"), indent=1) + "\n")

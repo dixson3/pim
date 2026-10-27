@@ -64,7 +64,7 @@
  },
  "model_sources": {
   "pimmodel.py": "2dd9946ce53cab13b017812c735066c6165c5c0e1068d73cb8c546cc1bf6eb05",
-  "run_model.py": "9ce6dc6a64e19e66bdacc35c6aa65fe85ffaa5f6c407e20f43af9b5782b7f2cd"
+  "run_model.py": "e44695182f7efbc493ad5d3e470a747506dd16c5002f3c7fa0a8aed04d7d2146"
  },
  "run": {
   "status": "complete",
@@ -132,6 +132,22 @@
     "K1": "open",
     "K2": "open"
    },
+   "frontier_after": [
+    "K1"
+   ],
+   "blocked_after": {
+    "K2": [
+     "K1"
+    ]
+   },
+   "components_after": [
+    [
+     "K1",
+     "K2"
+    ]
+   ],
+   "completed_by_policy": [],
+   "canceled_by_policy": [],
    "assertions": [
     {
      "assertion": "A-S-F14-01-1",
@@ -205,6 +221,22 @@
     "K1": "open",
     "K2": "open"
    },
+   "frontier_after": [
+    "K1"
+   ],
+   "blocked_after": {
+    "K2": [
+     "K1"
+    ]
+   },
+   "components_after": [
+    [
+     "K1",
+     "K2"
+    ]
+   ],
+   "completed_by_policy": [],
+   "canceled_by_policy": [],
    "assertions": [
     {
      "assertion": "A-S-F14-01-1",
@@ -278,6 +310,26 @@
     "M": "open",
     "Y": "open"
    },
+   "frontier_after": [
+    "X",
+    "Y"
+   ],
+   "blocked_after": {
+    "W": [
+     "X"
+    ]
+   },
+   "components_after": [
+    [
+     "W",
+     "X"
+    ],
+    [
+     "Y"
+    ]
+   ],
+   "completed_by_policy": [],
+   "canceled_by_policy": [],
    "assertions": [
     {
      "assertion": "A-S-F14-02-1",
@@ -331,6 +383,26 @@
     "M": "open",
     "Y": "open"
    },
+   "frontier_after": [
+    "X",
+    "Y"
+   ],
+   "blocked_after": {
+    "W": [
+     "X"
+    ]
+   },
+   "components_after": [
+    [
+     "W",
+     "X"
+    ],
+    [
+     "Y"
+    ]
+   ],
+   "completed_by_policy": [],
+   "canceled_by_policy": [],
    "assertions": [
     {
      "assertion": "A-S-F14-02-1",
@@ -399,6 +471,28 @@
     "M": "open",
     "Y": "open"
    },
+   "frontier_after": [
+    "Y"
+   ],
+   "blocked_after": {
+    "W": [
+     "X"
+    ]
+   },
+   "components_after": [
+    [
+     "W",
+     "X"
+    ],
+    [
+     "Y"
+    ]
+   ],
+   "completed_by_policy": [],
+   "canceled_by_policy": [
+    "W",
+    "X"
+   ],
    "assertions": [
     {
      "assertion": "A-S-F14-03-1",
@@ -472,6 +566,28 @@
     "M": "open",
     "Y": "open"
    },
+   "frontier_after": [
+    "Y"
+   ],
+   "blocked_after": {
+    "W": [
+     "X"
+    ]
+   },
+   "components_after": [
+    [
+     "W",
+     "X"
+    ],
+    [
+     "Y"
+    ]
+   ],
+   "completed_by_policy": [],
+   "canceled_by_policy": [
+    "W",
+    "X"
+   ],
    "assertions": [
     {
      "assertion": "A-S-F14-03-1",
@@ -541,6 +657,26 @@
     "M": "open",
     "Y": "open"
    },
+   "frontier_after": [
+    "X",
+    "Y"
+   ],
+   "blocked_after": {
+    "W": [
+     "X"
+    ]
+   },
+   "components_after": [
+    [
+     "W",
+     "X"
+    ],
+    [
+     "Y"
+    ]
+   ],
+   "completed_by_policy": [],
+   "canceled_by_policy": [],
    "assertions": [
     {
      "assertion": "A-S-F14-04-1",
@@ -595,6 +731,26 @@
     "M": "open",
     "Y": "open"
    },
+   "frontier_after": [
+    "X",
+    "Y"
+   ],
+   "blocked_after": {
+    "W": [
+     "X"
+    ]
+   },
+   "components_after": [
+    [
+     "W",
+     "X"
+    ],
+    [
+     "Y"
+    ]
+   ],
+   "completed_by_policy": [],
+   "canceled_by_policy": [],
    "assertions": [
     {
      "assertion": "A-S-F14-04-1",
@@ -663,6 +819,28 @@
     "M": "open",
     "Y": "open"
    },
+   "frontier_after": [
+    "Y"
+   ],
+   "blocked_after": {
+    "W": [
+     "X"
+    ],
+    "X": [
+     "S1"
+    ]
+   },
+   "components_after": [
+    [
+     "W",
+     "X"
+    ],
+    [
+     "Y"
+    ]
+   ],
+   "completed_by_policy": [],
+   "canceled_by_policy": [],
    "assertions": [
     {
      "assertion": "A-S-F14-05-1",
@@ -736,6 +914,28 @@
     "M": "open",
     "Y": "open"
    },
+   "frontier_after": [
+    "Y"
+   ],
+   "blocked_after": {
+    "W": [
+     "X"
+    ],
+    "X": [
+     "S1"
+    ]
+   },
+   "components_after": [
+    [
+     "W",
+     "X"
+    ],
+    [
+     "Y"
+    ]
+   ],
+   "completed_by_policy": [],
+   "canceled_by_policy": [],
    "assertions": [
     {
      "assertion": "A-S-F14-05-1",
@@ -813,6 +1013,27 @@
     "M": "open",
     "Y": "open"
    },
+   "frontier_after": [
+    "Y"
+   ],
+   "blocked_after": {
+    "W": [
+     "X"
+    ]
+   },
+   "components_after": [
+    [
+     "W",
+     "X"
+    ],
+    [
+     "Y"
+    ]
+   ],
+   "completed_by_policy": [],
+   "canceled_by_policy": [
+    "X"
+   ],
    "assertions": [
     {
      "assertion": "A-S-F14-06-1",
@@ -880,6 +1101,27 @@
     "M": "open",
     "Y": "open"
    },
+   "frontier_after": [
+    "Y"
+   ],
+   "blocked_after": {
+    "W": [
+     "X"
+    ]
+   },
+   "components_after": [
+    [
+     "W",
+     "X"
+    ],
+    [
+     "Y"
+    ]
+   ],
+   "completed_by_policy": [],
+   "canceled_by_policy": [
+    "X"
+   ],
    "assertions": [
     {
      "assertion": "A-S-F14-06-1",
@@ -901,6 +1143,276 @@
      "obligation": "OB-01",
      "outcome": "pass"
     }
+   ]
+  }
+ ],
+ "comparison": [
+  {
+   "policy": "retain-all",
+   "candidate": "C",
+   "scenario": "S-F14-02",
+   "authorized_by": "none",
+   "runs_when": "never: default outcome of any deletion",
+   "automatic": false,
+   "unauthorized_or_underspecified_outcome": null,
+   "authorized_outcome": "applied",
+   "status_changes": {},
+   "completed_by_policy": [],
+   "canceled_by_policy": [],
+   "frontier_after": [
+    "X",
+    "Y"
+   ],
+   "blocked_after": {
+    "W": [
+     "X"
+    ]
+   },
+   "components_after": [
+    [
+     "W",
+     "X"
+    ],
+    [
+     "Y"
+    ]
+   ]
+  },
+  {
+   "policy": "retain-all",
+   "candidate": "L",
+   "scenario": "S-F14-02",
+   "authorized_by": "none",
+   "runs_when": "never: default outcome of any deletion",
+   "automatic": false,
+   "unauthorized_or_underspecified_outcome": null,
+   "authorized_outcome": "applied",
+   "status_changes": {},
+   "completed_by_policy": [],
+   "canceled_by_policy": [],
+   "frontier_after": [
+    "X",
+    "Y"
+   ],
+   "blocked_after": {
+    "W": [
+     "X"
+    ]
+   },
+   "components_after": [
+    [
+     "W",
+     "X"
+    ],
+    [
+     "Y"
+    ]
+   ]
+  },
+  {
+   "policy": "cancel-component",
+   "candidate": "C",
+   "scenario": "S-F14-03",
+   "authorized_by": "operator",
+   "runs_when": "only on explicit operator selection of a component",
+   "automatic": false,
+   "unauthorized_or_underspecified_outcome": "refused",
+   "authorized_outcome": "applied",
+   "status_changes": {
+    "W": "canceled",
+    "X": "canceled"
+   },
+   "completed_by_policy": [],
+   "canceled_by_policy": [
+    "W",
+    "X"
+   ],
+   "frontier_after": [
+    "Y"
+   ],
+   "blocked_after": {
+    "W": [
+     "X"
+    ]
+   },
+   "components_after": [
+    [
+     "W",
+     "X"
+    ],
+    [
+     "Y"
+    ]
+   ]
+  },
+  {
+   "policy": "cancel-component",
+   "candidate": "L",
+   "scenario": "S-F14-03",
+   "authorized_by": "operator",
+   "runs_when": "only on explicit operator selection of a component",
+   "automatic": false,
+   "unauthorized_or_underspecified_outcome": "refused",
+   "authorized_outcome": "applied",
+   "status_changes": {
+    "W": "canceled",
+    "X": "canceled"
+   },
+   "completed_by_policy": [],
+   "canceled_by_policy": [
+    "W",
+    "X"
+   ],
+   "frontier_after": [
+    "Y"
+   ],
+   "blocked_after": {
+    "W": [
+     "X"
+    ]
+   },
+   "components_after": [
+    [
+     "W",
+     "X"
+    ],
+    [
+     "Y"
+    ]
+   ]
+  },
+  {
+   "policy": "app-cascade",
+   "candidate": "C",
+   "scenario": "S-F14-06",
+   "authorized_by": "app declaration + operator",
+   "runs_when": "only where the app declares a cascade rule (S-F14-04: undeclared -> refused)",
+   "automatic": false,
+   "unauthorized_or_underspecified_outcome": "refused",
+   "authorized_outcome": "applied",
+   "status_changes": {
+    "X": "canceled"
+   },
+   "completed_by_policy": [],
+   "canceled_by_policy": [
+    "X"
+   ],
+   "frontier_after": [
+    "Y"
+   ],
+   "blocked_after": {
+    "W": [
+     "X"
+    ]
+   },
+   "components_after": [
+    [
+     "W",
+     "X"
+    ],
+    [
+     "Y"
+    ]
+   ]
+  },
+  {
+   "policy": "app-cascade",
+   "candidate": "L",
+   "scenario": "S-F14-06",
+   "authorized_by": "app declaration + operator",
+   "runs_when": "only where the app declares a cascade rule (S-F14-04: undeclared -> refused)",
+   "automatic": false,
+   "unauthorized_or_underspecified_outcome": "refused",
+   "authorized_outcome": "applied",
+   "status_changes": {
+    "X": "canceled"
+   },
+   "completed_by_policy": [],
+   "canceled_by_policy": [
+    "X"
+   ],
+   "frontier_after": [
+    "Y"
+   ],
+   "blocked_after": {
+    "W": [
+     "X"
+    ]
+   },
+   "components_after": [
+    [
+     "W",
+     "X"
+    ],
+    [
+     "Y"
+    ]
+   ]
+  },
+  {
+   "policy": "replace-sync",
+   "candidate": "C",
+   "scenario": "S-F14-05",
+   "authorized_by": "operator (explicit node and order)",
+   "runs_when": "only with an explicit synchronization node and order; never inferred",
+   "automatic": false,
+   "unauthorized_or_underspecified_outcome": "refused",
+   "authorized_outcome": "applied",
+   "status_changes": {},
+   "completed_by_policy": [],
+   "canceled_by_policy": [],
+   "frontier_after": [
+    "Y"
+   ],
+   "blocked_after": {
+    "W": [
+     "X"
+    ],
+    "X": [
+     "S1"
+    ]
+   },
+   "components_after": [
+    [
+     "W",
+     "X"
+    ],
+    [
+     "Y"
+    ]
+   ]
+  },
+  {
+   "policy": "replace-sync",
+   "candidate": "L",
+   "scenario": "S-F14-05",
+   "authorized_by": "operator (explicit node and order)",
+   "runs_when": "only with an explicit synchronization node and order; never inferred",
+   "automatic": false,
+   "unauthorized_or_underspecified_outcome": "refused",
+   "authorized_outcome": "applied",
+   "status_changes": {},
+   "completed_by_policy": [],
+   "canceled_by_policy": [],
+   "frontier_after": [
+    "Y"
+   ],
+   "blocked_after": {
+    "W": [
+     "X"
+    ],
+    "X": [
+     "S1"
+    ]
+   },
+   "components_after": [
+    [
+     "W",
+     "X"
+    ],
+    [
+     "Y"
+    ]
    ]
   }
  ]
