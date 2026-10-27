@@ -222,6 +222,28 @@ def counts(results):
     return {k: dict(sorted(v.items())) for k, v in by.items()}
 
 
+def measurement_missing(meas: dict, by_id: dict, results: list[dict]) -> list[str]:
+    """Why a mandatory measurement is unsatisfied ([] = satisfied). Supplemental results never
+    satisfy one: a listed supplemental id is an error, and `scenario_accept` only looks at
+    non-supplemental results."""
+    acc = set(meas.get("accept", ["pass"]))
+    sacc = set(meas.get("scenario_accept", ["pass"]))
+    frozen_results = [r for r in results if not is_supplemental(r)]
+    missing = []
+    for rid in meas.get("results", []):
+        r = by_id.get(rid)
+        if r is not None and is_supplemental(r):
+            missing.append(f"{rid}=supplemental (never satisfies a mandatory measurement)")
+        elif r is None or r["verdict"] not in acc:
+            missing.append(f"{rid}={'absent' if r is None else r['verdict']}")
+    for s in meas["scenarios"]:
+        if not any(r["scenario"] == s and r["verdict"] in sacc for r in frozen_results):
+            missing.append(f"{s}: no result with verdict in {sorted(sacc)}")
+    if not meas.get("results"):
+        missing.append("no required result ids declared")
+    return missing
+
+
 def cmd_check(a):
     m = manifest()
     suite = suite_entry(m, a.suite)
@@ -255,20 +277,7 @@ def cmd_check(a):
     # Mandatory measurements (supplemental results never satisfy one).
     satisfied = []
     for meas in suite["measurements"]:
-        acc = set(meas.get("accept", ["pass"]))
-        sacc = set(meas.get("scenario_accept", ["pass"]))
-        missing = []
-        for rid in meas.get("results", []):
-            r = by_id.get(rid)
-            if r is not None and is_supplemental(r):
-                missing.append(f"{rid}=supplemental (never satisfies a mandatory measurement)")
-            elif r is None or r["verdict"] not in acc:
-                missing.append(f"{rid}={'absent' if r is None else r['verdict']}")
-        for s in meas["scenarios"]:
-            if not any(r["scenario"] == s and r["verdict"] in sacc for r in frozen_results):
-                missing.append(f"{s}: no result with verdict in {sorted(sacc)}")
-        if not meas.get("results"):
-            missing.append("no required result ids declared")
+        missing = measurement_missing(meas, by_id, results)
         if missing:
             errs.append(f"mandatory measurement {meas['id']} missing: {missing}")
         else:

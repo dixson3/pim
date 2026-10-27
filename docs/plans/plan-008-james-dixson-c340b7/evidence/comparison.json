@@ -157,6 +157,8 @@
   "C-register|torn-state-exposure": "Shipped verbs write no class register, so the register drifts from status when any writer bypasses the coupled verbs (S-22.b-drift, S-50.a-drift): exposure inherent to a second source of truth.",
   "C-register|library-limitation": "Library gaps outside classification: A1 (S-10.b), A4, A6, A7, A14, S-55 guards.",
   "C-register|unmet-adoption-requirement": "No shipped AppSpec declares `cites-work` (NB-4).",
+  "F-17|V-rich|by-design": "Frozen S-53's operation 'exclude t7' is scoped to candidates with exclusion; V has no per-object exclusion (S-12, S-13 representation_freedom), and on FX-ISSUE-A t7 is open and listed by every declared default view. S-53.b is unsupported by design - an agent-local {not:{id_in:[t7]}} narrowing is local configuration, not exclusion from default participation (the encoding parent review PR-1 rejected for S-12) - and S-53.d's three-way distinction has no excluded-but-open member; its close-vs-tombstone half is recorded in the result detail. The narrowing run is kept only as supplemental evidence (R-V-R-S53-{b,d}-supp-local-narrowing), never counted for frozen S-53 (confirmation finding PF-1; evidence/parent-review.md).",
+  "F-17|V-shipped|by-design": "Frozen S-53's operation 'exclude t7' is scoped to candidates with exclusion; views-only has no per-object exclusion, and a persisted agent-local narrowing (not shipped) would be local configuration rather than exclusion from default participation, so S-53.b and the three-way S-53.d are by-design limits, not a shipped-surface gap (confirmation finding PF-1; previously labelled library-limitation).",
   "F-04|V-rich|by-design": "Frozen S-12 (unmodified FX-ISSUE-A, no deferral delta; representation_freedom 'without per-object writes'): V has no per-object exclusion, so 'exclude t2 from default participation' (S-12.a) and its coupled variant (S-12.b) are unsupported by design - a shared view enumerating t2's id would be per-object participation in disguise (AD-2), agent-local id_in narrowing is not exclusion from default participation, and a domain deferral is not granted by S-12. S-12.c (readiness of t4 in (a) and (b)) is not-run because its precondition operation cannot be performed. The earlier deferred-state run is kept only as supplemental evidence (R-V-R-S12-*-supp-deferred), never counted for frozen S-12 (parent review PR-1; evidence/parent-review.md)."
  },
  "reconciliation_notes": [
@@ -274,7 +276,7 @@
      "result_ids": [
       "R-V-R-S13-a"
      ],
-     "note": "not offered by design (agent-local id_in only, or a domain write that changes app state)"
+     "note": "not offered by design (an agent-local id_in narrowing changes only that agent's view and is not exclusion from default participation - parent review PR-1, confirmation finding PF-1; or a domain write that changes app state)"
     }
    ],
    "torn_state_exposure": {
@@ -732,16 +734,17 @@
   "confidence": {
    "reject universal classes / single I-A-E axis": "high within the bounded fixtures (by counterexamples on the frozen fixtures and the semantic NB-1/NB-2/NB-3 argument, not a discriminating measurement - review RV-5)",
    "prefer C-derived over C-register": "high within the bounded fixtures",
-   "V as default visibility mechanism": "moderate (after review RV-1/RV-2 and parent review PR-1: V's cost and conflict-exposure advantage over P is smaller than first stated, and V-rich does not demonstrate frozen S-12 - per-object exclusion of an otherwise-visible open record is not expressible in V)",
+   "V as default visibility mechanism": "moderate (after review RV-1/RV-2, parent review PR-1 and confirmation finding PF-1: V's cost and conflict-exposure advantage over P is smaller than first stated, and V-rich does not demonstrate frozen S-12 or the exclusion half of S-53 (S-53.b/d) - per-object exclusion of an otherwise-visible open record is not expressible in V)",
    "no shared participation register now (P conditional)": "low-to-moderate",
    "reject D": "moderate"
   },
   "uncertainty": [
-   "Every V-rich/P/D/C pass is candidate-model evidence; none of the proposed predicates, registers, mappings or contracts is shipped (V-shipped has 66 library-limitation cells).",
+   "Every V-rich/P/D/C pass is candidate-model evidence; none of the proposed predicates, registers, mappings or contracts is shipped (V-shipped has 64 library-limitation cells).",
    "The need for shared per-object curation is not settled: in the frozen traceability, S-13/S-14 override assertions map to #23 question groups, not to a plan-007 consumer requirement, but #29 stage-1 inventory may be incomplete and the operator's Included/Excluded preference may reflect needs not captured.",
    "Fixtures are small and logical; two replicas, both orders; no performance, scale or implementation-cost measurement of the predicate language.",
    "Independent semantic review (Issue 3.3, evidence/independent-review.md) returned APPROVE-WITH-CONCERNS; its corrections narrow V's advantage over P: shared view definitions carry the same silent-LWW hazard on concurrent redefinition as P/D decisions (R-V-R-S29-a-vdef-conflict), D's core-close dependence is a model choice, and the C-register S-28 tear is conditional on MG-2. None of these reverses a recommendation.",
-   "Parent delivery review PR-1 (evidence/parent-review.md): V-rich does not demonstrate frozen S-12 - S-12.a/b are unsupported (by-design) and S-12.c not-run, because V has no per-object exclusion of an otherwise-visible open record; the earlier deferred-state run is supplemental only. S-12 traces to #23 question groups Q-05/Q-12 (the Included/Excluded question itself) and to R-12, whose readiness content V-rich meets in S-04/S-07/S-08/S-09/S-44. This adds S-12 to the per-object assertions V cannot express (with S-13/S-14); it does not reverse the recommendation, and whether shared per-object curation is a consumer requirement (the AD-3 trigger) remains an operator / #29 decision, not accepted here."
+   "Parent delivery review PR-1 (evidence/parent-review.md): V-rich does not demonstrate frozen S-12 - S-12.a/b are unsupported (by-design) and S-12.c not-run, because V has no per-object exclusion of an otherwise-visible open record; the earlier deferred-state run is supplemental only. S-12 traces to #23 question groups Q-05/Q-12 (the Included/Excluded question itself) and to R-12, whose readiness content V-rich meets in S-04/S-07/S-08/S-09/S-44. This adds S-12 to the per-object assertions V cannot express (with S-13/S-14); it does not reverse the recommendation, and whether shared per-object curation is a consumer requirement (the AD-3 trigger) remains an operator / #29 decision, not accepted here.",
+   "Focused confirmation finding PF-1 (evidence/parent-review.md): the same reading applied to frozen S-53, whose operation 'exclude t7' is scoped to candidates with exclusion. V-rich S-53.b and S-53.d are now unsupported (by-design) - an agent-local narrowing is not exclusion from default participation - and the narrowing run is supplemental only (R-V-R-S53-{b,d}-supp-local-narrowing); V-shipped S-53.b/d are relabelled by-design for the same reason (previously library-limitation). S-53's consumer-requirement content (R-07 close with reason, R-15 removal by tombstone; S-53.a/c, and the close-vs-tombstone half of S-53.d recorded in detail) is still met by V-rich; the exclusion half traces to #23 question groups Q-08/Q-17. V's frozen-assertion margin over P narrows by two more assertions; the recommendation is unchanged and AD-3 remains an operator / #29 decision."
   ],
   "would_change_if": [
    "A consumer workflow (#29) requires hiding or re-including a specific record or edge for everyone independently of its app state: adopt P as an opt-in register under AD-3's preconditions (edge-keyed decisions MG-7, operation identity EV-2, conflict surfacing).",
@@ -769,12 +772,12 @@
    "evidence_hash_set_sha256": "e40e716b635e9005a62e5bcede98182015d32992c024fced6833eb5489a03de7"
   },
   "evidence/views-only.json": {
-   "sha256": "25133209aceb16352c139725018f78f2cf2a6cfec9b0dbcb187c4ac7adf057b8",
+   "sha256": "d914be60812b2511c2abd4a065b50b9f050854b23ae72ee7e3d629e2216380c6",
    "suite": "views_only",
    "issue": "2.1",
-   "results": 391,
+   "results": 393,
    "negative_controls": 20,
-   "evidence_hash_set_sha256": "0962f1f6b17d6d621f03318d7b2e8f1d1c818eac305869a73fe40c950a02f410"
+   "evidence_hash_set_sha256": "b54b9d2b85e7b75862f0592efe4b955fad44ed54886084d0324181915672e436"
   },
   "evidence/participation.json": {
    "sha256": "5946af26929bab9849ccfec1e315e8205886da0f11c023347790a0b92dc0354d",
@@ -828,16 +831,16 @@
    }
   },
   "V-rich": {
-   "results": 300,
+   "results": 302,
    "semantic_results": 297,
-   "supplemental_results": 3,
+   "supplemental_results": 5,
    "by_verdict_semantic": {
     "not-run": 1,
-    "pass": 267,
-    "unsupported": 29
+    "pass": 265,
+    "unsupported": 31
    },
    "by_layer": {
-    "candidate-model": 300
+    "candidate-model": 302
    }
   },
   "P": {
@@ -5335,8 +5338,8 @@
    "disposition": "tested",
    "results": 15,
    "by_verdict": {
-    "pass": 13,
-    "unsupported": 2
+    "pass": 11,
+    "unsupported": 4
    },
    "by_layer": {
     "candidate-model": 15
@@ -5358,12 +5361,15 @@
     "R-V-R-S55-b",
     "R-V-R-S55-c"
    ],
-   "supplemental_result_ids": [],
+   "supplemental_result_ids": [
+    "R-V-R-S53-b-supp-local-narrowing",
+    "R-V-R-S53-d-supp-local-narrowing"
+   ],
    "oracle_outcome": {
     "frozen_assertions": 15,
     "assertions_with_result": 15,
-    "assertions_all_pass": 13,
-    "assertions_with_unsupported": 2,
+    "assertions_all_pass": 11,
+    "assertions_with_unsupported": 4,
     "assertions_with_not_run": 0,
     "assertions_with_conflict_or_fail": 0
    }
@@ -7363,6 +7369,19 @@
    "family": "F-17",
    "candidate": "V-rich",
    "verdict": "unsupported",
+   "kind": "by-design",
+   "subkind": "by-design",
+   "explanation": "Frozen S-53's operation 'exclude t7' is scoped to candidates with exclusion; V has no per-object exclusion (S-12, S-13 representation_freedom), and on FX-ISSUE-A t7 is open and listed by every declared default view. S-53.b is unsupported by design - an agent-local {not:{id_in:[t7]}} narrowing is local configuration, not exclusion from default participation (the encoding parent review PR-1 rejected for S-12) - and S-53.d's three-way distinction has no excluded-but-open member; its close-vs-tombstone half is recorded in the result detail. The narrowing run is kept only as supplemental evidence (R-V-R-S53-{b,d}-supp-local-narrowing), never counted for frozen S-53 (confirmation finding PF-1; evidence/parent-review.md).",
+   "result_ids": [
+    "R-V-R-S53-b",
+    "R-V-R-S53-d"
+   ]
+  },
+  {
+   "id": "X-102",
+   "family": "F-17",
+   "candidate": "V-rich",
+   "verdict": "unsupported",
    "kind": "library-limitation",
    "subkind": "library-limitation",
    "explanation": "Gaps V-rich cannot close because they are outside selection: no operation identity (A1), `app bind` dispatches a Close (A4), EdgeRemove has no reason (A7), the shipped close verb writes only core Close (A14), no write guards (S-55), no satisfaction engine of its own (S-20.c, labelled library-limitation in views_only and by-design in merge_history - see reconciliation_notes).",
@@ -7372,7 +7391,20 @@
    ]
   },
   {
-   "id": "X-102",
+   "id": "X-103",
+   "family": "F-17",
+   "candidate": "V-shipped",
+   "verdict": "unsupported",
+   "kind": "by-design",
+   "subkind": "by-design",
+   "explanation": "Frozen S-53's operation 'exclude t7' is scoped to candidates with exclusion; views-only has no per-object exclusion, and a persisted agent-local narrowing (not shipped) would be local configuration rather than exclusion from default participation, so S-53.b and the three-way S-53.d are by-design limits, not a shipped-surface gap (confirmation finding PF-1; previously labelled library-limitation).",
+   "result_ids": [
+    "R-V-S-S53-b",
+    "R-V-S-S53-d"
+   ]
+  },
+  {
+   "id": "X-104",
    "family": "F-17",
    "candidate": "V-shipped",
    "verdict": "unsupported",
@@ -7380,14 +7412,12 @@
    "subkind": "library-limitation",
    "explanation": "A limitation of the SHIPPED view surface (no negation, no edge predicate, no persisted local view, no history cutoff, no diagnostics, no class mapping); in almost every case V-rich expresses the same oracle as a pure function of the same state. Not a rejection of views-only semantics.",
    "result_ids": [
-    "R-V-S-S53-b",
-    "R-V-S-S53-d",
     "R-V-S-S55-b",
     "R-V-S-S55-c"
    ]
   },
   {
-   "id": "X-103",
+   "id": "X-105",
    "family": "F-17",
    "candidate": "baseline",
    "verdict": "unsupported",
@@ -7402,7 +7432,7 @@
    ]
   },
   {
-   "id": "X-104",
+   "id": "X-106",
    "family": "F-18",
    "candidate": "C-derived",
    "verdict": "unsupported",
@@ -7415,7 +7445,7 @@
    ]
   },
   {
-   "id": "X-105",
+   "id": "X-107",
    "family": "F-18",
    "candidate": "C-register",
    "verdict": "unsupported",
@@ -7428,7 +7458,7 @@
    ]
   },
   {
-   "id": "X-106",
+   "id": "X-108",
    "family": "F-18",
    "candidate": "D",
    "verdict": "unsupported",
@@ -7441,7 +7471,7 @@
    ]
   },
   {
-   "id": "X-107",
+   "id": "X-109",
    "family": "F-18",
    "candidate": "P",
    "verdict": "unsupported",
@@ -7454,7 +7484,7 @@
    ]
   },
   {
-   "id": "X-108",
+   "id": "X-110",
    "family": "F-18",
    "candidate": "baseline",
    "verdict": "unsupported",

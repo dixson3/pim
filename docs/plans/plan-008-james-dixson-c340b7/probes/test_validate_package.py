@@ -422,6 +422,42 @@ class TestCollectSupplementalGuard(unittest.TestCase):
             r = {"result_id": rid, "note": note}
             self.assertEqual(collect.is_supplemental(r), vp.is_supplemental(r), rid)
 
+    # Confirmation finding PF-3: `scenario_accept` ignores supplemental results.
+    @staticmethod
+    def mres(rid, scenario, verdict, note=""):
+        return {"result_id": rid, "scenario": scenario, "verdict": verdict, "note": note,
+                "candidate": "V-rich", "expected": {"assertion": scenario + ".a"}}
+
+    MEAS = {"id": "M-TEST", "scenarios": ["S-12"], "results": ["R-V-R-S04-b"]}
+
+    def _missing(self, results):
+        return collect.measurement_missing(self.MEAS, {r["result_id"]: r for r in results}, results)
+
+    def test_scenario_accept_ignores_supplemental_pass(self):
+        rs = [self.mres("R-V-R-S04-b", "S-04", "pass"),
+              self.mres("R-V-R-S12-a", "S-12", "unsupported", "by-design"),
+              self.mres("R-V-R-S12-a-supp-deferred", "S-12", "pass", "supplemental: x")]
+        missing = self._missing(rs)
+        self.assertTrue(any(m.startswith("S-12: no result with verdict in") for m in missing), missing)
+
+    def test_scenario_accept_ignores_note_only_supplemental(self):
+        rs = [self.mres("R-V-R-S04-b", "S-04", "pass"),
+              self.mres("R-V-R-S12-a", "S-12", "pass", "supplemental: relabelled id")]
+        self.assertTrue(any(m.startswith("S-12:") for m in self._missing(rs)))
+
+    def test_scenario_accept_satisfied_by_frozen_pass(self):
+        rs = [self.mres("R-V-R-S04-b", "S-04", "pass"),
+              self.mres("R-V-R-S12-a", "S-12", "pass"),
+              self.mres("R-V-R-S12-a-supp-deferred", "S-12", "pass", "supplemental: x")]
+        self.assertEqual(self._missing(rs), [])
+
+    def test_listed_supplemental_result_rejected(self):
+        meas = dict(self.MEAS, results=["R-V-R-S12-a-supp-deferred"])
+        rs = [self.mres("R-V-R-S12-a", "S-12", "pass"),
+              self.mres("R-V-R-S12-a-supp-deferred", "S-12", "pass", "supplemental: x")]
+        missing = collect.measurement_missing(meas, {r["result_id"]: r for r in rs}, rs)
+        self.assertTrue(any("=supplemental" in m for m in missing), missing)
+
 
 if __name__ == "__main__":
     unittest.main()

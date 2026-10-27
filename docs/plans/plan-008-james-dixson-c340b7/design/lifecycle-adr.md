@@ -95,8 +95,13 @@ exclusion from default participation. The earlier run that first deferred t2 (a 
 S-12 does not grant) is kept only as supplemental evidence that the coupled edge view itself
 writes nothing [supplemental: R-V-R-S12-b-supp-deferred] (parent review
 (`evidence/parent-review.md`) PR-1, superseding the RV-1 reading;
-[decision package cost table](decision-package.md#representational-cost)).
-V-shipped's 66 library-limitation cells are limitations of the shipped API surface, **not**
+[decision package cost table](decision-package.md#representational-cost)). For the same reason
+V-rich does not express the exclusion half of frozen S-53 ("exclude t7", scoped to candidates
+with exclusion): S-53.b and the three-way S-53.d are unsupported by design
+[gap: R-V-R-S53-b, R-V-R-S53-d], and the agent-local narrowing run that was first counted as V's
+exclusion is supplemental only [supplemental: R-V-R-S53-b-supp-local-narrowing] (focused
+confirmation finding PF-1, same parent review record).
+V-shipped's 64 library-limitation cells are limitations of the shipped API surface, **not**
 failures of views-only semantics; V-rich answers almost every one of them from the same state.
 
 **P - independent reversible Included/Excluded registers** for nodes and edges, opt-in
@@ -111,7 +116,7 @@ mutable stored class) (classes README (`probes/tests/classes/README.md`)).
 
 ## 5. Evidence summary
 
-Cell accounting (19 families x 7 candidates, 1,997 results of which 3 are supplemental and
+Cell accounting (19 families x 7 candidates, 1,999 results of which 5 are supplemental and
 uncounted, every unsupported/not-run cell explained) is in the [decision package](decision-package.md#matrix-summary) and
 comparison (`evidence/comparison.json`). Raw pass counts are not comparable across candidates
 (variant counts differ); the discriminating evidence is below.
@@ -153,8 +158,9 @@ comparison (`evidence/comparison.json`). Raw pass counts are not comparable acro
 - **The real limit of V:** it offers no shared per-object override and no per-object exclusion
   of an otherwise-visible open record, by design [gap: R-V-R-S13-a, R-V-R-S12-a, R-V-R-S12-b];
   S-12.c, readiness under that exclusion, is therefore not-run for V-rich [gap: R-V-R-S12-c].
-  Hiding one specific record for everyone needs an agent-local `id_in` narrowing or a domain
-  change. In the frozen traceability the override assertions (S-13, S-14) trace to #23 question
+  The same holds for the exclusion half of S-53 [gap: R-V-R-S53-b, R-V-R-S53-d]. Hiding one
+  specific record for everyone needs a domain change; an agent-local `id_in` narrowing hides it
+  for one agent only and is not exclusion from default participation. In the frozen traceability the override assertions (S-13, S-14) trace to #23 question
   groups Q-05/Q-06/Q-12, not to a plan-007 consumer requirement; R-04's closed-hidden default,
   which S-14 also cites, is met without overrides [model: R-V-R-S42-a]. S-12 traces to Q-05/Q-12
   and to the consumer requirement R-12 (typed dependency edges; only blocking types gate
@@ -162,7 +168,9 @@ comparison (`evidence/comparison.json`). Raw pass counts are not comparable acro
   hiding mechanism is granted or no exclusion is needed
   [model: R-V-R-S04-b, R-V-R-S07-a, R-V-R-S08-b, R-V-R-S09-c], but not inside S-12 itself. The
   per-object exclusion that S-12.a/b require is the Q-05/Q-12 Included/Excluded question itself,
-  not R-12.
+  not R-12. S-53 traces to R-07 and R-15; their content (close with a reason stays a listed
+  completed record, removal is a tombstone) is met by V-rich [model: R-V-R-S53-a, R-V-R-S53-c],
+  while S-53.b/d's excluded-but-open member traces to Q-08/Q-17.
 - V has no event stream (events are the library's or C's) and no satisfaction engine of its own;
   those cells are classified not-a-capability / by-design, not semantic failures.
 
@@ -308,15 +316,19 @@ dependence) was a model choice. The parent delivery review (parent review
 (`evidence/parent-review.md`), PR-1) went further on S-12. V-rich does not demonstrate frozen
 S-12 at all, because it cannot exclude an otherwise-visible open record
 [gap: R-V-R-S12-a, R-V-R-S12-b, R-V-R-S12-c]; the earlier deferred-state run is supplemental
-only. These corrections narrow the V-over-P margin on cost, conflict exposure and assertion
-coverage: P demonstrates S-12 [model: R-PD-P-S12-a, R-PD-P-S12-b] and V-rich does not. They
+only. Its focused confirmation (finding PF-1) found the same pattern in frozen S-53: V-rich's
+S-53.b/d are now unsupported by design [gap: R-V-R-S53-b, R-V-R-S53-d] and the agent-local
+narrowing run is supplemental only. These corrections narrow the V-over-P margin on cost,
+conflict exposure and assertion coverage: P demonstrates S-12 and S-53.b
+[model: R-PD-P-S12-a, R-PD-P-S12-b, R-PD-P-S53-b] and V-rich does not. They
 reverse no recommendation, and the uncertainty level is unchanged but more precisely located.
 V's case does **not** rest on expressing every frozen outcome. It rests on expressing, without
 a per-object store, the frozen outcomes traced to plan-007 consumer requirements; R-12's
-readiness content is met outside S-12. The frozen assertions V cannot express (S-12.a/b, S-13,
-S-14 overrides) are the per-object Included/Excluded question of Q-05/Q-12 itself. P's case
+readiness content is met outside S-12, and R-07/R-15's content inside S-53. The frozen
+assertions V cannot express (S-12.a/b, S-53.b/d, S-13, S-14 overrides) are the per-object
+Included/Excluded question of Q-05/Q-12 (and, for S-53, Q-08/Q-17) itself. P's case
 rests on a requirement that is not yet established. Whether shared per-object curation
-(including S-12-style exclusion) is a consumer requirement is the AD-3 trigger. It remains an
+(including S-12/S-53-style exclusion) is a consumer requirement is the AD-3 trigger. It remains an
 operator / #29 decision and is **not** accepted or rejected by this ADR, by plan completion or
 by landing. All V-rich/P/D/C passes are
 candidate-model; none of the proposed predicates, registers or contracts ships today. Fixtures

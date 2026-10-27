@@ -484,7 +484,8 @@ pub fn s05(su: &mut Suite) {
     let (j1, _) = v.w.fp();
     su.emit(Check::measure("S-05.b", "view-exclusion-of-t2",
         json!({"t2_hidden": true, "t2_tombstoned": false, "t4_blockers": [{"node": "t2", "edge": "d1", "type": "blocks", "reason": "unsatisfied - t2 not in done statuses"}]}),
-        json!({"t2_hidden": hidden, "t2_tombstoned": st.tombstoned.contains(&v.w.hex("t2")), "t4_blockers": blockers_plain(&x, "t4")})));
+        json!({"t2_hidden": hidden, "t2_tombstoned": st.tombstoned.contains(&v.w.hex("t2")), "t4_blockers": blockers_plain(&x, "t4")}))
+        .note("relies on a prior domain deferral (t2 -> deferred by planner, before the fingerprint window): S-05's operation is 'every candidate: its exclusion operation on t2' and S-04's frozen representation_freedom defines V's exclusion mechanism as domain deferral plus a view (POL-ISSUE-DEFAULT-2); the view selection itself writes nothing (S-05.c) (confirmation finding PF-2)"));
     let tomb =
         v.w.all_ops()
             .iter()
@@ -2823,6 +2824,18 @@ pub fn s52(su: &mut Suite) {
         json!({"t8_ready": ready_has(&x, "t8"), "reason": st.nodes[&g1.id].props.get("gate_result:human").and_then(|v| v.get("detail"))})));
 }
 
+/// S-53 (confirmation finding PF-1, same remedy as parent review PR-1).
+/// The frozen operation "exclude t7" is scoped to "candidates with
+/// exclusion"; V has no per-object exclusion (S-12, S-13
+/// representation_freedom), and on FX-ISSUE-A t7 is open and listed by
+/// every declared default view. An agent-local `{"not":{"id_in":[t7]}}`
+/// narrowing is local configuration, not exclusion from DEFAULT
+/// participation (the encoding PR-1 rejected for S-12). Hence S-53.b is
+/// `unsupported` (by-design) and S-53.d - whose three-way distinction needs
+/// an excluded-but-open member - is `unsupported` (by-design); its close vs
+/// tombstone half is recorded in `observed.detail`. The earlier narrowing
+/// experiment is kept as SUPPLEMENTAL evidence (`-supp-local-narrowing`
+/// ids, notes prefixed `supplemental:`) and never discharges S-53.b/d.
 pub fn s53(su: &mut Suite) {
     let mut r = ri("vr-s53");
     let t1 = r.w.hex("t1");
@@ -2845,9 +2858,28 @@ pub fn s53(su: &mut Suite) {
     su.emit(Check::measure("S-53.a", "close-with-reason", json!({"in_record": true, "close_reason": "won't fix", "tombstoned": false}),
         json!({"in_record": eval(&st, &rec).nodes.contains(&t1), "close_reason": t1n.close_reason, "tombstoned": st.tombstoned.contains(&t1)})));
     let t7 = r.w.hex("t7");
-    su.emit(Check::measure("S-53.b", "t7-hidden-while-open", json!({"in_alice_default": false, "status": "open", "in_record_on_request": true}),
+    let d1v = eval(&st, &base);
+    let d2v = eval(&st, &pol_default2("w", None));
+    su.emit(
+        Check::unsupported("S-53.b", "exclude-t7", BYD,
+            json!({"exclude_t7_expressible": true}), json!({"exclude_t7_expressible": false}))
+            .detail(json!({
+                "t7_status": st.nodes[&t7].status,
+                "t7_in_POL-ISSUE-DEFAULT-1": d1v.nodes.contains(&t7),
+                "t7_in_POL-ISSUE-DEFAULT-2": d2v.nodes.contains(&t7),
+                "rejected_encodings": [
+                    "per-object hide state (excluded from views-only)",
+                    "shared view enumerating t7's id (per-object participation in disguise; AD-2)",
+                    "agent-local id_in narrowing (not exclusion from default participation; S-13 representation_freedom)"
+                ],
+            }))
+            .note("V has no per-object exclusion: S-53's 'exclude t7' is scoped to candidates with exclusion; t7 is open and listed by every declared default view (confirmation finding PF-1, as parent review PR-1 for S-12); see -supp-local-narrowing for the agent-local narrowing experiment"),
+    );
+    const SUPP: &str = "supplemental: agent-local narrowing {not:{id_in:[t7]}} (alice's configuration), NOT exclusion from default participation; NOT evidence for frozen S-53 (confirmation finding PF-1)";
+    su.emit(Check::measure("S-53.b", "supp-t7-hidden-by-alice-local-narrowing", json!({"in_alice_default": false, "status": "open", "in_record_on_request": true}),
         json!({"in_alice_default": eval(&st, &alice).nodes.contains(&t7), "status": st.nodes[&t7].status, "in_record_on_request": eval(&st, &rec).nodes.contains(&t7)}))
-        .note("V's 'exclusion' of t7 = agent-local narrowing (configuration); t7 stays open"));
+        .variant("supp-local-narrowing")
+        .note(SUPP));
     let in_any = [rec.clone(), base.clone(), alice.clone()]
         .iter()
         .any(|d| eval(&st, d).nodes.contains(&t9));
@@ -2864,10 +2896,23 @@ pub fn s53(su: &mut Suite) {
         "t9": why(&st, &base, &t9)["source"],
     });
     let distinct = explain3["t1"] != explain3["t7"] && explain3["t9"].is_string();
-    su.emit(Check::measure("S-53.d", "distinguishability",
+    let close_vs_tomb = explain3["t9"].is_string() && eval(&st, &rec).nodes.contains(&t1) && !st.tombstoned.contains(&t1);
+    su.emit(
+        Check::unsupported("S-53.d", "distinguishability", BYD,
+            json!({"three_way_distinguishable": true}), json!({"three_way_distinguishable": null}))
+            .detail(json!({
+                "close_vs_tombstone_distinguishable": close_vs_tomb,
+                "close_mapped_to_tombstone": st.tombstoned.contains(&t1),
+                "excluded_but_open_member": null,
+            }))
+            .note("closed vs tombstoned distinguishable and Close is not mapped to Tombstone (detail); the third member (excluded from default but open) does not exist in V-rich (see S-53.b; confirmation finding PF-1)"),
+    );
+    su.emit(Check::measure("S-53.d", "supp-distinguishability-with-local-narrowing",
         json!({"distinguishable": true, "close_mapped_to_hidden_or_tombstone": false}),
         json!({"distinguishable": distinct, "close_mapped_to_hidden_or_tombstone": !eval(&st, &rec).nodes.contains(&t1)}))
-        .detail(json!({"explanations": {"t1": "closed: fails clause not-status-closed of the work view", "t7": "open: fails alice's local narrowing clause", "t9": explain3["t9"]}})));
+        .variant("supp-local-narrowing")
+        .detail(json!({"explanations": {"t1": "closed: fails clause not-status-closed of the work view", "t7": "open: fails alice's local narrowing clause", "t9": explain3["t9"]}}))
+        .note(SUPP));
 }
 
 pub fn s54(su: &mut Suite) {

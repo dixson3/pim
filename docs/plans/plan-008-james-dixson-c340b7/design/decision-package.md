@@ -21,7 +21,7 @@ cell whose frozen coverage disposition is `unsupported`; `n/a` = not-applicable 
 rationale). There are no `fail` or `conflict` results. Counts include suite variants (git,
 retry, duplicate deliveries), so they are **not** comparable across candidates; the
 assertion-level table below is. A trailing `+Ns` marks N **supplemental** results (setup not
-granted by the frozen scenario; parent review (`evidence/parent-review.md`) PR-1): they are
+granted by the frozen scenario; parent review (`evidence/parent-review.md`) PR-1 and PF-1): they are
 listed in comparison.json but never counted in the cell, the oracle outcome, coverage or a
 mandatory measurement. baseline and V-shipped are current-library; all others are
 candidate-model.
@@ -46,7 +46,7 @@ candidate-model.
 | F-14 | independent default filters and ephemerality | 2/7/0 | 2/7/0 | 9/0/0 | 9/0/0 | 9/0/0 | n/a | n/a |
 | F-15 | readiness eligibility vs satisfaction; claim and resume | 16/4/0 | 12/2/0 | 14/0/0 | 14/0/0 | 14/0/0 | 15/0/0 | n/a |
 | F-16 | Active-as-progress vs participation; class counterexamples | 0/15/0 U | 6/9/0 | 14/1/0 | 12/3/0 | 12/3/0 | 29/0/0 | 30/2/0 |
-| F-17 | completion, gates, tombstones, explicit container completion | 11/4/0 | 11/4/0 | 13/2/0 | 13/2/0 | 13/2/0 | 13/2/0 | 13/2/0 |
+| F-17 | completion, gates, tombstones, explicit container completion | 11/4/0 | 11/4/0 | 11/4/0 +2s | 13/2/0 | 13/2/0 | 13/2/0 | 13/2/0 |
 | F-18 | host effects on apply/fold/rebuild/sync | 15/4/0 | n/a | n/a | 17/2/0 | 17/2/0 | 17/2/0 | 17/2/0 |
 <!-- matrix:end -->
 
@@ -59,7 +59,7 @@ F-00 rows are known-defect controls and are excluded from every candidate total
 | :-- | :-- | --: | --: | --: |
 | baseline | current-library | 218 | 121 | 96 (1 not-run: S-41.c, measured for V) |
 | V-shipped | current-library | 172 | 97 | 75 |
-| V-rich | candidate-model | 207 | 181 | 25 (1 not-run: S-12.c, precondition not performable) |
+| V-rich | candidate-model | 207 | 179 | 27 (1 not-run: S-12.c, precondition not performable) |
 | P | candidate-model | 218 | 193 | 25 |
 | D | candidate-model | 218 | 194 | 24 |
 | C-derived | candidate-model | 163 | 154 | 9 |
@@ -69,7 +69,8 @@ Assertions without a result belong to cells the frozen coverage marks not-applic
 for V, F-02/F-03/F-05/F-14 for C). What separates the candidates is the **kind** of their
 unsupported assertions (next section), not the totals: V-rich's own shortfall is shared
 per-object overrides and per-object exclusion of an otherwise-visible open record (S-13, S-14,
-S-12; by design); V-rich's S-12 supplemental results are excluded from these counts. P/D's 13 not-a-participation-capability cells are class
+S-12, S-53.b/d; by design); V-rich's S-12 and S-53 supplemental results are excluded from these
+counts. P/D's 13 not-a-participation-capability cells are class
 questions owned by C; the rest are library limitations shared by every candidate.
 
 ## Representational cost
@@ -103,6 +104,16 @@ Notes on the cost rows (corrections from the independent review (`evidence/indep
   [supplemental: R-V-R-S12-a-supp-deferred, R-V-R-S12-b-supp-deferred, R-V-R-S12-c-supp-deferred];
   it is not evidence for frozen S-12. Hiding one record for everyone with no domain change is
   not offered either [gap: R-V-R-S13-a].
+- **PF-1 (focused confirmation of PR-1).** The same reading applies to frozen S-53, whose
+  operation "exclude t7" is scoped to candidates with exclusion. V-rich had counted an
+  agent-local `{"not":{"id_in":[t7]}}` narrowing as V's exclusion. That narrowing is local
+  configuration, not exclusion from default participation, so S-53.b and the three-way S-53.d
+  are unsupported by design [gap: R-V-R-S53-b, R-V-R-S53-d]. S-53.d's close-vs-tombstone half
+  is recorded in its result detail. The narrowing run is supplemental only
+  [supplemental: R-V-R-S53-b-supp-local-narrowing, R-V-R-S53-d-supp-local-narrowing].
+  V-shipped's S-53.b/d are relabelled by-design (formerly library-limitation)
+  [gap: R-V-S-S53-b]. S-53.a/c, the R-07/R-15 content, still pass for V-rich
+  [model: R-V-R-S53-a, R-V-R-S53-c].
 - **RV-2.** The silent-LWW hazard is shared. V-rich's same-view concurrent redefinition was
   added and measured in Issue 3.3 [model: R-V-R-S29-a-vdef-conflict].
 - **RV-3.** D's core-close dependence [gap: R-PD-D-S39-b] is a choice of this D model (it
@@ -118,7 +129,7 @@ cannot express the default work view [gap: R-V-S-S42-a].
 ## Unmatched and unsupported cells
 
 Every unsupported or not-run result (no fail or conflict exists) is explained exactly once in
-comparison.json (`evidence/comparison.json`) `explanations` (108 groups, keyed by family,
+comparison.json (`evidence/comparison.json`) `explanations` (110 groups, keyed by family,
 candidate, kind and the suite's own label, with every result id); the validator rejects an
 omitted or duplicated id. Totals by kind:
 
@@ -126,8 +137,8 @@ omitted or duplicated id. Totals by kind:
 | Candidate | by-design | library-limitation | not-a-capability | unmet-adoption-requirement | total |
 | :-- | --: | --: | --: | --: | --: |
 | baseline | 3 | 136 | 1 | 0 | 140 |
-| V-shipped | 9 | 66 | 0 | 0 | 75 |
-| V-rich | 16 | 9 | 3 | 2 | 30 |
+| V-shipped | 11 | 64 | 0 | 0 | 75 |
+| V-rich | 18 | 9 | 3 | 2 | 32 |
 | P | 9 | 12 | 13 | 2 | 36 |
 | D | 7 | 12 | 13 | 2 | 34 |
 | C-derived | 0 | 10 | 0 | 2 | 12 |
@@ -148,7 +159,9 @@ Reading the kinds:
   shipped AppSpec declares a traversable `cites-work` edge (NB-4) [gap: R-V-R-S18-d].
 - **by-design** - a deliberate representational limit: V has no shared per-object override
   [gap: R-V-R-S13-a] and no per-object exclusion of an otherwise-visible open record, so frozen
-  S-12 is unsupported or not-run for V-rich [gap: R-V-R-S12-a, R-V-R-S12-c]; P/D carry no class; C-register's stored value can tear and needs migration.
+  S-12 is unsupported or not-run for V-rich [gap: R-V-R-S12-a, R-V-R-S12-c] and the exclusion
+  half of S-53 is unsupported [gap: R-V-R-S53-b, R-V-R-S53-d]; P/D carry no class; C-register's
+  stored value can tear and needs migration.
 - **not-a-capability** - the question belongs to another dimension (event/class questions put to
   V or P/D; S-41.c targets V and is measured in the views_only suite).
 
@@ -235,7 +248,8 @@ The ADR is **proposed**; plan completion does not accept it and no production im
 authorized. The independent semantic review (Issue 3.3; APPROVE-WITH-CONCERNS) and the
 resolution of its findings RV-1..RV-9 are recorded in
 independent-review.md (`evidence/independent-review.md`). The parent delivery review's finding
-PR-1 (frozen S-12 not demonstrated by V-rich) and its resolution are recorded in
+PR-1 (frozen S-12 not demonstrated by V-rich), the focused confirmation's finding PF-1 (same
+for the exclusion half of frozen S-53) and their resolutions are recorded in
 parent-review.md (`evidence/parent-review.md`). #7 remains OPEN (umbrella) and #29 remains OPEN (app mapping and conformance).
 Reconciliation of #23 and any upstream publication happen only under separately authorized
 landing.

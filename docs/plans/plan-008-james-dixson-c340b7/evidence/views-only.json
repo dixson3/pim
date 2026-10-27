@@ -2,17 +2,17 @@
  "command": "bash probes/run.sh --capture views_only",
  "counts": {
   "by_candidate": {
-   "V-rich": 215,
+   "V-rich": 217,
    "V-shipped": 176
   },
   "by_layer": {
-   "candidate-model": 215,
+   "candidate-model": 217,
    "current-library": 176
   },
   "by_verdict": {
    "not-run": 1,
    "pass": 291,
-   "unsupported": 99
+   "unsupported": 101
   }
  },
  "exit": 0,
@@ -1046,7 +1046,7 @@
    "family": "F-02",
    "issue": "2.1",
    "layer": "candidate-model",
-   "note": "",
+   "note": "relies on a prior domain deferral (t2 -> deferred by planner, before the fingerprint window): S-05's operation is 'every candidate: its exclusion operation on t2' and S-04's frozen representation_freedom defines V's exclusion mechanism as domain deferral plus a view (POL-ISSUE-DEFAULT-2); the view selection itself writes nothing (S-05.c) (confirmation finding PF-2)",
    "observed": {
     "value": {
      "t2_hidden": true,
@@ -7144,9 +7144,45 @@
   },
   {
    "candidate": "V-rich",
-   "case": "t7-hidden-while-open",
+   "case": "exclude-t7",
    "command": "probes/run.sh --only views_only",
-   "evidence_hash": "982ba9df24e33986c2c94f7dd1adc0c7b4fb8cbc90ba28d252f8f336a75e4f59",
+   "evidence_hash": "04f652f7b8d415ff497fff2bb5514aea20bf77fa7d1cddf72c888289638be1ff",
+   "expected": {
+    "assertion": "S-53.b",
+    "oracle": "excluded from default but open; listed on explicit request",
+    "value": {
+     "exclude_t7_expressible": true
+    }
+   },
+   "family": "F-17",
+   "issue": "2.1",
+   "layer": "candidate-model",
+   "note": "by-design (per-object override/participation is excluded from views-only; not a library limitation); V has no per-object exclusion: S-53's 'exclude t7' is scoped to candidates with exclusion; t7 is open and listed by every declared default view (confirmation finding PF-1, as parent review PR-1 for S-12); see -supp-local-narrowing for the agent-local narrowing experiment",
+   "observed": {
+    "detail": {
+     "rejected_encodings": [
+      "per-object hide state (excluded from views-only)",
+      "shared view enumerating t7's id (per-object participation in disguise; AD-2)",
+      "agent-local id_in narrowing (not exclusion from default participation; S-13 representation_freedom)"
+     ],
+     "t7_in_POL-ISSUE-DEFAULT-1": true,
+     "t7_in_POL-ISSUE-DEFAULT-2": true,
+     "t7_status": "open"
+    },
+    "value": {
+     "exclude_t7_expressible": false
+    }
+   },
+   "result_id": "R-V-R-S53-b",
+   "scenario": "S-53",
+   "suite": "views_only",
+   "verdict": "unsupported"
+  },
+  {
+   "candidate": "V-rich",
+   "case": "supp-t7-hidden-by-alice-local-narrowing",
+   "command": "probes/run.sh --only views_only",
+   "evidence_hash": "c9d16963bcccd916c8fb5ddde0503c860b9825a77f086911f67ad2dc659da8dd",
    "expected": {
     "assertion": "S-53.b",
     "oracle": "excluded from default but open; listed on explicit request",
@@ -7159,7 +7195,7 @@
    "family": "F-17",
    "issue": "2.1",
    "layer": "candidate-model",
-   "note": "V's 'exclusion' of t7 = agent-local narrowing (configuration); t7 stays open",
+   "note": "supplemental: agent-local narrowing {not:{id_in:[t7]}} (alice's configuration), NOT exclusion from default participation; NOT evidence for frozen S-53 (confirmation finding PF-1)",
    "observed": {
     "value": {
      "in_alice_default": false,
@@ -7167,7 +7203,7 @@
      "status": "open"
     }
    },
-   "result_id": "R-V-R-S53-b",
+   "result_id": "R-V-R-S53-b-supp-local-narrowing",
    "scenario": "S-53",
    "suite": "views_only",
    "verdict": "pass"
@@ -7204,7 +7240,38 @@
    "candidate": "V-rich",
    "case": "distinguishability",
    "command": "probes/run.sh --only views_only",
-   "evidence_hash": "2a3788b1a96069e7ed25cc38cbc2cd1e56cefc6c97980538978c835ab18cf8dc",
+   "evidence_hash": "40f4813c01c06dc50f23a9a90a179a28597e11bb45d19e41ea984b5ef67d8855",
+   "expected": {
+    "assertion": "S-53.d",
+    "oracle": "a query can tell the three apart for every candidate; no candidate maps Close to Excluded or to Tombstone",
+    "value": {
+     "three_way_distinguishable": true
+    }
+   },
+   "family": "F-17",
+   "issue": "2.1",
+   "layer": "candidate-model",
+   "note": "by-design (per-object override/participation is excluded from views-only; not a library limitation); closed vs tombstoned distinguishable and Close is not mapped to Tombstone (detail); the third member (excluded from default but open) does not exist in V-rich (see S-53.b; confirmation finding PF-1)",
+   "observed": {
+    "detail": {
+     "close_mapped_to_tombstone": false,
+     "close_vs_tombstone_distinguishable": true,
+     "excluded_but_open_member": null
+    },
+    "value": {
+     "three_way_distinguishable": null
+    }
+   },
+   "result_id": "R-V-R-S53-d",
+   "scenario": "S-53",
+   "suite": "views_only",
+   "verdict": "unsupported"
+  },
+  {
+   "candidate": "V-rich",
+   "case": "supp-distinguishability-with-local-narrowing",
+   "command": "probes/run.sh --only views_only",
+   "evidence_hash": "ddcfa297046ee5b7af77f4d594520c5a69fab2fd9c8c05e23ca67e5992996281",
    "expected": {
     "assertion": "S-53.d",
     "oracle": "a query can tell the three apart for every candidate; no candidate maps Close to Excluded or to Tombstone",
@@ -7216,7 +7283,7 @@
    "family": "F-17",
    "issue": "2.1",
    "layer": "candidate-model",
-   "note": "",
+   "note": "supplemental: agent-local narrowing {not:{id_in:[t7]}} (alice's configuration), NOT exclusion from default participation; NOT evidence for frozen S-53 (confirmation finding PF-1)",
    "observed": {
     "detail": {
      "explanations": {
@@ -7230,7 +7297,7 @@
      "distinguishable": true
     }
    },
-   "result_id": "R-V-R-S53-d",
+   "result_id": "R-V-R-S53-d-supp-local-narrowing",
    "scenario": "S-53",
    "suite": "views_only",
    "verdict": "pass"
@@ -12487,7 +12554,7 @@
    "family": "F-17",
    "issue": "2.1",
    "layer": "current-library",
-   "note": "library-limitation; hiding one open record from the default needs a persisted (agent-local) view; not shipped",
+   "note": "by-design (per-object override/participation is excluded from views-only; not a library limitation); views-only has no per-object exclusion of an open record; an agent-local narrowing (not shipped) would be local configuration, not exclusion from default participation (confirmation finding PF-1)",
    "observed": {
     "value": {
      "t7_hidden_from_default_but_open": null
@@ -12541,7 +12608,7 @@
    "family": "F-17",
    "issue": "2.1",
    "layer": "current-library",
-   "note": "library-limitation; closed vs tombstoned distinguishable; no view-hidden-while-open member exists in V-shipped (see S-53.b)",
+   "note": "by-design (per-object override/participation is excluded from views-only; not a library limitation); closed vs tombstoned distinguishable; no excluded-but-open member exists in views-only (see S-53.b; confirmation finding PF-1)",
    "observed": {
     "value": {
      "closed_viewhidden_tombstoned_distinguishable": false

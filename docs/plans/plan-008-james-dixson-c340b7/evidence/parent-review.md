@@ -1,7 +1,7 @@
 ---
 type: Review
 okf_spec: OKF-PLAN
-description: 'Parent delivery review of plan-008 at adf8f76 (2026-10-26) - finding PR-1 (V-rich did not demonstrate frozen S-12; the deferred-state run counted as frozen evidence) and its resolution: S-12 verdicts corrected, deferred run kept as supplemental, mechanical supplemental guard plus tests.'
+description: 'Parent delivery review of plan-008 at adf8f76 (2026-10-26) - finding PR-1 (V-rich did not demonstrate frozen S-12; the deferred-state run counted as frozen evidence) and its resolution: S-12 verdicts corrected, deferred run kept as supplemental, mechanical supplemental guard plus tests; then the focused confirmation (CONFIRMED-WITH-NOTES) and the resolution of its findings PF-1 (frozen S-53 exclusion not demonstrated by V-rich), PF-2 and PF-3.'
 ---
 # Parent delivery review: plan-008
 
@@ -255,4 +255,141 @@ Run from the worktree root with `env -u VIRTUAL_ENV`. `BUNDLE` is this bundle's 
 | `markdown_lint.py` on the 7 changed or new markdown files | 0 | clean |
 | production paths, root `Cargo.toml`/`Cargo.lock` and plan-006/007 bundles vs `a2c2679` | - | no diff; the change is bundle-only |
 | `git diff --quiet 10e1461 HEAD -- BUNDLE/capture/scenarios.json BUNDLE/capture/coverage.json` | 0 | the frozen oracle and coverage are unchanged |
-| Focused independent confirmation of the PR-1 resolution | *pending* | *to be filled by the coordinator* |
+| Focused independent confirmation of the PR-1 resolution | - | CONFIRMED-WITH-NOTES: PR-1 confirmed; finding PF-1 (same pattern in frozen S-53) found and resolved below, with PF-2 and PF-3 |
+
+## Focused independent confirmation
+
+A fresh focused confirmer reviewed the PR-1 correction at HEAD `50c9656`.
+
+**Verdict: CONFIRMED-WITH-NOTES.** PR-1's S-12 resolution is confirmed.
+
+The confirmer's measurements at `50c9656`:
+
+- full `run.sh`: exit 0, with 250 / 391 / 449 / 372 / 535 results;
+- `validate_package.py`: every section exit 0;
+- Python unittest: 49 tests OK;
+- `plan_manager.py audit`: exit 0;
+- the diff is bundle-only.
+
+Findings:
+
+| Id | Severity | Finding and basis |
+| :-- | :-- | :-- |
+| PF-1 | medium | The PR-1 pattern also appears in frozen S-53. `probes/tests/views_only/rich.rs` `fn s53` (about lines 2838-2848 at `50c9656`) counted an agent-local `{"not":{"id_in":[t7]}}` narrowing as V's exclusion of t7, which yielded `R-V-R-S53-b` pass. S-53's operation reads "exclude t7 (candidates with exclusion)". S-13's representation_freedom forbids per-object view configuration as a stand-in, and S-12 establishes that V has no per-object exclusion. PR-1 itself rejects this encoding (`fn s12` rejected-encodings list; the encoding table above; ADR §4). |
+| PF-2 | low | `R-V-R-S05-b` is legitimately granted: S-05 reads "its exclusion operation", and S-04 defines V's mechanism as domain deferral. But its note did not disclose that it relies on a prior deferral. |
+| PF-3 | low | `probes/collect.py` excludes supplementals from `scenario_accept` (about lines 259-268), but no unit test covers that exclusion. |
+| PF-4 | low | Accepted as disclosed; no action. |
+
+## PF resolutions
+
+The oracle was **not** amended. `capture/scenarios.json` and `capture/coverage.json` are
+unchanged.
+
+| Finding | Resolution |
+| :-- | :-- |
+| PF-1 | Same remedy as PR-1; see the per-assertion table below. |
+| PF-2 | `R-V-R-S05-b` stays `pass`. Its note now discloses the prior domain deferral (t2 to deferred, by planner, before the fingerprint window) and why S-05 plus S-04's representation_freedom grant it. Its evidence content changed, so `views_only` was recaptured. |
+| PF-3 | The mandatory-measurement check in `probes/collect.py` is factored into `measurement_missing()` with unchanged behaviour. Four new tests in `TestCollectSupplementalGuard` cover it: a supplemental pass does not satisfy `scenario_accept`; a note-only supplemental does not either; a frozen pass does; a listed supplemental id is rejected. Total 53 tests. |
+| PF-4 | No action. |
+
+Per-assertion verdicts for V-rich (`views_only`, case `S-53`):
+
+| Assertion | Result id | Verdict | Rationale |
+| :-- | :-- | :-- | :-- |
+| S-53.a (t1 closed with reason is a listed completed record) | `R-V-R-S53-a` | `pass` (unchanged) | No exclusion is involved. |
+| S-53.b (t7 excluded from default but open) | `R-V-R-S53-b` | `unsupported`, by-design (was pass) | "exclude t7" is scoped to candidates with exclusion, and V has none. On FX-ISSUE-A t7 is open and listed by POL-ISSUE-DEFAULT-1 and -2; `observed.detail` records this. An agent-local narrowing is configuration, not exclusion from default participation. |
+| S-53.c (t9 tombstoned is absent from all live views) | `R-V-R-S53-c` | `pass` (unchanged) | No exclusion is involved. |
+| S-53.d (the three are distinguishable) | `R-V-R-S53-d` | `unsupported`, by-design (was pass) | The pass depended on the narrowing supplying the excluded-but-open member. Without it there is no third member to distinguish. The honest remainder is recorded in `observed.detail`: close vs tombstone is distinguishable, and Close is not mapped to Tombstone. |
+
+Supplemental results (the narrowing experiment, unchanged in substance; notes start
+`supplemental:`; they never discharge S-53.b/d):
+
+| Result id | Verdict | Shows |
+| :-- | :-- | :-- |
+| `R-V-R-S53-b-supp-local-narrowing` | pass | alice's local narrowing hides open t7, which stays listed in the record view |
+| `R-V-R-S53-d-supp-local-narrowing` | pass | with that narrowing, t1, t7 and t9 have distinct explanations |
+
+Other S-53 results and suites checked:
+
+| Suite / candidate | S-53 results | Same pattern? |
+| :-- | :-- | :-- |
+| views_only V-shipped | `R-V-S-S53-b`, `-d` unsupported | Not counted as a pass, but labelled library-limitation ("needs a persisted agent-local view"), which embodies the rejected reading. Both are relabelled **by-design**. |
+| baseline | `R-B-S53-b`, `-d` unsupported (library-limitation: no exclusion primitive) | no |
+| participation | P and D, all pass | no; the exclusion is a P register write or a D override, the scenario's own operation |
+| classes | C-derived and C-register, all pass | no; the case uses base **P** (`Base::P` Excluded register), not V-rich |
+| merge_history | none (S-53 is not run there) | n/a |
+
+Other agent-local narrowings in V-rich were checked and left unchanged:
+
+- S-13.d/e and S-41: the frozen oracle asks for local narrowing.
+- S-48: the frozen delta reads "t6 hidden from the default view by user choice".
+- S-15.a: hides closed t3 through a view over domain state, not through narrowing.
+
+No mandatory measurement references S-53 or S-05 V-rich results, and views_only stays 8/8.
+
+### Document changes (PF)
+
+- `design/decision-package.md`:
+  - The matrix F-17 x V-rich cell is `11/4/0 +2s` (was `13/2/0`).
+  - Frozen-oracle outcome for V-rich: 207 / 179 / 27, with 1 not-run (was 207 / 181 / 25).
+  - Kind table: V-shipped 11 / 64 / 0 / 0 / 75 (was 9 / 66); V-rich 18 / 9 / 3 / 2 / 32 (was 16 / ... / 30). There are 110 explanation groups.
+  - A PF-1 note is added under the cost-row notes, and the by-design reading and the status paragraph now include S-53.
+- `design/lifecycle-adr.md`:
+  - §4 adds S-53.b/d.
+  - The §5 total is 1,999 results, 5 of them supplemental.
+  - The §5.2 limit bullet adds S-53. It also no longer says that agent-local narrowing hides a record "for everyone". It traces R-07/R-15 (met by S-53.a/c) separately from the Q-08/Q-17 exclusion half.
+  - The §6 paragraph adds PF-1, and P's S-53.b to the margin.
+- `evidence/comparison.json`:
+  - Curated parts:
+    - new `explanation_texts` `F-17|V-rich|by-design` and `F-17|V-shipped|by-design`;
+    - the V-rich "hide one record for everyone" cost note;
+    - the V confidence text, a PF-1 uncertainty item, and V-shipped library-limitation 64.
+  - Computed parts are regenerated.
+- `probes/tests/views_only/README.md`:
+  - counts are 393 results, 5 supplemental, V-shipped 64 / 11, and V-rich 185 + 5 / 26;
+  - a new S-53 paragraph;
+  - the S-05.b disclosure;
+  - S-53.b is removed from the candidate-declared and V-shipped expressive-gap lists.
+- `assets/upstream-drafts/23.md`: a PF-1 bullet; evidence 1,999 results; candidate-model counts
+  1,347 / 137 / 1, plus 5 supplemental passes.
+
+### Recommendation and uncertainty (PF)
+
+The recommendation and confidence levels are **unchanged**. V's frozen-assertion margin over P
+narrows by two more assertions, S-53.b/d. P passes all of S-53. S-53's consumer-requirement
+content is still met by V-rich: R-07 (close with a reason) and R-15 (removal by tombstone),
+through S-53.a/c and the close-vs-tombstone detail of S-53.d. The exclusion half traces to
+the #23 question groups Q-08/Q-17, so V's case still rests on the frozen outcomes traced to
+consumer requirements. The assertions V cannot express are now S-12.a/b, S-53.b/d and the
+S-13/S-14 overrides. Whether shared per-object exclusion or curation is a consumer requirement
+remains the AD-3 trigger: an operator / #29 decision.
+
+### Counts after the PF correction
+
+| Suite | Results | pass | unsupported | not-run |
+| :-- | --: | --: | --: | --: |
+| baseline | 250 | 138 | 96 | 16 |
+| views_only | 393 (5 supplemental) | 291 (5 supplemental) | 101 | 1 |
+| participation | 449 | 402 | 47 | 0 |
+| classes | 372 | 348 | 24 | 0 |
+| merge_history | 535 | 467 | 68 | 0 |
+
+There is still no `fail` or `conflict` result. Negative controls: 17/17, 20/20, 21/21, 16/16
+and 7/7 (81 in total).
+
+### Verification (PF)
+
+Run from the worktree root with `env -u VIRTUAL_ENV`.
+
+| Command | Exit | Key output |
+| :-- | --: | :-- |
+| `PIM_PROBES_TARGET_DIR=<scratch-root>/pim-p8-target bash BUNDLE/probes/run.sh --capture views_only` (twice) | 0, 0 | 393 results; measurements 8/8; controls 20/20; the two captures are byte-identical |
+| `uv run --no-project BUNDLE/probes/validate_package.py --write-comparison` | 0 | regenerated the computed keys; all sections ok |
+| `PIM_PROBES_TARGET_DIR=<scratch-root>/pim-p8-target bash BUNDLE/probes/run.sh` | 0 | 1,999 results (250/393/449/372/535); 0 fail; measurements 10/10, 8/8, 8/8, 7/7, 9/9; controls 17/17, 20/20, 21/21, 16/16, 7/7; every evidence file up to date; checkout git status unchanged by the run |
+| `uv run --no-project BUNDLE/probes/validate_package.py --section coverage` / `--section all` | 0 / 0 | every section ok |
+| `uv run --no-project python -m unittest discover -s BUNDLE/probes -p 'test_*.py'` | 0 | 53 tests OK |
+| `plan_manager.py audit BUNDLE` (installed yf-plan skill) | 0 | 0 fail |
+| `markdown_lint.py` on the 5 changed markdown files | 0 | clean |
+| `git diff --quiet 10e1461 HEAD -- BUNDLE/capture/scenarios.json BUNDLE/capture/coverage.json` | 0 | the frozen oracle and coverage are unchanged |
+| production paths, root `Cargo.toml`/`Cargo.lock` and plan-006/007 bundles vs `a2c2679` | - | no diff; the change is bundle-only |
+| Focused re-confirmation of the PF-1 resolution | *pending* | *to be filled by the coordinator* |

@@ -1845,8 +1845,12 @@ pub fn s53(su: &mut Suite) {
     let n1 = w.show("t1").unwrap();
     su.emit(Check::measure("S-53.a", "close-with-reason", json!({"in_record": true, "close_reason": "won't fix", "tombstoned": false}),
         json!({"in_record": has(&rec, "t1"), "close_reason": n1["close_reason"], "tombstoned": n1["tombstoned"]})));
-    su.emit(Check::unsupported("S-53.b", "t7-hidden-while-open", LIB, json!({"t7_hidden_from_default_but_open": true}), json!({"t7_hidden_from_default_but_open": null}))
-        .note("hiding one open record from the default needs a persisted (agent-local) view; not shipped"));
+    // Confirmation finding PF-1: S-53's 'exclude t7' is scoped to candidates
+    // with exclusion; V has none, and a persisted agent-local narrowing would
+    // not be exclusion from default participation either - so this is
+    // by-design, not a gap that shipping persisted local views would close.
+    su.emit(Check::unsupported("S-53.b", "t7-hidden-while-open", BYD, json!({"t7_hidden_from_default_but_open": true}), json!({"t7_hidden_from_default_but_open": null}))
+        .note("views-only has no per-object exclusion of an open record; an agent-local narrowing (not shipped) would be local configuration, not exclusion from default participation (confirmation finding PF-1)"));
     let all = w.list(ListArgs::default());
     let r = w.ready_explain("ready");
     su.emit(Check::measure(
@@ -1855,9 +1859,9 @@ pub fn s53(su: &mut Suite) {
         json!({"t9_in_listing": false, "t9_in_readiness": false}),
         json!({"t9_in_listing": has(&all, "t9"), "t9_in_readiness": has(&w.ready_set(&r), "t9")}),
     ));
-    su.emit(Check::unsupported("S-53.d", "distinguishability", LIB,
+    su.emit(Check::unsupported("S-53.d", "distinguishability", BYD,
         json!({"closed_viewhidden_tombstoned_distinguishable": true}), json!({"closed_viewhidden_tombstoned_distinguishable": false}))
-        .note("closed vs tombstoned distinguishable; no view-hidden-while-open member exists in V-shipped (see S-53.b)"));
+        .note("closed vs tombstoned distinguishable; no excluded-but-open member exists in views-only (see S-53.b; confirmation finding PF-1)"));
 }
 
 pub fn s54(su: &mut Suite) {
