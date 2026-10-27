@@ -227,11 +227,13 @@ class Policy:
                 continue
             role = self.roles.get(x["type"])
             f, t = x["from"], x["to"]
-            if role in ("dependency", "parent") and s.live(f) and s.tombstoned(t):
+            # review C3: a dangling PARENT-role edge does not block (only the parent's own blockage
+            # propagates), so it is not reported as dangling.
+            if role == "dependency" and s.live(f) and s.tombstoned(t):
                 out.add(f)
             elif role == "blocker" and s.live(t) and s.tombstoned(f):
                 out.add(t)
-            elif role == "parent" and s.tombstoned(f):
+            elif role == "parent" and s.tombstoned(f) and not s.tombstoned(t):
                 for w, y in s.edges.items():
                     if y["added"] and self.effective(s, w) and self.roles.get(y["type"]) == "children" and y["to"] == t and s.live(y["from"]):
                         out.add(y["from"])
@@ -547,6 +549,9 @@ class Replica:
         home = s.nodes[node]["ns"]
         if not self.can_write(home):
             resp.update(outcome="refused", reason="no write authority over the node's namespace")
+            return resp, []
+        if self.find_op(op)[0] is not None:   # review C2: operation names are unique per store
+            resp.update(outcome="refused", reason="operation name already used")
             return resp, []
         inc = self.incident(node)
         if isinstance(pol, C0):

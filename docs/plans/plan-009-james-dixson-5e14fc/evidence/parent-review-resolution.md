@@ -17,7 +17,7 @@ their provenance, never counted toward frozen coverage.
 
 ## Frozen accounting (unchanged)
 
-| Quantity | Before PR-1 (`0c97c17`) | After (`443e2c5`) |
+| Quantity | Before PR-1 (`0c97c17`) | After (final, see last section) |
 | :-- | :-- | :-- |
 | Frozen assertions per candidate | 275 = 265 binding + 10 measurement | same |
 | C | 265/265 binding, 10/10 measurement | same — every one of the 275 per-assertion outcomes is identical |
@@ -28,8 +28,8 @@ their provenance, never counted toward frozen coverage.
 | Model controls / shipped controls | 6/6, 3/3 detected | same |
 | Bounded schedules | 1704, all converged | same |
 | Shipped baseline | 45 tests; cells 25 / 8 / 2 / 1 | same |
-| PR-1 supplemental regressions | — | **20/20** hold (`evidence/pr1-regressions.json`) |
-| Validator / unit tests | 5753 checks / 27 tests | **5808 checks / 29 tests** |
+| PR-1 supplemental cases | — | **22/22** reproduce their recorded expectation (18 regressions, 2 counterexamples, 2 documented limitations) (`evidence/pr1-regressions.json`) |
+| Validator / unit tests | 5753 checks / 27 tests | **5812 checks / 29 tests** |
 
 ## Dispositions
 
@@ -42,14 +42,14 @@ their provenance, never counted toward frozen coverage.
 | 5 | medium | **Corrected.** ADR Context now says shipped pim has no operation-named / cause-bearing edge-removal record, and that `EdgeRemove{id}` does identify the edge by its birth-derived `EdgeId`. REC-12 cites `model.rs` `Op::EdgeRemove { id: EdgeId }`, `EdgeId` as the hash of the creating iota, `store.rs` `build_iota`, and `dag.rs` journaling `EdgeRemove { id }`; the missing piece is the cause. The `comparison.json` REC-12 text and the C contract's `unsupported_in_shipped` were corrected the same way. | `design/deletion-adr.md` Context, REC-12; `evidence/cascade.json` → `contract` |
 | 6 | low | **Corrected.** "No altered-setup or supplemental run exists" now reads: supplemental results exist (C0, PR-1 regressions) and none counts toward frozen coverage. | `design/decision-package.md` §7 |
 
-## Checks run by the main session (worktree, `443e2c5`)
+## Checks run by the main session (worktree, final commit)
 
 | Command (from checkout root; `B` = bundle) | Exit | Key line |
 | :-- | :-- | :-- |
 | `bash B/probes/run.sh` (full, staged, sandboxed) | 0 | `shipped aggregate rc=0 model rc=0 comparison rc=0`; `verify-recorded: 110 ok/notes, 0 failures` |
-| `uv run --no-project B/probes/validate_package.py --section all` | 0 | `5808 checks, 0 failures` |
+| `uv run --no-project B/probes/validate_package.py --section all` | 0 | `5812 checks, 0 failures` |
 | `uv run --no-project python -m unittest discover -s B/probes -p 'test_*.py'` | 0 | `Ran 29 tests … OK` |
-| `uv run --no-project B/probes/model/pr1_regressions.py --bundle B --out /tmp/x` | 0 | 20 × `ok` |
+| `uv run --no-project B/probes/model/pr1_regressions.py --bundle B --out /tmp/x` | 0 | 22 × `ok` |
 | frozen C/L outcome diff against the first candidate run `fe4f533` | 0 | identical |
 | `git diff 30052b3 HEAD -- crates Cargo.toml Cargo.lock apps` / `git diff 2c695f1 HEAD -- B/capture` | 0 | empty / empty |
 
@@ -57,6 +57,11 @@ their provenance, never counted toward frozen coverage.
 
 - All corrections are **model** behaviour; nothing is shipped.
 - Restart recovery is modelled from replayed records in memory. It was not measured against SQLite or git journals.
+- **Retry vs concurrent restore (PR1-1j, documented limitation).** The superseded-operation guard
+  works on the retrying replica's view only. A retry concurrent with a restore on another replica
+  still removes the edge under the old name. After the merge the dependent is released, and neither
+  restore nor retry can undo that. AD-8 is formally met; closing the gap would need restore to
+  supersede later same-cause removals, or coordination. Neither is proposed.
 - Token integrity is a registry model. Partial-mode preview under restricted visibility cannot predict foreign effects (PR1-4f).
 - INT-01 and INT-02 need operator decisions. AD-8a stays recommended against.
 - The bounded-schedule limits in `evidence/merge-history.json` still apply. PR-1 cases are single-replica or interleaving-specific, not schedule-enumerated.
@@ -133,3 +138,79 @@ Full mode used a copy-on-write copy of `~/.cache/pim-plan009` under `/tmp/pr1rev
 | N3 | low | **resolved** — `repair_dangling` is limited to blocking-role edges; ADR REC-04 states the scope | PR1-3c: lineage `e3` → `refused`, stays live |
 | N4 | low | **resolved** — `comparison.json` → `int02_releases_all_transitions` counts INT-02 over every transition of every frozen run (C 0, L 0) | `run_model.py` per-run `int02_releases_all_transitions` |
 | N5 | low | **resolved** — interruption before the first phase returns `not-started` with nothing journaled; retry correctly has nothing to resume | PR1-1i |
+
+### Review B — fresh agent `53445bc4-0300-44e`, read-only, reviewed `0c97c17..d9d8cad` (verbatim)
+
+#### Verdict
+**APPROVE-WITH-CONCERNS.** Every PR-1 counterexample now behaves as intended or is honestly disclosed. Review A's N1–N5 are fixed, and the six dispositions hold in code, evidence and docs. The binding constraints hold. Production is unchanged against 30052b3 and `capture` is unchanged since 2c695f1. The frozen per-assertion outcomes hash the same at fe4f533, 0c97c17, HEAD and a fresh full regeneration (C `d75634ef2f`, L `054252e188`). The tallies match the frozen accounting: 275 = 265 + 10; C 265/265; L 230/35; 29 INT-01-dependent C passes; C0 245/2/18 with 1 measurement fail, kept supplemental; INT-02 0/0. The ADR is still proposed, and INT-01, INT-02 and AD-8a are still unaccepted. I found one new medium problem (C1), a two-replica race the fixes do not cover. It also existed at 0c97c17, so it is not a regression. It does make a new "never" sentence in ADR REC-05 too broad. It does not change any frozen result or AD-8 itself, so I do not block on it.
+
+#### PR-1 counterexample replay
+I ran the three commands from the JSON verbatim against d9d8cad.
+
+| finding | old (JSON) | new (d9d8cad) | resolved? |
+| :-- | :-- | :-- | :-- |
+| 1 Retry after write on `a` revoked (S-F11-05) | `applied`, wrote `a`, e1 removed | `partial`, 0 records, `unresolved_effects:true`, e1 live | yes |
+| 1 Retry after partial deletion (S-F08-04) | `applied`, `noop:true`, e1 live | `partial`, `unresolved_effects:true`, e1 live | yes |
+| 1 Retry from a fresh replica that only replayed the records | `refused`, "unknown operation" | `applied`, wrote `a`, 2 records | yes |
+| Late parent edge (S-F02-03, late K→P) | K ready, dangling [K] | unchanged; documented as the parent-role exception (REC-04, PR1-2b) | disclosed |
+| 2 Altered S-F02-03, parent in another namespace | `propagated`, silently allowed, 8/8 pass | `named-edge-removal`, `via: parent-propagation`, `interpretation: INT-02`; e1 live; only `b` written | yes; disclosed as INT-02, unaccepted |
+| 3 Late outgoing `supports` edge | `remove_edge` refused | `remove_edge` still refused (by design); `repair_dangling` applied, X released | yes |
+| 4 Preview with `operation.node` edited, token unchanged | `applied`, B deleted | `refused`, "preview does not match the issued token"; neither A nor B deleted | yes |
+
+#### Review-A follow-up
+| N# | status | evidence |
+| :-- | :-- | :-- |
+| N1 | fixed | delete → restore → retry: `refused` (superseded), D live, e1 live, X blocked, 0 records. The interrupted-delete variant is also `refused`. |
+| N2 | fixed | del1 interrupted → restore → del2 interrupted: `retry del1` is `refused`, `retry del2` is `applied`, e1 causes are `[del2]`, and `restore D del2` brings e1 back. |
+| N3 | fixed | `repair_dangling` on lineage edge e3 (S-F03-01) is `refused` and e3 stays live. |
+| N4 | fixed | `comparison.json` `int02_releases_all_transitions` gives C 0 / L 0 counted over every transition. All 54+54 runs carry the field, and they sum to 0. |
+| N5 | fixed | `interrupt_after_phase=0` returns `not-started` with 0 records. Retry then refuses, which is correct because nothing was journaled. |
+
+#### Disposition verification
+| # | status | evidence |
+| :-- | :-- | :-- |
+| 1 | true | Retry re-derives the remaining work from the edge manifest stored in the tombstone record. It re-checks write authority for each phase at mutation time. `self.ops` is gone and `find_op` checks which operation is active. Revoking `b` after phase 1 and retrying correctly writes only `a`. |
+| 2 | true | `run_model.py` no longer adds `propagated` to the allowed set. Parent releases are traced to their root cause or become `propagated-unresolved`. `decision-package.md:80` and the ADR Consequences row are corrected. |
+| 3 | true | Repair is limited to blocking roles and needs authority. It refuses a non-dangling edge, an already-removed edge and an unknown edge. ADR REC-04 states the scope. |
+| 4 | true | Previews are held in a registry and the stored text must match exactly. Reusing a token after apply, or after delete and restore, gives `stale-snapshot`. A token used on another replica is `refused`. A partial preview with full authority predicts `applied` and applies `applied`. `impact-preview.md` and REC-09 label all of this as supplemental model evidence, and F13 as strict-mode only. |
+| 5 | true | ADR Context and REC-12 now say `EdgeRemove{id}` carries the birth-derived `EdgeId` but no cause. `cascade.json` `unsupported_in_shipped` is corrected the same way. |
+| 6 | true | `decision-package.md:116` now says supplemental results exist and none counts toward frozen coverage. A grep finds none of the old blanket phrases. |
+| evidence | true | `pr1-regressions.json` shows 20/20 cases passing, each with `counts_toward_frozen:false`. The fresh-clone regeneration of `pr1-regressions.json` is byte-identical. The other regenerated diffs are only `elapsed_s` and input hashes. |
+
+#### New concerns
+| ID | severity | basis | concern | resolution |
+| :-- | :-- | :-- | :-- | :-- |
+| C1 | medium | measured (`/tmp/pr1rev2/attack.py` A1, `a1.py`; same result at 0c97c17) | A deletion is interrupted on r1 and r2 restores D. r1 has not seen the restore and retries, which emits the e1 removal under `del1`. After the two replicas merge, D is live, e1 is removed with cause `del1`, and X is released. `restore D del1` and `retry del1` are both refused, so nothing can undo it. This contradicts the REC-05 sentence that retry "never … journals removals under a superseded operation name"; that holds only for the replica's local view. No frozen or bounded schedule pairs retry with restore. AD-8 is formally met, because the removal is named and journaled. | Qualify REC-05 to "on the retrying replica's view". Record this as a supplemental counterexample or limitation, or have a restore also cover later removals with the same cause. |
+| C2 | low | measured (A2) | Operation names are not required to be unique. If D and E are both deleted as `x` and E's deletion is interrupted, `retry x` resolves to D and returns `applied`/noop. E's pending phase can then never be resumed by name. | Require unique operation names in the contract and model, or key retry by (node, op). |
+| C3 | low | measured (A8, PR1-2b) | `dangling()` lists K while K is ready, because a dangling parent-role edge does not block. The query's meaning ("dependents stay blocked and appear in dangling") is inconsistent for that role. | Exclude the parent role from `dangling()` or document it as informational for that role. |
+| C4 | info | measured (A4) | `repair_dangling` also works under L, and while a deletion is still in progress. The repaired edge then is not restored by `restore del1`. This follows from the design (an independent named removal); I note it for completeness. | none needed |
+
+#### Commands run
+| command | exit | key line |
+| :-- | :-- | :-- |
+| 3 PR-1 reproduction commands from the JSON, verbatim, at d9d8cad | 0 | results in the replay table above |
+| `uv run --no-project python -B /tmp/pr1rev2/attack.py B` | 0 | N1–N5 fixed; attacks A1–A8 |
+| `a1.py` against the 0c97c17 archive and against HEAD | 0 | both: D live, e1 causes `[del1]`, X ready, replicas converge |
+| outcome hashes for cascade/liveness at fe4f533, 0c97c17 and HEAD | 0 | C `d75634ef2f`, L `054252e188` at all three |
+| `git diff --quiet 30052b3 HEAD -- crates Cargo.toml Cargo.lock apps`; `git diff --quiet 2c695f1 HEAD -- B/capture` | 0 | both empty |
+| `bash B/probes/run.sh --verify-recorded --require-shipped-smoke` (worktree) | 0 | `verify-recorded: 110 ok/notes, 0 failures` |
+| `uv run --no-project B/probes/validate_package.py --section all` | 0 | `5808 checks, 0 failures` |
+| `uv run --no-project python -B -m unittest discover -s B/probes -p 'test_*.py'` | 0 | `Ran 29 tests … OK` |
+| `PLAN009_CACHE=/tmp/pr1rev2/cache bash B/probes/run.sh` (fresh clone `/tmp/pr1rev2/clone` @d9d8cad, copy of the cache) | 0 | `baseline: … passed=45 failed=0 … problems=0`; `shipped aggregate rc=0 model rc=0 comparison rc=0` |
+| `run.sh --verify-recorded --require-shipped-smoke` (clone, after the full run) | 0 | `110 ok/notes, 0 failures`; `pr1-regressions.json` raw-identical; other diffs only `elapsed_s` and input hashes |
+| `git status --short` (worktree, after all runs) | 0 | clean |
+
+### Review B — dispositions
+
+| ID | Sev. | Disposition | Evidence |
+| :-- | :-- | :-- | :-- |
+| C1 | medium | **disposed as a documented limitation; claim narrowed.** ADR REC-05 now says the guard holds "as seen by the retrying replica". It records the concurrent-restore race, its irreversibility and the fact that AD-8 is formally met, and that no fix is proposed. The race is preserved as the supplemental case PR1-1j (`kind: limitation`). | PR1-1j: after the merge, D live, `e1` causes `[del1]`, X ready, restore/retry refused |
+| C2 | low | **resolved** — operation names are unique per store; reuse is refused | PR1-1k |
+| C3 | low | **resolved** — `dangling()` no longer lists dangling parent-role edges, which do not block; ADR REC-04 scopes the query to the dependency, blocker and children roles | PR1-2b now expects `K_in_dangling_report: false` |
+| C4 | info | noted; no change (an independent named removal is, by design, not restored by the deletion's restore) | — |
+
+No review has found a high-severity issue that remains open. Review A's high-severity N1 is fixed and
+covered by a regression (PR1-1g), and review B found no high-severity issue. All C1–C4 dispositions
+were made after review B; the main session verified them with the checks above, and they are not
+re-reviewed independently. Frozen C/L per-assertion outcomes are unchanged throughout.
+

@@ -143,6 +143,30 @@ def main() -> int:
          {"outcome": "not-started", "records": 0, "D_tomb": False, "retry_outcome": "refused"},
          {"outcome": d0["outcome"], "records": len(recs), "D_tomb": p.state.tombstoned("D"), "retry_outcome": rt["outcome"]})
 
+    # review B C1: documented LIMITATION (recorded as observed, not as a guarantee)
+    r, p = setup("S-F11-05")
+    p.delete("D", "del1", interrupt_after_phase=1)
+    r2 = M.Replica("r2", p.app, p.pol, p.actor, p.state.presence, p.lamport)
+    r2.observe(p.state.records)
+    r2.restore("D", "del1")                 # r1 has not seen this restore
+    p.retry("del1")                         # r1 view: del1 still active -> removes e1 under del1
+    merged = M.Replica("m", p.app, p.pol, p.actor, p.state.presence)
+    merged.observe(sorted({x["id"]: x for x in p.state.records + r2.state.records}.values(), key=lambda x: (tuple(x["stamp"]), x["id"])))
+    rest, _ = merged.restore("D", "del1")
+    rt, _ = merged.retry("del1")
+    case("PR1-1j", 1, "fresh-review B C1 (constructed on frozen S-F11-05 setup): retry on r1 concurrent with restore on r2",
+         "LIMITATION, not a guarantee: the superseded-operation guard is evaluated on the retrying replica's view; after merge D is live, e1 stays removed under del1 and X is released; neither restore nor retry of del1 can undo it, only an explicit re-add (new identity). AD-8 is formally met (named, journaled removal).",
+         {"D_tomb": False, "e1_causes": ["del1"], "X_ready": True, "restore_after_merge": "refused", "retry_after_merge": "refused"},
+         {"D_tomb": merged.state.tombstoned("D"), "e1_causes": merged.state.active_causes("e1"),
+          "X_ready": M.Readiness(merged.pol, merged.state).report(["X"])["X"]["ready"],
+          "restore_after_merge": rest["outcome"], "retry_after_merge": rt["outcome"]})
+    r, p = setup("S-F05-01")
+    p.delete("D", "x")
+    second, _ = p.delete("B", "x")
+    case("PR1-1k", 1, "fresh-review B C2 on frozen S-F05-01 setup: reuse of an operation name",
+         "operation names are unique per store; a second deletion under a used name is refused",
+         {"outcome": "refused", "B_tomb": False}, {"outcome": second["outcome"], "B_tomb": p.state.tombstoned("B")})
+
     # ---- finding 2: cross-namespace parent propagation (altered S-F02-03), evaluator vocabulary
     sc = scen("S-F02-03")
     sc["actor"] = {"id": "op", "write": ["b"], "read": ["a", "b"]}
@@ -170,7 +194,7 @@ def main() -> int:
     rep = M.Readiness(p.pol, p.state).report(["K"])["K"]
     case("PR1-2b", 2, "PR-1 reproduction on frozen S-F02-03 setup (late parent edge)",
          "a dangling PARENT-role edge does not block: parent semantics propagate only the parent's own blockage",
-         {"K_ready": True, "K_in_dangling_report": True},
+         {"K_ready": True, "K_in_dangling_report": False},
          {"K_ready": rep["ready"], "K_in_dangling_report": "K" in p.pol.dangling(p.state)})
 
     # ---- finding 3: dangling repair for a late OUTGOING blocker-role edge
@@ -253,6 +277,11 @@ def main() -> int:
          {"would_outcome": v["would_outcome"], "unknown_namespaces": v["unknown_namespaces"], "apply_outcome": out["outcome"],
           "leak": any(f'"{t}"' in M.canon(out) for t in ("X", "e1"))})
 
+    # 'limitation' / 'counterexample' cases record observed behaviour that bounds a claim; their
+    # 'pass' means the documented behaviour was reproduced, never that a guarantee holds.
+    kinds = {"PR1-1j": "limitation", "PR1-4f": "limitation", "PR1-2a": "counterexample", "PR1-2b": "counterexample"}
+    for c in cases:
+        c["kind"] = kinds.get(c["id"], "regression")
     srcs = {x.name: sha(x) for x in sorted((b / "probes/model").glob("*.py"))}
     doc = {"schema": "plan009-evidence/1", "layer": "model", "file": "pr1-regressions", "supplemental": True,
            "counts_toward_frozen": False, "source_report": "evidence/parent-review.md + evidence/parent-review-reproductions.json at primary commit b2abc95",

@@ -2,9 +2,9 @@
  "schema": "plan009-evidence/1",
  "layer": "shipped",
  "candidate": "S",
- "generated_utc": "2026-10-27T23:27:40Z",
+ "generated_utc": "2026-10-27T23:33:57Z",
  "base_commit": "30052b3fd30d9330b713be60cd40e36a5f76acf7",
- "bundle_head": "692ff50ceb3bac98b9f94740847628a9eb48a282",
+ "bundle_head": "d9d8cadeea43d1be5edd1f8f25c3c138d28d4848",
  "production_drift_vs_head": "none (no diff in crates/ Cargo.toml Cargo.lock apps/)",
  "export": "git archive <base> Cargo.toml Cargo.lock rust-toolchain.toml apps crates -> <cache>/src-<base>; probe files copied in; repository untouched",
  "frozen": {
@@ -44,35 +44,35 @@
    "filtered": 0,
    "status": "pass",
    "log": "evidence/logs/shipped-calib-readiness.log",
-   "log_sha256": "036a13e0a070a6d317286e5affd9f5ecd27ac006a237ed1bb3dde1e2f94a3ea5"
+   "log_sha256": "3d36b9a1d08ae2f52fa3d91fd8307a25ba7f8468565a664b0b512b6d68a9b958"
   },
   {
    "label": "calib-store",
    "command": "cargo test --offline --locked -p pim-core --lib store::tests::",
    "cwd": "<cache>/src-<base> (disposable export)",
    "exit": 0,
-   "seconds": 0,
+   "seconds": 1,
    "passed": 11,
    "failed": 0,
    "ignored": 0,
    "filtered": 43,
    "status": "pass",
    "log": "evidence/logs/shipped-calib-store.log",
-   "log_sha256": "0880a5013db3168756fa132e3a871fa0d789f786f109a61a59c33acf3a1c90e1"
+   "log_sha256": "8db71fe0188cbf13ae8c72a5ab41802544650f5730c9dc9c3ed9284ac44a145d"
   },
   {
    "label": "calib-sqlite-journal",
    "command": "cargo test --offline --locked -p pim-sqlite --test journal",
    "cwd": "<cache>/src-<base> (disposable export)",
    "exit": 0,
-   "seconds": 1,
+   "seconds": 0,
    "passed": 6,
    "failed": 0,
    "ignored": 0,
    "filtered": 0,
    "status": "pass",
    "log": "evidence/logs/shipped-calib-sqlite-journal.log",
-   "log_sha256": "b6c62ce23410aa436de74cd39d118a52503c3825200484c2c625986795852f4b"
+   "log_sha256": "a48ef0a056556e3c4625d2a6b54942a20851e9fddd18f37c2e8d2f5b907eba5f"
   },
   {
    "label": "calib-sqlite-namespace",
@@ -86,28 +86,28 @@
    "filtered": 0,
    "status": "pass",
    "log": "evidence/logs/shipped-calib-sqlite-namespace.log",
-   "log_sha256": "64fc74198b42f7ea40775a45b41ea7abc82e88a80d3de70d675f1c18818eb9e5"
+   "log_sha256": "f71462fcbca70e8c63cfe263eab1b432d293f18fe87fb5784b54742af438a405"
   },
   {
    "label": "exp001-scratch",
    "command": "cargo test --offline --locked -p pim-core --test exp001_scratch -- --nocapture",
    "cwd": "<cache>/src-<base> (disposable export)",
    "exit": 0,
-   "seconds": 0,
+   "seconds": 1,
    "passed": 3,
    "failed": 0,
    "ignored": 0,
    "filtered": 0,
    "status": "pass",
    "log": "evidence/logs/shipped-exp001-scratch.log",
-   "log_sha256": "2e5efe8ea19ad97c31f97f53d3bc5cfc2b0206b5984773b091a6def053101117"
+   "log_sha256": "74bda6b2416bd44f601d16a6ed7238a857dbd584a4cdd910e5d54fa232cb9521"
   },
   {
    "label": "plan009-core",
    "command": "cargo test --offline --locked -p pim-core --test plan009_core -- --nocapture --test-threads=1",
    "cwd": "<cache>/src-<base> (disposable export)",
    "exit": 0,
-   "seconds": 1,
+   "seconds": 0,
    "passed": 11,
    "failed": 0,
    "ignored": 0,
@@ -121,14 +121,14 @@
    "command": "cargo test --offline --locked -p pim-sqlite --test plan009_sqlite -- --nocapture",
    "cwd": "<cache>/src-<base> (disposable export)",
    "exit": 0,
-   "seconds": 0,
+   "seconds": 1,
    "passed": 1,
    "failed": 0,
    "ignored": 0,
    "filtered": 0,
    "status": "pass",
    "log": "evidence/logs/shipped-plan009-sqlite.log",
-   "log_sha256": "bc109020fd0d39c7dfe99e4a30818c1b54ad780c97d9fe83f463f326d4617102"
+   "log_sha256": "fcfafd025ac8add4dfa082a5d24330c283144d8aee5d5c29d3671adf67396fe5"
   },
   {
    "label": "plan009-git",
@@ -142,7 +142,7 @@
    "filtered": 0,
    "status": "pass",
    "log": "evidence/logs/shipped-plan009-git.log",
-   "log_sha256": "acd209e5f88f812e378e4f529d643ea8e7c771852d82e299b5c3430a85ee092f"
+   "log_sha256": "22655f433a4d4d1e7eecf65d51fa80c46937a113d81742f17da6189435b497d2"
   }
  ],
  "totals": {

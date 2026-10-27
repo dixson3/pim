@@ -9,8 +9,8 @@
   "scenarios_sha256": "b114fdf6e940a13fb9671c8b04c26ac2739bff8447cdfcd8ca94cfba34f6fd6f"
  },
  "model_sources": {
-  "pimmodel.py": "0528e7d6c494f77b0016de7c131aecca07264cb39b8816c964c5d136aa2465e4",
-  "pr1_regressions.py": "e457bd5c1e44a675200884ff41887cbeea3cf7e45ed459e969d46e509658c2e9",
+  "pimmodel.py": "c63d1f523e297429f57bef689fd48ff4fc2ab2259381169db6be1293cde9ff1e",
+  "pr1_regressions.py": "4f089ab0595cbee0ad926f6a84c677562e2679c9f54d0adbdb561f4f515b5f92",
   "run_model.py": "918fda56253ec79b5cbe8368f78107efb22ea70095bb5b51d1a7d2b150731b30"
  },
  "cases": [
@@ -38,7 +38,8 @@
    "pass": true,
    "layer": "model",
    "supplemental": true,
-   "counts_toward_frozen": false
+   "counts_toward_frozen": false,
+   "kind": "regression"
   },
   {
    "id": "PR1-1b",
@@ -60,7 +61,8 @@
    "pass": true,
    "layer": "model",
    "supplemental": true,
-   "counts_toward_frozen": false
+   "counts_toward_frozen": false,
+   "kind": "regression"
   },
   {
    "id": "PR1-1c",
@@ -84,7 +86,8 @@
    "pass": true,
    "layer": "model",
    "supplemental": true,
-   "counts_toward_frozen": false
+   "counts_toward_frozen": false,
+   "kind": "regression"
   },
   {
    "id": "PR1-1d",
@@ -108,7 +111,8 @@
    "pass": true,
    "layer": "model",
    "supplemental": true,
-   "counts_toward_frozen": false
+   "counts_toward_frozen": false,
+   "kind": "regression"
   },
   {
    "id": "PR1-1e",
@@ -128,7 +132,8 @@
    "pass": true,
    "layer": "model",
    "supplemental": true,
-   "counts_toward_frozen": false
+   "counts_toward_frozen": false,
+   "kind": "regression"
   },
   {
    "id": "PR1-1f",
@@ -151,7 +156,8 @@
    "pass": true,
    "layer": "model",
    "supplemental": true,
-   "counts_toward_frozen": false
+   "counts_toward_frozen": false,
+   "kind": "regression"
   },
   {
    "id": "PR1-1g",
@@ -173,7 +179,8 @@
    "pass": true,
    "layer": "model",
    "supplemental": true,
-   "counts_toward_frozen": false
+   "counts_toward_frozen": false,
+   "kind": "regression"
   },
   {
    "id": "PR1-1h",
@@ -197,7 +204,8 @@
    "pass": true,
    "layer": "model",
    "supplemental": true,
-   "counts_toward_frozen": false
+   "counts_toward_frozen": false,
+   "kind": "regression"
   },
   {
    "id": "PR1-1i",
@@ -219,7 +227,56 @@
    "pass": true,
    "layer": "model",
    "supplemental": true,
-   "counts_toward_frozen": false
+   "counts_toward_frozen": false,
+   "kind": "regression"
+  },
+  {
+   "id": "PR1-1j",
+   "finding": 1,
+   "provenance": "fresh-review B C1 (constructed on frozen S-F11-05 setup): retry on r1 concurrent with restore on r2",
+   "what": "LIMITATION, not a guarantee: the superseded-operation guard is evaluated on the retrying replica's view; after merge D is live, e1 stays removed under del1 and X is released; neither restore nor retry of del1 can undo it, only an explicit re-add (new identity). AD-8 is formally met (named, journaled removal).",
+   "expected": {
+    "D_tomb": false,
+    "e1_causes": [
+     "del1"
+    ],
+    "X_ready": true,
+    "restore_after_merge": "refused",
+    "retry_after_merge": "refused"
+   },
+   "observed": {
+    "D_tomb": false,
+    "e1_causes": [
+     "del1"
+    ],
+    "X_ready": true,
+    "restore_after_merge": "refused",
+    "retry_after_merge": "refused"
+   },
+   "pass": true,
+   "layer": "model",
+   "supplemental": true,
+   "counts_toward_frozen": false,
+   "kind": "limitation"
+  },
+  {
+   "id": "PR1-1k",
+   "finding": 1,
+   "provenance": "fresh-review B C2 on frozen S-F05-01 setup: reuse of an operation name",
+   "what": "operation names are unique per store; a second deletion under a used name is refused",
+   "expected": {
+    "outcome": "refused",
+    "B_tomb": false
+   },
+   "observed": {
+    "outcome": "refused",
+    "B_tomb": false
+   },
+   "pass": true,
+   "layer": "model",
+   "supplemental": true,
+   "counts_toward_frozen": false,
+   "kind": "regression"
   },
   {
    "id": "PR1-2a",
@@ -262,7 +319,8 @@
    "pass": true,
    "layer": "model",
    "supplemental": true,
-   "counts_toward_frozen": false
+   "counts_toward_frozen": false,
+   "kind": "counterexample"
   },
   {
    "id": "PR1-2b",
@@ -271,16 +329,17 @@
    "what": "a dangling PARENT-role edge does not block: parent semantics propagate only the parent's own blockage",
    "expected": {
     "K_ready": true,
-    "K_in_dangling_report": true
+    "K_in_dangling_report": false
    },
    "observed": {
     "K_ready": true,
-    "K_in_dangling_report": true
+    "K_in_dangling_report": false
    },
    "pass": true,
    "layer": "model",
    "supplemental": true,
-   "counts_toward_frozen": false
+   "counts_toward_frozen": false,
+   "kind": "counterexample"
   },
   {
    "id": "PR1-3a",
@@ -306,7 +365,8 @@
    "pass": true,
    "layer": "model",
    "supplemental": true,
-   "counts_toward_frozen": false
+   "counts_toward_frozen": false,
+   "kind": "regression"
   },
   {
    "id": "PR1-3b",
@@ -326,7 +386,8 @@
    "pass": true,
    "layer": "model",
    "supplemental": true,
-   "counts_toward_frozen": false
+   "counts_toward_frozen": false,
+   "kind": "regression"
   },
   {
    "id": "PR1-3c",
@@ -344,7 +405,8 @@
    "pass": true,
    "layer": "model",
    "supplemental": true,
-   "counts_toward_frozen": false
+   "counts_toward_frozen": false,
+   "kind": "regression"
   },
   {
    "id": "PR1-4a",
@@ -365,7 +427,8 @@
    "pass": true,
    "layer": "model",
    "supplemental": true,
-   "counts_toward_frozen": false
+   "counts_toward_frozen": false,
+   "kind": "regression"
   },
   {
    "id": "PR1-4b",
@@ -383,7 +446,8 @@
    "pass": true,
    "layer": "model",
    "supplemental": true,
-   "counts_toward_frozen": false
+   "counts_toward_frozen": false,
+   "kind": "regression"
   },
   {
    "id": "PR1-4c",
@@ -401,7 +465,8 @@
    "pass": true,
    "layer": "model",
    "supplemental": true,
-   "counts_toward_frozen": false
+   "counts_toward_frozen": false,
+   "kind": "regression"
   },
   {
    "id": "PR1-4d",
@@ -423,7 +488,8 @@
    "pass": true,
    "layer": "model",
    "supplemental": true,
-   "counts_toward_frozen": false
+   "counts_toward_frozen": false,
+   "kind": "regression"
   },
   {
    "id": "PR1-4e",
@@ -443,7 +509,8 @@
    "pass": true,
    "layer": "model",
    "supplemental": true,
-   "counts_toward_frozen": false
+   "counts_toward_frozen": false,
+   "kind": "regression"
   },
   {
    "id": "PR1-4f",
@@ -465,11 +532,12 @@
    "pass": true,
    "layer": "model",
    "supplemental": true,
-   "counts_toward_frozen": false
+   "counts_toward_frozen": false,
+   "kind": "limitation"
   }
  ],
  "summary": {
-  "cases": 20,
-  "pass": 20
+  "cases": 22,
+  "pass": 22
  }
 }
