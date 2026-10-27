@@ -28,11 +28,21 @@ operation, no named edge removal, no restore, no edge-payload update and no mult
 Two candidates were compared against the same 54 frozen scenarios (15 families, 275 assertions,
 265 binding):
 
-- **C — explicit incident-edge tombstones.** 265/265 binding assertions pass.
+- **C — explicit incident-edge tombstones.** 265/265 binding assertions pass — **conditionally**:
+  INT-01-dependent passes: 29 (release assertions in 29 scenarios pass only because removals
+  *emitted by the deletion operation* count as explicit named removals). If INT-01 is rejected, C
+  fails OB-02 in those 29 scenarios and, as modelled, neither C nor L is AD-8-compatible.
 - **L — endpoint-derived effective liveness.** 230/265 pass; all 35 failures are release
   mechanism (OB-02 in 34 scenarios, OB-09 once): L releases dependents through the endpoint
-  tombstone with no edge record.
-- **Hybrid:** none. No C gap required one, and L's failures cannot be fixed by mixing.
+  tombstone with no edge record. This does not depend on any interpretation.
+- **C0 — explicit removals first (supplemental, review R4).** Deletion refuses while any live
+  blocking incident edge remains; the caller first issues standalone explicit named removals. It
+  needs no INT-01. Run on *altered* setups (pre-removal steps inserted), so it is **supplemental and
+  never counted toward the frozen oracle**: 245 binding pass, 2 fail (`A-S-F04-02-1`: incident edges
+  are reported across two steps; `A-S-F08-04-1`: no partial mode), 18 not-run (four preview-apply
+  scenarios, where a deletion-only token is stale by construction).
+- **Hybrid:** not evaluated beyond C0. L's failures are its defining mechanism, so no mixture of L
+  was attempted.
 
 Six negative controls (shipped-like tombstone satisfaction, LWW restore, completion-on-delete,
 order-dependent fold, leaky refusal, inverted oracle) were all detected.
@@ -44,7 +54,10 @@ order-dependent fold, leaky refusal, inverted oracle) were all detected.
 edge's birth identity and the operation name as its cause, then the node tombstone. Releases are
 then `named-edge-removal` (OB-02). Whether removals *emitted by* a previewed, enumerated deletion
 operation are "explicit" in AD-8's sense is interpretation **INT-01**, which this ADR adopts and
-the operator must confirm.
+the operator must confirm. **If INT-01 is rejected**, the same end state is reachable AD-8-strictly
+with the C0 packaging: the caller issues the enumerated removals as standalone named removals, and
+deletion refuses while any live blocking incident edge remains. C0 loses partial mode and a
+cause-scoped restore of those edges, and needs a preview of the combined batch.
 
 **REC-02 — L is not adopted.** L is AD-8-incompatible. Adopting it would require amendment
 **AD-8a** ("a node tombstone counts as an explicit, named, journaled removal of every incident
@@ -57,7 +70,8 @@ edge"), which is proposed only, unaccepted, and was never counted as satisfying 
 **REC-04 — Edges a deletion cannot remove keep blocking and are reported.** Late edges from
 replicas that did not see the deletion, foreign edges outside authority (partial mode) and edges
 invisible to a tenant-scoped store remain live against a tombstoned endpoint. The dependent stays
-blocked, appears in a `dangling` report, and is released only by a later explicit named removal
+blocked, appears in the candidate's `dangling` query (a proposed API of C; in this investigation it
+is computed by the model, not measured in pim), and is released only by a later explicit named removal
 (the analogue of consumer dangling-edge repair, CC-C-20). This is C's main operational cost: L
 releases these silently, which is exactly its AD-8 failure.
 
@@ -122,9 +136,19 @@ stores to migrate.
 | Late / unauthorized edges | stay blocking, reported; explicit follow-up needed | silently released |
 | Read cost per edge test | 1 lookup | 3 lookups (edge + both endpoints) |
 | Restore | cause-scoped; needs authority over each restored edge's owner | flip one register; also revives late edges |
-| Convergence (bounded schedules) | 9/9 replica scenarios, 1620 orders | 9/9, 84 orders |
+| Convergence (bounded schedules) | 9/9 replica scenarios, 1620 orders (6 enumerated, 3 sampled at 240) | 9/9, 84 orders (all enumerated) |
 
-Costs are model record and lookup counts, not wall time (`evidence/comparison.json`).
+Costs are model record and lookup counts, not wall time (`evidence/comparison.json`). Preview cost
+was **not measured**.
+
+## Cycles
+
+Deleting a member of a merged blocking cycle (#16 input, S-F06-02) under C removes both incident
+blocking edges by name, so the surviving member is released by `named-edge-removal`; a third node
+waiting on the survivor stays blocked by it. Deleting a member of a merged parent cycle (#15 input,
+S-F06-03) leaves the other member's ordinary dependency intact. Ontology cycles (NB-3) are lineage:
+retained, never blocking. None of this fixes #15/#16: shipped `ReadinessReport::cycles` still reports
+one node per merged parent cycle and none for a merged blocks cycle (reproduced, B-08/B-09).
 
 ## Interfaces and handoffs
 

@@ -19,7 +19,8 @@ set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BUNDLE="$(cd "$HERE/.." && pwd)"
 REPO="$(git -C "$BUNDLE" rev-parse --show-toplevel)"            # this checkout (worktree or primary)
-PRIMARY="$(cd "$(git -C "$BUNDLE" rev-parse --git-common-dir)/.." && pwd)"  # primary checkout (.beads lives here)
+PRIMARY="$(cd "$(git -C "$BUNDLE" rev-parse --path-format=absolute --git-common-dir)/.." && pwd)"  # primary checkout (.beads lives here)
+[ -n "$PRIMARY" ] && [ -d "$PRIMARY" ] || { echo "FAIL: cannot resolve primary checkout" >&2; exit 1; }
 BUNDLE_REL="${BUNDLE#"$REPO"/}"
 BASE_COMMIT="${PLAN009_BASE:-30052b3}"
 CACHE="${PLAN009_CACHE:-$HOME/.cache/pim-plan009}"

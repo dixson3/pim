@@ -2,12 +2,12 @@
  "schema": "plan009-comparison/1",
  "layer": "derived",
  "inputs": {
-  "baseline.json": "051a9b525cb7c359cf407fc5fdda0a04fca2b4a840ae2229f9fcadfef53418a0",
-  "cascade.json": "24736f11ac51c7bea1f29b13798659e8f714e1f12e7774cf21aebe6eea368421",
-  "liveness.json": "830e5e687875abefc5320d8629b4a9bb6cb8b7d6e0ffb8580030225fc3a27e82",
-  "preview.json": "7e22e344fad316f87e085b38502323439de790ce342114792f084d6c8224f997",
-  "survivors.json": "3f01b8a8bdcf1c977207c78aaad89bf3d66671babed562e52c3a61915e9d3dc1",
-  "merge-history.json": "303c910e2ed529dc6daabd4e0551b1ff1b4346544e6d5324ee8b845eb8fa4169"
+  "baseline.json": "a0bfb6fc68d3ddd983eee4dd6f34dab1905c0108e1fcd6f95c45458de7a112be",
+  "cascade.json": "24119f7bf2b733c6a13b8cc5fd76be8fc78d46c065efc792a194a71f3f7db272",
+  "liveness.json": "2bdd2f8236b4417e5aea8c163e61df3811e3516580de2f4ce99969d6b33f2ae4",
+  "preview.json": "814e2b3349c7d3a6999596cb9ca736991bc428587b1abfd43ac6b4f6aebb07a3",
+  "survivors.json": "e288f2eafa54124cfb7f8abcd4a3dda91e1eec994cb524c84a005f6e57a2782f",
+  "merge-history.json": "e8fe154adc6fb98af81bcfc6e65a0617c739f65df75c7c3fbf07f61879f0349b"
  },
  "frozen_scenarios_sha256": "b114fdf6e940a13fb9671c8b04c26ac2739bff8447cdfcd8ca94cfba34f6fd6f",
  "candidates": {
@@ -121,7 +121,76 @@
     "namespaces_written_per_delete_max": 2,
     "readiness_lookups_total": 144
    },
-   "ad8": "compatible (under INT-01)"
+   "ad8": "compatible (under INT-01)",
+   "int01_dependency": {
+    "release_assertions": 45,
+    "passes_depending_on_INT_01": 29,
+    "scenarios": [
+     "S-F01-01",
+     "S-F01-03",
+     "S-F02-02",
+     "S-F02-03",
+     "S-F02-04",
+     "S-F03-01",
+     "S-F04-01",
+     "S-F04-02",
+     "S-F05-01",
+     "S-F05-02",
+     "S-F05-03",
+     "S-F05-04",
+     "S-F06-02",
+     "S-F07-01",
+     "S-F07-02",
+     "S-F08-03",
+     "S-F09-01",
+     "S-F10-02",
+     "S-F10-03",
+     "S-F11-03",
+     "S-F11-04",
+     "S-F11-05",
+     "S-F11-06",
+     "S-F11-07",
+     "S-F12-01",
+     "S-F12-03",
+     "S-F12-04",
+     "S-F12-05",
+     "S-F13-01"
+    ],
+    "if_INT_01_rejected": "C would fail OB-02/OB-09 in 29 scenarios; neither C nor L would then be AD-8-compatible as modelled. The AD-8-strict packaging C0 (supplemental) does not depend on INT-01."
+   }
+  },
+  "C0": {
+   "layer": "model",
+   "supplemental": true,
+   "counts_toward_frozen": false,
+   "tally": {
+    "binding": {
+     "pass": 245,
+     "fail": 2,
+     "unsupported": 0,
+     "not-run": 18,
+     "inconclusive": 0
+    },
+    "measurement": {
+     "pass": 9,
+     "fail": 1,
+     "unsupported": 0,
+     "not-run": 0,
+     "inconclusive": 0
+    }
+   },
+   "failed": [
+    "A-S-F04-02-1",
+    "A-S-F08-04-1",
+    "A-S-F12-01-5"
+   ],
+   "not_run_scenarios": [
+    "S-F13-01",
+    "S-F13-02",
+    "S-F13-03",
+    "S-F13-04"
+   ],
+   "transform": "before every delete step, insert one explicit standalone named-removal step (name 'pre-<op>') for each live blocking incident edge of the node; scenarios with apply_preview are not transformed (a deletion-only preview token is stale after separate removals by construction)"
   },
   "L": {
    "tally": {
@@ -280,7 +349,7 @@
   }
  },
  "read_cost_unit": "record lookups per edge-effectiveness test: C 1 (presence), L 3 (presence + two endpoint tombstone registers)",
- "measurement_limits": "Model record counts and lookup counts, not wall time or storage size; no performance claim at scale.",
+ "measurement_limits": "Model record counts and lookup counts, not wall time or storage size; no performance claim at scale. Preview cost was NOT measured (a preview re-folds the actor-visible journal and evaluates readiness twice; no count recorded).",
  "controls": {
   "model": [
    {
@@ -345,6 +414,7 @@
    "text": "Adopt C semantics for deletion: a named deletion operation journals one named removal per incident blocking edge (birth identity) and then the node tombstone.",
    "basis": [
     "evidence:cascade.json#binding-all-pass",
+    "evidence:cascade.json#supplemental_contract",
     "constraint:AD-8",
     "constraint:ID-1"
    ],

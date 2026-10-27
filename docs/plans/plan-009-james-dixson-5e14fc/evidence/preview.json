@@ -63,14 +63,14 @@
   }
  },
  "model_sources": {
-  "pimmodel.py": "2dd9946ce53cab13b017812c735066c6165c5c0e1068d73cb8c546cc1bf6eb05",
-  "run_model.py": "8081f966aaf80899e3cb54117cbf9b67358240709021fa8043d6fd60236fb87f"
+  "pimmodel.py": "691df8c06eb2ad102f874f6240db58c4b8bddc30bce79547b005c33c4ecf3f12",
+  "run_model.py": "58ebe0e06a172aa046c538cf87e653486a08a544a38074d799dd497a2dbd0b0e"
  },
  "run": {
   "status": "complete",
   "scenarios": 54,
   "schedules": 1704,
-  "elapsed_s": 0.1,
+  "elapsed_s": 0.13,
   "budget": {
    "schedule_rule": "enumerate all delivery orders of non-setup records when count <= 6; else seeded sample",
    "enumerate_max_records": 6,

@@ -183,6 +183,28 @@ class TestReportMutations(Base):
         self.jsave("evidence/preview.json", d)
         self.rejects("report", "comparison input changed: preview.json")
 
+    def test_wrong_number_in_package_family_table(self):
+        p = self.tmp / "design/decision-package.md"
+        t = p.read_text()
+        import re
+        t2 = re.sub(r"^(\| F05 [^|]*\| \d+ \| )(\d+)/", lambda m: m.group(1) + str(int(m.group(2)) - 1) + "/", t, count=1, flags=re.M)
+        self.assertNotEqual(t, t2)
+        p.write_text(t2)
+        self.rejects("report", "decision package family table F05 mismatch")
+
+    def test_wrong_headline_in_adr(self):
+        d = self.jload("evidence/comparison.json")
+        n = d["candidates"]["L"]["tally"]["binding"]["pass"]
+        p = self.tmp / "design/deletion-adr.md"
+        p.write_text(p.read_text().replace(f"{n}/", f"{n + 7}/"))
+        self.rejects("report", "deletion-adr.md does not state derived figure")
+
+    def test_supplemental_masquerading_as_frozen_candidate(self):
+        d = self.jload("evidence/cascade.json")
+        d["supplemental"][0]["candidate"] = "C"
+        self.jsave("evidence/cascade.json", d)
+        self.rejects("evidence", "supplemental result masquerades as frozen candidate C")
+
     def test_amendment_presented_as_accepted(self):
         d = self.jload("evidence/comparison.json")
         d["amendments"][0]["status"] = "accepted"

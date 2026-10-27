@@ -63,7 +63,7 @@ def main() -> int:
     shipped_cells = s["cells"]
     rec = [
         {"id": "REC-01", "text": "Adopt C semantics for deletion: a named deletion operation journals one named removal per incident blocking edge (birth identity) and then the node tombstone.",
-         "basis": ["evidence:cascade.json#binding-all-pass", "constraint:AD-8", "constraint:ID-1"], "interpretation": "INT-01"},
+         "basis": ["evidence:cascade.json#binding-all-pass", "evidence:cascade.json#supplemental_contract", "constraint:AD-8", "constraint:ID-1"], "interpretation": "INT-01"},
         {"id": "REC-02", "text": "Do not adopt L unless the operator separately accepts amendment AD-8a; L's releases are derived from tombstones and fail OB-02.",
          "basis": ["evidence:liveness.json#ad8_compatibility", "amendment:AD-8a"]},
         {"id": "REC-03", "text": "A tombstoned prerequisite must not count as satisfied; shipped readiness (tombstone-satisfaction) differs from accepted AD-8 and needs implementation work (handoff #28/#27).",
@@ -93,13 +93,24 @@ def main() -> int:
     interpretations = [{"id": "INT-01", "status": "needs-operator-confirmation",
                         "text": "Edge removals emitted by a deletion operation, enumerated by birth identity in a previewed manifest and journaled per edge under the operation name, are 'explicit, named, journaled edge removal' in AD-8's sense."}]
     survivors = sorted({x["policy"] for x in docs["survivors.json"]["comparison"]})
+    rel = [x for x in c["results"] if isinstance(x.get("observed"), dict) and "releases" in x["observed"]]
+    dep = [x for x in rel if any(e.get("removal_origin") == "deletion-op" for e in x["observed"]["releases"])]
+    int01 = {"release_assertions": len(rel), "passes_depending_on_INT_01": len(dep),
+             "scenarios": sorted({x["scenario"] for x in dep}),
+             "if_INT_01_rejected": f"C would fail OB-02/OB-09 in {len({x['scenario'] for x in dep})} scenarios; neither C nor L would then be AD-8-compatible as modelled. The AD-8-strict packaging C0 (supplemental) does not depend on INT-01."}
+    sup = c.get("supplemental", [])
+    c0 = {"layer": "model", "supplemental": True, "counts_toward_frozen": False, "tally": tally(sup),
+          "failed": sorted({x["assertion"] for x in sup if x["outcome"] == "fail"}),
+          "not_run_scenarios": sorted({x["scenario"] for x in sup if x["outcome"] == "not-run"}),
+          "transform": c.get("supplemental_contract", {}).get("setup_transform")}
     doc = {
         "schema": "plan009-comparison/1", "layer": "derived",
         "inputs": {f: sha(EV / f) for f in FILES},
         "frozen_scenarios_sha256": sha(B / "capture/scenarios.json"),
         "candidates": {
             "C": {"tally": tally(c["results"]), "by_family": by_family(c["results"], fams), "costs": costs(c["runs"]),
-                  "ad8": "compatible (under INT-01)"},
+                  "ad8": "compatible (under INT-01)", "int01_dependency": int01},
+            "C0": c0,
             "L": {"tally": tally(l["results"]), "by_family": by_family(l["results"], fams), "costs": costs(l["runs"]),
                   "ad8": l["ad8_compatibility"]["classification"], "ad8_failed_scenarios": len(l["ad8_compatibility"]["failed"])},
             "S": {"layer": "shipped", "cells": len(shipped_cells),
@@ -108,7 +119,7 @@ def main() -> int:
             "hybrid": {"status": "none", "reason": "no gap in C required a hybrid; L's AD-8 failures are not remediable without the amendment"},
         },
         "read_cost_unit": "record lookups per edge-effectiveness test: C 1 (presence), L 3 (presence + two endpoint tombstone registers)",
-        "measurement_limits": "Model record counts and lookup counts, not wall time or storage size; no performance claim at scale.",
+        "measurement_limits": "Model record counts and lookup counts, not wall time or storage size; no performance claim at scale. Preview cost was NOT measured (a preview re-folds the actor-visible journal and evaluates readiness twice; no count recorded).",
         "controls": {"model": [{k: x[k] for k in ("id", "detected")} for x in c["controls"]],
                      "shipped": [{k: x[k] for k in ("id", "detected")} for x in s["controls"]]},
         "unsupported_shipped": [u["capability"] for u in s["unsupported"]],

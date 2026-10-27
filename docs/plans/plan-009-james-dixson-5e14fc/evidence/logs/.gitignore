@@ -1,0 +1,2 @@
+# Full-run logs are evidence (pinned by SHA-256 in baseline.json); override global *.log ignores.
+!*.log

@@ -161,7 +161,10 @@ def evidence(b: Path, c: Check):
         for sid, hsh in d.get("frozen", {}).get("scenario_hashes", {}).items():
             c(fz["scenario_hashes"].get(sid) == hsh, f"{f}: scenario {sid} hash differs from frozen")
         for x in d.get("supplemental", []):
-            c(x.get("counts_toward_frozen") is False, f"{f}: supplemental result counted toward frozen coverage")
+            c(x.get("counts_toward_frozen") is False and x.get("supplemental") is True,
+              f"{f}: supplemental result counted toward frozen coverage")
+            c(x.get("candidate") not in ("C", "L") and x.get("layer") == "model",
+              f"{f}: supplemental result masquerades as frozen candidate {x.get('candidate')}")
     for f, cand in (("cascade.json", "C"), ("liveness.json", "L")):
         d = docs.get(f)
         if not d:
@@ -293,6 +296,31 @@ def report(b: Path, c: Check):
         for rid in [r["id"] for r in cmp.get("recommendations", [])]:
             c(rid in t, f"ADR does not carry {rid}")
         c("AD-8a" in t and "INT-01" in t, "ADR omits the amendment or interpretation")
+    # numbers quoted in the prose must equal the derived comparison (review R5)
+    cc, lc = cmp["candidates"]["C"], cmp["candidates"]["L"]
+    tot = lambda t: t["binding"]["pass"] + t["binding"]["fail"] + t["binding"]["unsupported"] + t["binding"]["not-run"] + t["binding"]["inconclusive"]
+    head = [f'{cc["tally"]["binding"]["pass"]}/{tot(cc["tally"])}', f'{lc["tally"]["binding"]["pass"]}/{tot(lc["tally"])}',
+            f'INT-01-dependent passes: {cc["int01_dependency"]["passes_depending_on_INT_01"]}']
+    mh = docs.get("merge-history.json", {}).get("coverage", {}).get("per_candidate", {})
+    head += [str(mh.get("C", {}).get("schedules", "?")), str(mh.get("L", {}).get("schedules", "?"))]
+    for p in (adr, pkg):
+        if p.exists():
+            t = p.read_text()
+            for h in head:
+                c(h in t, f"{p.name} does not state derived figure '{h}'")
+    if pkg.exists():
+        t = pkg.read_text()
+        S = cmp["candidates"]["S"]["outcomes"]
+        c(f'{S["pass"]} pass, {S["fail"]} fail, {S["unsupported"]} unsupported, {S["not-run"]} not-run' in t,
+          "decision package shipped cell totals differ from comparison")
+        rows = re.findall(r"^\| (F\d\d) [^|]*\| (\d+) \| (\d+)/(\d+) \| (\d+)/(\d+) \|", t, re.M)
+        c(len(rows) == len(cc["by_family"]), "decision package family table incomplete")
+        for f, n, cp, ct, lp, lt in rows:
+            a, b2 = cc["by_family"].get(f), lc["by_family"].get(f)
+            ok = a and b2 and int(n) == a["scenarios_executed"] == b2["scenarios_executed"] and \
+                int(cp) == a["binding_pass"] and int(ct) == a["binding_pass"] + a["binding_fail"] and \
+                int(lp) == b2["binding_pass"] and int(lt) == b2["binding_pass"] + b2["binding_fail"]
+            c(bool(ok), f"decision package family table {f} mismatch")
     if pkg.exists():
         t = pkg.read_text().lower()
         for w in SURVIVOR_WORDS:

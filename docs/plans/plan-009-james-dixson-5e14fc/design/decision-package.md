@@ -7,15 +7,17 @@ description: 'Operator decision package for #24: what was measured (shipped vs m
 # Decision package — #24 node deletion (proposed)
 
 This package accompanies `design/deletion-adr.md` (proposed) and `design/impact-preview.md`
-(proposed). It asks for decisions; it records none. Every number below is recomputed from
-`evidence/*.json` by `probes/validate_package.py --section all`.
+(proposed). It asks for decisions; it records none. The headline totals, the per-family table, the
+shipped cell totals and the schedule counts are checked against `evidence/comparison.json` by
+`probes/validate_package.py --section report`; other figures were cross-checked manually against
+`evidence/*.json`.
 
 ## 1. Decisions requested of the operator
 
 | # | Question | Recommendation | Default if unanswered |
 | :-- | :-- | :-- | :-- |
 | D1 | Accept the ADR's direction (candidate C semantics, REC-01–REC-12)? | accept | stays proposed; no implementation |
-| D2 | Confirm **INT-01**: removals emitted by a previewed deletion operation, enumerated by birth identity and journaled per edge under the operation name, are "explicit, named, journaled" in AD-8's sense. | confirm | C's AD-8 compatibility stays conditional |
+| D2 | Confirm **INT-01**: removals emitted by a previewed deletion operation, enumerated by birth identity and journaled per edge under the operation name, are "explicit, named, journaled" in AD-8's sense. | confirm | C's AD-8 compatibility stays conditional. If rejected, C fails OB-02 in 29 scenarios and neither C nor L is AD-8-compatible as modelled; the AD-8-strict packaging C0 (explicit removals first) is the fallback |
 | D3 | Accept amendment **AD-8a** (tombstone counts as removal of all incident edges), which L needs? | **do not accept** | L remains incompatible |
 | D4 | Ship deletion irreversible first, or with cause-scoped restore? | irreversible first; restore later if needed | — |
 | D5 | Which apps get a cancel state and/or a declared cascade rule? | none by default; per-app later | retain-all only |
@@ -24,12 +26,13 @@ This package accompanies `design/deletion-adr.md` (proposed) and `design/impact-
 
 | Layer | What | Result |
 | :-- | :-- | :-- |
-| **shipped** (pinned `30052b3`, disposable export, sandboxed) | 4 calibration selections (29 existing tests), EXP-001 scratch probe (3), 13 plan-009 probes | 45 passed, 0 failed. 36 oracle cells mapped: 25 pass, 8 fail (all AD-8-related or unnamed removals), 2 unsupported, 1 not-run. #14, #15, #16 and tombstone-satisfaction reproduced, not fixed. |
+| **shipped** (pinned `30052b3`, disposable export, sandboxed) | 4 calibration selections (29 existing tests), EXP-001 scratch probe (3), 13 plan-009 probes | 45 passed, 0 failed. 36 oracle cells mapped: 25 pass, 8 fail, 2 unsupported, 1 not-run (the 8 failures are the tombstone-satisfaction release mechanism or unnamed removals). #14, #15, #16 and tombstone-satisfaction reproduced, not fixed. |
 | **model** (bundle-local, not shipped) | 54 frozen scenarios × candidate C and candidate L; 275 assertions each (265 binding, 10 non-binding measurements) | C: 265/265 binding pass. L: 230/265; 35 failures = OB-02 ×34 + OB-09 ×1. 0 inconclusive, 0 unsupported, 0 not-run. |
 | **control** | 6 model controls + 3 shipped controls | all detected (never counted as coverage) |
 | concurrency (model) | 9 replica scenarios per candidate; 2 writers + duplicate delivery | C 1620 schedules (6 enumerated, 3 sampled at 240), L 84 (all enumerated); all converged; cold rebuild equal; 0 replay effects, 0 reference resolutions |
 | preview (model) | 9 setups × 2 candidates + 5 F13 scenarios | deterministic, predicted = applied; stale-snapshot / stale-authority refusals; no disclosure |
-| supplemental / amendments | — | none run; AD-8a is text only |
+| supplemental (altered setups, never frozen coverage) | C0: explicit standalone removals inserted before each delete; deletion refuses while live blocking edges remain | 245 binding pass, 2 fail, 18 not-run (preview-apply scenarios) |
+| amendments | — | none run; AD-8a is text only |
 
 A model pass is **not shipped** behaviour. The shipped layer is a calibration subset and the status
 quo, not a candidate.
@@ -53,12 +56,16 @@ quo, not a candidate.
 | F13 preview | 5 | 21/21 | 20/21 | OB-02 |
 | F14 survivors / walk | 6 | 26/26 | 26/26 | — |
 
+Headline: C 265/265, L 230/265. INT-01-dependent passes: 29 — C's release assertions in 29
+scenarios hold only under INT-01.
+
 Every mandatory family has at least one executed case for each candidate (F11: 7 ≥ 6).
 L passes every other obligation: convergence, identity, non-disclosure, no fabricated completion,
 restore without resurrection. Its single defect is the mechanism: dependents are released by a
 derived endpoint tombstone, with no edge record.
 
-**Hybrid:** none was frozen or run. No C gap needed one; L's failures are its defining mechanism.
+**Hybrid:** none was frozen. The only variant run is the supplemental C0 (AD-8-strict packaging of
+C without INT-01); no mixture with L was evaluated, since L's failures are its defining mechanism.
 
 ## 4. Trade-offs that remain real
 
@@ -104,6 +111,9 @@ were tested on modelled app extensions (`issue-cancel`, `issue-cascade`), not sh
 
 ## 8. Limits
 
+- `run.sh --verify-recorded` reruns the shipped smoke (B-01) only when the disposable export is warm;
+  on a cold cache it reports the shipped smoke as NOT-RUN and relies on the model smoke plus recorded
+  evidence (`--require-shipped-smoke` makes that a failure).
 - Bounded schedules (two writers, ≤ 6 records enumerated, else 240 seeded orders): representative
   pairs, not a convergence proof. Uncovered combinations are listed in
   `evidence/merge-history.json` → `coverage.not_covered` and `capture/coverage.json` →

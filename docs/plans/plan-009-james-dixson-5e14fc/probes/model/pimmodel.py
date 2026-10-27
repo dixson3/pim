@@ -216,9 +216,35 @@ class Policy:
             return self.tombstone_satisfies
         return s.status(n) in self.app["done"]
 
+    def dangling(self, s: State) -> list:
+        """Candidate query (proposed API): survivors held by an EFFECTIVE blocking edge whose other
+        endpoint is tombstoned. Scans stored edges directly; independent of Readiness."""
+        out = set()
+        for e, x in s.edges.items():
+            if not (x["added"] and self.effective(s, e)):
+                continue
+            role = self.roles.get(x["type"])
+            f, t = x["from"], x["to"]
+            if role in ("dependency", "parent") and s.live(f) and s.tombstoned(t):
+                out.add(f)
+            elif role == "blocker" and s.live(t) and s.tombstoned(f):
+                out.add(t)
+            elif role == "parent" and s.tombstoned(f):
+                for w, y in s.edges.items():
+                    if y["added"] and self.effective(s, w) and self.roles.get(y["type"]) == "children" and y["to"] == t and s.live(y["from"]):
+                        out.add(y["from"])
+        return sorted(out)
+
 
 class C(Policy):
     name = "C"
+
+
+class C0(Policy):
+    """SUPPLEMENTAL variant (review R4), never frozen coverage: deletion REFUSES while any live
+    blocking incident edge remains; the caller first removes those edges as separate, standalone,
+    explicit named removals (no reliance on INT-01), then tombstones. No partial mode."""
+    name = "C0"
 
 
 class L(Policy):
@@ -251,7 +277,7 @@ class CtlLeakyRefusal(C):
     name = "ctl-leaky-refusal"
 
 
-POLICIES = {p.name: p for p in [C, L, CtlTombSat, CtlDeleteCompletes, CtlLwwRestore, CtlOrderDependent, CtlLeakyRefusal]}
+POLICIES = {p.name: p for p in [C, C0, L, CtlTombSat, CtlDeleteCompletes, CtlLwwRestore, CtlOrderDependent, CtlLeakyRefusal]}
 PRESENCE = {"ctl-lww-restore": "lww", "ctl-order-dependent": "last-delivered"}
 
 
@@ -505,6 +531,16 @@ class Replica:
             resp.update(outcome="refused", reason="no write authority over the node's namespace")
             return resp, []
         inc = self.incident(node)
+        if isinstance(pol, C0):
+            live_blocking = [e for e in inc if pol.roles.get(s.edges[e]["type"])]
+            if live_blocking:
+                resp.update(outcome="refused", reason="remove live blocking incident edges first (explicit named removals)")
+                return resp, []
+            recs = [self.emit({"kind": "tombstone", "node": node, "op": op, "ns": home})]
+            self.ops[op] = {"node": node, "mode": mode, "phases": [home], "done": [home]}
+            resp.update(outcome="applied", affected_edges=[], retained_lineage_edges=self.redact(inc),
+                        removed_edges=[], namespaces_written=[home], records=len(recs))
+            return resp, recs
         if isinstance(pol, L) or isinstance(pol, CtlTombSat):
             recs = [self.emit({"kind": "tombstone", "node": node, "op": op, "ns": home})]
             self.ops[op] = {"node": node, "mode": mode, "phases": [home]}
@@ -561,7 +597,7 @@ class Replica:
         info = self.ops.get(op)
         if not info:
             return {"op": op, "outcome": "refused", "reason": "unknown operation"}, []
-        if isinstance(self.pol, L) or isinstance(self.pol, CtlTombSat):
+        if isinstance(self.pol, (L, CtlTombSat, C0)):
             return {"op": op, "outcome": "applied", "records": 0, "noop": True}, []
         s = self.state
         node = info["node"]

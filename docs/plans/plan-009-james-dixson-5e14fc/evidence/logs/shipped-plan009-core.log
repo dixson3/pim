@@ -1,0 +1,30 @@
+   Compiling pim-core v0.1.0 (/Users/james/.cache/pim-plan009/src-30052b3/crates/pim-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.33s
+     Running tests/plan009_core.rs (/Users/james/.cache/pim-plan009/target/debug/deps/plan009_core-4649ee919785b868)
+
+running 11 tests
+test b01_tombstone_unfinished_prerequisite ... PLAN009-OBS {"obs":{"A_blocked_before":true,"A_ready_after":true,"D_closed_at_none":true,"D_edges_in":1,"D_edges_out":1,"D_status":"open","D_tombstoned":true,"blocking_edge_still_live":true,"edge_remove_records":0,"journal_records_added":1,"outgoing_cleanup_after_tombstone":"conflict","release_mechanism":"tombstone-satisfaction","reverse_fold_equal":true},"probe":"B-01","scenario":"S-F01-01"}
+ok
+test b02_tombstone_completed_prerequisite ... PLAN009-OBS {"obs":{"A_ready_after":true,"A_ready_before":true,"D_close_reason":"done","D_status_after":"closed","frontier":["A"]},"probe":"B-02","scenario":"S-F01-02"}
+ok
+test b03_cross_namespace_incoming ... PLAN009-OBS {"obs":{"X_ready_after":true,"X_ready_between_steps":true,"atomic_across_namespaces":false,"namespaces_written":["a","b"],"remove_in_a_after_tombstone":"ok","single_apply_two_namespaces":"invalid_args","tombstone_in_b":"ok","unchanged_after_refusal":true},"probe":"B-03","scenario":"S-F08-03"}
+ok
+test b04_late_edge_around_tombstone ... PLAN009-OBS {"obs":{"delivery_orders_equal":true,"local_add_to_tombstoned":"conflict","merged_A_ready":true,"merged_D_tombstoned":true,"merged_edge_materialized":true,"offline_replica_add":"ok","release_mechanism":"tombstone-satisfaction","stranded_report_exists":false},"probe":"B-04","scenario":"S-F11-01"}
+ok
+test b05_diamond ... PLAN009-OBS {"obs":{"A_blocked":true,"A_blockers":2,"frontier_after":["B","C"],"frontier_before":["D"]},"probe":"B-05","scenario":"S-F05-01"}
+ok
+test b06_readd_is_new_identity ... PLAN009-OBS {"obs":{"ids_distinct":true,"live_edges":1,"old_id_in_journal":true,"old_id_live":false},"probe":"B-06","scenario":"S-F07-02"}
+ok
+test b07_restore_and_edge_update_unsupported ... PLAN009-OBS {"obs":{"op_edge_update_parses":false,"op_restore_parses":false,"op_untombstone_parses":false,"readd_edge_to_tombstoned":"conflict","reopen_tombstoned":"conflict","set_on_tombstoned":"conflict"},"probe":"B-07","scenario":"S-F12-01"}
+ok
+test b08_merged_parent_cycle_issue15 ... PLAN009-OBS {"obs":{"P_blocked_after_Q_tombstone":true,"P_blocked_before":true,"P_blockers_after":["blocks"],"Q_blocked_before":true,"cycle_nodes_reported":["Q"],"cycle_size":2},"probe":"B-08","scenario":"S-F06-03"}
+ok
+test b09_merged_blocks_cycle_issue16 ... PLAN009-OBS {"obs":{"X_blocked":true,"Y_blocked":true,"Y_ready_after_X_tombstone":true,"Z_blocked_after":true,"cycles_reported":0,"release_mechanism":"tombstone-satisfaction"},"probe":"B-09","scenario":"S-F06-02"}
+ok
+test b12_stale_incoming_index_issue14 ... PLAN009-OBS {"obs":{"edges_in_T1_count":1,"edges_in_T1_point_elsewhere":true,"edges_in_T2_count":1},"probe":"B-12","scenario":"S-F07-02"}
+ok
+test b13_controls ... PLAN009-OBS {"obs":{"negative_ad8_expectation_blocked_after_tombstone":false,"positive_completion_releases":true},"probe":"B-13","scenario":"S-F01-01"}
+ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+

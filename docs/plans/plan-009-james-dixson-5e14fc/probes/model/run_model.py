@@ -31,53 +31,57 @@ def sha(p: Path) -> str:
 
 # ------------------------------------------------------------------------- release analysis
 def dangling_report(pol, s):
-    """Candidate report of survivors held by an edge whose other endpoint is tombstoned (C).
-    Independent code path from Readiness: scans stored edges directly."""
-    if pol.name == "L" or pol.tombstone_satisfies:
-        return []
-    out = set()
-    for e, x in s.edges.items():
-        if not (x["added"] and s.stored_live(e)):
-            continue
-        role = pol.roles.get(x["type"])
-        f, t = x["from"], x["to"]
-        if role in ("dependency", "parent") and s.live(f) and s.tombstoned(t):
-            out.add(f)
-        elif role == "blocker" and s.live(t) and s.tombstoned(f):
-            out.add(t)
-        elif role == "parent" and s.tombstoned(f):
-            for w, y in s.edges.items():  # waiters on the parent's children
-                if y["added"] and s.stored_live(w) and pol.roles.get(y["type"]) == "children" and y["to"] == t and s.live(y["from"]):
-                    out.add(y["from"])
-    return sorted(out)
+    """The candidate's own dangling query (proposed API, part of the candidate contract)."""
+    return pol.dangling(s)
+
+
+def _origin(after, before, e):
+    """'deletion-op' if a newly active removal of e was emitted by a deletion operation
+    (reason endpoint-deleted), else 'standalone'. Evidence-based; reads records only."""
+    new = set(after.active_causes(e)) - set(before.active_causes(e) if e in before.edges else [])
+    reasons = {r.get("reason") for r in after.records if r["kind"] == "edge_remove" and r["edge"] == e and r["cause"] in new}
+    return "deletion-op" if "endpoint-deleted" in reasons else "standalone"
+
+
+def _removed(before, after, e):
+    if e not in after.edges or not before.stored_live(e) or after.stored_live(e):
+        return None
+    new = set(after.active_causes(e)) - set(before.active_causes(e) if e in before.edges else [])
+    return ("named-edge-removal", _origin(after, before, e)) if new else ("other", None)
+
+
+def _derived(pol, after, e):
+    """Edge still stored-live, no longer effective, and an endpoint is tombstoned: the release is
+    derived from the tombstone (no edge record). Decided from state, not candidate identity."""
+    x = after.edges.get(e)
+    return bool(x and after.stored_live(e) and not pol.effective(after, e)
+                and (after.tombstoned(x["from"]) or after.tombstoned(x["to"])))
 
 
 def mechanism(pol, before, after, n, blk):
+    """Classify one lost blocker. Returns (mechanism, removal_origin)."""
     b, e, role = blk
-    x = after.edges.get(e)
-    if role == "children":
+    if role == "children" and e in after.edges:
         via = after.edges[e]["to"]
         for c, y in after.edges.items():
             if y["added"] and y["from"] == b and y["to"] == via and pol.roles.get(y["type"]) == "parent":
-                if before.stored_live(c) and not after.stored_live(c):
-                    new = set(after.active_causes(c)) - set(before.active_causes(c) if c in before.edges else [])
-                    return "named-edge-removal" if new else "other"
-                if pol.name == "L" and (after.tombstoned(b) or after.tombstoned(via)):
-                    return "derived-endpoint-tombstone"
-    if x is not None and before.stored_live(e) and not after.stored_live(e):
-        new = set(after.active_causes(e)) - set(before.active_causes(e) if e in before.edges else [])
-        return "named-edge-removal" if new else "other"
+                rm = _removed(before, after, c)
+                if rm:
+                    return rm
+                if _derived(pol, after, c):
+                    return ("derived-endpoint-tombstone", None)
+    rm = _removed(before, after, e)
+    if rm:
+        return rm
     if after.created(b) and not after.tombstoned(b) and after.status(b) in pol.app["done"]:
-        return "completion"
-    if pol.name == "L" and x is not None and (after.tombstoned(x["from"]) or after.tombstoned(x["to"])):
-        return "derived-endpoint-tombstone"
-    if after.tombstoned(b) and pol.tombstone_satisfies:
-        return "tombstone-satisfaction"
+        return ("completion", None)
+    if _derived(pol, after, e):
+        return ("derived-endpoint-tombstone", None)
+    if after.tombstoned(b) and pol.satisfied(after, b):
+        return ("tombstone-satisfaction", None)
     if role == "parent":
-        return "propagated"
-    if role == "children" and after.tombstoned(b) and pol.tombstone_satisfies:
-        return "tombstone-satisfaction"
-    return "other"
+        return ("propagated", None)
+    return ("other", None)
 
 
 def releases(pol, before, after, nodes):
@@ -89,8 +93,11 @@ def releases(pol, before, after, nodes):
             continue  # deleted itself: not a release
         lost = set(map(tuple, v["blockers"])) - set(map(tuple, ra[n]["blockers"]))
         for blk in sorted(lost):
-            out.append({"node": n, "blocker": blk[0], "edge": blk[1], "role": blk[2],
-                        "mechanism": mechanism(pol, before, after, n, blk)})
+            mech, origin = mechanism(pol, before, after, n, blk)
+            ev = {"node": n, "blocker": blk[0], "edge": blk[1], "role": blk[2], "mechanism": mech}
+            if origin:
+                ev["removal_origin"] = origin
+            out.append(ev)
     return out
 
 
@@ -105,6 +112,7 @@ class Run:
         self.walks, self.deleted = {}, set()
         self.schedule_info = None
         self.explicit = set()
+        self.step_map = None  # original step index -> executed index (supplemental transforms only)
 
     def setup(self):
         all_ns = sorted({o["ns"] for o in self.sc["setup"] if "create" in o} | {"a", "b"})
@@ -166,6 +174,16 @@ class Run:
         elif "status" in st:
             o, recs = rep.set_status(st["status"], st["value"])
             resp = {"outcome": o}
+        elif "pre_remove_for" in st:
+            node = st["pre_remove_for"]
+            removed, refused = [], []
+            for e in rep.incident(node):
+                if rep.pol.roles.get(rep.state.edges[e]["type"]):
+                    o, rr = rep.remove_edge(e, st["name"])
+                    recs += rr
+                    (removed if o == "applied" else refused).append(e)
+            resp = {"outcome": "applied" if not refused else "partial", "removed_edges": rep.redact(removed),
+                    "refused": bool(refused)}
         elif "checkpoint" in st:
             self.points[st["checkpoint"]] = rep.state.clone()
         elif "rebuild" in st:
@@ -238,7 +256,10 @@ class Run:
     def state_at(self, at):
         if at is None:
             return self.final.state
-        return self.points[at]
+        return self.points[self.mapped(at)]
+
+    def mapped(self, i):
+        return self.step_map[i] if (self.step_map and isinstance(i, int)) else i
 
     def check(self, chk):
         kind, at = chk["kind"], chk.get("at")
@@ -271,7 +292,7 @@ class Run:
             allowed = set(chk.get("allowed", ALLOWED_DEFAULT)) | {"propagated"}
             evs = []
             for idx, b, a in self.transitions:
-                if at is not None and isinstance(idx, int) and isinstance(at, int) and idx > at:
+                if at is not None and isinstance(idx, int) and isinstance(at, int) and idx > self.mapped(at):
                     continue
                 evs += [dict(e, transition=idx) for e in releases(pol, b, a, self.nodes)]
             bad = [e for e in evs if e["mechanism"] not in allowed]
@@ -282,13 +303,13 @@ class Run:
         if kind == "edge_history":
             return self.edge_history(s, chk)
         if kind == "outcome":
-            got = self.responses[chk["step"]]["outcome"]
+            got = self.responses[self.mapped(chk["step"])]["outcome"]
             return got == chk["expect"], got
         if kind == "outcome_in":
-            got = self.responses[chk["step"]]["outcome"]
+            got = self.responses[self.mapped(chk["step"])]["outcome"]
             return got in chk["expect"], got
         if kind == "no_disclosure":
-            text = M.canon(self.responses[chk["step"]])
+            text = M.canon(self.responses[self.mapped(chk["step"])])
             births = [s.edges[x]["birth"] for x in chk["hidden"] if x in s.edges]
             leaks = [x for x in chk["hidden"] if f'"{x}"' in text] + [b[:12] for b in births if b and b in text]
             return not leaks, {"leaked": leaks}
@@ -323,7 +344,7 @@ class Run:
             reported = dangling_report(pol, s)
             return set(stranded) <= set(reported), {"stranded": stranded, "reported": reported}
         if kind == "report_edge_count":
-            r = self.responses[chk["step"]]
+            r = self.responses[self.mapped(chk["step"])]
             got = len(set(r.get("affected_edges", [])) | set(r.get("retained_lineage_edges", [])))
             return got == chk["expect"], got
         if kind == "removal_records":
@@ -342,7 +363,7 @@ class Run:
             got = scope[chk["field"]]
             return got == chk["expect"], got
         if kind == "survivor":
-            got = self.responses[chk["step"]].get(chk["field"])
+            got = self.responses[self.mapped(chk["step"])].get(chk["field"])
             return got == chk["expect"], got
         raise ValueError(kind)
 
@@ -398,6 +419,34 @@ def as_of(pol, s, nodes):
                         "cause": r.get("cause") or r.get("op"), **cur})
             prev = cur
     return out
+
+
+C0_TRANSFORM = "before every delete step, insert one explicit standalone named-removal step (name 'pre-<op>') for each live blocking incident edge of the node; scenarios with apply_preview are not transformed (a deletion-only preview token is stale after separate removals by construction)"
+
+
+def transform_c0(sc):
+    """Altered setup for the SUPPLEMENTAL C0 variant. Returns (scenario, step_map) or (None, reason)."""
+    def tx(steps):
+        out, mp = [], []
+        for st in steps:
+            if "apply_preview" in st:
+                return None, None
+            if "delete" in st:
+                out.append({"pre_remove_for": st["delete"], "name": "pre-" + st["op"]})
+            mp.append(len(out))
+            out.append(st)
+        return out, mp
+    new = json.loads(json.dumps(sc))
+    steps, mp = tx(sc["steps"])
+    if steps is None:
+        return None, "apply_preview: transform undefined"
+    new["steps"] = steps
+    for rd in new.get("replicas", []):
+        rs, _ = tx(rd["steps"])
+        if rs is None:
+            return None, "apply_preview in replica"
+        rd["steps"] = rs
+    return new, mp
 
 
 def walk_scope(s, root):
@@ -532,6 +581,23 @@ def main() -> int:
                                 "predicted_newly_ready": p1["newly_ready"], "actual_newly_ready": actual_new,
                                 "predicted_frontier": p1["frontier_after"], "actual_frontier": actual_front,
                                 "consistent": (resp["outcome"] != "applied") or (p1["newly_ready"] == actual_new and p1["frontier_after"] == actual_front)})
+    # SUPPLEMENTAL (review R4): C0 on altered setups. Never frozen coverage.
+    supplemental = []
+    for sc in scen:
+        tsc, mp = transform_c0(sc)
+        if tsc is None:
+            for a2 in sc["assertions"]:
+                supplemental.append({"scenario": sc["id"], "family": sc["family"], "assertion": a2["id"], "obligation": a2["obligation"],
+                                     "binding": a2["binding"], "candidate": "C0", "variant": "C0", "layer": "model", "outcome": "not-run",
+                                     "observed": {"reason": mp}, "supplemental": True, "counts_toward_frozen": False,
+                                     "setup_transform": C0_TRANSFORM})
+            continue
+        r = Run(tsc, doc["apps"][sc["app"]], "C0", budget)
+        r.step_map = mp
+        r.execute()
+        for x in evaluate(r):
+            supplemental.append(dict(x, variant="C0", supplemental=True, counts_toward_frozen=False,
+                                     setup_transform=C0_TRANSFORM))
     # controls
     controls = []
     for ctl in doc["controls"]:
@@ -570,6 +636,15 @@ def main() -> int:
         "unsupported_in_shipped": ["restore", "edge payload update"],
     }
     c_doc = dict(common, candidate="C", contract=contract_c, results=per["C"]["results"], runs=per["C"]["runs"], controls=controls)
+    c_doc["supplemental"] = supplemental
+    c_doc["supplemental_contract"] = {
+        "name": "C0 - explicit removals first; deletion refuses while live blocking incident edges remain",
+        "why": "AD-8-strict packaging that does not rely on INT-01 (independent review R4)",
+        "setup_transform": C0_TRANSFORM,
+        "counts_toward_frozen": False,
+        "restore": "node only; standalone removals are independent and are never restored by a node restore",
+        "partial_mode": "none: deletion refuses while any required removal is unauthorized",
+    }
     l_doc = dict(common, candidate="L", contract=contract_l, results=per["L"]["results"], runs=per["L"]["runs"])
     ad8 = [x for x in per["L"]["results"] if x["obligation"] == "OB-02"]
     l_doc["ad8_compatibility"] = {
