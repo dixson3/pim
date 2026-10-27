@@ -1,5 +1,5 @@
    Compiling pim-git v0.1.0 (/Users/james/.cache/pim-plan009/src-30052b3/crates/pim-git)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.85s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.70s
      Running tests/plan009_git.rs (/Users/james/.cache/pim-plan009/target/debug/deps/plan009_git-e6c30b83723e4431)
 
 running 1 test

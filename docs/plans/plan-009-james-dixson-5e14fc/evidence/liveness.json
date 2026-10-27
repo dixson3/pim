@@ -63,9 +63,9 @@
   }
  },
  "model_sources": {
-  "pimmodel.py": "9b0459d0fac69c2299dd329de6d40da3f93f4d0c0c9cb82d3bf0c28e8661064b",
-  "pr1_regressions.py": "ab89fbf78850f966f1dc8889a4392cc284bf20bed8ebd6aea88ef0e48544261f",
-  "run_model.py": "f7ef128478e1b52b6c2ef6b7f53f79d45fee99ab17d53c1bfa0296bd3eda0bd8"
+  "pimmodel.py": "0528e7d6c494f77b0016de7c131aecca07264cb39b8816c964c5d136aa2465e4",
+  "pr1_regressions.py": "e457bd5c1e44a675200884ff41887cbeea3cf7e45ed459e969d46e509658c2e9",
+  "run_model.py": "918fda56253ec79b5cbe8368f78107efb22ea70095bb5b51d1a7d2b150731b30"
  },
  "run": {
   "status": "complete",
@@ -4794,6 +4794,7 @@
      "cross_namespace_effects": false
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [
@@ -4830,6 +4831,7 @@
      "cross_namespace_effects": false
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [
@@ -4870,6 +4872,7 @@
      "cross_namespace_effects": false
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [
@@ -4895,6 +4898,7 @@
      "records": 1
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [],
@@ -4925,6 +4929,7 @@
      "cross_namespace_effects": false
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [
@@ -4961,6 +4966,7 @@
      "cross_namespace_effects": false
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [
@@ -4998,6 +5004,7 @@
      "cross_namespace_effects": false
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [
@@ -5034,6 +5041,7 @@
      "cross_namespace_effects": false
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [
@@ -5072,6 +5080,7 @@
      "cross_namespace_effects": false
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [
@@ -5108,6 +5117,7 @@
      "cross_namespace_effects": false
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [
@@ -5144,6 +5154,7 @@
      "cross_namespace_effects": false
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [
@@ -5181,6 +5192,7 @@
      "cross_namespace_effects": false
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [
@@ -5217,6 +5229,7 @@
      "cross_namespace_effects": false
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [
@@ -5254,6 +5267,7 @@
      "cross_namespace_effects": false
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [
@@ -5291,6 +5305,7 @@
      "cross_namespace_effects": false
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [
@@ -5328,6 +5343,7 @@
      "cross_namespace_effects": false
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [
@@ -5364,6 +5380,7 @@
      "cross_namespace_effects": false
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [
@@ -5401,6 +5418,7 @@
      "cross_namespace_effects": false
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [
@@ -5438,6 +5456,7 @@
      "cross_namespace_effects": false
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [
@@ -5475,6 +5494,7 @@
      "cross_namespace_effects": false
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [
@@ -5515,6 +5535,7 @@
      "cross_namespace_effects": false
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [
@@ -5551,6 +5572,7 @@
      "cross_namespace_effects": false
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [
@@ -5580,6 +5602,7 @@
      "records": 1
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [],
@@ -5610,6 +5633,7 @@
      "cross_namespace_effects": true
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [
@@ -5644,6 +5668,7 @@
      "cross_namespace_effects": true
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [
@@ -5680,6 +5705,7 @@
      "cross_namespace_effects": true
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [
@@ -5714,6 +5740,7 @@
      "cross_namespace_effects": true
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [
@@ -5757,6 +5784,7 @@
      "records": 0
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [
@@ -5793,6 +5821,7 @@
      "cross_namespace_effects": false
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [
@@ -5829,6 +5858,7 @@
      "cross_namespace_effects": false
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [
@@ -5865,6 +5895,7 @@
      "cross_namespace_effects": false
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [
@@ -5903,6 +5934,7 @@
      "records": 1
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": {
     "mode": "enumerated",
     "records": 2,
@@ -5947,6 +5979,7 @@
      "records": 1
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": {
     "mode": "enumerated",
     "records": 2,
@@ -5993,6 +6026,7 @@
      "records": 1
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": {
     "mode": "enumerated",
     "records": 2,
@@ -6042,6 +6076,7 @@
      "noop": true
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": {
     "mode": "enumerated",
     "records": 2,
@@ -6090,6 +6125,7 @@
      "noop": true
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [
@@ -6130,6 +6166,7 @@
      "records": 1
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": {
     "mode": "enumerated",
     "records": 2,
@@ -6177,6 +6214,7 @@
      "records": 1
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": {
     "mode": "enumerated",
     "records": 2,
@@ -6227,6 +6265,7 @@
      "records": 2
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [
@@ -6274,6 +6313,7 @@
      "records": 2
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [
@@ -6322,6 +6362,7 @@
      "records": 1
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": {
     "mode": "enumerated",
     "records": 4,
@@ -6375,6 +6416,7 @@
      "records": 1
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": {
     "mode": "enumerated",
     "records": 4,
@@ -6428,6 +6470,7 @@
      "records": 1
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": {
     "mode": "enumerated",
     "records": 4,
@@ -6483,6 +6526,7 @@
      "cross_namespace_effects": false
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [
@@ -6526,6 +6570,7 @@
      "records": 0
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [],
@@ -6557,6 +6602,7 @@
      "records": 0
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [],
@@ -6588,6 +6634,7 @@
      "records": 0
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [],
@@ -6615,6 +6662,7 @@
      "records": 0
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [],
@@ -6646,6 +6694,7 @@
      "cross_namespace_effects": false
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [
@@ -6689,6 +6738,7 @@
      "outcome": "applied"
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [
@@ -6742,6 +6792,7 @@
      "outcome": "applied"
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [
@@ -6786,6 +6837,7 @@
      "reason": "app declares no cascade rule"
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [
@@ -6839,6 +6891,7 @@
      ]
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [
@@ -6891,6 +6944,7 @@
      "outcome": "applied"
     }
    ],
+   "int02_releases_all_transitions": 0,
    "schedules": null,
    "costs": {
     "delete_records": [

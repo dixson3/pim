@@ -2,13 +2,13 @@
  "schema": "plan009-comparison/1",
  "layer": "derived",
  "inputs": {
-  "baseline.json": "e136ecc1f4d399e66e6a809f50077057296071fb37648f7ed3bcbbda1c0e1fc6",
-  "cascade.json": "802b373dc58faabc65d5854d65370feb282788410478551c4115e69f2999b9f9",
-  "liveness.json": "d92d6dbf0d5bc368318182949925ef9acb89425d608dff455c82d78a05b72df4",
-  "preview.json": "73e2275645c3a46f4735db3ab87f9c5fe2367da21968bb40bb3a6638f775591c",
-  "survivors.json": "7eb596cf8ed2f5ebfb7bee39dea16b7c483700d6aa69413c23bf87c41b533424",
-  "merge-history.json": "1b2be2de00fb44468c1b192ef0f7221fe967a134f2595c2e7b9da91dff27ab68",
-  "pr1-regressions.json": "da6fe9aeee3d60fc155ef40a8a3d3fb635df0979afee17ef2a0869739b3ae2ea"
+  "baseline.json": "17626eaeab330063a30979bbf85827610546860e9747e6b572c0315c88fad9e5",
+  "cascade.json": "51b1e6226f5c045ba66a8c02889af6fa74154a4fd6e7b628954cdd3abd9e75d2",
+  "liveness.json": "43a691a853d6d8f0215d7c923191b9b5a0ee8a98c03bede556f1ae6bd50d87ba",
+  "preview.json": "7d416bee317571b795417b3f95e7def7a71b7b431c46efc2ea6372018fea32f2",
+  "survivors.json": "bbd8ee971854685842edb591350507d608a06241a6dc9860e7b661bf5d564fba",
+  "merge-history.json": "138cfa928ad217ed913e749610befad7050c014a939088719c3f94d65c6b3ae7",
+  "pr1-regressions.json": "74e9cb49aa3620d8d6c203843bbe2f0c4482adbc38d26e5abdb44136d678ddb2"
  },
  "frozen_scenarios_sha256": "b114fdf6e940a13fb9671c8b04c26ac2739bff8447cdfcd8ca94cfba34f6fd6f",
  "candidates": {
@@ -411,9 +411,14 @@
   "cascade.json": 0,
   "liveness.json": 0
  },
+ "int02_releases_all_transitions": {
+  "C": 0,
+  "L": 0,
+  "method": "every transition of every frozen scenario run (not only release_mechanisms assertions)"
+ },
  "supplemental_pr1": {
-  "cases": 16,
-  "pass": 16,
+  "cases": 20,
+  "pass": 20,
   "counts_toward_frozen": false,
   "source": "evidence/parent-review.md + evidence/parent-review-reproductions.json at primary commit b2abc95"
  },
