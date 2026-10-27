@@ -1,6 +1,7 @@
 # Log
 
 ## 2026-10-27
+- complete: plan complete (landed by `land --apply`)
 
 - landing-halt: L_RECONCILED recheck-criteria irreversible=true
 
