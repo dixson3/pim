@@ -63,8 +63,9 @@
   }
  },
  "model_sources": {
-  "pimmodel.py": "5c115eb2ef388a3ee73bdd0e123f6cdf3cbe732a7767fd1d851d234a7876eba4",
-  "run_model.py": "58ebe0e06a172aa046c538cf87e653486a08a544a38074d799dd497a2dbd0b0e"
+  "pimmodel.py": "9b0459d0fac69c2299dd329de6d40da3f93f4d0c0c9cb82d3bf0c28e8661064b",
+  "pr1_regressions.py": "ab89fbf78850f966f1dc8889a4392cc284bf20bed8ebd6aea88ef0e48544261f",
+  "run_model.py": "f7ef128478e1b52b6c2ef6b7f53f79d45fee99ab17d53c1bfa0296bd3eda0bd8"
  },
  "run": {
   "status": "complete",
@@ -5906,17 +5907,18 @@
  "contract": {
   "name": "C - explicit incident-edge tombstones",
   "operation": "delete(node, op-name, mode=strict|partial): per phase, one edge_remove record per live incident BLOCKING edge (cause=op-name, birth identity), then the node tombstone in its home namespace; lineage/association edges retained live and followable",
-  "atomicity_boundary": "one namespace per phase (single journal append); phase 1 = node's home namespace (owned removals + tombstone), later phases = each foreign owner namespace; NOT atomic across namespaces; progress markers make retry idempotent",
+  "atomicity_boundary": "one namespace per phase (single journal append); phase 1 = node's home namespace (owned removals + tombstone), later phases = each foreign owner namespace; NOT atomic across namespaces; the edge manifest is recorded in the tombstone record; retry re-derives remaining phases from the journal, re-checks write authority per phase at mutation time and reports unauthorized work as unresolved (partial); a replica that only replayed the records can resume",
   "authority": "write authority over the home namespace and every owner namespace of a removed edge, checked at apply in store scope; strict refuses before writing; partial applies authorized phases and reports unresolved effects without identities",
   "readiness": "a tombstoned prerequisite is never satisfied; an edge still pointing at one keeps blocking and is reported as dangling",
   "restore": "cause-scoped: node_restore plus edge_restore only for edges whose active removal cause is this op; independently removed edges stay removed; edges to another deleted endpoint are not restored",
   "unsupported_in_shipped": [
-   "named edge removal",
+   "operation-named/cause-bearing edge removal (EdgeRemove{id} has the birth-derived id but no cause)",
    "deletion op",
    "restore",
    "edge payload update",
    "multi-namespace apply"
-  ]
+  ],
+  "dangling_repair": "repair_dangling(edge, name): named removal of a stored-live edge with a tombstoned endpoint, allowed even when the owner node is tombstoned; requires write authority over the owner namespace (supplemental PR1-3a/3b)"
  },
  "results": [
   {
@@ -11990,7 +11992,8 @@
      "outcome": "applied",
      "records": 0,
      "noop": true,
-     "namespaces_written": []
+     "namespaces_written": [],
+     "unresolved_effects": false
     }
    ],
    "schedules": {
@@ -12030,8 +12033,7 @@
      "retained_lineage_edges": [],
      "removed_edges": [],
      "namespaces_written": [
-      "b",
-      "a"
+      "b"
      ],
      "records": 2,
      "pending_phases": 1,
@@ -12044,7 +12046,8 @@
      "noop": false,
      "namespaces_written": [
       "a"
-     ]
+     ],
+     "unresolved_effects": false
     }
    ],
    "schedules": null,
@@ -12054,8 +12057,7 @@
     ],
     "namespaces_written": [
      [
-      "b",
-      "a"
+      "b"
      ]
     ],
     "readiness_edges_examined": 1,

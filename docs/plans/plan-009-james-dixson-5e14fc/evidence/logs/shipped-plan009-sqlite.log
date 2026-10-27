@@ -1,5 +1,5 @@
    Compiling pim-sqlite v0.1.0 (/Users/james/.cache/pim-plan009/src-30052b3/crates/pim-sqlite)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.45s
      Running tests/plan009_sqlite.rs (/Users/james/.cache/pim-plan009/target/debug/deps/plan009_sqlite-153a23200eeb0e42)
 
 running 1 test

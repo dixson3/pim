@@ -2,12 +2,13 @@
  "schema": "plan009-comparison/1",
  "layer": "derived",
  "inputs": {
-  "baseline.json": "6c3b114bf8234afbe6308baeb9bdd42bc88c28b5fb70168df7b68de08329539b",
-  "cascade.json": "e2bde81a87219c7c3109316a8b09ca68eddc20963968255d531cfda51e988032",
-  "liveness.json": "15c325352b9f74587e6eef64922beabaa67f0616f71f458c9a001f902d49486b",
-  "preview.json": "7dcc34e34793d176e04f1911e153947ad7ce95c41192096b28d5ef06b0a4ce1c",
-  "survivors.json": "4ebae2f644420f29762c4513fe350a9db1ebe8775c33b86b41a5d287473cd6fa",
-  "merge-history.json": "7e4ce7d48a70826983277b2d3772c538a6b1fab56568db999cf1eca5001b26e1"
+  "baseline.json": "e136ecc1f4d399e66e6a809f50077057296071fb37648f7ed3bcbbda1c0e1fc6",
+  "cascade.json": "802b373dc58faabc65d5854d65370feb282788410478551c4115e69f2999b9f9",
+  "liveness.json": "d92d6dbf0d5bc368318182949925ef9acb89425d608dff455c82d78a05b72df4",
+  "preview.json": "73e2275645c3a46f4735db3ab87f9c5fe2367da21968bb40bb3a6638f775591c",
+  "survivors.json": "7eb596cf8ed2f5ebfb7bee39dea16b7c483700d6aa69413c23bf87c41b533424",
+  "merge-history.json": "1b2be2de00fb44468c1b192ef0f7221fe967a134f2595c2e7b9da91dff27ab68",
+  "pr1-regressions.json": "da6fe9aeee3d60fc155ef40a8a3d3fb635df0979afee17ef2a0869739b3ae2ea"
  },
  "frozen_scenarios_sha256": "b114fdf6e940a13fb9671c8b04c26ac2739bff8447cdfcd8ca94cfba34f6fd6f",
  "candidates": {
@@ -406,6 +407,16 @@
   "deletion impact preview / snapshot token",
   "survivor policies (cancellation, cascade, replacement synchronization)"
  ],
+ "int02_dependent_frozen_passes": {
+  "cascade.json": 0,
+  "liveness.json": 0
+ },
+ "supplemental_pr1": {
+  "cases": 16,
+  "pass": 16,
+  "counts_toward_frozen": false,
+  "source": "evidence/parent-review.md + evidence/parent-review-reproductions.json at primary commit b2abc95"
+ },
  "survivor_policies": [
   "app-cascade",
   "cancel-component",
@@ -443,20 +454,27 @@
   },
   {
    "id": "REC-04",
-   "text": "Edges a deletion cannot remove (late, unauthorized, invisible) stay blocking, are reported as dangling, and are released only by a later explicit named removal.",
+   "text": "Dependency-, blocker- and children-role edges a deletion cannot remove (late, unauthorized, invisible) stay blocking, are reported as dangling, and are released only by a later explicit named removal; for an edge owned by the deleted node itself this needs the narrowly scoped authorized dangling-edge repair (supplemental PR1-3a/3b). Exception: a dangling PARENT-role edge does not block, because parent semantics propagate only the parent's own blockage (PR1-2b).",
    "basis": [
     "evidence:cascade.json#A-S-F11-01-4",
     "evidence:cascade.json#A-S-F08-04-5",
-    "evidence:liveness.json#A-S-F11-01-2"
+    "evidence:liveness.json#A-S-F11-01-2",
+    "evidence:pr1-regressions.json#PR1-3a",
+    "evidence:pr1-regressions.json#PR1-2b"
    ]
   },
   {
    "id": "REC-05",
-   "text": "Atomicity is per namespace; cross-namespace deletion is phased under one operation name with idempotent retry. No multi-namespace atomic claim.",
+   "text": "Atomicity is per namespace; cross-namespace deletion is phased under one operation name. Retry re-derives the remaining phases from the journal (manifest recorded in the tombstone record, so late edges are never swept), re-checks write authority for every phase at mutation time, and reports unauthorized work as unresolved ('partial'), never as applied. Restart recovery from replayed records is modelled. No multi-namespace atomic claim.",
    "basis": [
     "evidence:baseline.json#A-S-F08-03-1",
     "evidence:cascade.json#A-S-F11-05-2",
-    "evidence:cascade.json#A-S-F11-05-4"
+    "evidence:cascade.json#A-S-F11-05-4",
+    "evidence:pr1-regressions.json#PR1-1a",
+    "evidence:pr1-regressions.json#PR1-1b",
+    "evidence:pr1-regressions.json#PR1-1d",
+    "evidence:pr1-regressions.json#PR1-1e",
+    "evidence:pr1-regressions.json#PR1-1f"
    ]
   },
   {
@@ -489,11 +507,13 @@
   },
   {
    "id": "REC-09",
-   "text": "Adopt the impact-preview contract (design/impact-preview.md): snapshot + authority-bound token, stale-snapshot/stale-authority refusal, deterministic sets.",
+   "text": "Adopt the impact-preview contract (design/impact-preview.md): snapshot + authority-bound token; apply accepts only an issued, unmodified preview and acts on its bound node and mode; stale-snapshot/stale-authority refusal; deterministic sets. The registry-based token binding and partial-mode preview are supplemental model evidence, not frozen coverage.",
    "basis": [
     "evidence:preview.json#consistency",
     "evidence:cascade.json#A-S-F13-03-1",
-    "evidence:cascade.json#A-S-F13-02-1"
+    "evidence:cascade.json#A-S-F13-02-1",
+    "evidence:pr1-regressions.json#PR1-4a",
+    "evidence:pr1-regressions.json#PR1-4d"
    ]
   },
   {
@@ -515,7 +535,7 @@
   },
   {
    "id": "REC-12",
-   "text": "Edge-removal records need an operation name/cause and the edge birth identity (format change for #27/#28); shipped EdgeRemove has neither name nor cause.",
+   "text": "Edge-removal records need an operation name/cause (format change for #27/#28). Shipped EdgeRemove{id} already identifies the edge by its birth-derived EdgeId; what it lacks is any operation name, cause or reason.",
    "basis": [
     "evidence:baseline.json#A-S-F07-02-1",
     "constraint:ID-1"
@@ -536,6 +556,11 @@
    "id": "INT-01",
    "status": "needs-operator-confirmation",
    "text": "Edge removals emitted by a deletion operation, enumerated by birth identity in a previewed manifest and journaled per edge under the operation name, are 'explicit, named, journaled edge removal' in AD-8's sense."
+  },
+  {
+   "id": "INT-02",
+   "status": "proposed-unaccepted",
+   "text": "A child whose only blockage was inherited from a parent (parent role) is released by the root mechanism of the parent's lost blocker (completion or explicit named removal), even across namespaces and without any write in the child's namespace. Evaluated causally, never as a silent 'propagated' allowance."
   }
  ],
  "distinctions": {

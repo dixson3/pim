@@ -1,4 +1,4 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
      Running tests/journal.rs (/Users/james/.cache/pim-plan009/target/debug/deps/journal-200f9baf5ef931a8)
 
 running 6 tests
@@ -9,5 +9,5 @@ test file_db_uses_wal_and_persists_schema_version ... ok
 test rebuild_equivalence_exact_from_copied_iotas ... ok
 test rebuild_equivalence_memory_vs_sqlite_file ... ok
 
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 

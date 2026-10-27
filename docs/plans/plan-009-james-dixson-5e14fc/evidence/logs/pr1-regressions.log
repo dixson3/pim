@@ -1,0 +1,16 @@
+ok   PR1-1a {"retry_outcome": "partial", "unresolved": true, "wrote_a": false, "e1_live": true, "X_blocked": true}
+ok   PR1-1b {"retry_outcome": "partial", "unresolved": true, "e1_live": true}
+ok   PR1-1c {"retry_outcome": "applied", "e1_live": false, "mechanisms": ["named-edge-removal"]}
+ok   PR1-1d {"retry_outcome": "applied", "e1_live": false, "e1_cause": ["del1"]}
+ok   PR1-1e {"retry_outcome": "partial", "unresolved": true, "e1_live": true}
+ok   PR1-1f {"retry_outcome": "applied", "e1_live": false, "late1_live": true}
+ok   PR1-2a {"K_ready": true, "e1_live": true, "namespaces_written": ["b"], "mechanism": "named-edge-removal", "via": "parent-propagation", "frozen_vocabulary_check_passes_only_under_INT_02": true}
+ok   PR1-2b {"K_ready": true, "K_in_dangling_report": true}
+ok   PR1-3a {"generic_remove": "refused", "repair": "applied", "X_ready": true, "mechanisms": ["named-edge-removal"]}
+ok   PR1-3b {"repair": "refused", "X_ready": false}
+ok   PR1-4a {"outcome": "refused", "A_tomb": false, "B_tomb": false}
+ok   PR1-4b {"outcome": "refused", "A_tomb": false}
+ok   PR1-4c {"outcome": "refused", "A_tomb": false}
+ok   PR1-4d {"would_outcome": "partial", "apply_outcome": "partial", "D_tomb": true, "e1_live": true}
+ok   PR1-4e {"would_outcome": "refused", "apply_outcome": "refused", "D_tomb": false}
+ok   PR1-4f {"would_outcome": "applied", "unknown_namespaces": true, "apply_outcome": "partial", "leak": false}
