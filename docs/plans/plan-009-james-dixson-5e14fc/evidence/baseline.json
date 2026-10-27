@@ -2,9 +2,9 @@
  "schema": "plan009-evidence/1",
  "layer": "shipped",
  "candidate": "S",
- "generated_utc": "2026-10-27T22:23:02Z",
+ "generated_utc": "2026-10-27T22:31:16Z",
  "base_commit": "30052b3fd30d9330b713be60cd40e36a5f76acf7",
- "bundle_head": "2c695f1c3e46ff6ed8d60d50f2fba8c74962c028",
+ "bundle_head": "866bb0db8d5aad8a40ee239d26a86dce8882e86a",
  "production_drift_vs_head": "none (no diff in crates/ Cargo.toml Cargo.lock apps/)",
  "export": "git archive <base> Cargo.toml Cargo.lock rust-toolchain.toml apps crates -> <cache>/src-<base>; probe files copied in; repository untouched",
  "frozen": {
@@ -37,14 +37,14 @@
    "command": "cargo test --offline --locked -p pim-core --test readiness",
    "cwd": "<cache>/src-<base> (disposable export)",
    "exit": 0,
-   "seconds": 1,
+   "seconds": 0,
    "passed": 10,
    "failed": 0,
    "ignored": 0,
    "filtered": 0,
    "status": "pass",
    "log": "evidence/logs/shipped-calib-readiness.log",
-   "log_sha256": "f0bfa46a6e1680e67e6ea28309064da8485e60b7db6350dd7d2dbcd393221351"
+   "log_sha256": "b4649d93fe234e670997486d3e88677c999c13a48c04df231318081c93afc506"
   },
   {
    "label": "calib-store",
@@ -58,7 +58,7 @@
    "filtered": 43,
    "status": "pass",
    "log": "evidence/logs/shipped-calib-store.log",
-   "log_sha256": "5847fb761f2aaa663751f7645683236d4a43a679be11064a81a427b447b10037"
+   "log_sha256": "0dae35367d272308ae70bb4b9708118c15db7a85e00a07abf781b1ca10f1bf2d"
   },
   {
    "label": "calib-sqlite-journal",
@@ -72,7 +72,7 @@
    "filtered": 0,
    "status": "pass",
    "log": "evidence/logs/shipped-calib-sqlite-journal.log",
-   "log_sha256": "5c25c3bd16de35c40000fafcf97421b8355b11a1f60ace634dd31112119b462e"
+   "log_sha256": "80383fc0be27f95853f7d581c93c230dd647e4039b5e9b0852666152c7682ce5"
   },
   {
    "label": "calib-sqlite-namespace",
@@ -86,14 +86,14 @@
    "filtered": 0,
    "status": "pass",
    "log": "evidence/logs/shipped-calib-sqlite-namespace.log",
-   "log_sha256": "6a678a86907b5c4927bb5debafb44c23465b403ff186230c9c415b09810ca0ed"
+   "log_sha256": "64fc74198b42f7ea40775a45b41ea7abc82e88a80d3de70d675f1c18818eb9e5"
   },
   {
    "label": "exp001-scratch",
    "command": "cargo test --offline --locked -p pim-core --test exp001_scratch -- --nocapture",
    "cwd": "<cache>/src-<base> (disposable export)",
    "exit": 0,
-   "seconds": 0,
+   "seconds": 1,
    "passed": 3,
    "failed": 0,
    "ignored": 0,
@@ -107,21 +107,21 @@
    "command": "cargo test --offline --locked -p pim-core --test plan009_core -- --nocapture --test-threads=1",
    "cwd": "<cache>/src-<base> (disposable export)",
    "exit": 0,
-   "seconds": 1,
+   "seconds": 0,
    "passed": 11,
    "failed": 0,
    "ignored": 0,
    "filtered": 0,
    "status": "pass",
    "log": "evidence/logs/shipped-plan009-core.log",
-   "log_sha256": "c7fe65f2cc58d6c1ba14d6b3eb45c8d9451a1a2f5dd361192a9f1211c06a6108"
+   "log_sha256": "98a3e35ec68046e09e7409371f577fabe6d244b81ee0f1ef60a21e2bf8a4ddde"
   },
   {
    "label": "plan009-sqlite",
    "command": "cargo test --offline --locked -p pim-sqlite --test plan009_sqlite -- --nocapture",
    "cwd": "<cache>/src-<base> (disposable export)",
    "exit": 0,
-   "seconds": 0,
+   "seconds": 1,
    "passed": 1,
    "failed": 0,
    "ignored": 0,
@@ -135,14 +135,14 @@
    "command": "cargo test --offline --locked -p pim-git --test plan009_git -- --nocapture",
    "cwd": "<cache>/src-<base> (disposable export)",
    "exit": 0,
-   "seconds": 1,
+   "seconds": 0,
    "passed": 1,
    "failed": 0,
    "ignored": 0,
    "filtered": 0,
    "status": "pass",
    "log": "evidence/logs/shipped-plan009-git.log",
-   "log_sha256": "90e6efd574fa01ca8ff1eb68c31ce72b7a4e6bcf88b9c3bdc965d40e93e55934"
+   "log_sha256": "d34e1a148b37fdff52c1a6265ef21b9a44b9b7045b7db3315c45ee10d8ed42eb"
   }
  ],
  "totals": {

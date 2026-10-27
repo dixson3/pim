@@ -1,0 +1,907 @@
+{
+ "schema": "plan009-evidence/1",
+ "layer": "model",
+ "frozen": {
+  "scenarios_sha256": "b114fdf6e940a13fb9671c8b04c26ac2739bff8447cdfcd8ca94cfba34f6fd6f",
+  "contracts_sha256": "f99fc2633f86f39dd85ee36166d5da2f17d4dc591cd0630036829aa32f408c73",
+  "coverage_freeze": "9755fccdc59f951a4ee4da15267724d704f018f6d0569c7e8996c7c925dfaab2",
+  "scenario_hashes": {
+   "S-F01-01": "29d3573c4c7286f5a1e10ced8ef1a5fe2d0f700cdf52bb8890161654a64c70ee",
+   "S-F01-02": "09f0bd7aeae012d446a6c4d7575a5eed95b9e16aa5705dbc0f71ae7a1e16df94",
+   "S-F01-03": "bba659e0e991fb2938d40b0bfad46119cc5cacdc5c34f35c71c93c4cb1ac4a5c",
+   "S-F01-04": "f10c5a1a48501fda7778b12bb462d201694f5b7d914261965d29b05af1168a29",
+   "S-F02-01": "256134ac801c3871790ad608167033abaf26855b2cc5e59e56fb6b0f22cd591d",
+   "S-F02-02": "502b8c3837f308d0638c0ba7fe3d5ca77d125257f92df812f08b42f73b2cbe61",
+   "S-F02-03": "5f2c9bc42493a25a99313629fcfe04651adee6f2fd7558c500fef5e458168016",
+   "S-F02-04": "7bb46939b1379666f451404bae92e23a500366c8e40e843420dd607a29ba0799",
+   "S-F03-01": "9e50dc54df4229169f68bbd9f9fdb9610069df3eb7edbe4025d62fe48db614f2",
+   "S-F03-02": "fb244592e8d437fc1e7123aac1f21b4d5aa4c7750e622f325df367fe182deea0",
+   "S-F04-01": "7bf04907f7f86a8f51d6331d7f7485d1fa7153ce6d2b2610c0f06234258f44b0",
+   "S-F04-02": "bc7a05620cac52580c71f31c4b782d307b1c8cc5dee7c55964b06c78482e0204",
+   "S-F04-03": "5fb59513e53e871cb83d69dbb4044b986bc00735c58fd779a9dc0f8a08ff0e05",
+   "S-F05-01": "f2774701f52e449e1194b9ab76a872aa28765440f3a43a26c5d83cd027a9404d",
+   "S-F05-02": "d3ecc3ab5fa09aa7c236ebd77fd711f1d56914e7f67166e069ea9a5c331d9738",
+   "S-F05-03": "d1bb165480259db4f62d5ee1f03490061d9952899089c431d5cd99e034da5fce",
+   "S-F05-04": "0c7cbb5a7eb40ee75a331785b6a2750d68a9bcd96b0804ca3172bf13c8b49802",
+   "S-F06-01": "77f83d65760caa3b708e8cc02b699f8f01012ca7cb0f8b96dc2fabdb3b183ad0",
+   "S-F06-02": "34d0ebf52f80ccb66af8350d6d1b45a1a1c626020c9a666cd6c0f601d0b9f921",
+   "S-F06-03": "aab7927d3e75f46887e1c3e0fe1acec1d7b981db9f8b29e16cc2a426cdfb2215",
+   "S-F07-01": "3d6efd966fd02dbc4b8da4a7876c3df4d66777a87ffce8a7c9855f4973aeb66c",
+   "S-F07-02": "2588dedaabe33c79ce3c1b96a85bf6b56bad643b856e2b34b7544408f8da21ba",
+   "S-F07-03": "6f52087b8a8445e453d4add3263d0a47563d5a7dc016c28a126d6c1bfc2e6e38",
+   "S-F08-01": "8605bb5ada124ef4cb5db8fc0f2637d9ec007f89dd39aea7a00ef862496c591c",
+   "S-F08-02": "dbb8ee745f5f267a5f16b3ae61541ce5b0fff4f5a53c31ee7b992878d0a079d9",
+   "S-F08-03": "3a677c282afbbb531bffe549dcfdb4115f1d3a722dd6bf00282ca9d1fe33720e",
+   "S-F08-04": "a1256d3870d6ce7fcc109fe88b81b32e8f350126e132394ec15da1c0abf0727a",
+   "S-F09-01": "c0012f96a33f48abf3fc4149304ded9b9a9fc07997d4224f59c60d454ed5db3b",
+   "S-F10-01": "42b166150774832c7c5e9b5dca6bd0189fff1750a6592d040c4820b2e594437a",
+   "S-F10-02": "ec7480665e9971c4dc1a910cfbc34efc9ad31f7e66992d07a13eda64990ad22f",
+   "S-F10-03": "b040ca493e22644473420a4038ef7686d1e8835f55194f8431acdb8304b2c689",
+   "S-F11-01": "4094ccc1230a8ebdb4503456b2662a4c6910381791191690b0643a363ad212bb",
+   "S-F11-02": "15f4b3ab18ed13b93d6e8acb70fe545889206c63c3694ce60b8f02e693cb185f",
+   "S-F11-03": "741b5a48fd50eed3c7713304da261f391c466488a1426c89fa7f3bd5a573bd5a",
+   "S-F11-04": "52ab00b4d97afa9acd4b9ba54b22318cc5178189e13c225cf5b6fe4de5732e60",
+   "S-F11-05": "c077a606809ad7eb43e0a126515948c8730b8abfc482358bc58d8fe8715d047f",
+   "S-F11-06": "2addf1b17655918bbb6b7a4eb4690150d4600cf193531ad6a869d8ebc10b109f",
+   "S-F11-07": "834ada1120ba4f91e37eeb3d8f122cbdb0f4e2cd8e1fd432a30b9db30159b533",
+   "S-F12-01": "d1e8171117506b7323f655cb650d93d11969b00a09556d3d4fbf8452e16008b1",
+   "S-F12-02": "73c3a4434c0bad5e9809419b89968125dfc4a49c2187031f1f07511652545389",
+   "S-F12-03": "34a171a5679b7dc61ada6b2135a05de1a40d33a756ac8ec88462facddc6dd12f",
+   "S-F12-04": "858409086cc0ded2a6784f0b11ebaf960c29457bc954757820a4e5addc13f520",
+   "S-F12-05": "d7bf1eadc5116f7ea5e2e8852045ce5b0a978845e48e43acac9d0edfb76c32ca",
+   "S-F13-01": "669945e66323331c490e490ae0f919f58e575c30b5175872c418b884998a6d8a",
+   "S-F13-02": "caf3667acbca9a5575c1170b2b831578ebc22f86300826efdc07d4a1d431cf99",
+   "S-F13-03": "d9b0d07caeb23471dca2a3061ce72c2ed0348d9e1692f7d9f053ea9d9c0c5b52",
+   "S-F13-04": "5fc697ac465204c39093b9c43e89aa7973ef5ef501ec69fe290df1fb2343b43f",
+   "S-F13-05": "b3a997e3c9a5c7f204470097b60fed4214d4423e2485fa62cef7e70e5646d0bc",
+   "S-F14-01": "8953b9b2c405415ed39865be293d0e2bc1fbc5e8989dde2f7970697253248fd6",
+   "S-F14-02": "f8c22fb6e14ab7aa7b04eb8c819bf0ec82292035042b3dadc582a3cb016e8f7d",
+   "S-F14-03": "ce6960b77b3b38b3fe585075e9a2d50ccb79f34a14dcedb88b1378a62c4ff0f6",
+   "S-F14-04": "5f1db5db38e446fae2fc5bfabcb8126c1433d12c0045ffeeca165b884d5c1925",
+   "S-F14-05": "8e34e9aec7024e5976899d9a8bfa31f5e953be96744cb1dabd8411b9629b696d",
+   "S-F14-06": "bd635f84699f3861e61efa3b9439eae7f6d91a11ecd378b6bf1853d75d26c77c"
+  }
+ },
+ "model_sources": {
+  "pimmodel.py": "2dd9946ce53cab13b017812c735066c6165c5c0e1068d73cb8c546cc1bf6eb05",
+  "run_model.py": "9ce6dc6a64e19e66bdacc35c6aa65fe85ffaa5f6c407e20f43af9b5782b7f2cd"
+ },
+ "run": {
+  "status": "complete",
+  "scenarios": 54,
+  "schedules": 1704,
+  "elapsed_s": 0.09,
+  "budget": {
+   "schedule_rule": "enumerate all delivery orders of non-setup records when count <= 6; else seeded sample",
+   "enumerate_max_records": 6,
+   "sample_seed": 9009,
+   "sample_size": 240,
+   "max_total_schedules": 6000,
+   "timeout_model_full_s": 300,
+   "timeout_shipped_full_s": 2400,
+   "timeout_verify_recorded_s": 240,
+   "order": "scenarios in file order; candidates C then L; controls after"
+  },
+  "partial": false
+ },
+ "supplemental": [],
+ "file": "survivors",
+ "runs": [
+  {
+   "scenario": "S-F14-01",
+   "candidate": "C",
+   "app": "issue",
+   "responses": [
+    {
+     "op": "del1",
+     "node": "R",
+     "candidate": "C",
+     "outcome": "applied",
+     "affected_edges": [
+      "e1",
+      "e2"
+     ],
+     "retained_lineage_edges": [],
+     "removed_edges": [
+      "e1",
+      "e2"
+     ],
+     "namespaces_written": [
+      "a"
+     ],
+     "records": 4,
+     "pending_phases": 0,
+     "unauthorized_effects": false
+    }
+   ],
+   "walks": {
+    "w1": {
+     "state": "root-deleted",
+     "root": "R",
+     "auto_rerooted": false,
+     "options": [
+      "explicit-reroot",
+      "global-scope",
+      "close-walk"
+     ],
+     "note": "scope requires an explicit decision; survivors keep their state"
+    }
+   },
+   "final_status": {
+    "R": "open",
+    "K1": "open",
+    "K2": "open"
+   },
+   "assertions": [
+    {
+     "assertion": "A-S-F14-01-1",
+     "obligation": "OB-13",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F14-01-2",
+     "obligation": "OB-13",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F14-01-3",
+     "obligation": "OB-18",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F14-01-4",
+     "obligation": "OB-18",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F14-01-5",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F14-01-6",
+     "obligation": "OB-02",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F14-01",
+   "candidate": "L",
+   "app": "issue",
+   "responses": [
+    {
+     "op": "del1",
+     "node": "R",
+     "candidate": "L",
+     "outcome": "applied",
+     "affected_edges": [
+      "e1",
+      "e2"
+     ],
+     "removed_edges": [],
+     "namespaces_written": [
+      "a"
+     ],
+     "records": 1,
+     "cross_namespace_effects": false
+    }
+   ],
+   "walks": {
+    "w1": {
+     "state": "root-deleted",
+     "root": "R",
+     "auto_rerooted": false,
+     "options": [
+      "explicit-reroot",
+      "global-scope",
+      "close-walk"
+     ],
+     "note": "scope requires an explicit decision; survivors keep their state"
+    }
+   },
+   "final_status": {
+    "R": "open",
+    "K1": "open",
+    "K2": "open"
+   },
+   "assertions": [
+    {
+     "assertion": "A-S-F14-01-1",
+     "obligation": "OB-13",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F14-01-2",
+     "obligation": "OB-13",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F14-01-3",
+     "obligation": "OB-18",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F14-01-4",
+     "obligation": "OB-18",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F14-01-5",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F14-01-6",
+     "obligation": "OB-02",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F14-02",
+   "candidate": "C",
+   "app": "issue",
+   "responses": [
+    {
+     "op": "del1",
+     "node": "M",
+     "candidate": "C",
+     "outcome": "applied",
+     "affected_edges": [
+      "e1",
+      "e2"
+     ],
+     "retained_lineage_edges": [],
+     "removed_edges": [
+      "e1",
+      "e2"
+     ],
+     "namespaces_written": [
+      "a"
+     ],
+     "records": 4,
+     "pending_phases": 0,
+     "unauthorized_effects": false
+    },
+    {
+     "policy": "retain-all",
+     "status_changes": {},
+     "records": 0,
+     "outcome": "applied"
+    }
+   ],
+   "walks": {},
+   "final_status": {
+    "W": "open",
+    "X": "open",
+    "M": "open",
+    "Y": "open"
+   },
+   "assertions": [
+    {
+     "assertion": "A-S-F14-02-1",
+     "obligation": "OB-14",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F14-02-2",
+     "obligation": "OB-14",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F14-02-3",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F14-02",
+   "candidate": "L",
+   "app": "issue",
+   "responses": [
+    {
+     "op": "del1",
+     "node": "M",
+     "candidate": "L",
+     "outcome": "applied",
+     "affected_edges": [
+      "e1",
+      "e2"
+     ],
+     "removed_edges": [],
+     "namespaces_written": [
+      "a"
+     ],
+     "records": 1,
+     "cross_namespace_effects": false
+    },
+    {
+     "policy": "retain-all",
+     "status_changes": {},
+     "records": 0,
+     "outcome": "applied"
+    }
+   ],
+   "walks": {},
+   "final_status": {
+    "W": "open",
+    "X": "open",
+    "M": "open",
+    "Y": "open"
+   },
+   "assertions": [
+    {
+     "assertion": "A-S-F14-02-1",
+     "obligation": "OB-14",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F14-02-2",
+     "obligation": "OB-14",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F14-02-3",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F14-03",
+   "candidate": "C",
+   "app": "issue-cancel",
+   "responses": [
+    {
+     "op": "del1",
+     "node": "M",
+     "candidate": "C",
+     "outcome": "applied",
+     "affected_edges": [
+      "e1",
+      "e2"
+     ],
+     "retained_lineage_edges": [],
+     "removed_edges": [
+      "e1",
+      "e2"
+     ],
+     "namespaces_written": [
+      "a"
+     ],
+     "records": 4,
+     "pending_phases": 0,
+     "unauthorized_effects": false
+    },
+    {
+     "policy": "cancel-component",
+     "status_changes": {},
+     "records": 0,
+     "outcome": "refused",
+     "reason": "explicit operator/app authorization required"
+    },
+    {
+     "policy": "cancel-component",
+     "status_changes": {
+      "W": "canceled",
+      "X": "canceled"
+     },
+     "records": 2,
+     "outcome": "applied"
+    }
+   ],
+   "walks": {},
+   "final_status": {
+    "W": "canceled",
+    "X": "canceled",
+    "M": "open",
+    "Y": "open"
+   },
+   "assertions": [
+    {
+     "assertion": "A-S-F14-03-1",
+     "obligation": "OB-14",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F14-03-2",
+     "obligation": "OB-14",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F14-03-3",
+     "obligation": "OB-14",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F14-03-4",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F14-03-5",
+     "obligation": "OB-14",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F14-03",
+   "candidate": "L",
+   "app": "issue-cancel",
+   "responses": [
+    {
+     "op": "del1",
+     "node": "M",
+     "candidate": "L",
+     "outcome": "applied",
+     "affected_edges": [
+      "e1",
+      "e2"
+     ],
+     "removed_edges": [],
+     "namespaces_written": [
+      "a"
+     ],
+     "records": 1,
+     "cross_namespace_effects": false
+    },
+    {
+     "policy": "cancel-component",
+     "status_changes": {},
+     "records": 0,
+     "outcome": "refused",
+     "reason": "explicit operator/app authorization required"
+    },
+    {
+     "policy": "cancel-component",
+     "status_changes": {
+      "W": "canceled",
+      "X": "canceled"
+     },
+     "records": 2,
+     "outcome": "applied"
+    }
+   ],
+   "walks": {},
+   "final_status": {
+    "W": "canceled",
+    "X": "canceled",
+    "M": "open",
+    "Y": "open"
+   },
+   "assertions": [
+    {
+     "assertion": "A-S-F14-03-1",
+     "obligation": "OB-14",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F14-03-2",
+     "obligation": "OB-14",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F14-03-3",
+     "obligation": "OB-14",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F14-03-4",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F14-03-5",
+     "obligation": "OB-14",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F14-04",
+   "candidate": "C",
+   "app": "issue",
+   "responses": [
+    {
+     "op": "del1",
+     "node": "M",
+     "candidate": "C",
+     "outcome": "applied",
+     "affected_edges": [
+      "e1",
+      "e2"
+     ],
+     "retained_lineage_edges": [],
+     "removed_edges": [
+      "e1",
+      "e2"
+     ],
+     "namespaces_written": [
+      "a"
+     ],
+     "records": 4,
+     "pending_phases": 0,
+     "unauthorized_effects": false
+    },
+    {
+     "policy": "app-cascade",
+     "status_changes": {},
+     "records": 0,
+     "outcome": "refused",
+     "reason": "app declares no cascade rule"
+    }
+   ],
+   "walks": {},
+   "final_status": {
+    "W": "open",
+    "X": "open",
+    "M": "open",
+    "Y": "open"
+   },
+   "assertions": [
+    {
+     "assertion": "A-S-F14-04-1",
+     "obligation": "OB-14",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F14-04-2",
+     "obligation": "OB-14",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F14-04-3",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F14-04",
+   "candidate": "L",
+   "app": "issue",
+   "responses": [
+    {
+     "op": "del1",
+     "node": "M",
+     "candidate": "L",
+     "outcome": "applied",
+     "affected_edges": [
+      "e1",
+      "e2"
+     ],
+     "removed_edges": [],
+     "namespaces_written": [
+      "a"
+     ],
+     "records": 1,
+     "cross_namespace_effects": false
+    },
+    {
+     "policy": "app-cascade",
+     "status_changes": {},
+     "records": 0,
+     "outcome": "refused",
+     "reason": "app declares no cascade rule"
+    }
+   ],
+   "walks": {},
+   "final_status": {
+    "W": "open",
+    "X": "open",
+    "M": "open",
+    "Y": "open"
+   },
+   "assertions": [
+    {
+     "assertion": "A-S-F14-04-1",
+     "obligation": "OB-14",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F14-04-2",
+     "obligation": "OB-14",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F14-04-3",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F14-05",
+   "candidate": "C",
+   "app": "issue",
+   "responses": [
+    {
+     "op": "del1",
+     "node": "M",
+     "candidate": "C",
+     "outcome": "applied",
+     "affected_edges": [
+      "e1",
+      "e2"
+     ],
+     "retained_lineage_edges": [],
+     "removed_edges": [
+      "e1",
+      "e2"
+     ],
+     "namespaces_written": [
+      "a"
+     ],
+     "records": 4,
+     "pending_phases": 0,
+     "unauthorized_effects": false
+    },
+    {
+     "policy": "replace-sync",
+     "status_changes": {},
+     "records": 0,
+     "outcome": "refused",
+     "reason": "replacement synchronization needs an explicit node and order; none is inferred"
+    },
+    {
+     "policy": "replace-sync",
+     "status_changes": {},
+     "records": 3,
+     "outcome": "applied",
+     "created": [
+      "S1"
+     ]
+    }
+   ],
+   "walks": {},
+   "final_status": {
+    "W": "open",
+    "X": "open",
+    "M": "open",
+    "Y": "open"
+   },
+   "assertions": [
+    {
+     "assertion": "A-S-F14-05-1",
+     "obligation": "OB-14",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F14-05-2",
+     "obligation": "OB-14",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F14-05-3",
+     "obligation": "OB-14",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F14-05-4",
+     "obligation": "OB-14",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F14-05-5",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F14-05",
+   "candidate": "L",
+   "app": "issue",
+   "responses": [
+    {
+     "op": "del1",
+     "node": "M",
+     "candidate": "L",
+     "outcome": "applied",
+     "affected_edges": [
+      "e1",
+      "e2"
+     ],
+     "removed_edges": [],
+     "namespaces_written": [
+      "a"
+     ],
+     "records": 1,
+     "cross_namespace_effects": false
+    },
+    {
+     "policy": "replace-sync",
+     "status_changes": {},
+     "records": 0,
+     "outcome": "refused",
+     "reason": "replacement synchronization needs an explicit node and order; none is inferred"
+    },
+    {
+     "policy": "replace-sync",
+     "status_changes": {},
+     "records": 3,
+     "outcome": "applied",
+     "created": [
+      "S1"
+     ]
+    }
+   ],
+   "walks": {},
+   "final_status": {
+    "W": "open",
+    "X": "open",
+    "M": "open",
+    "Y": "open"
+   },
+   "assertions": [
+    {
+     "assertion": "A-S-F14-05-1",
+     "obligation": "OB-14",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F14-05-2",
+     "obligation": "OB-14",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F14-05-3",
+     "obligation": "OB-14",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F14-05-4",
+     "obligation": "OB-14",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F14-05-5",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F14-06",
+   "candidate": "C",
+   "app": "issue-cascade",
+   "responses": [
+    {
+     "op": "del1",
+     "node": "M",
+     "candidate": "C",
+     "outcome": "applied",
+     "affected_edges": [
+      "e1",
+      "e2"
+     ],
+     "retained_lineage_edges": [],
+     "removed_edges": [
+      "e1",
+      "e2"
+     ],
+     "namespaces_written": [
+      "a"
+     ],
+     "records": 4,
+     "pending_phases": 0,
+     "unauthorized_effects": false
+    },
+    {
+     "policy": "app-cascade",
+     "status_changes": {},
+     "records": 0,
+     "outcome": "refused",
+     "reason": "explicit operator/app authorization required"
+    },
+    {
+     "policy": "app-cascade",
+     "status_changes": {
+      "X": "canceled"
+     },
+     "records": 1,
+     "outcome": "applied"
+    }
+   ],
+   "walks": {},
+   "final_status": {
+    "W": "open",
+    "X": "canceled",
+    "M": "open",
+    "Y": "open"
+   },
+   "assertions": [
+    {
+     "assertion": "A-S-F14-06-1",
+     "obligation": "OB-14",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F14-06-2",
+     "obligation": "OB-14",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F14-06-3",
+     "obligation": "OB-14",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F14-06-4",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F14-06",
+   "candidate": "L",
+   "app": "issue-cascade",
+   "responses": [
+    {
+     "op": "del1",
+     "node": "M",
+     "candidate": "L",
+     "outcome": "applied",
+     "affected_edges": [
+      "e1",
+      "e2"
+     ],
+     "removed_edges": [],
+     "namespaces_written": [
+      "a"
+     ],
+     "records": 1,
+     "cross_namespace_effects": false
+    },
+    {
+     "policy": "app-cascade",
+     "status_changes": {},
+     "records": 0,
+     "outcome": "refused",
+     "reason": "explicit operator/app authorization required"
+    },
+    {
+     "policy": "app-cascade",
+     "status_changes": {
+      "X": "canceled"
+     },
+     "records": 1,
+     "outcome": "applied"
+    }
+   ],
+   "walks": {},
+   "final_status": {
+    "W": "open",
+    "X": "canceled",
+    "M": "open",
+    "Y": "open"
+   },
+   "assertions": [
+    {
+     "assertion": "A-S-F14-06-1",
+     "obligation": "OB-14",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F14-06-2",
+     "obligation": "OB-14",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F14-06-3",
+     "obligation": "OB-14",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F14-06-4",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    }
+   ]
+  }
+ ]
+}

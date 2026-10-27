@@ -72,7 +72,7 @@ for t in bd pim gh; do
 done
 
 if [ "$MODE" = verify ]; then
-  with_timeout 240 "${PY[@]}" "$HERE/verify_recorded.py" --bundle "$BUNDLE" --cache "$CACHE" \
+  PATH="$SHIM:$PATH" UV_OFFLINE=1 with_timeout 240 "${SANDBOX[@]}" "${PY[@]}" "$HERE/verify_recorded.py" --bundle "$BUNDLE" --cache "$CACHE" \
     --base "$BASE_COMMIT" --require-shipped-smoke "$REQUIRE_SHIPPED_SMOKE"
   rc=$?
   [ $rc -eq 124 ] && echo "INCONCLUSIVE: --verify-recorded exceeded 240 s" >&2
@@ -82,7 +82,9 @@ fi
 # ------------------------------------------------------------------ full mode
 mkdir -p "$LOGS"
 STAMP="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-PRE_STATUS="$(git -C "$REPO" status --porcelain=v1 --untracked-files=all | grep -v '^.. \.worktrees/' | shasum -a 256 | cut -c1-64)"
+repo_status() { git -C "$REPO" status --porcelain=v1 --untracked-files=all | grep -v '^.. \.worktrees/' | LC_ALL=C sort; }
+repo_status > "$CACHE/status-pre.txt"
+PRE_STATUS="$(shasum -a 256 < "$CACHE/status-pre.txt" | cut -c1-64)"
 MARK="$CACHE/run.marker"; : > "$MARK"; sleep 1
 
 git -C "$REPO" rev-parse --verify --quiet "$BASE_COMMIT^{commit}" >/dev/null || { echo "FAIL: baseline $BASE_COMMIT not in repository" >&2; exit 1; }
@@ -124,7 +126,9 @@ for entry in "${CMDS[@]}"; do
   printf '%s\t%s\t%s\t%s\n' "$label" "$rc" "$(( $(date +%s) - s ))" "$cmd" >> "$RESULTS"
 done
 
-POST_STATUS="$(git -C "$REPO" status --porcelain=v1 --untracked-files=all | grep -v '^.. \.worktrees/' | shasum -a 256 | cut -c1-64)"
+repo_status > "$CACHE/status-post.txt"
+POST_STATUS="$(shasum -a 256 < "$CACHE/status-post.txt" | cut -c1-64)"
+diff "$CACHE/status-pre.txt" "$CACHE/status-post.txt" > "$LOGS/repo-status-diff.txt" 2>&1 || true
 BEADS_TOUCHED="$(find "$REPO/.beads" -newer "$MARK" -type f 2>/dev/null | wc -l | tr -d ' ')"
 SHIM_CALLS="$(wc -l < "$CACHE/shim.log" | tr -d ' ')"
 
@@ -151,4 +155,4 @@ fi
 
 echo "shipped aggregate rc=$AGG model rc=$MODEL_RC (logs: $LOGS)"
 [ $AGG -eq 0 ] && [ $MODEL_RC -eq 0 ] || exit 1
-exec "$0" --verify-recorded
+exec bash "$0" --verify-recorded
