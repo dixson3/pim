@@ -1,0 +1,65 @@
+{
+ "plan_dir": "docs/plans/plan-008-james-dixson-c340b7",
+ "depth": 0,
+ "max_depth": 2,
+ "harness_incomplete": false,
+ "unjudged": [],
+ "skipped_self_reference": [],
+ "preamble_present": false,
+ "judgeable": 4,
+ "at_completion_binding": true,
+ "require_evaluated": 1.0,
+ "class_a_fraction": 0.6667,
+ "evaluated_fraction": 0.6667,
+ "total": 6,
+ "class_a": 4,
+ "evaluated": 4,
+ "failed": [],
+ "criteria": [
+  {
+   "id": "SC1",
+   "kind": "clause",
+   "command": "test -s docs/plans/plan-008-james-dixson-c340b7/probes/validate_package.py && uv run --no-project docs/plans/plan-008-james-dixson-c340b7/probes/validate_package.py --section coverage",
+   "expected_exit": "0",
+   "actual_exit": 0,
+   "status": "holds"
+  },
+  {
+   "id": "SC2",
+   "kind": "clause",
+   "command": "test -s docs/plans/plan-008-james-dixson-c340b7/probes/run.sh && bash docs/plans/plan-008-james-dixson-c340b7/probes/run.sh",
+   "expected_exit": "0",
+   "actual_exit": 0,
+   "status": "holds"
+  },
+  {
+   "id": "SC3",
+   "kind": "clause",
+   "command": "test -s docs/plans/plan-008-james-dixson-c340b7/probes/test_validate_package.py && uv run --no-project python -m unittest discover -s docs/plans/plan-008-james-dixson-c340b7/probes -p 'test_*.py'",
+   "expected_exit": "0",
+   "actual_exit": 0,
+   "status": "holds"
+  },
+  {
+   "id": "SC4",
+   "kind": "clause",
+   "command": "test -s docs/plans/plan-008-james-dixson-c340b7/probes/validate_package.py && uv run --no-project docs/plans/plan-008-james-dixson-c340b7/probes/validate_package.py --section all",
+   "expected_exit": "0",
+   "actual_exit": 0,
+   "status": "holds"
+  },
+  {
+   "id": "SC5",
+   "kind": "manual",
+   "status": "not-evaluated"
+  },
+  {
+   "id": "SC6",
+   "kind": "manual",
+   "status": "not-evaluated"
+  }
+ ],
+ "verdict": "PASS",
+ "severity": "ok",
+ "reason": "all 4 evaluated criterion/criteria hold"
+}
