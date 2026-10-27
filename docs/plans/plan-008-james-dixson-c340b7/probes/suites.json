@@ -118,22 +118,37 @@
     },
     {
       "suite": "participation",
-      "status": "pending",
+      "status": "active",
       "issue": "2.2",
       "test": "participation",
       "evidence": "evidence/participation.json",
+      "result_prefix": "R-PD-",
       "candidates": ["P", "D"],
       "coverage_candidates": ["P", "D"],
-      "negative_controls": [],
+      "result_id_scheme": "R-PD-P-<scenario>-<letter>[-variant] = P (candidate-model); R-PD-D-<scenario>-<letter>[-variant] = D (candidate-model)",
+      "negative_controls": [
+        "NC-01-1", "NC-01-2", "NC-02-1", "NC-03-1", "NC-03-2", "NC-04-1", "NC-05-1", "NC-06-1",
+        "NC-07-1", "NC-08-1", "NC-09-1", "NC-09-2", "NC-10-1", "NC-11-1", "NC-12-1", "NC-13-1",
+        "NC-14-1", "NC-15-1", "NC-16-1", "NC-17-1", "NC-18-1"
+      ],
+      "negative_controls_note": "Every declared control of families F-01..F-18 is attached to a measured check of BOTH P and D (each control flips both candidates' check of its assertion; the collector requires only the flipped assertion to fail). NC-05-1 and NC-06-1 are the controls baseline delegated to participation; NC-08-1 (S-21.b) and NC-16-1 (S-49.a) are attached to checks whose class part is vacuous for P/D (no class surface) and whose measured P/D content is participation (see notes). NC-00-1: F-00 is not-applicable for P/D. No new control ids.",
       "measurements": [
-        {"id": "M-P-NODE-EDGE-INDEPENDENT", "scenarios": ["S-07", "S-12"]},
-        {"id": "M-P-COUPLED-ATOMIC", "scenarios": ["S-10", "S-12"]},
-        {"id": "M-P-OVERRIDE-CYCLE", "scenarios": ["S-13", "S-14"]},
-        {"id": "M-P-REINCLUDE-NOT-REOPEN", "scenarios": ["S-15"]},
-        {"id": "M-P-LOCAL-NARROWING", "scenarios": ["S-13"]},
-        {"id": "M-P-UNMAPPED", "scenarios": ["S-16", "S-17"]},
-        {"id": "M-P-REBIND", "scenarios": ["S-34"]},
-        {"id": "M-P-BLOCKER-UNDER-EXCLUSION", "scenarios": ["S-04", "S-08"]}
+        {"id": "M-P-NODE-EDGE-INDEPENDENT", "scenarios": ["S-07", "S-12"],
+         "results": ["R-PD-P-S07-a", "R-PD-P-S07-c", "R-PD-P-S12-a", "R-PD-D-S07-a", "R-PD-D-S07-c", "R-PD-D-S12-a"]},
+        {"id": "M-P-COUPLED-ATOMIC", "scenarios": ["S-10", "S-12"],
+         "results": ["R-PD-P-S10-a", "R-PD-P-S10-c", "R-PD-P-S10-d", "R-PD-P-S12-b", "R-PD-D-S10-a", "R-PD-D-S10-c", "R-PD-D-S10-d", "R-PD-D-S12-b", "R-PD-P-S12-b-atomic"]},
+        {"id": "M-P-OVERRIDE-CYCLE", "scenarios": ["S-13", "S-14"],
+         "results": ["R-PD-P-S13-a", "R-PD-P-S13-b", "R-PD-P-S13-c", "R-PD-P-S13-f", "R-PD-P-S14-a", "R-PD-P-S14-b", "R-PD-P-S14-c", "R-PD-D-S13-a", "R-PD-D-S13-b", "R-PD-D-S13-c", "R-PD-D-S13-f", "R-PD-D-S14-a", "R-PD-D-S14-b", "R-PD-D-S14-c"]},
+        {"id": "M-P-REINCLUDE-NOT-REOPEN", "scenarios": ["S-15"],
+         "results": ["R-PD-P-S15-a", "R-PD-P-S15-b", "R-PD-P-S15-c", "R-PD-D-S15-a", "R-PD-D-S15-b", "R-PD-D-S15-c"]},
+        {"id": "M-P-LOCAL-NARROWING", "scenarios": ["S-13"],
+         "results": ["R-PD-P-S13-d", "R-PD-P-S13-e", "R-PD-D-S13-d", "R-PD-D-S13-e"]},
+        {"id": "M-P-UNMAPPED", "scenarios": ["S-16", "S-17"],
+         "results": ["R-PD-P-S16-c", "R-PD-P-S16-d", "R-PD-P-S17-c", "R-PD-P-S17-d", "R-PD-D-S16-c", "R-PD-D-S16-d", "R-PD-D-S17-c", "R-PD-D-S17-d", "R-PD-D-S33-a"]},
+        {"id": "M-P-REBIND", "scenarios": ["S-34"],
+         "results": ["R-PD-P-S34-a", "R-PD-P-S34-b", "R-PD-P-S34-c", "R-PD-D-S34-a", "R-PD-D-S34-b", "R-PD-D-S34-c"]},
+        {"id": "M-P-BLOCKER-UNDER-EXCLUSION", "scenarios": ["S-04", "S-08"],
+         "results": ["R-PD-P-S04-b", "R-PD-P-S04-c", "R-PD-P-S05-b", "R-PD-P-S08-a", "R-PD-P-S08-b", "R-PD-D-S04-b", "R-PD-D-S04-c", "R-PD-D-S05-b", "R-PD-D-S08-a", "R-PD-D-S08-b", "R-PD-P-S08-b-op-edge"]}
       ]
     },
     {

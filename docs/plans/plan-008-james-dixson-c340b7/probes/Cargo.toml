@@ -46,3 +46,8 @@ path = "tests/baseline.rs"
 [[test]]
 name = "views_only"
 path = "tests/views_only.rs"
+
+# Issue 2.2: participation candidates P and D (modules under tests/participation/).
+[[test]]
+name = "participation"
+path = "tests/participation.rs"
