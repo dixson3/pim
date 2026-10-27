@@ -7,14 +7,14 @@ description: 'Design/probe investigation for #24: compare incident-edge tombston
 id: plan-009-james-dixson-5e14fc
 author: james-dixson
 created: '2026-10-27'
-status: review
+status: ready-for-approval
 ---
 # Plan: Investigate node deletion, incident-edge tombstones and disconnected ready components for #24
 
 **ID:** plan-009-james-dixson-5e14fc
 **Author:** james-dixson
 **Created:** 2026-10-27
-**Status:** review
+**Status:** ready-for-approval
 
 ## Objective
 Produce a proposed deletion/topology ADR, an impact-preview contract, and deterministic probes comparing explicit incident-edge tombstones with endpoint-derived effective liveness. Explain what happens to surviving work when a deletion removes constraints or divides a graph. No production implementation, destructive migration, new automatic cancellation policy or automatic gate synthesis is included.
