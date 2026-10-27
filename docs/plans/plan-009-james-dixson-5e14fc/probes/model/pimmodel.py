@@ -505,6 +505,8 @@ class Replica:
         x = s.edges.get(label)
         if not x or not s.stored_live(label) or not (s.tombstoned(x["from"]) or s.tombstoned(x["to"])):
             return "refused", []
+        if not self.pol.roles.get(x["type"]):   # review N3: blocking roles only; lineage stays retained
+            return "refused", []
         if not self.can_write(x["ns"]):
             return "refused", []
         return "applied", [self.emit({"kind": "edge_remove", "edge": label, "birth": x["birth"], "cause": name,
@@ -574,6 +576,9 @@ class Replica:
                 resp["detail"] = [e for e in blocking if s.edges[e]["ns"] in unauthorized] + \
                                  sorted({s.edges[e]["from"] for e in blocking if s.edges[e]["ns"] in unauthorized})
             return resp, []
+        if interrupt_after_phase == 0:   # review N5: nothing written -> not started, not 'partial'
+            resp.update(outcome="not-started", records=0, reason="interrupted before the first phase; nothing journaled")
+            return resp, []
         recs, prog = self._run_phases(op, node, interrupt_after_phase)
         resp.update(outcome=prog["outcome"], affected_edges=self.redact(blocking), retained_lineage_edges=self.redact(lineage),
                     removed_edges=self.redact([r["edge"] for r in recs if r["kind"] == "edge_remove"]),
@@ -634,16 +639,24 @@ class Replica:
                       "pending": pending, "unresolved": bool(unresolved), "complete": complete}
 
     def find_op(self, op):
-        """Reconstruct a deletion operation from replayed records (its tombstone carries op + node)."""
-        for r in self.state.records:
-            if r["kind"] == "tombstone" and r.get("op") == op:
-                return r["node"]
-        return None
+        """Reconstruct a deletion operation from replayed records (its tombstone carries op + node).
+        Returns (node, active). Only the operation whose tombstone is the node's CURRENT winning
+        tombstone/restore record is active (review N1/N2): a restored or re-deleted node never lets an
+        older operation resume, so retry can neither re-delete a restored node nor journal removals
+        under a superseded operation name."""
+        node = next((r["node"] for r in self.state.records if r["kind"] == "tombstone" and r.get("op") == op), None)
+        if node is None:
+            return None, False
+        regs = [r for r in self.state.records if r["kind"] in ("tombstone", "node_restore") and r.get("node") == node]
+        win = max(regs, key=lambda r: (tuple(r["stamp"]), r["id"]))
+        return node, (win["kind"] == "tombstone" and win.get("op") == op)
 
     def retry(self, op):
-        node = self.find_op(op)
+        node, active = self.find_op(op)
         if node is None:
             return {"op": op, "outcome": "refused", "reason": "unknown operation (no tombstone record for it)"}, []
+        if not active:
+            return {"op": op, "outcome": "refused", "reason": "operation superseded (node restored or deleted again)"}, []
         if isinstance(self.pol, (L, CtlTombSat, C0)):
             return {"op": op, "outcome": "applied", "records": 0, "noop": True}, []
         recs, prog = self._run_phases(op, node, None)

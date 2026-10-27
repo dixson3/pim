@@ -116,6 +116,33 @@ def main() -> int:
          {"retry_outcome": rt["outcome"], "e1_live": p.state.stored_live("e1"), "late1_live": p.state.stored_live("late1"),
           "dangling": p.pol.dangling(p.state)})
 
+    # ---- review N1/N2/N5 (fresh PR-1 verification): retry must not resume a superseded operation
+    r, p = setup("S-F11-05")
+    p.delete("D", "del1")
+    p.restore("D", "del1")
+    rt, recs = p.retry("del1")
+    case("PR1-1g", 1, "fresh-review N1 on frozen S-F11-05 setup: delete (complete) -> restore -> retry",
+         "retry of a restored deletion is refused; the node and its restored edge stay live",
+         {"retry_outcome": "refused", "D_tomb": False, "e1_live": True, "records": 0},
+         {"retry_outcome": rt["outcome"], "D_tomb": p.state.tombstoned("D"), "e1_live": p.state.stored_live("e1"), "records": len(recs)})
+    r, p = setup("S-F11-05")
+    p.delete("D", "del1", interrupt_after_phase=1)
+    p.restore("D", "del1")
+    p.delete("D", "del2", interrupt_after_phase=1)
+    rt1, _ = p.retry("del1")
+    rt2, _ = p.retry("del2")
+    case("PR1-1h", 1, "fresh-review N2 on frozen S-F11-05 setup: del1 interrupted -> restore -> del2 interrupted -> retry del1, retry del2",
+         "the superseded operation cannot resume; the active one completes under its own name",
+         {"retry_del1": "refused", "retry_del2": "applied", "e1_causes": ["del2"]},
+         {"retry_del1": rt1["outcome"], "retry_del2": rt2["outcome"], "e1_causes": p.state.active_causes("e1")})
+    r, p = setup("S-F11-05")
+    d0, recs = p.delete("D", "del1", interrupt_after_phase=0)
+    rt, _ = p.retry("del1")
+    case("PR1-1i", 1, "fresh-review N5 on frozen S-F11-05 setup: interrupt before the first phase",
+         "reported as not-started with nothing journaled (not 'partial'); retry has nothing to resume",
+         {"outcome": "not-started", "records": 0, "D_tomb": False, "retry_outcome": "refused"},
+         {"outcome": d0["outcome"], "records": len(recs), "D_tomb": p.state.tombstoned("D"), "retry_outcome": rt["outcome"]})
+
     # ---- finding 2: cross-namespace parent propagation (altered S-F02-03), evaluator vocabulary
     sc = scen("S-F02-03")
     sc["actor"] = {"id": "op", "write": ["b"], "read": ["a", "b"]}
@@ -168,6 +195,13 @@ def main() -> int:
               {"repair": "refused", "X_ready": False}),
              {"generic_remove": generic, "repair": out, "X_ready": M.Readiness(q.pol, q.state).report(["X"])["X"]["ready"],
               "mechanisms": sorted({x["mechanism"] for x in rel})})
+
+    r, p = setup("S-F03-01")
+    p.delete("D", "del1")
+    out, _ = p.repair_dangling("e3", "repair")
+    case("PR1-3c", 3, "fresh-review N3 on frozen S-F03-01 setup: lineage edge D->Q (discovered-from) owned by deleted D",
+         "dangling repair is scoped to blocking roles; a retained lineage edge is refused and stays live",
+         {"repair": "refused", "e3_live": True}, {"repair": out, "e3_live": p.state.stored_live("e3")})
 
     # ---- finding 4: token-bound operation and preview mode
     app = data["apps"]["issue"]

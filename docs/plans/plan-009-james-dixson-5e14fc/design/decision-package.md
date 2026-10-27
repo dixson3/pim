@@ -33,7 +33,7 @@ shipped cell totals and the schedule counts are checked against `evidence/compar
 | concurrency (model) | 9 replica scenarios per candidate; 2 writers + duplicate delivery | C 1620 schedules (6 enumerated, 3 sampled at 240), L 84 (all enumerated); all converged; cold rebuild equal; 0 replay effects, 0 reference resolutions |
 | preview (model) | 9 setups × 2 candidates + 5 F13 scenarios | deterministic, predicted = applied; stale-snapshot / stale-authority refusals; no disclosure |
 | supplemental (altered setups, never frozen coverage) | C0: explicit standalone removals inserted before each delete; deletion refuses while live blocking edges remain | 245 binding pass, 2 fail, 18 not-run (preview-apply scenarios); 1 measurement fail (PM-06) |
-| supplemental PR-1 regressions | 16 cases replaying parent-review counterexamples: retry authority/restart recovery, cross-namespace parent propagation, dangling repair, token-bound preview and partial mode | 16/16 hold the corrected expectations (`evidence/pr1-regressions.json`) |
+| supplemental PR-1 regressions | 20 cases replaying parent-review counterexamples plus fresh-review follow-ups: retry authority, restart recovery and superseded operations, cross-namespace parent propagation, dangling repair, token-bound preview and partial mode | 20/20 hold the corrected expectations (`evidence/pr1-regressions.json`) |
 | amendments | — | none run; AD-8a is text only |
 
 A model pass is **not shipped** behaviour. The shipped layer is a calibration subset and the status
@@ -114,7 +114,7 @@ were tested on modelled app extensions (`issue-cancel`, `issue-cascade`), not sh
   (effect counter does not exist in the shipped layer). No unsupported or not-run cell is counted as
   a pass anywhere.
 - Supplemental results exist: the C0 variant on altered setups (`cascade.json` → `supplemental`)
-  and 16 PR-1 regression cases (`evidence/pr1-regressions.json`). **None counts toward frozen
+  and 20 PR-1 regression cases (`evidence/pr1-regressions.json`). **None counts toward frozen
   coverage**; amendments counted toward the frozen oracle: 0.
 
 ## 8. Limits

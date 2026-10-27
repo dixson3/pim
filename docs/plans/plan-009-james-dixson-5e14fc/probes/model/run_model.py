@@ -532,7 +532,9 @@ def main() -> int:
             r.execute()
             res = evaluate(r)
             per[cand]["results"] += res
+            int02 = sum(1 for _i, bb, aa in r.transitions for e in releases(r.pol, bb, aa, r.nodes) if e.get("interpretation") == "INT-02")
             run_rec = {"scenario": sc["id"], "family": sc["family"], "candidate": cand, "responses": r.responses,
+                       "int02_releases_all_transitions": int02,
                        "schedules": r.schedule_info, "costs": costs(r), "final_digest": r.final.state.digest()}
             per[cand]["runs"].append(run_rec)
             if r.schedule_info:

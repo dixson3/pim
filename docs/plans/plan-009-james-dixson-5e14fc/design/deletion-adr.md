@@ -54,7 +54,7 @@ Six negative controls (shipped-like tombstone satisfaction, LWW restore, complet
 order-dependent fold, leaky refusal, inverted oracle) were all detected.
 
 **Parent review PR-1 corrections** (`evidence/parent-review-resolution.md`). The frozen counts above
-are unchanged. Four model behaviours were corrected and are covered by 16 **supplemental** regression
+are unchanged. Four model behaviours were corrected and are covered by 20 **supplemental** regression
 cases (`evidence/pr1-regressions.json`, never frozen coverage):
 - retry now re-checks authority and reports unresolved work;
 - the evaluator no longer silently allows a `propagated` mechanism (now interpretation INT-02);
@@ -99,9 +99,10 @@ dangling-edge repair (CC-C-20).
 
 When the dangling edge is owned by the deleted node itself (for example a late outgoing `supports`
 edge), the ordinary removal refuses, because it may not touch a tombstoned node. The fix is a
-**narrowly scoped, authorized dangling-edge repair**: a named removal of a dangling edge that is
-allowed even though its owner is tombstoned, and that needs write authority over the owner
-namespace (supplemental PR1-3a; refused without authority, PR1-3b).
+**narrowly scoped, authorized dangling-edge repair**: a named removal of a dangling **blocking-role**
+edge that is allowed even though its owner is tombstoned, and that needs write authority over the
+owner namespace (supplemental PR1-3a). It is refused without authority (PR1-3b), and it is refused
+for retained lineage edges (PR1-3c).
 
 **Exception — parent role:** a dangling `parent-child` edge does **not** block. Parent semantics
 propagate only the parent's own blockage, and a deleted parent whose blocking edges were removed has
@@ -118,7 +119,11 @@ same operation name. Interruption leaves dependents blocked and reported (never 
   operation's tombstone record, so it never sweeps up late edges;
 - it **re-checks write authority for each phase at mutation time**;
 - it reports unauthorized work as unresolved (`partial`), never as `applied` (PR1-1a, PR1-1b, PR1-1f);
-- it completes once authority exists (PR1-1c).
+- it completes once authority exists (PR1-1c);
+- only the node's **currently active** deletion can be resumed: a restored or re-deleted node refuses
+  retry of the superseded operation, so retry never re-deletes a restored node or journals removals
+  under a superseded operation name (PR1-1g, PR1-1h);
+- an operation interrupted before its first phase reports `not-started` and writes nothing (PR1-1i).
 
 Restart recovery from replayed records is modelled: a fresh replica resumes the operation and still
 re-checks authority (PR1-1d, PR1-1e). These are supplemental model cases. The frozen scenario covers
