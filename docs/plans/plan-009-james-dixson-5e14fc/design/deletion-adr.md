@@ -114,7 +114,7 @@ failure.
 
 **REC-05 — Atomic per namespace, phased across namespaces.** Phase 1 (home namespace): owned
 removals + tombstone in one append. Later phases: each foreign owner namespace's removals, under the
-same operation name. Interruption leaves dependents blocked and reported (never falsely released)
+same operation name. Interruption alone leaves dependents blocked and reported (never falsely released; a concurrent restore plus retry is the PR1-1j exception below)
 (`S-F11-05`). **Retry** works as follows:
 - it re-derives the remaining work from the journal, using the edge manifest recorded in the
   operation's tombstone record, so it never sweeps up late edges;
@@ -151,7 +151,7 @@ names, endpoints and type unchanged (OB-06, OB-17; provenance citations, guidanc
 ontology cycles).
 
 **REC-08 — Restore is optional and cause-scoped.** If offered, restoring operation `op` restores
-the node and only edges whose active removal cause is `op`; an independent removal (before or
+the node and only edges whose active removal cause is `op` (except after the PR1-1j retry/restore race, where the same-cause removal arrives after the restore and cannot be restored); an independent removal (before or
 concurrent) is never resurrected, a payload update never restores, and an edge to another deleted
 endpoint stays removed (`S-F12-*`, control NC-02). Shipping deletion as **irreversible first** is
 acceptable; re-adding a relationship then creates a new identity (CC-C-21, B-06).

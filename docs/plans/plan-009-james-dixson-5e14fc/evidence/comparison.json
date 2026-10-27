@@ -470,7 +470,7 @@
   },
   {
    "id": "REC-05",
-   "text": "Atomicity is per namespace; cross-namespace deletion is phased under one operation name. Retry re-derives the remaining phases from the journal (manifest recorded in the tombstone record, so late edges are never swept), re-checks write authority for every phase at mutation time, and reports unauthorized work as unresolved ('partial'), never as applied. Restart recovery from replayed records is modelled. No multi-namespace atomic claim.",
+   "text": "Atomicity is per namespace; cross-namespace deletion is phased under one operation name. Retry re-derives the remaining phases from the journal (manifest recorded in the tombstone record, so late edges are never swept), re-checks write authority for every phase at mutation time, and reports unauthorized work as unresolved ('partial'), never as applied. Restart recovery from replayed records is modelled. Only the node's currently active deletion can be resumed, as seen by the retrying replica (PR1-1g/1h); a retry concurrent with a restore on another replica still removes under the old name (documented limitation PR1-1j). No multi-namespace atomic claim.",
    "basis": [
     "evidence:baseline.json#A-S-F08-03-1",
     "evidence:cascade.json#A-S-F11-05-2",
@@ -479,7 +479,9 @@
     "evidence:pr1-regressions.json#PR1-1b",
     "evidence:pr1-regressions.json#PR1-1d",
     "evidence:pr1-regressions.json#PR1-1e",
-    "evidence:pr1-regressions.json#PR1-1f"
+    "evidence:pr1-regressions.json#PR1-1f",
+    "evidence:pr1-regressions.json#PR1-1g",
+    "evidence:pr1-regressions.json#PR1-1j"
    ]
   },
   {

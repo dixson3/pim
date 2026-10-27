@@ -33,7 +33,7 @@ shipped cell totals and the schedule counts are checked against `evidence/compar
 | concurrency (model) | 9 replica scenarios per candidate; 2 writers + duplicate delivery | C 1620 schedules (6 enumerated, 3 sampled at 240), L 84 (all enumerated); all converged; cold rebuild equal; 0 replay effects, 0 reference resolutions |
 | preview (model) | 9 setups × 2 candidates + 5 F13 scenarios | deterministic, predicted = applied; stale-snapshot / stale-authority refusals; no disclosure |
 | supplemental (altered setups, never frozen coverage) | C0: explicit standalone removals inserted before each delete; deletion refuses while live blocking edges remain | 245 binding pass, 2 fail, 18 not-run (preview-apply scenarios); 1 measurement fail (PM-06) |
-| supplemental PR-1 regressions | 22 cases (18 regressions, 2 counterexamples, 2 documented limitations) replaying parent-review counterexamples plus fresh-review follow-ups: retry authority, restart recovery and superseded operations, cross-namespace parent propagation, dangling repair, token-bound preview and partial mode | 22/22 reproduce their recorded expectation the corrected expectations (`evidence/pr1-regressions.json`) |
+| supplemental PR-1 regressions | 22 cases (18 regressions, 2 counterexamples, 2 documented limitations) replaying parent-review counterexamples plus fresh-review follow-ups: retry authority, restart recovery and superseded operations, cross-namespace parent propagation, dangling repair, token-bound preview and partial mode | 22/22 reproduce their recorded expectations (`evidence/pr1-regressions.json`) |
 | amendments | — | none run; AD-8a is text only |
 
 A model pass is **not shipped** behaviour. The shipped layer is a calibration subset and the status
@@ -122,6 +122,9 @@ were tested on modelled app extensions (`issue-cancel`, `issue-cascade`), not sh
 - `run.sh --verify-recorded` reruns the shipped smoke (B-01) only when the disposable export is warm;
   on a cold cache it reports the shipped smoke as NOT-RUN and relies on the model smoke plus recorded
   evidence (`--require-shipped-smoke` makes that a failure).
+- Retry concurrent with a restore on another replica (PR1-1j, documented limitation): the retry still
+  removes the edge under the old operation name. After the merge the node is live and the dependent
+  is released, and neither restore nor retry can undo that. AD-8 is formally met. No fix is proposed.
 - Bounded schedules (two writers, ≤ 6 records enumerated, else 240 seeded orders): representative
   pairs, not a convergence proof. Uncovered combinations are listed in
   `evidence/merge-history.json` → `coverage.not_covered` and `capture/coverage.json` →

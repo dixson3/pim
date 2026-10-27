@@ -29,7 +29,7 @@ their provenance, never counted toward frozen coverage.
 | Bounded schedules | 1704, all converged | same |
 | Shipped baseline | 45 tests; cells 25 / 8 / 2 / 1 | same |
 | PR-1 supplemental cases | — | **22/22** reproduce their recorded expectation (18 regressions, 2 counterexamples, 2 documented limitations) (`evidence/pr1-regressions.json`) |
-| Validator / unit tests | 5753 checks / 27 tests | **5812 checks / 29 tests** |
+| Validator / unit tests | 5753 checks / 27 tests | **5814 checks / 29 tests** |
 
 ## Dispositions
 
@@ -47,7 +47,7 @@ their provenance, never counted toward frozen coverage.
 | Command (from checkout root; `B` = bundle) | Exit | Key line |
 | :-- | :-- | :-- |
 | `bash B/probes/run.sh` (full, staged, sandboxed) | 0 | `shipped aggregate rc=0 model rc=0 comparison rc=0`; `verify-recorded: 110 ok/notes, 0 failures` |
-| `uv run --no-project B/probes/validate_package.py --section all` | 0 | `5812 checks, 0 failures` |
+| `uv run --no-project B/probes/validate_package.py --section all` | 0 | `5814 checks, 0 failures` |
 | `uv run --no-project python -m unittest discover -s B/probes -p 'test_*.py'` | 0 | `Ran 29 tests … OK` |
 | `uv run --no-project B/probes/model/pr1_regressions.py --bundle B --out /tmp/x` | 0 | 22 × `ok` |
 | frozen C/L outcome diff against the first candidate run `fe4f533` | 0 | identical |
@@ -209,8 +209,25 @@ I ran the three commands from the JSON verbatim against d9d8cad.
 | C3 | low | **resolved** — `dangling()` no longer lists dangling parent-role edges, which do not block; ADR REC-04 scopes the query to the dependency, blocker and children roles | PR1-2b now expects `K_in_dangling_report: false` |
 | C4 | info | noted; no change (an independent named removal is, by design, not restored by the deletion's restore) | — |
 
-No review has found a high-severity issue that remains open. Review A's high-severity N1 is fixed and
-covered by a regression (PR1-1g), and review B found no high-severity issue. All C1–C4 dispositions
-were made after review B; the main session verified them with the checks above, and they are not
-re-reviewed independently. Frozen C/L per-assertion outcomes are unchanged throughout.
+### Review C — fresh agent, scoped confirmation of C1–C3 at `cf8ce4d` (verbatim verdict and concerns)
+
+> **APPROVE-WITH-CONCERNS.** All four mechanical gates pass, and none of the frozen C or L
+> per-assertion outcomes changed from fe4f533. My own re-run of the model reproduces the recorded
+> evidence with 0 differences. I reproduced PR1-1j myself: the concurrent-restore race it records is
+> real. The narrowed REC-05 text in the ADR is accurate, and no design text still says retry "never"
+> acts on a superseded operation. What's left are small disclosure and wording gaps about how
+> visible C1 is.
+
+| ID | Sev. | Concern (verbatim summary) | Disposition |
+| :-- | :-- | :-- | :-- |
+| V1 | low | The C1 limitation appears only in an ADR sub-bullet and in the evidence; comparison.json REC-05 and decision-package §8 Limits omit it. | **resolved** — REC-05 in `comparison.json` cites the active-operation guard and PR1-1j; §8 Limits has a PR1-1j bullet |
+| V2 | low | REC-08 states unconditionally that restoring `op` restores every edge whose active removal cause is `op`, which PR1-1j contradicts. | **resolved** — REC-08 qualified with the PR1-1j exception |
+| V3 | low | REC-05's "never falsely released" does not hold for interruption plus concurrent restore and retry. | **resolved** — qualified as "interruption alone …; PR1-1j exception" |
+| V4 | nit | Garbled sentence in decision-package row 36. | **resolved** |
+
+**Summary.** No high-severity finding remains open in any review. Review A's high-severity N1 is
+fixed and has regression PR1-1g; reviews B and C found no high-severity issue. The final V1–V4 text
+fixes were checked by the main session: validator 5814 checks with 0 failures, 29 unit tests,
+recorded verification 110/0 including shipped smoke. Frozen C/L per-assertion outcomes are unchanged
+throughout.
 
