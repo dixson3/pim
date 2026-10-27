@@ -19,3 +19,6 @@
 # Rust
 /target/
 /.worktrees/
+
+# Generated local review UI and visual artifacts
+/.archify/
