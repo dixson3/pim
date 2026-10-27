@@ -169,8 +169,9 @@ comparison (`evidence/comparison.json`). Raw pass counts are not comparable acro
   [model: R-V-R-S04-b, R-V-R-S07-a, R-V-R-S08-b, R-V-R-S09-c], but not inside S-12 itself. The
   per-object exclusion that S-12.a/b require is the Q-05/Q-12 Included/Excluded question itself,
   not R-12. S-53 traces to R-07 and R-15; their content (close with a reason stays a listed
-  completed record, removal is a tombstone) is met by V-rich [model: R-V-R-S53-a, R-V-R-S53-c],
-  while S-53.b/d's excluded-but-open member traces to Q-08/Q-17.
+  completed record; R-15's bd "tombstone" is close-with-reason, i.e. S-53.a) is met by V-rich
+  [model: R-V-R-S53-a]; pim existence removal by `Op::Tombstone` (S-53.c) is a distinct concern,
+  also met [model: R-V-R-S53-c]; S-53.b/d's excluded-but-open member traces to Q-08/Q-17.
 - V has no event stream (events are the library's or C's) and no satisfaction engine of its own;
   those cells are classified not-a-capability / by-design, not semantic failures.
 

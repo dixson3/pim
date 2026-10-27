@@ -392,4 +392,12 @@ Run from the worktree root with `env -u VIRTUAL_ENV`.
 | `markdown_lint.py` on the 5 changed markdown files | 0 | clean |
 | `git diff --quiet 10e1461 HEAD -- BUNDLE/capture/scenarios.json BUNDLE/capture/coverage.json` | 0 | the frozen oracle and coverage are unchanged |
 | production paths, root `Cargo.toml`/`Cargo.lock` and plan-006/007 bundles vs `a2c2679` | - | no diff; the change is bundle-only |
-| Focused re-confirmation of the PF-1 resolution | *pending* | *to be filled by the coordinator* |
+| Focused re-confirmation of the PF-1 resolution | CONFIRMED-WITH-NOTES | fresh read-only reviewer of `f1e2ee7`: S-53.b/d unsupported (by-design) sound, supplementals separated, S-05.b note-only change, PF-3 tests have teeth, frozen files unchanged, sweep of other V-rich narrowings/deferrals found no concrete defect; full run.sh 0 (250/393/449/372/535), validate all 0, 53 tests OK, audit 0, bundle-only; one low wording note CF-1 (below) |
+
+## Focused re-confirmation and CF-1
+
+A second fresh read-only reviewer examined only commit `f1e2ee7` (PF-1..PF-3 resolution) and returned **CONFIRMED-WITH-NOTES** with one low finding:
+
+| ID | Severity | Basis | Finding | Resolution |
+| :-- | :-- | :-- | :-- | :-- |
+| CF-1 | low | frozen S-53 `notes` and op 1; `references/input-evidence.md` line 46 | R-15 was described as "removal by tombstone" met "through S-53.a/c"; the frozen S-53 note says R-15's "tombstone" is bd close-with-reason (S-53.a), not pim `Op::Tombstone` (S-53.c). True but imprecise. | Coordinator reworded ADR §5.2 and the `comparison.json` PF-1 uncertainty item: R-07/R-15 are met by S-53.a; S-53.c (existence removal) is distinct. The "Recommendation (PF)" paragraph above is kept as written for history; this row supersedes its R-15 wording. Doc-only; no evidence result changed. |
