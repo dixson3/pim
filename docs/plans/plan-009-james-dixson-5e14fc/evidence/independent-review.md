@@ -15,6 +15,7 @@ accept them.
 | 1 | fresh general-purpose agent `ce1623e5-6072-457`, read-only | `7fd4065..8bdab60` | REJECT (R1, R2 high) |
 | 2 | different fresh agent `d200abe0-5e1f-42e`, read-only | `7fd4065..db2cbed` | APPROVE-WITH-CONCERNS (no high) |
 | — | main session verification of the pass-2 dispositions | `db2cbed..b30f5f7` | see section 4 |
+| 3 | third fresh agent, scoped confirmation, read-only on the repository (clones under /tmp) | `7fd4065..345b35d` | APPROVE (two low notes, section 5) |
 
 Both reviewers were told the plan's constraints, but had no authorship stake. Their reports are reproduced
 **verbatim** below; only their heading levels were lowered so they nest in this file.
@@ -153,7 +154,7 @@ All scratch work is under `/tmp`. Full mode used a private cache, so the author'
 
 | ID | Sev. | Disposition | Evidence |
 | :-- | :-- | :-- | :-- |
-| V1 | medium | **resolved** — full mode now writes only under `<cache>/stage`, measures checkout status before any bundle write, and publishes into `evidence/` only after every stage passes; physical paths throughout | a broken comparison stage at `926fb09` (syntax error in `build_comparison.py`) failed the full run with "recorded evidence … left untouched"; fresh **non-worktree** clone: full mode exit 0, then `--verify-recorded` exit 0 |
+| V1 | medium | **resolved** — full mode now writes only under `<cache>/stage`, measures checkout status before any bundle write, and publishes into `evidence/` only after every stage passes; physical paths throughout | `926fb09` itself contained an accidental SyntaxError in `build_comparison.py`; the staged full run failed closed ("recorded evidence … left untouched"), fixed in `2577502`; pass 3 reproduced the fail-closed path deliberately; fresh **non-worktree** clone: full mode exit 0, then `--verify-recorded` exit 0 |
 | V2 | medium | **resolved** — D2, the ADR and the #24 draft state C0's counts (245 binding pass, 2 fail, 18 not-run, 1 measurement fail), that its combined-batch preview is untested, and that without INT-01 no modelled candidate satisfies the full frozen oracle | `926fb09`; validator checks the C0 figure |
 | V3 | low | **resolved** — PM-06 measurement failure named in the ADR and package | `926fb09` |
 | V4 | low | **resolved** — the count is defined (OB-02; any release emitted by a deletion operation, mixed cases included); reconciled with pass 1's 28, which used a stricter classifier that ignored mixed deletion/standalone releases | `comparison.json` → `int01_dependency.definition`; ADR |
@@ -183,3 +184,25 @@ V1. The main session repeated full mode in the worktree and in a fresh clone aft
 AD-8a is proposed-unaccepted and is not counted toward the oracle. INT-01 is flagged for operator
 confirmation. Upstream text exists only as drafts. No real store, prior plan evidence, production crate
 or installed `bd` was touched, and nothing was pushed or published.
+
+## 5. Pass 3 — scoped confirmation (verbatim verdict and concerns)
+
+> **APPROVE.** I re-measured every V1–V8 claim and each one holds. Full mode runs cleanly in a fresh
+> clone that is not a worktree. A run with a failing stage exits non-zero and leaves the recorded
+> evidence alone. The C0 figures in D2, the ADR and the #24 draft match `comparison.json`, and the
+> INT-01 statement and definition are there. The unit tests and the validator pass, and nothing
+> changed outside the bundle or in production code. As far as I can check, the review record copies
+> the pass-1 and pass-2 wording faithfully. I found no high-severity issue against SC1–SC6. The two
+> concerns below are low-severity wording issues in the review record, not defects in the evidence.
+
+| ID | Severity | Concern (verbatim summary) | Disposition |
+| :-- | :-- | :-- | :-- |
+| P1 | low | The V1 disposition read as if the comparison stage at 926fb09 was broken on purpose; it was an accidental SyntaxError that the staged run caught. | **resolved** — V1 row reworded (this commit). |
+| P2 | low | The verification range stopped at `b30f5f7`, while HEAD was `345b35d` (record, index and draft frontmatter only). | **resolved** — the pass-3 row covers `7fd4065..345b35d`. |
+| note | — | `run.sh` uses one shared `<cache>/stage`, so two simultaneous full runs on the same cache could collide. | **accepted limitation** — run one full run at a time per cache, or set `PLAN009_CACHE`. |
+
+Pass 3 commands (all exit as expected): full mode in a fresh non-worktree clone exits 0 (5.4 s, warm
+cache) and changes only regenerated evidence; `--verify-recorded --require-shipped-smoke` exits 0; a
+clone with a deliberate syntax error fails closed and leaves evidence untouched; `validate_package
+--section all` reports 5753 checks and 0 failures; unittest runs 27 tests, OK; both scope diffs are empty.
+
