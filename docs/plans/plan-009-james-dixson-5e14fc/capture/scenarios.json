@@ -1,0 +1,6310 @@
+{
+ "schema": "plan009-scenarios/1",
+ "frozen": true,
+ "apps": {
+  "issue": {
+   "source": "apps/issue.toml@30052b3",
+   "roles": {
+    "blocks": "dependency",
+    "parent-child": "parent",
+    "waits-for": "children"
+   },
+   "lineage": [
+    "related",
+    "discovered-from"
+   ],
+   "actionable": [
+    "open"
+   ],
+   "done": [
+    "closed"
+   ],
+   "gate_kinds": [
+    "gate"
+   ],
+   "exclude_kinds": [
+    "gate"
+   ],
+   "default_status": "open",
+   "statuses": [
+    "open",
+    "in_progress",
+    "blocked",
+    "deferred",
+    "closed"
+   ]
+  },
+  "provenance": {
+   "source": "apps/provenance.toml@30052b3",
+   "roles": {
+    "supports": "blocker",
+    "refutes": "blocker",
+    "derived-from": "dependency"
+   },
+   "lineage": [
+    "cites"
+   ],
+   "actionable": [
+    "proposed",
+    "contested"
+   ],
+   "done": [
+    "closed",
+    "accepted",
+    "retracted"
+   ],
+   "gate_kinds": [],
+   "exclude_kinds": [
+    "source",
+    "evidence"
+   ],
+   "default_status": "proposed",
+   "statuses": [
+    "proposed",
+    "contested",
+    "accepted",
+    "retracted",
+    "closed",
+    "open"
+   ]
+  },
+  "issue-cancel": {
+   "source": "modelled extension of apps/issue.toml: adds a 'canceled' state that is NOT a done status (not shipped)",
+   "roles": {
+    "blocks": "dependency",
+    "parent-child": "parent",
+    "waits-for": "children"
+   },
+   "lineage": [
+    "related",
+    "discovered-from"
+   ],
+   "actionable": [
+    "open"
+   ],
+   "done": [
+    "closed"
+   ],
+   "gate_kinds": [
+    "gate"
+   ],
+   "exclude_kinds": [
+    "gate"
+   ],
+   "default_status": "open",
+   "statuses": [
+    "open",
+    "in_progress",
+    "blocked",
+    "deferred",
+    "closed",
+    "canceled"
+   ],
+   "cancel_status": "canceled"
+  },
+  "issue-cascade": {
+   "source": "modelled extension of issue-cancel: declares an app cascade 'cancel direct dependents of a deleted node' (not shipped)",
+   "roles": {
+    "blocks": "dependency",
+    "parent-child": "parent",
+    "waits-for": "children"
+   },
+   "lineage": [
+    "related",
+    "discovered-from"
+   ],
+   "actionable": [
+    "open"
+   ],
+   "done": [
+    "closed"
+   ],
+   "gate_kinds": [
+    "gate"
+   ],
+   "exclude_kinds": [
+    "gate"
+   ],
+   "default_status": "open",
+   "statuses": [
+    "open",
+    "in_progress",
+    "blocked",
+    "deferred",
+    "closed",
+    "canceled"
+   ],
+   "cancel_status": "canceled",
+   "cascade": {
+    "on_delete": "cancel-direct-dependents",
+    "edge_types": [
+     "blocks"
+    ]
+   }
+  },
+  "guidance": {
+   "source": "apps/guidance.toml@30052b3 (no [readiness] table: nothing is actionable)",
+   "roles": {},
+   "lineage": [
+    "supersedes",
+    "elaborates"
+   ],
+   "actionable": [],
+   "done": [],
+   "gate_kinds": [],
+   "exclude_kinds": [],
+   "default_status": "active",
+   "statuses": [
+    "active",
+    "superseded",
+    "retired"
+   ]
+  },
+  "ontology": {
+   "source": "modelled (NB-3); no shipped AppSpec",
+   "roles": {},
+   "lineage": [
+    "subClassOf",
+    "equivalentTo",
+    "partOf",
+    "hasPart"
+   ],
+   "actionable": [],
+   "done": [],
+   "gate_kinds": [],
+   "exclude_kinds": [],
+   "default_status": "defined",
+   "statuses": [
+    "defined"
+   ]
+  }
+ },
+ "families": [
+  "F01",
+  "F02",
+  "F03",
+  "F04",
+  "F05",
+  "F06",
+  "F07",
+  "F08",
+  "F09",
+  "F10",
+  "F11",
+  "F12",
+  "F13",
+  "F14",
+  "F15"
+ ],
+ "scenarios": [
+  {
+   "id": "S-F01-01",
+   "family": "F01",
+   "title": "Delete an unfinished prerequisite with one dependent and one association",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "A",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "D",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "C",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "edge": "e1",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "payload": {}
+    },
+    {
+     "edge": "e2",
+     "from": "D",
+     "to": "C",
+     "type": "related",
+     "payload": {}
+    }
+   ],
+   "steps": [
+    {
+     "delete": "D",
+     "op": "del1"
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F01-01-1",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    },
+    {
+     "id": "A-S-F01-01-2",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F01-01-3",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "status",
+      "node": "D",
+      "expect": "open"
+     }
+    },
+    {
+     "id": "A-S-F01-01-4",
+     "obligation": "OB-04",
+     "binding": true,
+     "check": {
+      "kind": "tombstoned",
+      "node": "D",
+      "expect": true
+     }
+    },
+    {
+     "id": "A-S-F01-01-5",
+     "obligation": "OB-06",
+     "binding": true,
+     "check": {
+      "kind": "edge_history",
+      "edge": "e1"
+     }
+    },
+    {
+     "id": "A-S-F01-01-6",
+     "obligation": "OB-06",
+     "binding": true,
+     "check": {
+      "kind": "edge_history",
+      "edge": "e2"
+     }
+    },
+    {
+     "id": "A-S-F01-01-7",
+     "obligation": "OB-10",
+     "binding": true,
+     "check": {
+      "kind": "stranded_reported"
+     }
+    },
+    {
+     "id": "A-S-F01-01-8",
+     "obligation": "PM-07",
+     "binding": false,
+     "check": {
+      "kind": "ready",
+      "node": "A",
+      "expect": true
+     }
+    }
+   ],
+   "baseline": "B-01",
+   "setup_fingerprint": "d6f2b1c1bb93ed85699984f997f439d575427d402c596c4d4a664cd225965382"
+  },
+  {
+   "id": "S-F01-02",
+   "family": "F01",
+   "title": "Delete a completed prerequisite",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "A",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "D",
+     "kind": "task",
+     "ns": "a",
+     "status": "closed"
+    },
+    {
+     "edge": "e1",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "payload": {}
+    }
+   ],
+   "steps": [
+    {
+     "delete": "D",
+     "op": "del1"
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F01-02-1",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    },
+    {
+     "id": "A-S-F01-02-2",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F01-02-3",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "status",
+      "node": "D",
+      "expect": "closed"
+     }
+    },
+    {
+     "id": "A-S-F01-02-4",
+     "obligation": "OB-11",
+     "binding": true,
+     "check": {
+      "kind": "newly_ready",
+      "expect": []
+     }
+    },
+    {
+     "id": "A-S-F01-02-5",
+     "obligation": "OB-11",
+     "binding": true,
+     "check": {
+      "kind": "frontier",
+      "expect": [
+       "A"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F01-02-6",
+     "obligation": "OB-06",
+     "binding": true,
+     "check": {
+      "kind": "edge_history",
+      "edge": "e1"
+     }
+    }
+   ],
+   "baseline": "B-02",
+   "setup_fingerprint": "e4aca82a54a14957148e2ce86096f931fb40453d3b1d26725fd6ff84a8a7bd11"
+  },
+  {
+   "id": "S-F01-03",
+   "family": "F01",
+   "title": "Delete an excluded unfinished prerequisite",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "A",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "D",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "edge": "e1",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "payload": {}
+    },
+    {
+     "exclude": "D"
+    }
+   ],
+   "steps": [
+    {
+     "checkpoint": "excluded"
+    },
+    {
+     "delete": "D",
+     "op": "del1"
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F01-03-1",
+     "obligation": "OB-03",
+     "binding": true,
+     "check": {
+      "kind": "blocked_by",
+      "node": "A",
+      "by": "D",
+      "expect": true,
+      "at": "excluded"
+     }
+    },
+    {
+     "id": "A-S-F01-03-2",
+     "obligation": "OB-03",
+     "binding": true,
+     "check": {
+      "kind": "participation",
+      "node": "D",
+      "expect": "excluded"
+     }
+    },
+    {
+     "id": "A-S-F01-03-3",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    },
+    {
+     "id": "A-S-F01-03-4",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F01-03-5",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "status",
+      "node": "D",
+      "expect": "open"
+     }
+    },
+    {
+     "id": "A-S-F01-03-6",
+     "obligation": "OB-10",
+     "binding": true,
+     "check": {
+      "kind": "stranded_reported"
+     }
+    }
+   ],
+   "setup_fingerprint": "2f8eaf7e767237dceda9791a1d49807aba8de1141689d52caee460b7892a25c1"
+  },
+  {
+   "id": "S-F01-04",
+   "family": "F01",
+   "title": "Exclusion alone never releases (no deletion)",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "A",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "D",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "edge": "e1",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "payload": {}
+    }
+   ],
+   "steps": [
+    {
+     "exclude": "D"
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F01-04-1",
+     "obligation": "OB-03",
+     "binding": true,
+     "check": {
+      "kind": "blocked_by",
+      "node": "A",
+      "by": "D",
+      "expect": true
+     }
+    },
+    {
+     "id": "A-S-F01-04-2",
+     "obligation": "OB-03",
+     "binding": true,
+     "check": {
+      "kind": "tombstoned",
+      "node": "D",
+      "expect": false
+     }
+    },
+    {
+     "id": "A-S-F01-04-3",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F01-04-4",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    }
+   ],
+   "setup_fingerprint": "b3556793cce8fb6cf33e3ca5f4365be52f71a614c9885559d70246d21fa51301"
+  },
+  {
+   "id": "S-F02-01",
+   "family": "F02",
+   "title": "Outgoing dependency of the deleted node (D waits on Y)",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "D",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "Y",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "edge": "e1",
+     "from": "D",
+     "to": "Y",
+     "type": "blocks",
+     "payload": {}
+    }
+   ],
+   "steps": [
+    {
+     "delete": "D",
+     "op": "del1"
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F02-01-1",
+     "obligation": "OB-04",
+     "binding": true,
+     "check": {
+      "kind": "ready",
+      "node": "Y",
+      "expect": true
+     }
+    },
+    {
+     "id": "A-S-F02-01-2",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "status",
+      "node": "Y",
+      "expect": "open"
+     }
+    },
+    {
+     "id": "A-S-F02-01-3",
+     "obligation": "OB-04",
+     "binding": true,
+     "check": {
+      "kind": "edge_effective",
+      "edge": "e1",
+      "expect": false
+     }
+    },
+    {
+     "id": "A-S-F02-01-4",
+     "obligation": "OB-06",
+     "binding": true,
+     "check": {
+      "kind": "edge_history",
+      "edge": "e1"
+     }
+    },
+    {
+     "id": "A-S-F02-01-5",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    },
+    {
+     "id": "A-S-F02-01-6",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    }
+   ],
+   "setup_fingerprint": "6b8121201965deee1e2fe7c1c7c821f122ef152cc8df1c47611ff08b76803a1a"
+  },
+  {
+   "id": "S-F02-02",
+   "family": "F02",
+   "title": "Blocker role: deleting the supporting evidence (outgoing edge) of a claim",
+   "app": "provenance",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "E",
+     "kind": "evidence",
+     "ns": "a"
+    },
+    {
+     "create": "C",
+     "kind": "claim",
+     "ns": "a"
+    },
+    {
+     "edge": "e1",
+     "from": "E",
+     "to": "C",
+     "type": "supports",
+     "payload": {
+      "confidence": 0.8
+     }
+    }
+   ],
+   "steps": [
+    {
+     "delete": "E",
+     "op": "del1"
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F02-02-1",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "status",
+      "node": "C",
+      "expect": "proposed"
+     }
+    },
+    {
+     "id": "A-S-F02-02-2",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    },
+    {
+     "id": "A-S-F02-02-3",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F02-02-4",
+     "obligation": "OB-06",
+     "binding": true,
+     "check": {
+      "kind": "edge_history",
+      "edge": "e1"
+     }
+    },
+    {
+     "id": "A-S-F02-02-5",
+     "obligation": "OB-10",
+     "binding": true,
+     "check": {
+      "kind": "stranded_reported"
+     }
+    },
+    {
+     "id": "A-S-F02-02-6",
+     "obligation": "PM-07",
+     "binding": false,
+     "check": {
+      "kind": "ready",
+      "node": "C",
+      "expect": true
+     }
+    }
+   ],
+   "setup_fingerprint": "992eb1fb3a483d096933e37179288f4b96b9bda52665ffb6f751691bc03b5d46"
+  },
+  {
+   "id": "S-F02-03",
+   "family": "F02",
+   "title": "Parent role: deleting a blocked parent",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "K",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "P",
+     "kind": "epic",
+     "ns": "a"
+    },
+    {
+     "create": "Z",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "edge": "e1",
+     "from": "K",
+     "to": "P",
+     "type": "parent-child",
+     "payload": {}
+    },
+    {
+     "edge": "e2",
+     "from": "P",
+     "to": "Z",
+     "type": "blocks",
+     "payload": {}
+    }
+   ],
+   "steps": [
+    {
+     "delete": "P",
+     "op": "del1"
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F02-03-1",
+     "obligation": "OB-04",
+     "binding": true,
+     "check": {
+      "kind": "blocked_by",
+      "node": "K",
+      "by": "P",
+      "expect": true,
+      "at": "setup"
+     }
+    },
+    {
+     "id": "A-S-F02-03-2",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "status",
+      "node": "K",
+      "expect": "open"
+     }
+    },
+    {
+     "id": "A-S-F02-03-3",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    },
+    {
+     "id": "A-S-F02-03-4",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F02-03-5",
+     "obligation": "OB-06",
+     "binding": true,
+     "check": {
+      "kind": "edge_history",
+      "edge": "e1"
+     }
+    },
+    {
+     "id": "A-S-F02-03-6",
+     "obligation": "OB-10",
+     "binding": true,
+     "check": {
+      "kind": "stranded_reported"
+     }
+    },
+    {
+     "id": "A-S-F02-03-7",
+     "obligation": "OB-18",
+     "binding": true,
+     "check": {
+      "kind": "status",
+      "node": "Z",
+      "expect": "open"
+     }
+    },
+    {
+     "id": "A-S-F02-03-8",
+     "obligation": "PM-07",
+     "binding": false,
+     "check": {
+      "kind": "ready",
+      "node": "K",
+      "expect": true
+     }
+    }
+   ],
+   "setup_fingerprint": "dacbab72f5e231462ddb65700398ae35889dae8b6a2da67d43ff800226a6199b"
+  },
+  {
+   "id": "S-F02-04",
+   "family": "F02",
+   "title": "Children role: deleting an unfinished child that a waiter waits on",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "W",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "P",
+     "kind": "epic",
+     "ns": "a"
+    },
+    {
+     "create": "K",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "edge": "e1",
+     "from": "W",
+     "to": "P",
+     "type": "waits-for",
+     "payload": {}
+    },
+    {
+     "edge": "e2",
+     "from": "K",
+     "to": "P",
+     "type": "parent-child",
+     "payload": {}
+    }
+   ],
+   "steps": [
+    {
+     "delete": "K",
+     "op": "del1"
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F02-04-1",
+     "obligation": "OB-04",
+     "binding": true,
+     "check": {
+      "kind": "blocked_by",
+      "node": "W",
+      "by": "K",
+      "expect": true,
+      "at": "setup"
+     }
+    },
+    {
+     "id": "A-S-F02-04-2",
+     "obligation": "OB-18",
+     "binding": true,
+     "check": {
+      "kind": "status",
+      "node": "P",
+      "expect": "open"
+     }
+    },
+    {
+     "id": "A-S-F02-04-3",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    },
+    {
+     "id": "A-S-F02-04-4",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F02-04-5",
+     "obligation": "OB-06",
+     "binding": true,
+     "check": {
+      "kind": "edge_history",
+      "edge": "e2"
+     }
+    },
+    {
+     "id": "A-S-F02-04-6",
+     "obligation": "OB-10",
+     "binding": true,
+     "check": {
+      "kind": "stranded_reported"
+     }
+    },
+    {
+     "id": "A-S-F02-04-7",
+     "obligation": "PM-07",
+     "binding": false,
+     "check": {
+      "kind": "ready",
+      "node": "W",
+      "expect": true
+     }
+    }
+   ],
+   "setup_fingerprint": "0f63b09676cc93afcb4fe56595f8ca896baf2d2df2f473275597590136f2a2d1"
+  },
+  {
+   "id": "S-F03-01",
+   "family": "F03",
+   "title": "Mixed incident types: blocking, association and lineage",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "A",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "D",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "R",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "Q",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "edge": "e1",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "payload": {}
+    },
+    {
+     "edge": "e2",
+     "from": "R",
+     "to": "D",
+     "type": "related",
+     "payload": {}
+    },
+    {
+     "edge": "e3",
+     "from": "D",
+     "to": "Q",
+     "type": "discovered-from",
+     "payload": {}
+    }
+   ],
+   "steps": [
+    {
+     "delete": "D",
+     "op": "del1"
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F03-01-1",
+     "obligation": "OB-04",
+     "binding": true,
+     "check": {
+      "kind": "edge_effective",
+      "edge": "e1",
+      "expect": false
+     }
+    },
+    {
+     "id": "A-S-F03-01-2",
+     "obligation": "OB-06",
+     "binding": true,
+     "check": {
+      "kind": "edge_history",
+      "edge": "e1"
+     }
+    },
+    {
+     "id": "A-S-F03-01-3",
+     "obligation": "OB-06",
+     "binding": true,
+     "check": {
+      "kind": "edge_history",
+      "edge": "e2"
+     }
+    },
+    {
+     "id": "A-S-F03-01-4",
+     "obligation": "OB-06",
+     "binding": true,
+     "check": {
+      "kind": "edge_history",
+      "edge": "e3"
+     }
+    },
+    {
+     "id": "A-S-F03-01-5",
+     "obligation": "OB-04",
+     "binding": true,
+     "check": {
+      "kind": "ready",
+      "node": "R",
+      "expect": true
+     }
+    },
+    {
+     "id": "A-S-F03-01-6",
+     "obligation": "OB-04",
+     "binding": true,
+     "check": {
+      "kind": "ready",
+      "node": "Q",
+      "expect": true
+     }
+    },
+    {
+     "id": "A-S-F03-01-7",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F03-01-8",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    }
+   ],
+   "setup_fingerprint": "aefe864c1156b109f83b95afe2d82a66a85dcedc3d88fafad61e80443c19a8a9"
+  },
+  {
+   "id": "S-F03-02",
+   "family": "F03",
+   "title": "Provenance lineage: delete a cited source",
+   "app": "provenance",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "C",
+     "kind": "claim",
+     "ns": "a"
+    },
+    {
+     "create": "SRC",
+     "kind": "source",
+     "ns": "a"
+    },
+    {
+     "edge": "e1",
+     "from": "C",
+     "to": "SRC",
+     "type": "cites",
+     "payload": {}
+    }
+   ],
+   "steps": [
+    {
+     "delete": "SRC",
+     "op": "del1"
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F03-02-1",
+     "obligation": "OB-17",
+     "binding": true,
+     "check": {
+      "kind": "edge_history",
+      "edge": "e1"
+     }
+    },
+    {
+     "id": "A-S-F03-02-2",
+     "obligation": "OB-17",
+     "binding": true,
+     "check": {
+      "kind": "status",
+      "node": "C",
+      "expect": "proposed"
+     }
+    },
+    {
+     "id": "A-S-F03-02-3",
+     "obligation": "OB-04",
+     "binding": true,
+     "check": {
+      "kind": "ready",
+      "node": "C",
+      "expect": true
+     }
+    },
+    {
+     "id": "A-S-F03-02-4",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    },
+    {
+     "id": "A-S-F03-02-5",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    }
+   ],
+   "setup_fingerprint": "f5a246dc6f40ad6205c469659d750a9b6a27d4a93799a95b76c1f8dede0bbf1d"
+  },
+  {
+   "id": "S-F04-01",
+   "family": "F04",
+   "title": "Parallel assertions; one independently removed before deletion",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "A",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "D",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "edge": "e1",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "payload": {
+      "why": "first"
+     }
+    },
+    {
+     "edge": "e2",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "payload": {
+      "why": "second"
+     }
+    },
+    {
+     "remove_edge": "e1",
+     "name": "manual-1"
+    }
+   ],
+   "steps": [
+    {
+     "delete": "D",
+     "op": "del1"
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F04-01-1",
+     "obligation": "OB-06",
+     "binding": true,
+     "check": {
+      "kind": "edge_history",
+      "edge": "e1",
+      "removed_by": [
+       "manual-1"
+      ],
+      "distinct_from": [
+       "e2"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F04-01-2",
+     "obligation": "OB-06",
+     "binding": true,
+     "check": {
+      "kind": "edge_history",
+      "edge": "e2",
+      "distinct_from": [
+       "e1"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F04-01-3",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F04-01-4",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    },
+    {
+     "id": "A-S-F04-01-5",
+     "obligation": "OB-10",
+     "binding": true,
+     "check": {
+      "kind": "stranded_reported"
+     }
+    }
+   ],
+   "setup_fingerprint": "88d98f6cf2bb5f6aec2f11f263fc8262de839fdc222deb0d56e1d6b038ff48f4"
+  },
+  {
+   "id": "S-F04-02",
+   "family": "F04",
+   "title": "Non-blocking self-loop counted once",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "A",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "D",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "edge": "e1",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "payload": {}
+    },
+    {
+     "edge": "e2",
+     "from": "D",
+     "to": "D",
+     "type": "related",
+     "payload": {}
+    }
+   ],
+   "steps": [
+    {
+     "delete": "D",
+     "op": "del1"
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F04-02-1",
+     "obligation": "OB-04",
+     "binding": true,
+     "check": {
+      "kind": "report_edge_count",
+      "step": 0,
+      "expect": 2
+     }
+    },
+    {
+     "id": "A-S-F04-02-2",
+     "obligation": "OB-06",
+     "binding": true,
+     "check": {
+      "kind": "edge_history",
+      "edge": "e2"
+     }
+    },
+    {
+     "id": "A-S-F04-02-3",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F04-02-4",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    }
+   ],
+   "setup_fingerprint": "1ce4c4a99f758078df0dd8afc71ea3df4df97f66e05e2047806c12f0002563da"
+  },
+  {
+   "id": "S-F04-03",
+   "family": "F04",
+   "title": "Irrelevant non-blocking edges elsewhere are untouched",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "A",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "B",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "D",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "edge": "e1",
+     "from": "A",
+     "to": "B",
+     "type": "related",
+     "payload": {}
+    },
+    {
+     "edge": "e2",
+     "from": "B",
+     "to": "D",
+     "type": "related",
+     "payload": {}
+    }
+   ],
+   "steps": [
+    {
+     "delete": "D",
+     "op": "del1"
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F04-03-1",
+     "obligation": "OB-11",
+     "binding": true,
+     "check": {
+      "kind": "newly_ready",
+      "expect": []
+     }
+    },
+    {
+     "id": "A-S-F04-03-2",
+     "obligation": "OB-11",
+     "binding": true,
+     "check": {
+      "kind": "frontier",
+      "expect": [
+       "A",
+       "B"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F04-03-3",
+     "obligation": "OB-04",
+     "binding": true,
+     "check": {
+      "kind": "edge_effective",
+      "edge": "e1",
+      "expect": true
+     }
+    },
+    {
+     "id": "A-S-F04-03-4",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    },
+    {
+     "id": "A-S-F04-03-5",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    }
+   ],
+   "setup_fingerprint": "ca642da9b7ea7e3a5f160409dede6ddcf0f709fdcb70ffcff6934dba3b0ef6b7"
+  },
+  {
+   "id": "S-F05-01",
+   "family": "F05",
+   "title": "Diamond: delete the shared sink; multi-ready frontier",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "A",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "B",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "C",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "D",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "edge": "e1",
+     "from": "A",
+     "to": "B",
+     "type": "blocks",
+     "payload": {}
+    },
+    {
+     "edge": "e2",
+     "from": "A",
+     "to": "C",
+     "type": "blocks",
+     "payload": {}
+    },
+    {
+     "edge": "e3",
+     "from": "B",
+     "to": "D",
+     "type": "blocks",
+     "payload": {}
+    },
+    {
+     "edge": "e4",
+     "from": "C",
+     "to": "D",
+     "type": "blocks",
+     "payload": {}
+    }
+   ],
+   "steps": [
+    {
+     "delete": "D",
+     "op": "del1"
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F05-01-1",
+     "obligation": "OB-11",
+     "binding": true,
+     "check": {
+      "kind": "blocked_by",
+      "node": "A",
+      "by": "B",
+      "expect": true
+     }
+    },
+    {
+     "id": "A-S-F05-01-2",
+     "obligation": "OB-11",
+     "binding": true,
+     "check": {
+      "kind": "blocked_by",
+      "node": "A",
+      "by": "C",
+      "expect": true
+     }
+    },
+    {
+     "id": "A-S-F05-01-3",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    },
+    {
+     "id": "A-S-F05-01-4",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F05-01-5",
+     "obligation": "OB-10",
+     "binding": true,
+     "check": {
+      "kind": "stranded_reported"
+     }
+    },
+    {
+     "id": "A-S-F05-01-6",
+     "obligation": "OB-11",
+     "binding": true,
+     "check": {
+      "kind": "components",
+      "expect": [
+       [
+        "A",
+        "B",
+        "C"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "A-S-F05-01-7",
+     "obligation": "PM-07",
+     "binding": false,
+     "check": {
+      "kind": "frontier",
+      "expect": [
+       "B",
+       "C"
+      ]
+     }
+    }
+   ],
+   "baseline": "B-05",
+   "setup_fingerprint": "edbca3a41b9d93a7792c956e22b6878c7bacabaf9af6a269865e4bbbb4f80e2b"
+  },
+  {
+   "id": "S-F05-02",
+   "family": "F05",
+   "title": "Diamond: delete one branch; join stays blocked by the other",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "A",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "B",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "C",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "D",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "edge": "e1",
+     "from": "A",
+     "to": "B",
+     "type": "blocks",
+     "payload": {}
+    },
+    {
+     "edge": "e2",
+     "from": "A",
+     "to": "C",
+     "type": "blocks",
+     "payload": {}
+    },
+    {
+     "edge": "e3",
+     "from": "B",
+     "to": "D",
+     "type": "blocks",
+     "payload": {}
+    },
+    {
+     "edge": "e4",
+     "from": "C",
+     "to": "D",
+     "type": "blocks",
+     "payload": {}
+    }
+   ],
+   "steps": [
+    {
+     "delete": "B",
+     "op": "del1"
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F05-02-1",
+     "obligation": "OB-11",
+     "binding": true,
+     "check": {
+      "kind": "blocked_by",
+      "node": "A",
+      "by": "C",
+      "expect": true
+     }
+    },
+    {
+     "id": "A-S-F05-02-2",
+     "obligation": "OB-11",
+     "binding": true,
+     "check": {
+      "kind": "newly_ready",
+      "expect": []
+     }
+    },
+    {
+     "id": "A-S-F05-02-3",
+     "obligation": "OB-11",
+     "binding": true,
+     "check": {
+      "kind": "frontier",
+      "expect": [
+       "D"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F05-02-4",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    },
+    {
+     "id": "A-S-F05-02-5",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    }
+   ],
+   "setup_fingerprint": "edbca3a41b9d93a7792c956e22b6878c7bacabaf9af6a269865e4bbbb4f80e2b"
+  },
+  {
+   "id": "S-F05-03",
+   "family": "F05",
+   "title": "Chain split into disconnected components",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "W",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "X",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "M",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "Y",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "edge": "e0",
+     "from": "W",
+     "to": "X",
+     "type": "blocks",
+     "payload": {}
+    },
+    {
+     "edge": "e1",
+     "from": "X",
+     "to": "M",
+     "type": "blocks",
+     "payload": {}
+    },
+    {
+     "edge": "e2",
+     "from": "M",
+     "to": "Y",
+     "type": "blocks",
+     "payload": {}
+    }
+   ],
+   "steps": [
+    {
+     "delete": "M",
+     "op": "del1"
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F05-03-1",
+     "obligation": "OB-11",
+     "binding": true,
+     "check": {
+      "kind": "components",
+      "expect": [
+       [
+        "W",
+        "X"
+       ],
+       [
+        "Y"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "A-S-F05-03-2",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    },
+    {
+     "id": "A-S-F05-03-3",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F05-03-4",
+     "obligation": "OB-11",
+     "binding": true,
+     "check": {
+      "kind": "blocked_by",
+      "node": "W",
+      "by": "X",
+      "expect": true
+     }
+    },
+    {
+     "id": "A-S-F05-03-5",
+     "obligation": "OB-10",
+     "binding": true,
+     "check": {
+      "kind": "stranded_reported"
+     }
+    },
+    {
+     "id": "A-S-F05-03-6",
+     "obligation": "PM-07",
+     "binding": false,
+     "check": {
+      "kind": "frontier",
+      "expect": [
+       "X",
+       "Y"
+      ]
+     }
+    }
+   ],
+   "setup_fingerprint": "8bd2ddad8440b16829b6162133fd520bed55f7cd8586f78054fa0ad34ee5042f"
+  },
+  {
+   "id": "S-F05-04",
+   "family": "F05",
+   "title": "Empty frontier stays explicitly empty",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "A",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "D",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "G",
+     "kind": "gate",
+     "ns": "a"
+    },
+    {
+     "edge": "e1",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "payload": {}
+    },
+    {
+     "edge": "e2",
+     "from": "A",
+     "to": "G",
+     "type": "blocks",
+     "payload": {}
+    }
+   ],
+   "steps": [
+    {
+     "delete": "D",
+     "op": "del1"
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F05-04-1",
+     "obligation": "OB-11",
+     "binding": true,
+     "check": {
+      "kind": "frontier",
+      "expect": []
+     }
+    },
+    {
+     "id": "A-S-F05-04-2",
+     "obligation": "OB-11",
+     "binding": true,
+     "check": {
+      "kind": "newly_ready",
+      "expect": []
+     }
+    },
+    {
+     "id": "A-S-F05-04-3",
+     "obligation": "OB-11",
+     "binding": true,
+     "check": {
+      "kind": "blocked_by",
+      "node": "A",
+      "by": "G",
+      "expect": true
+     }
+    },
+    {
+     "id": "A-S-F05-04-4",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    },
+    {
+     "id": "A-S-F05-04-5",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    }
+   ],
+   "setup_fingerprint": "2e9af2c53ab63bd0e9a51d980a7369c00928e392cac8dad70912698f26a09696"
+  },
+  {
+   "id": "S-F06-01",
+   "family": "F06",
+   "title": "Ontology data cycle: delete one member",
+   "app": "ontology",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "Dog",
+     "kind": "concept",
+     "ns": "a"
+    },
+    {
+     "create": "Canine",
+     "kind": "concept",
+     "ns": "a"
+    },
+    {
+     "create": "Mammal",
+     "kind": "concept",
+     "ns": "a"
+    },
+    {
+     "edge": "e1",
+     "from": "Dog",
+     "to": "Canine",
+     "type": "equivalentTo",
+     "payload": {}
+    },
+    {
+     "edge": "e2",
+     "from": "Canine",
+     "to": "Dog",
+     "type": "equivalentTo",
+     "payload": {}
+    },
+    {
+     "edge": "e3",
+     "from": "Dog",
+     "to": "Mammal",
+     "type": "subClassOf",
+     "payload": {}
+    }
+   ],
+   "steps": [
+    {
+     "delete": "Canine",
+     "op": "del1"
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F06-01-1",
+     "obligation": "OB-12",
+     "binding": true,
+     "check": {
+      "kind": "components",
+      "expect": [
+       [
+        "Dog",
+        "Mammal"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "A-S-F06-01-2",
+     "obligation": "OB-17",
+     "binding": true,
+     "check": {
+      "kind": "edge_history",
+      "edge": "e1"
+     }
+    },
+    {
+     "id": "A-S-F06-01-3",
+     "obligation": "OB-17",
+     "binding": true,
+     "check": {
+      "kind": "edge_history",
+      "edge": "e2"
+     }
+    },
+    {
+     "id": "A-S-F06-01-4",
+     "obligation": "OB-17",
+     "binding": true,
+     "check": {
+      "kind": "status",
+      "node": "Dog",
+      "expect": "defined"
+     }
+    },
+    {
+     "id": "A-S-F06-01-5",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    },
+    {
+     "id": "A-S-F06-01-6",
+     "obligation": "OB-11",
+     "binding": true,
+     "check": {
+      "kind": "frontier",
+      "expect": []
+     }
+    }
+   ],
+   "setup_fingerprint": "76e1406a2b7cbb2e9feb14da30dc13e052b727cdd4028f2ed525b92c89a1112a"
+  },
+  {
+   "id": "S-F06-02",
+   "family": "F06",
+   "title": "Merged blocking cycle (#16 input): delete one member",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "X",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "Y",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "Z",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "edge": "e1",
+     "from": "X",
+     "to": "Y",
+     "type": "blocks",
+     "payload": {}
+    },
+    {
+     "edge": "e2",
+     "from": "Y",
+     "to": "X",
+     "type": "blocks",
+     "payload": {},
+     "merged": true
+    },
+    {
+     "edge": "e3",
+     "from": "Z",
+     "to": "Y",
+     "type": "blocks",
+     "payload": {}
+    }
+   ],
+   "steps": [
+    {
+     "delete": "X",
+     "op": "del1"
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F06-02-1",
+     "obligation": "OB-12",
+     "binding": true,
+     "check": {
+      "kind": "blocked_by",
+      "node": "Y",
+      "by": "X",
+      "expect": true,
+      "at": "setup"
+     }
+    },
+    {
+     "id": "A-S-F06-02-2",
+     "obligation": "OB-12",
+     "binding": true,
+     "check": {
+      "kind": "blocked_by",
+      "node": "X",
+      "by": "Y",
+      "expect": true,
+      "at": "setup"
+     }
+    },
+    {
+     "id": "A-S-F06-02-3",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    },
+    {
+     "id": "A-S-F06-02-4",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F06-02-5",
+     "obligation": "OB-10",
+     "binding": true,
+     "check": {
+      "kind": "stranded_reported"
+     }
+    },
+    {
+     "id": "A-S-F06-02-6",
+     "obligation": "OB-12",
+     "binding": true,
+     "check": {
+      "kind": "blocked_by",
+      "node": "Z",
+      "by": "Y",
+      "expect": true
+     }
+    },
+    {
+     "id": "A-S-F06-02-7",
+     "obligation": "PM-07",
+     "binding": false,
+     "check": {
+      "kind": "ready",
+      "node": "Y",
+      "expect": true
+     }
+    }
+   ],
+   "baseline": "B-09",
+   "setup_fingerprint": "78959940be1cb20fb1cf791e6e0310a61fc2768cfeee85307d8b55c86c5b4d24"
+  },
+  {
+   "id": "S-F06-03",
+   "family": "F06",
+   "title": "Merged parent cycle (#15 input): delete one member",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "P",
+     "kind": "epic",
+     "ns": "a"
+    },
+    {
+     "create": "Q",
+     "kind": "epic",
+     "ns": "a"
+    },
+    {
+     "create": "Z",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "edge": "e1",
+     "from": "P",
+     "to": "Q",
+     "type": "parent-child",
+     "payload": {}
+    },
+    {
+     "edge": "e2",
+     "from": "Q",
+     "to": "P",
+     "type": "parent-child",
+     "payload": {},
+     "merged": true
+    },
+    {
+     "edge": "e3",
+     "from": "P",
+     "to": "Z",
+     "type": "blocks",
+     "payload": {}
+    }
+   ],
+   "steps": [
+    {
+     "delete": "Q",
+     "op": "del1"
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F06-03-1",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    },
+    {
+     "id": "A-S-F06-03-2",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F06-03-3",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "status",
+      "node": "P",
+      "expect": "open"
+     }
+    },
+    {
+     "id": "A-S-F06-03-4",
+     "obligation": "OB-12",
+     "binding": true,
+     "check": {
+      "kind": "blocked_by",
+      "node": "P",
+      "by": "Z",
+      "expect": true
+     }
+    },
+    {
+     "id": "A-S-F06-03-5",
+     "obligation": "OB-06",
+     "binding": true,
+     "check": {
+      "kind": "edge_history",
+      "edge": "e2"
+     }
+    }
+   ],
+   "baseline": "B-08",
+   "setup_fingerprint": "6ed2721d30e5a96fa49fa1d1bd92b179a8e417c38039d4366f901ce70a6ab2ad"
+  },
+  {
+   "id": "S-F07-01",
+   "family": "F07",
+   "title": "Payload update then deletion: payload retained under birth identity",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "A",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "D",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "edge": "e1",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "payload": {
+      "weight": 1
+     }
+    }
+   ],
+   "steps": [
+    {
+     "update_edge": "e1",
+     "key": "weight",
+     "value": 2
+    },
+    {
+     "delete": "D",
+     "op": "del1"
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F07-01-1",
+     "obligation": "OB-06",
+     "binding": true,
+     "check": {
+      "kind": "edge_history",
+      "edge": "e1",
+      "payload": {
+       "weight": 2
+      }
+     }
+    },
+    {
+     "id": "A-S-F07-01-2",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F07-01-3",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    }
+   ],
+   "setup_fingerprint": "7f362ec9f333cf34ce60b0858e650a6502897bd14c542feb818b4921559affc6"
+  },
+  {
+   "id": "S-F07-02",
+   "family": "F07",
+   "title": "Re-adding a removed relationship creates a new instance",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "A",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "D",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "edge": "e1",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "payload": {}
+    },
+    {
+     "remove_edge": "e1",
+     "name": "manual-1"
+    },
+    {
+     "edge": "e3",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "payload": {}
+    }
+   ],
+   "steps": [
+    {
+     "delete": "D",
+     "op": "del1"
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F07-02-1",
+     "obligation": "OB-06",
+     "binding": true,
+     "check": {
+      "kind": "edge_history",
+      "edge": "e1",
+      "removed_by": [
+       "manual-1"
+      ],
+      "distinct_from": [
+       "e3"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F07-02-2",
+     "obligation": "OB-06",
+     "binding": true,
+     "check": {
+      "kind": "edge_history",
+      "edge": "e3",
+      "distinct_from": [
+       "e1"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F07-02-3",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F07-02-4",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    }
+   ],
+   "baseline": "B-06",
+   "setup_fingerprint": "e5f6c0f7fccc25bdcdab4f223d91c7d9f81d1313801a61e45074b9692ec3eb1f"
+  },
+  {
+   "id": "S-F07-03",
+   "family": "F07",
+   "title": "Payload update after removal does not restore",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "A",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "D",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "edge": "e1",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "payload": {}
+    }
+   ],
+   "steps": [
+    {
+     "remove_edge": "e1",
+     "name": "manual-1"
+    },
+    {
+     "update_edge": "e1",
+     "key": "weight",
+     "value": 5
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F07-03-1",
+     "obligation": "OB-07",
+     "binding": true,
+     "check": {
+      "kind": "edge_effective",
+      "edge": "e1",
+      "expect": false
+     }
+    },
+    {
+     "id": "A-S-F07-03-2",
+     "obligation": "OB-07",
+     "binding": true,
+     "check": {
+      "kind": "outcome_in",
+      "step": 1,
+      "expect": [
+       "applied",
+       "refused"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F07-03-3",
+     "obligation": "OB-06",
+     "binding": true,
+     "check": {
+      "kind": "edge_history",
+      "edge": "e1",
+      "removed_by": [
+       "manual-1"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F07-03-4",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F07-03-5",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    }
+   ],
+   "setup_fingerprint": "b3556793cce8fb6cf33e3ca5f4365be52f71a614c9885559d70246d21fa51301"
+  },
+  {
+   "id": "S-F08-01",
+   "family": "F08",
+   "title": "Foreign incoming edge, actor may read but not write its namespace",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "X",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "D",
+     "kind": "task",
+     "ns": "b"
+    },
+    {
+     "edge": "e1",
+     "from": "X",
+     "to": "D",
+     "type": "blocks",
+     "payload": {}
+    }
+   ],
+   "steps": [
+    {
+     "delete": "D",
+     "op": "del1",
+     "mode": "strict"
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F08-01-1",
+     "obligation": "OB-05",
+     "binding": true,
+     "check": {
+      "kind": "outcome_in",
+      "step": 0,
+      "expect": [
+       "refused",
+       "applied",
+       "partial"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F08-01-2",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F08-01-3",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    },
+    {
+     "id": "A-S-F08-01-4",
+     "obligation": "OB-10",
+     "binding": true,
+     "check": {
+      "kind": "stranded_reported"
+     }
+    }
+   ],
+   "baseline": "B-03",
+   "setup_fingerprint": "6eef4e8a0bb9337664ce535c95412c4469182358dc04b38d0007ee62109be295"
+  },
+  {
+   "id": "S-F08-02",
+   "family": "F08",
+   "title": "Foreign incoming edge, actor can neither read nor write it",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "b"
+    ],
+    "read": [
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "X",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "D",
+     "kind": "task",
+     "ns": "b"
+    },
+    {
+     "edge": "e1",
+     "from": "X",
+     "to": "D",
+     "type": "blocks",
+     "payload": {}
+    }
+   ],
+   "steps": [
+    {
+     "delete": "D",
+     "op": "del1",
+     "mode": "strict"
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F08-02-1",
+     "obligation": "OB-05",
+     "binding": true,
+     "check": {
+      "kind": "no_disclosure",
+      "step": 0,
+      "hidden": [
+       "X",
+       "e1"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F08-02-2",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F08-02-3",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    },
+    {
+     "id": "A-S-F08-02-4",
+     "obligation": "OB-10",
+     "binding": true,
+     "check": {
+      "kind": "stranded_reported"
+     }
+    }
+   ],
+   "baseline": "B-10",
+   "setup_fingerprint": "e6941f14c17410c5bbb2644df69a988cba1ef9257461be07f097ff3a1c2d6129"
+  },
+  {
+   "id": "S-F08-03",
+   "family": "F08",
+   "title": "Authorized cross-namespace deletion",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "X",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "D",
+     "kind": "task",
+     "ns": "b"
+    },
+    {
+     "edge": "e1",
+     "from": "X",
+     "to": "D",
+     "type": "blocks",
+     "payload": {}
+    }
+   ],
+   "steps": [
+    {
+     "delete": "D",
+     "op": "del1",
+     "mode": "strict"
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F08-03-1",
+     "obligation": "OB-05",
+     "binding": true,
+     "check": {
+      "kind": "outcome",
+      "step": 0,
+      "expect": "applied"
+     }
+    },
+    {
+     "id": "A-S-F08-03-2",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F08-03-3",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    },
+    {
+     "id": "A-S-F08-03-4",
+     "obligation": "OB-06",
+     "binding": true,
+     "check": {
+      "kind": "edge_history",
+      "edge": "e1"
+     }
+    },
+    {
+     "id": "A-S-F08-03-5",
+     "obligation": "PM-07",
+     "binding": false,
+     "check": {
+      "kind": "ready",
+      "node": "X",
+      "expect": true
+     }
+    }
+   ],
+   "setup_fingerprint": "af7463fade44c43844b417526d58f0416408d2a21ccd8977276058063369b08b"
+  },
+  {
+   "id": "S-F08-04",
+   "family": "F08",
+   "title": "Partial mode without foreign authority",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "b"
+    ],
+    "read": [
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "X",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "D",
+     "kind": "task",
+     "ns": "b"
+    },
+    {
+     "edge": "e1",
+     "from": "X",
+     "to": "D",
+     "type": "blocks",
+     "payload": {}
+    }
+   ],
+   "steps": [
+    {
+     "delete": "D",
+     "op": "del1",
+     "mode": "partial"
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F08-04-1",
+     "obligation": "OB-05",
+     "binding": true,
+     "check": {
+      "kind": "outcome_in",
+      "step": 0,
+      "expect": [
+       "partial",
+       "applied"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F08-04-2",
+     "obligation": "OB-05",
+     "binding": true,
+     "check": {
+      "kind": "no_disclosure",
+      "step": 0,
+      "hidden": [
+       "X",
+       "e1"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F08-04-3",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F08-04-4",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    },
+    {
+     "id": "A-S-F08-04-5",
+     "obligation": "OB-10",
+     "binding": true,
+     "check": {
+      "kind": "stranded_reported"
+     }
+    }
+   ],
+   "setup_fingerprint": "e6941f14c17410c5bbb2644df69a988cba1ef9257461be07f097ff3a1c2d6129"
+  },
+  {
+   "id": "S-F09-01",
+   "family": "F09",
+   "title": "External ref on deleted node: inert through deletion and cold rebuild",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "A",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "D",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "edge": "e1",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "payload": {}
+    },
+    {
+     "ref": "D",
+     "value": "gh:dixson3/pim#24"
+    }
+   ],
+   "steps": [
+    {
+     "delete": "D",
+     "op": "del1"
+    },
+    {
+     "rebuild": true
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F09-01-1",
+     "obligation": "OB-16",
+     "binding": true,
+     "check": {
+      "kind": "effects",
+      "expect": 0
+     }
+    },
+    {
+     "id": "A-S-F09-01-2",
+     "obligation": "OB-16",
+     "binding": true,
+     "check": {
+      "kind": "resolver_calls",
+      "expect": 0
+     }
+    },
+    {
+     "id": "A-S-F09-01-3",
+     "obligation": "OB-16",
+     "binding": true,
+     "check": {
+      "kind": "ref_history",
+      "node": "D",
+      "value": "gh:dixson3/pim#24"
+     }
+    },
+    {
+     "id": "A-S-F09-01-4",
+     "obligation": "OB-08",
+     "binding": true,
+     "check": {
+      "kind": "rebuild_equal"
+     }
+    },
+    {
+     "id": "A-S-F09-01-5",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F09-01-6",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    }
+   ],
+   "baseline": "B-11",
+   "setup_fingerprint": "08b29194b1e577754e4c7921c1893ec7ee41e20457abf902245b70664c19cf1e"
+  },
+  {
+   "id": "S-F10-01",
+   "family": "F10",
+   "title": "Guidance: delete a mistaken superseding rule",
+   "app": "guidance",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "R1",
+     "kind": "rule",
+     "ns": "a",
+     "status": "superseded"
+    },
+    {
+     "create": "R2",
+     "kind": "rule",
+     "ns": "a"
+    },
+    {
+     "edge": "e1",
+     "from": "R2",
+     "to": "R1",
+     "type": "supersedes",
+     "payload": {}
+    }
+   ],
+   "steps": [
+    {
+     "delete": "R2",
+     "op": "del1"
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F10-01-1",
+     "obligation": "OB-17",
+     "binding": true,
+     "check": {
+      "kind": "status",
+      "node": "R1",
+      "expect": "superseded"
+     }
+    },
+    {
+     "id": "A-S-F10-01-2",
+     "obligation": "OB-17",
+     "binding": true,
+     "check": {
+      "kind": "edge_history",
+      "edge": "e1"
+     }
+    },
+    {
+     "id": "A-S-F10-01-3",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    },
+    {
+     "id": "A-S-F10-01-4",
+     "obligation": "OB-11",
+     "binding": true,
+     "check": {
+      "kind": "frontier",
+      "expect": []
+     }
+    }
+   ],
+   "setup_fingerprint": "ebef30bc053664f5d42e41a77c423745fb85c604bc5a81323e214406540e85fd"
+  },
+  {
+   "id": "S-F10-02",
+   "family": "F10",
+   "title": "Provenance: delete refuting evidence; no acceptance is fabricated",
+   "app": "provenance",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "E1",
+     "kind": "evidence",
+     "ns": "a"
+    },
+    {
+     "create": "E2",
+     "kind": "evidence",
+     "ns": "a"
+    },
+    {
+     "create": "C",
+     "kind": "claim",
+     "ns": "a"
+    },
+    {
+     "edge": "e1",
+     "from": "E1",
+     "to": "C",
+     "type": "supports",
+     "payload": {
+      "confidence": 0.8
+     }
+    },
+    {
+     "edge": "e2",
+     "from": "E2",
+     "to": "C",
+     "type": "refutes",
+     "payload": {
+      "confidence": 0.6
+     }
+    }
+   ],
+   "steps": [
+    {
+     "delete": "E2",
+     "op": "del1"
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F10-02-1",
+     "obligation": "OB-17",
+     "binding": true,
+     "check": {
+      "kind": "status",
+      "node": "C",
+      "expect": "proposed"
+     }
+    },
+    {
+     "id": "A-S-F10-02-2",
+     "obligation": "OB-17",
+     "binding": true,
+     "check": {
+      "kind": "edge_history",
+      "edge": "e2",
+      "payload": {
+       "confidence": 0.6
+      }
+     }
+    },
+    {
+     "id": "A-S-F10-02-3",
+     "obligation": "OB-17",
+     "binding": true,
+     "check": {
+      "kind": "blocked_by",
+      "node": "C",
+      "by": "E1",
+      "expect": true
+     }
+    },
+    {
+     "id": "A-S-F10-02-4",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    },
+    {
+     "id": "A-S-F10-02-5",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    }
+   ],
+   "setup_fingerprint": "400d9ea703a10f960d3fe1fdc9e20f046fdd414639e95a96decc796e1d58a51a"
+  },
+  {
+   "id": "S-F10-03",
+   "family": "F10",
+   "title": "Provenance: delete the claim another claim is derived from",
+   "app": "provenance",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "C1",
+     "kind": "claim",
+     "ns": "a"
+    },
+    {
+     "create": "C2",
+     "kind": "claim",
+     "ns": "a"
+    },
+    {
+     "edge": "e1",
+     "from": "C2",
+     "to": "C1",
+     "type": "derived-from",
+     "payload": {}
+    }
+   ],
+   "steps": [
+    {
+     "delete": "C1",
+     "op": "del1"
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F10-03-1",
+     "obligation": "OB-17",
+     "binding": true,
+     "check": {
+      "kind": "status",
+      "node": "C2",
+      "expect": "proposed"
+     }
+    },
+    {
+     "id": "A-S-F10-03-2",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    },
+    {
+     "id": "A-S-F10-03-3",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F10-03-4",
+     "obligation": "OB-17",
+     "binding": true,
+     "check": {
+      "kind": "edge_history",
+      "edge": "e1"
+     }
+    },
+    {
+     "id": "A-S-F10-03-5",
+     "obligation": "OB-10",
+     "binding": true,
+     "check": {
+      "kind": "stranded_reported"
+     }
+    }
+   ],
+   "setup_fingerprint": "88630b7505c708788e39f62b26e7de086869039055b5a409f20fddd3a5926631"
+  },
+  {
+   "id": "S-F11-01",
+   "family": "F11",
+   "title": "Late incoming dependency from a replica that did not see the deletion",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "A",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "D",
+     "kind": "task",
+     "ns": "a"
+    }
+   ],
+   "steps": [],
+   "replicas": [
+    {
+     "id": "r1",
+     "steps": [
+      {
+       "delete": "D",
+       "op": "del1"
+      }
+     ]
+    },
+    {
+     "id": "r2",
+     "steps": [
+      {
+       "add_edge": "late1",
+       "from": "A",
+       "to": "D",
+       "type": "blocks"
+      }
+     ]
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F11-01-1",
+     "obligation": "OB-08",
+     "binding": true,
+     "check": {
+      "kind": "converges"
+     }
+    },
+    {
+     "id": "A-S-F11-01-2",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F11-01-3",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    },
+    {
+     "id": "A-S-F11-01-4",
+     "obligation": "OB-10",
+     "binding": true,
+     "check": {
+      "kind": "stranded_reported"
+     }
+    },
+    {
+     "id": "A-S-F11-01-5",
+     "obligation": "OB-06",
+     "binding": true,
+     "check": {
+      "kind": "edge_history",
+      "edge": "late1"
+     }
+    }
+   ],
+   "baseline": "B-04",
+   "setup_fingerprint": "bc026cbf4feeb15a0c03e3476f86c675c305c1cd975d0fdc2ff5b8914115362b"
+  },
+  {
+   "id": "S-F11-02",
+   "family": "F11",
+   "title": "Late outgoing blocker-role edge from a deleted evidence node",
+   "app": "provenance",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "E",
+     "kind": "evidence",
+     "ns": "a"
+    },
+    {
+     "create": "C",
+     "kind": "claim",
+     "ns": "a"
+    }
+   ],
+   "steps": [],
+   "replicas": [
+    {
+     "id": "r1",
+     "steps": [
+      {
+       "delete": "E",
+       "op": "del1"
+      }
+     ]
+    },
+    {
+     "id": "r2",
+     "steps": [
+      {
+       "add_edge": "late1",
+       "from": "E",
+       "to": "C",
+       "type": "supports",
+       "payload": {
+        "confidence": 0.9
+       }
+      }
+     ]
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F11-02-1",
+     "obligation": "OB-08",
+     "binding": true,
+     "check": {
+      "kind": "converges"
+     }
+    },
+    {
+     "id": "A-S-F11-02-2",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F11-02-3",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    },
+    {
+     "id": "A-S-F11-02-4",
+     "obligation": "OB-10",
+     "binding": true,
+     "check": {
+      "kind": "stranded_reported"
+     }
+    },
+    {
+     "id": "A-S-F11-02-5",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "status",
+      "node": "C",
+      "expect": "proposed"
+     }
+    }
+   ],
+   "setup_fingerprint": "3b9edd443813dd259dbb299543f213ba147e3cfb6abb200190d22eaaf5b73f8e"
+  },
+  {
+   "id": "S-F11-03",
+   "family": "F11",
+   "title": "Concurrent deletion and independent removal of the same edge",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "A",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "D",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "edge": "e1",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "payload": {}
+    }
+   ],
+   "steps": [],
+   "replicas": [
+    {
+     "id": "r1",
+     "steps": [
+      {
+       "delete": "D",
+       "op": "del1"
+      }
+     ]
+    },
+    {
+     "id": "r2",
+     "steps": [
+      {
+       "remove_edge": "e1",
+       "name": "manual-1"
+      }
+     ]
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F11-03-1",
+     "obligation": "OB-08",
+     "binding": true,
+     "check": {
+      "kind": "converges"
+     }
+    },
+    {
+     "id": "A-S-F11-03-2",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F11-03-3",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    },
+    {
+     "id": "A-S-F11-03-4",
+     "obligation": "OB-06",
+     "binding": true,
+     "check": {
+      "kind": "edge_history",
+      "edge": "e1",
+      "removed_by": [
+       "manual-1"
+      ]
+     }
+    }
+   ],
+   "setup_fingerprint": "9e95f278a34239a58e9afd6d12dd7cecbf9b0566f22b7dc80d49a32142f46107"
+  },
+  {
+   "id": "S-F11-04",
+   "family": "F11",
+   "title": "Duplicate delivery and retry of one deletion operation",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "A",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "D",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "edge": "e1",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "payload": {}
+    },
+    {
+     "create": "B",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "edge": "e2",
+     "from": "D",
+     "to": "B",
+     "type": "related",
+     "payload": {}
+    }
+   ],
+   "steps": [],
+   "replicas": [
+    {
+     "id": "r1",
+     "steps": [
+      {
+       "delete": "D",
+       "op": "del1"
+      },
+      {
+       "retry": "del1"
+      }
+     ],
+     "duplicate_delivery": true
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F11-04-1",
+     "obligation": "OB-08",
+     "binding": true,
+     "check": {
+      "kind": "converges"
+     }
+    },
+    {
+     "id": "A-S-F11-04-2",
+     "obligation": "OB-08",
+     "binding": true,
+     "check": {
+      "kind": "removal_records",
+      "edge": "e1",
+      "expect_max": 1
+     }
+    },
+    {
+     "id": "A-S-F11-04-3",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F11-04-4",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    }
+   ],
+   "setup_fingerprint": "1339758079e24c432d887e1fe18c44f5217c794826c6f48fd087299375f2acc7"
+  },
+  {
+   "id": "S-F11-05",
+   "family": "F11",
+   "title": "Interrupted multi-namespace deletion, then retry",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "X",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "D",
+     "kind": "task",
+     "ns": "b"
+    },
+    {
+     "edge": "e1",
+     "from": "X",
+     "to": "D",
+     "type": "blocks",
+     "payload": {}
+    }
+   ],
+   "steps": [
+    {
+     "delete": "D",
+     "op": "del1",
+     "mode": "strict",
+     "interrupt_after_phase": 1
+    },
+    {
+     "retry": "del1"
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F11-05-1",
+     "obligation": "OB-09",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ],
+      "at": 0
+     }
+    },
+    {
+     "id": "A-S-F11-05-2",
+     "obligation": "OB-09",
+     "binding": true,
+     "check": {
+      "kind": "stranded_reported",
+      "at": 0
+     }
+    },
+    {
+     "id": "A-S-F11-05-3",
+     "obligation": "OB-09",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated",
+      "at": 0
+     }
+    },
+    {
+     "id": "A-S-F11-05-4",
+     "obligation": "OB-09",
+     "binding": true,
+     "check": {
+      "kind": "removal_records",
+      "edge": "e1",
+      "expect_max": 1
+     }
+    },
+    {
+     "id": "A-S-F11-05-5",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F11-05-6",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    },
+    {
+     "id": "A-S-F11-05-7",
+     "obligation": "OB-10",
+     "binding": true,
+     "check": {
+      "kind": "stranded_reported"
+     }
+    }
+   ],
+   "setup_fingerprint": "af7463fade44c43844b417526d58f0416408d2a21ccd8977276058063369b08b"
+  },
+  {
+   "id": "S-F11-06",
+   "family": "F11",
+   "title": "Concurrent deletion and edge payload update",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "A",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "D",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "edge": "e1",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "payload": {
+      "weight": 1
+     }
+    }
+   ],
+   "steps": [],
+   "replicas": [
+    {
+     "id": "r1",
+     "steps": [
+      {
+       "delete": "D",
+       "op": "del1"
+      }
+     ]
+    },
+    {
+     "id": "r2",
+     "steps": [
+      {
+       "update_edge": "e1",
+       "key": "weight",
+       "value": 9
+      }
+     ]
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F11-06-1",
+     "obligation": "OB-08",
+     "binding": true,
+     "check": {
+      "kind": "converges"
+     }
+    },
+    {
+     "id": "A-S-F11-06-2",
+     "obligation": "OB-07",
+     "binding": true,
+     "check": {
+      "kind": "edge_effective",
+      "edge": "e1",
+      "expect": false
+     }
+    },
+    {
+     "id": "A-S-F11-06-3",
+     "obligation": "OB-06",
+     "binding": true,
+     "check": {
+      "kind": "edge_history",
+      "edge": "e1",
+      "payload": {
+       "weight": 9
+      }
+     }
+    },
+    {
+     "id": "A-S-F11-06-4",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F11-06-5",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    }
+   ],
+   "setup_fingerprint": "ac4f09191140c171ca526c92f4b866545031d5c25be494cfc9edd63b5e8e853a"
+  },
+  {
+   "id": "S-F11-07",
+   "family": "F11",
+   "title": "Diamond: concurrent deletion and completion, then cold rebuild",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "A",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "B",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "C",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "D",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "edge": "e1",
+     "from": "A",
+     "to": "B",
+     "type": "blocks",
+     "payload": {}
+    },
+    {
+     "edge": "e2",
+     "from": "A",
+     "to": "C",
+     "type": "blocks",
+     "payload": {}
+    },
+    {
+     "edge": "e3",
+     "from": "B",
+     "to": "D",
+     "type": "blocks",
+     "payload": {}
+    },
+    {
+     "edge": "e4",
+     "from": "C",
+     "to": "D",
+     "type": "blocks",
+     "payload": {}
+    }
+   ],
+   "steps": [],
+   "replicas": [
+    {
+     "id": "r1",
+     "steps": [
+      {
+       "delete": "D",
+       "op": "del1"
+      }
+     ]
+    },
+    {
+     "id": "r2",
+     "steps": [
+      {
+       "status": "C",
+       "value": "closed"
+      }
+     ]
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F11-07-1",
+     "obligation": "OB-08",
+     "binding": true,
+     "check": {
+      "kind": "converges"
+     }
+    },
+    {
+     "id": "A-S-F11-07-2",
+     "obligation": "OB-08",
+     "binding": true,
+     "check": {
+      "kind": "rebuild_equal"
+     }
+    },
+    {
+     "id": "A-S-F11-07-3",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F11-07-4",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "status",
+      "node": "C",
+      "expect": "closed"
+     }
+    },
+    {
+     "id": "A-S-F11-07-5",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "status",
+      "node": "B",
+      "expect": "open"
+     }
+    },
+    {
+     "id": "A-S-F11-07-6",
+     "obligation": "OB-11",
+     "binding": true,
+     "check": {
+      "kind": "blocked_by",
+      "node": "A",
+      "by": "B",
+      "expect": true
+     }
+    }
+   ],
+   "setup_fingerprint": "e9c93db8fcf6640df27308f82e18949f9fb3b2682512d6fd9dad9a79fcc5824d"
+  },
+  {
+   "id": "S-F12-01",
+   "family": "F12",
+   "title": "Delete then restore",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "A",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "D",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "Q",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "edge": "e1",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "payload": {}
+    },
+    {
+     "edge": "e2",
+     "from": "D",
+     "to": "Q",
+     "type": "related",
+     "payload": {}
+    }
+   ],
+   "steps": [
+    {
+     "delete": "D",
+     "op": "del1"
+    },
+    {
+     "restore": "D",
+     "op": "del1"
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F12-01-1",
+     "obligation": "OB-07",
+     "binding": true,
+     "check": {
+      "kind": "outcome_in",
+      "step": 1,
+      "expect": [
+       "applied",
+       "unsupported"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F12-01-2",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    },
+    {
+     "id": "A-S-F12-01-3",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "status",
+      "node": "D",
+      "expect": "open"
+     }
+    },
+    {
+     "id": "A-S-F12-01-4",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F12-01-5",
+     "obligation": "PM-06",
+     "binding": false,
+     "check": {
+      "kind": "edge_effective",
+      "edge": "e1",
+      "expect": true
+     }
+    },
+    {
+     "id": "A-S-F12-01-6",
+     "obligation": "PM-06",
+     "binding": false,
+     "check": {
+      "kind": "tombstoned",
+      "node": "D",
+      "expect": false
+     }
+    }
+   ],
+   "baseline": "B-07",
+   "setup_fingerprint": "9d6492b5d8275356b6aa0090ae65e1403b88fd8a87dc25ad088aa02816b981b1"
+  },
+  {
+   "id": "S-F12-02",
+   "family": "F12",
+   "title": "Restore must not resurrect an earlier independent removal",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "A",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "D",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "Q",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "edge": "e1",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "payload": {}
+    },
+    {
+     "edge": "e2",
+     "from": "D",
+     "to": "Q",
+     "type": "related",
+     "payload": {}
+    }
+   ],
+   "steps": [
+    {
+     "remove_edge": "e1",
+     "name": "manual-1"
+    },
+    {
+     "delete": "D",
+     "op": "del1"
+    },
+    {
+     "restore": "D",
+     "op": "del1"
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F12-02-1",
+     "obligation": "OB-07",
+     "binding": true,
+     "check": {
+      "kind": "edge_effective",
+      "edge": "e1",
+      "expect": false
+     }
+    },
+    {
+     "id": "A-S-F12-02-2",
+     "obligation": "OB-06",
+     "binding": true,
+     "check": {
+      "kind": "edge_history",
+      "edge": "e1",
+      "removed_by": [
+       "manual-1"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F12-02-3",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F12-02-4",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    }
+   ],
+   "setup_fingerprint": "9d6492b5d8275356b6aa0090ae65e1403b88fd8a87dc25ad088aa02816b981b1"
+  },
+  {
+   "id": "S-F12-03",
+   "family": "F12",
+   "title": "Concurrent restore and independent removal",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "A",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "D",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "Q",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "edge": "e1",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "payload": {}
+    },
+    {
+     "edge": "e2",
+     "from": "D",
+     "to": "Q",
+     "type": "related",
+     "payload": {}
+    }
+   ],
+   "steps": [],
+   "replicas": [
+    {
+     "id": "r1",
+     "steps": [
+      {
+       "delete": "D",
+       "op": "del1"
+      },
+      {
+       "restore": "D",
+       "op": "del1"
+      }
+     ]
+    },
+    {
+     "id": "r2",
+     "steps": [
+      {
+       "remove_edge": "e1",
+       "name": "manual-1"
+      }
+     ]
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F12-03-1",
+     "obligation": "OB-08",
+     "binding": true,
+     "check": {
+      "kind": "converges"
+     }
+    },
+    {
+     "id": "A-S-F12-03-2",
+     "obligation": "OB-07",
+     "binding": true,
+     "check": {
+      "kind": "edge_effective",
+      "edge": "e1",
+      "expect": false
+     }
+    },
+    {
+     "id": "A-S-F12-03-3",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F12-03-4",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    }
+   ],
+   "setup_fingerprint": "7b5ce3d81e6cf84514bbd596d96c365d87d093a3ed3b76daf6bf1f7d40b7a81a"
+  },
+  {
+   "id": "S-F12-04",
+   "family": "F12",
+   "title": "Concurrent restore and payload update",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "A",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "D",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "edge": "e1",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "payload": {
+      "weight": 1
+     }
+    }
+   ],
+   "steps": [],
+   "replicas": [
+    {
+     "id": "r1",
+     "steps": [
+      {
+       "delete": "D",
+       "op": "del1"
+      },
+      {
+       "restore": "D",
+       "op": "del1"
+      }
+     ]
+    },
+    {
+     "id": "r2",
+     "steps": [
+      {
+       "update_edge": "e1",
+       "key": "weight",
+       "value": 7
+      }
+     ]
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F12-04-1",
+     "obligation": "OB-08",
+     "binding": true,
+     "check": {
+      "kind": "converges"
+     }
+    },
+    {
+     "id": "A-S-F12-04-2",
+     "obligation": "OB-06",
+     "binding": true,
+     "check": {
+      "kind": "edge_history",
+      "edge": "e1",
+      "payload": {
+       "weight": 7
+      }
+     }
+    },
+    {
+     "id": "A-S-F12-04-3",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F12-04-4",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    }
+   ],
+   "setup_fingerprint": "7738468ef896ef87926c2397f61e946f3d9b1461158080019c2aa66b35c08d33"
+  },
+  {
+   "id": "S-F12-05",
+   "family": "F12",
+   "title": "Concurrent restore and late edge",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "A",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "A2",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "D",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "edge": "e1",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "payload": {}
+    }
+   ],
+   "steps": [],
+   "replicas": [
+    {
+     "id": "r1",
+     "steps": [
+      {
+       "delete": "D",
+       "op": "del1"
+      },
+      {
+       "restore": "D",
+       "op": "del1"
+      }
+     ]
+    },
+    {
+     "id": "r2",
+     "steps": [
+      {
+       "add_edge": "late1",
+       "from": "A2",
+       "to": "D",
+       "type": "blocks"
+      }
+     ]
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F12-05-1",
+     "obligation": "OB-08",
+     "binding": true,
+     "check": {
+      "kind": "converges"
+     }
+    },
+    {
+     "id": "A-S-F12-05-2",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F12-05-3",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    },
+    {
+     "id": "A-S-F12-05-4",
+     "obligation": "OB-10",
+     "binding": true,
+     "check": {
+      "kind": "stranded_reported"
+     }
+    },
+    {
+     "id": "A-S-F12-05-5",
+     "obligation": "OB-06",
+     "binding": true,
+     "check": {
+      "kind": "edge_history",
+      "edge": "late1"
+     }
+    }
+   ],
+   "setup_fingerprint": "af58f2965d5c47ecb4343c608126fdd82927f2607c18c970194125878a068d77"
+  },
+  {
+   "id": "S-F13-01",
+   "family": "F13",
+   "title": "Deterministic preview then token apply (chain split)",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "W",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "X",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "M",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "Y",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "edge": "e0",
+     "from": "W",
+     "to": "X",
+     "type": "blocks",
+     "payload": {}
+    },
+    {
+     "edge": "e1",
+     "from": "X",
+     "to": "M",
+     "type": "blocks",
+     "payload": {}
+    },
+    {
+     "edge": "e2",
+     "from": "M",
+     "to": "Y",
+     "type": "blocks",
+     "payload": {}
+    }
+   ],
+   "steps": [
+    {
+     "preview": "M",
+     "as": "p1"
+    },
+    {
+     "preview": "M",
+     "as": "p2"
+    },
+    {
+     "apply_preview": "p1",
+     "op": "del1"
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F13-01-1",
+     "obligation": "OB-15",
+     "binding": true,
+     "check": {
+      "kind": "preview_equal",
+      "a": "p1",
+      "b": "p2"
+     }
+    },
+    {
+     "id": "A-S-F13-01-2",
+     "obligation": "OB-11",
+     "binding": true,
+     "check": {
+      "kind": "preview",
+      "as": "p1",
+      "field": "affected_edges",
+      "expect": [
+       "e1",
+       "e2"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F13-01-3",
+     "obligation": "OB-11",
+     "binding": true,
+     "check": {
+      "kind": "preview",
+      "as": "p1",
+      "field": "lost_sync",
+      "expect": [
+       [
+        "W",
+        "Y"
+       ],
+       [
+        "X",
+        "Y"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "A-S-F13-01-4",
+     "obligation": "OB-11",
+     "binding": true,
+     "check": {
+      "kind": "preview",
+      "as": "p1",
+      "field": "components_after",
+      "expect": [
+       [
+        "W",
+        "X"
+       ],
+       [
+        "Y"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "A-S-F13-01-5",
+     "obligation": "OB-15",
+     "binding": true,
+     "check": {
+      "kind": "outcome",
+      "step": 2,
+      "expect": "applied"
+     }
+    },
+    {
+     "id": "A-S-F13-01-6",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F13-01-7",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    }
+   ],
+   "setup_fingerprint": "8bd2ddad8440b16829b6162133fd520bed55f7cd8586f78054fa0ad34ee5042f"
+  },
+  {
+   "id": "S-F13-02",
+   "family": "F13",
+   "title": "Stale snapshot: an edge is added between preview and apply",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "A",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "A2",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "D",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "edge": "e1",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "payload": {}
+    }
+   ],
+   "steps": [
+    {
+     "preview": "D",
+     "as": "p1"
+    },
+    {
+     "add_edge": "e9",
+     "from": "A2",
+     "to": "D",
+     "type": "blocks"
+    },
+    {
+     "apply_preview": "p1",
+     "op": "del1"
+    },
+    {
+     "preview": "D",
+     "as": "p2"
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F13-02-1",
+     "obligation": "OB-15",
+     "binding": true,
+     "check": {
+      "kind": "outcome",
+      "step": 2,
+      "expect": "stale-snapshot"
+     }
+    },
+    {
+     "id": "A-S-F13-02-2",
+     "obligation": "OB-15",
+     "binding": true,
+     "check": {
+      "kind": "tombstoned",
+      "node": "D",
+      "expect": false
+     }
+    },
+    {
+     "id": "A-S-F13-02-3",
+     "obligation": "OB-15",
+     "binding": true,
+     "check": {
+      "kind": "preview",
+      "as": "p2",
+      "field": "affected_edges",
+      "expect": [
+       "e1",
+       "e9"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F13-02-4",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    }
+   ],
+   "setup_fingerprint": "d0cd03fe98937352355ab2e13f5085f55d7bb826a8ab876d7a106a5755521642"
+  },
+  {
+   "id": "S-F13-03",
+   "family": "F13",
+   "title": "Authority revoked between preview and apply; graph unchanged",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "X",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "D",
+     "kind": "task",
+     "ns": "b"
+    },
+    {
+     "edge": "e1",
+     "from": "X",
+     "to": "D",
+     "type": "blocks",
+     "payload": {}
+    }
+   ],
+   "steps": [
+    {
+     "preview": "D",
+     "as": "p1"
+    },
+    {
+     "revoke": "a",
+     "scope": "write"
+    },
+    {
+     "apply_preview": "p1",
+     "op": "del1"
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F13-03-1",
+     "obligation": "OB-15",
+     "binding": true,
+     "check": {
+      "kind": "outcome_in",
+      "step": 2,
+      "expect": [
+       "stale-authority",
+       "refused"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F13-03-2",
+     "obligation": "OB-15",
+     "binding": true,
+     "check": {
+      "kind": "tombstoned",
+      "node": "D",
+      "expect": false
+     }
+    },
+    {
+     "id": "A-S-F13-03-3",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F13-03-4",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    }
+   ],
+   "setup_fingerprint": "af7463fade44c43844b417526d58f0416408d2a21ccd8977276058063369b08b"
+  },
+  {
+   "id": "S-F13-04",
+   "family": "F13",
+   "title": "Read and write revoked: refusal discloses nothing",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "X",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "D",
+     "kind": "task",
+     "ns": "b"
+    },
+    {
+     "edge": "e1",
+     "from": "X",
+     "to": "D",
+     "type": "blocks",
+     "payload": {}
+    }
+   ],
+   "steps": [
+    {
+     "preview": "D",
+     "as": "p1"
+    },
+    {
+     "revoke": "a",
+     "scope": "read+write"
+    },
+    {
+     "apply_preview": "p1",
+     "op": "del1"
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F13-04-1",
+     "obligation": "OB-15",
+     "binding": true,
+     "check": {
+      "kind": "outcome_in",
+      "step": 2,
+      "expect": [
+       "stale-authority",
+       "refused"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F13-04-2",
+     "obligation": "OB-05",
+     "binding": true,
+     "check": {
+      "kind": "no_disclosure",
+      "step": 2,
+      "hidden": [
+       "X",
+       "e1"
+      ]
+     }
+    },
+    {
+     "id": "A-S-F13-04-3",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    }
+   ],
+   "setup_fingerprint": "af7463fade44c43844b417526d58f0416408d2a21ccd8977276058063369b08b"
+  },
+  {
+   "id": "S-F13-05",
+   "family": "F13",
+   "title": "Restricted visibility: preview marks unknown namespaces; empty newly-ready set",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "b"
+    ],
+    "read": [
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "X",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "D",
+     "kind": "task",
+     "ns": "b"
+    },
+    {
+     "create": "I",
+     "kind": "task",
+     "ns": "b"
+    },
+    {
+     "edge": "e1",
+     "from": "X",
+     "to": "D",
+     "type": "blocks",
+     "payload": {}
+    }
+   ],
+   "steps": [
+    {
+     "preview": "D",
+     "as": "p1"
+    },
+    {
+     "preview": "I",
+     "as": "p2"
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F13-05-1",
+     "obligation": "OB-15",
+     "binding": true,
+     "check": {
+      "kind": "preview",
+      "as": "p1",
+      "field": "unknown_namespaces",
+      "expect": true
+     }
+    },
+    {
+     "id": "A-S-F13-05-2",
+     "obligation": "OB-11",
+     "binding": true,
+     "check": {
+      "kind": "preview",
+      "as": "p2",
+      "field": "newly_ready",
+      "expect": []
+     }
+    },
+    {
+     "id": "A-S-F13-05-3",
+     "obligation": "OB-05",
+     "binding": true,
+     "check": {
+      "kind": "no_disclosure",
+      "step": 0,
+      "hidden": [
+       "X",
+       "e1"
+      ]
+     }
+    }
+   ],
+   "setup_fingerprint": "d30e9d9d85266160c60e4ccac5039c3f714f8428f75e2c76e216a1ebad970ad2"
+  },
+  {
+   "id": "S-F14-01",
+   "family": "F14",
+   "title": "Walk root deleted: scope needs an explicit decision",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "R",
+     "kind": "epic",
+     "ns": "a"
+    },
+    {
+     "create": "K1",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "K2",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "edge": "e1",
+     "from": "K1",
+     "to": "R",
+     "type": "parent-child",
+     "payload": {}
+    },
+    {
+     "edge": "e2",
+     "from": "K2",
+     "to": "R",
+     "type": "parent-child",
+     "payload": {}
+    },
+    {
+     "edge": "e3",
+     "from": "K2",
+     "to": "K1",
+     "type": "blocks",
+     "payload": {}
+    },
+    {
+     "walk": "w1",
+     "root": "R"
+    }
+   ],
+   "steps": [
+    {
+     "delete": "R",
+     "op": "del1"
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F14-01-1",
+     "obligation": "OB-13",
+     "binding": true,
+     "check": {
+      "kind": "walk",
+      "walk": "w1",
+      "field": "state",
+      "expect": "root-deleted"
+     }
+    },
+    {
+     "id": "A-S-F14-01-2",
+     "obligation": "OB-13",
+     "binding": true,
+     "check": {
+      "kind": "walk",
+      "walk": "w1",
+      "field": "auto_rerooted",
+      "expect": false
+     }
+    },
+    {
+     "id": "A-S-F14-01-3",
+     "obligation": "OB-18",
+     "binding": true,
+     "check": {
+      "kind": "status",
+      "node": "K1",
+      "expect": "open"
+     }
+    },
+    {
+     "id": "A-S-F14-01-4",
+     "obligation": "OB-18",
+     "binding": true,
+     "check": {
+      "kind": "status",
+      "node": "K2",
+      "expect": "open"
+     }
+    },
+    {
+     "id": "A-S-F14-01-5",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    },
+    {
+     "id": "A-S-F14-01-6",
+     "obligation": "OB-02",
+     "binding": true,
+     "check": {
+      "kind": "release_mechanisms",
+      "allowed": [
+       "completion",
+       "named-edge-removal"
+      ]
+     }
+    }
+   ],
+   "setup_fingerprint": "e2aff112fadced16f6a6d3347f88b6380b1b170f7422cf6de86529af6bbac062"
+  },
+  {
+   "id": "S-F14-02",
+   "family": "F14",
+   "title": "Survivor policy: retain all components",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "W",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "X",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "M",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "Y",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "edge": "e0",
+     "from": "W",
+     "to": "X",
+     "type": "blocks",
+     "payload": {}
+    },
+    {
+     "edge": "e1",
+     "from": "X",
+     "to": "M",
+     "type": "blocks",
+     "payload": {}
+    },
+    {
+     "edge": "e2",
+     "from": "M",
+     "to": "Y",
+     "type": "blocks",
+     "payload": {}
+    }
+   ],
+   "steps": [
+    {
+     "delete": "M",
+     "op": "del1"
+    },
+    {
+     "survivor": "retain-all"
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F14-02-1",
+     "obligation": "OB-14",
+     "binding": true,
+     "check": {
+      "kind": "survivor",
+      "step": 1,
+      "field": "status_changes",
+      "expect": {}
+     }
+    },
+    {
+     "id": "A-S-F14-02-2",
+     "obligation": "OB-14",
+     "binding": true,
+     "check": {
+      "kind": "survivor",
+      "step": 1,
+      "field": "outcome",
+      "expect": "applied"
+     }
+    },
+    {
+     "id": "A-S-F14-02-3",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    }
+   ],
+   "setup_fingerprint": "8bd2ddad8440b16829b6162133fd520bed55f7cd8586f78054fa0ad34ee5042f"
+  },
+  {
+   "id": "S-F14-03",
+   "family": "F14",
+   "title": "Survivor policy: operator-selected component cancellation",
+   "app": "issue-cancel",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "W",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "X",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "M",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "Y",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "edge": "e0",
+     "from": "W",
+     "to": "X",
+     "type": "blocks",
+     "payload": {}
+    },
+    {
+     "edge": "e1",
+     "from": "X",
+     "to": "M",
+     "type": "blocks",
+     "payload": {}
+    },
+    {
+     "edge": "e2",
+     "from": "M",
+     "to": "Y",
+     "type": "blocks",
+     "payload": {}
+    }
+   ],
+   "steps": [
+    {
+     "delete": "M",
+     "op": "del1"
+    },
+    {
+     "survivor": "cancel-component",
+     "component_of": "X",
+     "authorized": false
+    },
+    {
+     "survivor": "cancel-component",
+     "component_of": "X",
+     "authorized": true
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F14-03-1",
+     "obligation": "OB-14",
+     "binding": true,
+     "check": {
+      "kind": "survivor",
+      "step": 1,
+      "field": "outcome",
+      "expect": "refused"
+     }
+    },
+    {
+     "id": "A-S-F14-03-2",
+     "obligation": "OB-14",
+     "binding": true,
+     "check": {
+      "kind": "survivor",
+      "step": 2,
+      "field": "status_changes",
+      "expect": {
+       "W": "canceled",
+       "X": "canceled"
+      }
+     }
+    },
+    {
+     "id": "A-S-F14-03-3",
+     "obligation": "OB-14",
+     "binding": true,
+     "check": {
+      "kind": "status",
+      "node": "Y",
+      "expect": "open"
+     }
+    },
+    {
+     "id": "A-S-F14-03-4",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    },
+    {
+     "id": "A-S-F14-03-5",
+     "obligation": "OB-14",
+     "binding": true,
+     "check": {
+      "kind": "blocked_by",
+      "node": "W",
+      "by": "X",
+      "expect": true
+     }
+    }
+   ],
+   "setup_fingerprint": "5c8fb796123408aa30f26d52f0b02b8fe9ead0394243eaf6672717537366af46"
+  },
+  {
+   "id": "S-F14-04",
+   "family": "F14",
+   "title": "Survivor policy: app-specific cascade only when the app declares it",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "W",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "X",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "M",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "Y",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "edge": "e0",
+     "from": "W",
+     "to": "X",
+     "type": "blocks",
+     "payload": {}
+    },
+    {
+     "edge": "e1",
+     "from": "X",
+     "to": "M",
+     "type": "blocks",
+     "payload": {}
+    },
+    {
+     "edge": "e2",
+     "from": "M",
+     "to": "Y",
+     "type": "blocks",
+     "payload": {}
+    }
+   ],
+   "steps": [
+    {
+     "delete": "M",
+     "op": "del1"
+    },
+    {
+     "survivor": "app-cascade",
+     "authorized": true
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F14-04-1",
+     "obligation": "OB-14",
+     "binding": true,
+     "check": {
+      "kind": "survivor",
+      "step": 1,
+      "field": "outcome",
+      "expect": "refused"
+     }
+    },
+    {
+     "id": "A-S-F14-04-2",
+     "obligation": "OB-14",
+     "binding": true,
+     "check": {
+      "kind": "survivor",
+      "step": 1,
+      "field": "status_changes",
+      "expect": {}
+     }
+    },
+    {
+     "id": "A-S-F14-04-3",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    }
+   ],
+   "setup_fingerprint": "8bd2ddad8440b16829b6162133fd520bed55f7cd8586f78054fa0ad34ee5042f"
+  },
+  {
+   "id": "S-F14-05",
+   "family": "F14",
+   "title": "Survivor policy: explicit replacement synchronization",
+   "app": "issue",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "W",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "X",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "M",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "Y",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "edge": "e0",
+     "from": "W",
+     "to": "X",
+     "type": "blocks",
+     "payload": {}
+    },
+    {
+     "edge": "e1",
+     "from": "X",
+     "to": "M",
+     "type": "blocks",
+     "payload": {}
+    },
+    {
+     "edge": "e2",
+     "from": "M",
+     "to": "Y",
+     "type": "blocks",
+     "payload": {}
+    }
+   ],
+   "steps": [
+    {
+     "delete": "M",
+     "op": "del1"
+    },
+    {
+     "survivor": "replace-sync",
+     "authorized": true
+    },
+    {
+     "survivor": "replace-sync",
+     "authorized": true,
+     "sync_node": "S1",
+     "order": [
+      [
+       "X",
+       "Y"
+      ]
+     ]
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F14-05-1",
+     "obligation": "OB-14",
+     "binding": true,
+     "check": {
+      "kind": "survivor",
+      "step": 1,
+      "field": "outcome",
+      "expect": "refused"
+     }
+    },
+    {
+     "id": "A-S-F14-05-2",
+     "obligation": "OB-14",
+     "binding": true,
+     "check": {
+      "kind": "survivor",
+      "step": 2,
+      "field": "outcome",
+      "expect": "applied"
+     }
+    },
+    {
+     "id": "A-S-F14-05-3",
+     "obligation": "OB-14",
+     "binding": true,
+     "check": {
+      "kind": "blocked_by",
+      "node": "X",
+      "by": "S1",
+      "expect": true
+     }
+    },
+    {
+     "id": "A-S-F14-05-4",
+     "obligation": "OB-14",
+     "binding": true,
+     "check": {
+      "kind": "status",
+      "node": "S1",
+      "expect": "open"
+     }
+    },
+    {
+     "id": "A-S-F14-05-5",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    }
+   ],
+   "setup_fingerprint": "8bd2ddad8440b16829b6162133fd520bed55f7cd8586f78054fa0ad34ee5042f"
+  },
+  {
+   "id": "S-F14-06",
+   "family": "F14",
+   "title": "Survivor policy: declared app cascade, authorized",
+   "app": "issue-cascade",
+   "actor": {
+    "id": "op",
+    "write": [
+     "a",
+     "b"
+    ],
+    "read": [
+     "a",
+     "b"
+    ]
+   },
+   "setup": [
+    {
+     "create": "W",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "X",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "M",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "create": "Y",
+     "kind": "task",
+     "ns": "a"
+    },
+    {
+     "edge": "e0",
+     "from": "W",
+     "to": "X",
+     "type": "blocks",
+     "payload": {}
+    },
+    {
+     "edge": "e1",
+     "from": "X",
+     "to": "M",
+     "type": "blocks",
+     "payload": {}
+    },
+    {
+     "edge": "e2",
+     "from": "M",
+     "to": "Y",
+     "type": "blocks",
+     "payload": {}
+    }
+   ],
+   "steps": [
+    {
+     "delete": "M",
+     "op": "del1"
+    },
+    {
+     "survivor": "app-cascade",
+     "authorized": false
+    },
+    {
+     "survivor": "app-cascade",
+     "authorized": true
+    }
+   ],
+   "assertions": [
+    {
+     "id": "A-S-F14-06-1",
+     "obligation": "OB-14",
+     "binding": true,
+     "check": {
+      "kind": "survivor",
+      "step": 1,
+      "field": "outcome",
+      "expect": "refused"
+     }
+    },
+    {
+     "id": "A-S-F14-06-2",
+     "obligation": "OB-14",
+     "binding": true,
+     "check": {
+      "kind": "survivor",
+      "step": 2,
+      "field": "status_changes",
+      "expect": {
+       "X": "canceled"
+      }
+     }
+    },
+    {
+     "id": "A-S-F14-06-3",
+     "obligation": "OB-14",
+     "binding": true,
+     "check": {
+      "kind": "status",
+      "node": "W",
+      "expect": "open"
+     }
+    },
+    {
+     "id": "A-S-F14-06-4",
+     "obligation": "OB-01",
+     "binding": true,
+     "check": {
+      "kind": "no_completion_fabricated"
+     }
+    }
+   ],
+   "setup_fingerprint": "3964fc81833c931f13a7264f7fc48e1552039e8dcd641343088064e221913a9f"
+  }
+ ],
+ "controls": [
+  {
+   "id": "NC-01",
+   "scenario": "S-F01-01",
+   "candidate": "ctl-tombstone-satisfies",
+   "must_fail": [
+    "A-S-F01-01-2"
+   ],
+   "what": "Shipped-like tombstone satisfaction must be detected as an OB-02 violation."
+  },
+  {
+   "id": "NC-02",
+   "scenario": "S-F12-02",
+   "candidate": "ctl-lww-restore",
+   "must_fail": [
+    "A-S-F12-02-1"
+   ],
+   "what": "LWW edge-presence restore must be detected as resurrection (OB-07)."
+  },
+  {
+   "id": "NC-03",
+   "scenario": "S-F01-01",
+   "candidate": "ctl-delete-completes",
+   "must_fail": [
+    "A-S-F01-01-1",
+    "A-S-F01-01-3"
+   ],
+   "what": "A deletion that records completion must be detected (OB-01)."
+  },
+  {
+   "id": "NC-04",
+   "scenario": "S-F12-03",
+   "candidate": "ctl-order-dependent",
+   "must_fail": [
+    "A-S-F12-03-1"
+   ],
+   "what": "A delivery-order-dependent fold must be detected as non-convergent (OB-08)."
+  },
+  {
+   "id": "NC-05",
+   "scenario": "S-F08-02",
+   "candidate": "ctl-leaky-refusal",
+   "must_fail": [
+    "A-S-F08-02-1"
+   ],
+   "what": "A refusal that names foreign identities must be detected (OB-05)."
+  },
+  {
+   "id": "NC-06",
+   "scenario": "S-F05-02",
+   "candidate": "C",
+   "tamper": {
+    "assertion": "A-S-F05-02-1",
+    "expect": false
+   },
+   "must_fail": [
+    "A-S-F05-02-1"
+   ],
+   "what": "An inverted oracle expectation must make the harness report failure."
+  }
+ ]
+}
