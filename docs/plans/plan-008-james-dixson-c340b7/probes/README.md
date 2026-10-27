@@ -10,6 +10,7 @@ description: 'How the plan-008 probe crate, runner, suite manifest and collector
 | `Cargo.toml`, `Cargo.lock` | Standalone crate `pim-plan008-probes` (own `[workspace]`, `autotests = false`), path deps on the unchanged `crates/pim-{core,sqlite,git,app}`. Lock seeded from the root `Cargo.lock` and pruned offline: no version differs from the root workspace. |
 | `src/lib.rs` | Harness only: scratch dirs (`PIM_PROBE_TMP`), frozen-oracle reader, `RESULT` emitter with `evidence_hash`, case runner, negative-control selection, label normalisation, journal/projection fingerprints, counting effect sink. No selection/satisfaction/participation logic (brief rule 5). |
 | `tests/baseline.rs` | Suite `baseline`: candidate `baseline`, layer `current-library`. |
+| `tests/views_only.rs` + `tests/views_only/` | Suite `views_only` (Issue 2.1), two candidates kept separate: `V-shipped` (layer `current-library`, ids `R-V-S-*`; `shipped.rs`) and `V-rich` (layer `candidate-model`, ids `R-V-R-*`; model in `model.rs`, scenarios in `rich.rs`). `fixture.rs` holds the shared fixtures (copied from `baseline.rs`, no selection logic). See `tests/views_only/README.md`. |
 | `suites.json` | Mandatory suites, their evidence file, negative controls and mandatory measurements. |
 | `collect.py` | Stdlib-only collector/validator called by `run.sh` (`uv run --no-project`). |
 | `run.sh` | Runner (contract in the script header and in `references/execution-brief.md`). |
