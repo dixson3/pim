@@ -1,10 +1,14 @@
 ---
 type: ADR
 okf_spec: OKF-PLAN
-description: 'Proposed lifecycle ADR for #23: views over authoritative app state as the visibility mechanism, no universal participation register or progress classes, optional derived classes, and removal of core open/closed as workflow authority - a qualified recommendation awaiting operator acceptance.'
+description: 'Historical proposed lifecycle ADR and evidence; current scoped operator acceptance is in operator-decisions.md, including required P-style shared curation alongside views.'
 status: proposed
 ---
 # ADR (proposed): participation, views-only selection and optional progress classes (#23)
+
+> **Operator decision recorded, 2026-10-27:** [Accepted decisions](operator-decisions.md) are now the current authority for RQ-1 and AD-1–AD-8. Shared, state-independent per-object curation is required; AD-3's conditional P-style app-opt-in direction is activated. Views-only is not the complete accepted requirement set. No implementation is authorized. The `proposed` metadata, status and recommendations below describe the original investigation artifact, preserved as historical evidence—not the current acceptance state. Read the accepted record before carrying any open-question or “no shared register now” conclusion forward.
+
+**Historical status at delivery:**
 
 **Status: proposed** - not accepted until operator acceptance; plan completion does not accept it;
 no production implementation authorized. Plan-008 Issue 3.2; inputs pinned at pim `a2c2679`

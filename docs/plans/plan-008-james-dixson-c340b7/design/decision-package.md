@@ -6,13 +6,15 @@ status: proposed
 ---
 # Decision package (#23, plan-008 Issue 3.2)
 
+> **Subsequent operator acceptance, 2026-10-27:** [Accepted decisions](operator-decisions.md) record acceptance of RQ-1 and AD-1–AD-8. Shared per-object curation is now a requirement, activating AD-3's P-style app-opt-in direction. References below to that requirement being unsettled, the ADR being unaccepted, or deferring participation are historical conclusions at delivery. Matrices, costs, corrections and evidence classifications remain unchanged; no implementation is authorized.
+
 Supports the [proposed lifecycle ADR](lifecycle-adr.md). Every number below is regenerated from
 `evidence/*.json` into comparison.json (`evidence/comparison.json`) and checked by
 `uv run --no-project probes/validate_package.py --section all`, which also enforces the citation
 convention of [ADR §3](lifecycle-adr.md#3-evidence-rules-and-citation-convention)
 (`[measured: ...]` current-library pass, `[model: ...]` candidate-model pass, `[gap: ...]`
 unsupported/not-run, `[control: ...]` F-00 control, `[implemented|candidate-model|proposed: clause]`).
-Nothing here is accepted design or shipped capability.
+At delivery, nothing here was accepted design or shipped capability. The subsequent scoped acceptance is recorded separately above; it does not turn model results into shipped behavior.
 
 ## Matrix summary
 

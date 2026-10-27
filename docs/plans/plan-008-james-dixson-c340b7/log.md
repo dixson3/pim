@@ -1,6 +1,7 @@
 # Log
 
 ## 2026-10-27
+- complete: Post-landing operator reconciliation: saved full-statement review accepts RQ-1 and AD-1–AD-8; operator requested reconcile and commit. design/operator-decisions.md is current scoped authority. Shared per-object curation is required, activating AD-3 P-style app-opt-in participation alongside views; the earlier no-shared-register-now recommendation is no longer current. Raw input/catalog/receipt archived under references; historical evidence preserved. No implementation, new execution, upstream publication or push authorized.
 - complete: plan complete (landed by `land --apply`)
 
 - landing-halt: L_RECONCILED recheck-criteria irreversible=true

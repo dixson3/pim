@@ -40,3 +40,7 @@ This plan folder is **portable** — a cold reader understands its purpose, envi
 - [probes/](probes/)
 - [references/execution-brief.md](references/execution-brief.md) - Coordinator execution brief shared by every plan-008 issue agent: address spaces, evidence layers, result schema and run.sh contract.
 - [references/input-evidence.md](references/input-evidence.md) - Portable, provenance-pinned excerpts of plan-007 requirements/handoff/NB scenarios, plan-006 measured-vs-model distinctions, and pim source on which plan-008 oracles depend.
+- [design/operator-decisions.md](design/operator-decisions.md) - Operator accepted RQ-1 and AD-1–AD-8: shared per-object curation is required, activating P-style app-opt-in participation alongside views; implementation remains unauthorized.
+- [references/operator-reconciliation.json](references/operator-reconciliation.json)
+- [references/operator-review-catalog.json](references/operator-review-catalog.json)
+- [references/operator-review-record.json](references/operator-review-record.json)

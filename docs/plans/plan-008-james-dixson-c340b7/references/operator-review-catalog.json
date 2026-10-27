@@ -1,0 +1,130 @@
+{
+  "schema": "pim-plan-review/v1",
+  "planId": "plan-008-james-dixson-c340b7",
+  "title": "Plan-008 · Lifecycle decisions",
+  "sourceCommit": "b85730d591405fcf73f788e45b4174e4ce2b94ec",
+  "sources": [
+    {
+      "path": "docs/plans/plan-008-james-dixson-c340b7/design/lifecycle-adr.md",
+      "sha256": "3922c5e2467d324ed8ead786c2947dca24afa7528d5478a6484b25a03de278b6",
+      "url": "https://github.com/dixson3/pim/blob/b85730d591405fcf73f788e45b4174e4ce2b94ec/docs/plans/plan-008-james-dixson-c340b7/design/lifecycle-adr.md"
+    },
+    {
+      "path": "docs/plans/plan-008-james-dixson-c340b7/design/decision-package.md",
+      "sha256": "b56e44f911432199963e06edae60f72952ae0e605e0c802ad6b6bbd8d824ee2c",
+      "url": "https://github.com/dixson3/pim/blob/b85730d591405fcf73f788e45b4174e4ce2b94ec/docs/plans/plan-008-james-dixson-c340b7/design/decision-package.md"
+    },
+    {
+      "path": "docs/plans/plan-008-james-dixson-c340b7/evidence/parent-review.md",
+      "sha256": "6b9ec056deaf93019911ae12174a8c8b792b4d2ecdce9f5c4c132e01270716d7",
+      "url": "https://github.com/dixson3/pim/blob/b85730d591405fcf73f788e45b4174e4ce2b94ec/docs/plans/plan-008-james-dixson-c340b7/evidence/parent-review.md"
+    },
+    {
+      "path": "docs/plans/plan-008-james-dixson-c340b7/evidence/landing.md",
+      "sha256": "2bed26ff359d578f0960ee571d71ab69526d9b71d3635d5f8c2ddf47838296a0",
+      "url": "https://github.com/dixson3/pim/blob/b85730d591405fcf73f788e45b4174e4ce2b94ec/docs/plans/plan-008-james-dixson-c340b7/evidence/landing.md"
+    }
+  ],
+  "items": [
+    {
+      "id": "RQ-1",
+      "kind": "requirement-question",
+      "title": "Do we require shared per-object curation now?",
+      "summary": "Statement to decide: pim needs a shared, state-independent way to exclude and re-include an individual node or edge for everyone—not merely hide it in one agent’s view.",
+      "statement": "Pim needs a shared, state-independent way to exclude and re-include an individual node or edge for everyone, independently of its app workflow state—not merely hide it in one agent’s view. This capability is required now. Accept establishes the requirement; it does not automatically select P or authorize implementation.",
+      "consequence": "Accept means “yes, this is a requirement”; reject means “not required now”; defer leaves it open. Accepting it activates the condition discussed in AD-3, but does not automatically select P or authorize implementation.",
+      "caveat": "This is a review question derived from ADR §12, not a ninth ADR clause. Give an example workflow and explain whether exclusion must be shared. Accepting this and accepting AD-3 does not mean “no participation”: it activates AD-3’s conditional extension.",
+      "source": "https://github.com/dixson3/pim/blob/b85730d591405fcf73f788e45b4174e4ce2b94ec/docs/plans/plan-008-james-dixson-c340b7/design/lifecycle-adr.md#12-open-questions",
+      "basis": "Open requirement owned by the operator / #29; no answer is preselected."
+    },
+    {
+      "id": "AD-1",
+      "kind": "adr-clause",
+      "title": "Use views for visibility",
+      "summary": "Use declarative node and edge views over app state. Reading a view must not change objects or drive readiness.",
+      "consequence": "Needs a richer predicate language; shipped filters alone are insufficient.",
+      "caveat": "V-rich is a tested candidate model, not shipped capability. It cannot express every shared per-object exclusion scenario.",
+      "statement": "Default visibility, recall and work listings are declarative views (node\n  and edge predicates, including negation, endpoint, mixed-app and history-cutoff predicates) over\n  authoritative app state. Evaluating a view is read-only and never writes a per-object,\n  lifecycle or workflow field. Views never feed readiness or satisfaction.",
+      "source": "https://github.com/dixson3/pim/blob/b85730d591405fcf73f788e45b4174e4ce2b94ec/docs/plans/plan-008-james-dixson-c340b7/design/lifecycle-adr.md#8-proposed-clauses-ad",
+      "basis": "Proposed direction; mixed library/model evidence. Not accepted."
+    },
+    {
+      "id": "AD-2",
+      "kind": "adr-clause",
+      "title": "Separate shared views from local filters",
+      "summary": "Journal shared view definitions; keep agent-local narrowing local. Surface conflicting shared-view edits.",
+      "consequence": "Shared definitions are configuration, not workflow transitions. Per-record shared hide lists are not a substitute for explicit participation.",
+      "caveat": "Shared views have last-writer-wins conflict exposure too; this is not a cost unique to participation.",
+      "statement": "A shared view definition is an explicit, journaled configuration object\n  (one write to redefine; not a workflow transition, no effect). Agent-local narrowing is local\n  configuration, never journaled or replicated. A shared view must not enumerate record ids as a\n  substitute for participation. Concurrent redefinitions of one shared view must be surfaced\n  rather than silently overridden, as AD-3 requires for decisions: today they converge by\n  per-field LWW with the loser visible only in history [model: R-V-R-S29-a-vdef-conflict].",
+      "source": "https://github.com/dixson3/pim/blob/b85730d591405fcf73f788e45b4174e4ce2b94ec/docs/plans/plan-008-james-dixson-c340b7/design/lifecycle-adr.md#8-proposed-clauses-ad",
+      "basis": "Proposed direction; mixed library/model evidence. Not accepted."
+    },
+    {
+      "id": "AD-3",
+      "kind": "adr-clause",
+      "title": "Make participation conditional, not universal",
+      "summary": "Do not add a universal register now. If shared per-object curation is required, prefer opt-in independent Included/Excluded decisions (P), not derived participation (D).",
+      "consequence": "The proposed opt-in extension requires edge identity, operation identity and surfaced conflicts. Exclusion must not satisfy blockers.",
+      "caveat": "This is the most consequential open choice. P demonstrates S-12 and S-53 exclusion; V-rich does not. Absence of an established requirement is not evidence that it is unnecessary.",
+      "statement": "No universal participation register in core now. If adopted, participation\n  is P-style: opt-in per app, independent node and edge Included/Excluded decisions keyed by the\n  object (edge decisions bound to edge identity, MG-7), batched with operation identity (EV-2),\n  concurrent conflicting decisions surfaced rather than silently overridden, never derived from or\n  coupled to Close, never a tombstone, and never feeding readiness.",
+      "source": "https://github.com/dixson3/pim/blob/b85730d591405fcf73f788e45b4174e4ce2b94ec/docs/plans/plan-008-james-dixson-c340b7/design/lifecycle-adr.md#8-proposed-clauses-ad",
+      "basis": "Proposed direction; mixed library/model evidence. Not accepted."
+    },
+    {
+      "id": "AD-4",
+      "kind": "adr-clause",
+      "title": "Do not impose universal progress classes",
+      "summary": "Reject universal progress classes and a single Included / Active / Excluded axis. Keep progress distinct from participation.",
+      "consequence": "Guidance, provenance and ontology records need not have task-like progress.",
+      "caveat": "The universality argument is semantic, illustrated by bounded fixtures—not an empirical elimination of every possible taxonomy.",
+      "statement": "No universal progress classes. Included/Active/Excluded is not adopted as a\n  single axis: Active is progress, participation is a separate optional decision.",
+      "source": "https://github.com/dixson3/pim/blob/b85730d591405fcf73f788e45b4174e4ce2b94ec/docs/plans/plan-008-james-dixson-c340b7/design/lifecycle-adr.md#8-proposed-clauses-ad",
+      "basis": "Proposed direction; mixed library/model evidence. Not accepted."
+    },
+    {
+      "id": "AD-5",
+      "kind": "adr-clause",
+      "title": "Derive optional classes from app state",
+      "summary": "Allow an app to declare an optional, versioned classification. Return explicit no-class answers; do not store an independently mutable class.",
+      "consequence": "Pin class interpretation to the AppSpec at each journal position.",
+      "caveat": "Independent class registers showed disagreement, drift and migration costs. One concurrent-tear result depends on existing core-close precedence.",
+      "statement": "An app may declare an optional progress classification derived from its\n  authoritative state through a table versioned with its AppSpec; queries return explicit\n  no-class / unbound / undeclared answers; derived boundary events are read-time derivations\n  pinned to the spec in force at each journal position (SB-2). No independently mutable class\n  register.",
+      "source": "https://github.com/dixson3/pim/blob/b85730d591405fcf73f788e45b4174e4ce2b94ec/docs/plans/plan-008-james-dixson-c340b7/design/lifecycle-adr.md#8-proposed-clauses-ad",
+      "basis": "Proposed direction; mixed library/model evidence. Not accepted."
+    },
+    {
+      "id": "AD-6",
+      "kind": "adr-clause",
+      "title": "Remove core open/closed workflow authority",
+      "summary": "Make completion, reopening and close reasons app state. Read legacy Close/Reopen for completion only and report divergences.",
+      "consequence": "Never translate Close into exclusion. No active-store migration or universal historical upgrade chain is assumed.",
+      "caveat": "This is an implementation direction, not a shipped change. Existing fixtures and historical meaning still need preservation.",
+      "statement": "Core open/closed is removed as workflow authority: completion, reopen and\n  close reason are app state (LS-3); legacy core Close/Reopen is read for completion only with\n  divergences reported (LS-2); Close is never mapped to exclusion (LS-6); no active-store\n  migration and no universal legacy upgrade chain (LS-7).",
+      "source": "https://github.com/dixson3/pim/blob/b85730d591405fcf73f788e45b4174e4ce2b94ec/docs/plans/plan-008-james-dixson-c340b7/design/lifecycle-adr.md#8-proposed-clauses-ad",
+      "basis": "Proposed direction; mixed library/model evidence. Not accepted."
+    },
+    {
+      "id": "AD-7",
+      "kind": "adr-clause",
+      "title": "Make close-ordering guards opt-in",
+      "summary": "Keep ordering in consumer logic unless an AppSpec explicitly declares an edge-based local transition guard.",
+      "consequence": "Evaluate a declared guard on local apply, not during merge; no hidden core backstop.",
+      "caveat": "Guard syntax and whether it is worth adding before conformance remain open. Accepting the direction does not finalize the guard design.",
+      "statement": "Close ordering (plan-007 HQ-04 / R-08) is an optional AppSpec-declared\n  transition guard over edges evaluated only on local apply (as `refuse_if` is, MG-3), never during\n  merge; without a declaration it remains consumer logic, and there is no hidden core backstop.",
+      "source": "https://github.com/dixson3/pim/blob/b85730d591405fcf73f788e45b4174e4ce2b94ec/docs/plans/plan-008-james-dixson-c340b7/design/lifecycle-adr.md#8-proposed-clauses-ad",
+      "basis": "Proposed direction; mixed library/model evidence. Not accepted."
+    },
+    {
+      "id": "AD-8",
+      "kind": "adr-clause",
+      "title": "Keep readiness separate from visibility",
+      "summary": "Hidden or excluded unfinished prerequisites still block. View filtering must not silently release dependencies.",
+      "consequence": "The clause proposes completion or explicit, named, journaled edge removal as releases; operational-edge participation is not a default.",
+      "caveat": "Deletion behavior still needs #24. This clause is not acceptance of the full deletion or cross-app walk design.",
+      "statement": "Readiness and satisfaction are independent of visibility and participation:\n  hidden or excluded unfinished prerequisites keep blocking, and only completion (or an explicit,\n  named, journaled edge removal) releases a dependent. A P \"operational-edge\" release is not a\n  default policy.",
+      "source": "https://github.com/dixson3/pim/blob/b85730d591405fcf73f788e45b4174e4ce2b94ec/docs/plans/plan-008-james-dixson-c340b7/design/lifecycle-adr.md#8-proposed-clauses-ad",
+      "basis": "Proposed direction; mixed library/model evidence. Not accepted."
+    }
+  ],
+  "catalogFingerprint": "837b6da46f6aa27f32b1c0e0f68dc80419b7103c1ef07e51f6b56b3d49867fba"
+}
