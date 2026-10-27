@@ -51,3 +51,9 @@ path = "tests/views_only.rs"
 [[test]]
 name = "participation"
 path = "tests/participation.rs"
+
+# Issue 2.3: optional progress classes C-derived and C-register (modules
+# under tests/classes/; reuses Issue 2.1/2.2 model files by #[path]).
+[[test]]
+name = "classes"
+path = "tests/classes.rs"
