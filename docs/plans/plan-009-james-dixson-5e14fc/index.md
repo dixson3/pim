@@ -22,3 +22,5 @@ This plan folder is **portable** — a cold reader understands its purpose, envi
 - [reviews/pass-1.md](reviews/pass-1.md) - APPROVE: deletion investigation is feasible and correctly constrained; nonblocking input-hash, schedule-budget and authority-race refinements recorded.
 - [evidence/parent-review-reproductions.json](evidence/parent-review-reproductions.json)
 - [evidence/parent-review.md](evidence/parent-review.md) - Parent review requests changes at 0c97c17: retry authority blocker and five model/report fidelity gaps; frozen accounting verified, landing withheld.
+- [evidence/parent-review-confirmation-reproductions.json](evidence/parent-review-confirmation-reproductions.json)
+- [evidence/parent-review-confirmation.md](evidence/parent-review-confirmation.md) - Parent confirmation: PR-1 corrected or honestly narrowed; proposed investigation may land with concerns. Full regeneration passes at e9b278b; INT-01/INT-02/AD-8a and production implementation remain unaccepted.
