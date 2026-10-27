@@ -16,6 +16,7 @@ description: 'How the plan-008 probe crate, runner, suite manifest and collector
 | `suites.json` | Mandatory suites, their evidence file, negative controls and mandatory measurements. |
 | `collect.py` | Stdlib-only collector/validator called by `run.sh` (`uv run --no-project`). |
 | `run.sh` | Runner (contract in the script header and in `references/execution-brief.md`). |
+| `validate_package.py`, `test_validate_package.py` | Issue 3.2 package validator (stdlib; sections `coverage`, `evidence`, `comparison`, `report`, `all`; `--write-comparison` regenerates the computed keys of `evidence/comparison.json`) and its unittest suite (negative tests run on temporary copies of the bundle). Citation convention in the validator header and `design/lifecycle-adr.md` §3. |
 
 ## Commands
 
