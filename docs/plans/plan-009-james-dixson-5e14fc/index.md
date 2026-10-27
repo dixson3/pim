@@ -18,3 +18,4 @@ This plan folder is **portable** — a cold reader understands its purpose, envi
 - [findings/exp-001-probe.rs](findings/exp-001-probe.rs)
 - [references/](references/)
 - [scope-answers.md](scope-answers.md) - #24 is a design/probe investigation, constrained by accepted plan-008 lifecycle decisions and stable edge identity; no production changes, cancellation, gate synthesis or destructive migration authorized.
+- [reviews/conformance.md](reviews/conformance.md) - PASS: eight issues across three epics, ten acyclic dependencies, six verifiable criteria, upstream resolution links and two gates; audit and gate consistency pass.
