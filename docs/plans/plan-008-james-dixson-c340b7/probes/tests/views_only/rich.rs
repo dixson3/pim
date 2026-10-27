@@ -743,7 +743,65 @@ pub fn s11(su: &mut Suite) {
     ));
 }
 
+/// S-12.c's not-run reason (parent review PR-1).
+const S12C_NOT_RUN: &str = "by-design: precondition not performable - operations (a)/(b) 'exclude t2' are not expressible in V-rich without per-object state, so readiness of t4 'in (a) and (b)' is not observed here. Readiness independence of a hidden unfinished blocker is measured where the frozen oracle grants a hiding mechanism (S-04.b); R-12's content is measured by S-04/S-07/S-08/S-09/S-44";
+
+/// S-12 (parent review PR-1). The FROZEN scenario uses unmodified
+/// FX-ISSUE-A (no deferral delta) and its representation_freedom says
+/// "without per-object writes". On that fixture t2 is open and visible
+/// under every declared default view; V-rich has no operation that
+/// excludes exactly t2: a per-object hide state is excluded from V, a
+/// shared view enumerating t2's id would be per-object participation in
+/// disguise (AD-2, brief rule 4), an agent-local `id_in` narrowing is not
+/// exclusion from DEFAULT participation, and a domain deferral is not
+/// granted by S-12. Hence S-12.a/b are `unsupported` (by-design) and S-12.c
+/// is `not-run` (its precondition cannot be performed).
+///
+/// The earlier deferred-state experiment is kept as SUPPLEMENTAL evidence
+/// (`-supp-deferred` result ids, notes prefixed `supplemental:`): it shows
+/// edge-view coupling on already-deferred state and is NOT evidence for the
+/// frozen S-12 assertions; the validator never counts it toward coverage,
+/// measurements or frozen-outcome citations.
 pub fn s12(su: &mut Suite) {
+    // ---- frozen S-12 on unmodified FX-ISSUE-A: observe, do not write.
+    let mut f = ri("vr-s12-frozen");
+    let (f0, fp0) = f.w.fp();
+    let d1v = f.vn(&pol_default1("w", None, false, false, false));
+    let d2v = f.vn(&pol_default2("w", None));
+    let t2_status = f.st().nodes[&f.w.hex("t2")].status.clone();
+    let (f1, fp1) = f.w.fp();
+    let frozen_detail = json!({
+        "fixture": "FX-ISSUE-A unmodified (no deferral delta)",
+        "t2_status": t2_status,
+        "t2_in_POL-ISSUE-DEFAULT-1": has(&d1v, "t2"),
+        "t2_in_POL-ISSUE-DEFAULT-2": has(&d2v, "t2"),
+        "journal_unchanged": f0 == f1,
+        "projection_unchanged": fp0 == fp1,
+        "rejected_encodings": [
+            "per-object hide state (excluded from views-only)",
+            "shared view enumerating t2's id (per-object participation in disguise; AD-2)",
+            "agent-local id_in narrowing (not exclusion from default participation)",
+            "domain deferral of t2 (a domain write S-12 does not grant)"
+        ],
+    });
+    su.emit(
+        Check::unsupported("S-12.a", "exclude-t2-uncoupled", BYD,
+            json!({"exclude_t2_expressible": true}), json!({"exclude_t2_expressible": false}))
+            .detail(frozen_detail.clone())
+            .note("V has no per-object exclusion: on unmodified FX-ISSUE-A t2 is open and listed by every declared default view; 'exclude t2 from default participation' is not expressible without per-object state or an ungranted domain write (parent review PR-1)"),
+    );
+    su.emit(
+        Check::unsupported("S-12.b", "exclude-t2-coupled", BYD,
+            json!({"exclude_t2_expressible": true}), json!({"exclude_t2_expressible": false}))
+            .detail(frozen_detail)
+            .note("the opt-in coupling predicate (endpoints_visible) is an expressible view definition, but there is no exclusion of t2 for it to couple to; see the supplemental -supp-deferred results for the coupling on already-deferred state (parent review PR-1)"),
+    );
+    su.emit(Check::not_run("S-12.c", "t4-blocked-in-both", S12C_NOT_RUN));
+
+    // ---- SUPPLEMENTAL (not frozen S-12 evidence): coupling on already-
+    // deferred state. The deferral is a declared domain write S-12 does NOT
+    // grant; it is made BEFORE the fingerprint window, which then proves the
+    // view evaluations themselves write nothing.
     let mut r = ri("vr-s12");
     r.w.update("t2", Some("deferred"), &[], Some("planner"))
         .unwrap();
@@ -762,16 +820,23 @@ pub fn s12(su: &mut Suite) {
     let xa = r.explain("w", Some(&a));
     let xb = r.explain("w", Some(&b));
     let (j1, _) = r.w.fp();
-    su.emit(Check::measure("S-12.a", "uncoupled-edges",
-        json!({"t2_visible": false, "d1_selected": true, "r1_selected": true}),
-        json!({"t2_visible": has(&na, "t2"), "d1_selected": has(&ea, "d1"), "r1_selected": has(&ea, "r1")})));
-    su.emit(Check::measure("S-12.b", "coupled-edges-one-evaluation",
+    const SUPP: &str = "supplemental: edge-view coupling on ALREADY-DEFERRED state (t2 -> deferred by planner, a declared domain write NOT granted by S-12, made before the fingerprint window); NOT evidence for frozen S-12 (parent review PR-1)";
+    su.emit(Check::measure("S-12.a", "supp-uncoupled-edges-on-deferred-t2",
+        json!({"t2_visible": false, "d1_selected": true, "r1_selected": true, "writes": 0}),
+        json!({"t2_visible": has(&na, "t2"), "d1_selected": has(&ea, "d1"), "r1_selected": has(&ea, "r1"), "writes": j1.len - j0.len}))
+        .variant("supp-deferred")
+        .note(SUPP));
+    su.emit(Check::measure("S-12.b", "supp-coupled-edges-one-evaluation-on-deferred-t2",
         json!({"t2_visible": false, "d1_selected": false, "r1_selected": false, "writes": 0}),
         json!({"t2_visible": has(&nb, "t2"), "d1_selected": has(&eb, "d1"), "r1_selected": has(&eb, "r1"), "writes": j1.len - j0.len}))
-        .note("candidate's declared expectation: coupling is a view definition evaluated atomically in one pure evaluation (no operation, zero writes) - V has no per-object exclusion; t2 is hidden via its declared domain deferral"));
-    su.emit(Check::measure("S-12.c", "t4-blocked-in-both",
+        .variant("supp-deferred")
+        .detail(json!({"setup_domain_write": {"op": "set", "field": "status", "to": "deferred", "by": "planner", "granted_by_S-12": false, "inside_fingerprint_window": false}}))
+        .note(format!("{SUPP}; coupling = one view definition with endpoints_visible evaluated in one pure evaluation, 0 writes inside the window")));
+    su.emit(Check::measure("S-12.c", "supp-t4-blocked-in-both-on-deferred-t2",
         json!({"a": [{"node": "t2", "edge": "d1", "type": "blocks", "reason": "unsatisfied - t2 not in done statuses"}], "b": [{"node": "t2", "edge": "d1", "type": "blocks", "reason": "unsatisfied - t2 not in done statuses"}]}),
-        json!({"a": blockers_plain(&xa, "t4"), "b": blockers_plain(&xb, "t4")})));
+        json!({"a": blockers_plain(&xa, "t4"), "b": blockers_plain(&xb, "t4")}))
+        .variant("supp-deferred")
+        .note(SUPP));
 }
 
 // ================================================================ F-05

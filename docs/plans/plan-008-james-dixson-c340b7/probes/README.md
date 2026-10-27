@@ -37,6 +37,13 @@ PIM_PROBES_TARGET_DIR=/tmp/pim-p8-target bash probes/run.sh --only baseline   # 
 - `Mode::NotRun(reason)`: `not-run` with the citation as note.
 - `expected` always carries the assertion id and the verbatim frozen oracle text; the collector
   rejects any result whose `expected.oracle` differs from `capture/scenarios.json`.
+- **Supplemental results** (parent review PR-1): an experiment whose setup the frozen scenario
+  does not grant is emitted with a `supp-...` variant (result id segment `-supp-`) AND a note
+  starting `supplemental:`. A mismatch between the two markers is an error. `collect.py` and
+  `validate_package.py` never count a supplemental result toward coverage, a `tested` cell, a
+  mandatory measurement or the matrix/oracle outcome. The same candidate and assertion must
+  also carry a non-supplemental result. Design documents may cite one only as
+  `[supplemental: ...]`. Example: `R-V-R-S12-b-supp-deferred`.
 
 ## Negative controls
 

@@ -41,7 +41,18 @@ CITATION CONVENTION (design/*.md)
   [candidate-model: ID]    a contract clause tagged [candidate-model]
   [proposed: ID]           a contract clause tagged [proposed] (never a pass)
   [contract: ID]           any defined contract clause
-  Several ids may be listed, comma separated. Clause ids are defined in capture/contracts.md or
+  [supplemental: R-...]    a SUPPLEMENTAL result (see below); the only tag that may cite one
+  Several ids may be listed, comma separated.
+
+SUPPLEMENTAL RESULTS (parent review PR-1)
+  A result whose setup the frozen scenario does not grant is supplemental: its result id has a
+  `-supp-` segment AND its note starts with `supplemental:` (both or neither - a mismatch is an
+  error, so a relabelled supplemental is detectable). A supplemental result never counts toward a
+  frozen assertion's coverage, a `tested` cell, a mandatory measurement or the matrix/oracle
+  outcome accounting (comparison.json lists it under `supplemental_result_ids`); its assertion
+  must also carry a non-supplemental result for the same candidate; it may be cited only as
+  [supplemental: ...] (never measured/model/gap/control); a declared_costs row citing one must set
+  `"supplemental": true`. Clause ids are defined in capture/contracts.md or
   in the ADR as `**ID [tag]**`. A result id outside a citation tag is an error.
 
 Exit status: 0 ok, 1 validation failure, 2 usage error. MIT, James Dixson.
@@ -83,11 +94,13 @@ PACKAGE = "design/decision-package.md"
 COMPARISON = "evidence/comparison.json"
 RESULT_ID_RE = re.compile(r"\bR-(?:B|V|PD|C|H)-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*")
 CITE_RE = re.compile(
-    r"\[(measured|model|gap|control|implemented|candidate-model|proposed|contract):\s*([^\]]+)\](?!\()"
+    r"\[(measured|model|gap|control|supplemental|implemented|candidate-model|proposed|contract):\s*([^\]]+)\](?!\()"
 )
 CLAUSE_DEF_RE = re.compile(r"\*\*([A-Z]{2,}-[0-9]+[a-z]?) \[(implemented|candidate-model|proposed)\]\*\*")
 CLAUSE_ID_RE = re.compile(r"^[A-Z]{2,}-[0-9]+[a-z]?$")
 HANDOFF_ISSUES = ["#24", "#25", "#8", "#26", "#27", "#28", "#29", "#30"]
+SUPP_ID_RE = re.compile(r"-supp(-|$)")
+SUPP_NOTE_PREFIX = "supplemental:"
 
 
 # --------------------------------------------------------------------------- helpers
@@ -102,6 +115,19 @@ def evidence_hash(r: dict) -> str:
 
 def sha256_file(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()
+
+
+def supp_id(r: dict) -> bool:
+    return bool(SUPP_ID_RE.search(r.get("result_id") or ""))
+
+
+def supp_note(r: dict) -> bool:
+    return (r.get("note") or "").startswith(SUPP_NOTE_PREFIX)
+
+
+def is_supplemental(r: dict) -> bool:
+    """Either marker makes a result supplemental (fail-safe: it then never counts)."""
+    return supp_id(r) or supp_note(r)
 
 
 class Ctx:
@@ -187,6 +213,10 @@ class Ctx:
                     rs.extend(r for r in data.get("results", []) if isinstance(r, dict))
             self._cache["_results"] = rs
         return self._cache["_results"]
+
+    def frozen_results(self) -> list[dict]:
+        """Results that may count toward the frozen oracle (supplemental ones excluded)."""
+        return [r for r in self.results() if not is_supplemental(r)]
 
     def by_id(self) -> dict[str, dict]:
         if "_by_id" not in self._cache:
@@ -325,8 +355,10 @@ def oracle_assertions(ctx: Ctx, family: str) -> list[str]:
     return out
 
 
-def cell_record(ctx: Ctx, family: str, cand: str, disp: dict, rs: list[dict]) -> dict:
+def cell_record(ctx: Ctx, family: str, cand: str, disp: dict, rs_all: list[dict]) -> dict:
     asserts = oracle_assertions(ctx, family)
+    rs = [r for r in rs_all if not is_supplemental(r)]
+    supp = sorted(r["result_id"] for r in rs_all if is_supplemental(r))
     per_a: dict[str, list[str]] = defaultdict(list)
     for r in rs:
         a = (r.get("expected") or {}).get("assertion")
@@ -340,6 +372,7 @@ def cell_record(ctx: Ctx, family: str, cand: str, disp: dict, rs: list[dict]) ->
         "by_verdict": dict(sorted(Counter(r["verdict"] for r in rs).items())),
         "by_layer": dict(sorted(Counter(r["layer"] for r in rs).items())),
         "result_ids": sorted(r["result_id"] for r in rs),
+        "supplemental_result_ids": supp,
         "oracle_outcome": {
             "frozen_assertions": len(asserts),
             "assertions_with_result": len(with_result),
@@ -418,10 +451,11 @@ def computed_parts(ctx: Ctx) -> dict:
     totals = {}
     for cand in CANDIDATES:
         rs = [r for r in results if r["candidate"] == cand]
-        sem = [r for r in rs if r["family"] != "F-00"]
+        sem = [r for r in rs if r["family"] != "F-00" and not is_supplemental(r)]
         totals[cand] = {
             "results": len(rs),
             "semantic_results": len(sem),
+            "supplemental_results": sum(1 for r in rs if is_supplemental(r)),
             "by_verdict_semantic": dict(sorted(Counter(r["verdict"] for r in sem).items())),
             "by_layer": dict(sorted(Counter(r["layer"] for r in rs).items())),
         }
@@ -474,9 +508,16 @@ def check_coverage(ctx: Ctx):
     smap = ctx.scenario_map()
     if not smap:
         E("capture/scenarios.json has no scenarios")
-    results = ctx.results()
+    results = ctx.frozen_results()  # supplemental results never count toward coverage
     scen_with_results = {r["scenario"] for r in results}
     vocab = set(cov.get("disposition_vocabulary", {})) or DISPOSITIONS
+    frozen_keys = {(r["candidate"], (r.get("expected") or {}).get("assertion")) for r in results}
+    for r in ctx.results():
+        if is_supplemental(r):
+            key = (r.get("candidate"), (r.get("expected") or {}).get("assertion"))
+            if key not in frozen_keys:
+                E(f"{r.get('result_id')}: supplemental result for {key[0]}:{key[1]} has no non-supplemental "
+                  f"result for the frozen assertion (supplemental evidence never discharges it)")
     comp = ctx.comparison() or {}
     resolutions = {x.get("id"): x for x in comp.get("coverage_resolution", []) if isinstance(x, dict)}
     clauses = clause_defs(ctx)
@@ -678,6 +719,9 @@ def check_evidence(ctx: Ctx):
                 E(f"{rid}: issue {r.get('issue')} != {s.get('issue')}")
             if evidence_hash(r) != r.get("evidence_hash"):
                 E(f"{rid}: evidence_hash does not match its content (tampered or stale result)")
+            if supp_id(r) != supp_note(r):
+                E(f"{rid}: supplemental markers inconsistent (result id '-supp-' segment: {supp_id(r)}, note "
+                  f"prefix '{SUPP_NOTE_PREFIX}': {supp_note(r)}); both or neither")
             layer, verdict, cand = r.get("layer"), r.get("verdict"), r.get("candidate")
             if layer == "proposed-contract" and verdict != "proposed":
                 E(f"{rid}: fake pass - layer proposed-contract carries verdict {verdict} (only 'proposed' allowed)")
@@ -736,7 +780,10 @@ def check_evidence(ctx: Ctx):
             acc = set(meas.get("accept", ["pass"]))
             for rid in meas.get("results", []):
                 r = by_id.get(rid)
-                if r is None or r.get("verdict") not in acc:
+                if r is not None and is_supplemental(r):
+                    E(f"mandatory measurement {meas.get('id')}: {rid} is supplemental "
+                      f"(never satisfies a mandatory measurement)")
+                elif r is None or r.get("verdict") not in acc:
                     E(f"mandatory measurement {meas.get('id')}: {rid} "
                       f"{'absent' if r is None else r.get('verdict')}")
     for f in ctx.families():
@@ -846,6 +893,9 @@ def check_comparison(ctx: Ctx):
                 r = ctx.by_id().get(rid)
                 if r is None:
                     E(f"declared_costs {cand}: unknown result {rid}")
+                elif is_supplemental(r) != bool(row.get("supplemental")):
+                    E(f"declared_costs {cand}: {rid} is {'' if is_supplemental(r) else 'not '}supplemental but "
+                      f"the row's 'supplemental' flag is {bool(row.get('supplemental'))}")
                 elif r["candidate"] != cand and not row.get("cross_candidate"):
                     E(f"declared_costs {cand}: {rid} belongs to {r['candidate']}")
                 elif row.get("basis") == "observed":
@@ -988,6 +1038,13 @@ def check_citations(ctx: Ctx, rel: str, txt: str, by_id: dict, clauses: dict):
         if not items:
             E(f"{rel}: empty citation [{tag}: ]")
         for it in items:
+            if tag == "supplemental":
+                r = by_id.get(it)
+                if r is None:
+                    E(f"{rel}: [supplemental: {it}] cites a nonexistent result")
+                elif not is_supplemental(r):
+                    E(f"{rel}: [supplemental: {it}] is not a supplemental result")
+                continue
             if tag in ("measured", "model", "gap", "control"):
                 r = by_id.get(it)
                 if not RESULT_ID_RE.fullmatch(it):
@@ -996,6 +1053,10 @@ def check_citations(ctx: Ctx, rel: str, txt: str, by_id: dict, clauses: dict):
                     continue
                 if r is None:
                     E(f"{rel}: [{tag}: {it}] cites a nonexistent result")
+                    continue
+                if is_supplemental(r):
+                    E(f"{rel}: [{tag}: {it}] is a supplemental result - it is never support for a frozen "
+                      f"outcome; cite it only as [supplemental: {it}]")
                     continue
                 if tag != "control" and r["family"] == "F-00":
                     E(f"{rel}: [{tag}: {it}] uses a known-defect control as candidate evidence")
@@ -1047,6 +1108,8 @@ def cell_label(c: dict) -> str:
         lab += f"/{v.get('conflict', 0) + v.get('fail', 0)}!"
     if c.get("disposition") == "unsupported":
         lab += " U"
+    if c.get("supplemental_result_ids"):
+        lab += f" +{len(c['supplemental_result_ids'])}s"
     return lab
 
 

@@ -24,7 +24,8 @@
   "Cell counts are result counts, not assertion counts; suites emit variants (git, retry, cp01...), so raw pass totals are NOT comparable across candidates. Compare oracle_outcome (frozen assertions with a result / all-pass / with-unsupported) and the explanation kinds instead.",
   "F-00 known-defect controls are listed under `controls` and excluded from every candidate total (S-91.b..S-93.b): they are never evidence for or against a candidate.",
   "A candidate-model pass says nothing about shipped pim; only current-library rows (baseline, V-shipped) describe shipped behaviour.",
-  "No result in the evidence carries layer proposed-contract; proposed clauses live in capture/contracts.md and the ADR and are never counted as passes."
+  "No result in the evidence carries layer proposed-contract; proposed clauses live in capture/contracts.md and the ADR and are never counted as passes.",
+  "Supplemental results (result id with a `-supp-` segment AND note starting `supplemental:`; parent review PR-1) record experiments whose setup the frozen scenario does not grant. They are listed per cell under `supplemental_result_ids` and in totals as `supplemental_results`, and never count toward by_verdict, oracle_outcome, coverage, mandatory measurements or [measured:]/[model:]/[gap:] citations (only [supplemental: ...])."
  ],
  "unsupported_cells": [
   {
@@ -155,7 +156,8 @@
   "C-register|by-design": "Structural cost of a stored class: the register is independent of spec and state, so torn pairs are representable (S-30.c, S-51.b), a mapping change needs migration writes (S-32.c/d) and the register does not interpret legacy status (S-38.c).",
   "C-register|torn-state-exposure": "Shipped verbs write no class register, so the register drifts from status when any writer bypasses the coupled verbs (S-22.b-drift, S-50.a-drift): exposure inherent to a second source of truth.",
   "C-register|library-limitation": "Library gaps outside classification: A1 (S-10.b), A4, A6, A7, A14, S-55 guards.",
-  "C-register|unmet-adoption-requirement": "No shipped AppSpec declares `cites-work` (NB-4)."
+  "C-register|unmet-adoption-requirement": "No shipped AppSpec declares `cites-work` (NB-4).",
+  "F-04|V-rich|by-design": "Frozen S-12 (unmodified FX-ISSUE-A, no deferral delta; representation_freedom 'without per-object writes'): V has no per-object exclusion, so 'exclude t2 from default participation' (S-12.a) and its coupled variant (S-12.b) are unsupported by design - a shared view enumerating t2's id would be per-object participation in disguise (AD-2), agent-local id_in narrowing is not exclusion from default participation, and a domain deferral is not granted by S-12. S-12.c (readiness of t4 in (a) and (b)) is not-run because its precondition operation cannot be performed. The earlier deferred-state run is kept only as supplemental evidence (R-V-R-S12-*-supp-deferred), never counted for frozen S-12 (parent review PR-1; evidence/parent-review.md)."
  },
  "reconciliation_notes": [
   {
@@ -228,22 +230,24 @@
    ],
    "writes_per_intent": [
     {
-     "intent": "couple t2's incident edges to its visibility (view)",
-     "writes": 0,
-     "basis": "observed",
-     "result_ids": [
-      "R-V-R-S12-b"
-     ],
-     "note": "coupling = one view definition with endpoints_visible; zero journal writes for the coupling. Hiding the unfinished t2 itself relied on 1 domain transition (see next row); review RV-1"
-    },
-    {
-     "intent": "exclude t2 with incident edges: hide the unfinished t2 (S-12)",
-     "writes": 1,
+     "intent": "exclude t2 with its incident edges (frozen S-12, unmodified FX-ISSUE-A)",
+     "writes": null,
      "basis": "declared",
      "result_ids": [
+      "R-V-R-S12-a",
       "R-V-R-S12-b"
      ],
-     "note": "1 domain transition (t2 -> deferred, by planner) written before the measurement window; not hide-only, but S-12's frozen representation_freedom does not grant it (only S-04/S-34/S-48 do). Total for the intent: 1 domain transition + 0 for coupling. Review RV-1"
+     "note": "not offered for the frozen intent (by design): V has no per-object exclusion of an otherwise-visible open record; S-12.a/b unsupported, S-12.c not-run. Parent review PR-1 (supersedes the RV-1 reading)"
+    },
+    {
+     "intent": "supplemental: couple incident edges to the visibility of an already-deferred t2 (view evaluation only)",
+     "writes": 0,
+     "basis": "observed",
+     "supplemental": true,
+     "result_ids": [
+      "R-V-R-S12-b-supp-deferred"
+     ],
+     "note": "supplemental: 0 journal writes inside the fingerprint window for the coupled view evaluation (endpoints_visible); t2 had already been deferred by a declared domain write (by planner) that S-12 does not grant. Not evidence for frozen S-12 (parent review PR-1)"
     },
     {
      "intent": "switch the shared default policy",
@@ -277,10 +281,11 @@
     "level": "nothing stored per object; view-definition-level silent LWW (review RV-2)",
     "evidence": [
      {
-      "note": "coupled node+edge selection is one pure evaluation, nothing to tear",
+      "note": "supplemental: coupled node+edge selection on already-deferred state is one pure evaluation, nothing to tear (not frozen S-12 evidence; parent review PR-1)",
       "result_ids": [
-       "R-V-R-S12-b"
-      ]
+       "R-V-R-S12-b-supp-deferred"
+      ],
+      "supplemental": true
      },
      {
       "note": "two concurrent redefinitions of the same shared view (AD-2) converge by LWW and silently override the loser (history keeps it); no conflict surfaced - same hazard as P/D decision-conflict, at view granularity (added in Issue 3.3)",
@@ -727,7 +732,7 @@
   "confidence": {
    "reject universal classes / single I-A-E axis": "high within the bounded fixtures (by counterexamples on the frozen fixtures and the semantic NB-1/NB-2/NB-3 argument, not a discriminating measurement - review RV-5)",
    "prefer C-derived over C-register": "high within the bounded fixtures",
-   "V as default visibility mechanism": "moderate (after review RV-1/RV-2: V's cost and conflict-exposure advantage over P is smaller than first stated)",
+   "V as default visibility mechanism": "moderate (after review RV-1/RV-2 and parent review PR-1: V's cost and conflict-exposure advantage over P is smaller than first stated, and V-rich does not demonstrate frozen S-12 - per-object exclusion of an otherwise-visible open record is not expressible in V)",
    "no shared participation register now (P conditional)": "low-to-moderate",
    "reject D": "moderate"
   },
@@ -735,7 +740,8 @@
    "Every V-rich/P/D/C pass is candidate-model evidence; none of the proposed predicates, registers, mappings or contracts is shipped (V-shipped has 66 library-limitation cells).",
    "The need for shared per-object curation is not settled: in the frozen traceability, S-13/S-14 override assertions map to #23 question groups, not to a plan-007 consumer requirement, but #29 stage-1 inventory may be incomplete and the operator's Included/Excluded preference may reflect needs not captured.",
    "Fixtures are small and logical; two replicas, both orders; no performance, scale or implementation-cost measurement of the predicate language.",
-   "Independent semantic review (Issue 3.3, evidence/independent-review.md) returned APPROVE-WITH-CONCERNS; its corrections narrow V's advantage over P: V-rich hid t2 in S-12 through a domain transition, and shared view definitions carry the same silent-LWW hazard on concurrent redefinition as P/D decisions (R-V-R-S29-a-vdef-conflict). D's core-close dependence is a model choice, and the C-register S-28 tear is conditional on MG-2. None of these reverses a recommendation."
+   "Independent semantic review (Issue 3.3, evidence/independent-review.md) returned APPROVE-WITH-CONCERNS; its corrections narrow V's advantage over P: shared view definitions carry the same silent-LWW hazard on concurrent redefinition as P/D decisions (R-V-R-S29-a-vdef-conflict), D's core-close dependence is a model choice, and the C-register S-28 tear is conditional on MG-2. None of these reverses a recommendation.",
+   "Parent delivery review PR-1 (evidence/parent-review.md): V-rich does not demonstrate frozen S-12 - S-12.a/b are unsupported (by-design) and S-12.c not-run, because V has no per-object exclusion of an otherwise-visible open record; the earlier deferred-state run is supplemental only. S-12 traces to #23 question groups Q-05/Q-12 (the Included/Excluded question itself) and to R-12, whose readiness content V-rich meets in S-04/S-07/S-08/S-09/S-44. This adds S-12 to the per-object assertions V cannot express (with S-13/S-14); it does not reverse the recommendation, and whether shared per-object curation is a consumer requirement (the AD-3 trigger) remains an operator / #29 decision, not accepted here."
   ],
   "would_change_if": [
    "A consumer workflow (#29) requires hiding or re-including a specific record or edge for everyone independently of its app state: adopt P as an opt-in register under AD-3's preconditions (edge-keyed decisions MG-7, operation identity EV-2, conflict surfacing).",
@@ -763,12 +769,12 @@
    "evidence_hash_set_sha256": "e40e716b635e9005a62e5bcede98182015d32992c024fced6833eb5489a03de7"
   },
   "evidence/views-only.json": {
-   "sha256": "62eefbc1ed0970ea220a635bdf4c1471009d31a087cd21934e8a52b8e8e22694",
+   "sha256": "25133209aceb16352c139725018f78f2cf2a6cfec9b0dbcb187c4ac7adf057b8",
    "suite": "views_only",
    "issue": "2.1",
-   "results": 388,
+   "results": 391,
    "negative_controls": 20,
-   "evidence_hash_set_sha256": "0b080ed498f5011455fb81bb297b24c75622ec12a634560d4dbd07c4ce78354b"
+   "evidence_hash_set_sha256": "0962f1f6b17d6d621f03318d7b2e8f1d1c818eac305869a73fe40c950a02f410"
   },
   "evidence/participation.json": {
    "sha256": "5946af26929bab9849ccfec1e315e8205886da0f11c023347790a0b92dc0354d",
@@ -799,6 +805,7 @@
   "baseline": {
    "results": 333,
    "semantic_results": 315,
+   "supplemental_results": 0,
    "by_verdict_semantic": {
     "not-run": 1,
     "pass": 190,
@@ -811,6 +818,7 @@
   "V-shipped": {
    "results": 176,
    "semantic_results": 176,
+   "supplemental_results": 0,
    "by_verdict_semantic": {
     "pass": 101,
     "unsupported": 75
@@ -820,19 +828,22 @@
    }
   },
   "V-rich": {
-   "results": 297,
+   "results": 300,
    "semantic_results": 297,
+   "supplemental_results": 3,
    "by_verdict_semantic": {
-    "pass": 270,
-    "unsupported": 27
+    "not-run": 1,
+    "pass": 267,
+    "unsupported": 29
    },
    "by_layer": {
-    "candidate-model": 297
+    "candidate-model": 300
    }
   },
   "P": {
    "results": 316,
    "semantic_results": 316,
+   "supplemental_results": 0,
    "by_verdict_semantic": {
     "pass": 280,
     "unsupported": 36
@@ -844,6 +855,7 @@
   "D": {
    "results": 313,
    "semantic_results": 313,
+   "supplemental_results": 0,
    "by_verdict_semantic": {
     "pass": 279,
     "unsupported": 34
@@ -855,6 +867,7 @@
   "C-derived": {
    "results": 278,
    "semantic_results": 278,
+   "supplemental_results": 0,
    "by_verdict_semantic": {
     "pass": 266,
     "unsupported": 12
@@ -866,6 +879,7 @@
   "C-register": {
    "results": 281,
    "semantic_results": 281,
+   "supplemental_results": 0,
    "by_verdict_semantic": {
     "pass": 257,
     "unsupported": 24
@@ -904,6 +918,7 @@
     "R-B-S03-c",
     "R-B-S03-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 14,
     "assertions_with_result": 14,
@@ -941,6 +956,7 @@
     "R-V-S-S03-c",
     "R-V-S-S03-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 14,
     "assertions_with_result": 14,
@@ -977,6 +993,7 @@
     "R-V-R-S03-c",
     "R-V-R-S03-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 14,
     "assertions_with_result": 14,
@@ -1013,6 +1030,7 @@
     "R-PD-P-S03-c",
     "R-PD-P-S03-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 14,
     "assertions_with_result": 14,
@@ -1049,6 +1067,7 @@
     "R-PD-D-S03-c",
     "R-PD-D-S03-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 14,
     "assertions_with_result": 14,
@@ -1085,6 +1104,7 @@
     "R-C-D-S03-c",
     "R-C-D-S03-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 14,
     "assertions_with_result": 14,
@@ -1121,6 +1141,7 @@
     "R-C-R-S03-c",
     "R-C-R-S03-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 14,
     "assertions_with_result": 14,
@@ -1156,6 +1177,7 @@
     "R-B-S06-c",
     "R-B-S06-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 12,
     "assertions_with_result": 12,
@@ -1191,6 +1213,7 @@
     "R-V-S-S06-c",
     "R-V-S-S06-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 12,
     "assertions_with_result": 12,
@@ -1225,6 +1248,7 @@
     "R-V-R-S06-c",
     "R-V-R-S06-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 12,
     "assertions_with_result": 12,
@@ -1259,6 +1283,7 @@
     "R-PD-P-S06-c",
     "R-PD-P-S06-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 12,
     "assertions_with_result": 12,
@@ -1293,6 +1318,7 @@
     "R-PD-D-S06-c",
     "R-PD-D-S06-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 12,
     "assertions_with_result": 12,
@@ -1310,6 +1336,7 @@
    "by_verdict": {},
    "by_layer": {},
    "result_ids": [],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 12,
     "assertions_with_result": 0,
@@ -1327,6 +1354,7 @@
    "by_verdict": {},
    "by_layer": {},
    "result_ids": [],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 12,
     "assertions_with_result": 0,
@@ -1361,6 +1389,7 @@
     "R-B-S09-c",
     "R-B-S09-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 11,
     "assertions_with_result": 11,
@@ -1395,6 +1424,7 @@
     "R-V-S-S09-c",
     "R-V-S-S09-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 11,
     "assertions_with_result": 11,
@@ -1428,6 +1458,7 @@
     "R-V-R-S09-c",
     "R-V-R-S09-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 11,
     "assertions_with_result": 11,
@@ -1463,6 +1494,7 @@
     "R-PD-P-S09-c",
     "R-PD-P-S09-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 11,
     "assertions_with_result": 11,
@@ -1496,6 +1528,7 @@
     "R-PD-D-S09-c",
     "R-PD-D-S09-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 11,
     "assertions_with_result": 11,
@@ -1513,6 +1546,7 @@
    "by_verdict": {},
    "by_layer": {},
    "result_ids": [],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 11,
     "assertions_with_result": 0,
@@ -1530,6 +1564,7 @@
    "by_verdict": {},
    "by_layer": {},
    "result_ids": [],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 11,
     "assertions_with_result": 0,
@@ -1568,6 +1603,7 @@
     "R-B-S12-b",
     "R-B-S12-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 11,
     "assertions_with_result": 11,
@@ -1602,6 +1638,7 @@
     "R-V-S-S12-b",
     "R-V-S-S12-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 11,
     "assertions_with_result": 11,
@@ -1617,7 +1654,9 @@
    "disposition": "tested",
    "results": 11,
    "by_verdict": {
-    "pass": 11
+    "not-run": 1,
+    "pass": 8,
+    "unsupported": 2
    },
    "by_layer": {
     "candidate-model": 11
@@ -1635,12 +1674,17 @@
     "R-V-R-S12-b",
     "R-V-R-S12-c"
    ],
+   "supplemental_result_ids": [
+    "R-V-R-S12-a-supp-deferred",
+    "R-V-R-S12-b-supp-deferred",
+    "R-V-R-S12-c-supp-deferred"
+   ],
    "oracle_outcome": {
     "frozen_assertions": 11,
     "assertions_with_result": 11,
-    "assertions_all_pass": 11,
-    "assertions_with_unsupported": 0,
-    "assertions_with_not_run": 0,
+    "assertions_all_pass": 8,
+    "assertions_with_unsupported": 2,
+    "assertions_with_not_run": 1,
     "assertions_with_conflict_or_fail": 0
    }
   },
@@ -1670,6 +1714,7 @@
     "R-PD-P-S12-b-atomic",
     "R-PD-P-S12-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 11,
     "assertions_with_result": 11,
@@ -1704,6 +1749,7 @@
     "R-PD-D-S12-b",
     "R-PD-D-S12-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 11,
     "assertions_with_result": 11,
@@ -1721,6 +1767,7 @@
    "by_verdict": {},
    "by_layer": {},
    "result_ids": [],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 11,
     "assertions_with_result": 0,
@@ -1755,6 +1802,7 @@
     "R-C-R-S12-b",
     "R-C-R-S12-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 11,
     "assertions_with_result": 11,
@@ -1789,6 +1837,7 @@
     "R-B-S15-b",
     "R-B-S15-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 12,
     "assertions_with_result": 12,
@@ -1824,6 +1873,7 @@
     "R-V-S-S15-b",
     "R-V-S-S15-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 12,
     "assertions_with_result": 12,
@@ -1859,6 +1909,7 @@
     "R-V-R-S15-b",
     "R-V-R-S15-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 12,
     "assertions_with_result": 12,
@@ -1893,6 +1944,7 @@
     "R-PD-P-S15-b",
     "R-PD-P-S15-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 12,
     "assertions_with_result": 12,
@@ -1927,6 +1979,7 @@
     "R-PD-D-S15-b",
     "R-PD-D-S15-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 12,
     "assertions_with_result": 12,
@@ -1944,6 +1997,7 @@
    "by_verdict": {},
    "by_layer": {},
    "result_ids": [],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 12,
     "assertions_with_result": 0,
@@ -1961,6 +2015,7 @@
    "by_verdict": {},
    "by_layer": {},
    "result_ids": [],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 12,
     "assertions_with_result": 0,
@@ -1992,6 +2047,7 @@
     "R-B-S17-c",
     "R-B-S17-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 8,
     "assertions_with_result": 8,
@@ -2023,6 +2079,7 @@
     "R-V-S-S17-c",
     "R-V-S-S17-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 8,
     "assertions_with_result": 8,
@@ -2053,6 +2110,7 @@
     "R-V-R-S17-c",
     "R-V-R-S17-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 8,
     "assertions_with_result": 8,
@@ -2083,6 +2141,7 @@
     "R-PD-P-S17-c",
     "R-PD-P-S17-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 8,
     "assertions_with_result": 8,
@@ -2113,6 +2172,7 @@
     "R-PD-D-S17-c",
     "R-PD-D-S17-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 8,
     "assertions_with_result": 8,
@@ -2144,6 +2204,7 @@
     "R-C-D-S17-c",
     "R-C-D-S17-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 8,
     "assertions_with_result": 8,
@@ -2176,6 +2237,7 @@
     "R-C-R-S17-c",
     "R-C-R-S17-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 8,
     "assertions_with_result": 8,
@@ -2221,6 +2283,7 @@
     "R-H-B-S20-c",
     "R-H-B-S20-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 11,
     "assertions_with_result": 11,
@@ -2255,6 +2318,7 @@
     "R-V-S-S20-c",
     "R-V-S-S20-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 11,
     "assertions_with_result": 11,
@@ -2300,6 +2364,7 @@
     "R-V-R-S20-c",
     "R-V-R-S20-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 11,
     "assertions_with_result": 11,
@@ -2345,6 +2410,7 @@
     "R-PD-P-S20-c",
     "R-PD-P-S20-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 11,
     "assertions_with_result": 11,
@@ -2390,6 +2456,7 @@
     "R-PD-D-S20-c",
     "R-PD-D-S20-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 11,
     "assertions_with_result": 11,
@@ -2435,6 +2502,7 @@
     "R-H-CD-S20-c",
     "R-H-CD-S20-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 11,
     "assertions_with_result": 11,
@@ -2480,6 +2548,7 @@
     "R-H-CR-S20-c",
     "R-H-CR-S20-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 11,
     "assertions_with_result": 11,
@@ -2515,6 +2584,7 @@
     "R-B-S24-b",
     "R-B-S24-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 12,
     "assertions_with_result": 12,
@@ -2532,6 +2602,7 @@
    "by_verdict": {},
    "by_layer": {},
    "result_ids": [],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 12,
     "assertions_with_result": 0,
@@ -2567,6 +2638,7 @@
     "R-V-R-S24-b",
     "R-V-R-S24-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 12,
     "assertions_with_result": 12,
@@ -2602,6 +2674,7 @@
     "R-PD-P-S24-b",
     "R-PD-P-S24-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 12,
     "assertions_with_result": 12,
@@ -2637,6 +2710,7 @@
     "R-PD-D-S24-b",
     "R-PD-D-S24-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 12,
     "assertions_with_result": 12,
@@ -2671,6 +2745,7 @@
     "R-C-D-S24-b",
     "R-C-D-S24-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 12,
     "assertions_with_result": 12,
@@ -2707,6 +2782,7 @@
     "R-C-R-S24-b",
     "R-C-R-S24-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 12,
     "assertions_with_result": 12,
@@ -2789,6 +2865,7 @@
     "R-H-B-S31-b",
     "R-H-B-S31-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 23,
     "assertions_with_result": 23,
@@ -2806,6 +2883,7 @@
    "by_verdict": {},
    "by_layer": {},
    "result_ids": [],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 23,
     "assertions_with_result": 0,
@@ -2900,6 +2978,7 @@
     "R-V-R-S31-b",
     "R-V-R-S31-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 23,
     "assertions_with_result": 23,
@@ -2991,6 +3070,7 @@
     "R-PD-P-S31-b",
     "R-PD-P-S31-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 23,
     "assertions_with_result": 23,
@@ -3082,6 +3162,7 @@
     "R-PD-D-S31-b",
     "R-PD-D-S31-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 23,
     "assertions_with_result": 23,
@@ -3176,6 +3257,7 @@
     "R-H-CD-S31-b",
     "R-H-CD-S31-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 23,
     "assertions_with_result": 23,
@@ -3272,6 +3354,7 @@
     "R-H-CR-S31-b",
     "R-H-CR-S31-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 23,
     "assertions_with_result": 23,
@@ -3315,6 +3398,7 @@
     "R-H-B-S33-b",
     "R-H-B-S33-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 11,
     "assertions_with_result": 11,
@@ -3349,6 +3433,7 @@
     "R-V-S-S34-b",
     "R-V-S-S34-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 11,
     "assertions_with_result": 11,
@@ -3392,6 +3477,7 @@
     "R-V-R-S34-b",
     "R-V-R-S34-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 11,
     "assertions_with_result": 11,
@@ -3435,6 +3521,7 @@
     "R-PD-P-S34-b",
     "R-PD-P-S34-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 11,
     "assertions_with_result": 11,
@@ -3478,6 +3565,7 @@
     "R-PD-D-S34-b",
     "R-PD-D-S34-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 11,
     "assertions_with_result": 11,
@@ -3522,6 +3610,7 @@
     "R-H-CD-S33-b",
     "R-H-CD-S33-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 11,
     "assertions_with_result": 11,
@@ -3566,6 +3655,7 @@
     "R-H-CR-S33-b",
     "R-H-CR-S33-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 11,
     "assertions_with_result": 11,
@@ -3611,6 +3701,7 @@
     "R-H-B-S37-b",
     "R-H-B-S37-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 13,
     "assertions_with_result": 13,
@@ -3646,6 +3737,7 @@
     "R-V-S-S37-b",
     "R-V-S-S37-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 13,
     "assertions_with_result": 13,
@@ -3691,6 +3783,7 @@
     "R-V-R-S37-b",
     "R-V-R-S37-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 13,
     "assertions_with_result": 13,
@@ -3736,6 +3829,7 @@
     "R-PD-P-S37-b",
     "R-PD-P-S37-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 13,
     "assertions_with_result": 13,
@@ -3781,6 +3875,7 @@
     "R-PD-D-S37-b",
     "R-PD-D-S37-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 13,
     "assertions_with_result": 13,
@@ -3826,6 +3921,7 @@
     "R-H-CD-S37-b",
     "R-H-CD-S37-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 13,
     "assertions_with_result": 13,
@@ -3871,6 +3967,7 @@
     "R-H-CR-S37-b",
     "R-H-CR-S37-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 13,
     "assertions_with_result": 13,
@@ -3913,6 +4010,7 @@
     "R-H-B-S39-c",
     "R-H-B-S39-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 9,
     "assertions_with_result": 9,
@@ -3945,6 +4043,7 @@
     "R-V-S-S39-c",
     "R-V-S-S39-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 9,
     "assertions_with_result": 9,
@@ -3986,6 +4085,7 @@
     "R-V-R-S39-c",
     "R-V-R-S39-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 9,
     "assertions_with_result": 9,
@@ -4027,6 +4127,7 @@
     "R-PD-P-S39-c",
     "R-PD-P-S39-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 9,
     "assertions_with_result": 9,
@@ -4068,6 +4169,7 @@
     "R-PD-D-S39-c",
     "R-PD-D-S39-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 9,
     "assertions_with_result": 9,
@@ -4109,6 +4211,7 @@
     "R-H-CD-S39-c",
     "R-H-CD-S39-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 9,
     "assertions_with_result": 9,
@@ -4150,6 +4253,7 @@
     "R-H-CR-S39-c",
     "R-H-CR-S39-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 9,
     "assertions_with_result": 9,
@@ -4184,6 +4288,7 @@
     "R-B-S41-b",
     "R-B-S41-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 7,
     "assertions_with_result": 7,
@@ -4217,6 +4322,7 @@
     "R-V-S-S41-b",
     "R-V-S-S41-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 7,
     "assertions_with_result": 7,
@@ -4250,6 +4356,7 @@
     "R-V-R-S41-b",
     "R-V-R-S41-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 7,
     "assertions_with_result": 7,
@@ -4283,6 +4390,7 @@
     "R-PD-P-S41-b",
     "R-PD-P-S41-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 7,
     "assertions_with_result": 7,
@@ -4316,6 +4424,7 @@
     "R-PD-D-S41-b",
     "R-PD-D-S41-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 7,
     "assertions_with_result": 7,
@@ -4349,6 +4458,7 @@
     "R-C-D-S41-b",
     "R-C-D-S41-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 7,
     "assertions_with_result": 7,
@@ -4382,6 +4492,7 @@
     "R-C-R-S41-b",
     "R-C-R-S41-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 7,
     "assertions_with_result": 7,
@@ -4414,6 +4525,7 @@
     "R-B-S43-b",
     "R-B-S43-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 9,
     "assertions_with_result": 9,
@@ -4446,6 +4558,7 @@
     "R-V-S-S43-b",
     "R-V-S-S43-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 9,
     "assertions_with_result": 9,
@@ -4477,6 +4590,7 @@
     "R-V-R-S43-b",
     "R-V-R-S43-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 9,
     "assertions_with_result": 9,
@@ -4508,6 +4622,7 @@
     "R-PD-P-S43-b",
     "R-PD-P-S43-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 9,
     "assertions_with_result": 9,
@@ -4539,6 +4654,7 @@
     "R-PD-D-S43-b",
     "R-PD-D-S43-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 9,
     "assertions_with_result": 9,
@@ -4556,6 +4672,7 @@
    "by_verdict": {},
    "by_layer": {},
    "result_ids": [],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 9,
     "assertions_with_result": 0,
@@ -4573,6 +4690,7 @@
    "by_verdict": {},
    "by_layer": {},
    "result_ids": [],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 9,
     "assertions_with_result": 0,
@@ -4616,6 +4734,7 @@
     "R-B-S47-a",
     "R-B-S47-b"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 14,
     "assertions_with_result": 14,
@@ -4653,6 +4772,7 @@
     "R-V-S-S47-a",
     "R-V-S-S47-b"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 14,
     "assertions_with_result": 14,
@@ -4689,6 +4809,7 @@
     "R-V-R-S47-a",
     "R-V-R-S47-b"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 14,
     "assertions_with_result": 14,
@@ -4725,6 +4846,7 @@
     "R-PD-P-S47-a",
     "R-PD-P-S47-b"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 14,
     "assertions_with_result": 14,
@@ -4761,6 +4883,7 @@
     "R-PD-D-S47-a",
     "R-PD-D-S47-b"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 14,
     "assertions_with_result": 14,
@@ -4798,6 +4921,7 @@
     "R-C-D-S47-a",
     "R-C-D-S47-b"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 14,
     "assertions_with_result": 14,
@@ -4815,6 +4939,7 @@
    "by_verdict": {},
    "by_layer": {},
    "result_ids": [],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 14,
     "assertions_with_result": 0,
@@ -4852,6 +4977,7 @@
     "R-B-S51-b",
     "R-B-S51-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 15,
     "assertions_with_result": 15,
@@ -4890,6 +5016,7 @@
     "R-V-S-S51-b",
     "R-V-S-S51-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 15,
     "assertions_with_result": 15,
@@ -4928,6 +5055,7 @@
     "R-V-R-S51-b",
     "R-V-R-S51-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 15,
     "assertions_with_result": 15,
@@ -4966,6 +5094,7 @@
     "R-PD-P-S51-b",
     "R-PD-P-S51-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 15,
     "assertions_with_result": 15,
@@ -5004,6 +5133,7 @@
     "R-PD-D-S51-b",
     "R-PD-D-S51-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 15,
     "assertions_with_result": 15,
@@ -5055,6 +5185,7 @@
     "R-C-D-S51-b",
     "R-C-D-S51-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 15,
     "assertions_with_result": 15,
@@ -5110,6 +5241,7 @@
     "R-C-R-S51-b",
     "R-C-R-S51-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 15,
     "assertions_with_result": 15,
@@ -5148,6 +5280,7 @@
     "R-B-S55-b",
     "R-B-S55-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 15,
     "assertions_with_result": 15,
@@ -5186,6 +5319,7 @@
     "R-V-S-S55-b",
     "R-V-S-S55-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 15,
     "assertions_with_result": 15,
@@ -5224,6 +5358,7 @@
     "R-V-R-S55-b",
     "R-V-R-S55-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 15,
     "assertions_with_result": 15,
@@ -5262,6 +5397,7 @@
     "R-PD-P-S55-b",
     "R-PD-P-S55-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 15,
     "assertions_with_result": 15,
@@ -5300,6 +5436,7 @@
     "R-PD-D-S55-b",
     "R-PD-D-S55-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 15,
     "assertions_with_result": 15,
@@ -5338,6 +5475,7 @@
     "R-C-D-S55-b",
     "R-C-D-S55-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 15,
     "assertions_with_result": 15,
@@ -5376,6 +5514,7 @@
     "R-C-R-S55-b",
     "R-C-R-S55-c"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 15,
     "assertions_with_result": 15,
@@ -5418,6 +5557,7 @@
     "R-H-B-S58-c",
     "R-H-B-S58-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 11,
     "assertions_with_result": 11,
@@ -5435,6 +5575,7 @@
    "by_verdict": {},
    "by_layer": {},
    "result_ids": [],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 11,
     "assertions_with_result": 0,
@@ -5452,6 +5593,7 @@
    "by_verdict": {},
    "by_layer": {},
    "result_ids": [],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 11,
     "assertions_with_result": 0,
@@ -5494,6 +5636,7 @@
     "R-PD-P-S58-c",
     "R-PD-P-S58-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 11,
     "assertions_with_result": 11,
@@ -5536,6 +5679,7 @@
     "R-PD-D-S58-c",
     "R-PD-D-S58-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 11,
     "assertions_with_result": 11,
@@ -5578,6 +5722,7 @@
     "R-H-CD-S58-c",
     "R-H-CD-S58-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 11,
     "assertions_with_result": 11,
@@ -5620,6 +5765,7 @@
     "R-H-CR-S58-c",
     "R-H-CR-S58-d"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 11,
     "assertions_with_result": 11,
@@ -5663,6 +5809,7 @@
     "R-B-S99-a",
     "R-B-S99-b"
    ],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 18,
     "assertions_with_result": 18,
@@ -5680,6 +5827,7 @@
    "by_verdict": {},
    "by_layer": {},
    "result_ids": [],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 18,
     "assertions_with_result": 0,
@@ -5697,6 +5845,7 @@
    "by_verdict": {},
    "by_layer": {},
    "result_ids": [],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 18,
     "assertions_with_result": 0,
@@ -5714,6 +5863,7 @@
    "by_verdict": {},
    "by_layer": {},
    "result_ids": [],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 18,
     "assertions_with_result": 0,
@@ -5731,6 +5881,7 @@
    "by_verdict": {},
    "by_layer": {},
    "result_ids": [],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 18,
     "assertions_with_result": 0,
@@ -5748,6 +5899,7 @@
    "by_verdict": {},
    "by_layer": {},
    "result_ids": [],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 18,
     "assertions_with_result": 0,
@@ -5765,6 +5917,7 @@
    "by_verdict": {},
    "by_layer": {},
    "result_ids": [],
+   "supplemental_result_ids": [],
    "oracle_outcome": {
     "frozen_assertions": 18,
     "assertions_with_result": 0,
@@ -5933,6 +6086,31 @@
   {
    "id": "X-012",
    "family": "F-04",
+   "candidate": "V-rich",
+   "verdict": "not-run",
+   "kind": "by-design",
+   "subkind": "by-design",
+   "explanation": "Frozen S-12 (unmodified FX-ISSUE-A, no deferral delta; representation_freedom 'without per-object writes'): V has no per-object exclusion, so 'exclude t2 from default participation' (S-12.a) and its coupled variant (S-12.b) are unsupported by design - a shared view enumerating t2's id would be per-object participation in disguise (AD-2), agent-local id_in narrowing is not exclusion from default participation, and a domain deferral is not granted by S-12. S-12.c (readiness of t4 in (a) and (b)) is not-run because its precondition operation cannot be performed. The earlier deferred-state run is kept only as supplemental evidence (R-V-R-S12-*-supp-deferred), never counted for frozen S-12 (parent review PR-1; evidence/parent-review.md).",
+   "result_ids": [
+    "R-V-R-S12-c"
+   ]
+  },
+  {
+   "id": "X-013",
+   "family": "F-04",
+   "candidate": "V-rich",
+   "verdict": "unsupported",
+   "kind": "by-design",
+   "subkind": "by-design",
+   "explanation": "Frozen S-12 (unmodified FX-ISSUE-A, no deferral delta; representation_freedom 'without per-object writes'): V has no per-object exclusion, so 'exclude t2 from default participation' (S-12.a) and its coupled variant (S-12.b) are unsupported by design - a shared view enumerating t2's id would be per-object participation in disguise (AD-2), agent-local id_in narrowing is not exclusion from default participation, and a domain deferral is not granted by S-12. S-12.c (readiness of t4 in (a) and (b)) is not-run because its precondition operation cannot be performed. The earlier deferred-state run is kept only as supplemental evidence (R-V-R-S12-*-supp-deferred), never counted for frozen S-12 (parent review PR-1; evidence/parent-review.md).",
+   "result_ids": [
+    "R-V-R-S12-a",
+    "R-V-R-S12-b"
+   ]
+  },
+  {
+   "id": "X-014",
+   "family": "F-04",
    "candidate": "V-shipped",
    "verdict": "unsupported",
    "kind": "library-limitation",
@@ -5945,7 +6123,7 @@
    ]
   },
   {
-   "id": "X-013",
+   "id": "X-015",
    "family": "F-04",
    "candidate": "baseline",
    "verdict": "unsupported",
@@ -5959,7 +6137,7 @@
    ]
   },
   {
-   "id": "X-014",
+   "id": "X-016",
    "family": "F-05",
    "candidate": "V-rich",
    "verdict": "unsupported",
@@ -5977,7 +6155,7 @@
    ]
   },
   {
-   "id": "X-015",
+   "id": "X-017",
    "family": "F-05",
    "candidate": "V-shipped",
    "verdict": "unsupported",
@@ -5995,7 +6173,7 @@
    ]
   },
   {
-   "id": "X-016",
+   "id": "X-018",
    "family": "F-05",
    "candidate": "V-shipped",
    "verdict": "unsupported",
@@ -6009,7 +6187,7 @@
    ]
   },
   {
-   "id": "X-017",
+   "id": "X-019",
    "family": "F-05",
    "candidate": "baseline",
    "verdict": "unsupported",
@@ -6032,7 +6210,7 @@
    ]
   },
   {
-   "id": "X-018",
+   "id": "X-020",
    "family": "F-06",
    "candidate": "V-shipped",
    "verdict": "unsupported",
@@ -6047,7 +6225,7 @@
    ]
   },
   {
-   "id": "X-019",
+   "id": "X-021",
    "family": "F-06",
    "candidate": "baseline",
    "verdict": "unsupported",
@@ -6062,7 +6240,7 @@
    ]
   },
   {
-   "id": "X-020",
+   "id": "X-022",
    "family": "F-07",
    "candidate": "C-derived",
    "verdict": "unsupported",
@@ -6075,7 +6253,7 @@
    ]
   },
   {
-   "id": "X-021",
+   "id": "X-023",
    "family": "F-07",
    "candidate": "C-register",
    "verdict": "unsupported",
@@ -6088,7 +6266,7 @@
    ]
   },
   {
-   "id": "X-022",
+   "id": "X-024",
    "family": "F-07",
    "candidate": "D",
    "verdict": "unsupported",
@@ -6100,7 +6278,7 @@
    ]
   },
   {
-   "id": "X-023",
+   "id": "X-025",
    "family": "F-07",
    "candidate": "D",
    "verdict": "unsupported",
@@ -6112,7 +6290,7 @@
    ]
   },
   {
-   "id": "X-024",
+   "id": "X-026",
    "family": "F-07",
    "candidate": "D",
    "verdict": "unsupported",
@@ -6125,7 +6303,7 @@
    ]
   },
   {
-   "id": "X-025",
+   "id": "X-027",
    "family": "F-07",
    "candidate": "P",
    "verdict": "unsupported",
@@ -6137,7 +6315,7 @@
    ]
   },
   {
-   "id": "X-026",
+   "id": "X-028",
    "family": "F-07",
    "candidate": "P",
    "verdict": "unsupported",
@@ -6149,7 +6327,7 @@
    ]
   },
   {
-   "id": "X-027",
+   "id": "X-029",
    "family": "F-07",
    "candidate": "P",
    "verdict": "unsupported",
@@ -6162,7 +6340,7 @@
    ]
   },
   {
-   "id": "X-028",
+   "id": "X-030",
    "family": "F-07",
    "candidate": "V-rich",
    "verdict": "unsupported",
@@ -6174,7 +6352,7 @@
    ]
   },
   {
-   "id": "X-029",
+   "id": "X-031",
    "family": "F-07",
    "candidate": "V-rich",
    "verdict": "unsupported",
@@ -6186,7 +6364,7 @@
    ]
   },
   {
-   "id": "X-030",
+   "id": "X-032",
    "family": "F-07",
    "candidate": "V-rich",
    "verdict": "unsupported",
@@ -6199,7 +6377,7 @@
    ]
   },
   {
-   "id": "X-031",
+   "id": "X-033",
    "family": "F-07",
    "candidate": "V-shipped",
    "verdict": "unsupported",
@@ -6214,7 +6392,7 @@
    ]
   },
   {
-   "id": "X-032",
+   "id": "X-034",
    "family": "F-07",
    "candidate": "baseline",
    "verdict": "unsupported",
@@ -6233,7 +6411,7 @@
    ]
   },
   {
-   "id": "X-033",
+   "id": "X-035",
    "family": "F-08",
    "candidate": "C-register",
    "verdict": "unsupported",
@@ -6245,7 +6423,7 @@
    ]
   },
   {
-   "id": "X-034",
+   "id": "X-036",
    "family": "F-08",
    "candidate": "D",
    "verdict": "unsupported",
@@ -6260,7 +6438,7 @@
    ]
   },
   {
-   "id": "X-035",
+   "id": "X-037",
    "family": "F-08",
    "candidate": "P",
    "verdict": "unsupported",
@@ -6275,7 +6453,7 @@
    ]
   },
   {
-   "id": "X-036",
+   "id": "X-038",
    "family": "F-08",
    "candidate": "V-rich",
    "verdict": "unsupported",
@@ -6289,7 +6467,7 @@
    ]
   },
   {
-   "id": "X-037",
+   "id": "X-039",
    "family": "F-08",
    "candidate": "baseline",
    "verdict": "unsupported",
@@ -6309,7 +6487,7 @@
    ]
   },
   {
-   "id": "X-038",
+   "id": "X-040",
    "family": "F-09",
    "candidate": "C-derived",
    "verdict": "unsupported",
@@ -6321,7 +6499,7 @@
    ]
   },
   {
-   "id": "X-039",
+   "id": "X-041",
    "family": "F-09",
    "candidate": "C-register",
    "verdict": "unsupported",
@@ -6334,7 +6512,7 @@
    ]
   },
   {
-   "id": "X-040",
+   "id": "X-042",
    "family": "F-09",
    "candidate": "C-register",
    "verdict": "unsupported",
@@ -6346,7 +6524,7 @@
    ]
   },
   {
-   "id": "X-041",
+   "id": "X-043",
    "family": "F-09",
    "candidate": "D",
    "verdict": "unsupported",
@@ -6360,7 +6538,7 @@
    ]
   },
   {
-   "id": "X-042",
+   "id": "X-044",
    "family": "F-09",
    "candidate": "D",
    "verdict": "unsupported",
@@ -6372,7 +6550,7 @@
    ]
   },
   {
-   "id": "X-043",
+   "id": "X-045",
    "family": "F-09",
    "candidate": "D",
    "verdict": "unsupported",
@@ -6386,7 +6564,7 @@
    ]
   },
   {
-   "id": "X-044",
+   "id": "X-046",
    "family": "F-09",
    "candidate": "P",
    "verdict": "unsupported",
@@ -6400,7 +6578,7 @@
    ]
   },
   {
-   "id": "X-045",
+   "id": "X-047",
    "family": "F-09",
    "candidate": "P",
    "verdict": "unsupported",
@@ -6412,7 +6590,7 @@
    ]
   },
   {
-   "id": "X-046",
+   "id": "X-048",
    "family": "F-09",
    "candidate": "P",
    "verdict": "unsupported",
@@ -6426,7 +6604,7 @@
    ]
   },
   {
-   "id": "X-047",
+   "id": "X-049",
    "family": "F-09",
    "candidate": "V-rich",
    "verdict": "unsupported",
@@ -6439,7 +6617,7 @@
    ]
   },
   {
-   "id": "X-048",
+   "id": "X-050",
    "family": "F-09",
    "candidate": "V-rich",
    "verdict": "unsupported",
@@ -6451,7 +6629,7 @@
    ]
   },
   {
-   "id": "X-049",
+   "id": "X-051",
    "family": "F-09",
    "candidate": "baseline",
    "verdict": "unsupported",
@@ -6481,7 +6659,7 @@
    ]
   },
   {
-   "id": "X-050",
+   "id": "X-052",
    "family": "F-10",
    "candidate": "C-derived",
    "verdict": "unsupported",
@@ -6494,7 +6672,7 @@
    ]
   },
   {
-   "id": "X-051",
+   "id": "X-053",
    "family": "F-10",
    "candidate": "C-register",
    "verdict": "unsupported",
@@ -6509,7 +6687,7 @@
    ]
   },
   {
-   "id": "X-052",
+   "id": "X-054",
    "family": "F-10",
    "candidate": "C-register",
    "verdict": "unsupported",
@@ -6522,7 +6700,7 @@
    ]
   },
   {
-   "id": "X-053",
+   "id": "X-055",
    "family": "F-10",
    "candidate": "D",
    "verdict": "unsupported",
@@ -6535,7 +6713,7 @@
    ]
   },
   {
-   "id": "X-054",
+   "id": "X-056",
    "family": "F-10",
    "candidate": "D",
    "verdict": "unsupported",
@@ -6548,7 +6726,7 @@
    ]
   },
   {
-   "id": "X-055",
+   "id": "X-057",
    "family": "F-10",
    "candidate": "D",
    "verdict": "unsupported",
@@ -6561,7 +6739,7 @@
    ]
   },
   {
-   "id": "X-056",
+   "id": "X-058",
    "family": "F-10",
    "candidate": "P",
    "verdict": "unsupported",
@@ -6576,7 +6754,7 @@
    ]
   },
   {
-   "id": "X-057",
+   "id": "X-059",
    "family": "F-10",
    "candidate": "P",
    "verdict": "unsupported",
@@ -6589,7 +6767,7 @@
    ]
   },
   {
-   "id": "X-058",
+   "id": "X-060",
    "family": "F-10",
    "candidate": "P",
    "verdict": "unsupported",
@@ -6602,7 +6780,7 @@
    ]
   },
   {
-   "id": "X-059",
+   "id": "X-061",
    "family": "F-10",
    "candidate": "V-rich",
    "verdict": "unsupported",
@@ -6615,7 +6793,7 @@
    ]
   },
   {
-   "id": "X-060",
+   "id": "X-062",
    "family": "F-10",
    "candidate": "V-rich",
    "verdict": "unsupported",
@@ -6628,7 +6806,7 @@
    ]
   },
   {
-   "id": "X-061",
+   "id": "X-063",
    "family": "F-10",
    "candidate": "V-shipped",
    "verdict": "unsupported",
@@ -6641,7 +6819,7 @@
    ]
   },
   {
-   "id": "X-062",
+   "id": "X-064",
    "family": "F-10",
    "candidate": "V-shipped",
    "verdict": "unsupported",
@@ -6658,7 +6836,7 @@
    ]
   },
   {
-   "id": "X-063",
+   "id": "X-065",
    "family": "F-10",
    "candidate": "baseline",
    "verdict": "unsupported",
@@ -6683,7 +6861,7 @@
    ]
   },
   {
-   "id": "X-064",
+   "id": "X-066",
    "family": "F-11",
    "candidate": "C-derived",
    "verdict": "unsupported",
@@ -6695,7 +6873,7 @@
    ]
   },
   {
-   "id": "X-065",
+   "id": "X-067",
    "family": "F-11",
    "candidate": "C-register",
    "verdict": "unsupported",
@@ -6707,7 +6885,7 @@
    ]
   },
   {
-   "id": "X-066",
+   "id": "X-068",
    "family": "F-11",
    "candidate": "D",
    "verdict": "unsupported",
@@ -6719,7 +6897,7 @@
    ]
   },
   {
-   "id": "X-067",
+   "id": "X-069",
    "family": "F-11",
    "candidate": "P",
    "verdict": "unsupported",
@@ -6731,7 +6909,7 @@
    ]
   },
   {
-   "id": "X-068",
+   "id": "X-070",
    "family": "F-11",
    "candidate": "V-rich",
    "verdict": "unsupported",
@@ -6743,7 +6921,7 @@
    ]
   },
   {
-   "id": "X-069",
+   "id": "X-071",
    "family": "F-11",
    "candidate": "V-shipped",
    "verdict": "unsupported",
@@ -6767,7 +6945,7 @@
    ]
   },
   {
-   "id": "X-070",
+   "id": "X-072",
    "family": "F-11",
    "candidate": "baseline",
    "verdict": "unsupported",
@@ -6783,7 +6961,7 @@
    ]
   },
   {
-   "id": "X-071",
+   "id": "X-073",
    "family": "F-12",
    "candidate": "C-derived",
    "verdict": "unsupported",
@@ -6796,7 +6974,7 @@
    ]
   },
   {
-   "id": "X-072",
+   "id": "X-074",
    "family": "F-12",
    "candidate": "C-register",
    "verdict": "unsupported",
@@ -6809,7 +6987,7 @@
    ]
   },
   {
-   "id": "X-073",
+   "id": "X-075",
    "family": "F-12",
    "candidate": "C-register",
    "verdict": "unsupported",
@@ -6822,7 +7000,7 @@
    ]
   },
   {
-   "id": "X-074",
+   "id": "X-076",
    "family": "F-12",
    "candidate": "D",
    "verdict": "unsupported",
@@ -6834,7 +7012,7 @@
    ]
   },
   {
-   "id": "X-075",
+   "id": "X-077",
    "family": "F-12",
    "candidate": "D",
    "verdict": "unsupported",
@@ -6847,7 +7025,7 @@
    ]
   },
   {
-   "id": "X-076",
+   "id": "X-078",
    "family": "F-12",
    "candidate": "D",
    "verdict": "unsupported",
@@ -6859,7 +7037,7 @@
    ]
   },
   {
-   "id": "X-077",
+   "id": "X-079",
    "family": "F-12",
    "candidate": "P",
    "verdict": "unsupported",
@@ -6871,7 +7049,7 @@
    ]
   },
   {
-   "id": "X-078",
+   "id": "X-080",
    "family": "F-12",
    "candidate": "P",
    "verdict": "unsupported",
@@ -6884,7 +7062,7 @@
    ]
   },
   {
-   "id": "X-079",
+   "id": "X-081",
    "family": "F-12",
    "candidate": "P",
    "verdict": "unsupported",
@@ -6896,7 +7074,7 @@
    ]
   },
   {
-   "id": "X-080",
+   "id": "X-082",
    "family": "F-12",
    "candidate": "V-rich",
    "verdict": "unsupported",
@@ -6909,7 +7087,7 @@
    ]
   },
   {
-   "id": "X-081",
+   "id": "X-083",
    "family": "F-12",
    "candidate": "V-shipped",
    "verdict": "unsupported",
@@ -6924,7 +7102,7 @@
    ]
   },
   {
-   "id": "X-082",
+   "id": "X-084",
    "family": "F-12",
    "candidate": "baseline",
    "verdict": "unsupported",
@@ -6943,7 +7121,7 @@
    ]
   },
   {
-   "id": "X-083",
+   "id": "X-085",
    "family": "F-13",
    "candidate": "baseline",
    "verdict": "not-run",
@@ -6955,7 +7133,7 @@
    ]
   },
   {
-   "id": "X-084",
+   "id": "X-086",
    "family": "F-14",
    "candidate": "V-shipped",
    "verdict": "unsupported",
@@ -6973,7 +7151,7 @@
    ]
   },
   {
-   "id": "X-085",
+   "id": "X-087",
    "family": "F-14",
    "candidate": "baseline",
    "verdict": "unsupported",
@@ -6991,7 +7169,7 @@
    ]
   },
   {
-   "id": "X-086",
+   "id": "X-088",
    "family": "F-15",
    "candidate": "V-shipped",
    "verdict": "unsupported",
@@ -7004,7 +7182,7 @@
    ]
   },
   {
-   "id": "X-087",
+   "id": "X-089",
    "family": "F-15",
    "candidate": "baseline",
    "verdict": "unsupported",
@@ -7019,7 +7197,7 @@
    ]
   },
   {
-   "id": "X-088",
+   "id": "X-090",
    "family": "F-16",
    "candidate": "C-register",
    "verdict": "unsupported",
@@ -7031,7 +7209,7 @@
    ]
   },
   {
-   "id": "X-089",
+   "id": "X-091",
    "family": "F-16",
    "candidate": "C-register",
    "verdict": "unsupported",
@@ -7043,7 +7221,7 @@
    ]
   },
   {
-   "id": "X-090",
+   "id": "X-092",
    "family": "F-16",
    "candidate": "D",
    "verdict": "unsupported",
@@ -7057,7 +7235,7 @@
    ]
   },
   {
-   "id": "X-091",
+   "id": "X-093",
    "family": "F-16",
    "candidate": "P",
    "verdict": "unsupported",
@@ -7071,7 +7249,7 @@
    ]
   },
   {
-   "id": "X-092",
+   "id": "X-094",
    "family": "F-16",
    "candidate": "V-rich",
    "verdict": "unsupported",
@@ -7083,7 +7261,7 @@
    ]
   },
   {
-   "id": "X-093",
+   "id": "X-095",
    "family": "F-16",
    "candidate": "V-shipped",
    "verdict": "unsupported",
@@ -7103,7 +7281,7 @@
    ]
   },
   {
-   "id": "X-094",
+   "id": "X-096",
    "family": "F-16",
    "candidate": "baseline",
    "verdict": "unsupported",
@@ -7129,7 +7307,7 @@
    ]
   },
   {
-   "id": "X-095",
+   "id": "X-097",
    "family": "F-17",
    "candidate": "C-derived",
    "verdict": "unsupported",
@@ -7142,7 +7320,7 @@
    ]
   },
   {
-   "id": "X-096",
+   "id": "X-098",
    "family": "F-17",
    "candidate": "C-register",
    "verdict": "unsupported",
@@ -7155,7 +7333,7 @@
    ]
   },
   {
-   "id": "X-097",
+   "id": "X-099",
    "family": "F-17",
    "candidate": "D",
    "verdict": "unsupported",
@@ -7168,7 +7346,7 @@
    ]
   },
   {
-   "id": "X-098",
+   "id": "X-100",
    "family": "F-17",
    "candidate": "P",
    "verdict": "unsupported",
@@ -7181,7 +7359,7 @@
    ]
   },
   {
-   "id": "X-099",
+   "id": "X-101",
    "family": "F-17",
    "candidate": "V-rich",
    "verdict": "unsupported",
@@ -7194,7 +7372,7 @@
    ]
   },
   {
-   "id": "X-100",
+   "id": "X-102",
    "family": "F-17",
    "candidate": "V-shipped",
    "verdict": "unsupported",
@@ -7209,7 +7387,7 @@
    ]
   },
   {
-   "id": "X-101",
+   "id": "X-103",
    "family": "F-17",
    "candidate": "baseline",
    "verdict": "unsupported",
@@ -7224,7 +7402,7 @@
    ]
   },
   {
-   "id": "X-102",
+   "id": "X-104",
    "family": "F-18",
    "candidate": "C-derived",
    "verdict": "unsupported",
@@ -7237,7 +7415,7 @@
    ]
   },
   {
-   "id": "X-103",
+   "id": "X-105",
    "family": "F-18",
    "candidate": "C-register",
    "verdict": "unsupported",
@@ -7250,7 +7428,7 @@
    ]
   },
   {
-   "id": "X-104",
+   "id": "X-106",
    "family": "F-18",
    "candidate": "D",
    "verdict": "unsupported",
@@ -7263,7 +7441,7 @@
    ]
   },
   {
-   "id": "X-105",
+   "id": "X-107",
    "family": "F-18",
    "candidate": "P",
    "verdict": "unsupported",
@@ -7276,7 +7454,7 @@
    ]
   },
   {
-   "id": "X-106",
+   "id": "X-108",
    "family": "F-18",
    "candidate": "baseline",
    "verdict": "unsupported",

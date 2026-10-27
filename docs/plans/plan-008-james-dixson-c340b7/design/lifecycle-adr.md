@@ -65,6 +65,7 @@ Machine-checkable citations, enforced by `probes/validate_package.py --section r
 | `[model: id]` | a candidate-model result with verdict pass (bundle model, not shipped) |
 | `[gap: id]` | a result with verdict unsupported / not-run / conflict / fail |
 | `[control: id]` | an F-00 known-defect control (never evidence for or against a candidate) |
+| `[supplemental: id]` | a supplemental result (setup not granted by its frozen scenario; never support for a frozen outcome) |
 | `[implemented: X]` / `[candidate-model: X]` / `[proposed: X]` | a contract clause carrying that tag |
 | `[contract: X]` | any defined clause |
 
@@ -85,10 +86,16 @@ is never journaled (views_only README (`probes/tests/views_only/README.md`)). Ev
 switching a view never writes a lifecycle or per-object field [measured: R-V-S-S41-c]
 [model: R-V-R-S41-c]. V hides a specific unfinished record only through authoritative domain
 state that a declared view hides for domain reasons (the deferral S-04's representation_freedom
-grants) or through agent-local `id_in` narrowing; it has no hide-only write. In S-12 the model
-hid t2 through such a domain deferral although S-12's frozen fixture does not provide one, so
-that result's zero writes count only the edge coupling, not the hide (independent review RV-1;
-[model: R-V-R-S12-b]; [decision package cost table](decision-package.md#representational-cost)).
+grants) or through agent-local `id_in` narrowing; it has no hide-only write. V-rich therefore does
+**not** express per-object exclusion of an otherwise-visible open record, which frozen S-12 asks
+for on unmodified FX-ISSUE-A: S-12.a/b are unsupported by design and S-12.c is not-run because
+its precondition cannot be performed [gap: R-V-R-S12-a, R-V-R-S12-b, R-V-R-S12-c]. A shared view
+naming t2's id would be participation in disguise (AD-2) and agent-local narrowing is not
+exclusion from default participation. The earlier run that first deferred t2 (a domain write
+S-12 does not grant) is kept only as supplemental evidence that the coupled edge view itself
+writes nothing [supplemental: R-V-R-S12-b-supp-deferred] (parent review
+(`evidence/parent-review.md`) PR-1, superseding the RV-1 reading;
+[decision package cost table](decision-package.md#representational-cost)).
 V-shipped's 66 library-limitation cells are limitations of the shipped API surface, **not**
 failures of views-only semantics; V-rich answers almost every one of them from the same state.
 
@@ -104,8 +111,8 @@ mutable stored class) (classes README (`probes/tests/classes/README.md`)).
 
 ## 5. Evidence summary
 
-Cell accounting (19 families x 7 candidates, 1,994 results, every unsupported/not-run cell
-explained) is in the [decision package](decision-package.md#matrix-summary) and
+Cell accounting (19 families x 7 candidates, 1,997 results of which 3 are supplemental and
+uncounted, every unsupported/not-run cell explained) is in the [decision package](decision-package.md#matrix-summary) and
 comparison (`evidence/comparison.json`). Raw pass counts are not comparable across candidates
 (variant counts differ); the discriminating evidence is below.
 
@@ -128,7 +135,7 @@ comparison (`evidence/comparison.json`). Raw pass counts are not comparable acro
 - Close is never mapped to exclusion by any candidate, including on legacy fixtures
   [measured: R-H-B-S38-a] [model: R-H-V-S38-a, R-H-P-S38-a, R-PD-D-S38-a].
 
-### 5.2 DQ-1: views over app state are sufficient for every frozen outcome a consumer needs
+### 5.2 DQ-1: views over app state meet the frozen outcomes except per-object exclusion and override
 
 - The three independent beads default filters (closed, gates, ephemeral) are three negated
   clauses of one declared view, each independently switchable
@@ -143,11 +150,19 @@ comparison (`evidence/comparison.json`). Raw pass counts are not comparable acro
   [model: R-V-R-S24-a, R-V-R-S34-b]; agent-local narrowing never enters a shared record
   [model: R-V-R-S13-d, R-V-R-S13-e]; ephemeral promotion is a retention change, not participation
   [model: R-V-R-S43-a].
-- **The real limit of V:** it offers no shared per-object override, by design
-  [gap: R-V-R-S13-a]. Hiding one specific record for everyone needs an agent-local `id_in`
-  narrowing or a domain change. In the frozen traceability those override assertions (S-13, S-14)
-  trace to #23 question groups Q-05/Q-06/Q-12, not to a plan-007 consumer requirement; R-04's
-  closed-hidden default, which S-14 also cites, is met without overrides [model: R-V-R-S42-a].
+- **The real limit of V:** it offers no shared per-object override and no per-object exclusion
+  of an otherwise-visible open record, by design [gap: R-V-R-S13-a, R-V-R-S12-a, R-V-R-S12-b];
+  S-12.c, readiness under that exclusion, is therefore not-run for V-rich [gap: R-V-R-S12-c].
+  Hiding one specific record for everyone needs an agent-local `id_in` narrowing or a domain
+  change. In the frozen traceability the override assertions (S-13, S-14) trace to #23 question
+  groups Q-05/Q-06/Q-12, not to a plan-007 consumer requirement; R-04's closed-hidden default,
+  which S-14 also cites, is met without overrides [model: R-V-R-S42-a]. S-12 traces to Q-05/Q-12
+  and to the consumer requirement R-12 (typed dependency edges; only blocking types gate
+  readiness). R-12's content is that exclusion never satisfies a blocker. V-rich meets it where a
+  hiding mechanism is granted or no exclusion is needed
+  [model: R-V-R-S04-b, R-V-R-S07-a, R-V-R-S08-b, R-V-R-S09-c], but not inside S-12 itself. The
+  per-object exclusion that S-12.a/b require is the Q-05/Q-12 Included/Excluded question itself,
+  not R-12.
 - V has no event stream (events are the library's or C's) and no satisfaction engine of its own;
   those cells are classified not-a-capability / by-design, not semantic failures.
 
@@ -287,13 +302,23 @@ that capability.
 
 The independent semantic review (independent review (`evidence/independent-review.md`),
 verdict APPROVE-WITH-CONCERNS; resolutions appended there) found that V's advantage over P was
-overstated. V-rich hid t2 in S-12 through a domain transition the oracle does not provide, so
-its cost is 1 domain transition plus 0 for coupling, not 0. Shared view definitions carry the
-same silent-LWW hazard on concurrent redefinition as P/D decisions
-[model: R-V-R-S29-a-vdef-conflict]. One argument against D (core-close dependence) was a model
-choice. These corrections narrow the V-over-P margin on cost and conflict exposure. They reverse
-no recommendation: V's case rests on expressing every frozen consumer outcome without a
-per-object store, and P's on an unestablished requirement. All V-rich/P/D/C passes are
+overstated. Shared view definitions carry the same silent-LWW hazard on concurrent redefinition
+as P/D decisions [model: R-V-R-S29-a-vdef-conflict], and one argument against D (core-close
+dependence) was a model choice. The parent delivery review (parent review
+(`evidence/parent-review.md`), PR-1) went further on S-12. V-rich does not demonstrate frozen
+S-12 at all, because it cannot exclude an otherwise-visible open record
+[gap: R-V-R-S12-a, R-V-R-S12-b, R-V-R-S12-c]; the earlier deferred-state run is supplemental
+only. These corrections narrow the V-over-P margin on cost, conflict exposure and assertion
+coverage: P demonstrates S-12 [model: R-PD-P-S12-a, R-PD-P-S12-b] and V-rich does not. They
+reverse no recommendation, and the uncertainty level is unchanged but more precisely located.
+V's case does **not** rest on expressing every frozen outcome. It rests on expressing, without
+a per-object store, the frozen outcomes traced to plan-007 consumer requirements; R-12's
+readiness content is met outside S-12. The frozen assertions V cannot express (S-12.a/b, S-13,
+S-14 overrides) are the per-object Included/Excluded question of Q-05/Q-12 itself. P's case
+rests on a requirement that is not yet established. Whether shared per-object curation
+(including S-12-style exclusion) is a consumer requirement is the AD-3 trigger. It remains an
+operator / #29 decision and is **not** accepted or rejected by this ADR, by plan completion or
+by landing. All V-rich/P/D/C passes are
 candidate-model; none of the proposed predicates, registers or contracts ships today. Fixtures
 are small and logical; concurrency covers two replicas, both arrival orders and listed
 duplicate/retry deliveries only; implementation cost and performance of the predicate language

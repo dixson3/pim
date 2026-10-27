@@ -5,8 +5,9 @@ description: 'Issue 2.1 views_only suite: V-shipped vs V-rich, the proposed pred
 ---
 # views_only suite (Issue 2.1)
 
-Evidence: `evidence/views-only.json` (388 results; 20/20 negative controls; one V-rich
-variant, `R-V-R-S29-a-vdef-conflict`, added in Issue 3.3 for independent review RV-2). Run:
+Evidence: `evidence/views-only.json` (391 results, 3 of them supplemental; 20/20 negative
+controls; one V-rich variant, `R-V-R-S29-a-vdef-conflict`, added in Issue 3.3 for independent
+review RV-2; S-12 re-run for parent review PR-1, see below). Run:
 `bash probes/run.sh --only views_only`.
 
 | File | Content |
@@ -53,7 +54,7 @@ the AppSpec-declared guidance `recall` view, `AppSpec::from_toml` validation of 
 | Candidate | Layer | pass | unsupported (kind) |
 | :-- | :-- | --: | :-- |
 | V-shipped | current-library | 101 | 75 (66 library-limitation, 9 by-design) |
-| V-rich | candidate-model | 190 | 22 (11 by-design, 7 library-limitation, 3 not-a-view-capability, 1 unmet-adoption-requirement) |
+| V-rich | candidate-model | 190 (187 frozen + 3 supplemental) | 24 (13 by-design, 7 library-limitation, 3 not-a-view-capability, 1 unmet-adoption-requirement) + 1 not-run (by-design: S-12.c) |
 
 V-shipped `unsupported` cells are statements about the shipped API surface, never a rejection
 of views-only semantics; in almost every one V-rich expresses the same oracle as a pure function
@@ -64,8 +65,7 @@ of the same state.
 Where the oracle's literal observable presupposes a mechanism V does not have, the expectation
 is the candidate's declared reading of the same required outcome (allowed by the evidence
 schema) and the note says so: S-05.b / S-15.a / S-53.b (V's "exclusion" = a view over domain
-state or an agent-local narrowing), S-12.b (coupling = one view definition with
-`endpoints_visible`, zero writes, instead of "one operation identity"), S-21.b / S-22.b /
+state or an agent-local narrowing), S-21.b / S-22.b /
 S-50.a (boundary crossings derived by diffing the class column, not an event stream).
 Self-describing / by-construction cells are labelled in their notes: S-07.d, S-30.b/c, S-35.e,
 S-39.d, S-51.b. Also by construction (review RV-6): the `app_declared_filters: 3` field of
@@ -73,14 +73,26 @@ S-42.f counts the probe's own clauses in `pol_default1`; only its
 `entries_written_by_filter_choices: 0` is measured. Independent switchability of the three
 clauses is measured by S-42.b..e.
 
-**S-12 disclosure (review RV-1).** `s12` writes a domain deferral of t2 (`update t2 deferred`,
-by planner) BEFORE it takes the journal fingerprint, so S-12.b's `writes: 0` counts only the
-edge coupling. S-12's frozen fixture has no deferral delta and its representation_freedom says
-"without per-object writes"; S-04, S-34 and S-48 grant the deferral, S-12 does not. Read
-S-12.b as "coupling = one view definition, 0 writes; hiding the unfinished t2 = 1 domain
-transition (not hide-only)". Hiding a specific record with no domain change is not offered by
-V (S-13.a, by design) except through agent-local `id_in` narrowing. The oracle is not amended:
-the disclosure corrects the reading of the cost, not a verdict.
+**S-12 (parent review PR-1, superseding the RV-1 disclosure).** Frozen S-12 uses unmodified
+FX-ISSUE-A (no deferral delta; S-04, S-34 and S-48 grant one, S-12 does not) and its
+representation_freedom says "without per-object writes". On that fixture t2 is open and listed
+by every declared default view, and V-rich has no operation that excludes exactly t2:
+
+- a per-object hide state is excluded from views-only;
+- a shared view whose predicate names t2's id is per-object participation in disguise (AD-2,
+  brief rule 4);
+- an agent-local `id_in` narrowing is not exclusion from *default* participation;
+- a domain deferral is a write S-12 does not grant.
+
+So `s12` now emits `R-V-R-S12-a` and `R-V-R-S12-b` as `unsupported` (by-design; the observed
+detail records t2's visibility under POL-ISSUE-DEFAULT-1/2 on the unmodified fixture and an
+unchanged journal/projection) and `R-V-R-S12-c` as `not-run` (its precondition, the exclusion
+in (a)/(b), cannot be performed). The previous run, which wrote `update t2 deferred` (by
+planner) BEFORE its journal fingerprint, is kept as **supplemental** evidence under
+`R-V-R-S12-{a,b,c}-supp-deferred` with notes starting `supplemental:`. It shows edge-view
+coupling (`endpoints_visible`) on already-deferred state with 0 writes inside its window, and is
+not evidence for frozen S-12. The validator never counts a supplemental result toward coverage,
+a mandatory measurement, the matrix or a `[model:]` citation. The oracle is not amended.
 
 **Same-view concurrent redefinition (review RV-2).** S-29.a variant `vdef-conflict`: two
 curators on two replicas concurrently redefine the same shared view `work` (one `Set def`
@@ -99,8 +111,9 @@ projection and no conflict is surfaced. This is the same silent-LWW hazard as P/
 - V-shipped's gap is mostly expressive, not semantic: no negation (S-01.a, S-04.a, S-42,
   S-43, S-44.e), no edge predicate (F-03), no persisted local view (S-13.d/e, S-48.a, S-53.b),
   no history cutoff (F-11), no diagnostics (S-16, S-33).
-- Genuine V costs: per-object overrides/precedence are unsupported by design (S-13.a-c/f, S-14,
-  S-34.a/c); hiding a single record needs an `id_in` clause in an agent-local view, which is
+- Genuine V costs: per-object overrides/precedence and per-object exclusion of an
+  otherwise-visible open record are unsupported by design (S-12.a/b, S-13.a-c/f, S-14,
+  S-34.a/c; S-12.c not-run); hiding a single record needs an `id_in` clause in an agent-local view, which is
   per-object in all but storage location (kept local, never shared); redefining a shared default
   needs a journaled config object; V has no event stream (S-21..S-23.a) and no satisfaction
   engine (S-20.c).

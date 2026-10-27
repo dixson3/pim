@@ -10,7 +10,7 @@ Subcommands:
   check     --suite S --logdir D --mode check|capture --source-revision REV --command CMD
             Validates the suite run (RESULT schema, evidence_hash, frozen-oracle text and family,
             unique ids, zero-results, fail verdicts, mandatory measurements, coverage completeness,
-            negative controls) and then either compares the evidence_hash set with the committed
+            negative controls, supplemental-result markers - see SUPP_ID_RE) and then either compares the evidence_hash set with the committed
             evidence file (check: stale => fail) or writes it (capture).
 
 Exit status: 0 ok, 1 check failure, 2 usage/manifest error.
@@ -38,6 +38,46 @@ FIELDS = [
     "result_id", "suite", "issue", "scenario", "family", "candidate", "layer", "command",
     "case", "expected", "observed", "verdict", "note", "evidence_hash",
 ]
+
+
+# Supplemental results (parent review PR-1): an experiment whose setup the frozen scenario does
+# not grant. Machine-identifiable by BOTH a `-supp-` result-id segment AND a note starting
+# `supplemental:`. A supplemental result never counts toward a frozen assertion's coverage, a
+# mandatory measurement or a tested cell, and its assertion must also carry a non-supplemental
+# result for the same candidate.
+SUPP_ID_RE = re.compile(r"-supp(-|$)")
+SUPP_NOTE_PREFIX = "supplemental:"
+
+
+def supp_id(r: dict) -> bool:
+    return bool(SUPP_ID_RE.search(r.get("result_id") or ""))
+
+
+def supp_note(r: dict) -> bool:
+    return (r.get("note") or "").startswith(SUPP_NOTE_PREFIX)
+
+
+def is_supplemental(r: dict) -> bool:
+    """Either marker makes a result supplemental (fail-safe: it then never counts)."""
+    return supp_id(r) or supp_note(r)
+
+
+def supplemental_errors(results: list[dict]) -> list[str]:
+    """Marker consistency and 'frozen assertion keeps its own non-supplemental result'."""
+    errs = []
+    frozen = {(r.get("candidate"), (r.get("expected") or {}).get("assertion"))
+              for r in results if not is_supplemental(r)}
+    for r in results:
+        rid = r.get("result_id", "?")
+        if supp_id(r) != supp_note(r):
+            errs.append(f"{rid}: supplemental markers inconsistent (result id '-supp-' segment: {supp_id(r)}, "
+                        f"note prefix '{SUPP_NOTE_PREFIX}': {supp_note(r)}); both or neither")
+        if is_supplemental(r):
+            key = (r.get("candidate"), (r.get("expected") or {}).get("assertion"))
+            if key not in frozen:
+                errs.append(f"{rid}: supplemental result for {key[0]}:{key[1]} has no non-supplemental result "
+                            f"for the frozen assertion (supplemental evidence never discharges it)")
+    return errs
 
 
 def canonical(v) -> str:
@@ -209,8 +249,10 @@ def cmd_check(a):
     if fails:
         errs.append(f"unexpected fail verdicts: {fails}")
     by_id = {r["result_id"]: r for r in results if "result_id" in r}
+    errs.extend(supplemental_errors(results))
+    frozen_results = [r for r in results if not is_supplemental(r)]
 
-    # Mandatory measurements.
+    # Mandatory measurements (supplemental results never satisfy one).
     satisfied = []
     for meas in suite["measurements"]:
         acc = set(meas.get("accept", ["pass"]))
@@ -218,10 +260,12 @@ def cmd_check(a):
         missing = []
         for rid in meas.get("results", []):
             r = by_id.get(rid)
-            if r is None or r["verdict"] not in acc:
+            if r is not None and is_supplemental(r):
+                missing.append(f"{rid}=supplemental (never satisfies a mandatory measurement)")
+            elif r is None or r["verdict"] not in acc:
                 missing.append(f"{rid}={'absent' if r is None else r['verdict']}")
         for s in meas["scenarios"]:
-            if not any(r["scenario"] == s and r["verdict"] in sacc for r in results):
+            if not any(r["scenario"] == s and r["verdict"] in sacc for r in frozen_results):
                 missing.append(f"{s}: no result with verdict in {sorted(sacc)}")
         if not meas.get("results"):
             missing.append("no required result ids declared")
@@ -240,7 +284,8 @@ def cmd_check(a):
                 continue
             for s in fc["scenarios"]:
                 for o in next(x for x in sc["scenarios"] if x["id"] == s)["oracle"]:
-                    if not any(r["candidate"] == cand and r["expected"].get("assertion") == o["id"] for r in results):
+                    if not any(r["candidate"] == cand and r["expected"].get("assertion") == o["id"]
+                               for r in frozen_results):
                         cov_missing.append(f"{cand}:{o['id']}")
     if cov_missing:
         errs.append(f"coverage cells without a result: {cov_missing}")

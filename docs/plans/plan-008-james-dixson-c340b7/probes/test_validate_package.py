@@ -24,6 +24,7 @@ PROBES = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True  # keep the bundle free of __pycache__ for the imported validator
 sys.path.insert(0, str(PROBES))
 import validate_package as vp  # noqa: E402
+import collect  # noqa: E402
 
 BUNDLE = vp.DEFAULT_BUNDLE
 
@@ -234,7 +235,7 @@ class TestComparisonRejections(BundleCopy):
     def test_omitted_explanation(self):
         p = self.b / vp.COMPARISON
         comp = load(p)
-        x = next(e for e in comp["explanations"] if e["candidate"] == "V-rich")
+        x = next(e for e in comp["explanations"] if e["candidate"] == "V-rich" and e["verdict"] == "unsupported")
         dropped = x["result_ids"].pop()
         save(p, comp)
         self.assertRejected(self.run_v("comparison"), re.escape(dropped) + r": unsupported result explained 0 "
@@ -314,6 +315,112 @@ class TestReportRejections(BundleCopy):
     def test_broken_contract_citation(self):
         self.edit_text("capture/contracts.md", lambda t: t.replace("`R-H-B-S56-a`", "`R-H-B-S56-q`", 1))
         self.assertRejected(self.run_v("report"), r"contracts\.md: cited result R-H-B-S56-q")
+
+
+class TestSupplementalGuard(BundleCopy):
+    """Parent review PR-1: supplemental setup can never silently discharge a frozen assertion."""
+
+    SUPP = "R-V-R-S12-b-supp-deferred"
+
+    def test_real_cell_keeps_supplemental_out_of_frozen_accounting(self):
+        comp = load(self.b / vp.COMPARISON)
+        cell = next(c for c in comp["matrix"] if c["family"] == "F-04" and c["candidate"] == "V-rich")
+        self.assertIn(self.SUPP, cell["supplemental_result_ids"])
+        self.assertNotIn(self.SUPP, cell["result_ids"])
+        self.assertEqual(cell["results"], len(cell["result_ids"]))
+        frozen = {r["result_id"]: r for r in load(self.b / "evidence/views-only.json")["results"]}
+        self.assertEqual(frozen["R-V-R-S12-a"]["verdict"], "unsupported")
+        self.assertEqual(frozen["R-V-R-S12-b"]["verdict"], "unsupported")
+        self.assertEqual(frozen["R-V-R-S12-c"]["verdict"], "not-run")
+
+    def test_supplemental_only_assertion_fails_coverage(self):
+        p = self.b / "evidence/views-only.json"
+        ev = load(p)
+        ev["results"] = [r for r in ev["results"] if r["result_id"] != "R-V-R-S12-a"]
+        recount(ev)
+        save(p, ev)
+        errs = self.run_v("coverage")
+        self.assertRejected(errs, r"F-04 x V-rich: tested but frozen assertions without a result: \['S-12\.a'\]",
+                            "coverage")
+        self.assertRejected(errs, r"R-V-R-S12-a-supp-deferred: supplemental result for V-rich:S-12\.a has no "
+                                  r"non-supplemental result", "coverage")
+
+    def test_supplemental_cited_as_model_or_measured_or_gap_fails(self):
+        self.edit_text(vp.ADR, lambda t: t + f"\nInjected [model: {self.SUPP}], [measured: {self.SUPP}] and "
+                                             f"[gap: {self.SUPP}].\n")
+        errs = self.run_v("report")
+        for tag in ("model", "measured", "gap"):
+            self.assertRejected(errs, re.escape(f"[{tag}: {self.SUPP}] is a supplemental result"), "report")
+
+    def test_supplemental_tag_only_for_supplemental_results(self):
+        self.edit_text(vp.PACKAGE, lambda t: t + "\nInjected [supplemental: R-V-R-S42-a].\n")
+        self.assertRejected(self.run_v("report"), r"\[supplemental: R-V-R-S42-a\] is not a supplemental result",
+                            "report")
+
+    def test_supplemental_tag_accepted_for_supplemental_result(self):
+        self.edit_text(vp.PACKAGE, lambda t: t + f"\nInjected [supplemental: {self.SUPP}].\n")
+        self.assertEqual(self.run_v("report")["report"], [])
+
+    def test_supplemental_relabelled_without_note_marker_is_detected(self):
+        def mut(r):
+            r["note"] = r["note"].removeprefix("supplemental: ")
+        self.edit_result("evidence/views-only.json", self.SUPP, mut)
+        self.assertRejected(self.run_v("evidence"), re.escape(self.SUPP) + r": supplemental markers inconsistent",
+                            "evidence")
+
+    def test_supplemental_note_on_non_supplemental_id_is_detected(self):
+        def mut(r):
+            r["note"] = "supplemental: ungranted setup relabelled as a frozen result"
+        self.edit_result("evidence/views-only.json", "R-V-R-S42-a", mut)
+        self.assertRejected(self.run_v("evidence"), r"R-V-R-S42-a: supplemental markers inconsistent", "evidence")
+
+    def test_supplemental_never_satisfies_mandatory_measurement(self):
+        p = self.b / "probes/suites.json"
+        m = load(p)
+        s = next(x for x in m["suites"] if x["suite"] == "views_only")
+        s["measurements"][0]["results"].append(self.SUPP)
+        save(p, m)
+        self.assertRejected(self.run_v("evidence"), re.escape(self.SUPP) + r" is supplemental \(never satisfies a "
+                                                                       r"mandatory measurement\)", "evidence")
+
+    def test_declared_cost_citing_supplemental_needs_flag(self):
+        p = self.b / vp.COMPARISON
+        comp = load(p)
+        row = next(x for x in comp["declared_costs"]["V-rich"]["writes_per_intent"]
+                   if self.SUPP in x.get("result_ids", []))
+        del row["supplemental"]
+        save(p, comp)
+        self.assertRejected(self.run_v("comparison"), re.escape(self.SUPP) + r" is supplemental but the row's "
+                                                                            r"'supplemental' flag is False",
+                            "comparison")
+
+
+class TestCollectSupplementalGuard(unittest.TestCase):
+    """The run-time collector applies the same supplemental rules as the package validator."""
+
+    @staticmethod
+    def res(rid, assertion, note="", cand="V-rich"):
+        return {"result_id": rid, "candidate": cand, "note": note, "expected": {"assertion": assertion}}
+
+    def test_supplemental_only_assertion_rejected(self):
+        errs = collect.supplemental_errors([self.res("R-V-R-S12-a-supp-x", "S-12.a", "supplemental: x")])
+        self.assertTrue(any("has no non-supplemental result" in e for e in errs), errs)
+
+    def test_marker_mismatch_rejected(self):
+        errs = collect.supplemental_errors([self.res("R-V-R-S12-a", "S-12.a", ""),
+                                            self.res("R-V-R-S12-a-supp-x", "S-12.a", "relabelled")])
+        self.assertTrue(any("supplemental markers inconsistent" in e for e in errs), errs)
+
+    def test_paired_supplemental_accepted(self):
+        self.assertEqual(collect.supplemental_errors([self.res("R-V-R-S12-a", "S-12.a", "by-design"),
+                                                      self.res("R-V-R-S12-a-supp-x", "S-12.a",
+                                                               "supplemental: x")]), [])
+
+    def test_supplemental_detection_matches_validator(self):
+        for rid, note in (("R-V-R-S12-a-supp-deferred", "supplemental: y"), ("R-V-R-S12-a", "by-design"),
+                          ("R-V-R-S12-a-supp", ""), ("R-V-R-S12-a-supplement", "")):
+            r = {"result_id": rid, "note": note}
+            self.assertEqual(collect.is_supplemental(r), vp.is_supplemental(r), rid)
 
 
 if __name__ == "__main__":

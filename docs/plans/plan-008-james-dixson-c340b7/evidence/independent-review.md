@@ -230,3 +230,10 @@ Run from the worktree root at `f89c7f9`, with `BUNDLE=docs/plans/plan-008-james-
 ### Coordinator post-resolution portability repair
 
 After the resolution commits, the coordinator's delivery check `plan_manager.py audit` failed `dangling-refs` (exit 1). The causes were `../` relative links in `design/decision-package.md` and `design/lifecycle-adr.md`, and literal system-temp paths in `evidence/isolation.md`. The repair was mechanical and changed no meaning. Each relative link `[text](../path)` became `text (`path`)`, a code-span path from the bundle root. In `isolation.md`, every literal system-temp path became `<scratch-root>`, defined once at the top of the file. No evidence JSON, probe code, oracle or audit rule changed. Afterwards `plan_manager.py audit` exited 0 (0 fail, plus 6 doc-lint warnings that the untouched plan-007 bundle reproduces identically). `validate_package.py --section all` exited 0, unittest passed 36 tests, and markdown lint was clean.
+
+### Superseded in part by parent review PR-1 (2026-10-26)
+
+The RV-1 resolution above kept V-rich's frozen S-12 verdicts. The parent delivery review
+(finding PR-1) superseded that part: frozen S-12 is now unsupported / not-run for V-rich, and
+the deferred-state run is kept only as supplemental evidence. See the parent review
+(`evidence/parent-review.md`). The body and Resolutions above are unchanged.

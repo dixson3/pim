@@ -2,16 +2,17 @@
  "command": "bash probes/run.sh --capture views_only",
  "counts": {
   "by_candidate": {
-   "V-rich": 212,
+   "V-rich": 215,
    "V-shipped": 176
   },
   "by_layer": {
-   "candidate-model": 212,
+   "candidate-model": 215,
    "current-library": 176
   },
   "by_verdict": {
+   "not-run": 1,
    "pass": 291,
-   "unsupported": 97
+   "unsupported": 99
   }
  },
  "exit": 0,
@@ -1927,39 +1928,121 @@
   },
   {
    "candidate": "V-rich",
-   "case": "uncoupled-edges",
+   "case": "exclude-t2-uncoupled",
    "command": "probes/run.sh --only views_only",
-   "evidence_hash": "180d4b86b8c3e585764794a5eb8e278e82258bac4a89eec85c0c03c6fb16b5ec",
+   "evidence_hash": "200e4e143ab644827549e143188b8fa97ab3143d5604deb696399ae9d37d1bb6",
+   "expected": {
+    "assertion": "S-12.a",
+    "oracle": "their selection/participation unchanged",
+    "value": {
+     "exclude_t2_expressible": true
+    }
+   },
+   "family": "F-04",
+   "issue": "2.1",
+   "layer": "candidate-model",
+   "note": "by-design (per-object override/participation is excluded from views-only; not a library limitation); V has no per-object exclusion: on unmodified FX-ISSUE-A t2 is open and listed by every declared default view; 'exclude t2 from default participation' is not expressible without per-object state or an ungranted domain write (parent review PR-1)",
+   "observed": {
+    "detail": {
+     "fixture": "FX-ISSUE-A unmodified (no deferral delta)",
+     "journal_unchanged": true,
+     "projection_unchanged": true,
+     "rejected_encodings": [
+      "per-object hide state (excluded from views-only)",
+      "shared view enumerating t2's id (per-object participation in disguise; AD-2)",
+      "agent-local id_in narrowing (not exclusion from default participation)",
+      "domain deferral of t2 (a domain write S-12 does not grant)"
+     ],
+     "t2_in_POL-ISSUE-DEFAULT-1": true,
+     "t2_in_POL-ISSUE-DEFAULT-2": true,
+     "t2_status": "open"
+    },
+    "value": {
+     "exclude_t2_expressible": false
+    }
+   },
+   "result_id": "R-V-R-S12-a",
+   "scenario": "S-12",
+   "suite": "views_only",
+   "verdict": "unsupported"
+  },
+  {
+   "candidate": "V-rich",
+   "case": "supp-uncoupled-edges-on-deferred-t2",
+   "command": "probes/run.sh --only views_only",
+   "evidence_hash": "cfede4cbce54cc9334a7df7d27d066d2f69320b98897c4ea7caf94ae3f220183",
    "expected": {
     "assertion": "S-12.a",
     "oracle": "their selection/participation unchanged",
     "value": {
      "d1_selected": true,
      "r1_selected": true,
-     "t2_visible": false
+     "t2_visible": false,
+     "writes": 0
     }
    },
    "family": "F-04",
    "issue": "2.1",
    "layer": "candidate-model",
-   "note": "",
+   "note": "supplemental: edge-view coupling on ALREADY-DEFERRED state (t2 -> deferred by planner, a declared domain write NOT granted by S-12, made before the fingerprint window); NOT evidence for frozen S-12 (parent review PR-1)",
    "observed": {
     "value": {
      "d1_selected": true,
      "r1_selected": true,
-     "t2_visible": false
+     "t2_visible": false,
+     "writes": 0
     }
    },
-   "result_id": "R-V-R-S12-a",
+   "result_id": "R-V-R-S12-a-supp-deferred",
    "scenario": "S-12",
    "suite": "views_only",
    "verdict": "pass"
   },
   {
    "candidate": "V-rich",
-   "case": "coupled-edges-one-evaluation",
+   "case": "exclude-t2-coupled",
    "command": "probes/run.sh --only views_only",
-   "evidence_hash": "ed626e797661a62a473202405b24c6dcb6694b746ddc86c2962902c54dccb76e",
+   "evidence_hash": "c7efa72be29a70a3fe8a8dbde39a58a25881e2a4870cac6cf798a0bebde56cc3",
+   "expected": {
+    "assertion": "S-12.b",
+    "oracle": "changed atomically with t2 in one operation identity",
+    "value": {
+     "exclude_t2_expressible": true
+    }
+   },
+   "family": "F-04",
+   "issue": "2.1",
+   "layer": "candidate-model",
+   "note": "by-design (per-object override/participation is excluded from views-only; not a library limitation); the opt-in coupling predicate (endpoints_visible) is an expressible view definition, but there is no exclusion of t2 for it to couple to; see the supplemental -supp-deferred results for the coupling on already-deferred state (parent review PR-1)",
+   "observed": {
+    "detail": {
+     "fixture": "FX-ISSUE-A unmodified (no deferral delta)",
+     "journal_unchanged": true,
+     "projection_unchanged": true,
+     "rejected_encodings": [
+      "per-object hide state (excluded from views-only)",
+      "shared view enumerating t2's id (per-object participation in disguise; AD-2)",
+      "agent-local id_in narrowing (not exclusion from default participation)",
+      "domain deferral of t2 (a domain write S-12 does not grant)"
+     ],
+     "t2_in_POL-ISSUE-DEFAULT-1": true,
+     "t2_in_POL-ISSUE-DEFAULT-2": true,
+     "t2_status": "open"
+    },
+    "value": {
+     "exclude_t2_expressible": false
+    }
+   },
+   "result_id": "R-V-R-S12-b",
+   "scenario": "S-12",
+   "suite": "views_only",
+   "verdict": "unsupported"
+  },
+  {
+   "candidate": "V-rich",
+   "case": "supp-coupled-edges-one-evaluation-on-deferred-t2",
+   "command": "probes/run.sh --only views_only",
+   "evidence_hash": "285ed2ff135d36602a0417ca171fa2f8c1f8d5fd5e352c561ce38f65007c5e93",
    "expected": {
     "assertion": "S-12.b",
     "oracle": "changed atomically with t2 in one operation identity",
@@ -1973,8 +2056,18 @@
    "family": "F-04",
    "issue": "2.1",
    "layer": "candidate-model",
-   "note": "candidate's declared expectation: coupling is a view definition evaluated atomically in one pure evaluation (no operation, zero writes) - V has no per-object exclusion; t2 is hidden via its declared domain deferral",
+   "note": "supplemental: edge-view coupling on ALREADY-DEFERRED state (t2 -> deferred by planner, a declared domain write NOT granted by S-12, made before the fingerprint window); NOT evidence for frozen S-12 (parent review PR-1); coupling = one view definition with endpoints_visible evaluated in one pure evaluation, 0 writes inside the window",
    "observed": {
+    "detail": {
+     "setup_domain_write": {
+      "by": "planner",
+      "field": "status",
+      "granted_by_S-12": false,
+      "inside_fingerprint_window": false,
+      "op": "set",
+      "to": "deferred"
+     }
+    },
     "value": {
      "d1_selected": false,
      "r1_selected": false,
@@ -1982,7 +2075,7 @@
      "writes": 0
     }
    },
-   "result_id": "R-V-R-S12-b",
+   "result_id": "R-V-R-S12-b-supp-deferred",
    "scenario": "S-12",
    "suite": "views_only",
    "verdict": "pass"
@@ -1991,7 +2084,26 @@
    "candidate": "V-rich",
    "case": "t4-blocked-in-both",
    "command": "probes/run.sh --only views_only",
-   "evidence_hash": "0502183270b28f3b71ded90925ba8c4c15bca1e95e5865cb38b6dd1c6d6b47d2",
+   "evidence_hash": "0cb55e044298db9348ed8e1ec81c890da951ed3d698d82020ecb7d6f2786b8f9",
+   "expected": {
+    "assertion": "S-12.c",
+    "oracle": "blocked by t2 via d1 in both (view/participation coupling does not satisfy t2)"
+   },
+   "family": "F-04",
+   "issue": "2.1",
+   "layer": "candidate-model",
+   "note": "by-design: precondition not performable - operations (a)/(b) 'exclude t2' are not expressible in V-rich without per-object state, so readiness of t4 'in (a) and (b)' is not observed here. Readiness independence of a hidden unfinished blocker is measured where the frozen oracle grants a hiding mechanism (S-04.b); R-12's content is measured by S-04/S-07/S-08/S-09/S-44",
+   "observed": {},
+   "result_id": "R-V-R-S12-c",
+   "scenario": "S-12",
+   "suite": "views_only",
+   "verdict": "not-run"
+  },
+  {
+   "candidate": "V-rich",
+   "case": "supp-t4-blocked-in-both-on-deferred-t2",
+   "command": "probes/run.sh --only views_only",
+   "evidence_hash": "fe5f45a84f806fc4e9e9abf143eb8459db5d1b9dba104aac964705eb8b4e6f3b",
    "expected": {
     "assertion": "S-12.c",
     "oracle": "blocked by t2 via d1 in both (view/participation coupling does not satisfy t2)",
@@ -2017,7 +2129,7 @@
    "family": "F-04",
    "issue": "2.1",
    "layer": "candidate-model",
-   "note": "",
+   "note": "supplemental: edge-view coupling on ALREADY-DEFERRED state (t2 -> deferred by planner, a declared domain write NOT granted by S-12, made before the fingerprint window); NOT evidence for frozen S-12 (parent review PR-1)",
    "observed": {
     "value": {
      "a": [
@@ -2038,7 +2150,7 @@
      ]
     }
    },
-   "result_id": "R-V-R-S12-c",
+   "result_id": "R-V-R-S12-c-supp-deferred",
    "scenario": "S-12",
    "suite": "views_only",
    "verdict": "pass"
