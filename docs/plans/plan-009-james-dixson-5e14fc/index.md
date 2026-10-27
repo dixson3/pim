@@ -19,3 +19,4 @@ This plan folder is **portable** — a cold reader understands its purpose, envi
 - [references/](references/)
 - [scope-answers.md](scope-answers.md) - #24 is a design/probe investigation, constrained by accepted plan-008 lifecycle decisions and stable edge identity; no production changes, cancellation, gate synthesis or destructive migration authorized.
 - [reviews/conformance.md](reviews/conformance.md) - PASS: eight issues across three epics, ten acyclic dependencies, six verifiable criteria, upstream resolution links and two gates; audit and gate consistency pass.
+- [reviews/pass-1.md](reviews/pass-1.md) - APPROVE: deletion investigation is feasible and correctly constrained; nonblocking input-hash, schedule-budget and authority-race refinements recorded.

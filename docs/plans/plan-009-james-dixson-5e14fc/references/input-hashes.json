@@ -26,11 +26,116 @@
   {
     "snapshot": "references/lifecycle-accepted.txt",
     "sha256": "71009c845b56a761463eabb591958f744aa50fed623c88a9b84af5c73b7dea4f",
-    "sourceCommit": "30052b3"
+    "sourceCommit": "30052b3",
+    "source": "docs/plans/plan-008-james-dixson-c340b7/design/operator-decisions.md"
   },
   {
     "snapshot": "references/lifecycle-review-record.json",
     "sha256": "bf42f98ec58065ba390b398ab8e2182e0677e9ab0a02f761ba7760132b0817b3",
-    "sourceCommit": "30052b3"
+    "sourceCommit": "30052b3",
+    "source": "docs/plans/plan-008-james-dixson-c340b7/references/operator-review-record.json"
+  },
+  {
+    "snapshot": "references/upstream-15.md",
+    "sha256": "22a8dcec738c0492553e4fc7eaef866f67b3a3febb30468424bd3fdacea549f0",
+    "sourceUrl": "https://github.com/dixson3/pim/issues/15",
+    "capturedOn": "2026-10-27",
+    "captureMethod": "gh issue view --json; full body rendered by plan_manager triage",
+    "assurance": "Local content pin; not an independent upstream-authenticity attestation."
+  },
+  {
+    "snapshot": "references/upstream-16.md",
+    "sha256": "9b918fba45d9863e9be070003a391bd17f41753377e7b0b9aea99ed320f1b785",
+    "sourceUrl": "https://github.com/dixson3/pim/issues/16",
+    "capturedOn": "2026-10-27",
+    "captureMethod": "gh issue view --json; full body rendered by plan_manager triage",
+    "assurance": "Local content pin; not an independent upstream-authenticity attestation."
+  },
+  {
+    "snapshot": "references/upstream-23.md",
+    "sha256": "8199620cd0e6efd81f468fe79e03b1a784b364be6d5c170a47634231c2c6335e",
+    "sourceUrl": "https://github.com/dixson3/pim/issues/23",
+    "capturedOn": "2026-10-27",
+    "captureMethod": "gh issue view --json; full body rendered by plan_manager triage",
+    "assurance": "Local content pin; not an independent upstream-authenticity attestation."
+  },
+  {
+    "snapshot": "references/upstream-24.md",
+    "sha256": "cd034e21f318278ab3a0f9e74ed8631ba0dc2bec6a1d17bc9d02050ab04fc974",
+    "sourceUrl": "https://github.com/dixson3/pim/issues/24",
+    "capturedOn": "2026-10-27",
+    "captureMethod": "gh issue view --json; full body rendered by plan_manager triage",
+    "assurance": "Local content pin; not an independent upstream-authenticity attestation."
+  },
+  {
+    "snapshot": "references/upstream-25.md",
+    "sha256": "5bbf4d2b768134d562f3fad2cceaa034602538ed152a2a45a5e9c40e1b9ae54e",
+    "sourceUrl": "https://github.com/dixson3/pim/issues/25",
+    "capturedOn": "2026-10-27",
+    "captureMethod": "gh issue view --json; full body rendered by plan_manager triage",
+    "assurance": "Local content pin; not an independent upstream-authenticity attestation."
+  },
+  {
+    "snapshot": "references/upstream-26.md",
+    "sha256": "517fb277591279cb8502ef6e3a401849827bc2820f1bcd19170cc9fe8b645056",
+    "sourceUrl": "https://github.com/dixson3/pim/issues/26",
+    "capturedOn": "2026-10-27",
+    "captureMethod": "gh issue view --json; full body rendered by plan_manager triage",
+    "assurance": "Local content pin; not an independent upstream-authenticity attestation."
+  },
+  {
+    "snapshot": "references/upstream-27.md",
+    "sha256": "744714807187d144664476649e18984a3478790e4e41b983d520abd039d66531",
+    "sourceUrl": "https://github.com/dixson3/pim/issues/27",
+    "capturedOn": "2026-10-27",
+    "captureMethod": "gh issue view --json; full body rendered by plan_manager triage",
+    "assurance": "Local content pin; not an independent upstream-authenticity attestation."
+  },
+  {
+    "snapshot": "references/upstream-28.md",
+    "sha256": "de8880dca8b839eb99fdbe91309a6ca7df952dbe306c656c2a7dfc685ac52318",
+    "sourceUrl": "https://github.com/dixson3/pim/issues/28",
+    "capturedOn": "2026-10-27",
+    "captureMethod": "gh issue view --json; full body rendered by plan_manager triage",
+    "assurance": "Local content pin; not an independent upstream-authenticity attestation."
+  },
+  {
+    "snapshot": "references/upstream-29.md",
+    "sha256": "238fe3fa89ec97cde03015fcbb80044780edcc8a5a819a38804bc0dd4806b0e5",
+    "sourceUrl": "https://github.com/dixson3/pim/issues/29",
+    "capturedOn": "2026-10-27",
+    "captureMethod": "gh issue view --json; full body rendered by plan_manager triage",
+    "assurance": "Local content pin; not an independent upstream-authenticity attestation."
+  },
+  {
+    "snapshot": "references/upstream-30.md",
+    "sha256": "974313475dbe279b02c9867692104567168cbf199a58fbd09d5ca4161d7c69c4",
+    "sourceUrl": "https://github.com/dixson3/pim/issues/30",
+    "capturedOn": "2026-10-27",
+    "captureMethod": "gh issue view --json; full body rendered by plan_manager triage",
+    "assurance": "Local content pin; not an independent upstream-authenticity attestation."
+  },
+  {
+    "snapshot": "references/upstream-7.md",
+    "sha256": "4f573f273037c0343917981e29dc78ac21683ae9ea9011085a29aee962dd658c",
+    "sourceUrl": "https://github.com/dixson3/pim/issues/7",
+    "capturedOn": "2026-10-27",
+    "captureMethod": "gh issue view --json; full body rendered by plan_manager triage",
+    "assurance": "Local content pin; not an independent upstream-authenticity attestation."
+  },
+  {
+    "snapshot": "references/upstream-8.md",
+    "sha256": "6b29f96ad8f752f18f4e9889bf4018e1a2b2987e0ee19c12886e144675f6862d",
+    "sourceUrl": "https://github.com/dixson3/pim/issues/8",
+    "capturedOn": "2026-10-27",
+    "captureMethod": "gh issue view --json; full body rendered by plan_manager triage",
+    "assurance": "Local content pin; not an independent upstream-authenticity attestation."
+  },
+  {
+    "snapshot": "findings/exp-001-probe.rs",
+    "sha256": "95e52453331951b7348cb2cace36a1fd5a1db4d384b5643287a6d49fd350d6f1",
+    "source": "crates/pim-core/tests/exp001_scratch.rs",
+    "sourceCommit": "pi-agent-ce3999be-df60-4e6",
+    "captureMethod": "git show isolated investigator branch; original path required for disposable reproduction"
   }
 ]
