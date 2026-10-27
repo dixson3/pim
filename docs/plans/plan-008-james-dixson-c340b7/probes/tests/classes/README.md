@@ -106,7 +106,12 @@ No `fail`, `conflict` or `not-run` cells.
 
 ## Findings
 
-- **Universality - measured rejection.** On the frozen mixed fixture 6 records have no meaningful
+- **Universality - rejected by counterexamples on the frozen fixtures** (wording corrected for
+  review RV-5: the census counts records the frozen class table CM-1 leaves unmapped, so it
+  reproduces CM-1 by construction, and CM-U is a probe-authored table; the rejection rests on
+  the semantic argument of NB-1/NB-2/NB-3 illustrated on these fixtures, not on a
+  discriminating measurement. A universal taxonomy with a "not-applicable" member reduces to
+  optional classes). On the frozen mixed fixture 6 records have no meaningful
   progress class (guidance gd1/r1/r2/r3, unbound concepts dog/canine;
   `R-C-{D,R}-S49-b-universal-census`). Forcing one (`R-C-D-S49-b-forced`, table CM-U) makes the
   superseded r1 `done` though nothing completed, keeps active r2/gd1 `in-progress` forever (no
@@ -131,12 +136,17 @@ No `fail`, `conflict` or `not-run` cells.
   C-derived (`R-C-D-S30-c`, `R-C-D-S51-b`); for C-register: a local guard refuses
   (`R-C-R-S51-a`), but torn pairs still arise from unguarded writers (`-unguarded`), from concurrent
   locally-consistent coupled transitions (`R-C-R-S28-a-torn`: status converges by core-close
-  precedence, register by LWW -> register in-progress vs status closed), from register-vs-state
+  precedence, register by LWW -> register in-progress vs status closed; conditional on MG-2 -
+  if status were app state only, as LS-3/AD-6 propose, each status+register batch would pick the
+  same LWW winner, so this pair would probably not tear), from register-vs-state
   conflicts (`R-C-R-S30-b`, also with the guard: `-guarded`), from shipped verbs that bypass the
   register (`-drift` cells) and from rebinding (`R-C-R-S32-c`). All are detected and reported
   `INVALID` - but only because CR-CONS restates the derived mapping, so the register adds a
   second source of truth without adding information; whether a torn pair resolves consistently
   can depend on LWW stamps alone (`R-C-R-S30-b-coupled-b`).
+- **By-construction fields (review RV-6).** In `R-C-D-S28-a-torn` the `invalid_ab` /
+  `invalid_ba: false` fields are literals (a derived class has no second value to check); only
+  its `class` field is measured.
 - **Events.** Both candidates separate ordinary transitions from class-boundary events and emit
   none for same-class moves, retries, duplicates, participation/view changes or no-class apps
   (S-21, S-23, S-24, S-26, S-27); crossings/re-crossings are linked to their causes (S-22.b).

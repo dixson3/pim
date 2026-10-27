@@ -84,11 +84,19 @@ None of these is progress, participation or exclusion (`R-B-S36-d`).
 - **MG-4 [candidate-model]** Participation registers, overrides and shared view definitions
   merge as ordinary journaled values independent of state: exclusion never changes status and
   closing never changes an explicit decision, in both orders and over git.
-  `R-H-{V,P,D,CD,CR}-S29-a`, `-S29-a-git`, `-S29-b`, `-S29-c`.
+  `R-H-{V,P,D,CD,CR}-S29-a`, `-S29-a-git`, `-S29-b`, `-S29-c`. Two concurrent writes of the
+  SAME decision (P register, D override) or the SAME shared view definition (V-rich `def`)
+  converge by per-field LWW and silently override the loser, which survives only in history
+  (`R-PD-P-S29-a-decision-conflict`, `R-PD-D-S29-a-decision-conflict`,
+  `R-V-R-S29-a-vdef-conflict`; the V-rich case was added in Issue 3.3 for review RV-2).
 - **MG-5 [candidate-model]** A stored class register converges identically but can be torn
   against status after a merge (merges run no guard); the torn pair is detected (INVALID) by
   the class query, not prevented. A derived class cannot tear. `R-H-CR-S28-a`, `R-H-CR-S30-a`,
-  `R-H-CR-S30-b`; `R-H-CD-S30-a..c`.
+  `R-H-CR-S30-b`; `R-H-CD-S30-a..c`. The S-28 tear (two locally consistent coupled
+  transitions) is conditional on MG-2: status converges by core-close precedence while the
+  register converges by LWW. If status were app state only (LS-3 / AD-6), each status+register
+  batch would pick the same LWW winner and that pair would probably not tear (not measured).
+  The register-vs-state tear (`R-H-CR-S30-b`) does not depend on MG-2.
 - **MG-6 [candidate-model]** Edge removal and edge exclusion: removal wins (edge gone in both
   orders), the exclusion record stays in history, and only the named removal releases the
   dependent - exclusion alone never does. `R-H-{V,P,D,CD,CR}-S31-a..c`, `-S31-a-git`.

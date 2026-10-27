@@ -5,7 +5,8 @@ description: 'Issue 2.1 views_only suite: V-shipped vs V-rich, the proposed pred
 ---
 # views_only suite (Issue 2.1)
 
-Evidence: `evidence/views-only.json` (387 results; 20/20 negative controls). Run:
+Evidence: `evidence/views-only.json` (388 results; 20/20 negative controls; one V-rich
+variant, `R-V-R-S29-a-vdef-conflict`, added in Issue 3.3 for independent review RV-2). Run:
 `bash probes/run.sh --only views_only`.
 
 | File | Content |
@@ -52,7 +53,7 @@ the AppSpec-declared guidance `recall` view, `AppSpec::from_toml` validation of 
 | Candidate | Layer | pass | unsupported (kind) |
 | :-- | :-- | --: | :-- |
 | V-shipped | current-library | 101 | 75 (66 library-limitation, 9 by-design) |
-| V-rich | candidate-model | 189 | 22 (11 by-design, 7 library-limitation, 3 not-a-view-capability, 1 unmet-adoption-requirement) |
+| V-rich | candidate-model | 190 | 22 (11 by-design, 7 library-limitation, 3 not-a-view-capability, 1 unmet-adoption-requirement) |
 
 V-shipped `unsupported` cells are statements about the shipped API surface, never a rejection
 of views-only semantics; in almost every one V-rich expresses the same oracle as a pure function
@@ -67,7 +68,26 @@ state or an agent-local narrowing), S-12.b (coupling = one view definition with
 `endpoints_visible`, zero writes, instead of "one operation identity"), S-21.b / S-22.b /
 S-50.a (boundary crossings derived by diffing the class column, not an event stream).
 Self-describing / by-construction cells are labelled in their notes: S-07.d, S-30.b/c, S-35.e,
-S-39.d, S-51.b.
+S-39.d, S-51.b. Also by construction (review RV-6): the `app_declared_filters: 3` field of
+S-42.f counts the probe's own clauses in `pol_default1`; only its
+`entries_written_by_filter_choices: 0` is measured. Independent switchability of the three
+clauses is measured by S-42.b..e.
+
+**S-12 disclosure (review RV-1).** `s12` writes a domain deferral of t2 (`update t2 deferred`,
+by planner) BEFORE it takes the journal fingerprint, so S-12.b's `writes: 0` counts only the
+edge coupling. S-12's frozen fixture has no deferral delta and its representation_freedom says
+"without per-object writes"; S-04, S-34 and S-48 grant the deferral, S-12 does not. Read
+S-12.b as "coupling = one view definition, 0 writes; hiding the unfinished t2 = 1 domain
+transition (not hide-only)". Hiding a specific record with no domain change is not offered by
+V (S-13.a, by design) except through agent-local `id_in` narrowing. The oracle is not amended:
+the disclosure corrects the reading of the cost, not a verdict.
+
+**Same-view concurrent redefinition (review RV-2).** S-29.a variant `vdef-conflict`: two
+curators on two replicas concurrently redefine the same shared view `work` (one `Set def`
+each). Both arrival orders converge on the same winner (bob, replica b, by per-field LWW), both
+redefinitions stay in history, the losing definition appears nowhere in the converged
+projection and no conflict is surfaced. This is the same silent-LWW hazard as P/D's
+`decision-conflict` variant, at view granularity.
 
 ## Findings
 

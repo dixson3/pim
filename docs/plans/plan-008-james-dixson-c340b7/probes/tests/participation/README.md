@@ -113,7 +113,11 @@ interpretation contracts 3.1). library-limitation = S-10.b (no operation identit
 - P cannot tell an unmapped kind or undeclared status from a mapped one (S-16.d detail, S-33.a
   by-design); D reports explicit `unmapped` / `unbound` diagnostics but needs every app to
   maintain complete mappings, and D reads the library effective status so it silently resolves
-  legacy dual state (S-38.c note) and depends on the core close register (S-39.b).
+  legacy dual state (S-38.c note) and depends on the core close register (S-39.b). Review RV-3:
+  that dependence is a choice of this D implementation (`d_model` derives from the library
+  effective status), not a property of D; V-rich was given an app-status-only reading
+  (`Interp::AppStatus`). Under the LS-3 app-state write contract D works with zero core Close
+  ops (`R-H-D-S39-b`, merge_history suite), so S-39.b is not counted against D.
 - D reclassifies on rebind with no participation write and keeps overrides (S-34); P registers
   are spec-independent (S-32.c detail).
 - Non-exhaustive: two replicas, both arrival orders, one duplicate/retry case per pair.

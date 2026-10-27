@@ -35,7 +35,7 @@ candidate-model.
 | F-06 | unmapped/unbound kinds and no-class queries | 4/4/0 | 4/4/0 | 8/0/0 | 8/0/0 | 8/0/0 | 9/0/0 | 10/0/0 |
 | F-07 | mixed-app refs and edges | 14/8/0 | 7/4/0 | 18/4/0 | 18/4/0 | 18/4/0 | 20/2/0 | 20/2/0 |
 | F-08 | same-class and boundary transitions | 3/9/0 | n/a | 9/3/0 | 8/4/0 | 8/4/0 | 12/0/0 | 12/1/0 |
-| F-09 | retry, replay and concurrent arrival | 40/19/0 | n/a | 67/3/0 | 61/7/0 | 61/7/0 | 70/1/0 | 70/3/0 |
+| F-09 | retry, replay and concurrent arrival | 40/19/0 | n/a | 68/3/0 | 61/7/0 | 61/7/0 | 70/1/0 | 70/3/0 |
 | F-10 | AppSpec change | 6/14/0 | 3/8/0 | 16/4/0 | 12/8/0 | 14/6/0 | 19/2/0 | 15/6/0 |
 | F-11 | correction, retraction and history | 17/5/0 | 0/13/0 U | 21/1/0 | 21/1/0 | 21/1/0 | 21/1/0 | 21/1/0 |
 | F-12 | legacy Close/Reopen interpretation | 11/8/0 | 5/4/0 | 16/2/0 | 14/4/0 | 14/4/0 | 16/2/0 | 14/4/0 |
@@ -70,19 +70,35 @@ questions owned by C; the rest are library limitations shared by every candidate
 
 ## Representational cost
 
-Writes are journal entries measured in the model runs (observed) unless marked declared; schema
+Writes are journal entries measured in the model runs (observed) unless marked declared
+(the V-rich domain transition below is declared: it is written before the measured window); schema
 elements are the new concepts each candidate introduces
 ([comparison.json](../evidence/comparison.json) `declared_costs`, `observed_costs`).
 
 | Intent | V-rich | P | D | C-derived | C-register |
 | :-- | :-- | :-- | :-- | :-- | :-- |
 | hide one record for everyone | not offered (by design) [gap: R-V-R-S13-a] | 1 [model: R-PD-P-S13-a] | 1 [model: R-PD-D-S13-a] | - | - |
-| exclude a record with its incident edges | 0 [model: R-V-R-S12-b] | 3, refused across namespaces [model: R-PD-P-S12-b, R-PD-P-S12-b-atomic] | 1 [model: R-PD-D-S12-b] | - | - |
+| exclude a record with its incident edges | 1 domain transition (not hide-only; declared) + 0 for coupling [model: R-V-R-S12-b] | 3, refused across namespaces (partly a representation cost: MG-7/MG-9) [model: R-PD-P-S12-b, R-PD-P-S12-b-atomic] | 1 [model: R-PD-D-S12-b] | - | - |
 | switch the shared default policy | 1 config write [model: R-V-R-S24-a] | 0 (no shared policy object) [model: R-PD-P-S34-b] | 0 (rebind) [model: R-PD-D-S34-b] | - | - |
 | resolve a gate, class follows | - | - | - | 3, one batch [model: R-C-D-S52-d] | 4, two non-atomic batches [model: R-C-R-S52-d] |
 | mapping change (rebind) | 0, re-derived on read [model: R-V-R-S32-c] | n/a (registers are spec-independent) | 0 [model: R-PD-D-S34-b] | 0 [model: R-C-D-S32-c] | 1 per node [model: R-C-R-S32-c-migration] |
 | new schema elements | 4 | 4 | 5 | 3 | 5 |
-| torn / dangling exposure | none | orphan edge decision [model: R-H-P-S31-a]; silent LWW loser [model: R-PD-P-S29-a-decision-conflict] | same [model: R-H-D-S31-a, R-PD-D-S29-a-decision-conflict]; reads core close [gap: R-PD-D-S39-b] | none [model: R-C-D-S30-c] | torn after merge [model: R-C-R-S28-a-torn, R-C-R-S30-b]; drift [gap: R-C-R-S22-b-drift] |
+| torn / dangling exposure | nothing per object; silent LWW loser on concurrent redefinition of one shared view [model: R-V-R-S29-a-vdef-conflict] | orphan edge decision [model: R-H-P-S31-a]; silent LWW loser [model: R-PD-P-S29-a-decision-conflict] | same [model: R-H-D-S31-a, R-PD-D-S29-a-decision-conflict] | none [model: R-C-D-S30-c] | register-vs-state tear [model: R-C-R-S30-b]; drift [gap: R-C-R-S22-b-drift]; concurrent-transition tear only under MG-2 core-close precedence [model: R-C-R-S28-a-torn] |
+
+Notes on the cost rows (corrections from the [independent review](../evidence/independent-review.md)):
+
+- **RV-1.** V-rich's S-12 result hid t2 through a domain deferral written before its
+  measurement window. S-12's frozen fixture has no such delta (S-04, S-34 and S-48 do). The
+  zero writes are for the coupling only; the hide is 1 domain transition (declared, not
+  hide-only). Hiding one record with no domain change is not offered [gap: R-V-R-S13-a].
+- **RV-2.** The silent-LWW hazard is shared. V-rich's same-view concurrent redefinition was
+  added and measured in Issue 3.3 [model: R-V-R-S29-a-vdef-conflict].
+- **RV-3.** D's core-close dependence [gap: R-PD-D-S39-b] is a choice of this D model (it
+  derives from the library effective status), not a property of D. Under the LS-3 write contract
+  D needs no core Close [model: R-H-D-S39-b]. It is no longer listed as a D cost.
+- **RV-4.** The concurrent-transition tear depends on [implemented: MG-2]. The C-register
+  rejection rests on [model: R-C-R-S30-b], [gap: R-C-R-S22-b-drift],
+  [model: R-C-R-S32-c-migration] and redundancy with the derived table.
 
 baseline completes an issue only through the core close register [gap: R-B-S39-a]; V-shipped
 cannot express the default work view [gap: R-V-S-S42-a].
@@ -151,6 +167,11 @@ both are accurate and the evidence is not edited.
 - **NB-6 ephemeral work.** Ephemerality is retention, separately switchable from participation
   [model: R-V-R-S42-f, R-V-R-S43-a].
 - **Active is not participation.** [model: R-C-D-S48-f, R-C-R-S48-f-single-axis-register].
+- **Universality.** These are counterexamples on the frozen fixtures plus the semantic
+  NB-1/NB-2/NB-3 argument. They are not a discriminating measurement: the universality census
+  reproduces the frozen class table CM-1 by construction
+  [model: R-C-D-S49-b-universal-census]. A universal taxonomy with a "not-applicable" member
+  reduces to optional classes.
 - **Claim semantics under merge.** A locally idempotent re-claim changes the converged winner
   [measured: R-H-B-S25-a-retry]; merge never runs local refusals [measured: R-H-B-S25-d].
 
@@ -198,6 +219,8 @@ or implemented here.
 ## Status and publication
 
 The ADR is **proposed**; plan completion does not accept it and no production implementation is
-authorized. #7 remains OPEN (umbrella) and #29 remains OPEN (app mapping and conformance).
+authorized. The independent semantic review (Issue 3.3; APPROVE-WITH-CONCERNS) and the
+resolution of its findings RV-1..RV-9 are recorded in
+[independent-review.md](../evidence/independent-review.md). #7 remains OPEN (umbrella) and #29 remains OPEN (app mapping and conformance).
 Reconciliation of #23 and any upstream publication happen only under separately authorized
 landing.

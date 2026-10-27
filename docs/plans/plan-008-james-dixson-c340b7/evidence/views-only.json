@@ -2,15 +2,15 @@
  "command": "bash probes/run.sh --capture views_only",
  "counts": {
   "by_candidate": {
-   "V-rich": 211,
+   "V-rich": 212,
    "V-shipped": 176
   },
   "by_layer": {
-   "candidate-model": 211,
+   "candidate-model": 212,
    "current-library": 176
   },
   "by_verdict": {
-   "pass": 290,
+   "pass": 291,
    "unsupported": 97
   }
  },
@@ -3905,6 +3905,53 @@
     }
    },
    "result_id": "R-V-R-S29-a",
+   "scenario": "S-29",
+   "suite": "views_only",
+   "verdict": "pass"
+  },
+  {
+   "candidate": "V-rich",
+   "case": "concurrent-redefinitions-converge",
+   "command": "probes/run.sh --only views_only",
+   "evidence_hash": "9c2758b7f2a9e943c4177aa321e7813f6947808d1fde3f83d658f7739ae1abee",
+   "expected": {
+    "assertion": "S-29.a",
+    "oracle": "identical in both orders",
+    "value": {
+     "effects": 0,
+     "identical_in_both_orders": true,
+     "loser_visible_outside_history": false,
+     "redefinitions_in_history": [
+      "alice",
+      "bob"
+     ]
+    }
+   },
+   "family": "F-09",
+   "issue": "2.1",
+   "layer": "candidate-model",
+   "note": "COST (added in Issue 3.3 for review RV-2): two curators' concurrent redefinitions of the SAME shared view converge deterministically, but the losing definition is silently overridden in the projection (retained only in history); no conflict is surfaced - the same silent-LWW hazard as P/D's decision-conflict variant, at view rather than per-object granularity",
+   "observed": {
+    "detail": {
+     "history_ba": [
+      "alice",
+      "bob"
+     ],
+     "rule": "library per-field LWW on (lamport, replica) for the single `def` prop of the AD-2 config node; equal lamports -> replica b wins",
+     "winner_ab": "bob",
+     "winner_ba": "bob"
+    },
+    "value": {
+     "effects": 0,
+     "identical_in_both_orders": true,
+     "loser_visible_outside_history": false,
+     "redefinitions_in_history": [
+      "alice",
+      "bob"
+     ]
+    }
+   },
+   "result_id": "R-V-R-S29-a-vdef-conflict",
    "scenario": "S-29",
    "suite": "views_only",
    "verdict": "pass"

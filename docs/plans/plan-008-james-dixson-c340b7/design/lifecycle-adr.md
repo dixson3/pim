@@ -81,8 +81,14 @@ apart. *V-shipped* is exactly the shipped surface (list filters, guidance recall
 builtins). *V-rich* adds explicitly **proposed** predicates over the same authoritative state:
 negation, edge and endpoint predicates, undeclared-kind/status, mixed-app scope, history cutoff,
 a shared view definition stored as an explicit configuration node, and agent-local narrowing that
-is never journaled ([views_only README](../probes/tests/views_only/README.md)). V never writes a
-lifecycle or per-object field to hide a record [measured: R-V-S-S41-c] [model: R-V-R-S41-c].
+is never journaled ([views_only README](../probes/tests/views_only/README.md)). Evaluating or
+switching a view never writes a lifecycle or per-object field [measured: R-V-S-S41-c]
+[model: R-V-R-S41-c]. V hides a specific unfinished record only through authoritative domain
+state that a declared view hides for domain reasons (the deferral S-04's representation_freedom
+grants) or through agent-local `id_in` narrowing; it has no hide-only write. In S-12 the model
+hid t2 through such a domain deferral although S-12's frozen fixture does not provide one, so
+that result's zero writes count only the edge coupling, not the hide (independent review RV-1;
+[model: R-V-R-S12-b]; [decision package cost table](decision-package.md#representational-cost)).
 V-shipped's 66 library-limitation cells are limitations of the shipped API surface, **not**
 failures of views-only semantics; V-rich answers almost every one of them from the same state.
 
@@ -98,7 +104,7 @@ mutable stored class) ([classes README](../probes/tests/classes/README.md)).
 
 ## 5. Evidence summary
 
-Cell accounting (19 families x 7 candidates, 1,993 results, every unsupported/not-run cell
+Cell accounting (19 families x 7 candidates, 1,994 results, every unsupported/not-run cell
 explained) is in the [decision package](decision-package.md#matrix-summary) and
 [comparison](../evidence/comparison.json). Raw pass counts are not comparable across candidates
 (variant counts differ); the discriminating evidence is below.
@@ -125,7 +131,9 @@ explained) is in the [decision package](decision-package.md#matrix-summary) and
 ### 5.2 DQ-1: views over app state are sufficient for every frozen outcome a consumer needs
 
 - The three independent beads default filters (closed, gates, ephemeral) are three negated
-  clauses of one declared view, each independently switchable [model: R-V-R-S42-a, R-V-R-S42-f];
+  clauses of one declared view, each independently switchable
+  [model: R-V-R-S42-a, R-V-R-S42-b, R-V-R-S42-c, R-V-R-S42-d, R-V-R-S42-e] with no journal entry
+  for any filter choice [model: R-V-R-S42-f] (that result's clause count is by construction);
   shipped filters cannot negate [gap: R-V-S-S42-a].
 - Edge selection is independent of node selection, hiding a blocking edge does not disable the
   dependency, and ontology cycles are data [model: R-V-R-S07-a, R-V-R-S08-b, R-V-R-S09-c].
@@ -153,9 +161,14 @@ write/fold/rebuild/sync [model: R-PD-P-S56-a]. The measured costs are specific:
 - an edge decision has no edge-level home and survives `EdgeRemove` as an orphan property
   [model: R-H-P-S31-a] (proposed fix [proposed: MG-7]);
 - concurrent explicit decisions converge by per-field LWW and silently override the loser
-  [model: R-PD-P-S29-a-decision-conflict];
+  [model: R-PD-P-S29-a-decision-conflict]. This hazard is **not P-specific**: two concurrent
+  redefinitions of one V-rich shared view definition (AD-2) converge the same way, with the
+  losing definition visible only in history [model: R-V-R-S29-a-vdef-conflict] (added for
+  review RV-2). P exposes it per object, V per shared view;
 - a coupled node+edge exclusion spanning namespaces is refused because the only atomic unit is
-  single-namespace [model: R-PD-P-S12-b-atomic] ([proposed: MG-9]);
+  single-namespace [model: R-PD-P-S12-b-atomic] ([proposed: MG-9]). This is partly a cost of
+  the model's representation: with no edge-level Set, the edge decision is hosted on the
+  from-node ([proposed: MG-7]) (review RV-8);
 - P cannot distinguish an unmapped kind from a mapped one [model: R-PD-P-S16-d];
 - the separate *operational-edge* policy releases an unfinished prerequisite in the model only
   [model: R-PD-P-S08-b-op-edge] - it changes readiness semantics and is not recommended;
@@ -168,15 +181,21 @@ are measured in the model [model: R-PD-D-S16-d, R-PD-D-S34-b, R-PD-D-S34-a], but
 the same diagnostics, default switching and rebind reclassification without a participation
 concept [model: R-V-R-S16-d, R-V-R-S34-b, R-V-R-S32-c]. D inherits P's
 override hazards [model: R-PD-D-S29-a-decision-conflict, R-H-D-S31-a], needs a complete mapping
-per app, and - deriving from the library effective status - still reads the core close register
-[gap: R-PD-D-S39-b]. Scope also forbids treating a view predicate as a shared participation
-contract.
+per app. This D model also derives from the library effective status and so reads the core
+close register [gap: R-PD-D-S39-b]. That is an implementation choice of the model, not a property
+of D: V-rich was given an app-status-only reading, and under the LS-3 write contract D works with
+zero core Close ops [model: R-H-D-S39-b]. It is not counted against D (review RV-3). Scope also
+forbids treating a view predicate as a shared participation contract.
 
 ### 5.5 DQ-4: progress classes are not universal; Active is progress, not participation
 
-- **Universality is rejected by measurement on the models.** On the frozen mixed fixture six
-  records (guidance gd1/r1/r2/r3, unbound concepts dog/canine) have no meaningful progress class
-  [model: R-C-D-S49-b-universal-census]. Forcing one makes superseded r1 `done` though nothing
+- **Counterexamples on the frozen fixtures show universality does not fit.** The rejection is
+  a semantic argument (NB-1/NB-2/NB-3: superseded is not completed, re-assessment re-crosses),
+  illustrated on the fixtures, not a discriminating measurement (review RV-5). The census
+  reproduces the frozen class table CM-1 by construction: on the frozen mixed fixture six
+  records (guidance gd1/r1/r2/r3, unbound concepts dog/canine) have no class under CM-1
+  [model: R-C-D-S49-b-universal-census]. The forced variant applies a probe-authored table
+  (CM-U). A universal taxonomy with a "not-applicable" member reduces to optional classes. Forcing one makes superseded r1 `done` though nothing
   completed and leaves active rules `in-progress` forever [model: R-C-D-S49-b-forced]; the
   register's guard accepts a forced `done` on guidance and on an ontology concept because no table
   exists to check it [model: R-C-R-S49-b-forced, R-C-R-S17-b-forced].
@@ -189,10 +208,13 @@ contract.
   both torn writes and then answers "active" with a closed record
   [model: R-C-R-S48-f-single-axis-register].
 - **Derived beats stored.** A derived class cannot contradict status [model: R-C-D-S30-c]. The
-  register tears under concurrent locally-consistent transitions [model: R-C-R-S28-a-torn] and
-  register-vs-state conflicts [model: R-C-R-S30-b], drifts when shipped verbs bypass it
-  [gap: R-C-R-S22-b-drift], needs migration writes on rebind [model: R-C-R-S32-c-migration] and
-  is checkable only by restating the derived table.
+  register tears on register-vs-state conflicts [model: R-C-R-S30-b], drifts when shipped verbs
+  bypass it [gap: R-C-R-S22-b-drift], needs migration writes on rebind
+  [model: R-C-R-S32-c-migration] and is checkable only by restating the derived table; the
+  rejection rests on these. It also tears under concurrent locally-consistent transitions
+  [model: R-C-R-S28-a-torn], but only because status converges by core-close precedence
+  ([implemented: MG-2]) while the register converges by LWW. With status as app state only
+  (LS-3/AD-6) that pair would probably not tear (review RV-4).
 - Apps without a table get first-class no-class answers and no class events
   [model: R-C-D-S17-b, R-C-D-S23-b]. Derived boundary traces are interpretation-dependent and
   must be pinned per journal position [model: R-C-D-S32-c, R-H-CD-S32-c-pinned-trace].
@@ -208,7 +230,9 @@ prefix is [model: R-H-V-S35-e-merge]; shipped pim has no history API [gap: R-H-B
 Concurrent rebinds resolve by wall clock in the library [gap: R-H-B-S32-a-concurrent] and by
 stamp under SB-PIN [model: R-H-V-S32-a-concurrent]; every rebind dispatches a Close effect
 [gap: R-H-B-S32-e]. Replay/rebuild/sync dispatch no effects [measured: R-H-B-S56-a]; delivery is
-at-most-once in process [measured: R-H-B-S58-c] with no durable intent [gap: R-H-B-S58-d].
+at-most-once in process [measured: R-H-B-S58-a, R-H-B-S58-b, R-H-B-S58-c] (its
+`claims_exactly_once` field is by construction; the counts are measured) with no durable
+intent [gap: R-H-B-S58-d].
 Contracts are summarised in §10.
 
 ### 5.7 Worked examples
@@ -253,14 +277,27 @@ Following from the evidence above - not from the stated Included/Excluded prefer
    [proposed: AD-7].
 
 **Confidence and uncertainty.** High (within the bounded fixtures) for rejecting universal
-classes, the single I/A/E axis and C-register. Moderate for V as the visibility mechanism and for
-not recommending D. Low-to-moderate for "no shared participation register now": the evidence shows
-P is safe and V lacks shared per-object curation by design, and what is uncertain is whether
-consumers need that capability. All V-rich/P/D/C passes are candidate-model; none of the proposed
-predicates, registers or contracts ships today. Fixtures are small and logical; concurrency covers
-two replicas, both arrival orders and listed duplicate/retry deliveries only; implementation cost
-and performance of the predicate language were not measured; the independent review (Issue 3.3)
-has not yet run.
+classes, the single I/A/E axis and C-register. For universal classes this rests on
+counterexamples and a semantic argument, not a discriminating measurement; for C-register it
+rests on register-vs-state tears, drift, migration and redundancy rather than on the
+MG-2-conditional S-28 tear. Moderate for V as the visibility mechanism and for not recommending
+D. Low-to-moderate for "no shared participation register now": the evidence shows P is safe and
+V lacks shared per-object curation by design, and what is uncertain is whether consumers need
+that capability.
+
+The independent semantic review ([independent review](../evidence/independent-review.md),
+verdict APPROVE-WITH-CONCERNS; resolutions appended there) found that V's advantage over P was
+overstated. V-rich hid t2 in S-12 through a domain transition the oracle does not provide, so
+its cost is 1 domain transition plus 0 for coupling, not 0. Shared view definitions carry the
+same silent-LWW hazard on concurrent redefinition as P/D decisions
+[model: R-V-R-S29-a-vdef-conflict]. One argument against D (core-close dependence) was a model
+choice. These corrections narrow the V-over-P margin on cost and conflict exposure. They reverse
+no recommendation: V's case rests on expressing every frozen consumer outcome without a
+per-object store, and P's on an unestablished requirement. All V-rich/P/D/C passes are
+candidate-model; none of the proposed predicates, registers or contracts ships today. Fixtures
+are small and logical; concurrency covers two replicas, both arrival orders and listed
+duplicate/retry deliveries only; implementation cost and performance of the predicate language
+were not measured.
 
 ## 7. What would change the recommendation
 
@@ -282,7 +319,9 @@ has not yet run.
 - **AD-2 [proposed]** A shared view definition is an explicit, journaled configuration object
   (one write to redefine; not a workflow transition, no effect). Agent-local narrowing is local
   configuration, never journaled or replicated. A shared view must not enumerate record ids as a
-  substitute for participation.
+  substitute for participation. Concurrent redefinitions of one shared view must be surfaced
+  rather than silently overridden, as AD-3 requires for decisions: today they converge by
+  per-field LWW with the loser visible only in history [model: R-V-R-S29-a-vdef-conflict].
 - **AD-3 [proposed]** No universal participation register in core now. If adopted, participation
   is P-style: opt-in per app, independent node and edge Included/Excluded decisions keyed by the
   object (edge decisions bound to edge identity, MG-7), batched with operation identity (EV-2),
@@ -335,15 +374,18 @@ candidate-model, 11 proposed clauses).
 | Legacy status | [implemented: LS-1], [implemented: LS-4] | [candidate-model: LS-2], [candidate-model: LS-3], [candidate-model: LS-5] | [proposed: LS-6], [proposed: LS-7] |
 
 Version dimensions stay distinct: object revision, supersession, assessment, AppSpec version and
-storage-format version [measured: R-B-S36-d]; none is progress, participation or exclusion.
+storage-format version [measured: R-B-S36-a, R-B-S36-b, R-B-S36-c, R-B-S36-d] (the creation-stamp
+`app_hash` and the journal schema version are measured; the `separate_apis` field of the last
+result is by construction); none is progress, participation or exclusion.
 
 ## 11. Consequences
 
 - Positive: no second authority for domain state; nothing per-object to tear, migrate or dangle
   for visibility; apps without workflows (guidance, provenance, ontology) need no lifecycle
   surface; history and merge stay journal-level.
-- Costs: the predicate language, view-definition config node, readiness explanation shape and
-  history API (HC-5) must be designed and built; shared per-object curation is unavailable until
+- Costs: the predicate language, view-definition config node (with conflict surfacing for
+  concurrent redefinitions, AD-2), readiness explanation shape and history API (HC-5) must be
+  designed and built; shared per-object curation is unavailable until
   AD-3 is triggered; app verbs must move completion to app state (LS-3) before the core register
   can lose authority.
 - Library gaps independent of the choice remain and are listed with kinds in

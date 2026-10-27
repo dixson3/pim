@@ -47,6 +47,18 @@ the control's assertion tagged with the control id, and no other `fail`. Control
 assertion is `unsupported` in this suite are listed under `negative_controls_elsewhere` with the
 suite expected to own them.
 
+**What controls do and do not prove (independent review RV-7).** `Suite::emit` flips only the
+declared expectation, so a control proves that the comparison for its assertion is not vacuous
+(the check really compares and can fail). It does **not** prove that the observation is
+sensitive to behaviour: a field written as a literal would still pass and still fail under its
+control. Observation sensitivity is shown separately. The counting effect sink is live: it
+records non-zero counts in `R-H-B-S58-a` (`effect_calls: 1`), `R-H-B-S32-e` (`effects: 1`,
+unsupported) and `R-H-B-S28-d` (`local_effects.a.close: 1`). So the zero-effect results
+elsewhere are not artefacts of a dead sink. No behaviour-mutating control was added.
+By-construction literal fields are listed in the suite READMEs (views_only, merge_history,
+classes). For the baseline suite: in `R-B-S36-d` the `separate_apis: true` field is a literal;
+its `app_hash` and `storage_schema_version` fields are measured.
+
 ## Pending / active suites (how the plan cannot end with a suite missing)
 
 `suites.json` lists all five suites named in `capture/coverage.json` `mandatory_measurements`

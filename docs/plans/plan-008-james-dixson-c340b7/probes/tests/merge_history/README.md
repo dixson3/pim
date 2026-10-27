@@ -72,6 +72,15 @@ cells are in `views_only`.
 No `fail`, `conflict` or `not-run` cells. Expectations are candidate-declared values for the
 frozen oracle text (no row added to `capture/oracle-amendments.md`).
 
+**By-construction fields (review RV-6).** These compared fields are literals written by the
+probe, not observations; the other fields of the same results are measured:
+`claims_exactly_once: false` in S-58.c (its `guarantee` string is gated on the measured
+S-58.a/b counts), `cutoff: "logical"` and `wall_clock_used: false` in S-35.e (the
+`interpretation_at` field is measured), and `retry_linked_to_intent: false` in the
+`S27-a-opid` variant (the `operation_id_field` scan is measured). The V-rich same-view
+concurrent redefinition (RV-2) is measured in the views_only suite
+(`R-V-R-S29-a-vdef-conflict`), not here.
+
 ## Findings
 
 - **Convergence holds, event order does not need to.** All conflict pairs converge to equal
@@ -90,7 +99,8 @@ frozen oracle text (no row added to `capture/oracle-amendments.md`).
   (`S25-b`, `S28-b`); the journal-derived ordinary trace credits open->in_progress to the first
   stamp (alice) although bob is the converged assignee.
 - **Class conflicts.** C-register converges identically but tears: register in-progress vs
-  status closed (`R-H-CR-S28-a`), register done vs status in_progress (`R-H-CR-S30-b`, detected
+  status closed (`R-H-CR-S28-a`; conditional on MG-2 core-close precedence - with status as app
+  state only, both fields would pick the same LWW winner), register done vs status in_progress (`R-H-CR-S30-b`, detected
   INVALID, not prevented - merges run no guard). C-derived cannot tear (`R-H-CD-S30-*`).
 - **Edge decisions dangle.** After EdgeRemove wins, the P/D/C edge decision hosted on the
   from-node survives in state as an orphan property (`R-H-{P,D,CD,CR}-S31-a` detail); V-rich's

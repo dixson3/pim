@@ -1547,6 +1547,79 @@ pub fn s29(su: &mut Suite) {
     su.emit(Check::measure("S-29.c", "both-decisions-retained",
         json!({"ab": [{"ns": "vdefs", "op": "set", "by": "curator"}, {"ns": "w", "op": "close", "by": "bob"}], "ba": [{"ns": "vdefs", "op": "set", "by": "curator"}, {"ns": "w", "op": "close", "by": "bob"}]}),
         json!({"ab": hist(&oab), "ba": hist(&oba)})).note(TECH));
+    s29_vdef_conflict(su);
+}
+
+/// Same-view concurrent redefinition (added in Issue 3.3 for independent
+/// review finding RV-2; the V-rich counterpart of P/D's S-29
+/// `decision-conflict` variant). Two curators on two replicas concurrently
+/// redefine the SAME shared view `work` (one `Set def` each on the AD-2
+/// config node); an observer receives both in each arrival order. Measures
+/// the converged winner, both redefinitions in history and whether the
+/// losing definition is visible anywhere in the converged projection.
+fn s29_vdef_conflict(su: &mut Suite) {
+    let mut base = fx_issue("vr-s29-vv-base", Backend::Sqlite, "base");
+    base.bind(VDEFS, None);
+    base.vdef_create(
+        "work",
+        &pol_default1("w", None, false, false, false),
+        "curator",
+        "w",
+    );
+    let (mut x, mut y, _) = fork_from("vr-s29-vv", base);
+    // alice: show closed records; bob: show gates. Different intents.
+    let dx = pol_default1("w", None, true, false, false);
+    let dy = pol_default1("w", None, false, true, false);
+    x.vdef_set("work", &dx, "alice", "w");
+    y.vdef_set("work", &dy, "bob", "w");
+    let (o1, _, s1) = observe("vr-s29-vv-ab", &[&x.path, &y.path]);
+    let (o2, _, s2) = observe("vr-s29-vv-ba", &[&y.path, &x.path]);
+    let (cx, cy) = (canonical(&dx), canonical(&dy));
+    let who = |d: &Value| -> &'static str {
+        let c = canonical(d);
+        if c == cx {
+            "alice"
+        } else if c == cy {
+            "bob"
+        } else {
+            "other"
+        }
+    };
+    let w1 = who(&shared_def(&obs_st(&o1, &spec_w()), "work").unwrap());
+    let w2 = who(&shared_def(&obs_st(&o2, &spec_w()), "work").unwrap());
+    let vd = x.nid("vdef:work");
+    let redefs = |o: &pim_core::Store<SqliteJournal>| -> Vec<String> {
+        let mut v: Vec<String> = o
+            .journal()
+            .replay(&ns(VDEFS))
+            .unwrap()
+            .iter()
+            .filter(|i| i.target == vd && matches!(&i.op, Op::Set { field, .. } if field == "def"))
+            .map(|i| i.by.as_ref().map(|b| b.as_str().to_string()).unwrap_or_default())
+            .collect();
+        v.sort();
+        v
+    };
+    // Is the losing definition held by ANY node property of the converged
+    // projection (every namespace)? History (the journal) is excluded.
+    let loser = if w1 == "alice" { cy.clone() } else { cx.clone() };
+    let visible = |o: &pim_core::Store<SqliteJournal>| -> bool {
+        let st = obs_st(o, &spec_all());
+        st.nodes
+            .values()
+            .any(|n| n.props.values().any(|v| v.as_str() == Some(loser.as_str())))
+    };
+    su.emit(
+        Check::measure(
+            "S-29.a",
+            "concurrent-redefinitions-converge",
+            json!({"identical_in_both_orders": true, "redefinitions_in_history": ["alice", "bob"], "loser_visible_outside_history": false, "effects": 0}),
+            json!({"identical_in_both_orders": w1 == w2, "redefinitions_in_history": redefs(&o1), "loser_visible_outside_history": visible(&o1) || visible(&o2), "effects": s1.total() + s2.total()}),
+        )
+        .detail(json!({"winner_ab": w1, "winner_ba": w2, "history_ba": redefs(&o2), "rule": "library per-field LWW on (lamport, replica) for the single `def` prop of the AD-2 config node; equal lamports -> replica b wins"}))
+        .variant("vdef-conflict")
+        .note("COST (added in Issue 3.3 for review RV-2): two curators' concurrent redefinitions of the SAME shared view converge deterministically, but the losing definition is silently overridden in the projection (retained only in history); no conflict is surfaced - the same silent-LWW hazard as P/D's decision-conflict variant, at view rather than per-object granularity"),
+    );
 }
 
 pub fn s30(su: &mut Suite) {

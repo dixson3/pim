@@ -228,13 +228,22 @@
    ],
    "writes_per_intent": [
     {
-     "intent": "exclude t2 with incident edges (view)",
+     "intent": "couple t2's incident edges to its visibility (view)",
      "writes": 0,
      "basis": "observed",
      "result_ids": [
       "R-V-R-S12-b"
      ],
-     "note": "one view definition with endpoints_visible; zero journal writes"
+     "note": "coupling = one view definition with endpoints_visible; zero journal writes for the coupling. Hiding the unfinished t2 itself relied on 1 domain transition (see next row); review RV-1"
+    },
+    {
+     "intent": "exclude t2 with incident edges: hide the unfinished t2 (S-12)",
+     "writes": 1,
+     "basis": "declared",
+     "result_ids": [
+      "R-V-R-S12-b"
+     ],
+     "note": "1 domain transition (t2 -> deferred, by planner) written before the measurement window; not hide-only, but S-12's frozen representation_freedom does not grant it (only S-04/S-34/S-48 do). Total for the intent: 1 domain transition + 0 for coupling. Review RV-1"
     },
     {
      "intent": "switch the shared default policy",
@@ -265,12 +274,18 @@
     }
    ],
    "torn_state_exposure": {
-    "level": "none (nothing stored per object)",
+    "level": "nothing stored per object; view-definition-level silent LWW (review RV-2)",
     "evidence": [
      {
       "note": "coupled node+edge selection is one pure evaluation, nothing to tear",
       "result_ids": [
        "R-V-R-S12-b"
+      ]
+     },
+     {
+      "note": "two concurrent redefinitions of the same shared view (AD-2) converge by LWW and silently override the loser (history keeps it); no conflict surfaced - same hazard as P/D decision-conflict, at view granularity (added in Issue 3.3)",
+      "result_ids": [
+       "R-V-R-S29-a-vdef-conflict"
       ]
      }
     ]
@@ -351,7 +366,7 @@
       ]
      },
      {
-      "note": "coupled node+edge exclusion across namespaces is refused (single-namespace batch)",
+      "note": "coupled node+edge exclusion across namespaces is refused (single-namespace batch); partly a cost of this representation (edge decision hosted on the from-node, given no edge-level Set: MG-7/MG-9) - review RV-8",
       "result_ids": [
        "R-PD-P-S12-b-atomic"
       ]
@@ -433,9 +448,10 @@
       ]
      },
      {
-      "note": "derives from the library effective status, so it reads the core close register",
+      "note": "model-implementation choice, not a property of D (review RV-3): this d_model derives from the library effective status and so reads the core close register; under the LS-3 app-state write contract D works with zero core Close ops (R-H-D-S39-b). Not counted against D",
       "result_ids": [
-       "R-PD-D-S39-b"
+       "R-PD-D-S39-b",
+       "R-H-D-S39-b"
       ]
      }
     ]
@@ -544,7 +560,7 @@
     "level": "high (detected, not prevented)",
     "evidence": [
      {
-      "note": "two locally consistent coupled transitions converge torn (status by core-close precedence, register by LWW)",
+      "note": "two locally consistent coupled transitions converge torn (status by core-close precedence, register by LWW); conditional on MG-2 - with status as app state only (LS-3/AD-6) the pair would probably not tear (review RV-4). The rejection rests mainly on S-30.b, drift, migration and redundancy",
       "result_ids": [
        "R-C-R-S28-a-torn"
       ]
@@ -709,9 +725,9 @@
   "status": "proposed - not accepted until operator acceptance; plan completion does not accept it; no production implementation authorized",
   "summary": "Adopt views over authoritative app state (V, with the richer node+edge predicates of V-rich) as the visibility mechanism; do not add a universal shared participation register now, keeping P (node+edge Included/Excluded registers, opt-in per app) as the conditional extension if a consumer requirement for shared, state-independent per-object curation is established; reject D; reject universal progress classes and the Included/Active/Excluded single axis; allow optional per-app classes only as C-derived; reject C-register; remove core open/closed as workflow authority via LS-2/LS-3/LS-6/LS-7.",
   "confidence": {
-   "reject universal classes / single I-A-E axis": "high within the bounded fixtures",
+   "reject universal classes / single I-A-E axis": "high within the bounded fixtures (by counterexamples on the frozen fixtures and the semantic NB-1/NB-2/NB-3 argument, not a discriminating measurement - review RV-5)",
    "prefer C-derived over C-register": "high within the bounded fixtures",
-   "V as default visibility mechanism": "moderate",
+   "V as default visibility mechanism": "moderate (after review RV-1/RV-2: V's cost and conflict-exposure advantage over P is smaller than first stated)",
    "no shared participation register now (P conditional)": "low-to-moderate",
    "reject D": "moderate"
   },
@@ -719,7 +735,7 @@
    "Every V-rich/P/D/C pass is candidate-model evidence; none of the proposed predicates, registers, mappings or contracts is shipped (V-shipped has 66 library-limitation cells).",
    "The need for shared per-object curation is not settled: in the frozen traceability, S-13/S-14 override assertions map to #23 question groups, not to a plan-007 consumer requirement, but #29 stage-1 inventory may be incomplete and the operator's Included/Excluded preference may reflect needs not captured.",
    "Fixtures are small and logical; two replicas, both orders; no performance, scale or implementation-cost measurement of the predicate language.",
-   "Independent semantic review (Issue 3.3) has not yet run."
+   "Independent semantic review (Issue 3.3, evidence/independent-review.md) returned APPROVE-WITH-CONCERNS; its corrections narrow V's advantage over P: V-rich hid t2 in S-12 through a domain transition, and shared view definitions carry the same silent-LWW hazard on concurrent redefinition as P/D decisions (R-V-R-S29-a-vdef-conflict). D's core-close dependence is a model choice, and the C-register S-28 tear is conditional on MG-2. None of these reverses a recommendation."
   ],
   "would_change_if": [
    "A consumer workflow (#29) requires hiding or re-including a specific record or edge for everyone independently of its app state: adopt P as an opt-in register under AD-3's preconditions (edge-keyed decisions MG-7, operation identity EV-2, conflict surfacing).",
@@ -734,7 +750,7 @@
   "capture/coverage.json": "0e43fc01427144c7048bb0030fb67a02b71554e637522fd614b804b94c99111d",
   "capture/evidence-schema.json": "2b6d9bbd5699d3655daee41d5b62f2cb21386dd45200825e2e8bbeb74ce3b4f1",
   "capture/oracle-amendments.md": "a9887159d8f3f1bcc4da7f60128b7bc3f0ee53c3b56c25728c3c26c4d1fc01aa",
-  "capture/contracts.md": "b928f51268530d4c7e03afae87b9aac0d116520e017de9b8b1c73f237a01c5dc",
+  "capture/contracts.md": "2f7ab1688a42f395621dddb33c01ca0fc4bda365dc83774ed87d94080d4962db",
   "probes/suites.json": "603439f085649b9511d673814a2c1166f3bb1987c5b03192eb4951a982d3d293"
  },
  "evidence_files": {
@@ -747,12 +763,12 @@
    "evidence_hash_set_sha256": "e40e716b635e9005a62e5bcede98182015d32992c024fced6833eb5489a03de7"
   },
   "evidence/views-only.json": {
-   "sha256": "ab4bffd2c3cf6fbdaf86b386bccdeb87722bdc0ab296866a667183188ea7a91a",
+   "sha256": "62eefbc1ed0970ea220a635bdf4c1471009d31a087cd21934e8a52b8e8e22694",
    "suite": "views_only",
    "issue": "2.1",
-   "results": 387,
+   "results": 388,
    "negative_controls": 20,
-   "evidence_hash_set_sha256": "127f8eab9df5677659aeedd9f654869f61fe35dad94a856684bb1cd61e199d85"
+   "evidence_hash_set_sha256": "0b080ed498f5011455fb81bb297b24c75622ec12a634560d4dbd07c4ce78354b"
   },
   "evidence/participation.json": {
    "sha256": "5946af26929bab9849ccfec1e315e8205886da0f11c023347790a0b92dc0354d",
@@ -804,14 +820,14 @@
    }
   },
   "V-rich": {
-   "results": 296,
-   "semantic_results": 296,
+   "results": 297,
+   "semantic_results": 297,
    "by_verdict_semantic": {
-    "pass": 269,
+    "pass": 270,
     "unsupported": 27
    },
    "by_layer": {
-    "candidate-model": 296
+    "candidate-model": 297
    }
   },
   "P": {
@@ -2803,13 +2819,13 @@
    "family": "F-09",
    "candidate": "V-rich",
    "disposition": "tested",
-   "results": 70,
+   "results": 71,
    "by_verdict": {
-    "pass": 67,
+    "pass": 68,
     "unsupported": 3
    },
    "by_layer": {
-    "candidate-model": 70
+    "candidate-model": 71
    },
    "result_ids": [
     "R-H-V-S25-a",
@@ -2874,6 +2890,7 @@
     "R-V-R-S28-c",
     "R-V-R-S28-d",
     "R-V-R-S29-a",
+    "R-V-R-S29-a-vdef-conflict",
     "R-V-R-S29-b",
     "R-V-R-S29-c",
     "R-V-R-S30-a",
