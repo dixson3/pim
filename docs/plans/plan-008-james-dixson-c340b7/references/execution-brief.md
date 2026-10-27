@@ -1,3 +1,8 @@
+---
+type: Reference
+okf_spec: OKF-PLAN
+description: 'Coordinator execution brief shared by every plan-008 issue agent: address spaces, evidence layers, result schema and run.sh contract.'
+---
 # plan-008 execution brief (shared by every issue agent)
 
 You are executing ONE issue of the approved yf-plan `plan-008-james-dixson-c340b7` (pim repo,
