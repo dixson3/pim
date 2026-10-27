@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "plan-008/evidence-schema/v1",
+  "title": "plan-008 probe evidence",
+  "description": "Frozen by Issue 1.1. Schema for one RESULT object (printed by a suite as `RESULT <single-line JSON>`) and for a committed evidence/<suite>.json file. Mirrors references/execution-brief.md 'Evidence result schema'.",
+  "oneOf": [
+    { "$ref": "#/$defs/evidence_file" },
+    { "$ref": "#/$defs/result" }
+  ],
+  "$defs": {
+    "candidate": {
+      "enum": ["baseline", "V-shipped", "V-rich", "P", "D", "C-derived", "C-register"]
+    },
+    "layer": {
+      "enum": ["current-library", "candidate-model", "proposed-contract"]
+    },
+    "verdict": {
+      "enum": ["pass", "fail", "unsupported", "not-run", "conflict", "proposed"]
+    },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["result_id", "suite", "issue", "scenario", "family", "candidate", "layer", "command", "case", "expected", "observed", "verdict", "note", "evidence_hash"],
+      "properties": {
+        "result_id": { "type": "string", "pattern": "^R-[A-Za-z0-9]+(-[A-Za-z0-9]+)*$", "description": "Unique across the package, e.g. R-V-012." },
+        "suite": { "enum": ["baseline", "views_only", "participation", "classes", "merge_history"] },
+        "issue": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+$" },
+        "scenario": { "type": "string", "pattern": "^S-[0-9]{2,3}$", "description": "Scenario id from capture/scenarios.json." },
+        "family": { "type": "string", "pattern": "^F-[0-9]{2}$", "description": "Family id from capture/scenarios.json; must equal that scenario's family." },
+        "candidate": { "$ref": "#/$defs/candidate" },
+        "layer": { "$ref": "#/$defs/layer" },
+        "command": { "type": "string", "minLength": 1, "description": "The run.sh invocation, e.g. 'probes/run.sh views_only'." },
+        "case": { "type": "string", "minLength": 1, "description": "Test case name inside the suite." },
+        "expected": { "description": "JSON: the declared expectation, copied from the frozen oracle (or the candidate's declared expectation for that oracle)." },
+        "observed": { "description": "JSON: deterministic observation (logical labels; no timestamps, temp paths or random ids)." },
+        "verdict": { "$ref": "#/$defs/verdict" },
+        "note": { "type": "string", "description": "Short free text: confounders, limitation kind ('library-limitation' vs 'unmet-adoption-requirement'), etc." },
+        "evidence_hash": {
+          "$ref": "#/$defs/sha256",
+          "description": "sha256 hex of the canonical JSON of the object {result_id, scenario, candidate, layer, expected, observed, verdict}: keys sorted at every level, no insignificant whitespace (separators ',' and ':'), UTF-8 encoded (non-ASCII not escaped). Python: hashlib.sha256(json.dumps(obj, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode('utf-8')).hexdigest()."
+        }
+      },
+      "allOf": [
+        {
+          "description": "Layer proposed-contract => verdict proposed (hence never pass).",
+          "if": { "properties": { "layer": { "const": "proposed-contract" } }, "required": ["layer"] },
+          "then": { "properties": { "verdict": { "const": "proposed" } } }
+        },
+        {
+          "description": "Explicit restatement: a proposed-contract result can never carry pass.",
+          "not": {
+            "properties": { "layer": { "const": "proposed-contract" }, "verdict": { "const": "pass" } },
+            "required": ["layer", "verdict"]
+          }
+        }
+      ]
+    },
+    "negative_control": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["control_id", "scenario", "family", "assertion", "suite", "command", "env", "expected_exit", "observed_exit", "verdict"],
+      "properties": {
+        "control_id": { "type": "string", "pattern": "^NC-[0-9]{2}-[0-9]+$", "description": "Id from capture/scenarios.json negative_controls." },
+        "scenario": { "type": "string", "pattern": "^S-[0-9]{2,3}$" },
+        "family": { "type": "string", "pattern": "^F-[0-9]{2}$" },
+        "assertion": { "type": "string", "pattern": "^S-[0-9]{2,3}\\.[a-z]$" },
+        "suite": { "enum": ["baseline", "views_only", "participation", "classes", "merge_history"] },
+        "command": { "type": "string", "minLength": 1 },
+        "env": { "type": "string", "pattern": "^PIM_PROBE_NEGATIVE_CONTROL=NC-[0-9]{2}-[0-9]+$" },
+        "expected_exit": { "const": "non-zero" },
+        "observed_exit": { "type": "integer" },
+        "verdict": { "enum": ["pass", "fail"], "description": "pass iff observed_exit != 0 (the flipped expectation was rejected)." }
+      }
+    },
+    "evidence_file": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["suite", "issue", "source_revision", "command", "exit", "results", "negative_controls", "counts"],
+      "properties": {
+        "suite": { "enum": ["baseline", "views_only", "participation", "classes", "merge_history"], "description": "File names: baseline.json, views-only.json, participation.json, classes.json, merge-history.json." },
+        "issue": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+$" },
+        "source_revision": { "type": "string", "pattern": "^[0-9a-f]{40}$", "description": "`git rev-parse HEAD:crates` tree hash (production paths only; stable across bundle-only commits)." },
+        "command": { "type": "string", "minLength": 1 },
+        "exit": { "type": "integer" },
+        "results": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/result" }, "description": "An empty suite is invalid." },
+        "negative_controls": { "type": "array", "items": { "$ref": "#/$defs/negative_control" } },
+        "counts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["by_verdict", "by_layer", "by_candidate"],
+          "properties": {
+            "by_verdict": { "type": "object", "propertyNames": { "$ref": "#/$defs/verdict" }, "additionalProperties": { "type": "integer", "minimum": 0 } },
+            "by_layer": { "type": "object", "propertyNames": { "$ref": "#/$defs/layer" }, "additionalProperties": { "type": "integer", "minimum": 0 } },
+            "by_candidate": { "type": "object", "propertyNames": { "$ref": "#/$defs/candidate" }, "additionalProperties": { "type": "integer", "minimum": 0 } }
+          }
+        }
+      }
+    }
+  }
+}
