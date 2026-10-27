@@ -1,0 +1,163 @@
+{
+  "schema": "plan-008/suites/v1",
+  "description": "Mandatory probe suites for probes/run.sh. Every suite named in capture/coverage.json mandatory_measurements must appear here. status 'pending' = not yet built by its issue: a no-argument run (and a no-list --capture) FAILS while any suite is pending, so the plan cannot finish with a suite missing. The issue that builds a suite flips its status to 'active' and fills in results/accept for its measurements (measurement ids and scenarios must stay equal to coverage.json). See probes/README.md.",
+  "coverage_file": "capture/coverage.json",
+  "scenarios_file": "capture/scenarios.json",
+  "suites": [
+    {
+      "suite": "baseline",
+      "status": "active",
+      "issue": "1.2",
+      "test": "baseline",
+      "evidence": "evidence/baseline.json",
+      "result_prefix": "R-B-",
+      "candidates": ["baseline"],
+      "coverage_candidates": ["baseline"],
+      "negative_controls": [
+        "NC-00-1", "NC-01-1", "NC-01-2", "NC-02-1", "NC-03-1", "NC-03-2", "NC-04-1",
+        "NC-07-1", "NC-09-1", "NC-09-2", "NC-10-1", "NC-11-1", "NC-12-1", "NC-13-1",
+        "NC-15-1", "NC-17-1", "NC-18-1"
+      ],
+      "negative_controls_elsewhere": {
+        "NC-05-1": "participation (baseline disposition for F-05 is unsupported: no override/re-include primitive)",
+        "NC-06-1": "participation or classes (baseline S-16.d is unsupported: no class/participation diagnostic)",
+        "NC-08-1": "classes (baseline has no class-boundary events)",
+        "NC-14-1": "views_only (baseline cannot express the include-gates filter, S-42.c unsupported)",
+        "NC-16-1": "classes (baseline disposition for F-16 is unsupported)"
+      },
+      "measurements": [
+        {
+          "id": "M-B-JOURNAL-INVARIANT-QUERY",
+          "scenarios": ["S-40"],
+          "results": ["R-B-S40-a", "R-B-S40-b", "R-B-S40-c", "R-B-S40-a-git", "R-B-S40-b-git", "R-B-S40-c-git"]
+        },
+        {
+          "id": "M-B-FAILED-WRITE-PRESERVES",
+          "scenarios": ["S-10", "S-11", "S-57"],
+          "results": ["R-B-S10-d", "R-B-S11-c", "R-B-S11-d", "R-B-S11-c-git", "R-B-S11-d-git", "R-B-S57-b", "R-B-S57-c"]
+        },
+        {
+          "id": "M-B-REBUILD-ZERO-EFFECTS",
+          "scenarios": ["S-56"],
+          "results": ["R-B-S56-a", "R-B-S54-c", "R-B-S58-b"]
+        },
+        {
+          "id": "M-B-SYNC-ZERO-EFFECTS",
+          "scenarios": ["S-56"],
+          "results": ["R-B-S56-b"]
+        },
+        {
+          "id": "M-B-BLOCKER-IDS",
+          "scenarios": ["S-44", "S-04"],
+          "results": ["R-B-S44-b", "R-B-S44-b-git", "R-B-S04-b"]
+        },
+        {
+          "id": "M-B-EFFECTIVE-STATUS-PRECEDENCE",
+          "scenarios": ["S-38"],
+          "results": ["R-B-S38-d", "R-B-S28-a"]
+        },
+        {
+          "id": "M-B-SHIPPED-RECALL-VIEW",
+          "scenarios": ["S-02"],
+          "results": ["R-B-S02-a", "R-B-S02-b"]
+        },
+        {
+          "id": "M-B-TOMBSTONE-RELEASES",
+          "scenarios": ["S-05"],
+          "results": ["R-B-S05-a"]
+        },
+        {
+          "id": "M-B-APPSPEC-REBIND",
+          "scenarios": ["S-32"],
+          "results": ["R-B-S32-a", "R-B-S32-b"]
+        },
+        {
+          "id": "M-B-KNOWN-DEFECT-CONTROLS",
+          "scenarios": ["S-91", "S-92", "S-93", "S-94", "S-95", "S-96", "S-97", "S-98", "S-99"],
+          "scenario_accept": ["pass", "not-run"],
+          "results": ["R-B-S91-a", "R-B-S92-a", "R-B-S93-a"]
+        }
+      ]
+    },
+    {
+      "suite": "views_only",
+      "status": "pending",
+      "issue": "2.1",
+      "test": "views_only",
+      "evidence": "evidence/views-only.json",
+      "candidates": ["V-shipped", "V-rich"],
+      "coverage_candidates": ["V-shipped", "V-rich"],
+      "negative_controls": [],
+      "measurements": [
+        {"id": "M-V-SELECTION-READONLY", "scenarios": ["S-40", "S-41"]},
+        {"id": "M-V-NO-WORKFLOW-WRITE", "scenarios": ["S-41", "S-04"]},
+        {"id": "M-V-SHIPPED-RICH-SPLIT", "scenarios": ["S-42", "S-07"]},
+        {"id": "M-V-EDGE-PREDICATE", "scenarios": ["S-07", "S-08"]},
+        {"id": "M-V-UNFINISHED-BLOCKER", "scenarios": ["S-04", "S-06"]},
+        {"id": "M-V-COMPLETED-INCLUDED", "scenarios": ["S-01", "S-03"]},
+        {"id": "M-V-NB-RECORDS", "scenarios": ["S-02", "S-09", "S-35"]},
+        {"id": "M-V-DEFAULT-FILTERS", "scenarios": ["S-42"]}
+      ]
+    },
+    {
+      "suite": "participation",
+      "status": "pending",
+      "issue": "2.2",
+      "test": "participation",
+      "evidence": "evidence/participation.json",
+      "candidates": ["P", "D"],
+      "coverage_candidates": ["P", "D"],
+      "negative_controls": [],
+      "measurements": [
+        {"id": "M-P-NODE-EDGE-INDEPENDENT", "scenarios": ["S-07", "S-12"]},
+        {"id": "M-P-COUPLED-ATOMIC", "scenarios": ["S-10", "S-12"]},
+        {"id": "M-P-OVERRIDE-CYCLE", "scenarios": ["S-13", "S-14"]},
+        {"id": "M-P-REINCLUDE-NOT-REOPEN", "scenarios": ["S-15"]},
+        {"id": "M-P-LOCAL-NARROWING", "scenarios": ["S-13"]},
+        {"id": "M-P-UNMAPPED", "scenarios": ["S-16", "S-17"]},
+        {"id": "M-P-REBIND", "scenarios": ["S-34"]},
+        {"id": "M-P-BLOCKER-UNDER-EXCLUSION", "scenarios": ["S-04", "S-08"]}
+      ]
+    },
+    {
+      "suite": "classes",
+      "status": "pending",
+      "issue": "2.3",
+      "test": "classes",
+      "evidence": "evidence/classes.json",
+      "candidates": ["C-derived", "C-register"],
+      "coverage_candidates": ["C-derived", "C-register"],
+      "negative_controls": [],
+      "measurements": [
+        {"id": "M-C-DERIVED-VS-REGISTER", "scenarios": ["S-51", "S-30"]},
+        {"id": "M-C-ACTIVE-AXIS", "scenarios": ["S-48"]},
+        {"id": "M-C-NO-CLASS-QUERY", "scenarios": ["S-17", "S-23", "S-49"]},
+        {"id": "M-C-SUPERSESSION", "scenarios": ["S-49"]},
+        {"id": "M-C-REASSESSMENT", "scenarios": ["S-50"]},
+        {"id": "M-C-TORN-STATE", "scenarios": ["S-51"]},
+        {"id": "M-C-SAME-CLASS-EVENTS", "scenarios": ["S-21", "S-22"]}
+      ]
+    },
+    {
+      "suite": "merge_history",
+      "status": "pending",
+      "issue": "3.1",
+      "test": "merge_history",
+      "evidence": "evidence/merge-history.json",
+      "candidates": [],
+      "coverage_candidates": [],
+      "negative_controls": [],
+      "measurements": [
+        {"id": "M-H-BOTH-ARRIVAL-ORDERS", "scenarios": ["S-25", "S-28", "S-29", "S-30", "S-31"]},
+        {"id": "M-H-DUPLICATE-DELIVERY", "scenarios": ["S-26"]},
+        {"id": "M-H-DISTINCT-RETRY", "scenarios": ["S-27"]},
+        {"id": "M-H-ZERO-REPLAY-EFFECTS", "scenarios": ["S-56", "S-58"]},
+        {"id": "M-H-EVENT-ORDER-VS-CONVERGENCE", "scenarios": ["S-28"]},
+        {"id": "M-H-ASOF-CORRECTION", "scenarios": ["S-35", "S-37"]},
+        {"id": "M-H-APPSPEC-RECLASSIFY", "scenarios": ["S-32", "S-33"]},
+        {"id": "M-H-MIXED-APP", "scenarios": ["S-18", "S-19", "S-20"]},
+        {"id": "M-H-LEGACY-FIXTURE-PRESERVED", "scenarios": ["S-38"]}
+      ]
+    }
+  ]
+}

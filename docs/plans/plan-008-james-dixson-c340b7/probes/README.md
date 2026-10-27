@@ -1,0 +1,62 @@
+---
+type: Reference
+okf_spec: OKF-PLAN
+description: 'How the plan-008 probe crate, runner, suite manifest and collector fit together; how later issues add a suite.'
+---
+# probes/ (Issue 1.2; extended by Issues 2.1-3.1)
+
+| File | Role |
+| :-- | :-- |
+| `Cargo.toml`, `Cargo.lock` | Standalone crate `pim-plan008-probes` (own `[workspace]`, `autotests = false`), path deps on the unchanged `crates/pim-{core,sqlite,git,app}`. Lock seeded from the root `Cargo.lock` and pruned offline: no version differs from the root workspace. |
+| `src/lib.rs` | Harness only: scratch dirs (`PIM_PROBE_TMP`), frozen-oracle reader, `RESULT` emitter with `evidence_hash`, case runner, negative-control selection, label normalisation, journal/projection fingerprints, counting effect sink. No selection/satisfaction/participation logic (brief rule 5). |
+| `tests/baseline.rs` | Suite `baseline`: candidate `baseline`, layer `current-library`. |
+| `suites.json` | Mandatory suites, their evidence file, negative controls and mandatory measurements. |
+| `collect.py` | Stdlib-only collector/validator called by `run.sh` (`uv run --no-project`). |
+| `run.sh` | Runner (contract in the script header and in `references/execution-brief.md`). |
+
+## Commands
+
+```sh
+bash probes/run.sh                      # every active suite + negative controls; fails while any suite is pending
+bash probes/run.sh --only baseline      # one suite, same checks, compares with committed evidence
+bash probes/run.sh --capture baseline   # same checks, then rewrites evidence/baseline.json
+PIM_PROBES_TARGET_DIR=/tmp/pim-p8-target bash probes/run.sh --only baseline   # reuse a build dir (must be outside the checkout)
+```
+
+## Verdict rules (enforced by `Suite::emit` and `collect.py`)
+
+- `Mode::Measure`: `pass` iff `observed.value == expected.value`, else `fail`. There is no
+  expected-fail mechanism: any `fail` fails the run.
+- `Mode::Unsupported(kind)`: verdict `unsupported`; the note names the kind
+  (`library-limitation` here). If the observation equals the oracle value the declaration is
+  wrong and the verdict becomes `fail`.
+- `Mode::NotRun(reason)`: `not-run` with the citation as note.
+- `expected` always carries the assertion id and the verbatim frozen oracle text; the collector
+  rejects any result whose `expected.oracle` differs from `capture/scenarios.json`.
+
+## Negative controls
+
+`PIM_PROBE_NEGATIVE_CONTROL=<NC-id>` replaces the declared expectation of the targeted check
+with the flipped one, and only that scenario's case(s) run. `run.sh` runs every control listed
+for the suite and the collector requires: non-zero exit, at least one `fail` RESULT for exactly
+the control's assertion tagged with the control id, and no other `fail`. Controls whose target
+assertion is `unsupported` in this suite are listed under `negative_controls_elsewhere` with the
+suite expected to own them.
+
+## Pending / active suites (how the plan cannot end with a suite missing)
+
+`suites.json` lists all five suites named in `capture/coverage.json` `mandatory_measurements`
+(the collector refuses a manifest whose suites or measurement ids/scenarios differ from
+coverage.json). Suites not yet built are `"status": "pending"`. A no-argument run, and a
+`--capture` without a suite list, exit non-zero while any suite is pending, after running the
+active ones. `--only <pending suite>` is a usage error. The issue that builds a suite:
+
+1. adds `tests/<test>.rs` and a `[[test]]` entry in `Cargo.toml`;
+2. flips its `suites.json` entry to `"active"`, fills each measurement's required `results`
+   (and `accept` / `scenario_accept` if not `["pass"]`), its `result_prefix` and its
+   `negative_controls`;
+3. runs `bash probes/run.sh --capture <suite>` and commits `evidence/<file>.json`.
+
+At plan end `bash probes/run.sh` (SC2) must exit 0, which requires every suite active, every
+mandatory measurement satisfied, every coverage cell of the suite's `coverage_candidates`
+answered, every negative control verified and every evidence file current.
