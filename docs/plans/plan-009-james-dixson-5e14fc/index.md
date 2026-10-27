@@ -20,3 +20,14 @@ This plan folder is **portable** — a cold reader understands its purpose, envi
 - [scope-answers.md](scope-answers.md) - #24 is a design/probe investigation, constrained by accepted plan-008 lifecycle decisions and stable edge identity; no production changes, cancellation, gate synthesis or destructive migration authorized.
 - [reviews/conformance.md](reviews/conformance.md) - PASS: eight issues across three epics, ten acyclic dependencies, six verifiable criteria, upstream resolution links and two gates; audit and gate consistency pass.
 - [reviews/pass-1.md](reviews/pass-1.md) - APPROVE: deletion investigation is feasible and correctly constrained; nonblocking input-hash, schedule-budget and authority-race refinements recorded.
+- [assets/upstream-drafts/24.md](assets/upstream-drafts/24.md) - Draft comment for #24 — design investigation delivered (proposed, not accepted)
+- [assets/upstream-drafts/7.md](assets/upstream-drafts/7.md) - Draft comment for #7 (umbrella) — #24 design contribution (partial)
+- [capture/build_capture.py](capture/build_capture.py)
+- [capture/contracts.md](capture/contracts.md) - Frozen #24 obligation catalog: semantics resolutions, binding obligations (OB-*), policy measurements (PM-*), scenario families, oracle vocabulary, budgets and evidence layers, fixed before any C/L candidate code exists.
+- [capture/coverage.json](capture/coverage.json)
+- [capture/scenarios.json](capture/scenarios.json)
+- [design/decision-package.md](design/decision-package.md) - Operator decision package for #24: what was measured (shipped vs model), C vs L per family, the AD-8 incompatibility of L, survivor-policy comparison, accounting of every cell, limitations and the decisions requested.
+- [design/deletion-adr.md](design/deletion-adr.md) - Proposed ADR for #24: node deletion journals named removals of incident blocking edges (candidate C); tombstones never satisfy readiness; dangling edges are reported; deletion is phased per namespace; restore is optional and cause-scoped; L is incompatible with accepted AD-8 without an unaccepted amendment.
+- [design/impact-preview.md](design/impact-preview.md) - Proposed impact-preview and survivor-policy contract for node deletion (#24): snapshot identity, authority binding, deterministic impact sets, stale/authority revalidation, non-disclosure, four survivor policies and the minimal walk-scope handoff. Model-tested, not shipped.
+- [evidence/](evidence/)
+- [probes/](probes/)
