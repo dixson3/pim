@@ -20,6 +20,8 @@ This plan folder is **portable** — a cold reader understands its purpose, envi
 - [scope-answers.md](scope-answers.md) - #24 is a design/probe investigation, constrained by accepted plan-008 lifecycle decisions and stable edge identity; no production changes, cancellation, gate synthesis or destructive migration authorized.
 - [reviews/conformance.md](reviews/conformance.md) - PASS: eight issues across three epics, ten acyclic dependencies, six verifiable criteria, upstream resolution links and two gates; audit and gate consistency pass.
 - [reviews/pass-1.md](reviews/pass-1.md) - APPROVE: deletion investigation is feasible and correctly constrained; nonblocking input-hash, schedule-budget and authority-race refinements recorded.
+- [evidence/parent-review-reproductions.json](evidence/parent-review-reproductions.json)
+- [evidence/parent-review.md](evidence/parent-review.md) - Parent review requests changes at 0c97c17: retry authority blocker and five model/report fidelity gaps; frozen accounting verified, landing withheld.
 - [assets/upstream-drafts/24.md](assets/upstream-drafts/24.md) - Draft comment for #24 — design investigation delivered (proposed, not accepted)
 - [assets/upstream-drafts/7.md](assets/upstream-drafts/7.md) - Draft comment for #7 (umbrella) — #24 design contribution (partial)
 - [capture/build_capture.py](capture/build_capture.py)
