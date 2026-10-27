@@ -9,26 +9,26 @@ status: proposed
 **Status: proposed** - not accepted until operator acceptance; plan completion does not accept it;
 no production implementation authorized. Plan-008 Issue 3.2; inputs pinned at pim `a2c2679`
 (production tree unchanged, `HEAD:crates` = `2793bf2e`). Companion documents:
-[decision package](decision-package.md), [comparison](../evidence/comparison.json),
-[contracts](../capture/contracts.md).
+[decision package](decision-package.md), comparison (`evidence/comparison.json`),
+contracts (`capture/contracts.md`).
 
 ## 1. Context
 
 Issue #23 (follow-up to umbrella #7 and plan-006) asks for a design investigation comparing four
 lifecycle alternatives before any participation model is accepted
-([issue snapshot](../references/upstream-23.md), [scope](../scope-answers.md)). Plan-006 never
+(issue snapshot (`references/upstream-23.md`), scope (`scope-answers.md`)). Plan-006 never
 exercised a genuine views-only candidate: its A1 "hide" wrote domain state
-([input evidence §5](../references/input-evidence.md)). Plan-007 supplied the adoption inputs:
+(input evidence §5 (`references/input-evidence.md`)). Plan-007 supplied the adoption inputs:
 36 consumer requirements, the #23 handoff questions and six non-beads counterexamples NB-1..NB-6
-([input evidence §1-§3](../references/input-evidence.md)). The operator favours Included/Excluded
-but required a fair comparison first ([operator direction](../references/operator-direction.md)).
+(input evidence §1-§3 (`references/input-evidence.md`)). The operator favours Included/Excluded
+but required a fair comparison first (operator direction (`references/operator-direction.md`)).
 
 Shipped pim (current-library) has declarative node list filters, an AppSpec-declared guidance
 recall view, atomic single-namespace `Store::apply`, journal-union merge and replay, readiness that
 separates eligibility from satisfaction, and a **core close register that outranks the app's
 `props.status`** [measured: R-B-S38-d]. It has no participation, no progress class, no edge view,
-no history API and no class events ([isolation record](../evidence/isolation.md),
-[contracts §7](../capture/contracts.md)).
+no history API and no class events (isolation record (`evidence/isolation.md`),
+contracts §7 (`capture/contracts.md`)).
 
 Throughout, five concerns stay separate: **visibility** (what a view lists), **participation**
 (a shared per-object Included/Excluded decision), **progress/completion** (app workflow state),
@@ -55,7 +55,7 @@ APIs: candidates `baseline`, `V-shipped`), `candidate-model` (a bounded model wr
 bundle and executed against real scratch stores: `V-rich`, `P`, `D`, `C-derived`, `C-register`)
 and `proposed-contract` (a written clause; never a pass). A green candidate-model result says
 nothing about shipped pim. Oracles were frozen by Issue 1.1 before any candidate was written; no
-amendment has been recorded ([oracle amendments](../capture/oracle-amendments.md)).
+amendment has been recorded (oracle amendments (`capture/oracle-amendments.md`)).
 
 Machine-checkable citations, enforced by `probes/validate_package.py --section report`:
 
@@ -68,7 +68,7 @@ Machine-checkable citations, enforced by `probes/validate_package.py --section r
 | `[implemented: X]` / `[candidate-model: X]` / `[proposed: X]` | a contract clause carrying that tag |
 | `[contract: X]` | any defined clause |
 
-Clauses are defined in [contracts](../capture/contracts.md) (EV, MG, HC, SB, LS) and in §8 below
+Clauses are defined in contracts (`capture/contracts.md`) (EV, MG, HC, SB, LS) and in §8 below
 (AD). Result ids never appear untagged. Example: the shipped recall view keeps a superseded rule
 recallable [measured: R-B-S02-a]; the V-rich model expresses the beads default work view
 [model: R-V-R-S42-a] which the shipped filters cannot [gap: R-V-S-S42-a]; a known-defect control
@@ -81,7 +81,7 @@ apart. *V-shipped* is exactly the shipped surface (list filters, guidance recall
 builtins). *V-rich* adds explicitly **proposed** predicates over the same authoritative state:
 negation, edge and endpoint predicates, undeclared-kind/status, mixed-app scope, history cutoff,
 a shared view definition stored as an explicit configuration node, and agent-local narrowing that
-is never journaled ([views_only README](../probes/tests/views_only/README.md)). Evaluating or
+is never journaled (views_only README (`probes/tests/views_only/README.md`)). Evaluating or
 switching a view never writes a lifecycle or per-object field [measured: R-V-S-S41-c]
 [model: R-V-R-S41-c]. V hides a specific unfinished record only through authoritative domain
 state that a declared view hides for domain reasons (the deferral S-04's representation_freedom
@@ -93,20 +93,20 @@ V-shipped's 66 library-limitation cells are limitations of the shipped API surfa
 failures of views-only semantics; V-rich answers almost every one of them from the same state.
 
 **P - independent reversible Included/Excluded registers** for nodes and edges, opt-in
-coupling, local narrowing ([participation README](../probes/tests/participation/README.md)).
+coupling, local narrowing (participation README (`probes/tests/participation/README.md`)).
 
 **D - participation derived from AppSpec mappings** with explicit override precedence and
 `unmapped` / `unbound` diagnostics (same README).
 
 **C - optional progress classes**, cross-cutting V/P/D: *C-derived* (a pure function of
 authoritative state through a table declared with the spec) versus *C-register* (an independently
-mutable stored class) ([classes README](../probes/tests/classes/README.md)).
+mutable stored class) (classes README (`probes/tests/classes/README.md`)).
 
 ## 5. Evidence summary
 
 Cell accounting (19 families x 7 candidates, 1,994 results, every unsupported/not-run cell
 explained) is in the [decision package](decision-package.md#matrix-summary) and
-[comparison](../evidence/comparison.json). Raw pass counts are not comparable across candidates
+comparison (`evidence/comparison.json`). Raw pass counts are not comparable across candidates
 (variant counts differ); the discriminating evidence is below.
 
 ### 5.1 Shared ground: every candidate keeps the five concerns apart
@@ -285,7 +285,7 @@ D. Low-to-moderate for "no shared participation register now": the evidence show
 V lacks shared per-object curation by design, and what is uncertain is whether consumers need
 that capability.
 
-The independent semantic review ([independent review](../evidence/independent-review.md),
+The independent semantic review (independent review (`evidence/independent-review.md`),
 verdict APPROVE-WITH-CONCERNS; resolutions appended there) found that V's advantage over P was
 overstated. V-rich hid t2 in S-12 through a domain transition the oracle does not provide, so
 its cost is 1 domain transition plus 0 for coupling, not 0. Shared view definitions carry the
@@ -362,7 +362,7 @@ Guidance and provenance never used core Close for completion [implemented: LS-4]
 
 ## 10. Merge, history, event and spec-binding contracts (summary)
 
-Full text with every cited result: [contracts](../capture/contracts.md) (10 implemented, 16
+Full text with every cited result: contracts (`capture/contracts.md`) (10 implemented, 16
 candidate-model, 11 proposed clauses).
 
 | Area | Implemented (shipped) | Candidate-model (bundle model) | Proposed (no executable pass) |
@@ -389,7 +389,7 @@ result is by construction); none is progress, participation or exclusion.
   AD-3 is triggered; app verbs must move completion to app state (LS-3) before the core register
   can lose authority.
 - Library gaps independent of the choice remain and are listed with kinds in
-  [comparison](../evidence/comparison.json): operation identity (EV-2), effect-free rebind
+  comparison (`evidence/comparison.json`): operation identity (EV-2), effect-free rebind
   (SB-5), EdgeRemove reason (HC-4), durable effect intent (EV-5), multi-namespace batches (MG-9).
 - Known-defect controls F1-F9 remain controls only and were not repaired.
 

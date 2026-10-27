@@ -3,6 +3,8 @@ type: Evidence
 okf_spec: OKF-PLAN
 description: 'Issue 1.2 isolation record for the plan-008 probe crate: build/scratch locations, checkout and root-manifest invariance, no real stores, dependency record, cold-host notes, interface mismatches and confounders.'
 ---
+
+> `<scratch-root>` = the host's system temporary directory, outside the git checkout (portable placeholder for the literal path used on the execution host).
 # Probe isolation record (Issue 1.2)
 
 Measured in worktree `/Users/james/workspace/dixson3/pim/.worktrees/plan-008-james-dixson-c340b7`,
@@ -20,7 +22,7 @@ branch `plan-008-james-dixson-c340b7-execute`, at HEAD `10e1461` (before the Iss
 ## Build output and scratch stores
 
 - `CARGO_TARGET_DIR`: a fresh `mktemp -d "$TMPDIR/pim-p8-target.XXXXXX"` (default; removed by
-  the EXIT trap) or `PIM_PROBES_TARGET_DIR` (used here: `/tmp/pim-p8-target`, outside the
+  the EXIT trap) or `PIM_PROBES_TARGET_DIR` (used here: `<scratch-root>/pim-p8-target`, outside the
   checkout). An override inside the checkout is rejected before anything is created:
   `PIM_PROBES_TARGET_DIR=$PWD/tmp-target bash probes/run.sh --only baseline` -> exit 3, no
   `tmp-target` directory created.
@@ -62,7 +64,7 @@ branch `plan-008-james-dixson-c340b7-execute`, at HEAD `10e1461` (before the Iss
 ## Dependency record
 
 - `probes/Cargo.lock` was seeded by copying the root `Cargo.lock` and letting cargo prune it
-  with `cargo build --offline --tests` (CARGO_TARGET_DIR=/tmp/pim-p8-target). Result: 234
+  with `cargo build --offline --tests` (CARGO_TARGET_DIR=<scratch-root>/pim-p8-target). Result: 234
   packages; versus the root lock only removals (pim-cli, pim-node, pim-py, napi*, pyo3*,
   futures*, ...) plus the `pim-plan008-probes` package; no version of any shared package
   changed.
@@ -85,8 +87,8 @@ locked crates once (NOTICE printed).
 
 | Command | Exit | Key output |
 | :-- | --: | :-- |
-| `PIM_PROBES_TARGET_DIR=/tmp/pim-p8-target bash probes/run.sh --capture baseline` (x2) | 0 | 250 results; both captures byte-identical (identical evidence_hash sets) |
-| `PIM_PROBES_TARGET_DIR=/tmp/pim-p8-target bash probes/run.sh --only baseline` | 0 | `evidence up to date (250 hashes match)`; 10/10 measurements; 17/17 controls |
+| `PIM_PROBES_TARGET_DIR=<scratch-root>/pim-p8-target bash probes/run.sh --capture baseline` (x2) | 0 | 250 results; both captures byte-identical (identical evidence_hash sets) |
+| `PIM_PROBES_TARGET_DIR=<scratch-root>/pim-p8-target bash probes/run.sh --only baseline` | 0 | `evidence up to date (250 hashes match)`; 10/10 measurements; 17/17 controls |
 | same, after setting one committed `evidence_hash` to zeros (file restored afterwards, `cmp` OK) | 1 | `STALE: committed R-B-S02-a: evidence_hash does not match its content`; hash set differs |
 | same, after editing one committed `observed` value but not its hash (restored) | 1 | `STALE: committed R-B-S02-c: evidence_hash does not match its content` |
 | `bash probes/run.sh` (no args, fresh-temp target) | 1 | baseline passes; `FAIL: mandatory suites still pending: views_only (2.1), participation (2.2), classes (2.3), merge_history (3.1)` (expected until those issues) |
@@ -151,7 +153,7 @@ worktree:
 
 | Check | Result |
 | :-- | :-- |
-| `env -u VIRTUAL_ENV PIM_PROBES_TARGET_DIR=/tmp/pim-p8-target bash probes/run.sh` (no args) | exit 0; 5 active suites, 1,994 results (250/388/449/372/535), 0 fail; mandatory measurements 10/10, 8/8, 8/8, 7/7, 9/9; negative controls 17/17, 20/20, 21/21, 16/16, 7/7; every evidence file "up to date (hashes match)"; "checkout git status unchanged by the run" |
+| `env -u VIRTUAL_ENV PIM_PROBES_TARGET_DIR=<scratch-root>/pim-p8-target bash probes/run.sh` (no args) | exit 0; 5 active suites, 1,994 results (250/388/449/372/535), 0 fail; mandatory measurements 10/10, 8/8, 8/8, 7/7, 9/9; negative controls 17/17, 20/20, 21/21, 16/16, 7/7; every evidence file "up to date (hashes match)"; "checkout git status unchanged by the run" |
 | `git diff --stat a2c2679 HEAD -- crates apps Cargo.toml Cargo.lock` | empty, exit 0 (production paths and the root manifest/lock equal the pim baseline) |
 | `git diff --stat 1caa5e6 HEAD -- crates apps Cargo.toml Cargo.lock docs/plans/plan-006-james-dixson-f3ddb6 docs/plans/plan-007-james-dixson-fe4b4c` | empty, exit 0 (plan-006/007 untouched) |
 | `git rev-parse HEAD:crates` / `HEAD:apps` | `2793bf2e…` / `05c30ce5…` (unchanged; `source_revision` of every evidence file) |

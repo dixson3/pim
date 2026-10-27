@@ -226,3 +226,7 @@ Run from the worktree root at `f89c7f9`, with `BUNDLE=docs/plans/plan-008-james-
 - Oracles: `capture/scenarios.json` unchanged and `capture/oracle-amendments.md` still empty.
 - #7 and #29 remain OPEN. The ADR stays proposed. Reconciliation and publication of #23 happen
   only under a separately authorized landing.
+
+### Coordinator post-resolution portability repair
+
+After the resolution commits, the coordinator's delivery check `plan_manager.py audit` failed `dangling-refs` (exit 1). The causes were `../` relative links in `design/decision-package.md` and `design/lifecycle-adr.md`, and literal system-temp paths in `evidence/isolation.md`. The repair was mechanical and changed no meaning. Each relative link `[text](../path)` became `text (`path`)`, a code-span path from the bundle root. In `isolation.md`, every literal system-temp path became `<scratch-root>`, defined once at the top of the file. No evidence JSON, probe code, oracle or audit rule changed. Afterwards `plan_manager.py audit` exited 0 (0 fail, plus 6 doc-lint warnings that the untouched plan-007 bundle reproduces identically). `validate_package.py --section all` exited 0, unittest passed 36 tests, and markdown lint was clean.

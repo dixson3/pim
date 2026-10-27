@@ -7,7 +7,7 @@ status: proposed
 # Decision package (#23, plan-008 Issue 3.2)
 
 Supports the [proposed lifecycle ADR](lifecycle-adr.md). Every number below is regenerated from
-`evidence/*.json` into [comparison.json](../evidence/comparison.json) and checked by
+`evidence/*.json` into comparison.json (`evidence/comparison.json`) and checked by
 `uv run --no-project probes/validate_package.py --section all`, which also enforces the citation
 convention of [ADR §3](lifecycle-adr.md#3-evidence-rules-and-citation-convention)
 (`[measured: ...]` current-library pass, `[model: ...]` candidate-model pass, `[gap: ...]`
@@ -73,7 +73,7 @@ questions owned by C; the rest are library limitations shared by every candidate
 Writes are journal entries measured in the model runs (observed) unless marked declared
 (the V-rich domain transition below is declared: it is written before the measured window); schema
 elements are the new concepts each candidate introduces
-([comparison.json](../evidence/comparison.json) `declared_costs`, `observed_costs`).
+(comparison.json (`evidence/comparison.json`) `declared_costs`, `observed_costs`).
 
 | Intent | V-rich | P | D | C-derived | C-register |
 | :-- | :-- | :-- | :-- | :-- | :-- |
@@ -85,7 +85,7 @@ elements are the new concepts each candidate introduces
 | new schema elements | 4 | 4 | 5 | 3 | 5 |
 | torn / dangling exposure | nothing per object; silent LWW loser on concurrent redefinition of one shared view [model: R-V-R-S29-a-vdef-conflict] | orphan edge decision [model: R-H-P-S31-a]; silent LWW loser [model: R-PD-P-S29-a-decision-conflict] | same [model: R-H-D-S31-a, R-PD-D-S29-a-decision-conflict] | none [model: R-C-D-S30-c] | register-vs-state tear [model: R-C-R-S30-b]; drift [gap: R-C-R-S22-b-drift]; concurrent-transition tear only under MG-2 core-close precedence [model: R-C-R-S28-a-torn] |
 
-Notes on the cost rows (corrections from the [independent review](../evidence/independent-review.md)):
+Notes on the cost rows (corrections from the independent review (`evidence/independent-review.md`)):
 
 - **RV-1.** V-rich's S-12 result hid t2 through a domain deferral written before its
   measurement window. S-12's frozen fixture has no such delta (S-04, S-34 and S-48 do). The
@@ -106,7 +106,7 @@ cannot express the default work view [gap: R-V-S-S42-a].
 ## Unmatched and unsupported cells
 
 Every unsupported or not-run result (no fail or conflict exists) is explained exactly once in
-[comparison.json](../evidence/comparison.json) `explanations` (106 groups, keyed by family,
+comparison.json (`evidence/comparison.json`) `explanations` (106 groups, keyed by family,
 candidate, kind and the suite's own label, with every result id); the validator rejects an
 omitted or duplicated id. Totals by kind:
 
@@ -221,6 +221,6 @@ or implemented here.
 The ADR is **proposed**; plan completion does not accept it and no production implementation is
 authorized. The independent semantic review (Issue 3.3; APPROVE-WITH-CONCERNS) and the
 resolution of its findings RV-1..RV-9 are recorded in
-[independent-review.md](../evidence/independent-review.md). #7 remains OPEN (umbrella) and #29 remains OPEN (app mapping and conformance).
+independent-review.md (`evidence/independent-review.md`). #7 remains OPEN (umbrella) and #29 remains OPEN (app mapping and conformance).
 Reconciliation of #23 and any upstream publication happen only under separately authorized
 landing.
