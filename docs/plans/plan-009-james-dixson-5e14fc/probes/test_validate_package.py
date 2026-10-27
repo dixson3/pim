@@ -140,6 +140,18 @@ class TestEvidenceMutations(Base):
         (self.tmp / "evidence/merge-history.json").unlink()
         self.rejects("evidence", "missing file merge-history.json")
 
+    def test_pr1_regression_failure_hidden(self):
+        d = self.jload("evidence/pr1-regressions.json")
+        d["cases"][0]["observed"]["e1_live"] = False
+        self.jsave("evidence/pr1-regressions.json", d)
+        self.rejects("evidence", "pr1 case PR1-1a expectation does not hold")
+
+    def test_pr1_regression_counted_as_frozen(self):
+        d = self.jload("evidence/pr1-regressions.json")
+        d["cases"][2]["counts_toward_frozen"] = True
+        self.jsave("evidence/pr1-regressions.json", d)
+        self.rejects("evidence", "counted toward frozen coverage")
+
     def test_omitted_survivor_alternative_in_evidence(self):
         d = self.jload("evidence/survivors.json")
         d["comparison"] = [x for x in d["comparison"] if x["policy"] != "replace-sync"]

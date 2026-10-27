@@ -15,7 +15,7 @@ from pathlib import Path
 
 B = Path(__file__).resolve().parent.parent
 EV = B / "evidence"
-FILES = ["baseline.json", "cascade.json", "liveness.json", "preview.json", "survivors.json", "merge-history.json"]
+FILES = ["baseline.json", "cascade.json", "liveness.json", "preview.json", "survivors.json", "merge-history.json", "pr1-regressions.json"]
 
 
 def sha(p: Path) -> str:
@@ -73,31 +73,37 @@ def main() -> int:
          "basis": ["evidence:liveness.json#ad8_compatibility", "amendment:AD-8a"]},
         {"id": "REC-03", "text": "A tombstoned prerequisite must not count as satisfied; shipped readiness (tombstone-satisfaction) differs from accepted AD-8 and needs implementation work (handoff #28/#27).",
          "basis": ["evidence:baseline.json#A-S-F01-01-2", "evidence:baseline.json#A-S-F11-01-2", "constraint:AD-8"]},
-        {"id": "REC-04", "text": "Edges a deletion cannot remove (late, unauthorized, invisible) stay blocking, are reported as dangling, and are released only by a later explicit named removal.",
-         "basis": ["evidence:cascade.json#A-S-F11-01-4", "evidence:cascade.json#A-S-F08-04-5", "evidence:liveness.json#A-S-F11-01-2"]},
-        {"id": "REC-05", "text": "Atomicity is per namespace; cross-namespace deletion is phased under one operation name with idempotent retry. No multi-namespace atomic claim.",
-         "basis": ["evidence:baseline.json#A-S-F08-03-1", "evidence:cascade.json#A-S-F11-05-2", "evidence:cascade.json#A-S-F11-05-4"]},
+        {"id": "REC-04", "text": "Dependency-, blocker- and children-role edges a deletion cannot remove (late, unauthorized, invisible) stay blocking, are reported as dangling, and are released only by a later explicit named removal; for an edge owned by the deleted node itself this needs the narrowly scoped authorized dangling-edge repair (supplemental PR1-3a/3b). Exception: a dangling PARENT-role edge does not block, because parent semantics propagate only the parent's own blockage (PR1-2b).",
+         "basis": ["evidence:cascade.json#A-S-F11-01-4", "evidence:cascade.json#A-S-F08-04-5", "evidence:liveness.json#A-S-F11-01-2", "evidence:pr1-regressions.json#PR1-3a", "evidence:pr1-regressions.json#PR1-2b"]},
+        {"id": "REC-05", "text": "Atomicity is per namespace; cross-namespace deletion is phased under one operation name. Retry re-derives the remaining phases from the journal (manifest recorded in the tombstone record, so late edges are never swept), re-checks write authority for every phase at mutation time, and reports unauthorized work as unresolved ('partial'), never as applied. Restart recovery from replayed records is modelled. No multi-namespace atomic claim.",
+         "basis": ["evidence:baseline.json#A-S-F08-03-1", "evidence:cascade.json#A-S-F11-05-2", "evidence:cascade.json#A-S-F11-05-4", "evidence:pr1-regressions.json#PR1-1a", "evidence:pr1-regressions.json#PR1-1b", "evidence:pr1-regressions.json#PR1-1d", "evidence:pr1-regressions.json#PR1-1e", "evidence:pr1-regressions.json#PR1-1f"]},
         {"id": "REC-06", "text": "Strict mode is the default (refuse before writing when any removal is outside write authority); partial is explicit; responses never disclose unreadable identities.",
          "basis": ["evidence:cascade.json#A-S-F08-02-1", "evidence:cascade.json#A-S-F08-04-2", "evidence:cascade.json#A-S-F13-04-2"]},
         {"id": "REC-07", "text": "Lineage/association edges are retained (non-blocking) and every removed edge stays followable by birth identity with its removal names.",
          "basis": ["evidence:cascade.json#A-S-F03-01-2", "evidence:cascade.json#A-S-F03-02-1", "evidence:cascade.json#A-S-F04-01-1", "constraint:ID-1"]},
         {"id": "REC-08", "text": "Restore is optional; if offered it is cause-scoped and never resurrects an independent removal. Irreversible deletion is an acceptable first version.",
          "basis": ["evidence:cascade.json#A-S-F12-02-1", "evidence:cascade.json#A-S-F12-03-2", "evidence:merge-history.json#NC-02"]},
-        {"id": "REC-09", "text": "Adopt the impact-preview contract (design/impact-preview.md): snapshot + authority-bound token, stale-snapshot/stale-authority refusal, deterministic sets.",
-         "basis": ["evidence:preview.json#consistency", "evidence:cascade.json#A-S-F13-03-1", "evidence:cascade.json#A-S-F13-02-1"]},
+        {"id": "REC-09", "text": "Adopt the impact-preview contract (design/impact-preview.md): snapshot + authority-bound token; apply accepts only an issued, unmodified preview and acts on its bound node and mode; stale-snapshot/stale-authority refusal; deterministic sets. The registry-based token binding and partial-mode preview are supplemental model evidence, not frozen coverage.",
+         "basis": ["evidence:preview.json#consistency", "evidence:cascade.json#A-S-F13-03-1", "evidence:cascade.json#A-S-F13-02-1", "evidence:pr1-regressions.json#PR1-4a", "evidence:pr1-regressions.json#PR1-4d"]},
         {"id": "REC-10", "text": "Retain-all is the only automatic survivor outcome; cancellation, app cascade and replacement synchronization are explicit, authorized and never completion.",
          "basis": ["evidence:survivors.json#comparison", "evidence:cascade.json#A-S-F14-03-2", "evidence:cascade.json#A-S-F14-05-1"]},
         {"id": "REC-11", "text": "A walk whose root is deleted reports root-deleted with explicit options; no automatic re-rooting (interface for #25).",
          "basis": ["evidence:cascade.json#A-S-F14-01-1", "evidence:cascade.json#A-S-F14-01-2"]},
-        {"id": "REC-12", "text": "Edge-removal records need an operation name/cause and the edge birth identity (format change for #27/#28); shipped EdgeRemove has neither name nor cause.",
+        {"id": "REC-12", "text": "Edge-removal records need an operation name/cause (format change for #27/#28). Shipped EdgeRemove{id} already identifies the edge by its birth-derived EdgeId; what it lacks is any operation name, cause or reason.",
          "basis": ["evidence:baseline.json#A-S-F07-02-1", "constraint:ID-1"]},
     ]
     amendments = [{"id": "AD-8a", "status": "proposed-unaccepted",
                    "text": "A node tombstone counts as an explicit, named, journaled removal of every incident edge for readiness purposes.",
                    "needed_by": "L", "counts_toward_frozen_oracle": False}]
     interpretations = [{"id": "INT-01", "status": "needs-operator-confirmation",
-                        "text": "Edge removals emitted by a deletion operation, enumerated by birth identity in a previewed manifest and journaled per edge under the operation name, are 'explicit, named, journaled edge removal' in AD-8's sense."}]
+                        "text": "Edge removals emitted by a deletion operation, enumerated by birth identity in a previewed manifest and journaled per edge under the operation name, are 'explicit, named, journaled edge removal' in AD-8's sense."},
+                       {"id": "INT-02", "status": "proposed-unaccepted",
+                        "text": "A child whose only blockage was inherited from a parent (parent role) is released by the root mechanism of the parent's lost blocker (completion or explicit named removal), even across namespaces and without any write in the child's namespace. Evaluated causally, never as a silent 'propagated' allowance."}]
     survivors = sorted({x["policy"] for x in docs["survivors.json"]["comparison"]})
+    int02 = {k: sum(1 for x in docs[k]["results"] if isinstance(x.get("observed"), dict)
+                    and any(e.get("interpretation") == "INT-02" for e in x["observed"].get("releases", [])))
+             for k in ("cascade.json", "liveness.json")}
+    pr1 = docs["pr1-regressions.json"]
     rel = [x for x in c["results"] if isinstance(x.get("observed"), dict) and "releases" in x["observed"]]
     dep = [x for x in rel if any(e.get("removal_origin") == "deletion-op" for e in x["observed"]["releases"])]
     int01 = {"release_assertions": len(rel), "passes_depending_on_INT_01": len(dep),
@@ -130,6 +136,9 @@ def main() -> int:
         "controls": {"model": [{k: x[k] for k in ("id", "detected")} for x in c["controls"]],
                      "shipped": [{k: x[k] for k in ("id", "detected")} for x in s["controls"]]},
         "unsupported_shipped": [u["capability"] for u in s["unsupported"]],
+        "int02_dependent_frozen_passes": int02,
+        "supplemental_pr1": {"cases": pr1["summary"]["cases"], "pass": pr1["summary"]["pass"], "counts_toward_frozen": False,
+                             "source": pr1["source_report"]},
         "survivor_policies": survivors,
         "recommendations": rec, "amendments": amendments, "interpretations": interpretations,
         "distinctions": {"no_constraint_is_not_completion": "OB-01 checked in every scenario; 0 completions fabricated by any C/L deletion, restore or survivor step",

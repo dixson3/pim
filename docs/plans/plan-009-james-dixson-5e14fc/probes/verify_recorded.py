@@ -117,11 +117,24 @@ def model(v: V, b: Path):
         cur = {x.name: sha(x) for x in sorted((b / "probes/model").glob("*.py"))}
         v.check(d.get("model_sources") == cur, f"{f} bound to current model sources")
         v.check(d.get("run", {}).get("status") == "complete", f"{f} run complete")
+    rp = b / "evidence/pr1-regressions.json"
+    if v.check(rp.exists(), "evidence/pr1-regressions.json exists"):
+        rd = json.loads(rp.read_text())
+        cur = {x.name: sha(x) for x in sorted((b / "probes/model").glob("*.py"))}
+        v.check(rd.get("model_sources") == cur, "pr1-regressions bound to current model sources")
+        v.check(rd.get("counts_toward_frozen") is False and all(c["pass"] and c["counts_toward_frozen"] is False for c in rd["cases"]),
+                f"pr1-regressions: {rd['summary']['pass']}/{rd['summary']['cases']} supplemental cases hold, none frozen")
+        with tempfile.TemporaryDirectory() as td:
+            r = subprocess.run([sys.executable, str(b / "probes/model/pr1_regressions.py"), "--bundle", str(b), "--out", td],
+                               capture_output=True, text=True, timeout=120)
+            new = json.loads((Path(td) / "pr1-regressions.json").read_text()) if r.returncode in (0, 1) and (Path(td) / "pr1-regressions.json").exists() else {"cases": []}
+            v.check(r.returncode == 0 and [(c["id"], c["pass"], canon(c["observed"])) for c in new["cases"]] ==
+                    [(c["id"], c["pass"], canon(c["observed"])) for c in rd["cases"]], "pr1-regressions smoke rerun equals recorded")
     cp = b / "evidence/comparison.json"
     if v.check(cp.exists(), "evidence/comparison.json exists"):
         cmp = json.loads(cp.read_text())
         cur = {f: sha(b / "evidence" / f) for f in cmp.get("inputs", {}) if (b / "evidence" / f).exists()}
-        v.check(cmp.get("inputs") == cur and len(cur) == 6, "comparison.json bound to current evidence files")
+        v.check(cmp.get("inputs") == cur and len(cur) == 7, "comparison.json bound to current evidence files")
     if "cascade.json" not in docs or "liveness.json" not in docs:
         return
     rm = b / "probes/model/run_model.py"

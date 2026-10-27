@@ -7,7 +7,8 @@ A journal of immutable records folded into a projection, with two candidate dele
   birth identity, then tombstones the node. Lineage/association edges are retained live (they
   never affect readiness) and stay followable. A tombstoned prerequisite is never "satisfied":
   an edge still pointing at one (a late edge, an unauthorized foreign edge) keeps blocking and is
-  reported as *dangling*. Atomic boundary: one namespace per phase; foreign-owned edges are
+  reported as *dangling* (dependency/blocker/children roles; a dangling parent-role edge propagates
+  only the parent's own blockage, so it does not block once the deleted parent has none). Atomic boundary: one namespace per phase; foreign-owned edges are
   removed in later phases under the same operation name. Restore is cause-scoped.
 * **L** — endpoint-derived effective liveness. Deletion writes only the node tombstone. An edge is
   effective iff it is stored-live and neither endpoint is tombstoned. Restore flips the node back.
@@ -415,10 +416,10 @@ class Replica:
         self.state = State(presence)
         self.lamport = lamport
         self.labels: dict[str, str] = {}  # edge label -> birth id
-        self.ops: dict[str, dict] = {}    # op name -> {node, phases_done, mode}
         self.explicit_status: set[str] = set()
         self.walks: dict[str, str] = {}
         self.authority_epoch = 0
+        self.issued: dict[str, str] = {}  # preview token -> canonical issued preview
 
     def emit(self, rec):
         self.lamport += 1
@@ -496,6 +497,19 @@ class Replica:
         return "applied", [self.emit({"kind": "edge_remove", "edge": label, "birth": x["birth"], "cause": name,
                                       "reason": "explicit", "ns": x["ns"]})]
 
+    def repair_dangling(self, label, name):
+        """PR-1 finding 3: narrowly scoped explicit named removal of a DANGLING edge (stored-live, an
+        endpoint tombstoned), allowed even when the owning `from` node is the tombstoned one. Needs
+        write authority over the edge's owner namespace. No other mutation of a tombstoned node."""
+        s = self.state
+        x = s.edges.get(label)
+        if not x or not s.stored_live(label) or not (s.tombstoned(x["from"]) or s.tombstoned(x["to"])):
+            return "refused", []
+        if not self.can_write(x["ns"]):
+            return "refused", []
+        return "applied", [self.emit({"kind": "edge_remove", "edge": label, "birth": x["birth"], "cause": name,
+                                      "reason": "dangling-repair", "ns": x["ns"]})]
+
     def update_edge(self, label, key, value):
         s = self.state
         x = s.edges.get(label)
@@ -539,13 +553,11 @@ class Replica:
                 resp.update(outcome="refused", reason="remove live blocking incident edges first (explicit named removals)")
                 return resp, []
             recs = [self.emit({"kind": "tombstone", "node": node, "op": op, "ns": home})]
-            self.ops[op] = {"node": node, "mode": mode, "phases": [home], "done": [home]}
             resp.update(outcome="applied", affected_edges=[], retained_lineage_edges=self.redact(inc),
                         removed_edges=[], namespaces_written=[home], records=len(recs))
             return resp, recs
         if isinstance(pol, L) or isinstance(pol, CtlTombSat):
             recs = [self.emit({"kind": "tombstone", "node": node, "op": op, "ns": home})]
-            self.ops[op] = {"node": node, "mode": mode, "phases": [home]}
             vis = self.redact(inc)
             resp.update(outcome="applied", affected_edges=vis, removed_edges=[], namespaces_written=[home],
                         records=len(recs), cross_namespace_effects=any(s.edges[e]["ns"] != home for e in inc))
@@ -562,52 +574,81 @@ class Replica:
                 resp["detail"] = [e for e in blocking if s.edges[e]["ns"] in unauthorized] + \
                                  sorted({s.edges[e]["from"] for e in blocking if s.edges[e]["ns"] in unauthorized})
             return resp, []
-        phases = [home] + [n for n in owners if n != home and n not in unauthorized]
-        self.ops[op] = {"node": node, "mode": mode, "phases": phases, "done": []}
-        recs = self._run_phases(op, node, phases, blocking, interrupt_after_phase)
-        done = self.ops[op]["done"]
-        complete = len(done) == len(phases)
-        outcome = "applied" if complete and not unauthorized else "partial"
-        resp.update(outcome=outcome, affected_edges=self.redact(blocking), retained_lineage_edges=self.redact(lineage),
+        recs, prog = self._run_phases(op, node, interrupt_after_phase)
+        resp.update(outcome=prog["outcome"], affected_edges=self.redact(blocking), retained_lineage_edges=self.redact(lineage),
                     removed_edges=self.redact([r["edge"] for r in recs if r["kind"] == "edge_remove"]),
-                    namespaces_written=done, records=len(recs),
-                    pending_phases=len(phases) - len(done), unauthorized_effects=bool(unauthorized))
+                    namespaces_written=prog["written"], records=len(recs),
+                    pending_phases=prog["pending"], unauthorized_effects=prog["unresolved"])
         return resp, recs
 
-    def _run_phases(self, op, node, phases, blocking, interrupt_after_phase):
-        s, recs, home = self.state, [], phases[0]
-        info = self.ops[op]
-        for i, ns in enumerate(phases, 1):
-            if ns in info["done"]:
+    # PR-1 finding 1: phases are DERIVED FROM THE JOURNAL STATE on every call (initial apply and every
+    # retry), and authority is re-checked for EACH phase at mutation time. Unauthorized work is kept
+    # distinct ("unresolved") from completed work; nothing depends on in-memory bookkeeping, so a
+    # replica that only replayed the records can resume (restart recovery, modelled).
+    def _manifest(self, op, node):
+        """The operation's edge manifest: recorded in its tombstone record once written (so retry
+        never sweeps late edges the operation did not enumerate); before that, the current live
+        blocking incident edges."""
+        for r in self.state.records:
+            if r["kind"] == "tombstone" and r.get("op") == op and "manifest" in r:
+                return list(r["manifest"])
+        s = self.state
+        return sorted(e for e, x in s.edges.items() if x["added"] and node in (x["from"], x["to"])
+                      and self.pol.roles.get(x["type"]) and s.stored_live(e))
+
+    def _remaining(self, op, node):
+        s = self.state
+        home = s.nodes[node]["ns"]
+        live = [e for e in self._manifest(op, node) if s.stored_live(e)]
+        owners = sorted({s.edges[e]["ns"] for e in live})
+        phases = ([home] if (home in owners or not s.tombstoned(node)) else []) + [n for n in owners if n != home]
+        return home, live, phases
+
+    def _run_phases(self, op, node, interrupt_after_phase=None):
+        s, recs = self.state, []
+        manifest = self._manifest(op, node)
+        home, live, phases = self._remaining(op, node)
+        written, unresolved, pending, ran = [], [], 0, 0
+        for ns in phases:
+            if not self.can_write(ns):          # mutation-time authority, every phase, every call
+                unresolved.append(ns)
                 continue
-            if interrupt_after_phase is not None and len(info["done"]) >= interrupt_after_phase:
-                break
-            for e in blocking:
-                if s.edges[e]["ns"] == ns and s.stored_live(e) and op not in s.edges[e]["removals"]:
+            if interrupt_after_phase is not None and ran >= interrupt_after_phase:
+                pending += 1
+                continue
+            for e in live:
+                if s.edges[e]["ns"] == ns and s.stored_live(e):
                     recs.append(self.emit({"kind": "edge_remove", "edge": e, "birth": s.edges[e]["birth"], "cause": op,
                                            "reason": "endpoint-deleted", "ns": ns}))
-            if ns == home:
-                recs.append(self.emit({"kind": "tombstone", "node": node, "op": op, "ns": home}))
+            if ns == home and not s.tombstoned(node):
+                recs.append(self.emit({"kind": "tombstone", "node": node, "op": op, "ns": home, "manifest": manifest}))
                 if isinstance(self.pol, CtlDeleteCompletes):
                     recs.append(self.emit({"kind": "status", "node": node, "value": self.app["done"][0] if self.app["done"] else "closed",
                                            "ns": home, "op": op}))
-            recs.append(self.emit({"kind": "marker", "op": op, "phase": i, "ns": ns}))
-            info["done"].append(ns)
-        return recs
+            recs.append(self.emit({"kind": "marker", "op": op, "phase": ns, "ns": ns}))
+            written.append(ns)
+            ran += 1
+        _, still, _ = self._remaining(op, node)
+        complete = s.tombstoned(node) and not still
+        return recs, {"outcome": "applied" if complete else "partial", "written": written,
+                      "pending": pending, "unresolved": bool(unresolved), "complete": complete}
+
+    def find_op(self, op):
+        """Reconstruct a deletion operation from replayed records (its tombstone carries op + node)."""
+        for r in self.state.records:
+            if r["kind"] == "tombstone" and r.get("op") == op:
+                return r["node"]
+        return None
 
     def retry(self, op):
-        info = self.ops.get(op)
-        if not info:
-            return {"op": op, "outcome": "refused", "reason": "unknown operation"}, []
+        node = self.find_op(op)
+        if node is None:
+            return {"op": op, "outcome": "refused", "reason": "unknown operation (no tombstone record for it)"}, []
         if isinstance(self.pol, (L, CtlTombSat, C0)):
             return {"op": op, "outcome": "applied", "records": 0, "noop": True}, []
-        s = self.state
-        node = info["node"]
-        blocking = sorted(e for e, x in s.edges.items() if x["added"] and node in (x["from"], x["to"])
-                          and self.pol.roles.get(x["type"]) and s.stored_live(e))
-        recs = self._run_phases(op, node, info["phases"], blocking, None)
-        return {"op": op, "outcome": "applied", "records": len(recs), "noop": not recs,
-                "namespaces_written": sorted({r["ns"] for r in recs if "ns" in r})}, recs
+        recs, prog = self._run_phases(op, node, None)
+        return {"op": op, "outcome": prog["outcome"], "records": len(recs), "noop": not recs,
+                "namespaces_written": prog["written"], "unresolved_effects": prog["unresolved"]}, recs
 
     def restore(self, node, op):
         s, pol = self.state, self.pol
@@ -657,8 +698,9 @@ class Replica:
         return {"actor": self.actor["id"], "write": sorted(self.actor["write"]), "read": sorted(self.actor["read"]),
                 "epoch": h([sorted(self.actor["write"]), sorted(self.actor["read"]), self.authority_epoch])}
 
-    def preview(self, node):
-        """Simulate the deletion on an actor-visible copy; report impact. Read-only."""
+    def preview(self, node, mode="strict"):
+        """Simulate the deletion on an actor-visible copy; report impact. Read-only apart from the
+        replica-side token registry (PR-1 finding 4): apply accepts only an issued, unmodified preview."""
         vis_nodes = [n for n, x in self.state.nodes.items() if x["ns"] and self.can_read(x["ns"])]
         sim = Replica(self.rid + "~preview", self.app, self.pol, self.actor, self.state.presence, self.lamport)
         sim.labels = dict(self.labels)
@@ -670,7 +712,7 @@ class Replica:
         before_c = components(self.pol, sim.state, vis_nodes)
         before_w = waits_closure(self.pol, sim.state, vis_nodes)
         snap, auth = self.snapshot(), self.authority()
-        resp, _ = sim.delete(node, "preview", mode="strict")
+        resp, _ = sim.delete(node, "preview", mode=mode)
         after_r = Readiness(self.pol, sim.state).report(vis_nodes)
         after_w = waits_closure(self.pol, sim.state, vis_nodes)
         survivors = sorted(n for n in vis_nodes if sim.state.live(n))
@@ -686,7 +728,7 @@ class Replica:
                               b[0] == n for v in before_r.values() for b in v["blockers"])))
         dangling = sorted(n for n, v in after_r.items() if v["blockers"] and all(sim.state.tombstoned(b[0]) for b in v["blockers"]))
         p = {
-            "candidate": self.pol.name, "operation": {"kind": "delete", "node": node, "mode": "strict"},
+            "candidate": self.pol.name, "operation": {"kind": "delete", "node": node, "mode": mode},
             "snapshot": snap, "authority": auth,
             "unknown_namespaces": not self.actor.get("read_complete", False),
             "would_outcome": resp["outcome"],
@@ -713,6 +755,7 @@ class Replica:
                            "no promise about unseen remote/late edges", "authority revalidated at apply"],
         }
         p["token"] = h([snap["digest"], auth["epoch"], p["operation"], self.pol.name])
+        self.issued[p["token"]] = canon(p)
         return p
 
     def snapshot_of(self, namespaces):
@@ -724,12 +767,18 @@ class Replica:
     def apply_preview(self, p, op):
         """Authority is revalidated first (the token binds the authority epoch), then the bound
         snapshot; only then does the normal apply run, which re-checks authority again."""
+        issued = self.issued.get(p.get("token"))
+        if issued is None:
+            return {"op": op, "outcome": "refused", "reason": "unknown preview token"}, []
+        if issued != canon(p):
+            return {"op": op, "outcome": "refused", "reason": "preview does not match the issued token"}, []
+        p = json.loads(issued)  # act only on the issued operation (node + mode), never on caller edits
         auth = self.authority()
         if auth["epoch"] != p["authority"]["epoch"]:
             return {"op": op, "outcome": "stale-authority", "reason": "authority changed since preview; recompute"}, []
         if self.snapshot_of(p["snapshot"]["namespaces"]) != p["snapshot"]["bound_digest"]:
             return {"op": op, "outcome": "stale-snapshot", "reason": "graph changed since preview; recompute"}, []
-        return self.delete(p["operation"]["node"], op, mode="strict")
+        return self.delete(p["operation"]["node"], op, mode=p["operation"]["mode"])
 
     def revoke(self, ns, scope):
         if "write" in scope and ns in self.actor["write"]:

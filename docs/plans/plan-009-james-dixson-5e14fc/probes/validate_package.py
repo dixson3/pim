@@ -201,6 +201,19 @@ def evidence(b: Path, c: Check):
         c(cls.get("classification") == ("incompatible" if fails else "compatible"), "L AD-8 classification inconsistent with results")
         c(sorted(cls.get("failed", [])) == fails, "L AD-8 failed-scenario list inconsistent")
         c("UNACCEPTED" in cls.get("amendment_needed", "") or not fails, "L amendment not marked unaccepted")
+    rp = load(b / "evidence/pr1-regressions.json", c)
+    if rp:
+        c(rp.get("layer") == "model" and rp.get("supplemental") is True and rp.get("counts_toward_frozen") is False,
+          "pr1-regressions not labelled supplemental/model/non-frozen")
+        cur = {p.name: sha(p) for p in sorted((b / "probes/model").glob("*.py"))}
+        c(rp.get("model_sources") == cur, "pr1-regressions: not bound to current model sources")
+        ids = [x["id"] for x in rp.get("cases", [])]
+        c(len(ids) == len(set(ids)) and len(ids) >= 15, "pr1-regressions: missing or duplicate cases")
+        for x in rp.get("cases", []):
+            c(x.get("counts_toward_frozen") is False and x.get("supplemental") is True, f"pr1 case {x['id']} counted toward frozen coverage")
+            c(x.get("pass") is True and all(x["observed"].get(k) == val for k, val in x["expected"].items()),
+              f"pr1 case {x['id']} expectation does not hold")
+        c({1, 2, 3, 4} <= {x["finding"] for x in rp.get("cases", [])}, "pr1-regressions: a finding has no regression case")
     for f in ("preview.json", "survivors.json", "merge-history.json"):
         d = docs.get(f)
         if not d:
@@ -225,7 +238,7 @@ def report(b: Path, c: Check):
         return
     for f, h in cmp.get("inputs", {}).items():
         c((b / "evidence" / f).exists() and sha(b / "evidence" / f) == h, f"comparison input changed: {f}")
-    c(len(cmp.get("inputs", {})) == 6, "comparison must bind all six evidence files")
+    c(len(cmp.get("inputs", {})) == 7, "comparison must bind all seven evidence files")
     docs = {f: json.loads((b / "evidence" / f).read_text()) for f in cmp.get("inputs", {}) if (b / "evidence" / f).exists()}
     for f, cand in (("cascade.json", "C"), ("liveness.json", "L")):
         if f not in docs:
@@ -255,7 +268,7 @@ def report(b: Path, c: Check):
         a = set()
         for x in d.get("results", []) + d.get("cells", []):
             a.add(x["assertion"])
-        for x in d.get("controls", []):
+        for x in d.get("controls", []) + d.get("cases", []):
             a.add(x["id"])
         a |= {k for k in d.keys()}
         anchors[f] = a

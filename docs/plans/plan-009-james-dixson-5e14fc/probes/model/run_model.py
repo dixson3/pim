@@ -58,8 +58,16 @@ def _derived(pol, after, e):
                 and (after.tombstoned(x["from"]) or after.tombstoned(x["to"])))
 
 
-def mechanism(pol, before, after, n, blk):
-    """Classify one lost blocker. Returns (mechanism, removal_origin)."""
+ALLOWED_ROOTS = ("completion", "named-edge-removal")
+
+
+def mechanism(pol, before, after, n, blk, depth=0):
+    """Classify one lost blocker. Returns (mechanism, removal_origin, via).
+
+    PR-1 finding 2: there is NO silent 'propagated' allowance. A lost parent-role blocker (the child
+    inherited its parent's blockage) is traced causally to the parent's own lost blockers; it takes
+    their root mechanism with via='parent-propagation' (interpretation INT-02, proposed, unaccepted),
+    and is 'propagated-unresolved' (never allowed) when no single allowed root explains it."""
     b, e, role = blk
     if role == "children" and e in after.edges:
         via = after.edges[e]["to"]
@@ -67,21 +75,25 @@ def mechanism(pol, before, after, n, blk):
             if y["added"] and y["from"] == b and y["to"] == via and pol.roles.get(y["type"]) == "parent":
                 rm = _removed(before, after, c)
                 if rm:
-                    return rm
+                    return rm + (None,)
                 if _derived(pol, after, c):
-                    return ("derived-endpoint-tombstone", None)
+                    return ("derived-endpoint-tombstone", None, None)
     rm = _removed(before, after, e)
     if rm:
-        return rm
+        return rm + (None,)
     if after.created(b) and not after.tombstoned(b) and after.status(b) in pol.app["done"]:
-        return ("completion", None)
+        return ("completion", None, None)
     if _derived(pol, after, e):
-        return ("derived-endpoint-tombstone", None)
+        return ("derived-endpoint-tombstone", None, None)
     if after.tombstoned(b) and pol.satisfied(after, b):
-        return ("tombstone-satisfaction", None)
-    if role == "parent":
-        return ("propagated", None)
-    return ("other", None)
+        return ("tombstone-satisfaction", None, None)
+    if role == "parent" and depth < 8:
+        lost = sorted(set(M.Readiness(pol, before).blockers(b)) - set(M.Readiness(pol, after).blockers(b)))
+        roots = [mechanism(pol, before, after, b, x, depth + 1) for x in lost]
+        if roots and all(r[0] in ALLOWED_ROOTS for r in roots):
+            return (roots[0][0], roots[0][1], "parent-propagation")
+        return ("propagated-unresolved", None, None)
+    return ("other", None, None)
 
 
 def releases(pol, before, after, nodes):
@@ -93,10 +105,13 @@ def releases(pol, before, after, nodes):
             continue  # deleted itself: not a release
         lost = set(map(tuple, v["blockers"])) - set(map(tuple, ra[n]["blockers"]))
         for blk in sorted(lost):
-            mech, origin = mechanism(pol, before, after, n, blk)
+            mech, origin, via = mechanism(pol, before, after, n, blk)
             ev = {"node": n, "blocker": blk[0], "edge": blk[1], "role": blk[2], "mechanism": mech}
             if origin:
                 ev["removal_origin"] = origin
+            if via:
+                ev["via"] = via
+                ev["interpretation"] = "INT-02"
             out.append(ev)
     return out
 
@@ -289,7 +304,7 @@ class Run:
                                  next((r.get("op") for r in reversed(s.records) if r["kind"] == "status" and r["node"] == n), "")).startswith("survivor:")))
             return (not bad and not changed), {"done_records": bad, "changed": changed}
         if kind == "release_mechanisms":
-            allowed = set(chk.get("allowed", ALLOWED_DEFAULT)) | {"propagated"}
+            allowed = set(chk.get("allowed", ALLOWED_DEFAULT))  # frozen vocabulary only (PR-1 finding 2)
             evs = []
             for idx, b, a in self.transitions:
                 if at is not None and isinstance(idx, int) and isinstance(at, int) and idx > self.mapped(at):
@@ -619,11 +634,12 @@ def main() -> int:
     contract_c = {
         "name": "C - explicit incident-edge tombstones",
         "operation": "delete(node, op-name, mode=strict|partial): per phase, one edge_remove record per live incident BLOCKING edge (cause=op-name, birth identity), then the node tombstone in its home namespace; lineage/association edges retained live and followable",
-        "atomicity_boundary": "one namespace per phase (single journal append); phase 1 = node's home namespace (owned removals + tombstone), later phases = each foreign owner namespace; NOT atomic across namespaces; progress markers make retry idempotent",
+        "atomicity_boundary": "one namespace per phase (single journal append); phase 1 = node's home namespace (owned removals + tombstone), later phases = each foreign owner namespace; NOT atomic across namespaces; the edge manifest is recorded in the tombstone record; retry re-derives remaining phases from the journal, re-checks write authority per phase at mutation time and reports unauthorized work as unresolved (partial); a replica that only replayed the records can resume",
         "authority": "write authority over the home namespace and every owner namespace of a removed edge, checked at apply in store scope; strict refuses before writing; partial applies authorized phases and reports unresolved effects without identities",
         "readiness": "a tombstoned prerequisite is never satisfied; an edge still pointing at one keeps blocking and is reported as dangling",
         "restore": "cause-scoped: node_restore plus edge_restore only for edges whose active removal cause is this op; independently removed edges stay removed; edges to another deleted endpoint are not restored",
-        "unsupported_in_shipped": ["named edge removal", "deletion op", "restore", "edge payload update", "multi-namespace apply"],
+        "unsupported_in_shipped": ["operation-named/cause-bearing edge removal (EdgeRemove{id} has the birth-derived id but no cause)", "deletion op", "restore", "edge payload update", "multi-namespace apply"],
+        "dangling_repair": "repair_dangling(edge, name): named removal of a stored-live edge with a tombstoned endpoint, allowed even when the owner node is tombstoned; requires write authority over the owner namespace (supplemental PR1-3a/3b)",
     }
     contract_l = {
         "name": "L - endpoint-derived effective liveness",

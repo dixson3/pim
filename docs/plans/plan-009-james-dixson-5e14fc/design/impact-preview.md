@@ -46,6 +46,14 @@ claims a complete global frontier.
 
 `apply(token)` performs, in order:
 
+0. **Token integrity.** The token must be one this service issued, and the preview must be
+   unmodified. Apply then acts only on the issued operation (node **and** mode), never on fields the
+   caller edited. Otherwise it returns `refused` and writes nothing.
+   *Model:* a replica-side registry of issued previews. This is the binding mechanism tested, not a
+   cryptographic proposal.
+   *Evidence:* supplemental PR1-4a (edited node), PR1-4b (edited mode) and PR1-4c (unknown token).
+   Before PR-1 the model ignored the token: editing `operation.node` deleted a different node. That
+   was a gap in the probe's fidelity, not a shipped defect — shipped pim has no preview API.
 1. **Authority epoch** equal to the token's? Otherwise `stale-authority` (no write; recompute).
    This catches a permission revocation or an owner-authority change **even when the graph is
    unchanged** (S-F13-03, S-F13-04).
@@ -58,6 +66,15 @@ claims a complete global frontier.
 `strict` refuses before writing if any edge the candidate must remove is owned outside the actor's
 write authority. `partial` (C only) applies the authorized phases, leaves the rest **dangling and
 reported**, and returns `partial`.
+
+The preview carries its mode. Partial-mode previews are supplemental model evidence:
+- PR1-4d: the preview predicts `partial`, and the token apply returns `partial`.
+- PR1-4e: a strict preview predicts `refused`, and apply refuses.
+- PR1-4f (limitation): when the actor cannot read the foreign namespace, the preview cannot see the
+  foreign edge. It predicts `applied` with `unknown_namespaces: true`, while the store-scope apply
+  returns `partial` without disclosing it.
+
+The frozen F13 scenarios exercise only strict mode, snapshot staleness and authority staleness.
 
 **Non-disclosure.** Responses carry identities only from namespaces the actor can read. A refusal
 or `partial` reveals *that* inaccessible effects exist (a boolean and a fixed reason), never their

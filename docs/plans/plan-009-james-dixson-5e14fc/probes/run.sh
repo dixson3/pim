@@ -159,6 +159,11 @@ if [ -f "$HERE/model/run_model.py" ]; then
   ( PATH="$SHIM:$PATH" UV_OFFLINE=1 with_timeout 300 "${SANDBOX[@]}" "${PY[@]}" "$HERE/model/run_model.py" \
       --bundle "$BUNDLE" --out "$STAGE" ) > "$LOGS/model-full.log" 2>&1
   MODEL_RC=$?
+  if [ $MODEL_RC -eq 0 ]; then   # supplemental PR-1 regressions (never frozen coverage)
+    ( PATH="$SHIM:$PATH" UV_OFFLINE=1 with_timeout 120 "${SANDBOX[@]}" "${PY[@]}" "$HERE/model/pr1_regressions.py" \
+        --bundle "$BUNDLE" --out "$STAGE" ) > "$LOGS/pr1-regressions.log" 2>&1
+    MODEL_RC=$?
+  fi
   [ $MODEL_RC -eq 124 ] && echo "INCONCLUSIVE: model run exceeded 300 s" >&2
 else
   echo "FAIL: probes/model/run_model.py missing" >&2; MODEL_RC=1

@@ -21,6 +21,7 @@ shipped cell totals and the schedule counts are checked against `evidence/compar
 | D3 | Accept amendment **AD-8a** (tombstone counts as removal of all incident edges), which L needs? | **do not accept** | L remains incompatible |
 | D4 | Ship deletion irreversible first, or with cause-scoped restore? | irreversible first; restore later if needed | — |
 | D5 | Which apps get a cancel state and/or a declared cascade rule? | none by default; per-app later | retain-all only |
+| D6 | Confirm **INT-02**: a child released only because its (deleted) parent lost its own blockers takes the parent's root mechanism (named removal or completion), even across namespaces. | confirm (the same semantics shipped parent propagation has for completion) | parent-propagated releases stay interpretation-dependent; 0 frozen passes depend on it |
 
 ## 2. What was measured, by layer
 
@@ -32,6 +33,7 @@ shipped cell totals and the schedule counts are checked against `evidence/compar
 | concurrency (model) | 9 replica scenarios per candidate; 2 writers + duplicate delivery | C 1620 schedules (6 enumerated, 3 sampled at 240), L 84 (all enumerated); all converged; cold rebuild equal; 0 replay effects, 0 reference resolutions |
 | preview (model) | 9 setups × 2 candidates + 5 F13 scenarios | deterministic, predicted = applied; stale-snapshot / stale-authority refusals; no disclosure |
 | supplemental (altered setups, never frozen coverage) | C0: explicit standalone removals inserted before each delete; deletion refuses while live blocking edges remain | 245 binding pass, 2 fail, 18 not-run (preview-apply scenarios); 1 measurement fail (PM-06) |
+| supplemental PR-1 regressions | 16 cases replaying parent-review counterexamples: retry authority/restart recovery, cross-namespace parent propagation, dangling repair, token-bound preview and partial mode | 16/16 hold the corrected expectations (`evidence/pr1-regressions.json`) |
 | amendments | — | none run; AD-8a is text only |
 
 A model pass is **not shipped** behaviour. The shipped layer is a calibration subset and the status
@@ -74,7 +76,10 @@ C without INT-01); no mixture with L was evaluated, since L's failures are its d
   foreign namespace owning a removed blocking edge; strict mode refuses otherwise.
 - C leaves late, unauthorized or invisible edges **blocking** and reported (`dangling`); a person or
   app must remove them explicitly. L releases them silently — which is precisely the AD-8 violation.
-- L changes readiness in foreign namespaces without any write there (PM-03); C never does.
+- L changes readiness in foreign namespaces from the tombstone itself, with no write there (PM-03).
+  C never does so from a tombstone alone. It can do so through parent-role propagation: a child in
+  another namespace becomes ready when its deleted parent's own blocking edges are removed by name
+  (INT-02, PR1-2a). This is the same propagation that completion has in shipped readiness.
 - L's read path costs 3 lookups per edge test vs 1 for C (model lookup counts, not wall time).
 - L's restore is simpler but revives late edges added while deleted; C's restore is cause-scoped.
 
@@ -108,7 +113,9 @@ were tested on modelled app extensions (`issue-cancel`, `issue-cascade`), not sh
 - Shipped cells: 25 pass, 8 fail, 2 unsupported (restore; multi-namespace deletion), 1 not-run
   (effect counter does not exist in the shipped layer). No unsupported or not-run cell is counted as
   a pass anywhere.
-- No altered-setup or supplemental run exists; amendments counted toward the frozen oracle: 0.
+- Supplemental results exist: the C0 variant on altered setups (`cascade.json` → `supplemental`)
+  and 16 PR-1 regression cases (`evidence/pr1-regressions.json`). **None counts toward frozen
+  coverage**; amendments counted toward the frozen oracle: 0.
 
 ## 8. Limits
 
