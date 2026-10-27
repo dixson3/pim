@@ -57,3 +57,10 @@ path = "tests/participation.rs"
 [[test]]
 name = "classes"
 path = "tests/classes.rs"
+
+# Issue 3.1: merge / event / history stress of baseline, V-rich, P, D,
+# C-derived and C-register (modules under tests/merge_history/; reuses the
+# Issue 2.1-2.3 model files by #[path]).
+[[test]]
+name = "merge_history"
+path = "tests/merge_history.rs"
