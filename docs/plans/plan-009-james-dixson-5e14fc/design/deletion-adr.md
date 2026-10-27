@@ -29,9 +29,11 @@ Two candidates were compared against the same 54 frozen scenarios (15 families, 
 265 binding):
 
 - **C — explicit incident-edge tombstones.** 265/265 binding assertions pass — **conditionally**:
-  INT-01-dependent passes: 29 (release assertions in 29 scenarios pass only because removals
-  *emitted by the deletion operation* count as explicit named removals). If INT-01 is rejected, C
-  fails OB-02 in those 29 scenarios and, as modelled, neither C nor L is AD-8-compatible.
+  INT-01-dependent passes: 29 (OB-02 release assertions in 29 scenarios pass only because at least
+  one release they observe is a removal *emitted by the deletion operation*, counted as an explicit
+  named removal). If INT-01 is rejected, C fails OB-02 in those 29 scenarios and **no modelled
+  candidate satisfies the full frozen oracle**. (Review pass 1 counted 28 with a stricter classifier
+  that ignored mixed deletion/standalone releases; see `evidence/independent-review.md`.)
 - **L — endpoint-derived effective liveness.** 230/265 pass; all 35 failures are release
   mechanism (OB-02 in 34 scenarios, OB-09 once): L releases dependents through the endpoint
   tombstone with no edge record. This does not depend on any interpretation.
@@ -40,7 +42,9 @@ Two candidates were compared against the same 54 frozen scenarios (15 families, 
   needs no INT-01. Run on *altered* setups (pre-removal steps inserted), so it is **supplemental and
   never counted toward the frozen oracle**: 245 binding pass, 2 fail (`A-S-F04-02-1`: incident edges
   are reported across two steps; `A-S-F08-04-1`: no partial mode), 18 not-run (four preview-apply
-  scenarios, where a deletion-only token is stale by construction).
+  scenarios, where a deletion-only token is stale by construction), plus 1 measurement failure
+  (`A-S-F12-01-5`, PM-06: a node restore does not bring back standalone removals). The
+  combined-batch preview C0 would need is **untested**.
 - **Hybrid:** not evaluated beyond C0. L's failures are its defining mechanism, so no mixture of L
   was attempted.
 

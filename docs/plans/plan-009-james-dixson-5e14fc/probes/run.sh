@@ -16,10 +16,10 @@
 # INCONCLUSIVE and also exits non-zero. Paths are resolved from this script's location.
 set -uo pipefail
 
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-BUNDLE="$(cd "$HERE/.." && pwd)"
+HERE="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+BUNDLE="$(cd -P "$HERE/.." && pwd -P)"
 REPO="$(git -C "$BUNDLE" rev-parse --show-toplevel)"            # this checkout (worktree or primary)
-PRIMARY="$(cd "$(git -C "$BUNDLE" rev-parse --path-format=absolute --git-common-dir)/.." && pwd)"  # primary checkout (.beads lives here)
+PRIMARY="$(cd -P "$(git -C "$BUNDLE" rev-parse --path-format=absolute --git-common-dir)/.." && pwd -P)"  # primary checkout (.beads lives here)
 [ -n "$PRIMARY" ] && [ -d "$PRIMARY" ] || { echo "FAIL: cannot resolve primary checkout" >&2; exit 1; }
 BUNDLE_REL="${BUNDLE#"$REPO"/}"
 BASE_COMMIT="${PLAN009_BASE:-30052b3}"
@@ -27,7 +27,8 @@ CACHE="${PLAN009_CACHE:-$HOME/.cache/pim-plan009}"
 SRC="$CACHE/src-$BASE_COMMIT"
 TARGET="$CACHE/target"
 EVID="$BUNDLE/evidence"
-LOGS="$EVID/logs"
+STAGE="$CACHE/stage"          # full mode writes ONLY here; evidence/ is replaced at the end on success
+LOGS="$STAGE/logs"
 PY=(env -u VIRTUAL_ENV uv run --no-project --quiet)
 MODE=full
 REQUIRE_SHIPPED_SMOKE=0
@@ -83,14 +84,17 @@ if [ "$MODE" = verify ]; then
 fi
 
 # ------------------------------------------------------------------ full mode
-mkdir -p "$LOGS"
+rm -rf "$STAGE"; mkdir -p "$LOGS"
 STAMP="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-# Checkout status, excluding only the harness's own output directory (evidence/), plus the primary
-# checkout's status excluding .worktrees/ (where this execution worktree lives).
+# Checkout status before/after. Nothing is written into the bundle until every stage has passed
+# (outputs are staged under the cache), so no path needs excluding except the primary checkout's
+# .worktrees/ subtree when this runs from an execution worktree.
 repo_status() {
-  git -C "$REPO" status --porcelain=v1 --untracked-files=all | grep -v "^.. $BUNDLE_REL/evidence/" | sed 's/^/checkout /'
-  git -C "$PRIMARY" status --porcelain=v1 --untracked-files=all | grep -v '^.. \.worktrees/' | sed 's/^/primary /'
-} 
+  git -C "$REPO" status --porcelain=v1 --untracked-files=all | sed 's/^/checkout /'
+  if [ "$PRIMARY" != "$REPO" ]; then
+    git -C "$PRIMARY" status --porcelain=v1 --untracked-files=all | grep -v '^.. \.worktrees/' | sed 's/^/primary /'
+  fi
+}
 repo_status_sorted() { repo_status | LC_ALL=C sort; }
 repo_status_sorted > "$CACHE/status-pre.txt"
 PRE_STATUS="$(shasum -a 256 < "$CACHE/status-pre.txt" | cut -c1-64)"
@@ -138,6 +142,7 @@ done
 repo_status_sorted > "$CACHE/status-post.txt"
 POST_STATUS="$(shasum -a 256 < "$CACHE/status-post.txt" | cut -c1-64)"
 diff "$CACHE/status-pre.txt" "$CACHE/status-post.txt" > "$LOGS/repo-status-diff.txt" 2>&1 || true
+cp -f "$RESULTS" "$LOGS/shipped-commands.tsv" 2>/dev/null || true
 BEADS_TOUCHED="$(find "$PRIMARY/.beads" -newer "$MARK" -type f 2>/dev/null | wc -l | tr -d ' ')"
 SHIM_CALLS="$(wc -l < "$CACHE/shim.log" | tr -d ' ')"
 
@@ -145,18 +150,15 @@ SHIM_CALLS="$(wc -l < "$CACHE/shim.log" | tr -d ' ')"
   --base "$BASE_FULL" --head "$HEAD_FULL" --drift "$DRIFT" --fetch-rc "$FETCH_RC" \
   --sandbox "${#SANDBOX[@]}" --pre-status "$PRE_STATUS" --post-status "$POST_STATUS" \
   --beads-touched "$BEADS_TOUCHED" --shim-calls "$SHIM_CALLS" --cache "$CACHE" \
-  --sandbox-write "$SB_WRITE" --sandbox-net "$SB_NET"
+  --sandbox-write "$SB_WRITE" --sandbox-net "$SB_NET" --out "$STAGE/baseline.json"
 AGG=$?
 if [ "$SHIPPED_ONLY" = 1 ]; then echo "shipped-only: aggregate rc=$AGG (not a full-suite result)"; exit $AGG; fi
 
 MODEL_RC=0
 if [ -f "$HERE/model/run_model.py" ]; then
   ( PATH="$SHIM:$PATH" UV_OFFLINE=1 with_timeout 300 "${SANDBOX[@]}" "${PY[@]}" "$HERE/model/run_model.py" \
-      --bundle "$BUNDLE" --out "$CACHE/model-out" ) > "$LOGS/model-full.log" 2>&1
+      --bundle "$BUNDLE" --out "$STAGE" ) > "$LOGS/model-full.log" 2>&1
   MODEL_RC=$?
-  if [ $MODEL_RC -eq 0 ]; then
-    cp -f "$CACHE"/model-out/*.json "$EVID/" || MODEL_RC=1
-  fi
   [ $MODEL_RC -eq 124 ] && echo "INCONCLUSIVE: model run exceeded 300 s" >&2
 else
   echo "FAIL: probes/model/run_model.py missing" >&2; MODEL_RC=1
@@ -164,8 +166,16 @@ fi
 
 CMP_RC=1
 if [ $AGG -eq 0 ] && [ $MODEL_RC -eq 0 ]; then
-  "${PY[@]}" "$HERE/build_comparison.py" > "$LOGS/comparison.log" 2>&1; CMP_RC=$?
+  "${PY[@]}" "$HERE/build_comparison.py" --evidence "$STAGE" > "$LOGS/comparison.log" 2>&1; CMP_RC=$?
 fi
-echo "shipped aggregate rc=$AGG model rc=$MODEL_RC comparison rc=$CMP_RC (logs: $LOGS)"
-[ $AGG -eq 0 ] && [ $MODEL_RC -eq 0 ] && [ $CMP_RC -eq 0 ] || exit 1
+echo "shipped aggregate rc=$AGG model rc=$MODEL_RC comparison rc=$CMP_RC (staged: $STAGE)"
+if ! { [ $AGG -eq 0 ] && [ $MODEL_RC -eq 0 ] && [ $CMP_RC -eq 0 ]; }; then
+  echo "FAIL: full run failed; recorded evidence in $EVID left untouched (staged outputs: $STAGE)" >&2
+  exit 1
+fi
+# Publish: replace recorded evidence and logs only after every stage passed.
+mkdir -p "$EVID/logs"
+find "$EVID/logs" -maxdepth 1 -type f ! -name .gitignore -delete
+cp -f "$LOGS"/* "$EVID/logs/"
+cp -f "$STAGE"/*.json "$EVID/"
 exec bash "$0" --verify-recorded

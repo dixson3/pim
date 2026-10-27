@@ -56,6 +56,11 @@ def costs(runs):
 
 
 def main() -> int:
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--evidence", default=str(EV), help="directory holding the six evidence files (run.sh stages them)")
+    global EV
+    EV = Path(ap.parse_args().evidence)
     docs = {f: json.loads((EV / f).read_text()) for f in FILES}
     cov = json.loads((B / "capture/coverage.json").read_text())
     fams = [f for f in cov["minimum_coverage"]["families"]]
@@ -97,7 +102,9 @@ def main() -> int:
     dep = [x for x in rel if any(e.get("removal_origin") == "deletion-op" for e in x["observed"]["releases"])]
     int01 = {"release_assertions": len(rel), "passes_depending_on_INT_01": len(dep),
              "scenarios": sorted({x["scenario"] for x in dep}),
-             "if_INT_01_rejected": f"C would fail OB-02/OB-09 in {len({x['scenario'] for x in dep})} scenarios; neither C nor L would then be AD-8-compatible as modelled. The AD-8-strict packaging C0 (supplemental) does not depend on INT-01."}
+             "definition": "an OB-02/OB-09 release_mechanisms assertion counts when any release it observed was a named removal emitted by a deletion operation (including scenarios that also contain standalone removals, e.g. S-F11-03, S-F12-03)",
+             "obligations": sorted({x["obligation"] for x in dep}),
+             "if_INT_01_rejected": f"C would fail OB-02 in {len({x['scenario'] for x in dep})} scenarios; no modelled candidate would then satisfy the full frozen oracle (C0 is supplemental and itself has binding failures and not-run cells)."}
     sup = c.get("supplemental", [])
     c0 = {"layer": "model", "supplemental": True, "counts_toward_frozen": False, "tally": tally(sup),
           "failed": sorted({x["assertion"] for x in sup if x["outcome"] == "fail"}),

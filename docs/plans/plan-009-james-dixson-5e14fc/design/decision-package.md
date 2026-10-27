@@ -17,7 +17,7 @@ shipped cell totals and the schedule counts are checked against `evidence/compar
 | # | Question | Recommendation | Default if unanswered |
 | :-- | :-- | :-- | :-- |
 | D1 | Accept the ADR's direction (candidate C semantics, REC-01–REC-12)? | accept | stays proposed; no implementation |
-| D2 | Confirm **INT-01**: removals emitted by a previewed deletion operation, enumerated by birth identity and journaled per edge under the operation name, are "explicit, named, journaled" in AD-8's sense. | confirm | C's AD-8 compatibility stays conditional. If rejected, C fails OB-02 in 29 scenarios and neither C nor L is AD-8-compatible as modelled; the AD-8-strict packaging C0 (explicit removals first) is the fallback |
+| D2 | Confirm **INT-01**: removals emitted by a previewed deletion operation, enumerated by birth identity and journaled per edge under the operation name, are "explicit, named, journaled" in AD-8's sense. | confirm | C's AD-8 compatibility stays conditional. If rejected, C fails OB-02 in 29 scenarios and **no modelled candidate satisfies the full frozen oracle**. The AD-8-strict packaging C0 (explicit removals first) is the candidate fallback, but it is supplemental and imperfect: 245 binding pass, 2 fail, 18 not-run, 1 measurement fail, and its combined-batch preview is untested |
 | D3 | Accept amendment **AD-8a** (tombstone counts as removal of all incident edges), which L needs? | **do not accept** | L remains incompatible |
 | D4 | Ship deletion irreversible first, or with cause-scoped restore? | irreversible first; restore later if needed | — |
 | D5 | Which apps get a cancel state and/or a declared cascade rule? | none by default; per-app later | retain-all only |
@@ -31,7 +31,7 @@ shipped cell totals and the schedule counts are checked against `evidence/compar
 | **control** | 6 model controls + 3 shipped controls | all detected (never counted as coverage) |
 | concurrency (model) | 9 replica scenarios per candidate; 2 writers + duplicate delivery | C 1620 schedules (6 enumerated, 3 sampled at 240), L 84 (all enumerated); all converged; cold rebuild equal; 0 replay effects, 0 reference resolutions |
 | preview (model) | 9 setups × 2 candidates + 5 F13 scenarios | deterministic, predicted = applied; stale-snapshot / stale-authority refusals; no disclosure |
-| supplemental (altered setups, never frozen coverage) | C0: explicit standalone removals inserted before each delete; deletion refuses while live blocking edges remain | 245 binding pass, 2 fail, 18 not-run (preview-apply scenarios) |
+| supplemental (altered setups, never frozen coverage) | C0: explicit standalone removals inserted before each delete; deletion refuses while live blocking edges remain | 245 binding pass, 2 fail, 18 not-run (preview-apply scenarios); 1 measurement fail (PM-06) |
 | amendments | — | none run; AD-8a is text only |
 
 A model pass is **not shipped** behaviour. The shipped layer is a calibration subset and the status
@@ -56,8 +56,9 @@ quo, not a candidate.
 | F13 preview | 5 | 21/21 | 20/21 | OB-02 |
 | F14 survivors / walk | 6 | 26/26 | 26/26 | — |
 
-Headline: C 265/265, L 230/265. INT-01-dependent passes: 29 — C's release assertions in 29
-scenarios hold only under INT-01.
+Headline: C 265/265, L 230/265. INT-01-dependent passes: 29 — C's OB-02 release assertions in 29
+scenarios hold only under INT-01 (counted when any observed release was emitted by a deletion
+operation, including mixed cases).
 
 Every mandatory family has at least one executed case for each candidate (F11: 7 ≥ 6).
 L passes every other obligation: convergence, identity, non-disclosure, no fabricated completion,

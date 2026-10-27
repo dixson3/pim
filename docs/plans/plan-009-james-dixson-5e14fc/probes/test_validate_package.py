@@ -18,7 +18,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 BUNDLE = HERE.parent
 VALIDATOR = HERE / "validate_package.py"
-PARTS = ["capture", "references", "findings", "evidence", "design", "probes"]
+PARTS = ["capture", "references", "findings", "evidence", "design", "probes", "assets"]
 
 
 def run(bundle: Path, section: str):
@@ -204,6 +204,18 @@ class TestReportMutations(Base):
         d["supplemental"][0]["candidate"] = "C"
         self.jsave("evidence/cascade.json", d)
         self.rejects("evidence", "supplemental result masquerades as frozen candidate C")
+
+    def test_wrong_figure_in_upstream_draft(self):
+        d = self.jload("evidence/comparison.json")
+        n = d["candidates"]["C"]["tally"]["binding"]["pass"]
+        p = self.tmp / "assets/upstream-drafts/24.md"
+        p.write_text(p.read_text().replace(f"{n}/", f"{n - 1}/"))
+        self.rejects("report", "upstream draft 24.md does not state derived figure")
+
+    def test_wrong_c0_figure(self):
+        p = self.tmp / "design/decision-package.md"
+        p.write_text(p.read_text().replace("245 binding pass", "246 binding pass"))
+        self.rejects("report", "decision-package.md does not state supplemental C0 figure")
 
     def test_amendment_presented_as_accepted(self):
         d = self.jload("evidence/comparison.json")

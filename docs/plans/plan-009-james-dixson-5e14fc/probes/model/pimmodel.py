@@ -198,6 +198,7 @@ class Policy:
 
     name = "?"
     tombstone_satisfies = False
+    derived_liveness = False  # True when edges die implicitly with a tombstoned endpoint (L)
     lookup_cost = 1  # record lookups per edge-effectiveness test (PM-04 read-cost proxy)
 
     def __init__(self, app: dict):
@@ -249,6 +250,7 @@ class C0(Policy):
 
 class L(Policy):
     name = "L"
+    derived_liveness = True
     lookup_cost = 3  # edge presence + both endpoint tombstone registers
 
     def effective(self, s, e):
@@ -675,7 +677,7 @@ class Replica:
         lost = sorted([u, v] for u in survivors for v in before_w.get(u, set())
                       if v in survivors and v not in after_w.get(u, set()))
         incident = sorted(e for e, x in sim.state.edges.items() if x["added"] and node in (x["from"], x["to"]))
-        if self.pol.name == "L":
+        if self.pol.derived_liveness:
             affected = incident
         else:
             affected = sorted(set(resp.get("affected_edges", [])))
@@ -693,7 +695,7 @@ class Replica:
                               "to": sim.state.edges[e]["to"], "type": sim.state.edges[e]["type"],
                               "direction": "self" if sim.state.edges[e]["from"] == sim.state.edges[e]["to"] else ("outgoing" if sim.state.edges[e]["from"] == node else "incoming"),
                               "owner_ns": sim.state.edges[e]["ns"],
-                              "disposition": ("derived-dead" if self.pol.name == "L" else ("remove" if e in affected else "retain-lineage")),
+                              "disposition": ("derived-dead" if self.pol.derived_liveness else ("remove" if e in affected else "retain-lineage")),
                               "write_authorized": self.can_write(sim.state.edges[e]["ns"])} for e in incident],
             "newly_ready": sorted(n for n in after_r if after_r[n]["ready"] and not before_r.get(n, {}).get("ready")),
             "newly_blocked": sorted(n for n in after_r if after_r[n]["blockers"] and not before_r.get(n, {}).get("blockers")),

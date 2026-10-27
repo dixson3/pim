@@ -30,7 +30,7 @@ start with `<cache>` (default `$HOME/.cache/pim-plan009`) or `<repo>`.
 | :-- | :-- | :-- |
 | No network during probes | macOS `sandbox-exec` profile `(deny network*)` around every cargo test and the model run; `cargo fetch` runs **before**, outside the sandbox, and every test uses `--offline --locked` | self-test: an HTTPS connect under the profile was **denied** |
 | No repository or real-store writes | same profile denies `file-write*` under the execution checkout, the primary checkout, `~/.pim`, `~/.config/pim`, `~/.beads` | self-test: `touch <checkout>/.plan009-sandbox-selftest` under the profile was **denied** |
-| Repository unchanged | sorted `git status --porcelain` of the execution checkout (excluding only this bundle's `evidence/`, which the un-sandboxed aggregator writes) and of the primary checkout (excluding `.worktrees/`), before and after; the diff is kept in `evidence/logs/repo-status-diff.txt` | unchanged (empty diff) |
+| Repository unchanged | sorted `git status --porcelain` of the checkout (and, from an execution worktree, of the primary checkout excluding `.worktrees/`) before and after; nothing is excluded from the checkout because a full run writes **only** to `<cache>/stage` and publishes into `evidence/` after every stage has passed; the diff is kept in `evidence/logs/repo-status-diff.txt` | unchanged (empty diff) |
 | `.beads` untouched | count of files under the primary checkout's `.beads/` newer than a run marker | 0 |
 | No bd / pim / gh invocation | shim executables first on `PATH` log and exit 97 | 0 invocations |
 | Disposable stores only | probes use `MemoryJournal`, `tempfile` SQLite databases and `tempfile` bare git repositories | by source inspection of `probes/baseline/*.rs` |
@@ -56,7 +56,8 @@ timeout as INCONCLUSIVE.
 - The no-effect and no-resolution properties of shipped replay are partly inferred from source
   (`Store::rebuild` folds without dispatching triggers; `RefAdd` fold stores the string). The
   shipped cell `A-S-F09-01-1` (effects) is therefore recorded as `not-run`.
-- Bundle-local evidence files are written by the un-sandboxed aggregator; that is the only write
-  outside `<cache>` and it is confined to `evidence/`.
+- Evidence is staged under `<cache>/stage` and copied into `evidence/` only after the shipped
+  aggregate, the model run and the comparison all pass; a failed full run leaves the recorded
+  evidence untouched. That final copy is the only write into the repository.
 - Change scope: the execution branch differs from `main` only under
   `docs/plans/plan-009-james-dixson-5e14fc/` (re-verified at final review, Issue 3.3).

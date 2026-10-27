@@ -308,6 +308,20 @@ def report(b: Path, c: Check):
             t = p.read_text()
             for h in head:
                 c(h in t, f"{p.name} does not state derived figure '{h}'")
+    c0 = cmp["candidates"].get("C0", {}).get("tally", {})
+    if c0:
+        fig = f'{c0["binding"]["pass"]} binding pass, {c0["binding"]["fail"]} fail'
+        for p in (adr, pkg):
+            if p.exists():
+                c(fig in p.read_text(), f"{p.name} does not state supplemental C0 figure '{fig}'")
+    for d in sorted((b / "assets/upstream-drafts").glob("*.md")) if (b / "assets/upstream-drafts").exists() else []:
+        t = d.read_text()
+        c("DRAFT ONLY" in t and "Not published" in t, f"upstream draft {d.name} not marked as an unpublished draft")
+        c(re.search(r"\b(has been|was|is now|now) (accepted|implemented)\b", t, re.I) is None,
+          f"upstream draft {d.name} claims acceptance or implementation")
+        if d.name == "24.md":
+            for h in head[:3]:
+                c(h.split(": ")[-1] in t, f"upstream draft 24.md does not state derived figure '{h}'")
     if pkg.exists():
         t = pkg.read_text()
         S = cmp["candidates"]["S"]["outcomes"]

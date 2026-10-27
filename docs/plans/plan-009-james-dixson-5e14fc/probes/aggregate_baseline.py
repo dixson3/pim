@@ -46,7 +46,7 @@ def compare(observed, expected) -> bool:
 def main() -> int:
     ap = argparse.ArgumentParser()
     for k in ["bundle", "logs", "stamp", "base", "head", "drift", "fetch-rc", "sandbox", "pre-status",
-              "post-status", "beads-touched", "shim-calls", "cache", "sandbox-write", "sandbox-net"]:
+              "post-status", "beads-touched", "shim-calls", "cache", "sandbox-write", "sandbox-net", "out"]:
         ap.add_argument("--" + k, required=True)
     a = ap.parse_args()
     bundle, logs = Path(a.bundle), Path(a.logs)
@@ -210,8 +210,7 @@ def main() -> int:
         problems.append("sandbox self-test did not deny write/network")
     if not doc["isolation"]["repo_status_unchanged"] or int(a.shim_calls) or int(a.beads_touched):
         problems.append("isolation invariant violated")
-    (bundle / "evidence").mkdir(exist_ok=True)
-    (bundle / "evidence/baseline.json").write_text(json.dumps(doc, indent=1, sort_keys=False) + "\n")
+    Path(a.out).write_text(json.dumps(doc, indent=1, sort_keys=False) + "\n")
     print(f"baseline: commands={len(commands)} passed={totals['passed']} failed={totals['failed']} probes={len(obs)} cells={len(cells)} problems={len(problems)}")
     return 1 if problems else 0
 
