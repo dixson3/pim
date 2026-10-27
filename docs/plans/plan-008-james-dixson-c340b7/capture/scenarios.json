@@ -1,0 +1,3586 @@
+{
+  "schema": "plan-008/scenarios/v1",
+  "frozen": true,
+  "frozen_at_issue": "1.1",
+  "amendment_rule": "Expected outcomes are frozen. A later issue that must change an expectation appends a row to capture/oracle-amendments.md (scenario/assertion, old, new, reason, issue) and edits this file in the same commit; silent edits are forbidden.",
+  "pim_baseline": "a2c2679ab8b4fc4ee825dd9991ea2315224686dd",
+  "conventions": [
+    "Oracles state required user-visible outcomes in logical labels (t1, d1, ...). Probes normalise content-hash ids to these labels; no timestamps or temp paths in observations.",
+    "Set semantics: listings, frontiers and blocker lists are compared as sets; no candidate is required to return rows in any order (R-36).",
+    "A blocker is reported as (node label, edge label or edge type, reason). Current-library Blocker carries edge type, not edge id; mapping (from, to, type) to a unique fixture edge label is an allowed normalisation when unique.",
+    "Journal invariance = equal entry count and equal sha256 of the canonical normalised entry list; projection invariance = equal sha256 of the canonical normalised projection.",
+    "Where an assertion depends on a candidate capability that the candidate lacks, the result is 'unsupported' with the limitation kind (library-limitation vs unmet-adoption-requirement); it is never rewritten as pass.",
+    "History cutoffs are logical (journal prefix / stamp); every historical answer names the AppSpec interpretation it used.",
+    "Assertions marked 'current-library' or 'calibration' state shipped behaviour expected from source/plan-006 evidence; 1.2 measures them and records any mismatch as an amendment, not a silent edit.",
+    "'Default listing' and 'default work listing' refer to the declared policies (POL-*) expressed in each candidate's own representation.",
+    "Family ids F-00..F-18 are plan-008's. Plan-007 consumer families are written F1..F10 and plan-006 defects F1..F9 (no hyphen); defect controls live in F-00."
+  ],
+  "candidates": {
+    "baseline": "shipped library via real crate APIs (layer current-library)",
+    "V-shipped": "shipped declarative views only: ListFilter, app [commands.list], node select args (layer current-library)",
+    "V-rich": "views-only with explicitly PROPOSED richer predicates over authoritative app state, incl. edge predicates and local view config; no per-object participation (layer candidate-model)",
+    "P": "independent reversible Included/Excluded registers for nodes and edges, opt-in coupling, local narrowing (candidate-model)",
+    "D": "participation derived from AppSpec mappings plus explicit override policy (candidate-model)",
+    "C-derived": "progress class derived from authoritative app state; cross-cuts V/P/D (candidate-model)",
+    "C-register": "independently mutable class register; cross-cuts V/P/D (candidate-model)"
+  },
+  "specs": {
+    "issue@v1": {
+      "file": "capture/fixtures/appspecs/issue.toml",
+      "shipped": true,
+      "label": "H1"
+    },
+    "issue@v2x": {
+      "file": "capture/fixtures/appspecs-variants/issue-v2x.toml",
+      "shipped": false,
+      "label": "H2",
+      "delta": "adds task status review; in_progress->review->in_progress|closed; [app].version 2"
+    },
+    "issue@v3x": {
+      "file": "capture/fixtures/appspecs-variants/issue-v3x.toml",
+      "shipped": false,
+      "label": "H3",
+      "delta": "removes status deferred from task/epic and its transitions; [app].version 3"
+    },
+    "guidance@v1": {
+      "file": "capture/fixtures/appspecs/guidance.toml",
+      "shipped": true
+    },
+    "provenance@v1": {
+      "file": "capture/fixtures/appspecs/provenance.toml",
+      "shipped": true
+    }
+  },
+  "policies": {
+    "POL-ISSUE-DEFAULT-1": {
+      "app": "issue",
+      "statement": "Beads-style default work listing (R-04/R-05/R-21): hides effective-status closed, kind gate, and nodes marked ephemeral (fixture marker: label 'wisp'); each of the three filters is independently overridable (include-closed / include-gates / include-ephemeral).",
+      "nature": "app-declared view policy; NOT a memory rule (NB-5). Candidates express it in their own representation."
+    },
+    "POL-ISSUE-RECORD-1": {
+      "app": "issue",
+      "statement": "Record/recall listing: all non-tombstoned nodes of the namespace regardless of completion; ephemeral nodes included only on request.",
+      "nature": "app-declared view policy"
+    },
+    "POL-ISSUE-DEFAULT-2": {
+      "app": "issue",
+      "statement": "As POL-ISSUE-DEFAULT-1 and additionally hides effective-status deferred (domain deferral, not done).",
+      "nature": "app-declared view policy used by F-02 and F-10"
+    },
+    "POL-ISSUE-ELIG-1": {
+      "app": "issue",
+      "statement": "Work-queue eligibility excludes containers (kind epic) from the drained frontier, per the consumer requirement behind R-11/R-35; containers are closed explicitly.",
+      "nature": "app-declared eligibility policy; bd 1.3.1's containers-in-frontier (BD-03) is NOT the oracle"
+    },
+    "CM-1": {
+      "app": "issue, provenance (guidance deliberately unmapped)",
+      "statement": "Candidate class mapping for C: issue open|blocked|deferred -> to-do, in_progress -> in-progress, closed -> done; provenance claim proposed|contested -> in-progress, accepted|retracted -> done; source/evidence open -> to-do, closed -> done; guidance: NO mapping (no-class).",
+      "nature": "fixture mapping for class comparisons only; not a proposal that classes are universal"
+    },
+    "CM-2": {
+      "app": "issue@v2x",
+      "statement": "As CM-1 but blocked -> in-progress and review -> in-progress.",
+      "nature": "fixture mapping used for mapping-induced reclassification (F-10)"
+    }
+  },
+  "fixtures": {
+    "FX-ISSUE-A": {
+      "namespace": "w",
+      "appspec": "issue@v1 (capture/fixtures/appspecs/issue.toml, shipped, hash label H1)",
+      "nodes": {
+        "t1": "task open title 'a'",
+        "t2": "task open title 'b' (unfinished prerequisite)",
+        "t3": "task closed via the app close verb, reason 'postmortem: root cause X' (durable completed record)",
+        "t4": "task open",
+        "t5": "task open",
+        "e1": "epic open (container)",
+        "t6": "task in_progress, assignee alice (claimed by alice)",
+        "t7": "task open",
+        "g1": "gate open, label await:human",
+        "t8": "task open",
+        "t9": "task open",
+        "w1": "task open, label 'wisp' (ephemeral marker; shipped issue app has no ephemeral concept)"
+      },
+      "edges": {
+        "d1": "t4 -blocks-> t2",
+        "d2": "t5 -blocks-> t3",
+        "c1": "t6 -parent-child-> e1",
+        "c2": "t7 -parent-child-> e1",
+        "d3": "t8 -blocks-> g1",
+        "r1": "t9 -related-> t2",
+        "x1": "t9 -discovered-from-> t1"
+      },
+      "notes": "Edge direction follows apps/issue.toml: from depends on / is held by to; parent-child goes child -> parent. Nodes are created through the app layer of a namespace bound to issue@v1 so creation stamps (app, app_hash; pim-app config.rs stamp_props) are present."
+    },
+    "FX-GUIDE-A": {
+      "namespace": "g",
+      "appspec": "guidance@v1 (capture/fixtures/appspecs/guidance.toml, shipped)",
+      "nodes": {
+        "r1": "rule superseded, label scope:repo, text 'use bd batch for dep wiring'",
+        "r2": "rule active, label scope:repo (created by remember --supersedes r1)",
+        "gd1": "guidance active, label scope:repo",
+        "r3": "rule retired, label scope:global"
+      },
+      "edges": {
+        "s1": "r2 -supersedes-> r1",
+        "el1": "gd1 -elaborates-> r2"
+      }
+    },
+    "FX-PROV-A": {
+      "namespace": "p",
+      "appspec": "provenance@v1 (capture/fixtures/appspecs/provenance.toml, shipped)",
+      "nodes": {
+        "c1": "claim proposed",
+        "ev1": "evidence open",
+        "ev2": "evidence open",
+        "src1": "source open",
+        "c2": "claim proposed"
+      },
+      "edges": {
+        "sp1": "ev1 -supports{confidence:0.8}-> c1",
+        "rf1": "ev2 -refutes{confidence:0.6}-> c1",
+        "ct1": "c1 -cites-> src1",
+        "df1": "c2 -derived-from-> c1"
+      }
+    },
+    "FX-ONTO-A": {
+      "namespace": "o",
+      "appspec": "none (unbound / generic mode; default blocking edge types {blocks})",
+      "nodes": {
+        "dog": "concept",
+        "canine": "concept",
+        "mammal": "concept",
+        "organ": "concept"
+      },
+      "edges": {
+        "o1": "dog -subClassOf-> canine",
+        "o2": "canine -equivalentTo-> dog",
+        "o3": "dog -equivalentTo-> canine",
+        "o4": "mammal -hasPart-> organ",
+        "o5": "organ -partOf-> mammal"
+      }
+    },
+    "FX-LEGACY-A": {
+      "namespace": "l (generic) and lw (issue@v1-bound)",
+      "appspec": "none for l; issue@v1 for lw",
+      "nodes": {
+        "la": "task: Create; Close{reason:'done'}",
+        "lb": "task: Create; Close; Reopen",
+        "lc": "task: Create; Set status='closed' (prop only, no Close op)",
+        "ld": "task: Create with props.status='in_progress'; Close (props.status stays in_progress)",
+        "le": "task in lw: issue close verb from in_progress (writes only Close), then issue reopen verb (Set status=open + Reopen)"
+      },
+      "edges": {},
+      "notes": "Disposable legacy-meaning fixture generated per run from this op list; the journal bytes produced are preserved under the probe's scratch dir and hashed, never upgraded in place. Plan-006 legacy fixtures (capture/source-manifest.json) are referenced, not copied."
+    }
+  },
+  "families": [
+    {
+      "id": "F-00",
+      "title": "known-defect controls (non-semantic)",
+      "semantic": false,
+      "intent": "Plan-006 defects F1-F9 reproduced or recorded as controls/limitations. Never candidate evidence."
+    },
+    {
+      "id": "F-01",
+      "title": "completed-but-included records",
+      "semantic": true,
+      "intent": "Completion must not imply exclusion from recall/participation (NB-5)."
+    },
+    {
+      "id": "F-02",
+      "title": "unfinished-but-excluded blockers",
+      "semantic": true,
+      "intent": "Absence from a default view never satisfies an unfinished prerequisite."
+    },
+    {
+      "id": "F-03",
+      "title": "independent edge selection",
+      "semantic": true,
+      "intent": "Edges are selected independently of nodes; hiding an edge from a view never disables a dependency; ontology cycles are data."
+    },
+    {
+      "id": "F-04",
+      "title": "coupled changes and atomic refusal",
+      "semantic": true,
+      "intent": "Opt-in coupling of state and visibility/participation/class is all-or-nothing; refusals leave journal and projection unchanged."
+    },
+    {
+      "id": "F-05",
+      "title": "override set/clear/re-include/local narrowing",
+      "semantic": true,
+      "intent": "Explicit per-object decisions (where a candidate has them), their clearing, re-inclusion, and agent-local narrowing."
+    },
+    {
+      "id": "F-06",
+      "title": "unmapped/unbound kinds and no-class queries",
+      "semantic": true,
+      "intent": "Kinds or namespaces without a mapping/spec get explicit diagnostics, never silent classification."
+    },
+    {
+      "id": "F-07",
+      "title": "mixed-app refs and edges",
+      "semantic": true,
+      "intent": "Opaque refs vs traversable cross-app edges; whose spec interprets a cross-app blocker."
+    },
+    {
+      "id": "F-08",
+      "title": "same-class and boundary transitions",
+      "semantic": true,
+      "intent": "Ordinary transition events vs class-boundary events; same-class moves; crossing and re-crossing."
+    },
+    {
+      "id": "F-09",
+      "title": "retry, replay and concurrent arrival (bounded conflict pairs)",
+      "semantic": true,
+      "intent": "Both arrival orders, duplicate delivery vs distinct retry, losing transitions retained."
+    },
+    {
+      "id": "F-10",
+      "title": "AppSpec change",
+      "semantic": true,
+      "intent": "Rebinding, creation stamps, mapping-induced reclassification, removed statuses, current vs historical interpretation."
+    },
+    {
+      "id": "F-11",
+      "title": "correction, retraction and history",
+      "semantic": true,
+      "intent": "As-of queries at logical cutoffs, retained evidence/attribution, revision vs supersession vs assessment vs versioning."
+    },
+    {
+      "id": "F-12",
+      "title": "legacy Close/Reopen interpretation",
+      "semantic": true,
+      "intent": "Core open/closed authority removal and read-time interpretation of legacy Close/Reopen without Close->exclusion."
+    },
+    {
+      "id": "F-13",
+      "title": "read-only selection and journal invariance",
+      "semantic": true,
+      "intent": "Every query/view/readiness/class/history read leaves journal, projection and effect sinks unchanged."
+    },
+    {
+      "id": "F-14",
+      "title": "independent default filters and ephemerality (R-04/R-05/R-21, NB-6)",
+      "semantic": true,
+      "intent": "Three independent beads default filters as app-declared views; ephemerality distinct from participation."
+    },
+    {
+      "id": "F-15",
+      "title": "readiness eligibility vs satisfaction; claim and resume (R-09/R-11/R-12/R-27)",
+      "semantic": true,
+      "intent": "Eligibility and satisfaction are separate; claim/resume semantics; blocker identities and reasons."
+    },
+    {
+      "id": "F-16",
+      "title": "Active-as-progress vs participation; optional-class counterexamples",
+      "semantic": true,
+      "intent": "Whether Included/Active/Excluded is one axis; supersession, reassessment, torn states, no-class."
+    },
+    {
+      "id": "F-17",
+      "title": "completion, gates, tombstones and explicit container completion (R-07/R-15/R-16/R-35)",
+      "semantic": true,
+      "intent": "Close-with-reason vs exclusion vs existence removal; gates; no automatic container completion."
+    },
+    {
+      "id": "F-18",
+      "title": "host effects on apply/fold/rebuild/sync",
+      "semantic": true,
+      "intent": "Effects run only on local commit; fold/rebuild/sync/replay run none; no exactly-once claims."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "S-01",
+      "family": "F-01",
+      "title": "Closed issue documenting a postmortem stays recallable",
+      "question_groups": [
+        "Q-04",
+        "Q-09",
+        "Q-18"
+      ],
+      "nb": [
+        "NB-5"
+      ],
+      "requirements": [
+        "R-04",
+        "R-07"
+      ],
+      "handoff_questions": [
+        "HQ-01"
+      ],
+      "fixture": {
+        "base": "FX-ISSUE-A"
+      },
+      "policies": [
+        "POL-ISSUE-DEFAULT-1",
+        "POL-ISSUE-RECORD-1"
+      ],
+      "operations": [
+        "query default work listing of kind task (POL-ISSUE-DEFAULT-1)",
+        "query record listing (POL-ISSUE-RECORD-1)",
+        "point read t3"
+      ],
+      "oracle": [
+        {
+          "id": "S-01.a",
+          "observable": "default work listing, kind task",
+          "expect": "excludes t3; includes t1,t2,t4,t5,t6,t7,t8,t9; excludes w1 (ephemeral)"
+        },
+        {
+          "id": "S-01.b",
+          "observable": "record listing, kind task",
+          "expect": "includes t3 together with t1,t2,t4,t5,t6,t7,t8,t9"
+        },
+        {
+          "id": "S-01.c",
+          "observable": "point read t3",
+          "expect": "found; completion state closed; close reason exactly 'postmortem: root cause X'"
+        },
+        {
+          "id": "S-01.d",
+          "observable": "any participation/selection read of t3",
+          "expect": "t3 is never reported as excluded from memory, removed or tombstoned because it is closed"
+        },
+        {
+          "id": "S-01.e",
+          "observable": "journal after all three reads",
+          "expect": "length and content hash unchanged"
+        }
+      ],
+      "representation_freedom": "V expresses the two listings as two declared views over app state; P keeps t3 Included and applies the closed filter as a view; D must not derive Excluded from closed for recall purposes (NB-5) - a D mapping that removes t3 from the record listing fails b."
+    },
+    {
+      "id": "S-02",
+      "family": "F-01",
+      "title": "Active rule remains recalled indefinitely; superseded rule addressable",
+      "question_groups": [
+        "Q-09",
+        "Q-18"
+      ],
+      "nb": [
+        "NB-1",
+        "NB-5"
+      ],
+      "requirements": [],
+      "handoff_questions": [],
+      "fixture": {
+        "base": "FX-GUIDE-A"
+      },
+      "policies": [],
+      "operations": [
+        "guidance recall (no args)",
+        "guidance recall --scope repo",
+        "point read r1",
+        "list incoming/outgoing edges of r1"
+      ],
+      "oracle": [
+        {
+          "id": "S-02.a",
+          "observable": "recall (default)",
+          "expect": "lists exactly {r2, gd1}"
+        },
+        {
+          "id": "S-02.b",
+          "observable": "recall --scope repo",
+          "expect": "lists exactly {r2, gd1}"
+        },
+        {
+          "id": "S-02.c",
+          "observable": "point read r1",
+          "expect": "found; status superseded; not reported as closed, done or deleted"
+        },
+        {
+          "id": "S-02.d",
+          "observable": "edges of r1",
+          "expect": "incoming supersedes edge s1 from r2 is visible"
+        },
+        {
+          "id": "S-02.e",
+          "observable": "r2 after N reads with no writes",
+          "expect": "r2 remains in recall; no workflow transition is required for r2 to remain recalled"
+        }
+      ],
+      "notes": "Shipped `recall` is the declarative view `filter = { status = \"active\", ... }` (plan-006 M6)."
+    },
+    {
+      "id": "S-03",
+      "family": "F-01",
+      "title": "Accepted claim is done for readiness yet included for recall",
+      "question_groups": [
+        "Q-09",
+        "Q-18"
+      ],
+      "nb": [
+        "NB-2",
+        "NB-5"
+      ],
+      "requirements": [
+        "R-11"
+      ],
+      "handoff_questions": [],
+      "fixture": {
+        "base": "FX-PROV-A",
+        "delta": [
+          "c1 proposed -> accepted (P8 guard not enforced by shipped spec; recorded as such)"
+        ]
+      },
+      "policies": [],
+      "operations": [
+        "provenance pending (readiness builtin)",
+        "list claims with status accepted",
+        "list claims (all statuses)"
+      ],
+      "oracle": [
+        {
+          "id": "S-03.a",
+          "observable": "pending after acceptance",
+          "expect": "c1 is not pending (accepted is a done status); c2 is no longer held by c1 via df1"
+        },
+        {
+          "id": "S-03.b",
+          "observable": "claims-of-record listing",
+          "expect": "includes c1 with status accepted"
+        },
+        {
+          "id": "S-03.c",
+          "observable": "all-claims listing",
+          "expect": "includes c1 and c2"
+        },
+        {
+          "id": "S-03.d",
+          "observable": "c1 participation/selection",
+          "expect": "c1 is not reported as excluded because it is done"
+        }
+      ]
+    },
+    {
+      "id": "S-04",
+      "family": "F-02",
+      "title": "Unfinished prerequisite absent from default view still blocks",
+      "question_groups": [
+        "Q-04",
+        "Q-09"
+      ],
+      "nb": [],
+      "requirements": [
+        "R-11",
+        "R-12"
+      ],
+      "handoff_questions": [
+        "HQ-02"
+      ],
+      "fixture": {
+        "base": "FX-ISSUE-A"
+      },
+      "policies": [
+        "POL-ISSUE-DEFAULT-2"
+      ],
+      "operations": [
+        "make t2 absent from the default work listing using the candidate's own mechanism (see representation_freedom)",
+        "query default work listing",
+        "query readiness of t4 with explanation",
+        "point read t2"
+      ],
+      "oracle": [
+        {
+          "id": "S-04.a",
+          "observable": "default work listing",
+          "expect": "does not include t2"
+        },
+        {
+          "id": "S-04.b",
+          "observable": "readiness of t4",
+          "expect": "not ready; blockers = [{node: t2, edge: d1 (type blocks), reason: unsatisfied - t2 not in done statuses}]"
+        },
+        {
+          "id": "S-04.c",
+          "observable": "satisfaction of t2",
+          "expect": "t2 is reported unsatisfied (not done); absence from the view does not satisfy it"
+        },
+        {
+          "id": "S-04.d",
+          "observable": "point read t2",
+          "expect": "found, non-tombstoned, effective status unchanged by the selection itself"
+        },
+        {
+          "id": "S-04.e",
+          "observable": "journal",
+          "expect": "the selection itself adds zero entries for V (a view choice; any domain transition V relies on, e.g. deferral, is a separately declared domain write made for domain reasons); P/D add exactly their declared participation/override entries, none of them a workflow transition"
+        }
+      ],
+      "representation_freedom": "V may make t2 absent only through authoritative domain state that the declared default view hides for domain reasons (e.g. domain deferral -> status deferred under POL-ISSUE-DEFAULT-2); V must NOT introduce a hide-only state or per-object hide field (plan-006 A1 lesson). P uses an Excluded register value; D uses an override or a derived mapping. The required outcome (b, c) is identical for all."
+    },
+    {
+      "id": "S-05",
+      "family": "F-02",
+      "title": "Tombstone is existence removal, not exclusion (calibration)",
+      "question_groups": [
+        "Q-08",
+        "Q-09"
+      ],
+      "nb": [],
+      "requirements": [
+        "R-15"
+      ],
+      "handoff_questions": [
+        "HQ-06"
+      ],
+      "fixture": {
+        "base": "FX-ISSUE-A"
+      },
+      "policies": [],
+      "operations": [
+        "current-library: Tombstone t2; readiness of t4",
+        "every candidate: its exclusion operation on t2; readiness of t4"
+      ],
+      "oracle": [
+        {
+          "id": "S-05.a",
+          "observable": "current-library readiness of t4 after Tombstone(t2)",
+          "expect": "t4 ready (tombstone satisfies dependents; plan-006 M3) - recorded as an existence-removal property, not a selection outcome"
+        },
+        {
+          "id": "S-05.b",
+          "observable": "after each candidate's exclusion of t2",
+          "expect": "t2 is not tombstoned and t4 remains blocked by t2 via d1"
+        },
+        {
+          "id": "S-05.c",
+          "observable": "candidate exclusion implementation",
+          "expect": "no candidate implements selection/exclusion by issuing Tombstone or deleting data"
+        }
+      ]
+    },
+    {
+      "id": "S-06",
+      "family": "F-02",
+      "title": "Hidden evidence still holds a claim pending",
+      "question_groups": [
+        "Q-09"
+      ],
+      "nb": [
+        "NB-2"
+      ],
+      "requirements": [
+        "R-12"
+      ],
+      "handoff_questions": [
+        "HQ-02"
+      ],
+      "fixture": {
+        "base": "FX-PROV-A"
+      },
+      "policies": [],
+      "operations": [
+        "provenance pending --explain",
+        "claim listing (evidence/source never listed by the app)"
+      ],
+      "oracle": [
+        {
+          "id": "S-06.a",
+          "observable": "pending of c1",
+          "expect": "c1 held; blockers = {ev1 via sp1 (type supports, role blocker), ev2 via rf1 (type refutes, role blocker)}"
+        },
+        {
+          "id": "S-06.b",
+          "observable": "pending of c2",
+          "expect": "c2 held by c1 via df1 (type derived-from)"
+        },
+        {
+          "id": "S-06.c",
+          "observable": "claim listing",
+          "expect": "does not include ev1, ev2 or src1; their absence does not satisfy them"
+        },
+        {
+          "id": "S-06.d",
+          "observable": "edge props",
+          "expect": "sp1.confidence=0.8 and rf1.confidence=0.6 are readable"
+        }
+      ]
+    },
+    {
+      "id": "S-07",
+      "family": "F-03",
+      "title": "Edge views select edges independently of nodes",
+      "question_groups": [
+        "Q-04",
+        "Q-05"
+      ],
+      "nb": [],
+      "requirements": [
+        "R-12"
+      ],
+      "handoff_questions": [
+        "HQ-02",
+        "HQ-09"
+      ],
+      "fixture": {
+        "base": "FX-ISSUE-A"
+      },
+      "policies": [],
+      "operations": [
+        "planning-graph view: blocking edges only",
+        "provenance-trail view: discovered-from edges only",
+        "node listing under each view"
+      ],
+      "oracle": [
+        {
+          "id": "S-07.a",
+          "observable": "planning-graph view edges",
+          "expect": "exactly {d1, d2, c1, c2, d3}"
+        },
+        {
+          "id": "S-07.b",
+          "observable": "provenance-trail view edges",
+          "expect": "exactly {x1}"
+        },
+        {
+          "id": "S-07.c",
+          "observable": "node listing under either edge view",
+          "expect": "t1, t2 and t9 remain listed; hiding r1/x1 hides no node"
+        },
+        {
+          "id": "S-07.d",
+          "observable": "readiness under either view",
+          "expect": "identical to readiness with no view (view does not change blockers)"
+        }
+      ],
+      "representation_freedom": "V-shipped has no declarative edge predicate (ListFilter is node-only): its cells are expected to record unsupported, not a semantic rejection of V. V-rich/P/D may implement edge selection differently."
+    },
+    {
+      "id": "S-08",
+      "family": "F-03",
+      "title": "Hiding a blocking edge from a view does not disable the dependency",
+      "question_groups": [
+        "Q-05",
+        "Q-09"
+      ],
+      "nb": [],
+      "requirements": [
+        "R-12"
+      ],
+      "handoff_questions": [
+        "HQ-02"
+      ],
+      "fixture": {
+        "base": "FX-ISSUE-A"
+      },
+      "policies": [],
+      "operations": [
+        "select a view (or edge exclusion) that hides d1",
+        "readiness of t4",
+        "history of d1"
+      ],
+      "oracle": [
+        {
+          "id": "S-08.a",
+          "observable": "readiness of t4 while d1 is hidden/excluded from views",
+          "expect": "not ready; blocker t2 via d1 still reported"
+        },
+        {
+          "id": "S-08.b",
+          "observable": "any operation that releases t4 without t2 finishing",
+          "expect": "is a distinct, named, journaled operation with actor (e.g. EdgeRemove, or an explicitly OPERATIONAL edge-participation policy labelled as such) - never a side effect of view choice"
+        },
+        {
+          "id": "S-08.c",
+          "observable": "history after such an operation",
+          "expect": "d1 remains retrievable from history with its removal/exclusion attribution"
+        }
+      ],
+      "representation_freedom": "If P proposes operational edge participation (excluded edge stops blocking), it must be reported as a separate policy from view exclusion and compared, not assumed."
+    },
+    {
+      "id": "S-09",
+      "family": "F-03",
+      "title": "Ontology cycles are data, not scheduling errors",
+      "question_groups": [
+        "Q-02",
+        "Q-08"
+      ],
+      "nb": [
+        "NB-3"
+      ],
+      "requirements": [
+        "R-14",
+        "R-12"
+      ],
+      "handoff_questions": [
+        "HQ-02"
+      ],
+      "fixture": {
+        "base": "FX-ONTO-A"
+      },
+      "policies": [],
+      "operations": [
+        "create o1..o5 in order",
+        "list edges of dog",
+        "an ontology view hiding equivalentTo edges",
+        "cycle/readiness report"
+      ],
+      "oracle": [
+        {
+          "id": "S-09.a",
+          "observable": "creation of o2 and o3 (2-cycle)",
+          "expect": "accepted; no refusal or warning for non-blocking edge types"
+        },
+        {
+          "id": "S-09.b",
+          "observable": "edges of dog",
+          "expect": "outgoing {o1, o3}; incoming {o2}"
+        },
+        {
+          "id": "S-09.c",
+          "observable": "ontology view hiding equivalentTo",
+          "expect": "edges {o1, o4, o5}; all four concepts still listed"
+        },
+        {
+          "id": "S-09.d",
+          "observable": "scheduling cycle report",
+          "expect": "empty (no blocking cycle); the ontology 2-cycle is not reported as an invalid scheduling dependency"
+        }
+      ]
+    },
+    {
+      "id": "S-10",
+      "family": "F-04",
+      "title": "Coupled state+visibility change applies all or nothing",
+      "question_groups": [
+        "Q-05",
+        "Q-12"
+      ],
+      "nb": [],
+      "requirements": [
+        "R-26"
+      ],
+      "handoff_questions": [],
+      "fixture": {
+        "base": "FX-ISSUE-A"
+      },
+      "policies": [],
+      "operations": [
+        "(a) a coupled user operation on t1: close with reason AND (where the candidate has a second register: participation/class/override) its coupled change",
+        "(b) the same coupled operation on t7 whose state part is invalid (transition to undeclared status 'bogus')"
+      ],
+      "oracle": [
+        {
+          "id": "S-10.a",
+          "observable": "after (a)",
+          "expect": "t1 effective status closed AND every coupled register/visibility outcome declared by the candidate's coupling are visible together"
+        },
+        {
+          "id": "S-10.b",
+          "observable": "journal after (a)",
+          "expect": "grows by exactly the operation's declared entries, all sharing one operation (batch) identity"
+        },
+        {
+          "id": "S-10.c",
+          "observable": "after (b)",
+          "expect": "refused with a diagnostic naming the rule (shipped: unknown_status)"
+        },
+        {
+          "id": "S-10.d",
+          "observable": "journal, projection, default listing and readiness after (b)",
+          "expect": "identical (normalised) to before (b); no partial coupled change is visible"
+        }
+      ],
+      "representation_freedom": "For V, visibility is derived from state so coupling is inherent (no second write); that is a representational property, but (c)/(d) are still executed."
+    },
+    {
+      "id": "S-11",
+      "family": "F-04",
+      "title": "Atomic batch with a failing edge rolls back everything",
+      "question_groups": [
+        "Q-12"
+      ],
+      "nb": [],
+      "requirements": [
+        "R-26",
+        "R-02"
+      ],
+      "handoff_questions": [],
+      "fixture": {
+        "base": "FX-ISSUE-A"
+      },
+      "policies": [],
+      "operations": [
+        "one batch: create t10; edge t10 -blocks-> t2; edge t10 -blocks-> <missing node>"
+      ],
+      "oracle": [
+        {
+          "id": "S-11.a",
+          "observable": "result",
+          "expect": "refused (not found)"
+        },
+        {
+          "id": "S-11.b",
+          "observable": "node listing",
+          "expect": "no t10"
+        },
+        {
+          "id": "S-11.c",
+          "observable": "journal and projection",
+          "expect": "unchanged"
+        },
+        {
+          "id": "S-11.d",
+          "observable": "effects/events",
+          "expect": "zero dispatched"
+        }
+      ]
+    },
+    {
+      "id": "S-12",
+      "family": "F-04",
+      "title": "Node exclusion with and without opt-in edge coupling",
+      "question_groups": [
+        "Q-05",
+        "Q-12"
+      ],
+      "nb": [],
+      "requirements": [
+        "R-12"
+      ],
+      "handoff_questions": [],
+      "fixture": {
+        "base": "FX-ISSUE-A"
+      },
+      "policies": [],
+      "operations": [
+        "(a) exclude t2 from default participation without edge coupling",
+        "(b) on a fresh copy, exclude t2 with the app's opt-in 'couple incident edges' policy"
+      ],
+      "oracle": [
+        {
+          "id": "S-12.a",
+          "observable": "(a) incident edges d1, r1",
+          "expect": "their selection/participation unchanged"
+        },
+        {
+          "id": "S-12.b",
+          "observable": "(b) incident edges d1, r1",
+          "expect": "changed atomically with t2 in one operation identity"
+        },
+        {
+          "id": "S-12.c",
+          "observable": "readiness of t4 in (a) and (b)",
+          "expect": "blocked by t2 via d1 in both (view/participation coupling does not satisfy t2)"
+        }
+      ],
+      "representation_freedom": "V has no per-object exclusion; V's analogue is a view predicate that hides edges incident to hidden nodes, which is a view definition, not a write. Report V as representing (a)/(b) as view definitions or as unsupported, without per-object writes."
+    },
+    {
+      "id": "S-13",
+      "family": "F-05",
+      "title": "Override set, clear, explicit re-include and local narrowing",
+      "question_groups": [
+        "Q-05",
+        "Q-06",
+        "Q-12"
+      ],
+      "nb": [],
+      "requirements": [],
+      "handoff_questions": [],
+      "fixture": {
+        "base": "FX-ISSUE-A"
+      },
+      "policies": [],
+      "operations": [
+        "(a) shared override: t1 excluded from default",
+        "(b) clear the override",
+        "(c) explicit re-include t1",
+        "(d) agent alice locally narrows her default view to hide t5; agent bob queries"
+      ],
+      "oracle": [
+        {
+          "id": "S-13.a",
+          "observable": "default listing after (a)",
+          "expect": "excludes t1; t1 still point-readable; t1 status unchanged"
+        },
+        {
+          "id": "S-13.b",
+          "observable": "default listing after (b)",
+          "expect": "t1 membership equals the policy default for its current state (open -> listed)"
+        },
+        {
+          "id": "S-13.c",
+          "observable": "default listing after (c)",
+          "expect": "includes t1; status unchanged; no reopen/undelete"
+        },
+        {
+          "id": "S-13.d",
+          "observable": "alice's view after (d)",
+          "expect": "excludes t5"
+        },
+        {
+          "id": "S-13.e",
+          "observable": "bob's view and the shared journal after (d)",
+          "expect": "bob still sees t5; alice's narrowing appears in no shared/replicated record"
+        },
+        {
+          "id": "S-13.f",
+          "observable": "history after (a)-(c)",
+          "expect": "each shared override change is retrievable with actor and order"
+        }
+      ],
+      "representation_freedom": "Per-object overrides are participation by definition; V has none and must report a-c as unsupported-by-design (not emulate them with per-object view configuration). V tests d (local view definition is explicit configuration). P may model clear as reset-to-default-Included; D as removal of the override so derivation applies; both must satisfy b's observable."
+    },
+    {
+      "id": "S-14",
+      "family": "F-05",
+      "title": "Clear after a state change re-derives from current state",
+      "question_groups": [
+        "Q-06",
+        "Q-12"
+      ],
+      "nb": [],
+      "requirements": [
+        "R-04"
+      ],
+      "handoff_questions": [],
+      "fixture": {
+        "base": "FX-ISSUE-A"
+      },
+      "policies": [],
+      "operations": [
+        "override t1 included-in-default",
+        "close t1",
+        "clear override"
+      ],
+      "oracle": [
+        {
+          "id": "S-14.a",
+          "observable": "default work listing after close but before clear",
+          "expect": "includes t1 (explicit override wins over the closed-default filter) - precedence is explicit"
+        },
+        {
+          "id": "S-14.b",
+          "observable": "default work listing after clear",
+          "expect": "excludes t1 (closed default filter applies); record listing includes t1"
+        },
+        {
+          "id": "S-14.c",
+          "observable": "status of t1 throughout",
+          "expect": "closed after close; overrides never change it"
+        }
+      ],
+      "representation_freedom": "The precedence rule (explicit override > state-derived default) is the oracle; candidates without overrides report unsupported."
+    },
+    {
+      "id": "S-15",
+      "family": "F-05",
+      "title": "Re-inclusion never reopens or undeletes",
+      "question_groups": [
+        "Q-08",
+        "Q-12"
+      ],
+      "nb": [],
+      "requirements": [
+        "R-07",
+        "R-15"
+      ],
+      "handoff_questions": [
+        "HQ-06"
+      ],
+      "fixture": {
+        "base": "FX-ISSUE-A"
+      },
+      "policies": [],
+      "operations": [
+        "exclude t3 then re-include t3",
+        "Tombstone t5 then attempt re-include t5"
+      ],
+      "oracle": [
+        {
+          "id": "S-15.a",
+          "observable": "t3 after re-include",
+          "expect": "listed per policy; status still closed; close reason retained verbatim"
+        },
+        {
+          "id": "S-15.b",
+          "observable": "re-include of tombstoned t5",
+          "expect": "refused or no-op with an explicit diagnostic; t5 absent from all live views"
+        },
+        {
+          "id": "S-15.c",
+          "observable": "journal",
+          "expect": "no Reopen or un-tombstone entry is written by re-inclusion"
+        }
+      ]
+    },
+    {
+      "id": "S-16",
+      "family": "F-06",
+      "title": "Node of an unmapped kind in a bound namespace",
+      "question_groups": [
+        "Q-11"
+      ],
+      "nb": [],
+      "requirements": [
+        "R-11"
+      ],
+      "handoff_questions": [],
+      "fixture": {
+        "base": "FX-ISSUE-A",
+        "delta": [
+          "before binding w to issue@v1, create n1 kind 'note' (generic mode); then bind"
+        ]
+      },
+      "policies": [],
+      "operations": [
+        "kind-task default listing",
+        "all-nodes listing",
+        "readiness of n1",
+        "class/participation query of n1"
+      ],
+      "oracle": [
+        {
+          "id": "S-16.a",
+          "observable": "kind-task default listing",
+          "expect": "does not include n1"
+        },
+        {
+          "id": "S-16.b",
+          "observable": "all-nodes listing",
+          "expect": "includes n1"
+        },
+        {
+          "id": "S-16.c",
+          "observable": "readiness treatment of n1",
+          "expect": "reported explicitly: either ineligible with reason 'kind not declared' or eligible under a declared default rule - never silently"
+        },
+        {
+          "id": "S-16.d",
+          "observable": "class/participation of n1",
+          "expect": "explicit 'unmapped' (or declared-default) diagnostic; never silently classified to-do/included-by-mapping"
+        }
+      ],
+      "notes": "Current library expectation (to be measured in 1.2): readiness does not check kind declaration, so n1 (effective status open, actionable) may be silently ready - a library-limitation result, not a candidate rejection."
+    },
+    {
+      "id": "S-17",
+      "family": "F-06",
+      "title": "Unbound namespace: no class, no readiness frontier",
+      "question_groups": [
+        "Q-11",
+        "Q-02"
+      ],
+      "nb": [
+        "NB-3"
+      ],
+      "requirements": [],
+      "handoff_questions": [],
+      "fixture": {
+        "base": "FX-ONTO-A"
+      },
+      "policies": [],
+      "operations": [
+        "default listing",
+        "class query of dog",
+        "readiness request"
+      ],
+      "oracle": [
+        {
+          "id": "S-17.a",
+          "observable": "default listing",
+          "expect": "all four concepts (no completion-based filter applies without a spec)"
+        },
+        {
+          "id": "S-17.b",
+          "observable": "class query of dog",
+          "expect": "'no class / unbound' - not to-do, not done"
+        },
+        {
+          "id": "S-17.c",
+          "observable": "readiness request",
+          "expect": "reported not-applicable (no spec) rather than 'everything ready'"
+        },
+        {
+          "id": "S-17.d",
+          "observable": "participation of dog",
+          "expect": "included by absence or by a declared unbound default; reported as such"
+        }
+      ]
+    },
+    {
+      "id": "S-18",
+      "family": "F-07",
+      "title": "Traversable cross-app edge from a claim to an issue",
+      "question_groups": [
+        "Q-11"
+      ],
+      "nb": [
+        "NB-4"
+      ],
+      "requirements": [],
+      "handoff_questions": [
+        "HQ-16"
+      ],
+      "fixture": {
+        "base": "FX-PROV-A + FX-ISSUE-A",
+        "delta": [
+          "create claim cx in p",
+          "edge cw1: cx -cites-work-> t3 (hypothetical type; not declared by any shipped AppSpec)"
+        ]
+      },
+      "policies": [],
+      "operations": [
+        "create cw1",
+        "close/reopen t3 (issue verbs)",
+        "pending in p",
+        "cross-namespace query: what cites t3"
+      ],
+      "oracle": [
+        {
+          "id": "S-18.a",
+          "observable": "create cw1 under shipped specs",
+          "expect": "outcome recorded exactly (expected current-library: refused, rule unknown_edge_type); a candidate supporting it states which app declares cites-work"
+        },
+        {
+          "id": "S-18.b",
+          "observable": "cx status after t3 close and reopen",
+          "expect": "unchanged (proposed); closing the issue never changes the claim's assessment"
+        },
+        {
+          "id": "S-18.c",
+          "observable": "pending in p",
+          "expect": "cw1 never makes t3 a blocker of cx unless provenance declares cites-work blocking"
+        },
+        {
+          "id": "S-18.d",
+          "observable": "what-cites-t3 query",
+          "expect": "returns cx with its app identity (app name and creation spec hash label)"
+        }
+      ],
+      "representation_freedom": "Cross-namespace querying is a capability some candidates lack; record unsupported rather than emulate."
+    },
+    {
+      "id": "S-19",
+      "family": "F-07",
+      "title": "Opaque ref vs traversable edge",
+      "question_groups": [
+        "Q-11"
+      ],
+      "nb": [
+        "NB-4"
+      ],
+      "requirements": [
+        "R-22"
+      ],
+      "handoff_questions": [
+        "HQ-16"
+      ],
+      "fixture": {
+        "base": "FX-PROV-A + FX-ISSUE-A",
+        "delta": [
+          "cx carries an ExternalRef role cites, target 'pim:w/t3' (opaque)"
+        ]
+      },
+      "policies": [],
+      "operations": [
+        "tombstone t3",
+        "rebuild",
+        "read cx"
+      ],
+      "oracle": [
+        {
+          "id": "S-19.a",
+          "observable": "readiness/class/participation of cx",
+          "expect": "unaffected by the ref and by t3's state or existence"
+        },
+        {
+          "id": "S-19.b",
+          "observable": "rebuild",
+          "expect": "performs no ref resolution and dispatches zero host effects"
+        },
+        {
+          "id": "S-19.c",
+          "observable": "read cx",
+          "expect": "ref retained verbatim"
+        }
+      ]
+    },
+    {
+      "id": "S-20",
+      "family": "F-07",
+      "title": "Whose spec interprets a cross-app blocker",
+      "question_groups": [
+        "Q-11",
+        "Q-07"
+      ],
+      "nb": [],
+      "requirements": [
+        "R-11",
+        "R-12"
+      ],
+      "handoff_questions": [
+        "HQ-16"
+      ],
+      "fixture": {
+        "base": "FX-ISSUE-A + FX-PROV-A",
+        "delta": [
+          "task t11 in w; edge d9: t11 -blocks-> c1 (issue's blocks has no kind restriction)",
+          "c1 proposed -> accepted"
+        ]
+      },
+      "policies": [],
+      "operations": [
+        "readiness of t11 with explanation"
+      ],
+      "oracle": [
+        {
+          "id": "S-20.a",
+          "observable": "readiness report",
+          "expect": "states which interpretation decided c1's satisfaction (source app issue, destination app provenance, or a cross-app class)"
+        },
+        {
+          "id": "S-20.b",
+          "observable": "under source-spec interpretation",
+          "expect": "c1 (accepted) is unsatisfied (issue done = {closed}); t11 blocked by c1 via d9"
+        },
+        {
+          "id": "S-20.c",
+          "observable": "under destination-spec or class interpretation",
+          "expect": "c1 satisfied; t11 ready"
+        },
+        {
+          "id": "S-20.d",
+          "observable": "silence",
+          "expect": "a candidate that does not report its interpretation fails a"
+        }
+      ],
+      "notes": "Current library uses the source spec (plan-006 M7); that is a measured behaviour, not the oracle's preferred answer."
+    },
+    {
+      "id": "S-21",
+      "family": "F-08",
+      "title": "Same-class move emits an ordinary transition and no boundary event",
+      "question_groups": [
+        "Q-13",
+        "Q-07"
+      ],
+      "nb": [],
+      "requirements": [
+        "R-07"
+      ],
+      "handoff_questions": [],
+      "fixture": {
+        "base": "FX-ISSUE-A"
+      },
+      "policies": [
+        "CM-1"
+      ],
+      "operations": [
+        "t1 open -> blocked",
+        "t1 blocked -> open"
+      ],
+      "oracle": [
+        {
+          "id": "S-21.a",
+          "observable": "event trace",
+          "expect": "exactly two ordinary transition records (open->blocked, blocked->open) with node, actor and operation identity"
+        },
+        {
+          "id": "S-21.b",
+          "observable": "class-boundary events (CM-1)",
+          "expect": "none (both statuses map to to-do)"
+        },
+        {
+          "id": "S-21.c",
+          "observable": "host effects",
+          "expect": "none unless an app declares an effect for these transitions"
+        }
+      ]
+    },
+    {
+      "id": "S-22",
+      "family": "F-08",
+      "title": "Crossing and re-crossing class boundaries",
+      "question_groups": [
+        "Q-13",
+        "Q-07",
+        "Q-19"
+      ],
+      "nb": [],
+      "requirements": [
+        "R-07"
+      ],
+      "handoff_questions": [
+        "HQ-03"
+      ],
+      "fixture": {
+        "base": "FX-ISSUE-A"
+      },
+      "policies": [
+        "CM-1"
+      ],
+      "operations": [
+        "t1 open -> in_progress",
+        "t1 -> closed",
+        "t1 reopen -> open"
+      ],
+      "oracle": [
+        {
+          "id": "S-22.a",
+          "observable": "ordinary transition trace",
+          "expect": "open->in_progress, in_progress->closed, closed->open in order"
+        },
+        {
+          "id": "S-22.b",
+          "observable": "boundary trace (CM-1)",
+          "expect": "to-do->in-progress, in-progress->done, done->to-do in the same order, each linked to its causing transition"
+        },
+        {
+          "id": "S-22.c",
+          "observable": "effect implication",
+          "expect": "crossing a class boundary does not by itself imply any host effect; effects exist only where a contract declares them (Jira analogy is not a trigger contract)"
+        }
+      ],
+      "notes": "Current library emits only Close (and GateResolved); reopen and non-close transitions emit nothing - an expected baseline gap."
+    },
+    {
+      "id": "S-23",
+      "family": "F-08",
+      "title": "No-class app transitions emit no class events and no errors",
+      "question_groups": [
+        "Q-13",
+        "Q-07"
+      ],
+      "nb": [
+        "NB-1"
+      ],
+      "requirements": [],
+      "handoff_questions": [],
+      "fixture": {
+        "base": "FX-GUIDE-A"
+      },
+      "policies": [
+        "CM-1"
+      ],
+      "operations": [
+        "r2 active -> retired",
+        "r2 retired -> active"
+      ],
+      "oracle": [
+        {
+          "id": "S-23.a",
+          "observable": "ordinary trace",
+          "expect": "two transitions recorded"
+        },
+        {
+          "id": "S-23.b",
+          "observable": "class events",
+          "expect": "none; no error because guidance is unmapped in CM-1"
+        },
+        {
+          "id": "S-23.c",
+          "observable": "recall",
+          "expect": "after first step excludes r2; after second includes r2"
+        }
+      ]
+    },
+    {
+      "id": "S-24",
+      "family": "F-08",
+      "title": "Participation and view changes are not workflow transitions",
+      "question_groups": [
+        "Q-08",
+        "Q-13"
+      ],
+      "nb": [],
+      "requirements": [],
+      "handoff_questions": [],
+      "fixture": {
+        "base": "FX-ISSUE-A"
+      },
+      "policies": [],
+      "operations": [
+        "exclude/re-include t1 (P/D), change the default view definition (V)",
+        "observe event traces"
+      ],
+      "oracle": [
+        {
+          "id": "S-24.a",
+          "observable": "workflow transition trace",
+          "expect": "empty"
+        },
+        {
+          "id": "S-24.b",
+          "observable": "class-boundary trace",
+          "expect": "empty"
+        },
+        {
+          "id": "S-24.c",
+          "observable": "trigger/effect sink",
+          "expect": "zero calls"
+        }
+      ]
+    },
+    {
+      "id": "S-25",
+      "family": "F-09",
+      "title": "CP-01 concurrent claims of t1 by alice and bob",
+      "question_groups": [
+        "Q-13"
+      ],
+      "nb": [],
+      "requirements": [
+        "R-09"
+      ],
+      "handoff_questions": [
+        "HQ-11",
+        "HQ-08"
+      ],
+      "fixture": {
+        "base": "FX-ISSUE-A"
+      },
+      "policies": [],
+      "operations": [
+        "A: alice claims t1",
+        "B: bob claims t1",
+        "deliver both orders"
+      ],
+      "oracle": [
+        {
+          "id": "S-25.a",
+          "observable": "converged state in both orders",
+          "expect": "identical: exactly one assignee, status in_progress; the winner is the same in both orders and determined by a declared rule"
+        },
+        {
+          "id": "S-25.b",
+          "observable": "history",
+          "expect": "both claims retained with actors; the losing claim is identifiable"
+        },
+        {
+          "id": "S-25.c",
+          "observable": "readiness",
+          "expect": "t1 not ready in either order"
+        },
+        {
+          "id": "S-25.d",
+          "observable": "local refusal",
+          "expect": "the pre-apply 'assigned to other' refusal is reported as local-only; merge does not invoke it"
+        }
+      ],
+      "notes": "Bounded: two replicas A and B forked from the same journal prefix; each conflict pair is delivered to a third observer in both orders (A then B, B then A), plus duplicate delivery of one side and a distinct retry of the same intent. Not exhaustive: no >2-replica interleavings, no partial-batch delivery, no clock skew beyond Lamport ordering, no network partitions longer than one exchange."
+    },
+    {
+      "id": "S-26",
+      "family": "F-09",
+      "title": "CP-02 duplicate delivery of the same claim",
+      "question_groups": [
+        "Q-13",
+        "Q-14"
+      ],
+      "nb": [],
+      "requirements": [
+        "R-09"
+      ],
+      "handoff_questions": [
+        "HQ-11"
+      ],
+      "fixture": {
+        "base": "FX-ISSUE-A"
+      },
+      "policies": [],
+      "operations": [
+        "deliver alice's claim operation twice to the observer"
+      ],
+      "oracle": [
+        {
+          "id": "S-26.a",
+          "observable": "journal",
+          "expect": "one logical operation (duplicate recognised by identity) or a duplicate whose fold is idempotent - candidate states which"
+        },
+        {
+          "id": "S-26.b",
+          "observable": "projection",
+          "expect": "identical to single delivery"
+        },
+        {
+          "id": "S-26.c",
+          "observable": "events/effects",
+          "expect": "no additional transition event, boundary event or effect from the duplicate"
+        }
+      ],
+      "notes": "Bounded: two replicas A and B forked from the same journal prefix; each conflict pair is delivered to a third observer in both orders (A then B, B then A), plus duplicate delivery of one side and a distinct retry of the same intent. Not exhaustive: no >2-replica interleavings, no partial-batch delivery, no clock skew beyond Lamport ordering, no network partitions longer than one exchange."
+    },
+    {
+      "id": "S-27",
+      "family": "F-09",
+      "title": "CP-03 distinct retry of the same intent",
+      "question_groups": [
+        "Q-13"
+      ],
+      "nb": [],
+      "requirements": [
+        "R-09",
+        "R-23"
+      ],
+      "handoff_questions": [
+        "HQ-08",
+        "HQ-11"
+      ],
+      "fixture": {
+        "base": "FX-ISSUE-A"
+      },
+      "policies": [],
+      "operations": [
+        "alice claims t1",
+        "alice claims t1 again (new operation)"
+      ],
+      "oracle": [
+        {
+          "id": "S-27.a",
+          "observable": "journal",
+          "expect": "the retry is a distinct operation with its own identity (unlike S-26)"
+        },
+        {
+          "id": "S-27.b",
+          "observable": "projection",
+          "expect": "unchanged by the retry (re-claim by same actor is idempotent, R-09)"
+        },
+        {
+          "id": "S-27.c",
+          "observable": "transition/boundary events from the retry",
+          "expect": "none (same status, same class)"
+        }
+      ],
+      "notes": "Bounded: two replicas A and B forked from the same journal prefix; each conflict pair is delivered to a third observer in both orders (A then B, B then A), plus duplicate delivery of one side and a distinct retry of the same intent. Not exhaustive: no >2-replica interleavings, no partial-batch delivery, no clock skew beyond Lamport ordering, no network partitions longer than one exchange."
+    },
+    {
+      "id": "S-28",
+      "family": "F-09",
+      "title": "CP-04 concurrent close vs in_progress on t2",
+      "question_groups": [
+        "Q-13"
+      ],
+      "nb": [],
+      "requirements": [
+        "R-07"
+      ],
+      "handoff_questions": [
+        "HQ-12"
+      ],
+      "fixture": {
+        "base": "FX-ISSUE-A"
+      },
+      "policies": [],
+      "operations": [
+        "A: close t2",
+        "B: set t2 in_progress",
+        "deliver both orders"
+      ],
+      "oracle": [
+        {
+          "id": "S-28.a",
+          "observable": "converged effective status",
+          "expect": "identical in both orders, with the rule stated"
+        },
+        {
+          "id": "S-28.b",
+          "observable": "history",
+          "expect": "the losing transition is retained and attributable"
+        },
+        {
+          "id": "S-28.c",
+          "observable": "readiness of t4",
+          "expect": "consistent with the converged state of t2 in both orders"
+        },
+        {
+          "id": "S-28.d",
+          "observable": "event trace ordering",
+          "expect": "reported separately from convergence; differing local event orders are allowed only if declared"
+        }
+      ],
+      "notes": "Bounded: two replicas A and B forked from the same journal prefix; each conflict pair is delivered to a third observer in both orders (A then B, B then A), plus duplicate delivery of one side and a distinct retry of the same intent. Not exhaustive: no >2-replica interleavings, no partial-batch delivery, no clock skew beyond Lamport ordering, no network partitions longer than one exchange. Current library: Close uses a separate close register and core closed outranks props.status, so the converged effective status may be closed regardless of stamp order - to be measured, not assumed."
+    },
+    {
+      "id": "S-29",
+      "family": "F-09",
+      "title": "CP-05 concurrent participation/view decision vs state change",
+      "question_groups": [
+        "Q-13",
+        "Q-12"
+      ],
+      "nb": [],
+      "requirements": [],
+      "handoff_questions": [
+        "HQ-12"
+      ],
+      "fixture": {
+        "base": "FX-ISSUE-A"
+      },
+      "policies": [],
+      "operations": [
+        "A: exclude t1 (P/D) or change default view definition (V-rich)",
+        "B: close t1",
+        "deliver both orders"
+      ],
+      "oracle": [
+        {
+          "id": "S-29.a",
+          "observable": "converged default membership of t1",
+          "expect": "identical in both orders"
+        },
+        {
+          "id": "S-29.b",
+          "observable": "converged status of t1",
+          "expect": "closed in both orders; exclusion never changes status"
+        },
+        {
+          "id": "S-29.c",
+          "observable": "history",
+          "expect": "both decisions retained"
+        }
+      ],
+      "notes": "Bounded: two replicas A and B forked from the same journal prefix; each conflict pair is delivered to a third observer in both orders (A then B, B then A), plus duplicate delivery of one side and a distinct retry of the same intent. Not exhaustive: no >2-replica interleavings, no partial-batch delivery, no clock skew beyond Lamport ordering, no network partitions longer than one exchange."
+    },
+    {
+      "id": "S-30",
+      "family": "F-09",
+      "title": "CP-06 concurrent class-register write vs state change",
+      "question_groups": [
+        "Q-10",
+        "Q-13"
+      ],
+      "nb": [],
+      "requirements": [],
+      "handoff_questions": [
+        "HQ-12"
+      ],
+      "fixture": {
+        "base": "FX-ISSUE-A"
+      },
+      "policies": [
+        "CM-1"
+      ],
+      "operations": [
+        "A: set t1's class register to done",
+        "B: move t1 to in_progress",
+        "deliver both orders"
+      ],
+      "oracle": [
+        {
+          "id": "S-30.a",
+          "observable": "converged (class, status)",
+          "expect": "identical in both orders"
+        },
+        {
+          "id": "S-30.b",
+          "observable": "consistency",
+          "expect": "an invalid combination (e.g. class done with status in_progress under CM-1) is detected and reported, or prevented; never silently accepted"
+        },
+        {
+          "id": "S-30.c",
+          "observable": "derived-class candidate",
+          "expect": "states that the combination is unrepresentable by construction"
+        }
+      ],
+      "notes": "Bounded: two replicas A and B forked from the same journal prefix; each conflict pair is delivered to a third observer in both orders (A then B, B then A), plus duplicate delivery of one side and a distinct retry of the same intent. Not exhaustive: no >2-replica interleavings, no partial-batch delivery, no clock skew beyond Lamport ordering, no network partitions longer than one exchange."
+    },
+    {
+      "id": "S-31",
+      "family": "F-09",
+      "title": "CP-07 concurrent edge removal vs edge exclusion of d1",
+      "question_groups": [
+        "Q-13",
+        "Q-05"
+      ],
+      "nb": [],
+      "requirements": [
+        "R-12"
+      ],
+      "handoff_questions": [
+        "HQ-12"
+      ],
+      "fixture": {
+        "base": "FX-ISSUE-A"
+      },
+      "policies": [],
+      "operations": [
+        "A: remove d1",
+        "B: exclude d1 from views (or edge-participation Excluded)",
+        "deliver both orders"
+      ],
+      "oracle": [
+        {
+          "id": "S-31.a",
+          "observable": "converged edge state",
+          "expect": "identical in both orders: d1 removed; its exclusion record retained in history"
+        },
+        {
+          "id": "S-31.b",
+          "observable": "readiness of t4",
+          "expect": "ready in both orders (dependency removed by a named operation), never because of exclusion alone"
+        },
+        {
+          "id": "S-31.c",
+          "observable": "history",
+          "expect": "both operations retained"
+        }
+      ],
+      "notes": "Bounded: two replicas A and B forked from the same journal prefix; each conflict pair is delivered to a third observer in both orders (A then B, B then A), plus duplicate delivery of one side and a distinct retry of the same intent. Not exhaustive: no >2-replica interleavings, no partial-batch delivery, no clock skew beyond Lamport ordering, no network partitions longer than one exchange."
+    },
+    {
+      "id": "S-32",
+      "family": "F-10",
+      "title": "Rebind issue@v1 -> issue@v2x with mapping-induced reclassification",
+      "question_groups": [
+        "Q-12",
+        "Q-13",
+        "Q-15"
+      ],
+      "nb": [],
+      "requirements": [
+        "R-07"
+      ],
+      "handoff_questions": [
+        "HQ-15"
+      ],
+      "fixture": {
+        "base": "FX-ISSUE-A",
+        "delta": [
+          "t1 -> blocked before rebind (cutoff K0 = journal prefix after this)"
+        ]
+      },
+      "policies": [
+        "CM-1",
+        "CM-2"
+      ],
+      "operations": [
+        "rebind namespace w to issue@v2x (CM-2)",
+        "query class of t1 now",
+        "historical class query of t1 at K0 under (i) historical spec, (ii) current spec"
+      ],
+      "oracle": [
+        {
+          "id": "S-32.a",
+          "observable": "rebind record",
+          "expect": "the spec change H1->H2 is itself recorded with actor and order"
+        },
+        {
+          "id": "S-32.b",
+          "observable": "creation stamps",
+          "expect": "nodes created under H1 still report app_hash H1"
+        },
+        {
+          "id": "S-32.c",
+          "observable": "class of t1 now",
+          "expect": "in-progress under CM-2, reported as a mapping-induced reclassification - not an ordinary transition; no node write"
+        },
+        {
+          "id": "S-32.d",
+          "observable": "historical query at K0",
+          "expect": "(i) to-do under H1/CM-1; (ii) in-progress under H2/CM-2; each answer names its interpretation"
+        },
+        {
+          "id": "S-32.e",
+          "observable": "host effects from rebind/reclassification",
+          "expect": "zero unless a contract explicitly declares reclassification events"
+        }
+      ],
+      "notes": "Current library: Store::set_appspec is not journaled; pim-app binding is configuration with creation stamps (config.rs stamp_props). To be measured in 1.2."
+    },
+    {
+      "id": "S-33",
+      "family": "F-10",
+      "title": "Rebind to a spec that removes a status in use",
+      "question_groups": [
+        "Q-11",
+        "Q-12"
+      ],
+      "nb": [],
+      "requirements": [
+        "R-07"
+      ],
+      "handoff_questions": [
+        "HQ-15"
+      ],
+      "fixture": {
+        "base": "FX-ISSUE-A",
+        "delta": [
+          "t2 -> deferred",
+          "rebind w to issue@v3x (no deferred)"
+        ]
+      },
+      "policies": [],
+      "operations": [
+        "read t2",
+        "default listing",
+        "readiness of t4"
+      ],
+      "oracle": [
+        {
+          "id": "S-33.a",
+          "observable": "t2",
+          "expect": "reported with an explicit 'status not declared by current spec' diagnostic; data not rewritten"
+        },
+        {
+          "id": "S-33.b",
+          "observable": "default listing and readiness",
+          "expect": "state how t2 is treated (e.g. unsatisfied, unmapped) - never silently re-mapped to another status"
+        },
+        {
+          "id": "S-33.c",
+          "observable": "journal",
+          "expect": "no write caused by the rebind to t2"
+        }
+      ]
+    },
+    {
+      "id": "S-34",
+      "family": "F-10",
+      "title": "Explicit decisions survive rebind; defaults follow the bound spec",
+      "question_groups": [
+        "Q-06",
+        "Q-12"
+      ],
+      "nb": [],
+      "requirements": [
+        "R-04"
+      ],
+      "handoff_questions": [
+        "HQ-15"
+      ],
+      "fixture": {
+        "base": "FX-ISSUE-A",
+        "delta": [
+          "explicit decision on t1: included in default",
+          "t2 -> deferred"
+        ]
+      },
+      "policies": [
+        "POL-ISSUE-DEFAULT-1",
+        "POL-ISSUE-DEFAULT-2"
+      ],
+      "operations": [
+        "switch default policy POL-ISSUE-DEFAULT-1 -> POL-ISSUE-DEFAULT-2 (via rebind or view-definition change)"
+      ],
+      "oracle": [
+        {
+          "id": "S-34.a",
+          "observable": "t1 default membership",
+          "expect": "unchanged by the switch (explicit decision persists) where the candidate has explicit decisions"
+        },
+        {
+          "id": "S-34.b",
+          "observable": "t2 default membership",
+          "expect": "follows the new policy (now hidden) because it has no explicit decision"
+        },
+        {
+          "id": "S-34.c",
+          "observable": "membership explanation",
+          "expect": "distinguishes 'explicit decision' from 'spec/view default'"
+        }
+      ]
+    },
+    {
+      "id": "S-35",
+      "family": "F-11",
+      "title": "NB-2 assessment history with as-of queries",
+      "question_groups": [
+        "Q-15",
+        "Q-16",
+        "Q-18"
+      ],
+      "nb": [
+        "NB-2"
+      ],
+      "requirements": [],
+      "handoff_questions": [
+        "HQ-14"
+      ],
+      "fixture": {
+        "base": "FX-PROV-A"
+      },
+      "policies": [],
+      "operations": [
+        "c1 -> accepted (cutoff K1)",
+        "ev3 refutes c1 at 0.9 (edge rf3)",
+        "c1 -> contested (cutoff K2)",
+        "c1 -> retracted by author (cutoff K3)"
+      ],
+      "oracle": [
+        {
+          "id": "S-35.a",
+          "observable": "as-of K1",
+          "expect": "c1 accepted; supports {ev1 via sp1 0.8}; refutes {ev2 via rf1 0.6}"
+        },
+        {
+          "id": "S-35.b",
+          "observable": "as-of K2",
+          "expect": "c1 contested; refutes include ev3 via rf3 0.9"
+        },
+        {
+          "id": "S-35.c",
+          "observable": "current",
+          "expect": "c1 retracted; sp1, rf1, rf3 all retained and readable"
+        },
+        {
+          "id": "S-35.d",
+          "observable": "attribution",
+          "expect": "each transition reports actor and logical position"
+        },
+        {
+          "id": "S-35.e",
+          "observable": "cutoff semantics",
+          "expect": "cutoffs are logical (journal prefix/stamp), each answer names the AppSpec interpretation used; no wall-clock promise"
+        }
+      ],
+      "notes": "Current library has no history API; Journal::replay prefix + fold is a probe technique, labelled as such."
+    },
+    {
+      "id": "S-36",
+      "family": "F-11",
+      "title": "Revision vs supersession vs assessment vs spec version vs storage version",
+      "question_groups": [
+        "Q-15"
+      ],
+      "nb": [
+        "NB-1",
+        "NB-2"
+      ],
+      "requirements": [],
+      "handoff_questions": [],
+      "fixture": {
+        "base": "FX-GUIDE-A + FX-PROV-A",
+        "delta": [
+          "correct a typo in r2.text (object revision)",
+          "r4 supersedes r2",
+          "c1 accepted -> contested"
+        ]
+      },
+      "policies": [],
+      "operations": [
+        "query r2 revision history",
+        "query supersession of r2",
+        "query assessment of c1",
+        "query spec version and storage-format version"
+      ],
+      "oracle": [
+        {
+          "id": "S-36.a",
+          "observable": "r2 revision history",
+          "expect": "text v1 -> v2 with actor; r2 identity unchanged"
+        },
+        {
+          "id": "S-36.b",
+          "observable": "supersession",
+          "expect": "edge r4 -supersedes-> r2 and r2 status superseded, distinct from the text revision"
+        },
+        {
+          "id": "S-36.c",
+          "observable": "assessment",
+          "expect": "c1 accepted -> contested distinct from revision and supersession"
+        },
+        {
+          "id": "S-36.d",
+          "observable": "versions",
+          "expect": "AppSpec version (app hash) and storage-format version are reported as separate dimensions, neither equal to progress or exclusion"
+        },
+        {
+          "id": "S-36.e",
+          "observable": "default participation",
+          "expect": "unchanged by the text revision"
+        }
+      ]
+    },
+    {
+      "id": "S-37",
+      "family": "F-11",
+      "title": "Retraction of an edge assertion keeps history",
+      "question_groups": [
+        "Q-16"
+      ],
+      "nb": [
+        "NB-2"
+      ],
+      "requirements": [],
+      "handoff_questions": [
+        "HQ-14"
+      ],
+      "fixture": {
+        "base": "FX-PROV-A",
+        "delta": [
+          "ev3 refutes c1 at 0.9 (rf3), cutoff K4"
+        ]
+      },
+      "policies": [],
+      "operations": [
+        "retract rf3 with reason 'mis-attributed'",
+        "as-of K4 and current assessment inputs"
+      ],
+      "oracle": [
+        {
+          "id": "S-37.a",
+          "observable": "as-of K4",
+          "expect": "rf3 present"
+        },
+        {
+          "id": "S-37.b",
+          "observable": "current",
+          "expect": "rf3 not counted in assessment inputs"
+        },
+        {
+          "id": "S-37.c",
+          "observable": "history",
+          "expect": "rf3 and its retraction reason/actor retrievable"
+        }
+      ],
+      "notes": "Current library: EdgeRemove leaves the edge only in the journal (plan-006 M5); no history API."
+    },
+    {
+      "id": "S-38",
+      "family": "F-12",
+      "title": "Interpreting legacy Close/Reopen without Close -> exclusion",
+      "question_groups": [
+        "Q-17",
+        "Q-03"
+      ],
+      "nb": [],
+      "requirements": [
+        "R-07",
+        "R-15"
+      ],
+      "handoff_questions": [
+        "HQ-03",
+        "HQ-06"
+      ],
+      "fixture": {
+        "base": "FX-LEGACY-A"
+      },
+      "policies": [],
+      "operations": [
+        "load legacy fixture",
+        "query each candidate's interpretation of la..le"
+      ],
+      "oracle": [
+        {
+          "id": "S-38.a",
+          "observable": "participation/default-exclusion",
+          "expect": "none of la..le is excluded or hidden from recall solely because of a Close"
+        },
+        {
+          "id": "S-38.b",
+          "observable": "la close reason",
+          "expect": "retained verbatim 'done'"
+        },
+        {
+          "id": "S-38.c",
+          "observable": "ld and le dual state",
+          "expect": "props.status (in_progress) beneath core closed is reported explicitly as a legacy divergence, not silently resolved"
+        },
+        {
+          "id": "S-38.d",
+          "observable": "current-library effective status",
+          "expect": "la closed; lb open; lc closed (prop) while core open; ld closed; le open"
+        },
+        {
+          "id": "S-38.e",
+          "observable": "fixture immutability",
+          "expect": "interpretation is read-time; fixture journal bytes and hash unchanged"
+        }
+      ]
+    },
+    {
+      "id": "S-39",
+      "family": "F-12",
+      "title": "Removing core open/closed as workflow authority",
+      "question_groups": [
+        "Q-17"
+      ],
+      "nb": [
+        "NB-1",
+        "NB-2"
+      ],
+      "requirements": [
+        "R-07"
+      ],
+      "handoff_questions": [
+        "HQ-03"
+      ],
+      "fixture": {
+        "base": "FX-ISSUE-A + FX-GUIDE-A + FX-PROV-A"
+      },
+      "policies": [],
+      "operations": [
+        "express issue completion, reopen and close reason purely in app state",
+        "evaluate readiness, views and classes"
+      ],
+      "oracle": [
+        {
+          "id": "S-39.a",
+          "observable": "issue completion",
+          "expect": "completion = app status closed (done); reopen = declared transition closed->open; close reason is app data"
+        },
+        {
+          "id": "S-39.b",
+          "observable": "dependence on a core register",
+          "expect": "readiness, default views and classes of all three apps are computable without a core open/closed register"
+        },
+        {
+          "id": "S-39.c",
+          "observable": "guidance/provenance",
+          "expect": "never require core Close for completion semantics"
+        },
+        {
+          "id": "S-39.d",
+          "observable": "legacy Close",
+          "expect": "interpreted by an explicit declared rule (or reported unmapped); never mapped to exclusion"
+        }
+      ],
+      "notes": "Largely a proposed contract; executable parts run as candidate models."
+    },
+    {
+      "id": "S-40",
+      "family": "F-13",
+      "title": "Every read is journal- and projection-invariant",
+      "question_groups": [
+        "Q-04",
+        "Q-18"
+      ],
+      "nb": [],
+      "requirements": [
+        "R-36"
+      ],
+      "handoff_questions": [
+        "HQ-10"
+      ],
+      "fixture": {
+        "base": "FX-ISSUE-A + FX-GUIDE-A + FX-PROV-A"
+      },
+      "policies": [],
+      "operations": [
+        "run every listing, view, readiness/pending, class, participation and history query in the suite"
+      ],
+      "oracle": [
+        {
+          "id": "S-40.a",
+          "observable": "journal",
+          "expect": "length and canonical content hash unchanged"
+        },
+        {
+          "id": "S-40.b",
+          "observable": "projection",
+          "expect": "canonical hash unchanged"
+        },
+        {
+          "id": "S-40.c",
+          "observable": "events/effects",
+          "expect": "zero"
+        },
+        {
+          "id": "S-40.d",
+          "observable": "repeat",
+          "expect": "repeated queries return equal sets (order is not asserted; R-36)"
+        }
+      ]
+    },
+    {
+      "id": "S-41",
+      "family": "F-13",
+      "title": "View choice manufactures no workflow transitions",
+      "question_groups": [
+        "Q-04"
+      ],
+      "nb": [],
+      "requirements": [],
+      "handoff_questions": [
+        "HQ-01"
+      ],
+      "fixture": {
+        "base": "FX-ISSUE-A"
+      },
+      "policies": [],
+      "operations": [
+        "switch among default, record, planning and agent-local views 10 times"
+      ],
+      "oracle": [
+        {
+          "id": "S-41.a",
+          "observable": "node status/props",
+          "expect": "unchanged for every node"
+        },
+        {
+          "id": "S-41.b",
+          "observable": "journal",
+          "expect": "no Set/Close/Reopen/label write attributable to view selection"
+        },
+        {
+          "id": "S-41.c",
+          "observable": "V specifically",
+          "expect": "no lifecycle/workflow field and no per-object field written to hide a record"
+        }
+      ]
+    },
+    {
+      "id": "S-42",
+      "family": "F-14",
+      "title": "Three independent beads default filters",
+      "question_groups": [
+        "Q-01",
+        "Q-02",
+        "Q-04",
+        "Q-08"
+      ],
+      "nb": [
+        "NB-5",
+        "NB-6"
+      ],
+      "requirements": [
+        "R-04",
+        "R-05",
+        "R-21"
+      ],
+      "handoff_questions": [
+        "HQ-01"
+      ],
+      "fixture": {
+        "base": "FX-ISSUE-A"
+      },
+      "policies": [
+        "POL-ISSUE-DEFAULT-1"
+      ],
+      "operations": [
+        "default work listing",
+        "include-closed only",
+        "include-gates only",
+        "include-ephemeral only",
+        "all three"
+      ],
+      "oracle": [
+        {
+          "id": "S-42.a",
+          "observable": "default",
+          "expect": "excludes exactly {t3 (closed), g1 (gate), w1 (ephemeral)} among nodes of FX-ISSUE-A"
+        },
+        {
+          "id": "S-42.b",
+          "observable": "include-closed",
+          "expect": "adds t3 only"
+        },
+        {
+          "id": "S-42.c",
+          "observable": "include-gates",
+          "expect": "adds g1 only"
+        },
+        {
+          "id": "S-42.d",
+          "observable": "include-ephemeral",
+          "expect": "adds w1 only"
+        },
+        {
+          "id": "S-42.e",
+          "observable": "all three",
+          "expect": "adds t3, g1, w1"
+        },
+        {
+          "id": "S-42.f",
+          "observable": "declaration",
+          "expect": "the three filters are app-declared view policy; V represents none of them as a stored per-object participation field"
+        }
+      ],
+      "representation_freedom": "V-shipped cannot express negation (kind != gate, label absent) in ListFilter; record per-assertion unsupported rather than rejecting V. P/D must not encode ephemerality solely as Excluded (retention is distinct from participation)."
+    },
+    {
+      "id": "S-43",
+      "family": "F-14",
+      "title": "Ephemeral hypothesis promoted to a durable claim",
+      "question_groups": [
+        "Q-08"
+      ],
+      "nb": [
+        "NB-6"
+      ],
+      "requirements": [
+        "R-21"
+      ],
+      "handoff_questions": [],
+      "fixture": {
+        "base": "FX-PROV-A",
+        "delta": [
+          "h1 claim proposed marked ephemeral"
+        ]
+      },
+      "policies": [],
+      "operations": [
+        "default claim listing",
+        "promote h1 to durable",
+        "default claim listing"
+      ],
+      "oracle": [
+        {
+          "id": "S-43.a",
+          "observable": "before promotion",
+          "expect": "h1 hidden from default; still point-readable"
+        },
+        {
+          "id": "S-43.b",
+          "observable": "after promotion",
+          "expect": "h1 (or its durable successor, linked) listed; no completion/assessment state implied by promotion"
+        },
+        {
+          "id": "S-43.c",
+          "observable": "participation vs ephemerality",
+          "expect": "including/excluding h1 does not change its ephemeral marker and vice versa"
+        }
+      ]
+    },
+    {
+      "id": "S-44",
+      "family": "F-15",
+      "title": "Readiness explanation separates eligibility from satisfaction",
+      "question_groups": [
+        "Q-01",
+        "Q-02"
+      ],
+      "nb": [
+        "NB-1",
+        "NB-3"
+      ],
+      "requirements": [
+        "R-11",
+        "R-12",
+        "R-05"
+      ],
+      "handoff_questions": [
+        "HQ-02",
+        "HQ-05"
+      ],
+      "fixture": {
+        "base": "FX-ISSUE-A"
+      },
+      "policies": [
+        "POL-ISSUE-ELIG-1"
+      ],
+      "operations": [
+        "readiness with explanation (issue ready)",
+        "work-queue frontier under POL-ISSUE-ELIG-1"
+      ],
+      "oracle": [
+        {
+          "id": "S-44.a",
+          "observable": "ready set (shipped issue readiness)",
+          "expect": "{t1, t2, t5, t7, t9, w1, e1}"
+        },
+        {
+          "id": "S-44.b",
+          "observable": "blocked",
+          "expect": "t4 by {t2 via d1 blocks}; t8 by {g1 via d3 blocks}"
+        },
+        {
+          "id": "S-44.c",
+          "observable": "ineligible with reason",
+          "expect": "t6 status in_progress; t3 status closed; g1 kind excluded"
+        },
+        {
+          "id": "S-44.d",
+          "observable": "soft edges",
+          "expect": "r1 and x1 never appear as blockers"
+        },
+        {
+          "id": "S-44.e",
+          "observable": "work-queue frontier under POL-ISSUE-ELIG-1",
+          "expect": "excludes e1 by declared eligibility; bd 1.3.1 containers-in-frontier (BD-03) is not the expectation"
+        },
+        {
+          "id": "S-44.f",
+          "observable": "satisfaction vs eligibility",
+          "expect": "t3 is ineligible yet satisfies d2 (t5 ready)"
+        }
+      ]
+    },
+    {
+      "id": "S-45",
+      "family": "F-15",
+      "title": "Claim semantics",
+      "question_groups": [
+        "Q-01"
+      ],
+      "nb": [],
+      "requirements": [
+        "R-09"
+      ],
+      "handoff_questions": [
+        "HQ-08"
+      ],
+      "fixture": {
+        "base": "FX-ISSUE-A"
+      },
+      "policies": [],
+      "operations": [
+        "alice claims t1",
+        "alice claims t1 again",
+        "bob claims t1"
+      ],
+      "oracle": [
+        {
+          "id": "S-45.a",
+          "observable": "after alice's claim",
+          "expect": "t1 in_progress, assignee alice; t1 not in frontier"
+        },
+        {
+          "id": "S-45.b",
+          "observable": "alice re-claim",
+          "expect": "state unchanged; whether an operation is journaled is reported"
+        },
+        {
+          "id": "S-45.c",
+          "observable": "bob claim",
+          "expect": "refused with diagnostic naming alice; journal and projection unchanged"
+        }
+      ]
+    },
+    {
+      "id": "S-46",
+      "family": "F-15",
+      "title": "Resume after crash",
+      "question_groups": [
+        "Q-01"
+      ],
+      "nb": [],
+      "requirements": [
+        "R-27",
+        "R-23"
+      ],
+      "handoff_questions": [
+        "HQ-08"
+      ],
+      "fixture": {
+        "base": "FX-ISSUE-A"
+      },
+      "policies": [],
+      "operations": [
+        "resume: find in_progress nodes (t6) and reset to open; increment metadata yf_attempts 0 -> 1"
+      ],
+      "oracle": [
+        {
+          "id": "S-46.a",
+          "observable": "t6 after resume",
+          "expect": "status open; re-enters frontier (parent e1 not blocked); never closed"
+        },
+        {
+          "id": "S-46.b",
+          "observable": "retry metadata",
+          "expect": "yf_attempts = 1 retained as node metadata, not a workflow state"
+        },
+        {
+          "id": "S-46.c",
+          "observable": "enumeration",
+          "expect": "the in_progress set before resume is exactly {t6}"
+        }
+      ]
+    },
+    {
+      "id": "S-47",
+      "family": "F-15",
+      "title": "Frontier advances on blocker completion and on loop growth",
+      "question_groups": [
+        "Q-01"
+      ],
+      "nb": [],
+      "requirements": [
+        "R-11",
+        "R-20"
+      ],
+      "handoff_questions": [
+        "HQ-02"
+      ],
+      "fixture": {
+        "base": "FX-ISSUE-A"
+      },
+      "policies": [],
+      "operations": [
+        "close t2",
+        "add edge d8: t7 -blocks-> t1"
+      ],
+      "oracle": [
+        {
+          "id": "S-47.a",
+          "observable": "after closing t2",
+          "expect": "t4 enters the frontier; t2 leaves the default work listing but stays in the record listing"
+        },
+        {
+          "id": "S-47.b",
+          "observable": "after d8",
+          "expect": "t7 leaves the frontier immediately with blocker t1 via d8"
+        }
+      ]
+    },
+    {
+      "id": "S-48",
+      "family": "F-16",
+      "title": "Is Included/Active/Excluded one axis?",
+      "question_groups": [
+        "Q-07",
+        "Q-10",
+        "Q-18"
+      ],
+      "nb": [
+        "NB-1",
+        "NB-2"
+      ],
+      "requirements": [],
+      "handoff_questions": [],
+      "fixture": {
+        "base": "FX-ISSUE-A + FX-GUIDE-A + FX-PROV-A",
+        "delta": [
+          "t6 hidden from the default view by user choice",
+          "t2 -> deferred and hidden (POL-ISSUE-DEFAULT-2)"
+        ]
+      },
+      "policies": [
+        "CM-1",
+        "POL-ISSUE-DEFAULT-2"
+      ],
+      "operations": [
+        "for t6, r2, c1 (contested), t3, t2: ask progress class and default visibility separately"
+      ],
+      "oracle": [
+        {
+          "id": "S-48.a",
+          "observable": "t6",
+          "expect": "progress in-progress; default-visible no"
+        },
+        {
+          "id": "S-48.b",
+          "observable": "r2",
+          "expect": "progress none (guidance unmapped); default-visible yes"
+        },
+        {
+          "id": "S-48.c",
+          "observable": "c1 contested",
+          "expect": "progress in-progress (CM-1); default-visible yes"
+        },
+        {
+          "id": "S-48.d",
+          "observable": "t3",
+          "expect": "progress done; default-visible no in work listing, yes in record listing"
+        },
+        {
+          "id": "S-48.e",
+          "observable": "t2 deferred",
+          "expect": "progress to-do (unfinished, blocks t4); default-visible no"
+        },
+        {
+          "id": "S-48.f",
+          "observable": "single-axis representation",
+          "expect": "a candidate with one Included/Active/Excluded axis must report which of these five combinations it cannot represent; 'Active' must not be required to mean in-progress for r2"
+        }
+      ]
+    },
+    {
+      "id": "S-49",
+      "family": "F-16",
+      "title": "Guidance supersession resists universal classes",
+      "question_groups": [
+        "Q-07",
+        "Q-10"
+      ],
+      "nb": [
+        "NB-1"
+      ],
+      "requirements": [],
+      "handoff_questions": [
+        "HQ-03"
+      ],
+      "fixture": {
+        "base": "FX-GUIDE-A"
+      },
+      "policies": [
+        "CM-1"
+      ],
+      "operations": [
+        "class query of r1 (superseded) and r3 (retired)"
+      ],
+      "oracle": [
+        {
+          "id": "S-49.a",
+          "observable": "class of r1 under CM-1",
+          "expect": "no-class (unmapped) with reason - not done/success, not to-do"
+        },
+        {
+          "id": "S-49.b",
+          "observable": "forced universal mapping (if a candidate requires one)",
+          "expect": "the forced class is reported as such and r1's recall/history behaviour is unaffected"
+        },
+        {
+          "id": "S-49.c",
+          "observable": "r1 addressability",
+          "expect": "point-readable with supersedes edge s1"
+        }
+      ]
+    },
+    {
+      "id": "S-50",
+      "family": "F-16",
+      "title": "Claim re-assessment re-crosses done -> in-progress as a normal path",
+      "question_groups": [
+        "Q-07",
+        "Q-13"
+      ],
+      "nb": [
+        "NB-2"
+      ],
+      "requirements": [],
+      "handoff_questions": [],
+      "fixture": {
+        "base": "FX-PROV-A"
+      },
+      "policies": [
+        "CM-1"
+      ],
+      "operations": [
+        "c1 -> accepted",
+        "ev3 refutes 0.9",
+        "c1 -> contested"
+      ],
+      "oracle": [
+        {
+          "id": "S-50.a",
+          "observable": "boundary trace (CM-1)",
+          "expect": "in-progress->done then done->in-progress"
+        },
+        {
+          "id": "S-50.b",
+          "observable": "semantics",
+          "expect": "re-crossing is an ordinary assessment path, not a 'reopen' exception; no previously run completion effect is reversed or re-run"
+        },
+        {
+          "id": "S-50.c",
+          "observable": "pending",
+          "expect": "c1 pending again after contested"
+        }
+      ]
+    },
+    {
+      "id": "S-51",
+      "family": "F-16",
+      "title": "Torn state/class combinations",
+      "question_groups": [
+        "Q-10"
+      ],
+      "nb": [],
+      "requirements": [],
+      "handoff_questions": [],
+      "fixture": {
+        "base": "FX-ISSUE-A"
+      },
+      "policies": [
+        "CM-1"
+      ],
+      "operations": [
+        "attempt to write class register done while t1 status open (local, single replica)"
+      ],
+      "oracle": [
+        {
+          "id": "S-51.a",
+          "observable": "independent register",
+          "expect": "write refused atomically with diagnostic, or accepted and then reported as an invalid combination by every class query - candidate declares which"
+        },
+        {
+          "id": "S-51.b",
+          "observable": "derived class",
+          "expect": "combination unrepresentable by construction (representational property, reported)"
+        },
+        {
+          "id": "S-51.c",
+          "observable": "authority",
+          "expect": "exactly one source is reported as authoritative for t1's progress"
+        }
+      ]
+    },
+    {
+      "id": "S-52",
+      "family": "F-17",
+      "title": "Gates block until explicit resolution and are hidden from default listings",
+      "question_groups": [
+        "Q-01"
+      ],
+      "nb": [],
+      "requirements": [
+        "R-05",
+        "R-16"
+      ],
+      "handoff_questions": [
+        "HQ-05"
+      ],
+      "fixture": {
+        "base": "FX-ISSUE-A"
+      },
+      "policies": [],
+      "operations": [
+        "readiness of t8",
+        "default listing",
+        "gate enumeration",
+        "resolve g1 with reason 'approved'",
+        "readiness of t8"
+      ],
+      "oracle": [
+        {
+          "id": "S-52.a",
+          "observable": "before resolution",
+          "expect": "t8 blocked by g1 via d3; g1 not in frontier; g1 not in default listing"
+        },
+        {
+          "id": "S-52.b",
+          "observable": "gate enumeration",
+          "expect": "lists g1 with label await:human"
+        },
+        {
+          "id": "S-52.c",
+          "observable": "no auto-resolution",
+          "expect": "g1 stays unresolved while nothing resolves it explicitly"
+        },
+        {
+          "id": "S-52.d",
+          "observable": "after resolution",
+          "expect": "t8 ready; g1 resolution reason retained"
+        }
+      ]
+    },
+    {
+      "id": "S-53",
+      "family": "F-17",
+      "title": "Close-with-reason vs exclusion vs existence removal",
+      "question_groups": [
+        "Q-08",
+        "Q-17"
+      ],
+      "nb": [],
+      "requirements": [
+        "R-07",
+        "R-15"
+      ],
+      "handoff_questions": [
+        "HQ-03",
+        "HQ-06"
+      ],
+      "fixture": {
+        "base": "FX-ISSUE-A"
+      },
+      "policies": [],
+      "operations": [
+        "close t1 with reason 'won't fix' (beads 'tombstone record' R-15)",
+        "exclude t7 (candidates with exclusion)",
+        "Tombstone t9"
+      ],
+      "oracle": [
+        {
+          "id": "S-53.a",
+          "observable": "t1",
+          "expect": "completed record: listed in record listing with reason verbatim; not excluded, not removed"
+        },
+        {
+          "id": "S-53.b",
+          "observable": "t7",
+          "expect": "excluded from default but open; listed on explicit request"
+        },
+        {
+          "id": "S-53.c",
+          "observable": "t9",
+          "expect": "absent from all live views; existence removal is distinct from both"
+        },
+        {
+          "id": "S-53.d",
+          "observable": "distinguishability",
+          "expect": "a query can tell the three apart for every candidate; no candidate maps Close to Excluded or to Tombstone"
+        }
+      ],
+      "notes": "R-15's 'tombstone' is bd close -r with a reason, not pim Op::Tombstone; see references/input-evidence.md section 1."
+    },
+    {
+      "id": "S-54",
+      "family": "F-17",
+      "title": "Container completion is explicit (no auto-close)",
+      "question_groups": [
+        "Q-01",
+        "Q-14"
+      ],
+      "nb": [],
+      "requirements": [
+        "R-35",
+        "R-06"
+      ],
+      "handoff_questions": [
+        "HQ-07",
+        "HQ-13"
+      ],
+      "fixture": {
+        "base": "FX-ISSUE-A",
+        "delta": [
+          "edge wf1: t12 -waits-for-> e1 (children role)"
+        ]
+      },
+      "policies": [],
+      "operations": [
+        "close t6 and t7",
+        "readiness of t12",
+        "rebuild",
+        "close e1 explicitly"
+      ],
+      "oracle": [
+        {
+          "id": "S-54.a",
+          "observable": "e1 after last child closes",
+          "expect": "still open; no stored transition, no event, no effect"
+        },
+        {
+          "id": "S-54.b",
+          "observable": "derived indicator",
+          "expect": "'all children terminal' may be offered only as a derived view/readiness fact (t12 becomes ready)"
+        },
+        {
+          "id": "S-54.c",
+          "observable": "rebuild/merge of the children's closes",
+          "expect": "produces no e1 transition and zero effects"
+        },
+        {
+          "id": "S-54.d",
+          "observable": "explicit close of e1",
+          "expect": "succeeds and is an ordinary transition"
+        }
+      ],
+      "notes": "bd 1.3.1 auto-closes poured molecule roots (BD-02); that divergence is not the oracle."
+    },
+    {
+      "id": "S-55",
+      "family": "F-17",
+      "title": "Close ordering is app policy, not a hidden backstop",
+      "question_groups": [
+        "Q-02"
+      ],
+      "nb": [],
+      "requirements": [
+        "R-08",
+        "R-33"
+      ],
+      "handoff_questions": [
+        "HQ-04"
+      ],
+      "fixture": {
+        "base": "FX-ISSUE-A"
+      },
+      "policies": [],
+      "operations": [
+        "close t4 while blocker t2 is open"
+      ],
+      "oracle": [
+        {
+          "id": "S-55.a",
+          "observable": "without a declared ordering guard",
+          "expect": "close succeeds; t4 closed; blocker history of d1 retained"
+        },
+        {
+          "id": "S-55.b",
+          "observable": "with a declared guard (proposed)",
+          "expect": "refused with diagnostic; journal and projection unchanged"
+        },
+        {
+          "id": "S-55.c",
+          "observable": "source of the rule",
+          "expect": "the outcome is attributable to an app-declared rule, not to an implicit core backstop"
+        }
+      ],
+      "notes": "bd 1.3.1's refusal (R-08) is a backstop the consumer does not rely on; the guard itself is a proposed contract."
+    },
+    {
+      "id": "S-56",
+      "family": "F-18",
+      "title": "Rebuild and sync dispatch zero effects",
+      "question_groups": [
+        "Q-14"
+      ],
+      "nb": [],
+      "requirements": [],
+      "handoff_questions": [
+        "HQ-13"
+      ],
+      "fixture": {
+        "base": "FX-ISSUE-A",
+        "delta": [
+          "history includes closes of t3 and a gate resolution"
+        ]
+      },
+      "policies": [],
+      "operations": [
+        "register a counting effect sink on Close/GateResolved (and on every candidate event type)",
+        "rebuild",
+        "two-replica git sync then rebuild",
+        "apply one new close"
+      ],
+      "oracle": [
+        {
+          "id": "S-56.a",
+          "observable": "rebuild",
+          "expect": "0 effect calls"
+        },
+        {
+          "id": "S-56.b",
+          "observable": "sync + rebuild",
+          "expect": "0 effect calls"
+        },
+        {
+          "id": "S-56.c",
+          "observable": "new local close",
+          "expect": "exactly 1 Close effect call"
+        },
+        {
+          "id": "S-56.d",
+          "observable": "candidate event folds (class/participation)",
+          "expect": "0 effect calls during fold/rebuild/sync"
+        }
+      ]
+    },
+    {
+      "id": "S-57",
+      "family": "F-18",
+      "title": "Failed apply emits nothing",
+      "question_groups": [
+        "Q-14"
+      ],
+      "nb": [],
+      "requirements": [
+        "R-26"
+      ],
+      "handoff_questions": [],
+      "fixture": {
+        "base": "FX-ISSUE-A"
+      },
+      "policies": [],
+      "operations": [
+        "register effect sink",
+        "apply a batch [Close t1, Set t1 status 'bogus']"
+      ],
+      "oracle": [
+        {
+          "id": "S-57.a",
+          "observable": "result",
+          "expect": "refused"
+        },
+        {
+          "id": "S-57.b",
+          "observable": "effect sink",
+          "expect": "0 calls"
+        },
+        {
+          "id": "S-57.c",
+          "observable": "journal/projection",
+          "expect": "unchanged"
+        }
+      ]
+    },
+    {
+      "id": "S-58",
+      "family": "F-18",
+      "title": "Effect intent vs delivery; no exactly-once claim",
+      "question_groups": [
+        "Q-14",
+        "Q-13"
+      ],
+      "nb": [],
+      "requirements": [],
+      "handoff_questions": [
+        "HQ-13"
+      ],
+      "fixture": {
+        "base": "FX-ISSUE-A"
+      },
+      "policies": [],
+      "operations": [
+        "close t1 with a sink that fails after commit",
+        "rebuild",
+        "inspect"
+      ],
+      "oracle": [
+        {
+          "id": "S-58.a",
+          "observable": "commit",
+          "expect": "t1 closed despite effect failure (post-commit dispatch)"
+        },
+        {
+          "id": "S-58.b",
+          "observable": "replay",
+          "expect": "does not re-run the failed effect"
+        },
+        {
+          "id": "S-58.c",
+          "observable": "delivery guarantee",
+          "expect": "each candidate states at-most-once / at-least-once-with-durable-intent; none claims exactly-once"
+        },
+        {
+          "id": "S-58.d",
+          "observable": "durable intent",
+          "expect": "if claimed, the undelivered intent is discoverable after restart by a named query"
+        }
+      ],
+      "notes": "Delivery guarantees beyond current-library behaviour are proposed contracts."
+    },
+    {
+      "id": "S-91",
+      "family": "F-00",
+      "title": "Known-defect control F1",
+      "control": true,
+      "defect": "F1",
+      "question_groups": [
+        "Q-03"
+      ],
+      "nb": [],
+      "requirements": [],
+      "handoff_questions": [],
+      "fixture": {
+        "base": "plan-006 reproducer (logical); recreated disposably in plan-008 probes or cited if not re-run"
+      },
+      "policies": [],
+      "operations": [
+        "run or cite reproducer: plan-006 baseline ei004 (S-EI-004)"
+      ],
+      "oracle": [
+        {
+          "id": "S-91.a",
+          "observable": "defect behaviour",
+          "expect": "reproduces as recorded by plan-006: Same-ID EdgeAdd with changed `to` leaves a stale edges_in(old_to) entry; readiness still blocks old target; fold order-dependent"
+        },
+        {
+          "id": "S-91.b",
+          "observable": "use as evidence",
+          "expect": "never counted for or against any candidate; reported as a library limitation/control"
+        }
+      ],
+      "controls": "F-03, F-09, F-15 readiness/blocker oracles: do not construct same-ID retargeting edges in candidate fixtures",
+      "not_candidate_evidence": true,
+      "notes": "If plan-008 does not re-run this reproducer, the result is recorded as not-run with the plan-006 citation; production is never repaired under #23."
+    },
+    {
+      "id": "S-92",
+      "family": "F-00",
+      "title": "Known-defect control F2",
+      "control": true,
+      "defect": "F2",
+      "question_groups": [
+        "Q-03"
+      ],
+      "nb": [],
+      "requirements": [],
+      "handoff_questions": [],
+      "fixture": {
+        "base": "plan-006 reproducer (logical); recreated disposably in plan-008 probes or cited if not re-run"
+      },
+      "policies": [],
+      "operations": [
+        "run or cite reproducer: plan-006 baseline lc045 (S-LC-045)"
+      ],
+      "oracle": [
+        {
+          "id": "S-92.a",
+          "observable": "defect behaviour",
+          "expect": "reproduces as recorded by plan-006: Merged parent cycle: cycles lists 1 node per cycle; child may be ready depending on id order"
+        },
+        {
+          "id": "S-92.b",
+          "observable": "use as evidence",
+          "expect": "never counted for or against any candidate; reported as a library limitation/control"
+        }
+      ],
+      "controls": "F-03/F-09: merged parent cycles excluded from conflict pairs",
+      "not_candidate_evidence": true,
+      "notes": "If plan-008 does not re-run this reproducer, the result is recorded as not-run with the plan-006 citation; production is never repaired under #23."
+    },
+    {
+      "id": "S-93",
+      "family": "F-00",
+      "title": "Known-defect control F3",
+      "control": true,
+      "defect": "F3",
+      "question_groups": [
+        "Q-03"
+      ],
+      "nb": [],
+      "requirements": [],
+      "handoff_questions": [],
+      "fixture": {
+        "base": "plan-006 reproducer (logical); recreated disposably in plan-008 probes or cited if not re-run"
+      },
+      "policies": [],
+      "operations": [
+        "run or cite reproducer: plan-006 baseline ei017 (S-EI-017)"
+      ],
+      "oracle": [
+        {
+          "id": "S-93.a",
+          "observable": "defect behaviour",
+          "expect": "reproduces as recorded by plan-006: Merged blocks cycle not reported in cycles"
+        },
+        {
+          "id": "S-93.b",
+          "observable": "use as evidence",
+          "expect": "never counted for or against any candidate; reported as a library limitation/control"
+        }
+      ],
+      "controls": "F-03 (S-09 cycle report) and F-09: no merged blocking cycles in conflict pairs",
+      "not_candidate_evidence": true,
+      "notes": "If plan-008 does not re-run this reproducer, the result is recorded as not-run with the plan-006 citation; production is never repaired under #23."
+    },
+    {
+      "id": "S-94",
+      "family": "F-00",
+      "title": "Known-defect control F4",
+      "control": true,
+      "defect": "F4",
+      "question_groups": [
+        "Q-03"
+      ],
+      "nb": [],
+      "requirements": [],
+      "handoff_questions": [],
+      "fixture": {
+        "base": "plan-006 reproducer (logical); recreated disposably in plan-008 probes or cited if not re-run"
+      },
+      "policies": [],
+      "operations": [
+        "run or cite reproducer: plan-006 compatibility cm002_sqlite_version (b,c)"
+      ],
+      "oracle": [
+        {
+          "id": "S-94.a",
+          "observable": "defect behaviour",
+          "expect": "reproduces as recorded by plan-006: SQLite open runs pragma/DDL in a newer DB before refusing"
+        },
+        {
+          "id": "S-94.b",
+          "observable": "use as evidence",
+          "expect": "never counted for or against any candidate; reported as a library limitation/control"
+        }
+      ],
+      "controls": "F-11/F-12 storage-version answers; probes never open foreign-version DBs",
+      "not_candidate_evidence": true,
+      "notes": "If plan-008 does not re-run this reproducer, the result is recorded as not-run with the plan-006 citation; production is never repaired under #23."
+    },
+    {
+      "id": "S-95",
+      "family": "F-00",
+      "title": "Known-defect control F5",
+      "control": true,
+      "defect": "F5",
+      "question_groups": [
+        "Q-03"
+      ],
+      "nb": [],
+      "requirements": [],
+      "handoff_questions": [],
+      "fixture": {
+        "base": "plan-006 reproducer (logical); recreated disposably in plan-008 probes or cited if not re-run"
+      },
+      "policies": [],
+      "operations": [
+        "run or cite reproducer: plan-006 compatibility cm002_sqlite_version (d)"
+      ],
+      "oracle": [
+        {
+          "id": "S-95.a",
+          "observable": "defect behaviour",
+          "expect": "reproduces as recorded by plan-006: Unversioned DB silently adopted as v1"
+        },
+        {
+          "id": "S-95.b",
+          "observable": "use as evidence",
+          "expect": "never counted for or against any candidate; reported as a library limitation/control"
+        }
+      ],
+      "controls": "F-11 storage-format-version dimension",
+      "not_candidate_evidence": true,
+      "notes": "If plan-008 does not re-run this reproducer, the result is recorded as not-run with the plan-006 citation; production is never repaired under #23."
+    },
+    {
+      "id": "S-96",
+      "family": "F-00",
+      "title": "Known-defect control F6",
+      "control": true,
+      "defect": "F6",
+      "question_groups": [
+        "Q-03"
+      ],
+      "nb": [],
+      "requirements": [],
+      "handoff_questions": [],
+      "fixture": {
+        "base": "plan-006 reproducer (logical); recreated disposably in plan-008 probes or cited if not re-run"
+      },
+      "policies": [],
+      "operations": [
+        "run or cite reproducer: plan-006 compatibility cm003_sqlite_unknown_op, cm005_git_sync"
+      ],
+      "oracle": [
+        {
+          "id": "S-96.a",
+          "observable": "defect behaviour",
+          "expect": "reproduces as recorded by plan-006: No fail-closed: stale handle appends after poison; Git sync imports undecodable chunks"
+        },
+        {
+          "id": "S-96.b",
+          "observable": "use as evidence",
+          "expect": "never counted for or against any candidate; reported as a library limitation/control"
+        }
+      ],
+      "controls": "F-09/F-18 sync-based measurements use only decodable, same-version journals",
+      "not_candidate_evidence": true,
+      "notes": "If plan-008 does not re-run this reproducer, the result is recorded as not-run with the plan-006 citation; production is never repaired under #23."
+    },
+    {
+      "id": "S-97",
+      "family": "F-00",
+      "title": "Known-defect control F7",
+      "control": true,
+      "defect": "F7",
+      "question_groups": [
+        "Q-03"
+      ],
+      "nb": [],
+      "requirements": [],
+      "handoff_questions": [],
+      "fixture": {
+        "base": "plan-006 reproducer (logical); recreated disposably in plan-008 probes or cited if not re-run"
+      },
+      "policies": [],
+      "operations": [
+        "run or cite reproducer: plan-006 compatibility cm003_sqlite_unknown_field, cm003_git_unknown"
+      ],
+      "oracle": [
+        {
+          "id": "S-97.a",
+          "observable": "defect behaviour",
+          "expect": "reproduces as recorded by plan-006: Unknown fields dropped silently; decoded creates may not re-hash to their id"
+        },
+        {
+          "id": "S-97.b",
+          "observable": "use as evidence",
+          "expect": "never counted for or against any candidate; reported as a library limitation/control"
+        }
+      ],
+      "controls": "F-12 legacy interpretation: candidate models must not rely on unknown-field round trips",
+      "not_candidate_evidence": true,
+      "notes": "If plan-008 does not re-run this reproducer, the result is recorded as not-run with the plan-006 citation; production is never repaired under #23."
+    },
+    {
+      "id": "S-98",
+      "family": "F-00",
+      "title": "Known-defect control F8",
+      "control": true,
+      "defect": "F8",
+      "question_groups": [
+        "Q-03"
+      ],
+      "nb": [],
+      "requirements": [],
+      "handoff_questions": [],
+      "fixture": {
+        "base": "plan-006 reproducer (logical); recreated disposably in plan-008 probes or cited if not re-run"
+      },
+      "policies": [],
+      "operations": [
+        "run or cite reproducer: plan-006 compatibility cm004_git_versions (d)"
+      ],
+      "oracle": [
+        {
+          "id": "S-98.a",
+          "observable": "defect behaviour",
+          "expect": "reproduces as recorded by plan-006: Undecodable v1 snapshot fatal while meta-mismatched one skipped"
+        },
+        {
+          "id": "S-98.b",
+          "observable": "use as evidence",
+          "expect": "never counted for or against any candidate; reported as a library limitation/control"
+        }
+      ],
+      "controls": "F-09/F-11 git snapshot use",
+      "not_candidate_evidence": true,
+      "notes": "If plan-008 does not re-run this reproducer, the result is recorded as not-run with the plan-006 citation; production is never repaired under #23."
+    },
+    {
+      "id": "S-99",
+      "family": "F-00",
+      "title": "Known-defect control F9",
+      "control": true,
+      "defect": "F9",
+      "question_groups": [
+        "Q-03"
+      ],
+      "nb": [],
+      "requirements": [],
+      "handoff_questions": [],
+      "fixture": {
+        "base": "plan-006 reproducer (logical); recreated disposably in plan-008 probes or cited if not re-run"
+      },
+      "policies": [],
+      "operations": [
+        "run or cite reproducer: plan-006 compatibility cm005_git_sync"
+      ],
+      "oracle": [
+        {
+          "id": "S-99.a",
+          "observable": "defect behaviour",
+          "expect": "reproduces as recorded by plan-006: Newer WAL meta passes fast-forward pull but is refused on diverged pull after staging refs are written"
+        },
+        {
+          "id": "S-99.b",
+          "observable": "use as evidence",
+          "expect": "never counted for or against any candidate; reported as a library limitation/control"
+        }
+      ],
+      "controls": "F-09 diverged two-replica sync",
+      "not_candidate_evidence": true,
+      "notes": "If plan-008 does not re-run this reproducer, the result is recorded as not-run with the plan-006 citation; production is never repaired under #23."
+    }
+  ],
+  "negative_controls": [
+    {
+      "id": "NC-00-1",
+      "family": "F-00",
+      "assertion": "S-91.a",
+      "scenario": "S-91",
+      "flipped_expectation": "expect F1 NOT to reproduce (stale entry absent)",
+      "required_result": "case fails; runner exits non-zero under PIM_PROBE_NEGATIVE_CONTROL=<id>"
+    },
+    {
+      "id": "NC-01-1",
+      "family": "F-01",
+      "assertion": "S-01.b",
+      "scenario": "S-01",
+      "flipped_expectation": "expect t3 ABSENT from the record listing",
+      "required_result": "case fails; runner exits non-zero under PIM_PROBE_NEGATIVE_CONTROL=<id>"
+    },
+    {
+      "id": "NC-01-2",
+      "family": "F-01",
+      "assertion": "S-02.a",
+      "scenario": "S-02",
+      "flipped_expectation": "expect recall to list r1 as well",
+      "required_result": "case fails; runner exits non-zero under PIM_PROBE_NEGATIVE_CONTROL=<id>"
+    },
+    {
+      "id": "NC-02-1",
+      "family": "F-02",
+      "assertion": "S-04.b",
+      "scenario": "S-04",
+      "flipped_expectation": "expect t4 READY while t2 is unfinished and hidden",
+      "required_result": "case fails; runner exits non-zero under PIM_PROBE_NEGATIVE_CONTROL=<id>"
+    },
+    {
+      "id": "NC-03-1",
+      "family": "F-03",
+      "assertion": "S-08.a",
+      "scenario": "S-08",
+      "flipped_expectation": "expect t4 ready while d1 is merely hidden from a view",
+      "required_result": "case fails; runner exits non-zero under PIM_PROBE_NEGATIVE_CONTROL=<id>"
+    },
+    {
+      "id": "NC-03-2",
+      "family": "F-03",
+      "assertion": "S-07.c",
+      "scenario": "S-07",
+      "flipped_expectation": "expect t9 hidden when r1/x1 are hidden",
+      "required_result": "case fails; runner exits non-zero under PIM_PROBE_NEGATIVE_CONTROL=<id>"
+    },
+    {
+      "id": "NC-04-1",
+      "family": "F-04",
+      "assertion": "S-10.d",
+      "scenario": "S-10",
+      "flipped_expectation": "expect journal length +1 after the refused coupled operation",
+      "required_result": "case fails; runner exits non-zero under PIM_PROBE_NEGATIVE_CONTROL=<id>"
+    },
+    {
+      "id": "NC-05-1",
+      "family": "F-05",
+      "assertion": "S-15.a",
+      "scenario": "S-15",
+      "flipped_expectation": "expect t3 status open after re-include",
+      "required_result": "case fails; runner exits non-zero under PIM_PROBE_NEGATIVE_CONTROL=<id>"
+    },
+    {
+      "id": "NC-06-1",
+      "family": "F-06",
+      "assertion": "S-16.d",
+      "scenario": "S-16",
+      "flipped_expectation": "expect n1 silently classified to-do with no diagnostic",
+      "required_result": "case fails; runner exits non-zero under PIM_PROBE_NEGATIVE_CONTROL=<id>"
+    },
+    {
+      "id": "NC-07-1",
+      "family": "F-07",
+      "assertion": "S-18.b",
+      "scenario": "S-18",
+      "flipped_expectation": "expect cx status to change when t3 closes",
+      "required_result": "case fails; runner exits non-zero under PIM_PROBE_NEGATIVE_CONTROL=<id>"
+    },
+    {
+      "id": "NC-08-1",
+      "family": "F-08",
+      "assertion": "S-21.b",
+      "scenario": "S-21",
+      "flipped_expectation": "expect one class-boundary event for a same-class move",
+      "required_result": "case fails; runner exits non-zero under PIM_PROBE_NEGATIVE_CONTROL=<id>"
+    },
+    {
+      "id": "NC-09-1",
+      "family": "F-09",
+      "assertion": "S-25.a",
+      "scenario": "S-25",
+      "flipped_expectation": "expect different winners for the two arrival orders",
+      "required_result": "case fails; runner exits non-zero under PIM_PROBE_NEGATIVE_CONTROL=<id>"
+    },
+    {
+      "id": "NC-09-2",
+      "family": "F-09",
+      "assertion": "S-26.c",
+      "scenario": "S-26",
+      "flipped_expectation": "expect one extra effect call from duplicate delivery",
+      "required_result": "case fails; runner exits non-zero under PIM_PROBE_NEGATIVE_CONTROL=<id>"
+    },
+    {
+      "id": "NC-10-1",
+      "family": "F-10",
+      "assertion": "S-32.b",
+      "scenario": "S-32",
+      "flipped_expectation": "expect nodes created under H1 to report app_hash H2 after rebind",
+      "required_result": "case fails; runner exits non-zero under PIM_PROBE_NEGATIVE_CONTROL=<id>"
+    },
+    {
+      "id": "NC-11-1",
+      "family": "F-11",
+      "assertion": "S-35.a",
+      "scenario": "S-35",
+      "flipped_expectation": "expect c1 retracted as of K1",
+      "required_result": "case fails; runner exits non-zero under PIM_PROBE_NEGATIVE_CONTROL=<id>"
+    },
+    {
+      "id": "NC-12-1",
+      "family": "F-12",
+      "assertion": "S-38.a",
+      "scenario": "S-38",
+      "flipped_expectation": "expect la excluded from default participation because it was closed",
+      "required_result": "case fails; runner exits non-zero under PIM_PROBE_NEGATIVE_CONTROL=<id>"
+    },
+    {
+      "id": "NC-13-1",
+      "family": "F-13",
+      "assertion": "S-40.a",
+      "scenario": "S-40",
+      "flipped_expectation": "expect journal length +1 after a query",
+      "required_result": "case fails; runner exits non-zero under PIM_PROBE_NEGATIVE_CONTROL=<id>"
+    },
+    {
+      "id": "NC-14-1",
+      "family": "F-14",
+      "assertion": "S-42.c",
+      "scenario": "S-42",
+      "flipped_expectation": "expect include-gates to also add t3",
+      "required_result": "case fails; runner exits non-zero under PIM_PROBE_NEGATIVE_CONTROL=<id>"
+    },
+    {
+      "id": "NC-15-1",
+      "family": "F-15",
+      "assertion": "S-44.d",
+      "scenario": "S-44",
+      "flipped_expectation": "expect r1 (related) listed as a blocker of t9",
+      "required_result": "case fails; runner exits non-zero under PIM_PROBE_NEGATIVE_CONTROL=<id>"
+    },
+    {
+      "id": "NC-16-1",
+      "family": "F-16",
+      "assertion": "S-49.a",
+      "scenario": "S-49",
+      "flipped_expectation": "expect r1 classified done",
+      "required_result": "case fails; runner exits non-zero under PIM_PROBE_NEGATIVE_CONTROL=<id>"
+    },
+    {
+      "id": "NC-17-1",
+      "family": "F-17",
+      "assertion": "S-54.a",
+      "scenario": "S-54",
+      "flipped_expectation": "expect e1 auto-closed after its last child closes",
+      "required_result": "case fails; runner exits non-zero under PIM_PROBE_NEGATIVE_CONTROL=<id>"
+    },
+    {
+      "id": "NC-18-1",
+      "family": "F-18",
+      "assertion": "S-56.a",
+      "scenario": "S-56",
+      "flipped_expectation": "expect 1 effect call during rebuild",
+      "required_result": "case fails; runner exits non-zero under PIM_PROBE_NEGATIVE_CONTROL=<id>"
+    }
+  ],
+  "conflict_pairs": [
+    {
+      "id": "CP-01",
+      "scenario": "S-25",
+      "conflict": "concurrent claims of t1 by alice (A) and bob (B)",
+      "deliveries": [
+        "A,B",
+        "B,A",
+        "A,A (duplicate)",
+        "A then distinct retry A'"
+      ]
+    },
+    {
+      "id": "CP-02",
+      "scenario": "S-26",
+      "conflict": "duplicate delivery of alice's claim",
+      "deliveries": [
+        "A,A"
+      ]
+    },
+    {
+      "id": "CP-03",
+      "scenario": "S-27",
+      "conflict": "distinct retry of the same intent",
+      "deliveries": [
+        "A then A'"
+      ]
+    },
+    {
+      "id": "CP-04",
+      "scenario": "S-28",
+      "conflict": "close (A) vs set in_progress (B) on t2",
+      "deliveries": [
+        "A,B",
+        "B,A",
+        "A,A"
+      ]
+    },
+    {
+      "id": "CP-05",
+      "scenario": "S-29",
+      "conflict": "participation/view decision (A) vs close (B) on t1",
+      "deliveries": [
+        "A,B",
+        "B,A",
+        "A,A"
+      ]
+    },
+    {
+      "id": "CP-06",
+      "scenario": "S-30",
+      "conflict": "class-register write (A) vs status change (B) on t1",
+      "deliveries": [
+        "A,B",
+        "B,A",
+        "A,A"
+      ]
+    },
+    {
+      "id": "CP-07",
+      "scenario": "S-31",
+      "conflict": "edge removal (A) vs edge exclusion (B) on d1",
+      "deliveries": [
+        "A,B",
+        "B,A",
+        "B,B"
+      ]
+    }
+  ],
+  "conflict_pairs_non_exhaustiveness": "Bounded: two replicas A and B forked from the same journal prefix; each conflict pair is delivered to a third observer in both orders (A then B, B then A), plus duplicate delivery of one side and a distinct retry of the same intent. Not exhaustive: no >2-replica interleavings, no partial-batch delivery, no clock skew beyond Lamport ordering, no network partitions longer than one exchange."
+}

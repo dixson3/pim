@@ -1,0 +1,273 @@
+{
+  "schema": "plan-008/suites/v1",
+  "description": "Mandatory probe suites for probes/run.sh. Every suite named in capture/coverage.json mandatory_measurements must appear here. status 'pending' = not yet built by its issue: a no-argument run (and a no-list --capture) FAILS while any suite is pending, so the plan cannot finish with a suite missing. The issue that builds a suite flips its status to 'active' and fills in results/accept for its measurements (measurement ids and scenarios must stay equal to coverage.json). See probes/README.md.",
+  "coverage_file": "capture/coverage.json",
+  "scenarios_file": "capture/scenarios.json",
+  "suites": [
+    {
+      "suite": "baseline",
+      "status": "active",
+      "issue": "1.2",
+      "test": "baseline",
+      "evidence": "evidence/baseline.json",
+      "result_prefix": "R-B-",
+      "candidates": ["baseline"],
+      "coverage_candidates": ["baseline"],
+      "negative_controls": [
+        "NC-00-1", "NC-01-1", "NC-01-2", "NC-02-1", "NC-03-1", "NC-03-2", "NC-04-1",
+        "NC-07-1", "NC-09-1", "NC-09-2", "NC-10-1", "NC-11-1", "NC-12-1", "NC-13-1",
+        "NC-15-1", "NC-17-1", "NC-18-1"
+      ],
+      "negative_controls_elsewhere": {
+        "NC-05-1": "participation (baseline disposition for F-05 is unsupported: no override/re-include primitive)",
+        "NC-06-1": "participation or classes (baseline S-16.d is unsupported: no class/participation diagnostic)",
+        "NC-08-1": "classes (baseline has no class-boundary events)",
+        "NC-14-1": "views_only (baseline cannot express the include-gates filter, S-42.c unsupported)",
+        "NC-16-1": "classes (baseline disposition for F-16 is unsupported)"
+      },
+      "measurements": [
+        {
+          "id": "M-B-JOURNAL-INVARIANT-QUERY",
+          "scenarios": ["S-40"],
+          "results": ["R-B-S40-a", "R-B-S40-b", "R-B-S40-c", "R-B-S40-a-git", "R-B-S40-b-git", "R-B-S40-c-git"]
+        },
+        {
+          "id": "M-B-FAILED-WRITE-PRESERVES",
+          "scenarios": ["S-10", "S-11", "S-57"],
+          "results": ["R-B-S10-d", "R-B-S11-c", "R-B-S11-d", "R-B-S11-c-git", "R-B-S11-d-git", "R-B-S57-b", "R-B-S57-c"]
+        },
+        {
+          "id": "M-B-REBUILD-ZERO-EFFECTS",
+          "scenarios": ["S-56"],
+          "results": ["R-B-S56-a", "R-B-S54-c", "R-B-S58-b"]
+        },
+        {
+          "id": "M-B-SYNC-ZERO-EFFECTS",
+          "scenarios": ["S-56"],
+          "results": ["R-B-S56-b"]
+        },
+        {
+          "id": "M-B-BLOCKER-IDS",
+          "scenarios": ["S-44", "S-04"],
+          "results": ["R-B-S44-b", "R-B-S44-b-git", "R-B-S04-b"]
+        },
+        {
+          "id": "M-B-EFFECTIVE-STATUS-PRECEDENCE",
+          "scenarios": ["S-38"],
+          "results": ["R-B-S38-d", "R-B-S28-a"]
+        },
+        {
+          "id": "M-B-SHIPPED-RECALL-VIEW",
+          "scenarios": ["S-02"],
+          "results": ["R-B-S02-a", "R-B-S02-b"]
+        },
+        {
+          "id": "M-B-TOMBSTONE-RELEASES",
+          "scenarios": ["S-05"],
+          "results": ["R-B-S05-a"]
+        },
+        {
+          "id": "M-B-APPSPEC-REBIND",
+          "scenarios": ["S-32"],
+          "results": ["R-B-S32-a", "R-B-S32-b"]
+        },
+        {
+          "id": "M-B-KNOWN-DEFECT-CONTROLS",
+          "scenarios": ["S-91", "S-92", "S-93", "S-94", "S-95", "S-96", "S-97", "S-98", "S-99"],
+          "scenario_accept": ["pass", "not-run"],
+          "results": ["R-B-S91-a", "R-B-S92-a", "R-B-S93-a"]
+        }
+      ]
+    },
+    {
+      "suite": "views_only",
+      "status": "active",
+      "issue": "2.1",
+      "test": "views_only",
+      "evidence": "evidence/views-only.json",
+      "result_prefix": "R-V-",
+      "candidates": ["V-shipped", "V-rich"],
+      "coverage_candidates": ["V-shipped", "V-rich"],
+      "result_id_scheme": "R-V-S-<scenario>-<letter>[-variant] = V-shipped (current-library); R-V-R-<scenario>-<letter>[-variant] = V-rich (candidate-model)",
+      "negative_controls": [
+        "NC-01-1", "NC-01-2", "NC-02-1", "NC-03-1", "NC-03-2", "NC-04-1", "NC-05-1", "NC-06-1",
+        "NC-07-1", "NC-08-1", "NC-09-1", "NC-09-2", "NC-10-1", "NC-11-1", "NC-12-1", "NC-13-1",
+        "NC-14-1", "NC-15-1", "NC-16-1", "NC-17-1"
+      ],
+      "negative_controls_note": "Every declared control of families F-01..F-17 is attached to a measured V-rich check (and, where V-shipped measures the same assertion, to that check too: NC-01-1, NC-01-2, NC-02-1, NC-03-2, NC-04-1, NC-05-1, NC-07-1, NC-10-1, NC-12-1, NC-13-1, NC-15-1, NC-17-1). NC-14-1 is the control baseline delegated here; NC-05-1/NC-06-1/NC-08-1/NC-16-1 are ALSO implemented here (baseline delegated them to participation/classes) because V measures their target assertions. NC-00-1/NC-18-1: families F-00/F-18 are not-applicable for V. No new control ids were needed.",
+      "measurements": [
+        {"id": "M-V-SELECTION-READONLY", "scenarios": ["S-40", "S-41"],
+         "results": ["R-V-S-S40-a", "R-V-S-S40-b", "R-V-S-S40-c", "R-V-S-S40-a-git", "R-V-S-S40-b-git", "R-V-S-S40-c-git",
+                     "R-V-R-S40-a", "R-V-R-S40-b", "R-V-R-S40-c", "R-V-R-S40-d", "R-V-R-S40-a-git", "R-V-R-S40-b-git", "R-V-R-S40-c-git",
+                     "R-V-S-S41-b", "R-V-R-S41-b"]},
+        {"id": "M-V-NO-WORKFLOW-WRITE", "scenarios": ["S-41", "S-04"],
+         "results": ["R-V-S-S41-c", "R-V-R-S41-c", "R-V-S-S04-e", "R-V-R-S04-e", "R-V-R-S24-a", "R-V-R-S24-c"]},
+        {"id": "M-V-SHIPPED-RICH-SPLIT", "scenarios": ["S-42", "S-07"], "accept": ["pass", "unsupported"],
+         "results": ["R-V-S-S07-a", "R-V-R-S07-a", "R-V-S-S07-b", "R-V-R-S07-b", "R-V-S-S42-a", "R-V-R-S42-a", "R-V-S-S42-c", "R-V-R-S42-c", "R-V-S-S42-b", "R-V-R-S42-b"]},
+        {"id": "M-V-EDGE-PREDICATE", "scenarios": ["S-07", "S-08"],
+         "results": ["R-V-R-S07-a", "R-V-R-S07-b", "R-V-R-S07-c", "R-V-R-S07-d", "R-V-R-S08-a", "R-V-R-S08-b", "R-V-S-S08-b"]},
+        {"id": "M-V-UNFINISHED-BLOCKER", "scenarios": ["S-04", "S-06"],
+         "results": ["R-V-S-S04-b", "R-V-S-S04-c", "R-V-R-S04-a", "R-V-R-S04-b", "R-V-R-S04-c", "R-V-S-S06-a", "R-V-R-S06-a", "R-V-R-S06-c"]},
+        {"id": "M-V-COMPLETED-INCLUDED", "scenarios": ["S-01", "S-03"],
+         "results": ["R-V-S-S01-b", "R-V-S-S01-d", "R-V-R-S01-a", "R-V-R-S01-b", "R-V-R-S01-d", "R-V-S-S03-a", "R-V-S-S03-b", "R-V-R-S03-b"]},
+        {"id": "M-V-NB-RECORDS", "scenarios": ["S-02", "S-09", "S-35"],
+         "results": ["R-V-S-S02-a", "R-V-S-S02-c", "R-V-R-S02-a", "R-V-R-S02-e", "R-V-S-S09-d", "R-V-R-S09-c", "R-V-R-S09-d", "R-V-R-S35-a", "R-V-R-S35-c"]},
+        {"id": "M-V-DEFAULT-FILTERS", "scenarios": ["S-42"],
+         "results": ["R-V-R-S42-a", "R-V-R-S42-b", "R-V-R-S42-c", "R-V-R-S42-d", "R-V-R-S42-e", "R-V-R-S42-f", "R-V-S-S42-b"]}
+      ]
+    },
+    {
+      "suite": "participation",
+      "status": "active",
+      "issue": "2.2",
+      "test": "participation",
+      "evidence": "evidence/participation.json",
+      "result_prefix": "R-PD-",
+      "candidates": ["P", "D"],
+      "coverage_candidates": ["P", "D"],
+      "result_id_scheme": "R-PD-P-<scenario>-<letter>[-variant] = P (candidate-model); R-PD-D-<scenario>-<letter>[-variant] = D (candidate-model)",
+      "negative_controls": [
+        "NC-01-1", "NC-01-2", "NC-02-1", "NC-03-1", "NC-03-2", "NC-04-1", "NC-05-1", "NC-06-1",
+        "NC-07-1", "NC-08-1", "NC-09-1", "NC-09-2", "NC-10-1", "NC-11-1", "NC-12-1", "NC-13-1",
+        "NC-14-1", "NC-15-1", "NC-16-1", "NC-17-1", "NC-18-1"
+      ],
+      "negative_controls_note": "Every declared control of families F-01..F-18 is attached to a measured check of BOTH P and D (each control flips both candidates' check of its assertion; the collector requires only the flipped assertion to fail). NC-05-1 and NC-06-1 are the controls baseline delegated to participation; NC-08-1 (S-21.b) and NC-16-1 (S-49.a) are attached to checks whose class part is vacuous for P/D (no class surface) and whose measured P/D content is participation (see notes). NC-00-1: F-00 is not-applicable for P/D. No new control ids.",
+      "measurements": [
+        {"id": "M-P-NODE-EDGE-INDEPENDENT", "scenarios": ["S-07", "S-12"],
+         "results": ["R-PD-P-S07-a", "R-PD-P-S07-c", "R-PD-P-S12-a", "R-PD-D-S07-a", "R-PD-D-S07-c", "R-PD-D-S12-a"]},
+        {"id": "M-P-COUPLED-ATOMIC", "scenarios": ["S-10", "S-12"],
+         "results": ["R-PD-P-S10-a", "R-PD-P-S10-c", "R-PD-P-S10-d", "R-PD-P-S12-b", "R-PD-D-S10-a", "R-PD-D-S10-c", "R-PD-D-S10-d", "R-PD-D-S12-b", "R-PD-P-S12-b-atomic"]},
+        {"id": "M-P-OVERRIDE-CYCLE", "scenarios": ["S-13", "S-14"],
+         "results": ["R-PD-P-S13-a", "R-PD-P-S13-b", "R-PD-P-S13-c", "R-PD-P-S13-f", "R-PD-P-S14-a", "R-PD-P-S14-b", "R-PD-P-S14-c", "R-PD-D-S13-a", "R-PD-D-S13-b", "R-PD-D-S13-c", "R-PD-D-S13-f", "R-PD-D-S14-a", "R-PD-D-S14-b", "R-PD-D-S14-c"]},
+        {"id": "M-P-REINCLUDE-NOT-REOPEN", "scenarios": ["S-15"],
+         "results": ["R-PD-P-S15-a", "R-PD-P-S15-b", "R-PD-P-S15-c", "R-PD-D-S15-a", "R-PD-D-S15-b", "R-PD-D-S15-c"]},
+        {"id": "M-P-LOCAL-NARROWING", "scenarios": ["S-13"],
+         "results": ["R-PD-P-S13-d", "R-PD-P-S13-e", "R-PD-D-S13-d", "R-PD-D-S13-e"]},
+        {"id": "M-P-UNMAPPED", "scenarios": ["S-16", "S-17"],
+         "results": ["R-PD-P-S16-c", "R-PD-P-S16-d", "R-PD-P-S17-c", "R-PD-P-S17-d", "R-PD-D-S16-c", "R-PD-D-S16-d", "R-PD-D-S17-c", "R-PD-D-S17-d", "R-PD-D-S33-a"]},
+        {"id": "M-P-REBIND", "scenarios": ["S-34"],
+         "results": ["R-PD-P-S34-a", "R-PD-P-S34-b", "R-PD-P-S34-c", "R-PD-D-S34-a", "R-PD-D-S34-b", "R-PD-D-S34-c"]},
+        {"id": "M-P-BLOCKER-UNDER-EXCLUSION", "scenarios": ["S-04", "S-08"],
+         "results": ["R-PD-P-S04-b", "R-PD-P-S04-c", "R-PD-P-S05-b", "R-PD-P-S08-a", "R-PD-P-S08-b", "R-PD-D-S04-b", "R-PD-D-S04-c", "R-PD-D-S05-b", "R-PD-D-S08-a", "R-PD-D-S08-b", "R-PD-P-S08-b-op-edge"]}
+      ]
+    },
+    {
+      "suite": "classes",
+      "status": "active",
+      "issue": "2.3",
+      "test": "classes",
+      "evidence": "evidence/classes.json",
+      "result_prefix": "R-C-",
+      "candidates": ["C-derived", "C-register"],
+      "coverage_candidates": ["C-derived", "C-register"],
+      "result_id_scheme": "R-C-D-<scenario>-<letter>[-variant] = C-derived (candidate-model); R-C-R-<scenario>-<letter>[-variant] = C-register (candidate-model)",
+      "negative_controls": [
+        "NC-01-1", "NC-01-2", "NC-04-1", "NC-06-1", "NC-07-1", "NC-08-1", "NC-09-1", "NC-09-2",
+        "NC-10-1", "NC-11-1", "NC-12-1", "NC-13-1", "NC-15-1", "NC-16-1", "NC-17-1", "NC-18-1"
+      ],
+      "negative_controls_note": "One or more controls per semantic family the coverage matrix marks tested for C (F-01, F-04, F-06..F-13, F-15..F-18). Each control flips the measured check of BOTH candidates where both cover the family; NC-04-1 (F-04) exists only for C-register and NC-15-1 (F-15) only for C-derived, per the coverage dispositions (the other candidate's suite is then empty under that control and is not finished). NC-06-1, NC-08-1 and NC-16-1 are the controls baseline delegated to participation/classes. F-02, F-03, F-05, F-14 are not-applicable for C (NC-02-1, NC-03-*, NC-05-1, NC-14-1 live in views_only/participation); NC-00-1: F-00 not-applicable. No new control ids.",
+      "measurements": [
+        {"id": "M-C-DERIVED-VS-REGISTER", "scenarios": ["S-51", "S-30"], "accept": ["pass", "unsupported"],
+         "results": ["R-C-D-S51-a", "R-C-D-S51-b", "R-C-D-S51-c", "R-C-R-S51-a", "R-C-R-S51-a-unguarded", "R-C-R-S51-b", "R-C-R-S51-c",
+                     "R-C-D-S30-a", "R-C-D-S30-b", "R-C-D-S30-c", "R-C-R-S30-a", "R-C-R-S30-b", "R-C-R-S30-b-guarded", "R-C-R-S30-b-coupled-b", "R-C-R-S30-c"]},
+        {"id": "M-C-ACTIVE-AXIS", "scenarios": ["S-48"],
+         "results": ["R-C-D-S48-a", "R-C-D-S48-b", "R-C-D-S48-c", "R-C-D-S48-d", "R-C-D-S48-e", "R-C-D-S48-f", "R-C-D-S48-f-base-P", "R-C-D-S48-f-base-D",
+                     "R-C-R-S48-a", "R-C-R-S48-b", "R-C-R-S48-c", "R-C-R-S48-d", "R-C-R-S48-e", "R-C-R-S48-f", "R-C-R-S48-f-base-P", "R-C-R-S48-f-base-D",
+                     "R-C-R-S48-f-single-axis-register"]},
+        {"id": "M-C-NO-CLASS-QUERY", "scenarios": ["S-17", "S-23", "S-49"],
+         "results": ["R-C-D-S17-b", "R-C-R-S17-b", "R-C-D-S17-b-forced", "R-C-R-S17-b-forced", "R-C-D-S23-b", "R-C-R-S23-b",
+                     "R-C-D-S49-a", "R-C-R-S49-a", "R-C-D-S16-d", "R-C-R-S16-d", "R-C-R-S16-d-explicit-none"]},
+        {"id": "M-C-SUPERSESSION", "scenarios": ["S-49"],
+         "results": ["R-C-D-S49-a", "R-C-D-S49-b", "R-C-D-S49-c", "R-C-D-S49-b-forced", "R-C-D-S49-b-universal-census",
+                     "R-C-R-S49-a", "R-C-R-S49-b", "R-C-R-S49-c", "R-C-R-S49-b-forced", "R-C-R-S49-b-universal-census", "R-C-D-S36-b", "R-C-R-S36-b"]},
+        {"id": "M-C-REASSESSMENT", "scenarios": ["S-50"], "accept": ["pass", "unsupported"],
+         "results": ["R-C-D-S50-a", "R-C-D-S50-b", "R-C-D-S50-c", "R-C-R-S50-a", "R-C-R-S50-b", "R-C-R-S50-c", "R-C-R-S50-a-drift",
+                     "R-C-D-S35-c", "R-C-R-S35-c"]},
+        {"id": "M-C-TORN-STATE", "scenarios": ["S-51"], "accept": ["pass", "unsupported"],
+         "results": ["R-C-R-S51-a", "R-C-R-S51-a-unguarded", "R-C-R-S51-b", "R-C-D-S51-b", "R-C-R-S28-a-torn", "R-C-D-S28-a-torn",
+                     "R-C-R-S30-b", "R-C-R-S30-b-guarded", "R-C-R-S22-b-drift", "R-C-R-S48-f-single-axis-register"]},
+        {"id": "M-C-SAME-CLASS-EVENTS", "scenarios": ["S-21", "S-22"], "accept": ["pass", "unsupported"],
+         "results": ["R-C-D-S21-a", "R-C-D-S21-b", "R-C-D-S21-c", "R-C-D-S22-a", "R-C-D-S22-b", "R-C-D-S22-c",
+                     "R-C-R-S21-a", "R-C-R-S21-b", "R-C-R-S21-c", "R-C-R-S22-a", "R-C-R-S22-b", "R-C-R-S22-c", "R-C-R-S22-b-drift", "R-C-D-S32-c"]}
+      ]
+    },
+    {
+      "suite": "merge_history",
+      "status": "active",
+      "issue": "3.1",
+      "test": "merge_history",
+      "evidence": "evidence/merge-history.json",
+      "result_prefix": "R-H-",
+      "candidates": ["baseline", "V-rich", "P", "D", "C-derived", "C-register"],
+      "coverage_candidates": [],
+      "coverage_note": "coverage_candidates is empty on purpose: the collector's coverage check spans EVERY family of a listed candidate, and those cells are already discharged by the baseline/views_only/participation/classes suites. merge_history instead enforces its own scope inside tests/merge_history.rs (COVERAGE-SELF-CHECK): for the 18 scenarios S-18, S-19, S-20, S-25..S-33, S-35, S-37, S-38, S-39, S-56, S-58 and each of the six candidates whose coverage.json disposition is tested/unsupported, every oracle assertion has a result; the test fails otherwise. V-shipped is not run here (no state of its own; its F-07/F-10/F-11/F-12 cells are in views_only).",
+      "result_id_scheme": "R-H-<B|V|P|D|CD|CR>-<scenario>-<letter>[-variant]: B = baseline (current-library); V = V-rich, P, D, CD = C-derived, CR = C-register (candidate-model). Variants: git (real pim-git sync), retry, cp01..cp07/cp06b (duplicate delivery of that conflict pair), concurrent, pinned-trace, merge, opid, plan006.",
+      "negative_controls": ["NC-07-1", "NC-09-1", "NC-09-2", "NC-10-1", "NC-11-1", "NC-12-1", "NC-18-1"],
+      "negative_controls_note": "One control per semantic family this suite covers (F-07, F-09 x2, F-10, F-11, F-12, F-18); each flips the primary check of EVERY candidate covering that scenario (V-rich does not run S-56: F-18 not-applicable). No new control ids.",
+      "measurements": [
+        {"id": "M-H-BOTH-ARRIVAL-ORDERS", "scenarios": ["S-25", "S-28", "S-29", "S-30", "S-31"],
+         "results": ["R-H-B-S25-a", "R-H-B-S25-a-git", "R-H-B-S28-a", "R-H-B-S28-a-git", "R-H-V-S25-a", "R-H-V-S25-a-git",
+                     "R-H-V-S28-a", "R-H-V-S28-a-git", "R-H-P-S25-a", "R-H-P-S25-a-git", "R-H-P-S28-a", "R-H-P-S28-a-git",
+                     "R-H-D-S25-a", "R-H-D-S25-a-git", "R-H-D-S28-a", "R-H-D-S28-a-git", "R-H-CD-S25-a", "R-H-CD-S25-a-git",
+                     "R-H-CD-S28-a", "R-H-CD-S28-a-git", "R-H-CR-S25-a", "R-H-CR-S25-a-git", "R-H-CR-S28-a", "R-H-CR-S28-a-git",
+                     "R-H-V-S29-a", "R-H-V-S29-a-git", "R-H-V-S31-a", "R-H-V-S31-a-git", "R-H-P-S29-a", "R-H-P-S29-a-git",
+                     "R-H-P-S31-a", "R-H-P-S31-a-git", "R-H-D-S29-a", "R-H-D-S29-a-git", "R-H-D-S31-a", "R-H-D-S31-a-git",
+                     "R-H-CD-S29-a", "R-H-CD-S29-a-git", "R-H-CD-S31-a", "R-H-CD-S31-a-git", "R-H-CR-S29-a", "R-H-CR-S29-a-git",
+                     "R-H-CR-S31-a", "R-H-CR-S31-a-git", "R-H-CD-S30-a", "R-H-CR-S30-a"]},
+        {"id": "M-H-DUPLICATE-DELIVERY", "scenarios": ["S-26"],
+         "results": ["R-H-B-S26-a", "R-H-B-S26-b", "R-H-B-S26-c", "R-H-B-S26-a-git", "R-H-B-S26-b-git", "R-H-B-S26-c-git",
+                     "R-H-B-S26-a-cp01", "R-H-B-S26-c-cp04", "R-H-V-S26-a", "R-H-V-S26-b", "R-H-V-S26-c", "R-H-V-S26-a-git",
+                     "R-H-V-S26-b-git", "R-H-V-S26-c-git", "R-H-V-S26-a-cp01", "R-H-V-S26-c-cp04", "R-H-P-S26-a", "R-H-P-S26-b",
+                     "R-H-P-S26-c", "R-H-P-S26-a-git", "R-H-P-S26-b-git", "R-H-P-S26-c-git", "R-H-P-S26-a-cp01", "R-H-P-S26-c-cp04",
+                     "R-H-D-S26-a", "R-H-D-S26-b", "R-H-D-S26-c", "R-H-D-S26-a-git", "R-H-D-S26-b-git", "R-H-D-S26-c-git",
+                     "R-H-D-S26-a-cp01", "R-H-D-S26-c-cp04", "R-H-CD-S26-a", "R-H-CD-S26-b", "R-H-CD-S26-c", "R-H-CD-S26-a-git",
+                     "R-H-CD-S26-b-git", "R-H-CD-S26-c-git", "R-H-CD-S26-a-cp01", "R-H-CD-S26-c-cp04", "R-H-CR-S26-a", "R-H-CR-S26-b",
+                     "R-H-CR-S26-c", "R-H-CR-S26-a-git", "R-H-CR-S26-b-git", "R-H-CR-S26-c-git", "R-H-CR-S26-a-cp01", "R-H-CR-S26-c-cp04"]},
+        {"id": "M-H-DISTINCT-RETRY", "scenarios": ["S-27"],
+         "results": ["R-H-B-S27-a", "R-H-B-S27-b", "R-H-B-S27-c", "R-H-B-S25-a-retry", "R-H-V-S27-a", "R-H-V-S27-b",
+                     "R-H-V-S27-c", "R-H-V-S25-a-retry", "R-H-P-S27-a", "R-H-P-S27-b", "R-H-P-S27-c", "R-H-P-S25-a-retry",
+                     "R-H-D-S27-a", "R-H-D-S27-b", "R-H-D-S27-c", "R-H-D-S25-a-retry", "R-H-CD-S27-a", "R-H-CD-S27-b",
+                     "R-H-CD-S27-c", "R-H-CD-S25-a-retry", "R-H-CR-S27-a", "R-H-CR-S27-b", "R-H-CR-S27-c", "R-H-CR-S25-a-retry"]},
+        {"id": "M-H-ZERO-REPLAY-EFFECTS", "scenarios": ["S-56", "S-58"],
+         "results": ["R-H-B-S56-a", "R-H-B-S56-b", "R-H-B-S58-a", "R-H-B-S58-b", "R-H-B-S58-c", "R-H-P-S56-a",
+                     "R-H-P-S56-b", "R-H-P-S58-a", "R-H-P-S58-b", "R-H-P-S58-c", "R-H-D-S56-a", "R-H-D-S56-b",
+                     "R-H-D-S58-a", "R-H-D-S58-b", "R-H-D-S58-c", "R-H-CD-S56-a", "R-H-CD-S56-b", "R-H-CD-S58-a",
+                     "R-H-CD-S58-b", "R-H-CD-S58-c", "R-H-CR-S56-a", "R-H-CR-S56-b", "R-H-CR-S58-a", "R-H-CR-S58-b",
+                     "R-H-CR-S58-c", "R-H-P-S56-d", "R-H-D-S56-d", "R-H-CD-S56-d", "R-H-CR-S56-d"]},
+        {"id": "M-H-EVENT-ORDER-VS-CONVERGENCE", "scenarios": ["S-28"],
+         "results": ["R-H-B-S28-d", "R-H-V-S28-d", "R-H-P-S28-d", "R-H-D-S28-d", "R-H-CD-S28-d", "R-H-CR-S28-d"]},
+        {"id": "M-H-ASOF-CORRECTION", "scenarios": ["S-35", "S-37"],
+         "results": ["R-H-B-S35-a", "R-H-B-S35-b", "R-H-B-S35-c", "R-H-B-S35-d", "R-H-B-S35-e-merge", "R-H-B-S37-a",
+                     "R-H-B-S37-b", "R-H-V-S35-a", "R-H-V-S35-b", "R-H-V-S35-c", "R-H-V-S35-d", "R-H-V-S35-e-merge",
+                     "R-H-V-S37-a", "R-H-V-S37-b", "R-H-P-S35-a", "R-H-P-S35-b", "R-H-P-S35-c", "R-H-P-S35-d",
+                     "R-H-P-S35-e-merge", "R-H-P-S37-a", "R-H-P-S37-b", "R-H-D-S35-a", "R-H-D-S35-b", "R-H-D-S35-c",
+                     "R-H-D-S35-d", "R-H-D-S35-e-merge", "R-H-D-S37-a", "R-H-D-S37-b", "R-H-CD-S35-a", "R-H-CD-S35-b",
+                     "R-H-CD-S35-c", "R-H-CD-S35-d", "R-H-CD-S35-e-merge", "R-H-CD-S37-a", "R-H-CD-S37-b", "R-H-CR-S35-a",
+                     "R-H-CR-S35-b", "R-H-CR-S35-c", "R-H-CR-S35-d", "R-H-CR-S35-e-merge", "R-H-CR-S37-a", "R-H-CR-S37-b",
+                     "R-H-V-S35-e", "R-H-V-S37-c", "R-H-P-S35-e", "R-H-P-S37-c", "R-H-D-S35-e", "R-H-D-S37-c",
+                     "R-H-CD-S35-e", "R-H-CD-S37-c", "R-H-CR-S35-e", "R-H-CR-S37-c"]},
+        {"id": "M-H-APPSPEC-RECLASSIFY", "scenarios": ["S-32", "S-33"],
+         "results": ["R-H-B-S32-a", "R-H-B-S32-b", "R-H-B-S33-c", "R-H-V-S32-a", "R-H-V-S32-b", "R-H-V-S33-c",
+                     "R-H-P-S32-a", "R-H-P-S32-b", "R-H-P-S33-c", "R-H-D-S32-a", "R-H-D-S32-b", "R-H-D-S33-c",
+                     "R-H-CD-S32-a", "R-H-CD-S32-b", "R-H-CD-S33-c", "R-H-CR-S32-a", "R-H-CR-S32-b", "R-H-CR-S33-c",
+                     "R-H-V-S32-c", "R-H-V-S32-d", "R-H-CD-S32-c", "R-H-CD-S32-d", "R-H-CD-S32-c-pinned-trace", "R-H-V-S32-a-concurrent",
+                     "R-H-P-S32-a-concurrent", "R-H-D-S32-a-concurrent", "R-H-CD-S32-a-concurrent", "R-H-CR-S32-a-concurrent", "R-H-V-S33-a", "R-H-D-S33-a",
+                     "R-H-CD-S33-a", "R-H-CR-S33-a"]},
+        {"id": "M-H-MIXED-APP", "scenarios": ["S-18", "S-19", "S-20"],
+         "results": ["R-H-B-S18-a", "R-H-B-S18-b", "R-H-B-S18-c", "R-H-B-S19-a", "R-H-B-S19-b", "R-H-B-S19-c",
+                     "R-H-B-S20-b", "R-H-V-S18-a", "R-H-V-S18-b", "R-H-V-S18-c", "R-H-V-S19-a", "R-H-V-S19-b",
+                     "R-H-V-S19-c", "R-H-V-S20-b", "R-H-P-S18-a", "R-H-P-S18-b", "R-H-P-S18-c", "R-H-P-S19-a",
+                     "R-H-P-S19-b", "R-H-P-S19-c", "R-H-P-S20-b", "R-H-D-S18-a", "R-H-D-S18-b", "R-H-D-S18-c",
+                     "R-H-D-S19-a", "R-H-D-S19-b", "R-H-D-S19-c", "R-H-D-S20-b", "R-H-CD-S18-a", "R-H-CD-S18-b",
+                     "R-H-CD-S18-c", "R-H-CD-S19-a", "R-H-CD-S19-b", "R-H-CD-S19-c", "R-H-CD-S20-b", "R-H-CR-S18-a",
+                     "R-H-CR-S18-b", "R-H-CR-S18-c", "R-H-CR-S19-a", "R-H-CR-S19-b", "R-H-CR-S19-c", "R-H-CR-S20-b",
+                     "R-H-V-S20-a", "R-H-V-S20-d", "R-H-P-S20-a", "R-H-P-S20-d", "R-H-D-S20-a", "R-H-D-S20-d",
+                     "R-H-CD-S20-a", "R-H-CD-S20-d", "R-H-CR-S20-a", "R-H-CR-S20-d", "R-H-CD-S20-c", "R-H-CR-S20-c"]},
+        {"id": "M-H-LEGACY-FIXTURE-PRESERVED", "scenarios": ["S-38"],
+         "results": ["R-H-B-S38-a", "R-H-B-S38-e", "R-H-V-S38-a", "R-H-V-S38-e", "R-H-P-S38-a", "R-H-P-S38-e",
+                     "R-H-D-S38-a", "R-H-D-S38-e", "R-H-CD-S38-a", "R-H-CD-S38-e", "R-H-CR-S38-a", "R-H-CR-S38-e",
+                     "R-H-B-S38-e-plan006"]}
+      ]
+    }
+  ]
+}

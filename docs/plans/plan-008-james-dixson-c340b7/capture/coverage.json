@@ -1,0 +1,2323 @@
+{
+  "schema": "plan-008/coverage/v1",
+  "frozen": true,
+  "frozen_at_issue": "1.1",
+  "scenarios_file": "capture/scenarios.json",
+  "disposition_vocabulary": {
+    "tested": "an executable oracle exists and will be run for this cell (the run may still yield unsupported/fail)",
+    "proposed-contract": "only a written contract clause can answer; never an executable pass",
+    "unsupported": "the candidate cannot express the family at all; recorded, not hidden",
+    "not-applicable": "the family does not concern this candidate's mechanism (rationale says where it is covered)",
+    "deferred": "outside #23; named destination issue"
+  },
+  "kind_vocabulary": {
+    "consumer-requirement": "what yoshiko-flow needs (plan-007 requirement rows / handoff items)",
+    "observed-bd-1.3.1-divergence": "a version-specific bd behaviour measured by plan-007; never an oracle expectation"
+  },
+  "scope_note": "This traceability covers #23 question groups, NB-1..NB-6 and the plan-007 handoff with the requirement IDs they cite; it is not the #29 conformance suite.",
+  "question_groups": [
+    {
+      "id": "Q-01",
+      "source": "references/upstream-23.md:19",
+      "text_mode": "paraphrase",
+      "text": "Use concrete consumer workflows (the #29 inventory, delivered as plan-007) to evaluate the alternatives; do not postpone requirement discovery.",
+      "scenarios": [
+        "S-42",
+        "S-44",
+        "S-45",
+        "S-46",
+        "S-47",
+        "S-52",
+        "S-54"
+      ],
+      "disposition": "tested",
+      "rationale": "Mapped to frozen scenarios; candidate-level outcomes may still be unsupported/proposed per family coverage."
+    },
+    {
+      "id": "Q-02",
+      "source": "references/upstream-23.md:21",
+      "text_mode": "paraphrase",
+      "text": "Separate adapter syntax/JSON matching from library semantics: an emulator cannot hide missing readiness, dependency, gate, formula/loop, wisp or state behaviour in a shadow graph engine; conversely do not force beads-specific workflows into universal pim core classes; evaluate whether app definitions/extension points suffice.",
+      "scenarios": [
+        "S-09",
+        "S-17",
+        "S-42",
+        "S-44",
+        "S-55"
+      ],
+      "disposition": "tested",
+      "rationale": "Mapped to frozen scenarios; candidate-level outcomes may still be unsupported/proposed per family coverage."
+    },
+    {
+      "id": "Q-03",
+      "source": "references/upstream-23.md:23",
+      "text_mode": "paraphrase",
+      "text": "No active pim stores; use disposable fixtures; preserve deliberate regression evidence; no real-store migration or exhaustive historical-fixture upgrade chain.",
+      "scenarios": [
+        "S-38",
+        "S-91",
+        "S-92",
+        "S-93",
+        "S-94",
+        "S-95",
+        "S-96",
+        "S-97",
+        "S-98",
+        "S-99"
+      ],
+      "disposition": "tested",
+      "rationale": "Mapped to frozen scenarios; candidate-level outcomes may still be unsupported/proposed per family coverage."
+    },
+    {
+      "id": "Q-04",
+      "source": "references/upstream-23.md:31",
+      "text_mode": "verbatim",
+      "text": "App-only state and declarative default views, with no stored participation field. This variant was not separately exercised in plan-006; do not treat its rejection as measured.",
+      "scenarios": [
+        "S-01",
+        "S-04",
+        "S-07",
+        "S-40",
+        "S-41",
+        "S-42"
+      ],
+      "disposition": "tested",
+      "rationale": "Mapped to frozen scenarios; candidate-level outcomes may still be unsupported/proposed per family coverage."
+    },
+    {
+      "id": "Q-05",
+      "source": "references/upstream-23.md:32",
+      "text_mode": "verbatim",
+      "text": "Orthogonal shared reversible Included/Excluded for nodes and edges, with optional app coupling and local narrowing.",
+      "scenarios": [
+        "S-07",
+        "S-08",
+        "S-10",
+        "S-12",
+        "S-13",
+        "S-31"
+      ],
+      "disposition": "tested",
+      "rationale": "Mapped to frozen scenarios; candidate-level outcomes may still be unsupported/proposed per family coverage."
+    },
+    {
+      "id": "Q-06",
+      "source": "references/upstream-23.md:33",
+      "text_mode": "verbatim",
+      "text": "Participation derived from AppSpec state mappings, with an explicit override/preference policy.",
+      "scenarios": [
+        "S-13",
+        "S-14",
+        "S-34"
+      ],
+      "disposition": "tested",
+      "rationale": "Mapped to frozen scenarios; candidate-level outcomes may still be unsupported/proposed per family coverage."
+    },
+    {
+      "id": "Q-07",
+      "source": "references/upstream-23.md:34",
+      "text_mode": "verbatim",
+      "text": "Optional workflow state classes (Jira analogy), including an Included/Active/Excluded candidate. Test whether Active is a separate execution/progress dimension rather than a third participation value.",
+      "scenarios": [
+        "S-20",
+        "S-21",
+        "S-22",
+        "S-23",
+        "S-48",
+        "S-49",
+        "S-50"
+      ],
+      "disposition": "tested",
+      "rationale": "Mapped to frozen scenarios; candidate-level outcomes may still be unsupported/proposed per family coverage."
+    },
+    {
+      "id": "Q-08",
+      "source": "references/upstream-23.md:39",
+      "text_mode": "verbatim",
+      "text": "Distinguish visibility/participation, workflow progress/completion, existence, and retention.",
+      "scenarios": [
+        "S-05",
+        "S-09",
+        "S-15",
+        "S-24",
+        "S-42",
+        "S-43",
+        "S-53"
+      ],
+      "disposition": "tested",
+      "rationale": "Mapped to frozen scenarios; candidate-level outcomes may still be unsupported/proposed per family coverage."
+    },
+    {
+      "id": "Q-09",
+      "source": "references/upstream-23.md:39",
+      "text_mode": "verbatim",
+      "text": "A completed task can remain included; excluded unfinished work can still block. An accepted claim or active rule may remain useful indefinitely without an execution phase.",
+      "scenarios": [
+        "S-01",
+        "S-02",
+        "S-03",
+        "S-04",
+        "S-05",
+        "S-06",
+        "S-08"
+      ],
+      "disposition": "tested",
+      "rationale": "Mapped to frozen scenarios; candidate-level outcomes may still be unsupported/proposed per family coverage."
+    },
+    {
+      "id": "Q-10",
+      "source": "references/upstream-23.md:40",
+      "text_mode": "verbatim",
+      "text": "If optional classes are useful, compare a derived classification of authoritative app state with an independently mutable core register. Avoid recreating competing status authorities.",
+      "scenarios": [
+        "S-30",
+        "S-48",
+        "S-49",
+        "S-51"
+      ],
+      "disposition": "tested",
+      "rationale": "Mapped to frozen scenarios; candidate-level outcomes may still be unsupported/proposed per family coverage."
+    },
+    {
+      "id": "Q-11",
+      "source": "references/upstream-23.md:40",
+      "text_mode": "verbatim",
+      "text": "Define unmapped/unbound kinds and cross-app querying.",
+      "scenarios": [
+        "S-16",
+        "S-17",
+        "S-18",
+        "S-19",
+        "S-20",
+        "S-33"
+      ],
+      "disposition": "tested",
+      "rationale": "Mapped to frozen scenarios; candidate-level outcomes may still be unsupported/proposed per family coverage."
+    },
+    {
+      "id": "Q-12",
+      "source": "references/upstream-23.md:41",
+      "text_mode": "verbatim",
+      "text": "Apps may opt into coupling participation to state, or leave it independent. Specify precedence, override handling, atomicity, re-inclusion and AppSpec changes.",
+      "scenarios": [
+        "S-10",
+        "S-11",
+        "S-12",
+        "S-13",
+        "S-14",
+        "S-15",
+        "S-29",
+        "S-32",
+        "S-33",
+        "S-34"
+      ],
+      "disposition": "tested",
+      "rationale": "Mapped to frozen scenarios; candidate-level outcomes may still be unsupported/proposed per family coverage."
+    },
+    {
+      "id": "Q-13",
+      "source": "references/upstream-23.md:42",
+      "text_mode": "verbatim",
+      "text": "Test boundary-transition events versus ordinary state transitions: same-class moves, crossing/re-crossing, retries, replay, merged concurrent transitions, reclassification caused by a new AppSpec.",
+      "scenarios": [
+        "S-21",
+        "S-22",
+        "S-23",
+        "S-24",
+        "S-25",
+        "S-26",
+        "S-27",
+        "S-28",
+        "S-29",
+        "S-30",
+        "S-31",
+        "S-32",
+        "S-50",
+        "S-58"
+      ],
+      "disposition": "tested",
+      "rationale": "Mapped to frozen scenarios; candidate-level outcomes may still be unsupported/proposed per family coverage."
+    },
+    {
+      "id": "Q-14",
+      "source": "references/upstream-23.md:42",
+      "text_mode": "verbatim",
+      "text": "No host side effects during fold/rebuild/sync.",
+      "scenarios": [
+        "S-26",
+        "S-54",
+        "S-56",
+        "S-57",
+        "S-58"
+      ],
+      "disposition": "tested",
+      "rationale": "Mapped to frozen scenarios; candidate-level outcomes may still be unsupported/proposed per family coverage."
+    },
+    {
+      "id": "Q-15",
+      "source": "references/upstream-23.md:43",
+      "text_mode": "verbatim",
+      "text": "Distinguish object revisions/supersession, claim validity/assessment, AppSpec versioning and storage-format versioning. Versioning is not synonymous with progress or exclusion.",
+      "scenarios": [
+        "S-32",
+        "S-35",
+        "S-36"
+      ],
+      "disposition": "tested",
+      "rationale": "Mapped to frozen scenarios; candidate-level outcomes may still be unsupported/proposed per family coverage."
+    },
+    {
+      "id": "Q-16",
+      "source": "references/upstream-23.md:43",
+      "text_mode": "verbatim",
+      "text": "Demonstrate correction/retraction and as-of provenance queries.",
+      "scenarios": [
+        "S-35",
+        "S-37"
+      ],
+      "disposition": "tested",
+      "rationale": "Mapped to frozen scenarios; candidate-level outcomes may still be unsupported/proposed per family coverage."
+    },
+    {
+      "id": "Q-17",
+      "source": "references/upstream-23.md:44",
+      "text_mode": "verbatim",
+      "text": "Explicitly settle removal of core open/closed as a workflow authority, including how legacy meaning is migrated without silently mapping Close to exclusion.",
+      "scenarios": [
+        "S-38",
+        "S-39",
+        "S-53"
+      ],
+      "disposition": "tested",
+      "rationale": "Mapped to frozen scenarios; candidate-level outcomes may still be unsupported/proposed per family coverage."
+    },
+    {
+      "id": "Q-18",
+      "source": "references/upstream-23.md:47",
+      "text_mode": "verbatim",
+      "text": "An ADR with worked issue/guidance/provenance examples, actual views-only probes, merge and historical-query contracts, optional-class counterexamples, and a recommendation that can reject universal classes.",
+      "scenarios": [
+        "S-01",
+        "S-02",
+        "S-03",
+        "S-35",
+        "S-40",
+        "S-48"
+      ],
+      "disposition": "tested",
+      "rationale": "Executable parts (worked examples, views-only probes, merge/history, class counterexamples) are scenario-backed; the ADR/recommendation itself is a 3.2 deliverable."
+    },
+    {
+      "id": "Q-19",
+      "source": "references/upstream-23.md:36",
+      "text_mode": "paraphrase",
+      "text": "Jira status categories are an analogy, not evidence that universal progress categories fit all memory apps; no claim that crossing a category automatically provides a particular trigger contract.",
+      "scenarios": [
+        "S-22"
+      ],
+      "disposition": "tested",
+      "rationale": "Mapped to frozen scenarios; candidate-level outcomes may still be unsupported/proposed per family coverage."
+    },
+    {
+      "id": "Q-20",
+      "source": "references/upstream-23.md:50",
+      "text_mode": "paraphrase",
+      "text": "Outputs feed #24 and #25; compare actual views-only behaviour before accepting A2 (plan-006's participation register).",
+      "scenarios": [],
+      "disposition": "proposed-contract",
+      "rationale": "Not an executable oracle: discharged by 3.2's decision package (handoff summary to #24/#25) and by every V-shipped/V-rich cell being run before any recommendation."
+    }
+  ],
+  "nb": [
+    {
+      "id": "NB-1",
+      "title": "Guidance supersession: replaced, never completed",
+      "source": "references/input-evidence.md section 3 (verbatim from plan-007 non-beads-scenarios.md)",
+      "scenarios": [
+        "S-02",
+        "S-23",
+        "S-36",
+        "S-39",
+        "S-44",
+        "S-48",
+        "S-49"
+      ]
+    },
+    {
+      "id": "NB-2",
+      "title": "Claims, evidence and retraction: confidence on edges, non-terminal states",
+      "source": "references/input-evidence.md section 3 (verbatim from plan-007 non-beads-scenarios.md)",
+      "scenarios": [
+        "S-03",
+        "S-06",
+        "S-35",
+        "S-36",
+        "S-37",
+        "S-39",
+        "S-48",
+        "S-50"
+      ]
+    },
+    {
+      "id": "NB-3",
+      "title": "Ontology relations: not a DAG, cycles may be legitimate",
+      "source": "references/input-evidence.md section 3 (verbatim from plan-007 non-beads-scenarios.md)",
+      "scenarios": [
+        "S-09",
+        "S-17",
+        "S-44"
+      ]
+    },
+    {
+      "id": "NB-4",
+      "title": "Cross-app linkage: a claim citing work",
+      "source": "references/input-evidence.md section 3 (verbatim from plan-007 non-beads-scenarios.md)",
+      "scenarios": [
+        "S-18",
+        "S-19"
+      ]
+    },
+    {
+      "id": "NB-5",
+      "title": "Durable records: completion that stays included",
+      "source": "references/input-evidence.md section 3 (verbatim from plan-007 non-beads-scenarios.md)",
+      "scenarios": [
+        "S-01",
+        "S-02",
+        "S-03",
+        "S-42"
+      ]
+    },
+    {
+      "id": "NB-6",
+      "title": "Ephemeral work without a workflow",
+      "source": "references/input-evidence.md section 3 (verbatim from plan-007 non-beads-scenarios.md)",
+      "scenarios": [
+        "S-42",
+        "S-43"
+      ]
+    }
+  ],
+  "handoff_questions": [
+    {
+      "id": "HQ-01",
+      "source": "plan-007 capture/handoff.md 'For #23' item 1",
+      "text_mode": "paraphrase-of-verbatim (verbatim text in references/input-evidence.md section 2)",
+      "text": "Is views-only sufficient to reproduce three independent default filters, and are they app-declared views rather than a stored participation field?",
+      "requirements": [
+        "R-04",
+        "R-05",
+        "R-21"
+      ],
+      "nb": [
+        "NB-5"
+      ],
+      "kind": "consumer-requirement",
+      "disposition": "tested",
+      "rationale": "Independent default filters (R-04/R-05/R-21) are frozen as POL-ISSUE-DEFAULT-1 and tested per filter in S-42 (and S-01, S-41); V-shipped's lack of negation is expected to surface as unsupported, V-rich tests the proposed predicates.",
+      "scenarios": [
+        "S-01",
+        "S-41",
+        "S-42"
+      ]
+    },
+    {
+      "id": "HQ-02",
+      "source": "plan-007 capture/handoff.md 'For #23' item 2",
+      "text_mode": "paraphrase-of-verbatim (verbatim text in references/input-evidence.md section 2)",
+      "text": "Where do 'which edge types block' and 'which states are eligible' live, given NB-1/NB-2/NB-3?",
+      "requirements": [
+        "R-11",
+        "R-12"
+      ],
+      "nb": [
+        "NB-1",
+        "NB-2",
+        "NB-3"
+      ],
+      "kind": "consumer-requirement",
+      "disposition": "tested",
+      "rationale": "Readiness vs satisfaction (R-11/R-12) tested in S-44 (eligibility reasons separate from blockers), S-04/S-06/S-08 (unsatisfied hidden blockers), S-09 (ontology cycles), S-47 (frontier advance). Container eligibility is frozen as an app policy (POL-ISSUE-ELIG-1), not bd 1.3.1's behaviour (BD-03).",
+      "scenarios": [
+        "S-04",
+        "S-06",
+        "S-07",
+        "S-08",
+        "S-09",
+        "S-44",
+        "S-47"
+      ]
+    },
+    {
+      "id": "HQ-03",
+      "source": "plan-007 capture/handoff.md 'For #23' item 3",
+      "text_mode": "paraphrase-of-verbatim (verbatim text in references/input-evidence.md section 2)",
+      "text": "How does a beads app express completion (status == closed, close reason, reopen) without making open/closed a core authority?",
+      "requirements": [
+        "R-07",
+        "R-15"
+      ],
+      "nb": [
+        "NB-1",
+        "NB-2"
+      ],
+      "kind": "consumer-requirement",
+      "disposition": "tested",
+      "rationale": "Completion/tombstone distinctions (R-07/R-15) tested in S-53, S-38 (legacy interpretation) and S-22; the removal of core authority itself (S-39) is largely proposed-contract and will be labelled so.",
+      "scenarios": [
+        "S-22",
+        "S-38",
+        "S-39",
+        "S-49",
+        "S-53"
+      ]
+    },
+    {
+      "id": "HQ-04",
+      "source": "plan-007 capture/handoff.md 'For #23' item 4",
+      "text_mode": "paraphrase-of-verbatim (verbatim text in references/input-evidence.md section 2)",
+      "text": "Should close ordering be an app transition guard over edges (cf. provenance P8), or stay consumer logic?",
+      "requirements": [
+        "R-08",
+        "R-33"
+      ],
+      "nb": [],
+      "kind": "consumer-requirement",
+      "disposition": "proposed-contract",
+      "rationale": "No shipped AppSpec guard over edges exists (P8 not expressible); S-55 freezes the observable consequences of either choice, but the guard is a proposed contract. R-33 deferral-by-tombstone remains a consumer-side open question deferred to #29/#8.",
+      "scenarios": [
+        "S-55"
+      ]
+    },
+    {
+      "id": "HQ-05",
+      "source": "plan-007 capture/handoff.md 'For #23' item 5",
+      "text_mode": "paraphrase-of-verbatim (verbatim text in references/input-evidence.md section 2)",
+      "text": "Is 'gate' a kind with its own participation in readiness, or a blocking edge with a condition?",
+      "requirements": [
+        "R-16",
+        "R-05"
+      ],
+      "nb": [],
+      "kind": "consumer-requirement",
+      "disposition": "tested",
+      "rationale": "Gate-as-kind behaviour (blocks until explicit resolution, hidden from default, never auto-resolved) is tested in S-52/S-44; the kind-vs-conditional-edge redesign is deferred to #8 (gate design), recorded as an interface obligation.",
+      "scenarios": [
+        "S-44",
+        "S-52"
+      ]
+    },
+    {
+      "id": "HQ-06",
+      "source": "plan-007 capture/handoff.md 'For #23' item 6",
+      "text_mode": "paraphrase-of-verbatim (verbatim text in references/input-evidence.md section 2)",
+      "text": "Removal is tombstoning, not deletion; #23 must not map Close to exclusion silently.",
+      "requirements": [
+        "R-15"
+      ],
+      "nb": [],
+      "kind": "consumer-requirement",
+      "disposition": "tested",
+      "rationale": "S-53, S-15, S-05 and S-38 test that close-with-reason, exclusion and existence removal stay distinguishable and that Close never maps to exclusion; deletion algorithms are deferred to #24.",
+      "scenarios": [
+        "S-05",
+        "S-15",
+        "S-38",
+        "S-53"
+      ]
+    },
+    {
+      "id": "HQ-07",
+      "source": "plan-007 capture/handoff.md 'For #23' item 7a",
+      "text_mode": "paraphrase-of-verbatim (verbatim text in references/input-evidence.md section 2)",
+      "text": "Is 'all children terminal' a derived view, an app rule, or a stored transition, and does it fire on replay/merge?",
+      "requirements": [
+        "R-35"
+      ],
+      "nb": [],
+      "kind": "consumer-requirement",
+      "disposition": "tested",
+      "rationale": "Explicit container completion (R-35) tested in S-54: no auto-close, derived indicator only, zero transitions/effects on replay/merge; bd 1.3.1 molecule auto-close (BD-02) is a contrast, not the oracle.",
+      "scenarios": [
+        "S-54"
+      ]
+    },
+    {
+      "id": "HQ-08",
+      "source": "plan-007 capture/handoff.md 'For #23' item 7",
+      "text_mode": "paraphrase-of-verbatim (verbatim text in references/input-evidence.md section 2)",
+      "text": "Claims and resume are state + assignee; claimed nodes leave the frontier; resume resets in_progress to open; retry counts are consumer metadata.",
+      "requirements": [
+        "R-09",
+        "R-27",
+        "R-23"
+      ],
+      "nb": [],
+      "kind": "consumer-requirement",
+      "disposition": "tested",
+      "rationale": "Claim/resume eligibility (R-09/R-27) tested in S-45/S-46 and under concurrency in S-25..S-27; retry metadata (R-23) only as node metadata in S-46.",
+      "scenarios": [
+        "S-25",
+        "S-27",
+        "S-45",
+        "S-46"
+      ]
+    },
+    {
+      "id": "HQ-09",
+      "source": "plan-007 capture/handoff.md 'For #23' item 8",
+      "text_mode": "paraphrase-of-verbatim (verbatim text in references/input-evidence.md section 2)",
+      "text": "Typed edges and per-node metadata are general needs.",
+      "requirements": [
+        "R-12",
+        "R-22",
+        "R-23"
+      ],
+      "nb": [],
+      "kind": "consumer-requirement",
+      "disposition": "tested",
+      "rationale": "R-12 typed blocking edges tested (S-07, S-09, S-44); R-23 metadata only as used by resume (S-46); R-22 external_ref persistence is not a lifecycle question and is deferred to #29 (S-19 only uses an opaque ref).",
+      "scenarios": [
+        "S-07"
+      ]
+    },
+    {
+      "id": "HQ-10",
+      "source": "plan-007 capture/handoff.md 'For #23' item 9",
+      "text_mode": "paraphrase-of-verbatim (verbatim text in references/input-evidence.md section 2)",
+      "text": "Row order is not a contract; #23's views should not promise one.",
+      "requirements": [
+        "R-36"
+      ],
+      "nb": [],
+      "kind": "consumer-requirement",
+      "disposition": "tested",
+      "rationale": "Global oracle convention: all listings/frontiers compared as sets; S-40.d asserts repeated queries return equal sets without asserting order.",
+      "scenarios": [
+        "S-40"
+      ]
+    },
+    {
+      "id": "HQ-11",
+      "source": "plan-007 capture/handoff.md 'Lifecycle questions this capture does NOT answer'",
+      "text_mode": "paraphrase-of-verbatim (verbatim text in references/input-evidence.md section 2)",
+      "text": "Concurrent claims by two actors.",
+      "requirements": [
+        "R-09"
+      ],
+      "nb": [],
+      "kind": "consumer-requirement",
+      "disposition": "tested",
+      "rationale": "S-25 (both orders), S-26 (duplicate), S-27 (distinct retry).",
+      "scenarios": [
+        "S-25",
+        "S-26",
+        "S-27"
+      ]
+    },
+    {
+      "id": "HQ-12",
+      "source": "plan-007 capture/handoff.md 'Lifecycle questions this capture does NOT answer'",
+      "text_mode": "paraphrase-of-verbatim (verbatim text in references/input-evidence.md section 2)",
+      "text": "Merged concurrent transitions.",
+      "requirements": [
+        "R-07"
+      ],
+      "nb": [],
+      "kind": "consumer-requirement",
+      "disposition": "tested",
+      "rationale": "S-28..S-31 bounded conflict pairs CP-04..CP-07; non-exhaustive by declaration.",
+      "scenarios": [
+        "S-28",
+        "S-29",
+        "S-30",
+        "S-31"
+      ]
+    },
+    {
+      "id": "HQ-13",
+      "source": "plan-007 capture/handoff.md 'Lifecycle questions this capture does NOT answer'",
+      "text_mode": "paraphrase-of-verbatim (verbatim text in references/input-evidence.md section 2)",
+      "text": "Replay/re-fold of transitions.",
+      "requirements": [],
+      "nb": [],
+      "kind": "consumer-requirement",
+      "disposition": "tested",
+      "rationale": "S-56/S-58 (zero effects on rebuild/sync, no re-run of failed effects), S-54 (no container transition on replay).",
+      "scenarios": [
+        "S-54",
+        "S-56",
+        "S-58"
+      ]
+    },
+    {
+      "id": "HQ-14",
+      "source": "plan-007 capture/handoff.md 'Lifecycle questions this capture does NOT answer'",
+      "text_mode": "paraphrase-of-verbatim (verbatim text in references/input-evidence.md section 2)",
+      "text": "As-of historical queries.",
+      "requirements": [],
+      "nb": [
+        "NB-2"
+      ],
+      "kind": "consumer-requirement",
+      "disposition": "tested",
+      "rationale": "S-35/S-37 via logical-cutoff prefix reconstruction in probes; a shipped history API does not exist and the API shape is a proposed contract (3.1).",
+      "scenarios": [
+        "S-35",
+        "S-37"
+      ]
+    },
+    {
+      "id": "HQ-15",
+      "source": "plan-007 capture/handoff.md 'Lifecycle questions this capture does NOT answer'",
+      "text_mode": "paraphrase-of-verbatim (verbatim text in references/input-evidence.md section 2)",
+      "text": "Behaviour under AppSpec change.",
+      "requirements": [
+        "R-07",
+        "R-04"
+      ],
+      "nb": [],
+      "kind": "consumer-requirement",
+      "disposition": "tested",
+      "rationale": "S-32..S-34 with frozen variant specs issue@v2x/issue@v3x.",
+      "scenarios": [
+        "S-32",
+        "S-33",
+        "S-34"
+      ]
+    },
+    {
+      "id": "HQ-16",
+      "source": "plan-007 capture/handoff.md 'Lifecycle questions this capture does NOT answer'",
+      "text_mode": "paraphrase-of-verbatim (verbatim text in references/input-evidence.md section 2)",
+      "text": "Cross-app edges.",
+      "requirements": [],
+      "nb": [
+        "NB-4"
+      ],
+      "kind": "consumer-requirement",
+      "disposition": "tested",
+      "rationale": "S-18..S-20 (traversable edge, opaque ref, cross-app blocker interpretation).",
+      "scenarios": [
+        "S-18",
+        "S-19",
+        "S-20"
+      ]
+    }
+  ],
+  "requirements": [
+    {
+      "id": "R-04",
+      "title": "Complete enumeration with filters; default view hides closed",
+      "kind": "consumer-requirement",
+      "strength": "required",
+      "plan007_evidence_status": "measured-mixed",
+      "plan007_boundary_hypothesis": "library-capability",
+      "named_group": "independent default filters",
+      "disposition": "tested",
+      "rationale": "S-42/S-01/S-14/S-34: closed-hidden default as app view; history on request.",
+      "deferred_to": null,
+      "scenarios": [
+        "S-01",
+        "S-14",
+        "S-34",
+        "S-42"
+      ]
+    },
+    {
+      "id": "R-05",
+      "title": "Gates excluded from default listings and readiness",
+      "kind": "consumer-requirement",
+      "strength": "required",
+      "plan007_evidence_status": "measured-mixed",
+      "plan007_boundary_hypothesis": "app-policy",
+      "named_group": "independent default filters",
+      "disposition": "tested",
+      "rationale": "S-42/S-52/S-44: gates hidden from default listing and frontier.",
+      "deferred_to": null,
+      "scenarios": [
+        "S-42",
+        "S-44",
+        "S-52"
+      ]
+    },
+    {
+      "id": "R-21",
+      "title": "Ephemeral instantiation (wisps)",
+      "kind": "consumer-requirement",
+      "strength": "optional",
+      "plan007_evidence_status": "measured-consistent",
+      "plan007_boundary_hypothesis": "unresolved",
+      "named_group": "independent default filters",
+      "disposition": "tested",
+      "rationale": "S-42/S-43: ephemeral filter and ephemerality distinct from participation; burn/retention semantics deferred to #26.",
+      "deferred_to": null,
+      "scenarios": [
+        "S-42",
+        "S-43"
+      ]
+    },
+    {
+      "id": "R-09",
+      "title": "Claim",
+      "kind": "consumer-requirement",
+      "strength": "required",
+      "plan007_evidence_status": "measured-consistent",
+      "plan007_boundary_hypothesis": "app-policy",
+      "named_group": "claim/resume eligibility",
+      "disposition": "tested",
+      "rationale": "S-45, S-25..S-27.",
+      "deferred_to": null,
+      "scenarios": [
+        "S-25",
+        "S-26",
+        "S-27",
+        "S-45"
+      ]
+    },
+    {
+      "id": "R-27",
+      "title": "Resume after crash",
+      "kind": "consumer-requirement",
+      "strength": "required",
+      "plan007_evidence_status": "measured-consistent",
+      "plan007_boundary_hypothesis": "app-policy",
+      "named_group": "claim/resume eligibility",
+      "disposition": "tested",
+      "rationale": "S-46.",
+      "deferred_to": null,
+      "scenarios": [
+        "S-46"
+      ]
+    },
+    {
+      "id": "R-11",
+      "title": "Multi-ready frontier",
+      "kind": "consumer-requirement",
+      "strength": "required",
+      "plan007_evidence_status": "measured-mixed",
+      "plan007_boundary_hypothesis": "library-capability",
+      "named_group": "readiness versus satisfaction",
+      "disposition": "tested",
+      "rationale": "S-44/S-47/S-04/S-20; container eligibility as declared app policy.",
+      "deferred_to": null,
+      "scenarios": [
+        "S-03",
+        "S-04",
+        "S-16",
+        "S-20",
+        "S-44",
+        "S-47"
+      ]
+    },
+    {
+      "id": "R-12",
+      "title": "Typed dependency edges; only blocking types gate readiness",
+      "kind": "consumer-requirement",
+      "strength": "required",
+      "plan007_evidence_status": "measured-consistent",
+      "plan007_boundary_hypothesis": "library-capability",
+      "named_group": "readiness versus satisfaction",
+      "disposition": "tested",
+      "rationale": "S-07/S-08/S-09/S-44: only declared blocking types block; view exclusion does not disable dependencies.",
+      "deferred_to": null,
+      "scenarios": [
+        "S-04",
+        "S-06",
+        "S-07",
+        "S-08",
+        "S-09",
+        "S-12",
+        "S-20",
+        "S-31",
+        "S-44"
+      ]
+    },
+    {
+      "id": "R-07",
+      "title": "Beads status lifecycle and terminal predicate",
+      "kind": "consumer-requirement",
+      "strength": "required",
+      "plan007_evidence_status": "measured-consistent",
+      "plan007_boundary_hypothesis": "app-policy",
+      "named_group": "completion/gates/tombstones",
+      "disposition": "tested",
+      "rationale": "S-53/S-38/S-22/S-28; core-authority removal (S-39) labelled proposed-contract.",
+      "deferred_to": null,
+      "scenarios": [
+        "S-01",
+        "S-15",
+        "S-21",
+        "S-22",
+        "S-28",
+        "S-32",
+        "S-33",
+        "S-38",
+        "S-39",
+        "S-53"
+      ]
+    },
+    {
+      "id": "R-15",
+      "title": "Removal by tombstone, not deletion",
+      "kind": "consumer-requirement",
+      "strength": "required",
+      "plan007_evidence_status": "measured-mixed",
+      "plan007_boundary_hypothesis": "unresolved",
+      "named_group": "completion/gates/tombstones",
+      "disposition": "tested",
+      "rationale": "S-53/S-15/S-05: close-with-reason vs exclusion vs existence removal; deletion algorithms deferred to #24.",
+      "deferred_to": null,
+      "scenarios": [
+        "S-05",
+        "S-15",
+        "S-38",
+        "S-53"
+      ]
+    },
+    {
+      "id": "R-16",
+      "title": "Gates: structured metadata, explicit resolution",
+      "kind": "consumer-requirement",
+      "strength": "required",
+      "plan007_evidence_status": "measured-mixed",
+      "plan007_boundary_hypothesis": "app-policy",
+      "named_group": "completion/gates/tombstones",
+      "disposition": "tested",
+      "rationale": "S-52: explicit resolution, no auto-resolution; gate redesign deferred to #8.",
+      "deferred_to": null,
+      "scenarios": [
+        "S-52"
+      ]
+    },
+    {
+      "id": "R-35",
+      "title": "Container completion is explicit",
+      "kind": "consumer-requirement",
+      "strength": "required",
+      "plan007_evidence_status": "measured-mixed",
+      "plan007_boundary_hypothesis": "app-policy",
+      "named_group": "explicit container completion",
+      "disposition": "tested",
+      "rationale": "S-54: no auto-close, derived indicator only, nothing on replay/merge.",
+      "deferred_to": null,
+      "scenarios": [
+        "S-54"
+      ]
+    },
+    {
+      "id": "R-08",
+      "title": "Consumer-enforced close ordering; bd refusal as backstop",
+      "kind": "consumer-requirement",
+      "strength": "optional",
+      "plan007_evidence_status": "measured-consistent",
+      "plan007_boundary_hypothesis": "app-policy",
+      "named_group": null,
+      "disposition": "proposed-contract",
+      "rationale": "S-55 freezes observables; an app ordering guard over edges is not shipped and would be a proposed contract.",
+      "deferred_to": null,
+      "scenarios": [
+        "S-55"
+      ]
+    },
+    {
+      "id": "R-33",
+      "title": "Gate deferral by tombstoning blocked work",
+      "kind": "consumer-requirement",
+      "strength": "unresolved",
+      "plan007_evidence_status": "measured-mixed",
+      "plan007_boundary_hypothesis": "app-policy",
+      "named_group": null,
+      "disposition": "deferred",
+      "rationale": "Consumer-side open question (deferral by tombstoning); deferred to #29 stage 2 / #8. S-55 records only the ordering consequence.",
+      "deferred_to": "#29/#8",
+      "scenarios": [
+        "S-55"
+      ]
+    },
+    {
+      "id": "R-06",
+      "title": "Containment hierarchy with direct-children queries",
+      "kind": "consumer-requirement",
+      "strength": "required",
+      "plan007_evidence_status": "measured-consistent",
+      "plan007_boundary_hypothesis": "library-capability",
+      "named_group": null,
+      "disposition": "deferred",
+      "rationale": "Direct-children queries/multi-parent tolerance are walk-ownership questions (#25); S-54 uses parent-child only as container fixture.",
+      "deferred_to": "#25",
+      "scenarios": [
+        "S-54"
+      ]
+    },
+    {
+      "id": "R-14",
+      "title": "Blocking-cycle prevention",
+      "kind": "consumer-requirement",
+      "strength": "optional",
+      "plan007_evidence_status": "measured-consistent",
+      "plan007_boundary_hypothesis": "app-policy",
+      "named_group": null,
+      "disposition": "tested",
+      "rationale": "S-09: cycle rejection is per blocking edge type; ontology cycles accepted (NB-3).",
+      "deferred_to": null,
+      "scenarios": [
+        "S-09"
+      ]
+    },
+    {
+      "id": "R-18",
+      "title": "Template instantiation (formula pour)",
+      "kind": "consumer-requirement",
+      "strength": "required",
+      "plan007_evidence_status": "measured-divergent",
+      "plan007_boundary_hypothesis": "library-capability",
+      "named_group": null,
+      "disposition": "deferred",
+      "rationale": "Formula pour/gate wrapper shape is #29/#30 and #8 territory; not a lifecycle-model discriminator here.",
+      "deferred_to": "#29/#30/#8",
+      "scenarios": []
+    },
+    {
+      "id": "R-20",
+      "title": "Loop growth during execution",
+      "kind": "consumer-requirement",
+      "strength": "required",
+      "plan007_evidence_status": "measured-consistent",
+      "plan007_boundary_hypothesis": "library-capability",
+      "named_group": null,
+      "disposition": "tested",
+      "rationale": "S-47: frontier updates immediately after loop growth.",
+      "deferred_to": null,
+      "scenarios": [
+        "S-47"
+      ]
+    },
+    {
+      "id": "R-22",
+      "title": "Local external reference per node",
+      "kind": "consumer-requirement",
+      "strength": "required",
+      "plan007_evidence_status": "measured-consistent",
+      "plan007_boundary_hypothesis": "library-capability",
+      "named_group": null,
+      "disposition": "deferred",
+      "rationale": "Local external_ref persistence is not a lifecycle question; #29. S-19 uses an opaque ref only to contrast with traversable edges.",
+      "deferred_to": "#29",
+      "scenarios": [
+        "S-19"
+      ]
+    },
+    {
+      "id": "R-23",
+      "title": "Per-node metadata map",
+      "kind": "consumer-requirement",
+      "strength": "required",
+      "plan007_evidence_status": "measured-consistent",
+      "plan007_boundary_hypothesis": "library-capability",
+      "named_group": null,
+      "disposition": "tested",
+      "rationale": "S-46/S-27: retry metadata as node metadata, never workflow state.",
+      "deferred_to": null,
+      "scenarios": [
+        "S-27",
+        "S-46"
+      ]
+    },
+    {
+      "id": "R-26",
+      "title": "Atomic batch of writes",
+      "kind": "consumer-requirement",
+      "strength": "required",
+      "plan007_evidence_status": "measured-consistent",
+      "plan007_boundary_hypothesis": "library-capability",
+      "named_group": null,
+      "disposition": "tested",
+      "rationale": "S-10/S-11/S-57: atomic batch and refusal invariance.",
+      "deferred_to": null,
+      "scenarios": [
+        "S-10",
+        "S-11",
+        "S-57"
+      ]
+    },
+    {
+      "id": "R-36",
+      "title": "No reliance on row order",
+      "kind": "consumer-requirement",
+      "strength": "unresolved",
+      "plan007_evidence_status": "measured-consistent",
+      "plan007_boundary_hypothesis": "adapter-syntax",
+      "named_group": null,
+      "disposition": "tested",
+      "rationale": "Global set-semantics convention; S-40.d.",
+      "deferred_to": null,
+      "scenarios": [
+        "S-40"
+      ]
+    }
+  ],
+  "named_requirement_groups": [
+    {
+      "group": "independent default filters",
+      "requirements": [
+        "R-04",
+        "R-05",
+        "R-21"
+      ],
+      "scenarios": [
+        "S-42",
+        "S-01",
+        "S-43"
+      ]
+    },
+    {
+      "group": "claim/resume eligibility",
+      "requirements": [
+        "R-09",
+        "R-27"
+      ],
+      "scenarios": [
+        "S-45",
+        "S-46",
+        "S-25",
+        "S-26",
+        "S-27"
+      ]
+    },
+    {
+      "group": "readiness versus satisfaction",
+      "requirements": [
+        "R-11",
+        "R-12"
+      ],
+      "scenarios": [
+        "S-44",
+        "S-04",
+        "S-06",
+        "S-08",
+        "S-47"
+      ]
+    },
+    {
+      "group": "completion/gates/tombstones",
+      "requirements": [
+        "R-07",
+        "R-15",
+        "R-16"
+      ],
+      "scenarios": [
+        "S-53",
+        "S-52",
+        "S-38",
+        "S-15",
+        "S-05"
+      ]
+    },
+    {
+      "group": "explicit container completion",
+      "requirements": [
+        "R-35"
+      ],
+      "scenarios": [
+        "S-54"
+      ]
+    }
+  ],
+  "bd_divergences": [
+    {
+      "id": "BD-01",
+      "kind": "observed-bd-1.3.1-divergence",
+      "text": "Formula gate steps pour a gate-typed wrapper",
+      "requirements": [
+        "R-18"
+      ],
+      "disposition": "deferred",
+      "deferred_to": "#29/#30",
+      "oracle_use": "not-an-oracle",
+      "rationale": "Version-specific observation of bd 1.3.1 embedded mode (plan-007); not a pim requirement and not re-measured here."
+    },
+    {
+      "id": "BD-02",
+      "kind": "observed-bd-1.3.1-divergence",
+      "text": "Poured molecule roots auto-close when their last step closes; plain epics do not",
+      "requirements": [
+        "R-35"
+      ],
+      "disposition": "deferred",
+      "deferred_to": "#29/#30",
+      "oracle_use": "contrast-only: S-54 requires explicit container completion",
+      "rationale": "Version-specific observation of bd 1.3.1 embedded mode (plan-007); not a pim requirement and not re-measured here."
+    },
+    {
+      "id": "BD-03",
+      "kind": "observed-bd-1.3.1-divergence",
+      "text": "Open epics are in the ready frontier at every level; ready --parent recursive",
+      "requirements": [
+        "R-11",
+        "R-06"
+      ],
+      "disposition": "deferred",
+      "deferred_to": "#29/#30",
+      "oracle_use": "contrast-only: S-44 freezes declared eligibility POL-ISSUE-ELIG-1",
+      "rationale": "Version-specific observation of bd 1.3.1 embedded mode (plan-007); not a pim requirement and not re-measured here."
+    },
+    {
+      "id": "BD-04",
+      "kind": "observed-bd-1.3.1-divergence",
+      "text": "Epic-blocking rule not enforced",
+      "requirements": [
+        "R-13"
+      ],
+      "disposition": "deferred",
+      "deferred_to": "#29",
+      "oracle_use": "not-an-oracle",
+      "rationale": "Version-specific observation of bd 1.3.1 embedded mode (plan-007); not a pim requirement and not re-measured here."
+    },
+    {
+      "id": "BD-05",
+      "kind": "observed-bd-1.3.1-divergence",
+      "text": "Plain list returned 55 of 55 despite documented limit 50; gate list truncates at 50 non-deterministically",
+      "requirements": [
+        "R-04",
+        "R-17"
+      ],
+      "disposition": "deferred",
+      "deferred_to": "#30",
+      "oracle_use": "contrast-only: oracles require complete, non-truncated sets",
+      "rationale": "Version-specific observation of bd 1.3.1 embedded mode (plan-007); not a pim requirement and not re-measured here."
+    },
+    {
+      "id": "BD-06",
+      "kind": "observed-bd-1.3.1-divergence",
+      "text": "gate list carries metadata contrary to consumer docs",
+      "requirements": [
+        "R-05"
+      ],
+      "disposition": "deferred",
+      "deferred_to": "#29",
+      "oracle_use": "not-an-oracle",
+      "rationale": "Version-specific observation of bd 1.3.1 embedded mode (plan-007); not a pim requirement and not re-measured here."
+    },
+    {
+      "id": "BD-07",
+      "kind": "observed-bd-1.3.1-divergence",
+      "text": "No gate auto-resolution",
+      "requirements": [
+        "R-16"
+      ],
+      "disposition": "deferred",
+      "deferred_to": "#8/#29",
+      "oracle_use": "consistent with S-52's consumer requirement; bd behaviour itself is not the oracle",
+      "rationale": "Version-specific observation of bd 1.3.1 embedded mode (plan-007); not a pim requirement and not re-measured here."
+    },
+    {
+      "id": "BD-08",
+      "kind": "observed-bd-1.3.1-divergence",
+      "text": "Id-less close is refused (harness environment)",
+      "requirements": [
+        "R-10"
+      ],
+      "disposition": "deferred",
+      "deferred_to": "#30",
+      "oracle_use": "not-an-oracle",
+      "rationale": "Version-specific observation of bd 1.3.1 embedded mode (plan-007); not a pim requirement and not re-measured here."
+    }
+  ],
+  "family_candidate": [
+    {
+      "family": "F-00",
+      "title": "known-defect controls (non-semantic)",
+      "scenarios": [
+        "S-91",
+        "S-92",
+        "S-93",
+        "S-94",
+        "S-95",
+        "S-96",
+        "S-97",
+        "S-98",
+        "S-99"
+      ],
+      "candidates": {
+        "baseline": {
+          "disposition": "tested",
+          "rationale": "Controls reproduced or cited as library limitations; never candidate evidence."
+        },
+        "V-shipped": {
+          "disposition": "not-applicable",
+          "rationale": "Known-defect controls are not candidate evidence."
+        },
+        "V-rich": {
+          "disposition": "not-applicable",
+          "rationale": "Known-defect controls are not candidate evidence."
+        },
+        "P": {
+          "disposition": "not-applicable",
+          "rationale": "Known-defect controls are not candidate evidence."
+        },
+        "D": {
+          "disposition": "not-applicable",
+          "rationale": "Known-defect controls are not candidate evidence."
+        },
+        "C-derived": {
+          "disposition": "not-applicable",
+          "rationale": "Known-defect controls are not candidate evidence."
+        },
+        "C-register": {
+          "disposition": "not-applicable",
+          "rationale": "Known-defect controls are not candidate evidence."
+        }
+      }
+    },
+    {
+      "family": "F-01",
+      "title": "completed-but-included records",
+      "scenarios": [
+        "S-01",
+        "S-02",
+        "S-03"
+      ],
+      "candidates": {
+        "baseline": {
+          "disposition": "tested",
+          "rationale": "Shipped listing (`--open`, effective-status filters) and recall over closed/accepted/active records."
+        },
+        "V-shipped": {
+          "disposition": "tested",
+          "rationale": "recall and app [commands.list] filters; issue has no declared default work view, so its absence is recorded per assertion."
+        },
+        "V-rich": {
+          "disposition": "tested",
+          "rationale": "Two declared views (work, record) over app state."
+        },
+        "P": {
+          "disposition": "tested",
+          "rationale": "Included register is independent of completion; closed filter as view."
+        },
+        "D": {
+          "disposition": "tested",
+          "rationale": "Discriminating: a mapping deriving Excluded from closed would fail the record-listing assertion."
+        },
+        "C-derived": {
+          "disposition": "tested",
+          "rationale": "Representative S-01/S-03: done class with recall inclusion."
+        },
+        "C-register": {
+          "disposition": "tested",
+          "rationale": "Representative S-01: register done independent of inclusion."
+        }
+      }
+    },
+    {
+      "family": "F-02",
+      "title": "unfinished-but-excluded blockers",
+      "scenarios": [
+        "S-04",
+        "S-05",
+        "S-06"
+      ],
+      "candidates": {
+        "baseline": {
+          "disposition": "tested",
+          "rationale": "Readiness has no participation input; tombstone-releases calibration (S-05)."
+        },
+        "V-shipped": {
+          "disposition": "tested",
+          "rationale": "Readiness over a domain-deferred node hidden by a status view; negation limits recorded."
+        },
+        "V-rich": {
+          "disposition": "tested",
+          "rationale": "Domain-state view exclusion with unchanged blocker reporting."
+        },
+        "P": {
+          "disposition": "tested",
+          "rationale": "Excluded register must not satisfy (P-SAT); measured, not assumed by construction."
+        },
+        "D": {
+          "disposition": "tested",
+          "rationale": "Derived/override exclusion must not satisfy."
+        },
+        "C-derived": {
+          "disposition": "not-applicable",
+          "rationale": "Participation question; the single-axis interaction is tested in F-16 (S-48)."
+        },
+        "C-register": {
+          "disposition": "not-applicable",
+          "rationale": "Participation question; the single-axis interaction is tested in F-16 (S-48)."
+        }
+      }
+    },
+    {
+      "family": "F-03",
+      "title": "independent edge selection",
+      "scenarios": [
+        "S-07",
+        "S-08",
+        "S-09"
+      ],
+      "candidates": {
+        "baseline": {
+          "disposition": "tested",
+          "rationale": "No edge views; ontology cycles accepted for non-blocking types; readiness independent of views."
+        },
+        "V-shipped": {
+          "disposition": "unsupported",
+          "rationale": "ListFilter is node-only; no declarative edge predicate exists (library limitation, not a rejection of V)."
+        },
+        "V-rich": {
+          "disposition": "tested",
+          "rationale": "Proposed edge predicates; must not disable dependencies."
+        },
+        "P": {
+          "disposition": "tested",
+          "rationale": "Independent edge registers; any operational edge policy reported separately."
+        },
+        "D": {
+          "disposition": "tested",
+          "rationale": "Edges have no AppSpec state: derivation rule for edges is itself modelled and labelled."
+        },
+        "C-derived": {
+          "disposition": "not-applicable",
+          "rationale": "Classes classify node progress, not edge selection."
+        },
+        "C-register": {
+          "disposition": "not-applicable",
+          "rationale": "Classes classify node progress, not edge selection."
+        }
+      }
+    },
+    {
+      "family": "F-04",
+      "title": "coupled changes and atomic refusal",
+      "scenarios": [
+        "S-10",
+        "S-11",
+        "S-12"
+      ],
+      "candidates": {
+        "baseline": {
+          "disposition": "tested",
+          "rationale": "Store::apply atomicity and refusal invariance."
+        },
+        "V-shipped": {
+          "disposition": "tested",
+          "rationale": "Coupling inherent (one state write); refusal invariance executed."
+        },
+        "V-rich": {
+          "disposition": "tested",
+          "rationale": "Same as V-shipped plus proposed view config; refusal invariance executed."
+        },
+        "P": {
+          "disposition": "tested",
+          "rationale": "Opt-in coupling of state and node/edge registers must be atomic."
+        },
+        "D": {
+          "disposition": "tested",
+          "rationale": "Override plus state write atomic; derived values recomputed."
+        },
+        "C-derived": {
+          "disposition": "not-applicable",
+          "rationale": "No second write to couple: class is derived."
+        },
+        "C-register": {
+          "disposition": "tested",
+          "rationale": "State plus class-register coupled write must be atomic (S-10)."
+        }
+      }
+    },
+    {
+      "family": "F-05",
+      "title": "override set/clear/re-include/local narrowing",
+      "scenarios": [
+        "S-13",
+        "S-14",
+        "S-15"
+      ],
+      "candidates": {
+        "baseline": {
+          "disposition": "unsupported",
+          "rationale": "No override or participation primitive (plan-006 M1)."
+        },
+        "V-shipped": {
+          "disposition": "unsupported",
+          "rationale": "Per-object overrides are participation by definition and excluded from V; ad-hoc list args narrow locally but are not a persisted local view."
+        },
+        "V-rich": {
+          "disposition": "tested",
+          "rationale": "Overrides reported unsupported-by-design per assertion; agent-local view definitions and default-view redefinition tested (S-13.d/e)."
+        },
+        "P": {
+          "disposition": "tested",
+          "rationale": "Register set/clear/re-include and local narrowing layer."
+        },
+        "D": {
+          "disposition": "tested",
+          "rationale": "Override set/clear re-derives from current state; precedence explicit."
+        },
+        "C-derived": {
+          "disposition": "not-applicable",
+          "rationale": "Participation overrides are not class semantics."
+        },
+        "C-register": {
+          "disposition": "not-applicable",
+          "rationale": "Class-register torn states are tested in F-16 (S-51), not as participation overrides."
+        }
+      }
+    },
+    {
+      "family": "F-06",
+      "title": "unmapped/unbound kinds and no-class queries",
+      "scenarios": [
+        "S-16",
+        "S-17"
+      ],
+      "candidates": {
+        "baseline": {
+          "disposition": "tested",
+          "rationale": "Undeclared kinds pass readiness silently today (expected library-limitation result)."
+        },
+        "V-shipped": {
+          "disposition": "tested",
+          "rationale": "Kind/status filters over unmapped kinds and unbound namespace."
+        },
+        "V-rich": {
+          "disposition": "tested",
+          "rationale": "Explicit unmapped diagnostics in views."
+        },
+        "P": {
+          "disposition": "tested",
+          "rationale": "Default-by-absence for unmapped/unbound nodes reported."
+        },
+        "D": {
+          "disposition": "tested",
+          "rationale": "Discriminating: mapping policy for unmapped kinds must be explicit."
+        },
+        "C-derived": {
+          "disposition": "tested",
+          "rationale": "No-class answer for unmapped kinds and unbound namespaces."
+        },
+        "C-register": {
+          "disposition": "tested",
+          "rationale": "Register absent vs explicit no-class distinguished."
+        }
+      }
+    },
+    {
+      "family": "F-07",
+      "title": "mixed-app refs and edges",
+      "scenarios": [
+        "S-18",
+        "S-19",
+        "S-20"
+      ],
+      "candidates": {
+        "baseline": {
+          "disposition": "tested",
+          "rationale": "Undeclared cross-app edge refused (unknown_edge_type); mixed readiness uses source spec (plan-006 M7)."
+        },
+        "V-shipped": {
+          "disposition": "tested",
+          "rationale": "Views are namespace-scoped; cross-namespace query expected unsupported per assertion."
+        },
+        "V-rich": {
+          "disposition": "tested",
+          "rationale": "Proposed cross-namespace view predicates over app identity stamps."
+        },
+        "P": {
+          "disposition": "tested",
+          "rationale": "Cross-app edge participation independent of either endpoint's state."
+        },
+        "D": {
+          "disposition": "tested",
+          "rationale": "Which app's mapping governs a cross-app edge must be declared."
+        },
+        "C-derived": {
+          "disposition": "tested",
+          "rationale": "Cross-app blocker satisfaction via class interpretation (S-20)."
+        },
+        "C-register": {
+          "disposition": "tested",
+          "rationale": "Cross-app blocker satisfaction via explicit register (S-20)."
+        }
+      }
+    },
+    {
+      "family": "F-08",
+      "title": "same-class and boundary transitions",
+      "scenarios": [
+        "S-21",
+        "S-22",
+        "S-23",
+        "S-24"
+      ],
+      "candidates": {
+        "baseline": {
+          "disposition": "tested",
+          "rationale": "Only Close/GateResolved events exist; other transitions emit nothing (expected gaps)."
+        },
+        "V-shipped": {
+          "disposition": "not-applicable",
+          "rationale": "Adds no event semantics beyond the shipped library; covered by baseline cells."
+        },
+        "V-rich": {
+          "disposition": "tested",
+          "rationale": "View changes emit no workflow/class events (S-24)."
+        },
+        "P": {
+          "disposition": "tested",
+          "rationale": "Participation changes emit no workflow/class events (S-24)."
+        },
+        "D": {
+          "disposition": "tested",
+          "rationale": "Derived participation changes emit no workflow/class events (S-24)."
+        },
+        "C-derived": {
+          "disposition": "tested",
+          "rationale": "Boundary events derived from transitions; same-class/re-crossing traces."
+        },
+        "C-register": {
+          "disposition": "tested",
+          "rationale": "Boundary events from register writes vs transitions; divergence reported."
+        }
+      }
+    },
+    {
+      "family": "F-09",
+      "title": "retry, replay and concurrent arrival (bounded conflict pairs)",
+      "scenarios": [
+        "S-25",
+        "S-26",
+        "S-27",
+        "S-28",
+        "S-29",
+        "S-30",
+        "S-31"
+      ],
+      "candidates": {
+        "baseline": {
+          "disposition": "tested",
+          "rationale": "Two-replica exchange of real journals for CP-01/02/03/04/07 within F6/F9 control limits."
+        },
+        "V-shipped": {
+          "disposition": "not-applicable",
+          "rationale": "No state of its own beyond the shipped library; covered by baseline cells."
+        },
+        "V-rich": {
+          "disposition": "tested",
+          "rationale": "CP-05 with persisted view-definition changes vs state changes."
+        },
+        "P": {
+          "disposition": "tested",
+          "rationale": "CP-05/CP-07 register conflicts in both orders, duplicate and retry."
+        },
+        "D": {
+          "disposition": "tested",
+          "rationale": "CP-05 override vs state conflicts in both orders."
+        },
+        "C-derived": {
+          "disposition": "tested",
+          "rationale": "Classes recomputed after merge identical in both orders."
+        },
+        "C-register": {
+          "disposition": "tested",
+          "rationale": "CP-06 register vs state conflicts; torn-state detection."
+        }
+      }
+    },
+    {
+      "family": "F-10",
+      "title": "AppSpec change",
+      "scenarios": [
+        "S-32",
+        "S-33",
+        "S-34"
+      ],
+      "candidates": {
+        "baseline": {
+          "disposition": "tested",
+          "rationale": "set_appspec not journaled; binding stamps; mid-invocation recheck."
+        },
+        "V-shipped": {
+          "disposition": "tested",
+          "rationale": "recall/list definitions follow the bound spec."
+        },
+        "V-rich": {
+          "disposition": "tested",
+          "rationale": "View definitions under rebind; explicit vs default membership."
+        },
+        "P": {
+          "disposition": "tested",
+          "rationale": "Registers unaffected by rebind; reported."
+        },
+        "D": {
+          "disposition": "tested",
+          "rationale": "Discriminating: derived participation changes with mapping; overrides persist."
+        },
+        "C-derived": {
+          "disposition": "tested",
+          "rationale": "Mapping-induced reclassification under pinned interpretations."
+        },
+        "C-register": {
+          "disposition": "tested",
+          "rationale": "Register unaffected by mapping change; staleness/torn combinations reported."
+        }
+      }
+    },
+    {
+      "family": "F-11",
+      "title": "correction, retraction and history",
+      "scenarios": [
+        "S-35",
+        "S-36",
+        "S-37"
+      ],
+      "candidates": {
+        "baseline": {
+          "disposition": "tested",
+          "rationale": "No history API: prefix reconstruction via Journal::replay labelled as probe technique; API absence recorded."
+        },
+        "V-shipped": {
+          "disposition": "unsupported",
+          "rationale": "Shipped views have no historical cutoff parameter."
+        },
+        "V-rich": {
+          "disposition": "tested",
+          "rationale": "Proposed as-of view over a logical journal prefix (model)."
+        },
+        "P": {
+          "disposition": "tested",
+          "rationale": "Participation history at cutoffs."
+        },
+        "D": {
+          "disposition": "tested",
+          "rationale": "Historical derivation names the spec interpretation used."
+        },
+        "C-derived": {
+          "disposition": "tested",
+          "rationale": "Historical classes under pinned spec."
+        },
+        "C-register": {
+          "disposition": "tested",
+          "rationale": "Register history at cutoffs."
+        }
+      }
+    },
+    {
+      "family": "F-12",
+      "title": "legacy Close/Reopen interpretation",
+      "scenarios": [
+        "S-38",
+        "S-39"
+      ],
+      "candidates": {
+        "baseline": {
+          "disposition": "tested",
+          "rationale": "Current-library interpretation of legacy Close/Reopen/prop-status fixture (effective_status precedence)."
+        },
+        "V-shipped": {
+          "disposition": "tested",
+          "rationale": "Shipped `--open` filters core status while status filters use effective status (plan-006 M8)."
+        },
+        "V-rich": {
+          "disposition": "tested",
+          "rationale": "App-status-only interpretation of legacy fixtures (model); authority removal labelled proposed-contract."
+        },
+        "P": {
+          "disposition": "tested",
+          "rationale": "Close never maps to Excluded; registers default by absence."
+        },
+        "D": {
+          "disposition": "tested",
+          "rationale": "Discriminating: a closed->Excluded derivation would violate S-38.a."
+        },
+        "C-derived": {
+          "disposition": "tested",
+          "rationale": "Legacy Close interpreted to a class only via a declared rule."
+        },
+        "C-register": {
+          "disposition": "tested",
+          "rationale": "No register for legacy nodes: default-by-absence reported."
+        }
+      }
+    },
+    {
+      "family": "F-13",
+      "title": "read-only selection and journal invariance",
+      "scenarios": [
+        "S-40",
+        "S-41"
+      ],
+      "candidates": {
+        "baseline": {
+          "disposition": "tested",
+          "rationale": "Every query of this candidate checked for journal/projection/effect invariance."
+        },
+        "V-shipped": {
+          "disposition": "tested",
+          "rationale": "Every query of this candidate checked for journal/projection/effect invariance."
+        },
+        "V-rich": {
+          "disposition": "tested",
+          "rationale": "Every query of this candidate checked for journal/projection/effect invariance."
+        },
+        "P": {
+          "disposition": "tested",
+          "rationale": "Every query of this candidate checked for journal/projection/effect invariance."
+        },
+        "D": {
+          "disposition": "tested",
+          "rationale": "Every query of this candidate checked for journal/projection/effect invariance."
+        },
+        "C-derived": {
+          "disposition": "tested",
+          "rationale": "Every query of this candidate checked for journal/projection/effect invariance."
+        },
+        "C-register": {
+          "disposition": "tested",
+          "rationale": "Every query of this candidate checked for journal/projection/effect invariance."
+        }
+      }
+    },
+    {
+      "family": "F-14",
+      "title": "independent default filters and ephemerality (R-04/R-05/R-21, NB-6)",
+      "scenarios": [
+        "S-42",
+        "S-43"
+      ],
+      "candidates": {
+        "baseline": {
+          "disposition": "tested",
+          "rationale": "Calibration of shipped listing args and readiness exclude_kinds."
+        },
+        "V-shipped": {
+          "disposition": "tested",
+          "rationale": "Executed; negation-dependent filters expected to record unsupported per assertion."
+        },
+        "V-rich": {
+          "disposition": "tested",
+          "rationale": "Proposed negation/label-absence predicates as three independent declared filters."
+        },
+        "P": {
+          "disposition": "tested",
+          "rationale": "Filters as views over Included nodes; ephemerality must stay distinct from Excluded."
+        },
+        "D": {
+          "disposition": "tested",
+          "rationale": "Filters as derived mappings; ephemerality distinct from participation."
+        },
+        "C-derived": {
+          "disposition": "not-applicable",
+          "rationale": "Default filters are visibility policy, not progress classes."
+        },
+        "C-register": {
+          "disposition": "not-applicable",
+          "rationale": "Default filters are visibility policy, not progress classes."
+        }
+      }
+    },
+    {
+      "family": "F-15",
+      "title": "readiness eligibility vs satisfaction; claim and resume (R-09/R-11/R-12/R-27)",
+      "scenarios": [
+        "S-44",
+        "S-45",
+        "S-46",
+        "S-47"
+      ],
+      "candidates": {
+        "baseline": {
+          "disposition": "tested",
+          "rationale": "Shipped readiness explanation, claim refuse_if, resume via status write."
+        },
+        "V-shipped": {
+          "disposition": "tested",
+          "rationale": "Shipped ready/claim verbs; container eligibility filter expected unsupported."
+        },
+        "V-rich": {
+          "disposition": "tested",
+          "rationale": "Eligibility predicates (incl. container exclusion) as declared views."
+        },
+        "P": {
+          "disposition": "tested",
+          "rationale": "P-CAND candidacy vs P-SAT satisfaction measured separately."
+        },
+        "D": {
+          "disposition": "tested",
+          "rationale": "Derived candidacy vs satisfaction."
+        },
+        "C-derived": {
+          "disposition": "tested",
+          "rationale": "Eligibility via derived to-do class compared with status lists."
+        },
+        "C-register": {
+          "disposition": "not-applicable",
+          "rationale": "Eligibility from a mutable class register would duplicate status authority; examined in F-16 (S-51)."
+        }
+      }
+    },
+    {
+      "family": "F-16",
+      "title": "Active-as-progress vs participation; optional-class counterexamples",
+      "scenarios": [
+        "S-48",
+        "S-49",
+        "S-50",
+        "S-51"
+      ],
+      "candidates": {
+        "baseline": {
+          "disposition": "unsupported",
+          "rationale": "No class concept in the shipped library."
+        },
+        "V-shipped": {
+          "disposition": "tested",
+          "rationale": "Progress via app status and visibility via views answered independently (S-48)."
+        },
+        "V-rich": {
+          "disposition": "tested",
+          "rationale": "As V-shipped with richer predicates."
+        },
+        "P": {
+          "disposition": "tested",
+          "rationale": "Included/Excluded register vs progress; single-axis I/A/E variant compared."
+        },
+        "D": {
+          "disposition": "tested",
+          "rationale": "Derived participation vs progress."
+        },
+        "C-derived": {
+          "disposition": "tested",
+          "rationale": "Core of the family: supersession, reassessment, no-class."
+        },
+        "C-register": {
+          "disposition": "tested",
+          "rationale": "Core of the family: torn states and authority."
+        }
+      }
+    },
+    {
+      "family": "F-17",
+      "title": "completion, gates, tombstones and explicit container completion (R-07/R-15/R-16/R-35)",
+      "scenarios": [
+        "S-52",
+        "S-53",
+        "S-54",
+        "S-55"
+      ],
+      "candidates": {
+        "baseline": {
+          "disposition": "tested",
+          "rationale": "Gate blocking/resolution, close reason, tombstone vs close, no epic auto-close."
+        },
+        "V-shipped": {
+          "disposition": "tested",
+          "rationale": "Shipped gate/close verbs and listings."
+        },
+        "V-rich": {
+          "disposition": "tested",
+          "rationale": "Derived 'all children terminal' indicator as a view only."
+        },
+        "P": {
+          "disposition": "tested",
+          "rationale": "Close vs Excluded vs Tombstone distinguishable."
+        },
+        "D": {
+          "disposition": "tested",
+          "rationale": "Derived exclusion of closed must remain distinguishable from completion."
+        },
+        "C-derived": {
+          "disposition": "tested",
+          "rationale": "Done class for gates/containers derived, never stored as transition."
+        },
+        "C-register": {
+          "disposition": "tested",
+          "rationale": "Register must not auto-complete containers."
+        }
+      }
+    },
+    {
+      "family": "F-18",
+      "title": "host effects on apply/fold/rebuild/sync",
+      "scenarios": [
+        "S-56",
+        "S-57",
+        "S-58"
+      ],
+      "candidates": {
+        "baseline": {
+          "disposition": "tested",
+          "rationale": "Counting sinks on Close/GateResolved across apply, rebuild and git sync."
+        },
+        "V-shipped": {
+          "disposition": "not-applicable",
+          "rationale": "No effects beyond the shipped library; query invariance covered by F-13."
+        },
+        "V-rich": {
+          "disposition": "not-applicable",
+          "rationale": "Views dispatch nothing; covered by F-13."
+        },
+        "P": {
+          "disposition": "tested",
+          "rationale": "Participation folds dispatch zero effects."
+        },
+        "D": {
+          "disposition": "tested",
+          "rationale": "Derived recomputation dispatches zero effects."
+        },
+        "C-derived": {
+          "disposition": "tested",
+          "rationale": "Class-boundary events on fold dispatch zero effects; delivery guarantees proposed-contract."
+        },
+        "C-register": {
+          "disposition": "tested",
+          "rationale": "Register folds dispatch zero effects; delivery guarantees proposed-contract."
+        }
+      }
+    }
+  ],
+  "mandatory_measurements": {
+    "baseline": [
+      {
+        "id": "M-B-JOURNAL-INVARIANT-QUERY",
+        "scenarios": [
+          "S-40"
+        ],
+        "measures": "journal length+hash unchanged by every shipped query"
+      },
+      {
+        "id": "M-B-FAILED-WRITE-PRESERVES",
+        "scenarios": [
+          "S-10",
+          "S-11",
+          "S-57"
+        ],
+        "measures": "refused writes leave journal/projection unchanged"
+      },
+      {
+        "id": "M-B-REBUILD-ZERO-EFFECTS",
+        "scenarios": [
+          "S-56"
+        ],
+        "measures": "rebuild dispatches zero effects"
+      },
+      {
+        "id": "M-B-SYNC-ZERO-EFFECTS",
+        "scenarios": [
+          "S-56"
+        ],
+        "measures": "git sync + rebuild dispatches zero effects"
+      },
+      {
+        "id": "M-B-BLOCKER-IDS",
+        "scenarios": [
+          "S-44",
+          "S-04"
+        ],
+        "measures": "blockers reported with node and edge identity/type and reason"
+      },
+      {
+        "id": "M-B-EFFECTIVE-STATUS-PRECEDENCE",
+        "scenarios": [
+          "S-38"
+        ],
+        "measures": "core closed outranks props.status; legacy fixture interpretation"
+      },
+      {
+        "id": "M-B-SHIPPED-RECALL-VIEW",
+        "scenarios": [
+          "S-02"
+        ],
+        "measures": "guidance recall as shipped declarative view"
+      },
+      {
+        "id": "M-B-TOMBSTONE-RELEASES",
+        "scenarios": [
+          "S-05"
+        ],
+        "measures": "tombstone of unfinished blocker releases dependents (calibration)"
+      },
+      {
+        "id": "M-B-APPSPEC-REBIND",
+        "scenarios": [
+          "S-32"
+        ],
+        "measures": "spec change journaling/stamps observed"
+      },
+      {
+        "id": "M-B-KNOWN-DEFECT-CONTROLS",
+        "scenarios": [
+          "S-91",
+          "S-92",
+          "S-93",
+          "S-94",
+          "S-95",
+          "S-96",
+          "S-97",
+          "S-98",
+          "S-99"
+        ],
+        "measures": "F1-F9 controls reproduced or cited not-run"
+      }
+    ],
+    "views_only": [
+      {
+        "id": "M-V-SELECTION-READONLY",
+        "scenarios": [
+          "S-40",
+          "S-41"
+        ],
+        "measures": "selection writes nothing"
+      },
+      {
+        "id": "M-V-NO-WORKFLOW-WRITE",
+        "scenarios": [
+          "S-41",
+          "S-04"
+        ],
+        "measures": "no lifecycle/per-object write to hide a record"
+      },
+      {
+        "id": "M-V-SHIPPED-RICH-SPLIT",
+        "scenarios": [
+          "S-42",
+          "S-07"
+        ],
+        "measures": "results emitted separately for V-shipped and V-rich"
+      },
+      {
+        "id": "M-V-EDGE-PREDICATE",
+        "scenarios": [
+          "S-07",
+          "S-08"
+        ],
+        "measures": "edge selection independent; dependency not disabled"
+      },
+      {
+        "id": "M-V-UNFINISHED-BLOCKER",
+        "scenarios": [
+          "S-04",
+          "S-06"
+        ],
+        "measures": "hidden unfinished blocker still blocks"
+      },
+      {
+        "id": "M-V-COMPLETED-INCLUDED",
+        "scenarios": [
+          "S-01",
+          "S-03"
+        ],
+        "measures": "completed records remain recallable"
+      },
+      {
+        "id": "M-V-NB-RECORDS",
+        "scenarios": [
+          "S-02",
+          "S-09",
+          "S-35"
+        ],
+        "measures": "non-beads guidance/ontology/provenance records"
+      },
+      {
+        "id": "M-V-DEFAULT-FILTERS",
+        "scenarios": [
+          "S-42"
+        ],
+        "measures": "three independent default filters"
+      }
+    ],
+    "participation": [
+      {
+        "id": "M-P-NODE-EDGE-INDEPENDENT",
+        "scenarios": [
+          "S-07",
+          "S-12"
+        ],
+        "measures": "node and edge registers independent"
+      },
+      {
+        "id": "M-P-COUPLED-ATOMIC",
+        "scenarios": [
+          "S-10",
+          "S-12"
+        ],
+        "measures": "opt-in coupling atomic"
+      },
+      {
+        "id": "M-P-OVERRIDE-CYCLE",
+        "scenarios": [
+          "S-13",
+          "S-14"
+        ],
+        "measures": "override set/clear/re-include"
+      },
+      {
+        "id": "M-P-REINCLUDE-NOT-REOPEN",
+        "scenarios": [
+          "S-15"
+        ],
+        "measures": "re-inclusion never reopens/undeletes"
+      },
+      {
+        "id": "M-P-LOCAL-NARROWING",
+        "scenarios": [
+          "S-13"
+        ],
+        "measures": "agent-local narrowing never replicates"
+      },
+      {
+        "id": "M-P-UNMAPPED",
+        "scenarios": [
+          "S-16",
+          "S-17"
+        ],
+        "measures": "unmapped/unbound diagnostics"
+      },
+      {
+        "id": "M-P-REBIND",
+        "scenarios": [
+          "S-34"
+        ],
+        "measures": "explicit decisions survive rebind; defaults follow spec"
+      },
+      {
+        "id": "M-P-BLOCKER-UNDER-EXCLUSION",
+        "scenarios": [
+          "S-04",
+          "S-08"
+        ],
+        "measures": "exclusion never satisfies"
+      }
+    ],
+    "classes": [
+      {
+        "id": "M-C-DERIVED-VS-REGISTER",
+        "scenarios": [
+          "S-51",
+          "S-30"
+        ],
+        "measures": "derived vs register on same fixtures"
+      },
+      {
+        "id": "M-C-ACTIVE-AXIS",
+        "scenarios": [
+          "S-48"
+        ],
+        "measures": "Included/Active/Excluded single-axis test"
+      },
+      {
+        "id": "M-C-NO-CLASS-QUERY",
+        "scenarios": [
+          "S-17",
+          "S-23",
+          "S-49"
+        ],
+        "measures": "no-class/unmapped answers"
+      },
+      {
+        "id": "M-C-SUPERSESSION",
+        "scenarios": [
+          "S-49"
+        ],
+        "measures": "guidance supersession counterexample"
+      },
+      {
+        "id": "M-C-REASSESSMENT",
+        "scenarios": [
+          "S-50"
+        ],
+        "measures": "claim re-assessment counterexample"
+      },
+      {
+        "id": "M-C-TORN-STATE",
+        "scenarios": [
+          "S-51"
+        ],
+        "measures": "invalid combinations detected or unrepresentable"
+      },
+      {
+        "id": "M-C-SAME-CLASS-EVENTS",
+        "scenarios": [
+          "S-21",
+          "S-22"
+        ],
+        "measures": "same-class vs boundary traces"
+      }
+    ],
+    "merge_history": [
+      {
+        "id": "M-H-BOTH-ARRIVAL-ORDERS",
+        "scenarios": [
+          "S-25",
+          "S-28",
+          "S-29",
+          "S-30",
+          "S-31"
+        ],
+        "measures": "every conflict pair in both orders"
+      },
+      {
+        "id": "M-H-DUPLICATE-DELIVERY",
+        "scenarios": [
+          "S-26"
+        ],
+        "measures": "duplicate delivery idempotent, no extra effects"
+      },
+      {
+        "id": "M-H-DISTINCT-RETRY",
+        "scenarios": [
+          "S-27"
+        ],
+        "measures": "distinct retry has its own identity"
+      },
+      {
+        "id": "M-H-ZERO-REPLAY-EFFECTS",
+        "scenarios": [
+          "S-56",
+          "S-58"
+        ],
+        "measures": "fold/rebuild/sync zero effects"
+      },
+      {
+        "id": "M-H-EVENT-ORDER-VS-CONVERGENCE",
+        "scenarios": [
+          "S-28"
+        ],
+        "measures": "event ordering reported separately from convergence"
+      },
+      {
+        "id": "M-H-ASOF-CORRECTION",
+        "scenarios": [
+          "S-35",
+          "S-37"
+        ],
+        "measures": "before/after correction/retraction queries"
+      },
+      {
+        "id": "M-H-APPSPEC-RECLASSIFY",
+        "scenarios": [
+          "S-32",
+          "S-33"
+        ],
+        "measures": "mapping-induced reclassification with named interpretation"
+      },
+      {
+        "id": "M-H-MIXED-APP",
+        "scenarios": [
+          "S-18",
+          "S-19",
+          "S-20"
+        ],
+        "measures": "mixed-app refs/edges"
+      },
+      {
+        "id": "M-H-LEGACY-FIXTURE-PRESERVED",
+        "scenarios": [
+          "S-38"
+        ],
+        "measures": "legacy fixture bytes unchanged"
+      }
+    ]
+  }
+}

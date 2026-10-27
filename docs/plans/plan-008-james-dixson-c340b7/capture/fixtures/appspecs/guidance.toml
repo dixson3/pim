@@ -1,0 +1,112 @@
+# guidance: rules and guidance an agent should follow, scoped, with
+# explicit supersession.
+#
+# A `rule` is normative ("must / should / may"); a `guidance` node is
+# advisory prose. Both carry exactly one `scope:*` label. Replacing a rule
+# is a `supersedes` edge new -> old plus moving the old node to
+# `superseded`; nodes are retired, never closed.
+#
+# Rules this file cannot express (docs/adr/0007-appspec-rule-layer.md, R4):
+#   G1  every node carries a scope:* label          (label sets are optional)
+#   G2  a supersedes target is in status superseded  (cross-node)
+#   G3  supersedes connects nodes of the same kind   (variable over kinds)
+#
+# MIT, James Dixson.
+
+[app]
+name = "guidance"
+version = 1
+
+[[kinds]]
+name = "rule"
+required_props = ["text"]
+statuses = ["active", "superseded", "retired"]
+initial_status = "active"
+
+[[kinds]]
+name = "guidance"
+required_props = ["text"]
+statuses = ["active", "superseded", "retired"]
+initial_status = "active"
+
+[[label_sets]]
+name = "scope"
+values = ["global", "user", "repo", "path", "session"]
+exclusive = true
+
+[[label_sets]]
+name = "strength"
+values = ["must", "should", "may"]
+exclusive = true
+applies_to = ["rule"]
+
+[[label_sets]]
+name = "topic"
+values = ["style", "testing", "security", "process", "tooling"]
+
+[[edge_types]]
+name = "supersedes"
+from = ["rule", "guidance"]
+to = ["rule", "guidance"]
+
+# A guidance node may elaborate a rule.
+[[edge_types]]
+name = "elaborates"
+from = ["guidance"]
+to = ["rule"]
+
+[[transitions]]
+from = "active"
+to = ["superseded", "retired"]
+
+[[transitions]]
+from = "superseded"
+to = ["active", "retired"]
+
+[[transitions]]
+from = "retired"
+to = ["active"]
+
+# App commands (plan-002, ADR 0012): verbs available on a namespace bound to
+# this app. Templates support `{arg}`, `{actor}` and `{now}` only.
+
+[[commands]]
+name = "remember"
+description = "record a rule or guidance (optionally superseding an older one)"
+args = [
+  { name = "text", positional = true, required = true },
+  { name = "scope", flag = true, required = true, enum = ["global", "user", "repo", "path", "session"] },
+  { name = "kind", flag = true, default = "rule", enum = ["rule", "guidance"] },
+  { name = "strength", flag = true, enum = ["must", "should", "may"] },
+  { name = "supersedes", flag = true, node = true, help = "the node this one replaces (same kind)" },
+]
+[commands.create]
+kind = "{kind}"
+props = { text = "{text}" }
+labels = ["scope:{scope}", "strength:{strength}"]
+edges = [
+  { when = "supersedes", to = "{supersedes}", type = "supersedes", same_kind = true, then_set_target = { status = "superseded" } },
+]
+
+[[commands]]
+name = "recall"
+description = "list active rules and guidance"
+args = [
+  { name = "scope", flag = true, enum = ["global", "user", "repo", "path", "session"] },
+  { name = "kind", flag = true, enum = ["rule", "guidance"] },
+]
+[commands.list]
+filter = { status = "active", kind = "{kind}", labels = ["scope:{scope}"] }
+show = ["text"]
+
+[[commands]]
+name = "retire"
+description = "retire a rule or guidance"
+args = [
+  { name = "id", positional = true, required = true, node = true },
+  { name = "reason", flag = true },
+]
+[commands.update]
+target = "{id}"
+set = { status = "retired" }
+comment = "{reason}"
