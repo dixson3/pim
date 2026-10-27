@@ -22,3 +22,4 @@ This plan folder is **portable** — a cold reader understands its purpose, envi
 - [scope-answers.md](scope-answers.md) - #23 is a design-and-probes investigation comparing four lifecycle alternatives, with no production implementation or automatic design acceptance.
 - [reviews/conformance.md](reviews/conformance.md) - PASS: eight issues form an acyclic DAG, criteria and upstream wiring are complete, and portability and gate consistency pass.
 - [reviews/pass-1.md](reviews/pass-1.md) - APPROVE: lifecycle investigation covers issue 23; one nonblocking consumer-traceability clarification.
+- [references/upstream-32.md](references/upstream-32.md) - Issue 32 tracks approved plan-008 execution; intake chore pim-ba9 and the future execution epic map here.

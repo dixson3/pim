@@ -31,6 +31,7 @@ Plan-006 did not separately exercise app-only views: its A1 hide operation chang
 | #23 | Investigate participation, views-only selection, and optional workflow state classes | include | Deliver the requested design investigation; closure does not accept the recommendation or authorize implementation. | 3.3 |
 | #7 | Lifecycle investigation umbrella | exclude | Context only; keep OPEN. | — |
 | #29 | Consumer contracts and conformance | exclude | Stage-1 input only; app mapping/full conformance remain OPEN. | — |
+| #32 | plan-008-james-dixson-c340b7 execution tracking | tracker | Intake chore pim-ba9 maps here; fresh execution must also stamp its epic. Close only after authorized landing and all mapped work is complete. | — |
 
 ## Investigation Findings
 [EXP-001](findings/exp-001-probe-feasibility.md) found shipped declarative node views, atomic mutation validation and replay facilities, but no general edge/default-view composition, shared participation, generic class events or historical-query API. Core closed overrides the app status property. Readiness uses one AppSpec and separately computes eligibility/satisfaction. The investigator measured 25 current-library AppSpec/readiness tests and 8 trigger tests passing; these are not candidate results. Parent source checks confirmed the core-status precedence and bounded list-filter shape.
