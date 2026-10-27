@@ -18,7 +18,9 @@ set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BUNDLE="$(cd "$HERE/.." && pwd)"
-REPO="$(git -C "$BUNDLE" rev-parse --show-toplevel)"
+REPO="$(git -C "$BUNDLE" rev-parse --show-toplevel)"            # this checkout (worktree or primary)
+PRIMARY="$(cd "$(git -C "$BUNDLE" rev-parse --git-common-dir)/.." && pwd)"  # primary checkout (.beads lives here)
+BUNDLE_REL="${BUNDLE#"$REPO"/}"
 BASE_COMMIT="${PLAN009_BASE:-30052b3}"
 CACHE="${PLAN009_CACHE:-$HOME/.cache/pim-plan009}"
 SRC="$CACHE/src-$BASE_COMMIT"
@@ -49,7 +51,7 @@ with_timeout() { # seconds cmd...
 # profile is the measured no-network / no-real-store-write invariant; its absence is recorded.
 SANDBOX=()
 if command -v sandbox-exec >/dev/null 2>&1; then
-  PROFILE="(version 1)(allow default)(deny network*)(deny file-write* (subpath \"$REPO\") (subpath \"$HOME/.pim\") (subpath \"$HOME/.config/pim\") (subpath \"$HOME/.beads\"))"
+  PROFILE="(version 1)(allow default)(deny network*)(deny file-write* (subpath \"$REPO\") (subpath \"$PRIMARY\") (subpath \"$HOME/.pim\") (subpath \"$HOME/.config/pim\") (subpath \"$HOME/.beads\"))"
   SANDBOX=(sandbox-exec -p "$PROFILE")
 fi
 
@@ -82,8 +84,14 @@ fi
 # ------------------------------------------------------------------ full mode
 mkdir -p "$LOGS"
 STAMP="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-repo_status() { git -C "$REPO" status --porcelain=v1 --untracked-files=all | grep -v '^.. \.worktrees/' | LC_ALL=C sort; }
-repo_status > "$CACHE/status-pre.txt"
+# Checkout status, excluding only the harness's own output directory (evidence/), plus the primary
+# checkout's status excluding .worktrees/ (where this execution worktree lives).
+repo_status() {
+  git -C "$REPO" status --porcelain=v1 --untracked-files=all | grep -v "^.. $BUNDLE_REL/evidence/" | sed 's/^/checkout /'
+  git -C "$PRIMARY" status --porcelain=v1 --untracked-files=all | grep -v '^.. \.worktrees/' | sed 's/^/primary /'
+} 
+repo_status_sorted() { repo_status | LC_ALL=C sort; }
+repo_status_sorted > "$CACHE/status-pre.txt"
 PRE_STATUS="$(shasum -a 256 < "$CACHE/status-pre.txt" | cut -c1-64)"
 MARK="$CACHE/run.marker"; : > "$MARK"; sleep 1
 
@@ -126,10 +134,10 @@ for entry in "${CMDS[@]}"; do
   printf '%s\t%s\t%s\t%s\n' "$label" "$rc" "$(( $(date +%s) - s ))" "$cmd" >> "$RESULTS"
 done
 
-repo_status > "$CACHE/status-post.txt"
+repo_status_sorted > "$CACHE/status-post.txt"
 POST_STATUS="$(shasum -a 256 < "$CACHE/status-post.txt" | cut -c1-64)"
 diff "$CACHE/status-pre.txt" "$CACHE/status-post.txt" > "$LOGS/repo-status-diff.txt" 2>&1 || true
-BEADS_TOUCHED="$(find "$REPO/.beads" -newer "$MARK" -type f 2>/dev/null | wc -l | tr -d ' ')"
+BEADS_TOUCHED="$(find "$PRIMARY/.beads" -newer "$MARK" -type f 2>/dev/null | wc -l | tr -d ' ')"
 SHIM_CALLS="$(wc -l < "$CACHE/shim.log" | tr -d ' ')"
 
 "${PY[@]}" "$HERE/aggregate_baseline.py" --bundle "$BUNDLE" --logs "$LOGS" --stamp "$STAMP" \

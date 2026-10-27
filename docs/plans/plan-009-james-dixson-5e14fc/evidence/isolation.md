@@ -29,9 +29,9 @@ start with `<cache>` (default `$HOME/.cache/pim-plan009`) or `<repo>`.
 | Invariant | Mechanism | Recorded result |
 | :-- | :-- | :-- |
 | No network during probes | macOS `sandbox-exec` profile `(deny network*)` around every cargo test and the model run; `cargo fetch` runs **before**, outside the sandbox, and every test uses `--offline --locked` | self-test: an HTTPS connect under the profile was **denied** |
-| No repository or real-store writes | same profile denies `file-write*` under `<repo>`, `~/.pim`, `~/.config/pim`, `~/.beads` | self-test: `touch <repo>/.plan009-sandbox-selftest` under the profile was **denied** |
-| Repository unchanged | `git status --porcelain` hash before and after (excluding the `.worktrees/` subtree, where this bundle's evidence is written by the un-sandboxed aggregator) | unchanged |
-| `.beads` untouched | count of files under `<repo>/.beads` newer than a run marker | 0 |
+| No repository or real-store writes | same profile denies `file-write*` under the execution checkout, the primary checkout, `~/.pim`, `~/.config/pim`, `~/.beads` | self-test: `touch <checkout>/.plan009-sandbox-selftest` under the profile was **denied** |
+| Repository unchanged | sorted `git status --porcelain` of the execution checkout (excluding only this bundle's `evidence/`, which the un-sandboxed aggregator writes) and of the primary checkout (excluding `.worktrees/`), before and after; the diff is kept in `evidence/logs/repo-status-diff.txt` | unchanged (empty diff) |
+| `.beads` untouched | count of files under the primary checkout's `.beads/` newer than a run marker | 0 |
 | No bd / pim / gh invocation | shim executables first on `PATH` log and exit 97 | 0 invocations |
 | Disposable stores only | probes use `MemoryJournal`, `tempfile` SQLite databases and `tempfile` bare git repositories | by source inspection of `probes/baseline/*.rs` |
 
