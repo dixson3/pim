@@ -6,17 +6,19 @@ description: Design-only, eight-task investigation of views, participation and o
 id: plan-008-james-dixson-c340b7
 author: james-dixson
 created: '2026-10-26'
-status: approved
+status: executing
 deliverable_class: standard
 fingerprint: a81acdccc881fda811dc869039d36cbe386d7080e4c67685c3bd84127c910f1a
+epic: pim-mol-z4n
 ---
 # Plan: Investigate participation, views-only selection and optional workflow state classes for #23
 
 **ID:** plan-008-james-dixson-c340b7
 **Author:** james-dixson
 **Created:** 2026-10-26
-**Status:** approved
+**Status:** executing
 **Deliverable-class:** standard
+**Epic:** pim-mol-z4n
 **Fingerprint:** a81acdccc881fda811dc869039d36cbe386d7080e4c67685c3bd84127c910f1a
 
 ## Objective
