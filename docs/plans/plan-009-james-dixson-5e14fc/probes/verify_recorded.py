@@ -117,6 +117,11 @@ def model(v: V, b: Path):
         cur = {x.name: sha(x) for x in sorted((b / "probes/model").glob("*.py"))}
         v.check(d.get("model_sources") == cur, f"{f} bound to current model sources")
         v.check(d.get("run", {}).get("status") == "complete", f"{f} run complete")
+    cp = b / "evidence/comparison.json"
+    if v.check(cp.exists(), "evidence/comparison.json exists"):
+        cmp = json.loads(cp.read_text())
+        cur = {f: sha(b / "evidence" / f) for f in cmp.get("inputs", {}) if (b / "evidence" / f).exists()}
+        v.check(cmp.get("inputs") == cur and len(cur) == 6, "comparison.json bound to current evidence files")
     if "cascade.json" not in docs or "liveness.json" not in docs:
         return
     rm = b / "probes/model/run_model.py"

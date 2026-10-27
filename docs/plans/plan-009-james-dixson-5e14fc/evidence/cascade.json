@@ -64,7 +64,7 @@
  },
  "model_sources": {
   "pimmodel.py": "2dd9946ce53cab13b017812c735066c6165c5c0e1068d73cb8c546cc1bf6eb05",
-  "run_model.py": "831dc9ab484722c32eb35d5b0f46f20eb3d0979d9a332e75cc5bfbcd73711bdd"
+  "run_model.py": "8081f966aaf80899e3cb54117cbf9b67358240709021fa8043d6fd60236fb87f"
  },
  "run": {
   "status": "complete",
@@ -5681,12 +5681,8 @@
    ],
    "schedules": null,
    "costs": {
-    "delete_records": [
-     0
-    ],
-    "namespaces_written": [
-     []
-    ],
+    "delete_records": [],
+    "namespaces_written": [],
     "readiness_edges_examined": 2,
     "journal_records_total": 3
    },
@@ -5708,12 +5704,8 @@
    ],
    "schedules": null,
    "costs": {
-    "delete_records": [
-     0
-    ],
-    "namespaces_written": [
-     []
-    ],
+    "delete_records": [],
+    "namespaces_written": [],
     "readiness_edges_examined": 2,
     "journal_records_total": 3
    },

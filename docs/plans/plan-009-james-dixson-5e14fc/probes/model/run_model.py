@@ -429,7 +429,7 @@ def evaluate(run, tamper=None):
 
 def costs(run):
     rs = run.responses
-    dels = [r for r in rs if r.get("op") and "node" in r and r.get("candidate")]
+    dels = [r for r in rs if r.get("op") and "node" in r and r.get("candidate") and r.get("outcome") in ("applied", "partial")]
     s = run.final.state
     rd = M.Readiness(run.pol, s)
     rd.report(run.nodes)

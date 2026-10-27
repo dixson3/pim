@@ -161,6 +161,10 @@ else
   echo "FAIL: probes/model/run_model.py missing" >&2; MODEL_RC=1
 fi
 
-echo "shipped aggregate rc=$AGG model rc=$MODEL_RC (logs: $LOGS)"
-[ $AGG -eq 0 ] && [ $MODEL_RC -eq 0 ] || exit 1
+CMP_RC=1
+if [ $AGG -eq 0 ] && [ $MODEL_RC -eq 0 ]; then
+  "${PY[@]}" "$HERE/build_comparison.py" > "$LOGS/comparison.log" 2>&1; CMP_RC=$?
+fi
+echo "shipped aggregate rc=$AGG model rc=$MODEL_RC comparison rc=$CMP_RC (logs: $LOGS)"
+[ $AGG -eq 0 ] && [ $MODEL_RC -eq 0 ] && [ $CMP_RC -eq 0 ] || exit 1
 exec bash "$0" --verify-recorded
