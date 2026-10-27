@@ -56,10 +56,10 @@ def costs(runs):
 
 
 def main() -> int:
+    global EV
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument("--evidence", default=str(EV), help="directory holding the six evidence files (run.sh stages them)")
-    global EV
     EV = Path(ap.parse_args().evidence)
     docs = {f: json.loads((EV / f).read_text()) for f in FILES}
     cov = json.loads((B / "capture/coverage.json").read_text())
