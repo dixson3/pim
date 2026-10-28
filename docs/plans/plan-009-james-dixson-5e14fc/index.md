@@ -31,3 +31,10 @@ This plan folder is **portable** — a cold reader understands its purpose, envi
 - [probes/](probes/)
 - [reviews/conformance.md](reviews/conformance.md) - PASS: eight issues across three epics, ten acyclic dependencies, six verifiable criteria, upstream resolution links and two gates; audit and gate consistency pass.
 - [reviews/pass-1.md](reviews/pass-1.md) - APPROVE: deletion investigation is feasible and correctly constrained; nonblocking input-hash, schedule-budget and authority-race refinements recorded.
+- [evidence/parent-review-reproductions.json](evidence/parent-review-reproductions.json)
+- [evidence/parent-review.md](evidence/parent-review.md) - Parent review requests changes at 0c97c17: retry authority blocker and five model/report fidelity gaps; frozen accounting verified, landing withheld.
+- [evidence/parent-review-confirmation-reproductions.json](evidence/parent-review-confirmation-reproductions.json)
+- [evidence/parent-review-confirmation.md](evidence/parent-review-confirmation.md) - Parent confirmation: PR-1 corrected or honestly narrowed; proposed investigation may land with concerns. Full regeneration passes at e9b278b; INT-01/INT-02/AD-8a and production implementation remain unaccepted.
+- [assets/upstream-final/24.txt](assets/upstream-final/24.txt)
+- [assets/upstream-final/7.txt](assets/upstream-final/7.txt)
+- [evidence/landing.md](evidence/landing.md) - Authorized landing preparation: review assets safely restored/ignored; identity-only gate-wrapper repair restores fidelity; manual reconcile gate condition verified; publication bodies preserve proposed status and residual limitations.
