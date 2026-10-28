@@ -1,3 +1,8 @@
+---
+type: Reference
+okf_spec: OKF-PLAN
+description: Authoring-tool roadmap
+---
 # Authoring-tool roadmap
 
 This is the **separate tooling track**, approved for project-local incubation. It is not part of PIM ADRs or product knowledge. The initial PIM overview uses an isolated prototype; the reusable skills below are not yet implemented or installed.

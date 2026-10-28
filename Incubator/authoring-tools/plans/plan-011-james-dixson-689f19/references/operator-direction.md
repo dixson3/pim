@@ -1,3 +1,8 @@
+---
+type: Reference
+okf_spec: OKF-PLAN
+description: Authoring-tool direction — 2026-10-28 UTC
+---
 # Authoring-tool direction — 2026-10-28 UTC
 
 The operator requested reusable authoring tooling, explicitly separate from PIM ADRs and other PIM product documentation. The intended later destination is `dixson3/yoshiko-flow` after the tools work satisfactorily.

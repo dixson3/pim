@@ -25,9 +25,9 @@ Repeated PIM review pages already need a reusable provenance-preserving review s
 ## Upstream Issues
 | Issue | Title | Disposition | Notes | Resolved By |
 | :-- | :-- | :-- | :-- | :-- |
-| #43 | Project-local Archify adapter/routing | include | Prove actual override/discovery behavior | Future scoped implementation |
-| #44 | Maintained overview source/render/update contract | include | Generalize initial prototype and test non-PIM use | Future scoped implementation |
-| #45 | Structured review portal | include | Generalize full-statement reviews, comments/exceptions and reconciliation | Future scoped implementation |
+| #43 | Project-local Archify adapter/routing | deferred | Prove actual override/discovery behavior | Future scoped implementation |
+| #44 | Maintained overview source/render/update contract | partial | Generalize initial prototype and test non-PIM use | Future scoped implementation |
+| #45 | Structured review portal | deferred | Generalize full-statement reviews, comments/exceptions and reconciliation | Future scoped implementation |
 
 ## Investigation Findings
 Installed Archify produces validated native HTML diagrams. The existing plan-008/009 review pages are useful prior art but have per-plan paths/catalogs; they are not already generic skills. The baseline overview prototype is under the incubator `prototype/` directory, with machinery/evidence separated from PIM-specific content. No claim of generic skill discovery, override correctness or completed portal semantics follows from that prototype.
@@ -57,4 +57,9 @@ The operator authorized local incubation and an initial overview. Detailed reusa
 | R5 | Diagram/browser validation treated as semantic proof | high | Source-aware content review and explicit evidence limits |
 
 ## Success Criteria
-Detailed execution criteria are not drafted yet. Current intake deliverables are the separate published issue scopes and isolated baseline prototype; these are not evidence that #43–#45 are implemented. This scoping record has no approved fingerprint and is not ready to execute.
+Detailed execution criteria are not drafted yet. These intake criteria are not evidence that #43–#45 are implemented. This scoping record has no approved fingerprint and is not ready to execute.
+
+| # | Criterion | Verification | Discharged-by |
+| :-- | :-- | :-- | :-- |
+| SC1 | Publish separate portable-tool scopes without placing their design in PIM ADRs | manual: inspect issue snapshots, publication receipt and incubator layout | Intake record; no execution bead |
+| SC2 | Keep baseline renderer/test machinery isolated and identify its limitations | manual: inspect prototype README, source/browser receipts and product-content separation | Initial prototype; not reusable skill delivery |

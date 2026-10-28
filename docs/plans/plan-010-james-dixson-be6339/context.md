@@ -10,8 +10,7 @@ records the machine and date of capture._
 
 ## Project environment
 
-Describe the project this plan belongs to: what it does, what stack it uses,
-any non-obvious setup. A cold reader should not need to infer this from code.
+PIM is a Rust workspace for shared agent memory, app-defined record semantics, issue/guidance/provenance examples, formula templates, SQLite/Git storage, CLI and native bindings. This intake adds BPMN as a desired consumer and separates standards research, ADR factoring and real-code hydration. The implementation baseline for the initial overview is commit 7fc06d3; current operator policy is captured separately.
 
 ## Tool inventory
 
@@ -34,19 +33,17 @@ any non-obvious setup. A cold reader should not need to infer this from code.
 ## Operator identity
 
 - Git user: `james-dixson`
-- Attribution: fill in role, contact, and authority scope before intake.
+- Attribution: James Dixson (dixson3), MIT; Yoshiko Studios LLC; dixson3@gmail.com.
+- Authority: operator approved publishing scoped issues and establishing an initial overview, not accepting a BPMN model or executing every new issue. Git push remains separately authorized.
 
 ## Runtime assumptions
 
-List the assumptions this plan makes about the environment it will execute in
-(OS, shell, network access, credentials, side-effect permissions). A cold
-reader on a different machine should be able to decide whether the plan is
-safe to run as-is.
+The authoring host is macOS with GitHub CLI authentication managed by gh, uv-managed Python and local-only beads. Do not export credentials or mutate real stores in tests. A warning reports embedded Dolt rather than the preferred server profile; no storage-engine migration was attempted. This is a scoping record with no approved execution fingerprint. New code requires its applicable accepted contract and scoped execution plan. No backward compatibility or forward migrations are required during this architecture phase; current-format safety and reloadable semantic regression evidence remain required.
 
 ## Adjacent-concept glossary
 
-_Optional._ Terms, acronyms, or project-specific jargon the plan uses.
+Hydration checkpoint: an accepted architectural slice implemented/tested in real PIM, not only a candidate model. Process definition/run/occurrence: proposed distinctions under investigation, not a selected token encoding. Semantic oracle: expected ADR behavior preserved even when fixture encodings change.
 
 ## Additional context
 
-_Optional._ Anything else a cold reader needs that does not fit above.
+See roadmap.md, references/operator-direction.md, upstream body snapshots and publication receipts. #36 and #37 are independent first scopes; existing #25/#8/#9 remain decision owners. Safe restore, production deletion preview and purge have capability-specific gates rather than blocking all hydration.

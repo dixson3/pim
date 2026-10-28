@@ -10,8 +10,7 @@ records the machine and date of capture._
 
 ## Project environment
 
-Describe the project this plan belongs to: what it does, what stack it uses,
-any non-obvious setup. A cold reader should not need to infer this from code.
+This is portable authoring infrastructure incubated in the PIM repository, not PIM product architecture. Future skills belong under .agents/skills/; plans, tests and prototypes remain under Incubator/authoring-tools/. The initial consumer is a sourced tabbed PIM overview; later hoist to yoshiko-flow is intended but not yet authorized.
 
 ## Tool inventory
 
@@ -34,19 +33,17 @@ any non-obvious setup. A cold reader should not need to infer this from code.
 ## Operator identity
 
 - Git user: `james-dixson`
-- Attribution: fill in role, contact, and authority scope before intake.
+- Attribution: James Dixson (dixson3), MIT; Yoshiko Studios LLC; dixson3@gmail.com. Retain third-party attribution.
+- Authority: operator approved local incubation, issue publication and initial overview. Reusable skill execution plans, global installs, hoist and Git push require their separate authorization.
 
 ## Runtime assumptions
 
-List the assumptions this plan makes about the environment it will execute in
-(OS, shell, network access, credentials, side-effect permissions). A cold
-reader on a different machine should be able to decide whether the plan is
-safe to run as-is.
+The baseline prototype uses Node.js, installed Archify 3.2.0, uv-managed Python and an existing Chrome executable. Readers need only the copied offline overview folder. Rebuilding requires repository history and explicit installed tool paths; no browser/system package is installed automatically. Project-local discovery/override behavior must be tested, not inferred from a skill name. No code opens PIM/beads stores for the overview. This is a scoping record without an approved execution fingerprint.
 
 ## Adjacent-concept glossary
 
-_Optional._ Terms, acronyms, or project-specific jargon the plan uses.
+Catalog fingerprint: source-bound identity of reviewed items. Save: persist a draft, not accept an ADR. Reconciliation: explicit authorized adoption recorded separately. Archify artifact checks: renderer/provenance/browser evidence, not proof of semantic correctness.
 
 ## Additional context
 
-_Optional._ Anything else a cold reader needs that does not fit above.
+Portable requirements and complete upstream #43–#45 bodies are under references/. The external prototype is prior art, not the plan's acceptance evidence for completed reusable skills. Product explanations must contain no skill-development design.

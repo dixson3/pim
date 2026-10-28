@@ -24,13 +24,13 @@ The operator wants selected process definitions instantiated into namespaces, ta
 ## Upstream Issues
 | Issue | Title | Disposition | Notes | Resolved By |
 | :-- | :-- | :-- | :-- | :-- |
-| #36 | H0 reloadable regression corpus | include | New code/test foundation owner | Future scoped execution |
-| #37 | BPMN semantics and formalisms | include | New standards investigation owner | Future tracked research |
-| #38 | Core/AppSpec factoring and ADR impact | include | Separate from standards interpretation | Future scoped investigation |
+| #36 | H0 reloadable regression corpus | deferred | New code/test foundation owner | Future scoped execution |
+| #37 | BPMN semantics and formalisms | deferred | New standards investigation owner | Future tracked research |
+| #38 | Core/AppSpec factoring and ADR impact | deferred | Separate from standards interpretation | Future scoped investigation |
 | #28 | H1 stable-edge implementation | partial | Existing owner; revised prerequisites | Future slice plans |
-| #39 | H2 accepted lifecycle hydration | include | New implementation owner; independent slices | Future slice plans |
-| #40 | H3 bounded BPMN runtime | include | After accepted profile-specific contracts | Future scoped execution |
-| #41 | H4 planning/provenance application | include | Native consumer; not emulator cutover | Future scoped execution |
+| #39 | H2 accepted lifecycle hydration | deferred | New implementation owner; independent slices | Future slice plans |
+| #40 | H3 bounded BPMN runtime | deferred | After accepted profile-specific contracts | Future scoped execution |
+| #41 | H4 planning/provenance application | deferred | Native consumer; not emulator cutover | Future scoped execution |
 | #42 | Maintained layman overview | partial | Initial baseline in this pass; ongoing maintenance remains | Baseline plus later updates |
 | #7, #8, #9, #25, #26, #27, #29, #30, #34, #35 | Existing cross-cutting owners | partial | Scope/policy clarified without duplication | Their separate investigations |
 
@@ -62,4 +62,9 @@ The roadmap/intake delivery is authorized. New ADR acceptance and execution appr
 | R5 | Overview implies accepted means implemented | high | Separate status badges, source pins, code baseline and update checks |
 
 ## Success Criteria
-Detailed execution criteria are intentionally not drafted yet. The current intake deliverables are the published, deduplicated issue sequence and initial sourced overview, with full-body publication receipts. Their delivery does not satisfy any future implementation criterion or make this plan ready for approval.
+Detailed execution criteria are intentionally not drafted yet. The criteria below cover this intake only; they do not satisfy future implementation criteria or make this scoping record ready for execution.
+
+| # | Criterion | Verification | Discharged-by |
+| :-- | :-- | :-- | :-- |
+| SC1 | Publish deduplicated scopes and explicit hydration gates with the revised policy | manual: inspect roadmap, mapped issues and full-body publication receipts | Intake record; no execution bead |
+| SC2 | Establish a sourced overview distinguishing shipped, accepted and proposed behavior | manual: inspect overview, semantic review and browser/source test receipts | Initial overview contribution to #42 |

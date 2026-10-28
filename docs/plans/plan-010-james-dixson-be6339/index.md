@@ -14,3 +14,4 @@ This plan folder is **portable** — a cold reader understands its purpose, envi
 - [findings/local-scoping.md](findings/local-scoping.md) - Local intake evidence: existing formula/app/readiness/trigger seams are not a BPMN runtime; existing owners reused and independent hydration gates identified. No standards study or new ADR selection performed.
 - [references/](references/)
 - [roadmap.md](roadmap.md) - BPMN standards, core/app ADR and real-code hydration sequence: preserve independent early work, require accepted profile-specific execution contracts, and keep regression oracles stable.
+- [evidence/intake-verification.md](evidence/intake-verification.md) - Issue-roadmap and initial-overview verification only: complete upstream bodies checked, semantic review passed, 183 browser/source checks passed; no BPMN standard study or core implementation claimed.
