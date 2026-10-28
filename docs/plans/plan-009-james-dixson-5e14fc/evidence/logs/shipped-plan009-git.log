@@ -1,0 +1,10 @@
+   Compiling pim-git v0.1.0 (/Users/james/.cache/pim-plan009/src-30052b3/crates/pim-git)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.76s
+     Running tests/plan009_git.rs (/Users/james/.cache/pim-plan009/target/debug/deps/plan009_git-e6c30b83723e4431)
+
+running 1 test
+PLAN009-OBS {"obs":{"A_ready_after_rebuild":true,"D_tombstoned":true,"cold_rebuild_equal":true,"journal_records":5,"ref_retained":true},"probe":"B-11","scenario":"S-F09-01"}
+test b11_git_cold_rebuild_after_tombstone_with_inert_ref ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+

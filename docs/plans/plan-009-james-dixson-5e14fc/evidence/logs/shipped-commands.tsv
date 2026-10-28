@@ -1,0 +1,9 @@
+label	exit	seconds	command
+calib-readiness	0	0	cargo test --offline --locked -p pim-core --test readiness
+calib-store	0	0	cargo test --offline --locked -p pim-core --lib store::tests::
+calib-sqlite-journal	0	0	cargo test --offline --locked -p pim-sqlite --test journal
+calib-sqlite-namespace	0	0	cargo test --offline --locked -p pim-sqlite --test shapes namespace_isolation_
+exp001-scratch	0	1	cargo test --offline --locked -p pim-core --test exp001_scratch -- --nocapture
+plan009-core	0	0	cargo test --offline --locked -p pim-core --test plan009_core -- --nocapture --test-threads=1
+plan009-sqlite	0	1	cargo test --offline --locked -p pim-sqlite --test plan009_sqlite -- --nocapture
+plan009-git	0	1	cargo test --offline --locked -p pim-git --test plan009_git -- --nocapture

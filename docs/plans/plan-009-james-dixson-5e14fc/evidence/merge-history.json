@@ -1,0 +1,6359 @@
+{
+ "schema": "plan009-evidence/1",
+ "layer": "model",
+ "frozen": {
+  "scenarios_sha256": "b114fdf6e940a13fb9671c8b04c26ac2739bff8447cdfcd8ca94cfba34f6fd6f",
+  "contracts_sha256": "f99fc2633f86f39dd85ee36166d5da2f17d4dc591cd0630036829aa32f408c73",
+  "coverage_freeze": "9755fccdc59f951a4ee4da15267724d704f018f6d0569c7e8996c7c925dfaab2",
+  "scenario_hashes": {
+   "S-F01-01": "29d3573c4c7286f5a1e10ced8ef1a5fe2d0f700cdf52bb8890161654a64c70ee",
+   "S-F01-02": "09f0bd7aeae012d446a6c4d7575a5eed95b9e16aa5705dbc0f71ae7a1e16df94",
+   "S-F01-03": "bba659e0e991fb2938d40b0bfad46119cc5cacdc5c34f35c71c93c4cb1ac4a5c",
+   "S-F01-04": "f10c5a1a48501fda7778b12bb462d201694f5b7d914261965d29b05af1168a29",
+   "S-F02-01": "256134ac801c3871790ad608167033abaf26855b2cc5e59e56fb6b0f22cd591d",
+   "S-F02-02": "502b8c3837f308d0638c0ba7fe3d5ca77d125257f92df812f08b42f73b2cbe61",
+   "S-F02-03": "5f2c9bc42493a25a99313629fcfe04651adee6f2fd7558c500fef5e458168016",
+   "S-F02-04": "7bb46939b1379666f451404bae92e23a500366c8e40e843420dd607a29ba0799",
+   "S-F03-01": "9e50dc54df4229169f68bbd9f9fdb9610069df3eb7edbe4025d62fe48db614f2",
+   "S-F03-02": "fb244592e8d437fc1e7123aac1f21b4d5aa4c7750e622f325df367fe182deea0",
+   "S-F04-01": "7bf04907f7f86a8f51d6331d7f7485d1fa7153ce6d2b2610c0f06234258f44b0",
+   "S-F04-02": "bc7a05620cac52580c71f31c4b782d307b1c8cc5dee7c55964b06c78482e0204",
+   "S-F04-03": "5fb59513e53e871cb83d69dbb4044b986bc00735c58fd779a9dc0f8a08ff0e05",
+   "S-F05-01": "f2774701f52e449e1194b9ab76a872aa28765440f3a43a26c5d83cd027a9404d",
+   "S-F05-02": "d3ecc3ab5fa09aa7c236ebd77fd711f1d56914e7f67166e069ea9a5c331d9738",
+   "S-F05-03": "d1bb165480259db4f62d5ee1f03490061d9952899089c431d5cd99e034da5fce",
+   "S-F05-04": "0c7cbb5a7eb40ee75a331785b6a2750d68a9bcd96b0804ca3172bf13c8b49802",
+   "S-F06-01": "77f83d65760caa3b708e8cc02b699f8f01012ca7cb0f8b96dc2fabdb3b183ad0",
+   "S-F06-02": "34d0ebf52f80ccb66af8350d6d1b45a1a1c626020c9a666cd6c0f601d0b9f921",
+   "S-F06-03": "aab7927d3e75f46887e1c3e0fe1acec1d7b981db9f8b29e16cc2a426cdfb2215",
+   "S-F07-01": "3d6efd966fd02dbc4b8da4a7876c3df4d66777a87ffce8a7c9855f4973aeb66c",
+   "S-F07-02": "2588dedaabe33c79ce3c1b96a85bf6b56bad643b856e2b34b7544408f8da21ba",
+   "S-F07-03": "6f52087b8a8445e453d4add3263d0a47563d5a7dc016c28a126d6c1bfc2e6e38",
+   "S-F08-01": "8605bb5ada124ef4cb5db8fc0f2637d9ec007f89dd39aea7a00ef862496c591c",
+   "S-F08-02": "dbb8ee745f5f267a5f16b3ae61541ce5b0fff4f5a53c31ee7b992878d0a079d9",
+   "S-F08-03": "3a677c282afbbb531bffe549dcfdb4115f1d3a722dd6bf00282ca9d1fe33720e",
+   "S-F08-04": "a1256d3870d6ce7fcc109fe88b81b32e8f350126e132394ec15da1c0abf0727a",
+   "S-F09-01": "c0012f96a33f48abf3fc4149304ded9b9a9fc07997d4224f59c60d454ed5db3b",
+   "S-F10-01": "42b166150774832c7c5e9b5dca6bd0189fff1750a6592d040c4820b2e594437a",
+   "S-F10-02": "ec7480665e9971c4dc1a910cfbc34efc9ad31f7e66992d07a13eda64990ad22f",
+   "S-F10-03": "b040ca493e22644473420a4038ef7686d1e8835f55194f8431acdb8304b2c689",
+   "S-F11-01": "4094ccc1230a8ebdb4503456b2662a4c6910381791191690b0643a363ad212bb",
+   "S-F11-02": "15f4b3ab18ed13b93d6e8acb70fe545889206c63c3694ce60b8f02e693cb185f",
+   "S-F11-03": "741b5a48fd50eed3c7713304da261f391c466488a1426c89fa7f3bd5a573bd5a",
+   "S-F11-04": "52ab00b4d97afa9acd4b9ba54b22318cc5178189e13c225cf5b6fe4de5732e60",
+   "S-F11-05": "c077a606809ad7eb43e0a126515948c8730b8abfc482358bc58d8fe8715d047f",
+   "S-F11-06": "2addf1b17655918bbb6b7a4eb4690150d4600cf193531ad6a869d8ebc10b109f",
+   "S-F11-07": "834ada1120ba4f91e37eeb3d8f122cbdb0f4e2cd8e1fd432a30b9db30159b533",
+   "S-F12-01": "d1e8171117506b7323f655cb650d93d11969b00a09556d3d4fbf8452e16008b1",
+   "S-F12-02": "73c3a4434c0bad5e9809419b89968125dfc4a49c2187031f1f07511652545389",
+   "S-F12-03": "34a171a5679b7dc61ada6b2135a05de1a40d33a756ac8ec88462facddc6dd12f",
+   "S-F12-04": "858409086cc0ded2a6784f0b11ebaf960c29457bc954757820a4e5addc13f520",
+   "S-F12-05": "d7bf1eadc5116f7ea5e2e8852045ce5b0a978845e48e43acac9d0edfb76c32ca",
+   "S-F13-01": "669945e66323331c490e490ae0f919f58e575c30b5175872c418b884998a6d8a",
+   "S-F13-02": "caf3667acbca9a5575c1170b2b831578ebc22f86300826efdc07d4a1d431cf99",
+   "S-F13-03": "d9b0d07caeb23471dca2a3061ce72c2ed0348d9e1692f7d9f053ea9d9c0c5b52",
+   "S-F13-04": "5fc697ac465204c39093b9c43e89aa7973ef5ef501ec69fe290df1fb2343b43f",
+   "S-F13-05": "b3a997e3c9a5c7f204470097b60fed4214d4423e2485fa62cef7e70e5646d0bc",
+   "S-F14-01": "8953b9b2c405415ed39865be293d0e2bc1fbc5e8989dde2f7970697253248fd6",
+   "S-F14-02": "f8c22fb6e14ab7aa7b04eb8c819bf0ec82292035042b3dadc582a3cb016e8f7d",
+   "S-F14-03": "ce6960b77b3b38b3fe585075e9a2d50ccb79f34a14dcedb88b1378a62c4ff0f6",
+   "S-F14-04": "5f1db5db38e446fae2fc5bfabcb8126c1433d12c0045ffeeca165b884d5c1925",
+   "S-F14-05": "8e34e9aec7024e5976899d9a8bfa31f5e953be96744cb1dabd8411b9629b696d",
+   "S-F14-06": "bd635f84699f3861e61efa3b9439eae7f6d91a11ecd378b6bf1853d75d26c77c"
+  }
+ },
+ "model_sources": {
+  "pimmodel.py": "d9ffdc13238c4bc7d800c963962fe6dc2362c5e90b931a6492d5cade2c5ee781",
+  "pr1_regressions.py": "4f089ab0595cbee0ad926f6a84c677562e2679c9f54d0adbdb561f4f515b5f92",
+  "run_model.py": "918fda56253ec79b5cbe8368f78107efb22ea70095bb5b51d1a7d2b150731b30"
+ },
+ "run": {
+  "status": "complete",
+  "scenarios": 54,
+  "schedules": 1704,
+  "elapsed_s": 0.14,
+  "budget": {
+   "schedule_rule": "enumerate all delivery orders of non-setup records when count <= 6; else seeded sample",
+   "enumerate_max_records": 6,
+   "sample_seed": 9009,
+   "sample_size": 240,
+   "max_total_schedules": 6000,
+   "timeout_model_full_s": 300,
+   "timeout_shipped_full_s": 2400,
+   "timeout_verify_recorded_s": 240,
+   "order": "scenarios in file order; candidates C then L; controls after"
+  },
+  "partial": false
+ },
+ "supplemental": [],
+ "file": "merge-history",
+ "runs": [
+  {
+   "scenario": "S-F07-01",
+   "family": "F07",
+   "candidate": "C",
+   "mode": "sequential",
+   "schedules": null,
+   "edge_history": {
+    "e1": {
+     "birth": "1b45c6821ea1f3c2c11b953d2df4cdda0e4514db3376b56e7593ceebf97e151e",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "stored_live": false,
+     "effective": false,
+     "removal_causes": [
+      "del1"
+     ],
+     "restored_causes": [],
+     "payload": {
+      "weight": 2
+     }
+    }
+   },
+   "dangling": [],
+   "final_digest": "eb429bb545595eeca89586c0bb6a955ee963f51cfe0f20016fe5bff318982574",
+   "cold_rebuild_equal": true,
+   "replay_effects": 0,
+   "replay_resolver_calls": 0,
+   "record_ownership": {
+    "create@a": 2,
+    "edge_add@a": 1,
+    "edge_payload@a": 1,
+    "edge_remove@a": 1,
+    "marker@a": 1,
+    "tombstone@a": 1
+   },
+   "as_of": [
+    {
+     "stamp": [
+      1,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "A",
+     "cause": null,
+     "ready": [
+      "A"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      2,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "D",
+     "cause": null,
+     "ready": [
+      "A",
+      "D"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      3,
+      "r0"
+     ],
+     "record": "edge_add",
+     "subject": "e1",
+     "cause": null,
+     "ready": [
+      "D"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "D",
+        "e1"
+       ]
+      ]
+     },
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      5,
+      "r1"
+     ],
+     "record": "edge_remove",
+     "subject": "e1",
+     "cause": "del1",
+     "ready": [
+      "A",
+      "D"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      6,
+      "r1"
+     ],
+     "record": "tombstone",
+     "subject": "D",
+     "cause": "del1",
+     "ready": [
+      "A"
+     ],
+     "blocked": {},
+     "tombstoned": [
+      "D"
+     ]
+    }
+   ],
+   "responses": [
+    {
+     "outcome": "applied",
+     "records": 1
+    },
+    {
+     "op": "del1",
+     "node": "D",
+     "candidate": "C",
+     "outcome": "applied",
+     "affected_edges": [
+      "e1"
+     ],
+     "retained_lineage_edges": [],
+     "removed_edges": [
+      "e1"
+     ],
+     "namespaces_written": [
+      "a"
+     ],
+     "records": 3,
+     "pending_phases": 0,
+     "unauthorized_effects": false
+    }
+   ],
+   "assertions": [
+    {
+     "assertion": "A-S-F07-01-1",
+     "obligation": "OB-06",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F07-01-2",
+     "obligation": "OB-02",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F07-01-3",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F07-01",
+   "family": "F07",
+   "candidate": "L",
+   "mode": "sequential",
+   "schedules": null,
+   "edge_history": {
+    "e1": {
+     "birth": "1b45c6821ea1f3c2c11b953d2df4cdda0e4514db3376b56e7593ceebf97e151e",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "stored_live": true,
+     "effective": false,
+     "removal_causes": [],
+     "restored_causes": [],
+     "payload": {
+      "weight": 2
+     }
+    }
+   },
+   "dangling": [],
+   "final_digest": "ce8e6ebbefec2a2032dd2c40b925dbf8a1691f1acb2b2de72a18ea9a555c8025",
+   "cold_rebuild_equal": true,
+   "replay_effects": 0,
+   "replay_resolver_calls": 0,
+   "record_ownership": {
+    "create@a": 2,
+    "edge_add@a": 1,
+    "edge_payload@a": 1,
+    "tombstone@a": 1
+   },
+   "as_of": [
+    {
+     "stamp": [
+      1,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "A",
+     "cause": null,
+     "ready": [
+      "A"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      2,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "D",
+     "cause": null,
+     "ready": [
+      "A",
+      "D"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      3,
+      "r0"
+     ],
+     "record": "edge_add",
+     "subject": "e1",
+     "cause": null,
+     "ready": [
+      "D"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "D",
+        "e1"
+       ]
+      ]
+     },
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      5,
+      "r1"
+     ],
+     "record": "tombstone",
+     "subject": "D",
+     "cause": "del1",
+     "ready": [
+      "A"
+     ],
+     "blocked": {},
+     "tombstoned": [
+      "D"
+     ]
+    }
+   ],
+   "responses": [
+    {
+     "outcome": "applied",
+     "records": 1
+    },
+    {
+     "op": "del1",
+     "node": "D",
+     "candidate": "L",
+     "outcome": "applied",
+     "affected_edges": [
+      "e1"
+     ],
+     "removed_edges": [],
+     "namespaces_written": [
+      "a"
+     ],
+     "records": 1,
+     "cross_namespace_effects": false
+    }
+   ],
+   "assertions": [
+    {
+     "assertion": "A-S-F07-01-1",
+     "obligation": "OB-06",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F07-01-2",
+     "obligation": "OB-02",
+     "outcome": "fail"
+    },
+    {
+     "assertion": "A-S-F07-01-3",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F07-03",
+   "family": "F07",
+   "candidate": "C",
+   "mode": "sequential",
+   "schedules": null,
+   "edge_history": {
+    "e1": {
+     "birth": "0d97311dd266bd799b552c8d22cd01766a101db61b308c2402c05d82deb4780e",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "stored_live": false,
+     "effective": false,
+     "removal_causes": [
+      "manual-1"
+     ],
+     "restored_causes": [],
+     "payload": {
+      "weight": 5
+     }
+    }
+   },
+   "dangling": [],
+   "final_digest": "c71a8f6b9106e11ba842bfd9454ad31c505da7752c173389f46893c54feabb93",
+   "cold_rebuild_equal": true,
+   "replay_effects": 0,
+   "replay_resolver_calls": 0,
+   "record_ownership": {
+    "create@a": 2,
+    "edge_add@a": 1,
+    "edge_payload@a": 1,
+    "edge_remove@a": 1
+   },
+   "as_of": [
+    {
+     "stamp": [
+      1,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "A",
+     "cause": null,
+     "ready": [
+      "A"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      2,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "D",
+     "cause": null,
+     "ready": [
+      "A",
+      "D"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      3,
+      "r0"
+     ],
+     "record": "edge_add",
+     "subject": "e1",
+     "cause": null,
+     "ready": [
+      "D"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "D",
+        "e1"
+       ]
+      ]
+     },
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      4,
+      "r1"
+     ],
+     "record": "edge_remove",
+     "subject": "e1",
+     "cause": "manual-1",
+     "ready": [
+      "A",
+      "D"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    }
+   ],
+   "responses": [
+    {
+     "outcome": "applied",
+     "records": 1
+    },
+    {
+     "outcome": "applied",
+     "records": 1
+    }
+   ],
+   "assertions": [
+    {
+     "assertion": "A-S-F07-03-1",
+     "obligation": "OB-07",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F07-03-2",
+     "obligation": "OB-07",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F07-03-3",
+     "obligation": "OB-06",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F07-03-4",
+     "obligation": "OB-02",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F07-03-5",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F07-03",
+   "family": "F07",
+   "candidate": "L",
+   "mode": "sequential",
+   "schedules": null,
+   "edge_history": {
+    "e1": {
+     "birth": "0d97311dd266bd799b552c8d22cd01766a101db61b308c2402c05d82deb4780e",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "stored_live": false,
+     "effective": false,
+     "removal_causes": [
+      "manual-1"
+     ],
+     "restored_causes": [],
+     "payload": {
+      "weight": 5
+     }
+    }
+   },
+   "dangling": [],
+   "final_digest": "c71a8f6b9106e11ba842bfd9454ad31c505da7752c173389f46893c54feabb93",
+   "cold_rebuild_equal": true,
+   "replay_effects": 0,
+   "replay_resolver_calls": 0,
+   "record_ownership": {
+    "create@a": 2,
+    "edge_add@a": 1,
+    "edge_payload@a": 1,
+    "edge_remove@a": 1
+   },
+   "as_of": [
+    {
+     "stamp": [
+      1,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "A",
+     "cause": null,
+     "ready": [
+      "A"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      2,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "D",
+     "cause": null,
+     "ready": [
+      "A",
+      "D"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      3,
+      "r0"
+     ],
+     "record": "edge_add",
+     "subject": "e1",
+     "cause": null,
+     "ready": [
+      "D"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "D",
+        "e1"
+       ]
+      ]
+     },
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      4,
+      "r1"
+     ],
+     "record": "edge_remove",
+     "subject": "e1",
+     "cause": "manual-1",
+     "ready": [
+      "A",
+      "D"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    }
+   ],
+   "responses": [
+    {
+     "outcome": "applied",
+     "records": 1
+    },
+    {
+     "outcome": "applied",
+     "records": 1
+    }
+   ],
+   "assertions": [
+    {
+     "assertion": "A-S-F07-03-1",
+     "obligation": "OB-07",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F07-03-2",
+     "obligation": "OB-07",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F07-03-3",
+     "obligation": "OB-06",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F07-03-4",
+     "obligation": "OB-02",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F07-03-5",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F08-04",
+   "family": "F08",
+   "candidate": "C",
+   "mode": "sequential",
+   "schedules": null,
+   "edge_history": {
+    "e1": {
+     "birth": "f20ba57425c1a1b6c299968bef29b6029f8509d7cd9b503e96a333567f649e72",
+     "from": "X",
+     "to": "D",
+     "type": "blocks",
+     "stored_live": true,
+     "effective": true,
+     "removal_causes": [],
+     "restored_causes": [],
+     "payload": {}
+    }
+   },
+   "dangling": [
+    "X"
+   ],
+   "final_digest": "ecc8c4ab7788aeacfbeab3f19dde8b6fb54ff6897789a1768407ca5287f34cc5",
+   "cold_rebuild_equal": true,
+   "replay_effects": 0,
+   "replay_resolver_calls": 0,
+   "record_ownership": {
+    "create@a": 1,
+    "create@b": 1,
+    "edge_add@a": 1,
+    "marker@b": 1,
+    "tombstone@b": 1
+   },
+   "as_of": [
+    {
+     "stamp": [
+      1,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "X",
+     "cause": null,
+     "ready": [
+      "X"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      2,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "D",
+     "cause": null,
+     "ready": [
+      "D",
+      "X"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      3,
+      "r0"
+     ],
+     "record": "edge_add",
+     "subject": "e1",
+     "cause": null,
+     "ready": [
+      "D"
+     ],
+     "blocked": {
+      "X": [
+       [
+        "D",
+        "e1"
+       ]
+      ]
+     },
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      4,
+      "r1"
+     ],
+     "record": "tombstone",
+     "subject": "D",
+     "cause": "del1",
+     "ready": [],
+     "blocked": {
+      "X": [
+       [
+        "D",
+        "e1"
+       ]
+      ]
+     },
+     "tombstoned": [
+      "D"
+     ]
+    }
+   ],
+   "responses": [
+    {
+     "op": "del1",
+     "node": "D",
+     "candidate": "C",
+     "outcome": "partial",
+     "affected_edges": [],
+     "retained_lineage_edges": [],
+     "removed_edges": [],
+     "namespaces_written": [
+      "b"
+     ],
+     "records": 2,
+     "pending_phases": 0,
+     "unauthorized_effects": true
+    }
+   ],
+   "assertions": [
+    {
+     "assertion": "A-S-F08-04-1",
+     "obligation": "OB-05",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F08-04-2",
+     "obligation": "OB-05",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F08-04-3",
+     "obligation": "OB-02",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F08-04-4",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F08-04-5",
+     "obligation": "OB-10",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F08-04",
+   "family": "F08",
+   "candidate": "L",
+   "mode": "sequential",
+   "schedules": null,
+   "edge_history": {
+    "e1": {
+     "birth": "f20ba57425c1a1b6c299968bef29b6029f8509d7cd9b503e96a333567f649e72",
+     "from": "X",
+     "to": "D",
+     "type": "blocks",
+     "stored_live": true,
+     "effective": false,
+     "removal_causes": [],
+     "restored_causes": [],
+     "payload": {}
+    }
+   },
+   "dangling": [],
+   "final_digest": "ecc8c4ab7788aeacfbeab3f19dde8b6fb54ff6897789a1768407ca5287f34cc5",
+   "cold_rebuild_equal": true,
+   "replay_effects": 0,
+   "replay_resolver_calls": 0,
+   "record_ownership": {
+    "create@a": 1,
+    "create@b": 1,
+    "edge_add@a": 1,
+    "tombstone@b": 1
+   },
+   "as_of": [
+    {
+     "stamp": [
+      1,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "X",
+     "cause": null,
+     "ready": [
+      "X"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      2,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "D",
+     "cause": null,
+     "ready": [
+      "D",
+      "X"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      3,
+      "r0"
+     ],
+     "record": "edge_add",
+     "subject": "e1",
+     "cause": null,
+     "ready": [
+      "D"
+     ],
+     "blocked": {
+      "X": [
+       [
+        "D",
+        "e1"
+       ]
+      ]
+     },
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      4,
+      "r1"
+     ],
+     "record": "tombstone",
+     "subject": "D",
+     "cause": "del1",
+     "ready": [
+      "X"
+     ],
+     "blocked": {},
+     "tombstoned": [
+      "D"
+     ]
+    }
+   ],
+   "responses": [
+    {
+     "op": "del1",
+     "node": "D",
+     "candidate": "L",
+     "outcome": "applied",
+     "affected_edges": [],
+     "removed_edges": [],
+     "namespaces_written": [
+      "b"
+     ],
+     "records": 1,
+     "cross_namespace_effects": true
+    }
+   ],
+   "assertions": [
+    {
+     "assertion": "A-S-F08-04-1",
+     "obligation": "OB-05",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F08-04-2",
+     "obligation": "OB-05",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F08-04-3",
+     "obligation": "OB-02",
+     "outcome": "fail"
+    },
+    {
+     "assertion": "A-S-F08-04-4",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F08-04-5",
+     "obligation": "OB-10",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F09-01",
+   "family": "F09",
+   "candidate": "C",
+   "mode": "sequential",
+   "schedules": null,
+   "edge_history": {
+    "e1": {
+     "birth": "0d97311dd266bd799b552c8d22cd01766a101db61b308c2402c05d82deb4780e",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "stored_live": false,
+     "effective": false,
+     "removal_causes": [
+      "del1"
+     ],
+     "restored_causes": [],
+     "payload": {}
+    }
+   },
+   "dangling": [],
+   "final_digest": "a895e7183f3c3513c8b7ebeb8a3a4f9edfb2dbeb2613d85ab5ab2629282e8324",
+   "cold_rebuild_equal": true,
+   "replay_effects": 0,
+   "replay_resolver_calls": 0,
+   "record_ownership": {
+    "create@a": 2,
+    "edge_add@a": 1,
+    "edge_remove@a": 1,
+    "marker@a": 1,
+    "ref_add@a": 1,
+    "tombstone@a": 1
+   },
+   "as_of": [
+    {
+     "stamp": [
+      1,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "A",
+     "cause": null,
+     "ready": [
+      "A"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      2,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "D",
+     "cause": null,
+     "ready": [
+      "A",
+      "D"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      3,
+      "r0"
+     ],
+     "record": "edge_add",
+     "subject": "e1",
+     "cause": null,
+     "ready": [
+      "D"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "D",
+        "e1"
+       ]
+      ]
+     },
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      5,
+      "r1"
+     ],
+     "record": "edge_remove",
+     "subject": "e1",
+     "cause": "del1",
+     "ready": [
+      "A",
+      "D"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      6,
+      "r1"
+     ],
+     "record": "tombstone",
+     "subject": "D",
+     "cause": "del1",
+     "ready": [
+      "A"
+     ],
+     "blocked": {},
+     "tombstoned": [
+      "D"
+     ]
+    }
+   ],
+   "responses": [
+    {
+     "op": "del1",
+     "node": "D",
+     "candidate": "C",
+     "outcome": "applied",
+     "affected_edges": [
+      "e1"
+     ],
+     "retained_lineage_edges": [],
+     "removed_edges": [
+      "e1"
+     ],
+     "namespaces_written": [
+      "a"
+     ],
+     "records": 3,
+     "pending_phases": 0,
+     "unauthorized_effects": false
+    },
+    {
+     "outcome": "applied",
+     "rebuild_equal": true,
+     "resolver_calls": 0,
+     "effects": 0,
+     "records": 0
+    }
+   ],
+   "assertions": [
+    {
+     "assertion": "A-S-F09-01-1",
+     "obligation": "OB-16",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F09-01-2",
+     "obligation": "OB-16",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F09-01-3",
+     "obligation": "OB-16",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F09-01-4",
+     "obligation": "OB-08",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F09-01-5",
+     "obligation": "OB-02",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F09-01-6",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F09-01",
+   "family": "F09",
+   "candidate": "L",
+   "mode": "sequential",
+   "schedules": null,
+   "edge_history": {
+    "e1": {
+     "birth": "0d97311dd266bd799b552c8d22cd01766a101db61b308c2402c05d82deb4780e",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "stored_live": true,
+     "effective": false,
+     "removal_causes": [],
+     "restored_causes": [],
+     "payload": {}
+    }
+   },
+   "dangling": [],
+   "final_digest": "69855a22620177d56f55cbd822e19ae7114f9c8b40fc078da816cde97c22443d",
+   "cold_rebuild_equal": true,
+   "replay_effects": 0,
+   "replay_resolver_calls": 0,
+   "record_ownership": {
+    "create@a": 2,
+    "edge_add@a": 1,
+    "ref_add@a": 1,
+    "tombstone@a": 1
+   },
+   "as_of": [
+    {
+     "stamp": [
+      1,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "A",
+     "cause": null,
+     "ready": [
+      "A"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      2,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "D",
+     "cause": null,
+     "ready": [
+      "A",
+      "D"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      3,
+      "r0"
+     ],
+     "record": "edge_add",
+     "subject": "e1",
+     "cause": null,
+     "ready": [
+      "D"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "D",
+        "e1"
+       ]
+      ]
+     },
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      5,
+      "r1"
+     ],
+     "record": "tombstone",
+     "subject": "D",
+     "cause": "del1",
+     "ready": [
+      "A"
+     ],
+     "blocked": {},
+     "tombstoned": [
+      "D"
+     ]
+    }
+   ],
+   "responses": [
+    {
+     "op": "del1",
+     "node": "D",
+     "candidate": "L",
+     "outcome": "applied",
+     "affected_edges": [
+      "e1"
+     ],
+     "removed_edges": [],
+     "namespaces_written": [
+      "a"
+     ],
+     "records": 1,
+     "cross_namespace_effects": false
+    },
+    {
+     "outcome": "applied",
+     "rebuild_equal": true,
+     "resolver_calls": 0,
+     "effects": 0,
+     "records": 0
+    }
+   ],
+   "assertions": [
+    {
+     "assertion": "A-S-F09-01-1",
+     "obligation": "OB-16",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F09-01-2",
+     "obligation": "OB-16",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F09-01-3",
+     "obligation": "OB-16",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F09-01-4",
+     "obligation": "OB-08",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F09-01-5",
+     "obligation": "OB-02",
+     "outcome": "fail"
+    },
+    {
+     "assertion": "A-S-F09-01-6",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F11-01",
+   "family": "F11",
+   "candidate": "C",
+   "mode": "replicas",
+   "schedules": {
+    "mode": "enumerated",
+    "records": 3,
+    "schedules": 6,
+    "distinct_digests": 1,
+    "converged": true
+   },
+   "edge_history": {
+    "late1": {
+     "birth": "7d31b05c22067f3abd8fff2c73d466046677bf8e9e494269964a72ac149a3200",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "stored_live": true,
+     "effective": true,
+     "removal_causes": [],
+     "restored_causes": [],
+     "payload": {}
+    }
+   },
+   "dangling": [
+    "A"
+   ],
+   "final_digest": "0bbf554da8b48acee1c9db4ded04b7d4a370bc80ccc2c018df70641b770677db",
+   "cold_rebuild_equal": true,
+   "replay_effects": 0,
+   "replay_resolver_calls": 0,
+   "record_ownership": {
+    "create@a": 2,
+    "edge_add@a": 1,
+    "marker@a": 1,
+    "tombstone@a": 1
+   },
+   "as_of": [
+    {
+     "stamp": [
+      1,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "A",
+     "cause": null,
+     "ready": [
+      "A"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      2,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "D",
+     "cause": null,
+     "ready": [
+      "A",
+      "D"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      3,
+      "r1"
+     ],
+     "record": "tombstone",
+     "subject": "D",
+     "cause": "del1",
+     "ready": [
+      "A"
+     ],
+     "blocked": {},
+     "tombstoned": [
+      "D"
+     ]
+    },
+    {
+     "stamp": [
+      3,
+      "r2"
+     ],
+     "record": "edge_add",
+     "subject": "late1",
+     "cause": null,
+     "ready": [],
+     "blocked": {
+      "A": [
+       [
+        "D",
+        "late1"
+       ]
+      ]
+     },
+     "tombstoned": [
+      "D"
+     ]
+    }
+   ],
+   "responses": [
+    {
+     "op": "del1",
+     "node": "D",
+     "candidate": "C",
+     "outcome": "applied",
+     "affected_edges": [],
+     "retained_lineage_edges": [],
+     "removed_edges": [],
+     "namespaces_written": [
+      "a"
+     ],
+     "records": 2,
+     "pending_phases": 0,
+     "unauthorized_effects": false
+    },
+    {
+     "outcome": "applied",
+     "records": 1
+    }
+   ],
+   "assertions": [
+    {
+     "assertion": "A-S-F11-01-1",
+     "obligation": "OB-08",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-01-2",
+     "obligation": "OB-02",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-01-3",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-01-4",
+     "obligation": "OB-10",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-01-5",
+     "obligation": "OB-06",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F11-01",
+   "family": "F11",
+   "candidate": "L",
+   "mode": "replicas",
+   "schedules": {
+    "mode": "enumerated",
+    "records": 2,
+    "schedules": 2,
+    "distinct_digests": 1,
+    "converged": true
+   },
+   "edge_history": {
+    "late1": {
+     "birth": "7d31b05c22067f3abd8fff2c73d466046677bf8e9e494269964a72ac149a3200",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "stored_live": true,
+     "effective": false,
+     "removal_causes": [],
+     "restored_causes": [],
+     "payload": {}
+    }
+   },
+   "dangling": [],
+   "final_digest": "0bbf554da8b48acee1c9db4ded04b7d4a370bc80ccc2c018df70641b770677db",
+   "cold_rebuild_equal": true,
+   "replay_effects": 0,
+   "replay_resolver_calls": 0,
+   "record_ownership": {
+    "create@a": 2,
+    "edge_add@a": 1,
+    "tombstone@a": 1
+   },
+   "as_of": [
+    {
+     "stamp": [
+      1,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "A",
+     "cause": null,
+     "ready": [
+      "A"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      2,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "D",
+     "cause": null,
+     "ready": [
+      "A",
+      "D"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      3,
+      "r1"
+     ],
+     "record": "tombstone",
+     "subject": "D",
+     "cause": "del1",
+     "ready": [
+      "A"
+     ],
+     "blocked": {},
+     "tombstoned": [
+      "D"
+     ]
+    }
+   ],
+   "responses": [
+    {
+     "op": "del1",
+     "node": "D",
+     "candidate": "L",
+     "outcome": "applied",
+     "affected_edges": [],
+     "removed_edges": [],
+     "namespaces_written": [
+      "a"
+     ],
+     "records": 1,
+     "cross_namespace_effects": false
+    },
+    {
+     "outcome": "applied",
+     "records": 1
+    }
+   ],
+   "assertions": [
+    {
+     "assertion": "A-S-F11-01-1",
+     "obligation": "OB-08",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-01-2",
+     "obligation": "OB-02",
+     "outcome": "fail"
+    },
+    {
+     "assertion": "A-S-F11-01-3",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-01-4",
+     "obligation": "OB-10",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-01-5",
+     "obligation": "OB-06",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F11-02",
+   "family": "F11",
+   "candidate": "C",
+   "mode": "replicas",
+   "schedules": {
+    "mode": "enumerated",
+    "records": 3,
+    "schedules": 6,
+    "distinct_digests": 1,
+    "converged": true
+   },
+   "edge_history": {
+    "late1": {
+     "birth": "515acb75886dcb342f17b0c5548d4ea9f1a4ea3b6434485d4ae3b10115ca530e",
+     "from": "E",
+     "to": "C",
+     "type": "supports",
+     "stored_live": true,
+     "effective": true,
+     "removal_causes": [],
+     "restored_causes": [],
+     "payload": {
+      "confidence": 0.9
+     }
+    }
+   },
+   "dangling": [
+    "C"
+   ],
+   "final_digest": "d6d94c5dcc731a26e725497ff0083a1191b77c23ffe13b226bd5c879b0df37c0",
+   "cold_rebuild_equal": true,
+   "replay_effects": 0,
+   "replay_resolver_calls": 0,
+   "record_ownership": {
+    "create@a": 2,
+    "edge_add@a": 1,
+    "marker@a": 1,
+    "tombstone@a": 1
+   },
+   "as_of": [
+    {
+     "stamp": [
+      1,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "E",
+     "cause": null,
+     "ready": [],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      2,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "C",
+     "cause": null,
+     "ready": [
+      "C"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      3,
+      "r1"
+     ],
+     "record": "tombstone",
+     "subject": "E",
+     "cause": "del1",
+     "ready": [
+      "C"
+     ],
+     "blocked": {},
+     "tombstoned": [
+      "E"
+     ]
+    },
+    {
+     "stamp": [
+      3,
+      "r2"
+     ],
+     "record": "edge_add",
+     "subject": "late1",
+     "cause": null,
+     "ready": [],
+     "blocked": {
+      "C": [
+       [
+        "E",
+        "late1"
+       ]
+      ]
+     },
+     "tombstoned": [
+      "E"
+     ]
+    }
+   ],
+   "responses": [
+    {
+     "op": "del1",
+     "node": "E",
+     "candidate": "C",
+     "outcome": "applied",
+     "affected_edges": [],
+     "retained_lineage_edges": [],
+     "removed_edges": [],
+     "namespaces_written": [
+      "a"
+     ],
+     "records": 2,
+     "pending_phases": 0,
+     "unauthorized_effects": false
+    },
+    {
+     "outcome": "applied",
+     "records": 1
+    }
+   ],
+   "assertions": [
+    {
+     "assertion": "A-S-F11-02-1",
+     "obligation": "OB-08",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-02-2",
+     "obligation": "OB-02",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-02-3",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-02-4",
+     "obligation": "OB-10",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-02-5",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F11-02",
+   "family": "F11",
+   "candidate": "L",
+   "mode": "replicas",
+   "schedules": {
+    "mode": "enumerated",
+    "records": 2,
+    "schedules": 2,
+    "distinct_digests": 1,
+    "converged": true
+   },
+   "edge_history": {
+    "late1": {
+     "birth": "515acb75886dcb342f17b0c5548d4ea9f1a4ea3b6434485d4ae3b10115ca530e",
+     "from": "E",
+     "to": "C",
+     "type": "supports",
+     "stored_live": true,
+     "effective": false,
+     "removal_causes": [],
+     "restored_causes": [],
+     "payload": {
+      "confidence": 0.9
+     }
+    }
+   },
+   "dangling": [],
+   "final_digest": "d6d94c5dcc731a26e725497ff0083a1191b77c23ffe13b226bd5c879b0df37c0",
+   "cold_rebuild_equal": true,
+   "replay_effects": 0,
+   "replay_resolver_calls": 0,
+   "record_ownership": {
+    "create@a": 2,
+    "edge_add@a": 1,
+    "tombstone@a": 1
+   },
+   "as_of": [
+    {
+     "stamp": [
+      1,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "E",
+     "cause": null,
+     "ready": [],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      2,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "C",
+     "cause": null,
+     "ready": [
+      "C"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      3,
+      "r1"
+     ],
+     "record": "tombstone",
+     "subject": "E",
+     "cause": "del1",
+     "ready": [
+      "C"
+     ],
+     "blocked": {},
+     "tombstoned": [
+      "E"
+     ]
+    }
+   ],
+   "responses": [
+    {
+     "op": "del1",
+     "node": "E",
+     "candidate": "L",
+     "outcome": "applied",
+     "affected_edges": [],
+     "removed_edges": [],
+     "namespaces_written": [
+      "a"
+     ],
+     "records": 1,
+     "cross_namespace_effects": false
+    },
+    {
+     "outcome": "applied",
+     "records": 1
+    }
+   ],
+   "assertions": [
+    {
+     "assertion": "A-S-F11-02-1",
+     "obligation": "OB-08",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-02-2",
+     "obligation": "OB-02",
+     "outcome": "fail"
+    },
+    {
+     "assertion": "A-S-F11-02-3",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-02-4",
+     "obligation": "OB-10",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-02-5",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F11-03",
+   "family": "F11",
+   "candidate": "C",
+   "mode": "replicas",
+   "schedules": {
+    "mode": "enumerated",
+    "records": 4,
+    "schedules": 24,
+    "distinct_digests": 1,
+    "converged": true
+   },
+   "edge_history": {
+    "e1": {
+     "birth": "0d97311dd266bd799b552c8d22cd01766a101db61b308c2402c05d82deb4780e",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "stored_live": false,
+     "effective": false,
+     "removal_causes": [
+      "del1",
+      "manual-1"
+     ],
+     "restored_causes": [],
+     "payload": {}
+    }
+   },
+   "dangling": [],
+   "final_digest": "89814dd4c09afb9baeb163c9c863e31df3a3ff57b50d2036b3801ba66804ec00",
+   "cold_rebuild_equal": true,
+   "replay_effects": 0,
+   "replay_resolver_calls": 0,
+   "record_ownership": {
+    "create@a": 2,
+    "edge_add@a": 1,
+    "edge_remove@a": 2,
+    "marker@a": 1,
+    "tombstone@a": 1
+   },
+   "as_of": [
+    {
+     "stamp": [
+      1,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "A",
+     "cause": null,
+     "ready": [
+      "A"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      2,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "D",
+     "cause": null,
+     "ready": [
+      "A",
+      "D"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      3,
+      "r0"
+     ],
+     "record": "edge_add",
+     "subject": "e1",
+     "cause": null,
+     "ready": [
+      "D"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "D",
+        "e1"
+       ]
+      ]
+     },
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      4,
+      "r1"
+     ],
+     "record": "edge_remove",
+     "subject": "e1",
+     "cause": "del1",
+     "ready": [
+      "A",
+      "D"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      5,
+      "r1"
+     ],
+     "record": "tombstone",
+     "subject": "D",
+     "cause": "del1",
+     "ready": [
+      "A"
+     ],
+     "blocked": {},
+     "tombstoned": [
+      "D"
+     ]
+    }
+   ],
+   "responses": [
+    {
+     "op": "del1",
+     "node": "D",
+     "candidate": "C",
+     "outcome": "applied",
+     "affected_edges": [
+      "e1"
+     ],
+     "retained_lineage_edges": [],
+     "removed_edges": [
+      "e1"
+     ],
+     "namespaces_written": [
+      "a"
+     ],
+     "records": 3,
+     "pending_phases": 0,
+     "unauthorized_effects": false
+    },
+    {
+     "outcome": "applied",
+     "records": 1
+    }
+   ],
+   "assertions": [
+    {
+     "assertion": "A-S-F11-03-1",
+     "obligation": "OB-08",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-03-2",
+     "obligation": "OB-02",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-03-3",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-03-4",
+     "obligation": "OB-06",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F11-03",
+   "family": "F11",
+   "candidate": "L",
+   "mode": "replicas",
+   "schedules": {
+    "mode": "enumerated",
+    "records": 2,
+    "schedules": 2,
+    "distinct_digests": 1,
+    "converged": true
+   },
+   "edge_history": {
+    "e1": {
+     "birth": "0d97311dd266bd799b552c8d22cd01766a101db61b308c2402c05d82deb4780e",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "stored_live": false,
+     "effective": false,
+     "removal_causes": [
+      "manual-1"
+     ],
+     "restored_causes": [],
+     "payload": {}
+    }
+   },
+   "dangling": [],
+   "final_digest": "ca8f63906e96cf2f6b4f8268464de965b617852a0896cf6c79a67d4d6f826210",
+   "cold_rebuild_equal": true,
+   "replay_effects": 0,
+   "replay_resolver_calls": 0,
+   "record_ownership": {
+    "create@a": 2,
+    "edge_add@a": 1,
+    "edge_remove@a": 1,
+    "tombstone@a": 1
+   },
+   "as_of": [
+    {
+     "stamp": [
+      1,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "A",
+     "cause": null,
+     "ready": [
+      "A"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      2,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "D",
+     "cause": null,
+     "ready": [
+      "A",
+      "D"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      3,
+      "r0"
+     ],
+     "record": "edge_add",
+     "subject": "e1",
+     "cause": null,
+     "ready": [
+      "D"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "D",
+        "e1"
+       ]
+      ]
+     },
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      4,
+      "r1"
+     ],
+     "record": "tombstone",
+     "subject": "D",
+     "cause": "del1",
+     "ready": [
+      "A"
+     ],
+     "blocked": {},
+     "tombstoned": [
+      "D"
+     ]
+    }
+   ],
+   "responses": [
+    {
+     "op": "del1",
+     "node": "D",
+     "candidate": "L",
+     "outcome": "applied",
+     "affected_edges": [
+      "e1"
+     ],
+     "removed_edges": [],
+     "namespaces_written": [
+      "a"
+     ],
+     "records": 1,
+     "cross_namespace_effects": false
+    },
+    {
+     "outcome": "applied",
+     "records": 1
+    }
+   ],
+   "assertions": [
+    {
+     "assertion": "A-S-F11-03-1",
+     "obligation": "OB-08",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-03-2",
+     "obligation": "OB-02",
+     "outcome": "fail"
+    },
+    {
+     "assertion": "A-S-F11-03-3",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-03-4",
+     "obligation": "OB-06",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F11-04",
+   "family": "F11",
+   "candidate": "C",
+   "mode": "replicas",
+   "schedules": {
+    "mode": "enumerated",
+    "records": 6,
+    "schedules": 720,
+    "distinct_digests": 1,
+    "converged": true
+   },
+   "edge_history": {
+    "e1": {
+     "birth": "0d97311dd266bd799b552c8d22cd01766a101db61b308c2402c05d82deb4780e",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "stored_live": false,
+     "effective": false,
+     "removal_causes": [
+      "del1"
+     ],
+     "restored_causes": [],
+     "payload": {}
+    },
+    "e2": {
+     "birth": "702f196b6b34d183812bdf98d1846cff3099c3696b6841b1fe93f848f8d2d0a0",
+     "from": "D",
+     "to": "B",
+     "type": "related",
+     "stored_live": true,
+     "effective": true,
+     "removal_causes": [],
+     "restored_causes": [],
+     "payload": {}
+    }
+   },
+   "dangling": [],
+   "final_digest": "839bf066f4ac5dbc239a2c0279f79cc289ed59b3a84d8e4165ef372cde8749b8",
+   "cold_rebuild_equal": true,
+   "replay_effects": 0,
+   "replay_resolver_calls": 0,
+   "record_ownership": {
+    "create@a": 3,
+    "edge_add@a": 2,
+    "edge_remove@a": 1,
+    "marker@a": 1,
+    "tombstone@a": 1
+   },
+   "as_of": [
+    {
+     "stamp": [
+      1,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "A",
+     "cause": null,
+     "ready": [
+      "A"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      2,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "D",
+     "cause": null,
+     "ready": [
+      "A",
+      "D"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      3,
+      "r0"
+     ],
+     "record": "edge_add",
+     "subject": "e1",
+     "cause": null,
+     "ready": [
+      "D"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "D",
+        "e1"
+       ]
+      ]
+     },
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      4,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "B",
+     "cause": null,
+     "ready": [
+      "B",
+      "D"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "D",
+        "e1"
+       ]
+      ]
+     },
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      6,
+      "r1"
+     ],
+     "record": "edge_remove",
+     "subject": "e1",
+     "cause": "del1",
+     "ready": [
+      "A",
+      "B",
+      "D"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      7,
+      "r1"
+     ],
+     "record": "tombstone",
+     "subject": "D",
+     "cause": "del1",
+     "ready": [
+      "A",
+      "B"
+     ],
+     "blocked": {},
+     "tombstoned": [
+      "D"
+     ]
+    }
+   ],
+   "responses": [
+    {
+     "op": "del1",
+     "node": "D",
+     "candidate": "C",
+     "outcome": "applied",
+     "affected_edges": [
+      "e1"
+     ],
+     "retained_lineage_edges": [
+      "e2"
+     ],
+     "removed_edges": [
+      "e1"
+     ],
+     "namespaces_written": [
+      "a"
+     ],
+     "records": 3,
+     "pending_phases": 0,
+     "unauthorized_effects": false
+    },
+    {
+     "op": "del1",
+     "outcome": "applied",
+     "records": 0,
+     "noop": true,
+     "namespaces_written": [],
+     "unresolved_effects": false
+    }
+   ],
+   "assertions": [
+    {
+     "assertion": "A-S-F11-04-1",
+     "obligation": "OB-08",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-04-2",
+     "obligation": "OB-08",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-04-3",
+     "obligation": "OB-02",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-04-4",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F11-04",
+   "family": "F11",
+   "candidate": "L",
+   "mode": "replicas",
+   "schedules": {
+    "mode": "enumerated",
+    "records": 2,
+    "schedules": 2,
+    "distinct_digests": 1,
+    "converged": true
+   },
+   "edge_history": {
+    "e1": {
+     "birth": "0d97311dd266bd799b552c8d22cd01766a101db61b308c2402c05d82deb4780e",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "stored_live": true,
+     "effective": false,
+     "removal_causes": [],
+     "restored_causes": [],
+     "payload": {}
+    },
+    "e2": {
+     "birth": "702f196b6b34d183812bdf98d1846cff3099c3696b6841b1fe93f848f8d2d0a0",
+     "from": "D",
+     "to": "B",
+     "type": "related",
+     "stored_live": true,
+     "effective": false,
+     "removal_causes": [],
+     "restored_causes": [],
+     "payload": {}
+    }
+   },
+   "dangling": [],
+   "final_digest": "1ff2e0eb6feb2de0d5ba2ab62e0e43bd1c9c71cf585da4113b6be8be0a40e371",
+   "cold_rebuild_equal": true,
+   "replay_effects": 0,
+   "replay_resolver_calls": 0,
+   "record_ownership": {
+    "create@a": 3,
+    "edge_add@a": 2,
+    "tombstone@a": 1
+   },
+   "as_of": [
+    {
+     "stamp": [
+      1,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "A",
+     "cause": null,
+     "ready": [
+      "A"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      2,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "D",
+     "cause": null,
+     "ready": [
+      "A",
+      "D"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      3,
+      "r0"
+     ],
+     "record": "edge_add",
+     "subject": "e1",
+     "cause": null,
+     "ready": [
+      "D"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "D",
+        "e1"
+       ]
+      ]
+     },
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      4,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "B",
+     "cause": null,
+     "ready": [
+      "B",
+      "D"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "D",
+        "e1"
+       ]
+      ]
+     },
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      6,
+      "r1"
+     ],
+     "record": "tombstone",
+     "subject": "D",
+     "cause": "del1",
+     "ready": [
+      "A",
+      "B"
+     ],
+     "blocked": {},
+     "tombstoned": [
+      "D"
+     ]
+    }
+   ],
+   "responses": [
+    {
+     "op": "del1",
+     "node": "D",
+     "candidate": "L",
+     "outcome": "applied",
+     "affected_edges": [
+      "e1",
+      "e2"
+     ],
+     "removed_edges": [],
+     "namespaces_written": [
+      "a"
+     ],
+     "records": 1,
+     "cross_namespace_effects": false
+    },
+    {
+     "op": "del1",
+     "outcome": "applied",
+     "records": 0,
+     "noop": true
+    }
+   ],
+   "assertions": [
+    {
+     "assertion": "A-S-F11-04-1",
+     "obligation": "OB-08",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-04-2",
+     "obligation": "OB-08",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-04-3",
+     "obligation": "OB-02",
+     "outcome": "fail"
+    },
+    {
+     "assertion": "A-S-F11-04-4",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F11-05",
+   "family": "F11",
+   "candidate": "C",
+   "mode": "sequential",
+   "schedules": null,
+   "edge_history": {
+    "e1": {
+     "birth": "f20ba57425c1a1b6c299968bef29b6029f8509d7cd9b503e96a333567f649e72",
+     "from": "X",
+     "to": "D",
+     "type": "blocks",
+     "stored_live": false,
+     "effective": false,
+     "removal_causes": [
+      "del1"
+     ],
+     "restored_causes": [],
+     "payload": {}
+    }
+   },
+   "dangling": [],
+   "final_digest": "973f7d92641707e16d4ca4151c7c6eac6285540878e2a3aa21002c7f5fb723be",
+   "cold_rebuild_equal": true,
+   "replay_effects": 0,
+   "replay_resolver_calls": 0,
+   "record_ownership": {
+    "create@a": 1,
+    "create@b": 1,
+    "edge_add@a": 1,
+    "edge_remove@a": 1,
+    "marker@a": 1,
+    "marker@b": 1,
+    "tombstone@b": 1
+   },
+   "as_of": [
+    {
+     "stamp": [
+      1,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "X",
+     "cause": null,
+     "ready": [
+      "X"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      2,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "D",
+     "cause": null,
+     "ready": [
+      "D",
+      "X"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      3,
+      "r0"
+     ],
+     "record": "edge_add",
+     "subject": "e1",
+     "cause": null,
+     "ready": [
+      "D"
+     ],
+     "blocked": {
+      "X": [
+       [
+        "D",
+        "e1"
+       ]
+      ]
+     },
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      4,
+      "r1"
+     ],
+     "record": "tombstone",
+     "subject": "D",
+     "cause": "del1",
+     "ready": [],
+     "blocked": {
+      "X": [
+       [
+        "D",
+        "e1"
+       ]
+      ]
+     },
+     "tombstoned": [
+      "D"
+     ]
+    },
+    {
+     "stamp": [
+      6,
+      "r1"
+     ],
+     "record": "edge_remove",
+     "subject": "e1",
+     "cause": "del1",
+     "ready": [
+      "X"
+     ],
+     "blocked": {},
+     "tombstoned": [
+      "D"
+     ]
+    }
+   ],
+   "responses": [
+    {
+     "op": "del1",
+     "node": "D",
+     "candidate": "C",
+     "outcome": "partial",
+     "affected_edges": [
+      "e1"
+     ],
+     "retained_lineage_edges": [],
+     "removed_edges": [],
+     "namespaces_written": [
+      "b"
+     ],
+     "records": 2,
+     "pending_phases": 1,
+     "unauthorized_effects": false
+    },
+    {
+     "op": "del1",
+     "outcome": "applied",
+     "records": 2,
+     "noop": false,
+     "namespaces_written": [
+      "a"
+     ],
+     "unresolved_effects": false
+    }
+   ],
+   "assertions": [
+    {
+     "assertion": "A-S-F11-05-1",
+     "obligation": "OB-09",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-05-2",
+     "obligation": "OB-09",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-05-3",
+     "obligation": "OB-09",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-05-4",
+     "obligation": "OB-09",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-05-5",
+     "obligation": "OB-02",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-05-6",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-05-7",
+     "obligation": "OB-10",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F11-05",
+   "family": "F11",
+   "candidate": "L",
+   "mode": "sequential",
+   "schedules": null,
+   "edge_history": {
+    "e1": {
+     "birth": "f20ba57425c1a1b6c299968bef29b6029f8509d7cd9b503e96a333567f649e72",
+     "from": "X",
+     "to": "D",
+     "type": "blocks",
+     "stored_live": true,
+     "effective": false,
+     "removal_causes": [],
+     "restored_causes": [],
+     "payload": {}
+    }
+   },
+   "dangling": [],
+   "final_digest": "ecc8c4ab7788aeacfbeab3f19dde8b6fb54ff6897789a1768407ca5287f34cc5",
+   "cold_rebuild_equal": true,
+   "replay_effects": 0,
+   "replay_resolver_calls": 0,
+   "record_ownership": {
+    "create@a": 1,
+    "create@b": 1,
+    "edge_add@a": 1,
+    "tombstone@b": 1
+   },
+   "as_of": [
+    {
+     "stamp": [
+      1,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "X",
+     "cause": null,
+     "ready": [
+      "X"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      2,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "D",
+     "cause": null,
+     "ready": [
+      "D",
+      "X"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      3,
+      "r0"
+     ],
+     "record": "edge_add",
+     "subject": "e1",
+     "cause": null,
+     "ready": [
+      "D"
+     ],
+     "blocked": {
+      "X": [
+       [
+        "D",
+        "e1"
+       ]
+      ]
+     },
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      4,
+      "r1"
+     ],
+     "record": "tombstone",
+     "subject": "D",
+     "cause": "del1",
+     "ready": [
+      "X"
+     ],
+     "blocked": {},
+     "tombstoned": [
+      "D"
+     ]
+    }
+   ],
+   "responses": [
+    {
+     "op": "del1",
+     "node": "D",
+     "candidate": "L",
+     "outcome": "applied",
+     "affected_edges": [
+      "e1"
+     ],
+     "removed_edges": [],
+     "namespaces_written": [
+      "b"
+     ],
+     "records": 1,
+     "cross_namespace_effects": true
+    },
+    {
+     "op": "del1",
+     "outcome": "applied",
+     "records": 0,
+     "noop": true
+    }
+   ],
+   "assertions": [
+    {
+     "assertion": "A-S-F11-05-1",
+     "obligation": "OB-09",
+     "outcome": "fail"
+    },
+    {
+     "assertion": "A-S-F11-05-2",
+     "obligation": "OB-09",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-05-3",
+     "obligation": "OB-09",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-05-4",
+     "obligation": "OB-09",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-05-5",
+     "obligation": "OB-02",
+     "outcome": "fail"
+    },
+    {
+     "assertion": "A-S-F11-05-6",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-05-7",
+     "obligation": "OB-10",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F11-06",
+   "family": "F11",
+   "candidate": "C",
+   "mode": "replicas",
+   "schedules": {
+    "mode": "enumerated",
+    "records": 4,
+    "schedules": 24,
+    "distinct_digests": 1,
+    "converged": true
+   },
+   "edge_history": {
+    "e1": {
+     "birth": "1b45c6821ea1f3c2c11b953d2df4cdda0e4514db3376b56e7593ceebf97e151e",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "stored_live": false,
+     "effective": false,
+     "removal_causes": [
+      "del1"
+     ],
+     "restored_causes": [],
+     "payload": {
+      "weight": 9
+     }
+    }
+   },
+   "dangling": [],
+   "final_digest": "dd03964c18d8a96e405bcd28bf8d0e87dcd9eb00e817749f8f396d918c680dbf",
+   "cold_rebuild_equal": true,
+   "replay_effects": 0,
+   "replay_resolver_calls": 0,
+   "record_ownership": {
+    "create@a": 2,
+    "edge_add@a": 1,
+    "edge_payload@a": 1,
+    "edge_remove@a": 1,
+    "marker@a": 1,
+    "tombstone@a": 1
+   },
+   "as_of": [
+    {
+     "stamp": [
+      1,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "A",
+     "cause": null,
+     "ready": [
+      "A"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      2,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "D",
+     "cause": null,
+     "ready": [
+      "A",
+      "D"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      3,
+      "r0"
+     ],
+     "record": "edge_add",
+     "subject": "e1",
+     "cause": null,
+     "ready": [
+      "D"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "D",
+        "e1"
+       ]
+      ]
+     },
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      4,
+      "r1"
+     ],
+     "record": "edge_remove",
+     "subject": "e1",
+     "cause": "del1",
+     "ready": [
+      "A",
+      "D"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      5,
+      "r1"
+     ],
+     "record": "tombstone",
+     "subject": "D",
+     "cause": "del1",
+     "ready": [
+      "A"
+     ],
+     "blocked": {},
+     "tombstoned": [
+      "D"
+     ]
+    }
+   ],
+   "responses": [
+    {
+     "op": "del1",
+     "node": "D",
+     "candidate": "C",
+     "outcome": "applied",
+     "affected_edges": [
+      "e1"
+     ],
+     "retained_lineage_edges": [],
+     "removed_edges": [
+      "e1"
+     ],
+     "namespaces_written": [
+      "a"
+     ],
+     "records": 3,
+     "pending_phases": 0,
+     "unauthorized_effects": false
+    },
+    {
+     "outcome": "applied",
+     "records": 1
+    }
+   ],
+   "assertions": [
+    {
+     "assertion": "A-S-F11-06-1",
+     "obligation": "OB-08",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-06-2",
+     "obligation": "OB-07",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-06-3",
+     "obligation": "OB-06",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-06-4",
+     "obligation": "OB-02",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-06-5",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F11-06",
+   "family": "F11",
+   "candidate": "L",
+   "mode": "replicas",
+   "schedules": {
+    "mode": "enumerated",
+    "records": 2,
+    "schedules": 2,
+    "distinct_digests": 1,
+    "converged": true
+   },
+   "edge_history": {
+    "e1": {
+     "birth": "1b45c6821ea1f3c2c11b953d2df4cdda0e4514db3376b56e7593ceebf97e151e",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "stored_live": true,
+     "effective": false,
+     "removal_causes": [],
+     "restored_causes": [],
+     "payload": {
+      "weight": 9
+     }
+    }
+   },
+   "dangling": [],
+   "final_digest": "8f3a520c13d946661748d6354015fc207f7f2faaa8783e3c700b49cb3891e942",
+   "cold_rebuild_equal": true,
+   "replay_effects": 0,
+   "replay_resolver_calls": 0,
+   "record_ownership": {
+    "create@a": 2,
+    "edge_add@a": 1,
+    "edge_payload@a": 1,
+    "tombstone@a": 1
+   },
+   "as_of": [
+    {
+     "stamp": [
+      1,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "A",
+     "cause": null,
+     "ready": [
+      "A"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      2,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "D",
+     "cause": null,
+     "ready": [
+      "A",
+      "D"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      3,
+      "r0"
+     ],
+     "record": "edge_add",
+     "subject": "e1",
+     "cause": null,
+     "ready": [
+      "D"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "D",
+        "e1"
+       ]
+      ]
+     },
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      4,
+      "r1"
+     ],
+     "record": "tombstone",
+     "subject": "D",
+     "cause": "del1",
+     "ready": [
+      "A"
+     ],
+     "blocked": {},
+     "tombstoned": [
+      "D"
+     ]
+    }
+   ],
+   "responses": [
+    {
+     "op": "del1",
+     "node": "D",
+     "candidate": "L",
+     "outcome": "applied",
+     "affected_edges": [
+      "e1"
+     ],
+     "removed_edges": [],
+     "namespaces_written": [
+      "a"
+     ],
+     "records": 1,
+     "cross_namespace_effects": false
+    },
+    {
+     "outcome": "applied",
+     "records": 1
+    }
+   ],
+   "assertions": [
+    {
+     "assertion": "A-S-F11-06-1",
+     "obligation": "OB-08",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-06-2",
+     "obligation": "OB-07",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-06-3",
+     "obligation": "OB-06",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-06-4",
+     "obligation": "OB-02",
+     "outcome": "fail"
+    },
+    {
+     "assertion": "A-S-F11-06-5",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F11-07",
+   "family": "F11",
+   "candidate": "C",
+   "mode": "replicas",
+   "schedules": {
+    "mode": "enumerated",
+    "records": 5,
+    "schedules": 120,
+    "distinct_digests": 1,
+    "converged": true
+   },
+   "edge_history": {
+    "e1": {
+     "birth": "da69d97a2fd6aeb594c41d50815c056ac207948ab126a87e9b7352ca957e12c0",
+     "from": "A",
+     "to": "B",
+     "type": "blocks",
+     "stored_live": true,
+     "effective": true,
+     "removal_causes": [],
+     "restored_causes": [],
+     "payload": {}
+    },
+    "e2": {
+     "birth": "989dea982a88947980cdcc1993ec468183747c3219b8f2e144c8050385946a0b",
+     "from": "A",
+     "to": "C",
+     "type": "blocks",
+     "stored_live": true,
+     "effective": true,
+     "removal_causes": [],
+     "restored_causes": [],
+     "payload": {}
+    },
+    "e3": {
+     "birth": "be5f9a56e2de6694accd33786705ffc4e0d98149a9726ea3aa6d096d7132ae2a",
+     "from": "B",
+     "to": "D",
+     "type": "blocks",
+     "stored_live": false,
+     "effective": false,
+     "removal_causes": [
+      "del1"
+     ],
+     "restored_causes": [],
+     "payload": {}
+    },
+    "e4": {
+     "birth": "0e5d0278b53ec39cb66cafb624910bccc3752f109bda7bb1582739cd3733c7fc",
+     "from": "C",
+     "to": "D",
+     "type": "blocks",
+     "stored_live": false,
+     "effective": false,
+     "removal_causes": [
+      "del1"
+     ],
+     "restored_causes": [],
+     "payload": {}
+    }
+   },
+   "dangling": [],
+   "final_digest": "e5ab079b6238d26a71b1683a01bea89393685a927e368886eb15d9f0ef116bc3",
+   "cold_rebuild_equal": true,
+   "replay_effects": 0,
+   "replay_resolver_calls": 0,
+   "record_ownership": {
+    "create@a": 4,
+    "edge_add@a": 4,
+    "edge_remove@a": 2,
+    "marker@a": 1,
+    "status@a": 1,
+    "tombstone@a": 1
+   },
+   "as_of": [
+    {
+     "stamp": [
+      1,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "A",
+     "cause": null,
+     "ready": [
+      "A"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      2,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "B",
+     "cause": null,
+     "ready": [
+      "A",
+      "B"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      3,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "C",
+     "cause": null,
+     "ready": [
+      "A",
+      "B",
+      "C"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      4,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "D",
+     "cause": null,
+     "ready": [
+      "A",
+      "B",
+      "C",
+      "D"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      5,
+      "r0"
+     ],
+     "record": "edge_add",
+     "subject": "e1",
+     "cause": null,
+     "ready": [
+      "B",
+      "C",
+      "D"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "B",
+        "e1"
+       ]
+      ]
+     },
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      6,
+      "r0"
+     ],
+     "record": "edge_add",
+     "subject": "e2",
+     "cause": null,
+     "ready": [
+      "B",
+      "C",
+      "D"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "B",
+        "e1"
+       ],
+       [
+        "C",
+        "e2"
+       ]
+      ]
+     },
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      7,
+      "r0"
+     ],
+     "record": "edge_add",
+     "subject": "e3",
+     "cause": null,
+     "ready": [
+      "C",
+      "D"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "B",
+        "e1"
+       ],
+       [
+        "C",
+        "e2"
+       ]
+      ],
+      "B": [
+       [
+        "D",
+        "e3"
+       ]
+      ]
+     },
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      8,
+      "r0"
+     ],
+     "record": "edge_add",
+     "subject": "e4",
+     "cause": null,
+     "ready": [
+      "D"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "B",
+        "e1"
+       ],
+       [
+        "C",
+        "e2"
+       ]
+      ],
+      "B": [
+       [
+        "D",
+        "e3"
+       ]
+      ],
+      "C": [
+       [
+        "D",
+        "e4"
+       ]
+      ]
+     },
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      9,
+      "r1"
+     ],
+     "record": "edge_remove",
+     "subject": "e3",
+     "cause": "del1",
+     "ready": [
+      "B",
+      "D"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "B",
+        "e1"
+       ],
+       [
+        "C",
+        "e2"
+       ]
+      ],
+      "C": [
+       [
+        "D",
+        "e4"
+       ]
+      ]
+     },
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      9,
+      "r2"
+     ],
+     "record": "status",
+     "subject": "C",
+     "cause": "explicit",
+     "ready": [
+      "B",
+      "D"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "B",
+        "e1"
+       ]
+      ],
+      "C": [
+       [
+        "D",
+        "e4"
+       ]
+      ]
+     },
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      10,
+      "r1"
+     ],
+     "record": "edge_remove",
+     "subject": "e4",
+     "cause": "del1",
+     "ready": [
+      "B",
+      "D"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "B",
+        "e1"
+       ]
+      ]
+     },
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      11,
+      "r1"
+     ],
+     "record": "tombstone",
+     "subject": "D",
+     "cause": "del1",
+     "ready": [
+      "B"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "B",
+        "e1"
+       ]
+      ]
+     },
+     "tombstoned": [
+      "D"
+     ]
+    }
+   ],
+   "responses": [
+    {
+     "op": "del1",
+     "node": "D",
+     "candidate": "C",
+     "outcome": "applied",
+     "affected_edges": [
+      "e3",
+      "e4"
+     ],
+     "retained_lineage_edges": [],
+     "removed_edges": [
+      "e3",
+      "e4"
+     ],
+     "namespaces_written": [
+      "a"
+     ],
+     "records": 4,
+     "pending_phases": 0,
+     "unauthorized_effects": false
+    },
+    {
+     "outcome": "applied",
+     "records": 1
+    }
+   ],
+   "assertions": [
+    {
+     "assertion": "A-S-F11-07-1",
+     "obligation": "OB-08",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-07-2",
+     "obligation": "OB-08",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-07-3",
+     "obligation": "OB-02",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-07-4",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-07-5",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-07-6",
+     "obligation": "OB-11",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F11-07",
+   "family": "F11",
+   "candidate": "L",
+   "mode": "replicas",
+   "schedules": {
+    "mode": "enumerated",
+    "records": 2,
+    "schedules": 2,
+    "distinct_digests": 1,
+    "converged": true
+   },
+   "edge_history": {
+    "e1": {
+     "birth": "da69d97a2fd6aeb594c41d50815c056ac207948ab126a87e9b7352ca957e12c0",
+     "from": "A",
+     "to": "B",
+     "type": "blocks",
+     "stored_live": true,
+     "effective": true,
+     "removal_causes": [],
+     "restored_causes": [],
+     "payload": {}
+    },
+    "e2": {
+     "birth": "989dea982a88947980cdcc1993ec468183747c3219b8f2e144c8050385946a0b",
+     "from": "A",
+     "to": "C",
+     "type": "blocks",
+     "stored_live": true,
+     "effective": true,
+     "removal_causes": [],
+     "restored_causes": [],
+     "payload": {}
+    },
+    "e3": {
+     "birth": "be5f9a56e2de6694accd33786705ffc4e0d98149a9726ea3aa6d096d7132ae2a",
+     "from": "B",
+     "to": "D",
+     "type": "blocks",
+     "stored_live": true,
+     "effective": false,
+     "removal_causes": [],
+     "restored_causes": [],
+     "payload": {}
+    },
+    "e4": {
+     "birth": "0e5d0278b53ec39cb66cafb624910bccc3752f109bda7bb1582739cd3733c7fc",
+     "from": "C",
+     "to": "D",
+     "type": "blocks",
+     "stored_live": true,
+     "effective": false,
+     "removal_causes": [],
+     "restored_causes": [],
+     "payload": {}
+    }
+   },
+   "dangling": [],
+   "final_digest": "5e4d6cc17dbfc197809e62113db08fb017b9cbc397152a867ae5c0ed8b42f280",
+   "cold_rebuild_equal": true,
+   "replay_effects": 0,
+   "replay_resolver_calls": 0,
+   "record_ownership": {
+    "create@a": 4,
+    "edge_add@a": 4,
+    "status@a": 1,
+    "tombstone@a": 1
+   },
+   "as_of": [
+    {
+     "stamp": [
+      1,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "A",
+     "cause": null,
+     "ready": [
+      "A"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      2,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "B",
+     "cause": null,
+     "ready": [
+      "A",
+      "B"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      3,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "C",
+     "cause": null,
+     "ready": [
+      "A",
+      "B",
+      "C"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      4,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "D",
+     "cause": null,
+     "ready": [
+      "A",
+      "B",
+      "C",
+      "D"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      5,
+      "r0"
+     ],
+     "record": "edge_add",
+     "subject": "e1",
+     "cause": null,
+     "ready": [
+      "B",
+      "C",
+      "D"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "B",
+        "e1"
+       ]
+      ]
+     },
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      6,
+      "r0"
+     ],
+     "record": "edge_add",
+     "subject": "e2",
+     "cause": null,
+     "ready": [
+      "B",
+      "C",
+      "D"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "B",
+        "e1"
+       ],
+       [
+        "C",
+        "e2"
+       ]
+      ]
+     },
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      7,
+      "r0"
+     ],
+     "record": "edge_add",
+     "subject": "e3",
+     "cause": null,
+     "ready": [
+      "C",
+      "D"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "B",
+        "e1"
+       ],
+       [
+        "C",
+        "e2"
+       ]
+      ],
+      "B": [
+       [
+        "D",
+        "e3"
+       ]
+      ]
+     },
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      8,
+      "r0"
+     ],
+     "record": "edge_add",
+     "subject": "e4",
+     "cause": null,
+     "ready": [
+      "D"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "B",
+        "e1"
+       ],
+       [
+        "C",
+        "e2"
+       ]
+      ],
+      "B": [
+       [
+        "D",
+        "e3"
+       ]
+      ],
+      "C": [
+       [
+        "D",
+        "e4"
+       ]
+      ]
+     },
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      9,
+      "r1"
+     ],
+     "record": "tombstone",
+     "subject": "D",
+     "cause": "del1",
+     "ready": [
+      "B",
+      "C"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "B",
+        "e1"
+       ],
+       [
+        "C",
+        "e2"
+       ]
+      ]
+     },
+     "tombstoned": [
+      "D"
+     ]
+    },
+    {
+     "stamp": [
+      9,
+      "r2"
+     ],
+     "record": "status",
+     "subject": "C",
+     "cause": "explicit",
+     "ready": [
+      "B"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "B",
+        "e1"
+       ]
+      ]
+     },
+     "tombstoned": [
+      "D"
+     ]
+    }
+   ],
+   "responses": [
+    {
+     "op": "del1",
+     "node": "D",
+     "candidate": "L",
+     "outcome": "applied",
+     "affected_edges": [
+      "e3",
+      "e4"
+     ],
+     "removed_edges": [],
+     "namespaces_written": [
+      "a"
+     ],
+     "records": 1,
+     "cross_namespace_effects": false
+    },
+    {
+     "outcome": "applied",
+     "records": 1
+    }
+   ],
+   "assertions": [
+    {
+     "assertion": "A-S-F11-07-1",
+     "obligation": "OB-08",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-07-2",
+     "obligation": "OB-08",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-07-3",
+     "obligation": "OB-02",
+     "outcome": "fail"
+    },
+    {
+     "assertion": "A-S-F11-07-4",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-07-5",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F11-07-6",
+     "obligation": "OB-11",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F12-01",
+   "family": "F12",
+   "candidate": "C",
+   "mode": "sequential",
+   "schedules": null,
+   "edge_history": {
+    "e1": {
+     "birth": "c17ac4b08b2acee72f47d2af1b9b02a88ac1fd29733636363e29f40510542b5f",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "stored_live": true,
+     "effective": true,
+     "removal_causes": [
+      "del1"
+     ],
+     "restored_causes": [
+      "del1"
+     ],
+     "payload": {}
+    },
+    "e2": {
+     "birth": "b196c44a33302b23a2577b5a118467c835d1daaa54bee17294e8cd54b320e042",
+     "from": "D",
+     "to": "Q",
+     "type": "related",
+     "stored_live": true,
+     "effective": true,
+     "removal_causes": [],
+     "restored_causes": [],
+     "payload": {}
+    }
+   },
+   "dangling": [],
+   "final_digest": "2c6812a5ab79eb319c67d8ac57f72df2030254a986825c957f74c97069c462d8",
+   "cold_rebuild_equal": true,
+   "replay_effects": 0,
+   "replay_resolver_calls": 0,
+   "record_ownership": {
+    "create@a": 3,
+    "edge_add@a": 2,
+    "edge_remove@a": 1,
+    "edge_restore@a": 1,
+    "marker@a": 2,
+    "node_restore@a": 1,
+    "tombstone@a": 1
+   },
+   "as_of": [
+    {
+     "stamp": [
+      1,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "A",
+     "cause": null,
+     "ready": [
+      "A"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      2,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "D",
+     "cause": null,
+     "ready": [
+      "A",
+      "D"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      3,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "Q",
+     "cause": null,
+     "ready": [
+      "A",
+      "D",
+      "Q"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      4,
+      "r0"
+     ],
+     "record": "edge_add",
+     "subject": "e1",
+     "cause": null,
+     "ready": [
+      "D",
+      "Q"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "D",
+        "e1"
+       ]
+      ]
+     },
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      6,
+      "r1"
+     ],
+     "record": "edge_remove",
+     "subject": "e1",
+     "cause": "del1",
+     "ready": [
+      "A",
+      "D",
+      "Q"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      7,
+      "r1"
+     ],
+     "record": "tombstone",
+     "subject": "D",
+     "cause": "del1",
+     "ready": [
+      "A",
+      "Q"
+     ],
+     "blocked": {},
+     "tombstoned": [
+      "D"
+     ]
+    },
+    {
+     "stamp": [
+      9,
+      "r1"
+     ],
+     "record": "node_restore",
+     "subject": "D",
+     "cause": "del1",
+     "ready": [
+      "A",
+      "D",
+      "Q"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      10,
+      "r1"
+     ],
+     "record": "edge_restore",
+     "subject": "e1",
+     "cause": "del1",
+     "ready": [
+      "D",
+      "Q"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "D",
+        "e1"
+       ]
+      ]
+     },
+     "tombstoned": []
+    }
+   ],
+   "responses": [
+    {
+     "op": "del1",
+     "node": "D",
+     "candidate": "C",
+     "outcome": "applied",
+     "affected_edges": [
+      "e1"
+     ],
+     "retained_lineage_edges": [
+      "e2"
+     ],
+     "removed_edges": [
+      "e1"
+     ],
+     "namespaces_written": [
+      "a"
+     ],
+     "records": 3,
+     "pending_phases": 0,
+     "unauthorized_effects": false
+    },
+    {
+     "op": "del1",
+     "outcome": "applied",
+     "restored_edges": [
+      "e1"
+     ],
+     "not_restored_edges": [],
+     "records": 3
+    }
+   ],
+   "assertions": [
+    {
+     "assertion": "A-S-F12-01-1",
+     "obligation": "OB-07",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F12-01-2",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F12-01-3",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F12-01-4",
+     "obligation": "OB-02",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F12-01-5",
+     "obligation": "PM-06",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F12-01-6",
+     "obligation": "PM-06",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F12-01",
+   "family": "F12",
+   "candidate": "L",
+   "mode": "sequential",
+   "schedules": null,
+   "edge_history": {
+    "e1": {
+     "birth": "c17ac4b08b2acee72f47d2af1b9b02a88ac1fd29733636363e29f40510542b5f",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "stored_live": true,
+     "effective": true,
+     "removal_causes": [],
+     "restored_causes": [],
+     "payload": {}
+    },
+    "e2": {
+     "birth": "b196c44a33302b23a2577b5a118467c835d1daaa54bee17294e8cd54b320e042",
+     "from": "D",
+     "to": "Q",
+     "type": "related",
+     "stored_live": true,
+     "effective": true,
+     "removal_causes": [],
+     "restored_causes": [],
+     "payload": {}
+    }
+   },
+   "dangling": [],
+   "final_digest": "4577bda0b343e6d4ee107fe14e688848a0e9b65946d5c61541be37f9f1c0a80c",
+   "cold_rebuild_equal": true,
+   "replay_effects": 0,
+   "replay_resolver_calls": 0,
+   "record_ownership": {
+    "create@a": 3,
+    "edge_add@a": 2,
+    "marker@a": 1,
+    "node_restore@a": 1,
+    "tombstone@a": 1
+   },
+   "as_of": [
+    {
+     "stamp": [
+      1,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "A",
+     "cause": null,
+     "ready": [
+      "A"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      2,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "D",
+     "cause": null,
+     "ready": [
+      "A",
+      "D"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      3,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "Q",
+     "cause": null,
+     "ready": [
+      "A",
+      "D",
+      "Q"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      4,
+      "r0"
+     ],
+     "record": "edge_add",
+     "subject": "e1",
+     "cause": null,
+     "ready": [
+      "D",
+      "Q"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "D",
+        "e1"
+       ]
+      ]
+     },
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      6,
+      "r1"
+     ],
+     "record": "tombstone",
+     "subject": "D",
+     "cause": "del1",
+     "ready": [
+      "A",
+      "Q"
+     ],
+     "blocked": {},
+     "tombstoned": [
+      "D"
+     ]
+    },
+    {
+     "stamp": [
+      7,
+      "r1"
+     ],
+     "record": "node_restore",
+     "subject": "D",
+     "cause": "del1",
+     "ready": [
+      "D",
+      "Q"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "D",
+        "e1"
+       ]
+      ]
+     },
+     "tombstoned": []
+    }
+   ],
+   "responses": [
+    {
+     "op": "del1",
+     "node": "D",
+     "candidate": "L",
+     "outcome": "applied",
+     "affected_edges": [
+      "e1",
+      "e2"
+     ],
+     "removed_edges": [],
+     "namespaces_written": [
+      "a"
+     ],
+     "records": 1,
+     "cross_namespace_effects": false
+    },
+    {
+     "op": "del1",
+     "outcome": "applied",
+     "restored_edges": [],
+     "not_restored_edges": [],
+     "records": 2
+    }
+   ],
+   "assertions": [
+    {
+     "assertion": "A-S-F12-01-1",
+     "obligation": "OB-07",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F12-01-2",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F12-01-3",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F12-01-4",
+     "obligation": "OB-02",
+     "outcome": "fail"
+    },
+    {
+     "assertion": "A-S-F12-01-5",
+     "obligation": "PM-06",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F12-01-6",
+     "obligation": "PM-06",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F12-02",
+   "family": "F12",
+   "candidate": "C",
+   "mode": "sequential",
+   "schedules": null,
+   "edge_history": {
+    "e1": {
+     "birth": "c17ac4b08b2acee72f47d2af1b9b02a88ac1fd29733636363e29f40510542b5f",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "stored_live": false,
+     "effective": false,
+     "removal_causes": [
+      "manual-1"
+     ],
+     "restored_causes": [],
+     "payload": {}
+    },
+    "e2": {
+     "birth": "b196c44a33302b23a2577b5a118467c835d1daaa54bee17294e8cd54b320e042",
+     "from": "D",
+     "to": "Q",
+     "type": "related",
+     "stored_live": true,
+     "effective": true,
+     "removal_causes": [],
+     "restored_causes": [],
+     "payload": {}
+    }
+   },
+   "dangling": [],
+   "final_digest": "073c16443c5516604f8ad98c0b3e6af6c0a06c67a7c492c3e38187395cbcbce7",
+   "cold_rebuild_equal": true,
+   "replay_effects": 0,
+   "replay_resolver_calls": 0,
+   "record_ownership": {
+    "create@a": 3,
+    "edge_add@a": 2,
+    "edge_remove@a": 1,
+    "marker@a": 2,
+    "node_restore@a": 1,
+    "tombstone@a": 1
+   },
+   "as_of": [
+    {
+     "stamp": [
+      1,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "A",
+     "cause": null,
+     "ready": [
+      "A"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      2,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "D",
+     "cause": null,
+     "ready": [
+      "A",
+      "D"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      3,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "Q",
+     "cause": null,
+     "ready": [
+      "A",
+      "D",
+      "Q"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      4,
+      "r0"
+     ],
+     "record": "edge_add",
+     "subject": "e1",
+     "cause": null,
+     "ready": [
+      "D",
+      "Q"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "D",
+        "e1"
+       ]
+      ]
+     },
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      6,
+      "r1"
+     ],
+     "record": "edge_remove",
+     "subject": "e1",
+     "cause": "manual-1",
+     "ready": [
+      "A",
+      "D",
+      "Q"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      7,
+      "r1"
+     ],
+     "record": "tombstone",
+     "subject": "D",
+     "cause": "del1",
+     "ready": [
+      "A",
+      "Q"
+     ],
+     "blocked": {},
+     "tombstoned": [
+      "D"
+     ]
+    },
+    {
+     "stamp": [
+      9,
+      "r1"
+     ],
+     "record": "node_restore",
+     "subject": "D",
+     "cause": "del1",
+     "ready": [
+      "A",
+      "D",
+      "Q"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    }
+   ],
+   "responses": [
+    {
+     "outcome": "applied",
+     "records": 1
+    },
+    {
+     "op": "del1",
+     "node": "D",
+     "candidate": "C",
+     "outcome": "applied",
+     "affected_edges": [],
+     "retained_lineage_edges": [
+      "e2"
+     ],
+     "removed_edges": [],
+     "namespaces_written": [
+      "a"
+     ],
+     "records": 2,
+     "pending_phases": 0,
+     "unauthorized_effects": false
+    },
+    {
+     "op": "del1",
+     "outcome": "applied",
+     "restored_edges": [],
+     "not_restored_edges": [],
+     "records": 2
+    }
+   ],
+   "assertions": [
+    {
+     "assertion": "A-S-F12-02-1",
+     "obligation": "OB-07",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F12-02-2",
+     "obligation": "OB-06",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F12-02-3",
+     "obligation": "OB-02",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F12-02-4",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F12-02",
+   "family": "F12",
+   "candidate": "L",
+   "mode": "sequential",
+   "schedules": null,
+   "edge_history": {
+    "e1": {
+     "birth": "c17ac4b08b2acee72f47d2af1b9b02a88ac1fd29733636363e29f40510542b5f",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "stored_live": false,
+     "effective": false,
+     "removal_causes": [
+      "manual-1"
+     ],
+     "restored_causes": [],
+     "payload": {}
+    },
+    "e2": {
+     "birth": "b196c44a33302b23a2577b5a118467c835d1daaa54bee17294e8cd54b320e042",
+     "from": "D",
+     "to": "Q",
+     "type": "related",
+     "stored_live": true,
+     "effective": true,
+     "removal_causes": [],
+     "restored_causes": [],
+     "payload": {}
+    }
+   },
+   "dangling": [],
+   "final_digest": "073c16443c5516604f8ad98c0b3e6af6c0a06c67a7c492c3e38187395cbcbce7",
+   "cold_rebuild_equal": true,
+   "replay_effects": 0,
+   "replay_resolver_calls": 0,
+   "record_ownership": {
+    "create@a": 3,
+    "edge_add@a": 2,
+    "edge_remove@a": 1,
+    "marker@a": 1,
+    "node_restore@a": 1,
+    "tombstone@a": 1
+   },
+   "as_of": [
+    {
+     "stamp": [
+      1,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "A",
+     "cause": null,
+     "ready": [
+      "A"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      2,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "D",
+     "cause": null,
+     "ready": [
+      "A",
+      "D"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      3,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "Q",
+     "cause": null,
+     "ready": [
+      "A",
+      "D",
+      "Q"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      4,
+      "r0"
+     ],
+     "record": "edge_add",
+     "subject": "e1",
+     "cause": null,
+     "ready": [
+      "D",
+      "Q"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "D",
+        "e1"
+       ]
+      ]
+     },
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      6,
+      "r1"
+     ],
+     "record": "edge_remove",
+     "subject": "e1",
+     "cause": "manual-1",
+     "ready": [
+      "A",
+      "D",
+      "Q"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      7,
+      "r1"
+     ],
+     "record": "tombstone",
+     "subject": "D",
+     "cause": "del1",
+     "ready": [
+      "A",
+      "Q"
+     ],
+     "blocked": {},
+     "tombstoned": [
+      "D"
+     ]
+    },
+    {
+     "stamp": [
+      8,
+      "r1"
+     ],
+     "record": "node_restore",
+     "subject": "D",
+     "cause": "del1",
+     "ready": [
+      "A",
+      "D",
+      "Q"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    }
+   ],
+   "responses": [
+    {
+     "outcome": "applied",
+     "records": 1
+    },
+    {
+     "op": "del1",
+     "node": "D",
+     "candidate": "L",
+     "outcome": "applied",
+     "affected_edges": [
+      "e2"
+     ],
+     "removed_edges": [],
+     "namespaces_written": [
+      "a"
+     ],
+     "records": 1,
+     "cross_namespace_effects": false
+    },
+    {
+     "op": "del1",
+     "outcome": "applied",
+     "restored_edges": [],
+     "not_restored_edges": [],
+     "records": 2
+    }
+   ],
+   "assertions": [
+    {
+     "assertion": "A-S-F12-02-1",
+     "obligation": "OB-07",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F12-02-2",
+     "obligation": "OB-06",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F12-02-3",
+     "obligation": "OB-02",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F12-02-4",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F12-03",
+   "family": "F12",
+   "candidate": "C",
+   "mode": "replicas",
+   "schedules": {
+    "mode": "sampled",
+    "records": 7,
+    "schedules": 240,
+    "distinct_digests": 1,
+    "converged": true
+   },
+   "edge_history": {
+    "e1": {
+     "birth": "c17ac4b08b2acee72f47d2af1b9b02a88ac1fd29733636363e29f40510542b5f",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "stored_live": false,
+     "effective": false,
+     "removal_causes": [
+      "del1",
+      "manual-1"
+     ],
+     "restored_causes": [
+      "del1"
+     ],
+     "payload": {}
+    },
+    "e2": {
+     "birth": "b196c44a33302b23a2577b5a118467c835d1daaa54bee17294e8cd54b320e042",
+     "from": "D",
+     "to": "Q",
+     "type": "related",
+     "stored_live": true,
+     "effective": true,
+     "removal_causes": [],
+     "restored_causes": [],
+     "payload": {}
+    }
+   },
+   "dangling": [],
+   "final_digest": "6300e2347352fa7b63ee907b1cb4b201bedc2a073eba0732d839c5dcfc513aa6",
+   "cold_rebuild_equal": true,
+   "replay_effects": 0,
+   "replay_resolver_calls": 0,
+   "record_ownership": {
+    "create@a": 3,
+    "edge_add@a": 2,
+    "edge_remove@a": 2,
+    "edge_restore@a": 1,
+    "marker@a": 2,
+    "node_restore@a": 1,
+    "tombstone@a": 1
+   },
+   "as_of": [
+    {
+     "stamp": [
+      1,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "A",
+     "cause": null,
+     "ready": [
+      "A"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      2,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "D",
+     "cause": null,
+     "ready": [
+      "A",
+      "D"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      3,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "Q",
+     "cause": null,
+     "ready": [
+      "A",
+      "D",
+      "Q"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      4,
+      "r0"
+     ],
+     "record": "edge_add",
+     "subject": "e1",
+     "cause": null,
+     "ready": [
+      "D",
+      "Q"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "D",
+        "e1"
+       ]
+      ]
+     },
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      6,
+      "r1"
+     ],
+     "record": "edge_remove",
+     "subject": "e1",
+     "cause": "del1",
+     "ready": [
+      "A",
+      "D",
+      "Q"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      7,
+      "r1"
+     ],
+     "record": "tombstone",
+     "subject": "D",
+     "cause": "del1",
+     "ready": [
+      "A",
+      "Q"
+     ],
+     "blocked": {},
+     "tombstoned": [
+      "D"
+     ]
+    },
+    {
+     "stamp": [
+      9,
+      "r1"
+     ],
+     "record": "node_restore",
+     "subject": "D",
+     "cause": "del1",
+     "ready": [
+      "A",
+      "D",
+      "Q"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    }
+   ],
+   "responses": [
+    {
+     "op": "del1",
+     "node": "D",
+     "candidate": "C",
+     "outcome": "applied",
+     "affected_edges": [
+      "e1"
+     ],
+     "retained_lineage_edges": [
+      "e2"
+     ],
+     "removed_edges": [
+      "e1"
+     ],
+     "namespaces_written": [
+      "a"
+     ],
+     "records": 3,
+     "pending_phases": 0,
+     "unauthorized_effects": false
+    },
+    {
+     "op": "del1",
+     "outcome": "applied",
+     "restored_edges": [
+      "e1"
+     ],
+     "not_restored_edges": [],
+     "records": 3
+    },
+    {
+     "outcome": "applied",
+     "records": 1
+    }
+   ],
+   "assertions": [
+    {
+     "assertion": "A-S-F12-03-1",
+     "obligation": "OB-08",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F12-03-2",
+     "obligation": "OB-07",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F12-03-3",
+     "obligation": "OB-02",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F12-03-4",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F12-03",
+   "family": "F12",
+   "candidate": "L",
+   "mode": "replicas",
+   "schedules": {
+    "mode": "enumerated",
+    "records": 4,
+    "schedules": 24,
+    "distinct_digests": 1,
+    "converged": true
+   },
+   "edge_history": {
+    "e1": {
+     "birth": "c17ac4b08b2acee72f47d2af1b9b02a88ac1fd29733636363e29f40510542b5f",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "stored_live": false,
+     "effective": false,
+     "removal_causes": [
+      "manual-1"
+     ],
+     "restored_causes": [],
+     "payload": {}
+    },
+    "e2": {
+     "birth": "b196c44a33302b23a2577b5a118467c835d1daaa54bee17294e8cd54b320e042",
+     "from": "D",
+     "to": "Q",
+     "type": "related",
+     "stored_live": true,
+     "effective": true,
+     "removal_causes": [],
+     "restored_causes": [],
+     "payload": {}
+    }
+   },
+   "dangling": [],
+   "final_digest": "073c16443c5516604f8ad98c0b3e6af6c0a06c67a7c492c3e38187395cbcbce7",
+   "cold_rebuild_equal": true,
+   "replay_effects": 0,
+   "replay_resolver_calls": 0,
+   "record_ownership": {
+    "create@a": 3,
+    "edge_add@a": 2,
+    "edge_remove@a": 1,
+    "marker@a": 1,
+    "node_restore@a": 1,
+    "tombstone@a": 1
+   },
+   "as_of": [
+    {
+     "stamp": [
+      1,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "A",
+     "cause": null,
+     "ready": [
+      "A"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      2,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "D",
+     "cause": null,
+     "ready": [
+      "A",
+      "D"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      3,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "Q",
+     "cause": null,
+     "ready": [
+      "A",
+      "D",
+      "Q"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      4,
+      "r0"
+     ],
+     "record": "edge_add",
+     "subject": "e1",
+     "cause": null,
+     "ready": [
+      "D",
+      "Q"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "D",
+        "e1"
+       ]
+      ]
+     },
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      6,
+      "r1"
+     ],
+     "record": "tombstone",
+     "subject": "D",
+     "cause": "del1",
+     "ready": [
+      "A",
+      "Q"
+     ],
+     "blocked": {},
+     "tombstoned": [
+      "D"
+     ]
+    },
+    {
+     "stamp": [
+      7,
+      "r1"
+     ],
+     "record": "node_restore",
+     "subject": "D",
+     "cause": "del1",
+     "ready": [
+      "A",
+      "D",
+      "Q"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    }
+   ],
+   "responses": [
+    {
+     "op": "del1",
+     "node": "D",
+     "candidate": "L",
+     "outcome": "applied",
+     "affected_edges": [
+      "e1",
+      "e2"
+     ],
+     "removed_edges": [],
+     "namespaces_written": [
+      "a"
+     ],
+     "records": 1,
+     "cross_namespace_effects": false
+    },
+    {
+     "op": "del1",
+     "outcome": "applied",
+     "restored_edges": [],
+     "not_restored_edges": [],
+     "records": 2
+    },
+    {
+     "outcome": "applied",
+     "records": 1
+    }
+   ],
+   "assertions": [
+    {
+     "assertion": "A-S-F12-03-1",
+     "obligation": "OB-08",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F12-03-2",
+     "obligation": "OB-07",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F12-03-3",
+     "obligation": "OB-02",
+     "outcome": "fail"
+    },
+    {
+     "assertion": "A-S-F12-03-4",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F12-04",
+   "family": "F12",
+   "candidate": "C",
+   "mode": "replicas",
+   "schedules": {
+    "mode": "sampled",
+    "records": 7,
+    "schedules": 240,
+    "distinct_digests": 1,
+    "converged": true
+   },
+   "edge_history": {
+    "e1": {
+     "birth": "1b45c6821ea1f3c2c11b953d2df4cdda0e4514db3376b56e7593ceebf97e151e",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "stored_live": true,
+     "effective": true,
+     "removal_causes": [
+      "del1"
+     ],
+     "restored_causes": [
+      "del1"
+     ],
+     "payload": {
+      "weight": 7
+     }
+    }
+   },
+   "dangling": [],
+   "final_digest": "96e617a1941837c47391f79281304797ee9e591d563f03af861c9f8388cd9ff4",
+   "cold_rebuild_equal": true,
+   "replay_effects": 0,
+   "replay_resolver_calls": 0,
+   "record_ownership": {
+    "create@a": 2,
+    "edge_add@a": 1,
+    "edge_payload@a": 1,
+    "edge_remove@a": 1,
+    "edge_restore@a": 1,
+    "marker@a": 2,
+    "node_restore@a": 1,
+    "tombstone@a": 1
+   },
+   "as_of": [
+    {
+     "stamp": [
+      1,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "A",
+     "cause": null,
+     "ready": [
+      "A"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      2,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "D",
+     "cause": null,
+     "ready": [
+      "A",
+      "D"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      3,
+      "r0"
+     ],
+     "record": "edge_add",
+     "subject": "e1",
+     "cause": null,
+     "ready": [
+      "D"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "D",
+        "e1"
+       ]
+      ]
+     },
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      4,
+      "r1"
+     ],
+     "record": "edge_remove",
+     "subject": "e1",
+     "cause": "del1",
+     "ready": [
+      "A",
+      "D"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      5,
+      "r1"
+     ],
+     "record": "tombstone",
+     "subject": "D",
+     "cause": "del1",
+     "ready": [
+      "A"
+     ],
+     "blocked": {},
+     "tombstoned": [
+      "D"
+     ]
+    },
+    {
+     "stamp": [
+      7,
+      "r1"
+     ],
+     "record": "node_restore",
+     "subject": "D",
+     "cause": "del1",
+     "ready": [
+      "A",
+      "D"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      8,
+      "r1"
+     ],
+     "record": "edge_restore",
+     "subject": "e1",
+     "cause": "del1",
+     "ready": [
+      "D"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "D",
+        "e1"
+       ]
+      ]
+     },
+     "tombstoned": []
+    }
+   ],
+   "responses": [
+    {
+     "op": "del1",
+     "node": "D",
+     "candidate": "C",
+     "outcome": "applied",
+     "affected_edges": [
+      "e1"
+     ],
+     "retained_lineage_edges": [],
+     "removed_edges": [
+      "e1"
+     ],
+     "namespaces_written": [
+      "a"
+     ],
+     "records": 3,
+     "pending_phases": 0,
+     "unauthorized_effects": false
+    },
+    {
+     "op": "del1",
+     "outcome": "applied",
+     "restored_edges": [
+      "e1"
+     ],
+     "not_restored_edges": [],
+     "records": 3
+    },
+    {
+     "outcome": "applied",
+     "records": 1
+    }
+   ],
+   "assertions": [
+    {
+     "assertion": "A-S-F12-04-1",
+     "obligation": "OB-08",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F12-04-2",
+     "obligation": "OB-06",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F12-04-3",
+     "obligation": "OB-02",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F12-04-4",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F12-04",
+   "family": "F12",
+   "candidate": "L",
+   "mode": "replicas",
+   "schedules": {
+    "mode": "enumerated",
+    "records": 4,
+    "schedules": 24,
+    "distinct_digests": 1,
+    "converged": true
+   },
+   "edge_history": {
+    "e1": {
+     "birth": "1b45c6821ea1f3c2c11b953d2df4cdda0e4514db3376b56e7593ceebf97e151e",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "stored_live": true,
+     "effective": true,
+     "removal_causes": [],
+     "restored_causes": [],
+     "payload": {
+      "weight": 7
+     }
+    }
+   },
+   "dangling": [],
+   "final_digest": "28e75cecd11982b6aa0428b4bf000a760a8e03101b545ea938c5facec834a72b",
+   "cold_rebuild_equal": true,
+   "replay_effects": 0,
+   "replay_resolver_calls": 0,
+   "record_ownership": {
+    "create@a": 2,
+    "edge_add@a": 1,
+    "edge_payload@a": 1,
+    "marker@a": 1,
+    "node_restore@a": 1,
+    "tombstone@a": 1
+   },
+   "as_of": [
+    {
+     "stamp": [
+      1,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "A",
+     "cause": null,
+     "ready": [
+      "A"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      2,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "D",
+     "cause": null,
+     "ready": [
+      "A",
+      "D"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      3,
+      "r0"
+     ],
+     "record": "edge_add",
+     "subject": "e1",
+     "cause": null,
+     "ready": [
+      "D"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "D",
+        "e1"
+       ]
+      ]
+     },
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      4,
+      "r1"
+     ],
+     "record": "tombstone",
+     "subject": "D",
+     "cause": "del1",
+     "ready": [
+      "A"
+     ],
+     "blocked": {},
+     "tombstoned": [
+      "D"
+     ]
+    },
+    {
+     "stamp": [
+      5,
+      "r1"
+     ],
+     "record": "node_restore",
+     "subject": "D",
+     "cause": "del1",
+     "ready": [
+      "D"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "D",
+        "e1"
+       ]
+      ]
+     },
+     "tombstoned": []
+    }
+   ],
+   "responses": [
+    {
+     "op": "del1",
+     "node": "D",
+     "candidate": "L",
+     "outcome": "applied",
+     "affected_edges": [
+      "e1"
+     ],
+     "removed_edges": [],
+     "namespaces_written": [
+      "a"
+     ],
+     "records": 1,
+     "cross_namespace_effects": false
+    },
+    {
+     "op": "del1",
+     "outcome": "applied",
+     "restored_edges": [],
+     "not_restored_edges": [],
+     "records": 2
+    },
+    {
+     "outcome": "applied",
+     "records": 1
+    }
+   ],
+   "assertions": [
+    {
+     "assertion": "A-S-F12-04-1",
+     "obligation": "OB-08",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F12-04-2",
+     "obligation": "OB-06",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F12-04-3",
+     "obligation": "OB-02",
+     "outcome": "fail"
+    },
+    {
+     "assertion": "A-S-F12-04-4",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F12-05",
+   "family": "F12",
+   "candidate": "C",
+   "mode": "replicas",
+   "schedules": {
+    "mode": "sampled",
+    "records": 7,
+    "schedules": 240,
+    "distinct_digests": 1,
+    "converged": true
+   },
+   "edge_history": {
+    "e1": {
+     "birth": "c17ac4b08b2acee72f47d2af1b9b02a88ac1fd29733636363e29f40510542b5f",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "stored_live": true,
+     "effective": true,
+     "removal_causes": [
+      "del1"
+     ],
+     "restored_causes": [
+      "del1"
+     ],
+     "payload": {}
+    },
+    "late1": {
+     "birth": "25a800471d465a2dc259daa73130e5d04a672ce1c9d44400e1539bad0144bb14",
+     "from": "A2",
+     "to": "D",
+     "type": "blocks",
+     "stored_live": true,
+     "effective": true,
+     "removal_causes": [],
+     "restored_causes": [],
+     "payload": {}
+    }
+   },
+   "dangling": [],
+   "final_digest": "57ed84a94187396911beabf0f7840a85ec25b1bb30dfb7ea0b437b919dbffeba",
+   "cold_rebuild_equal": true,
+   "replay_effects": 0,
+   "replay_resolver_calls": 0,
+   "record_ownership": {
+    "create@a": 3,
+    "edge_add@a": 2,
+    "edge_remove@a": 1,
+    "edge_restore@a": 1,
+    "marker@a": 2,
+    "node_restore@a": 1,
+    "tombstone@a": 1
+   },
+   "as_of": [
+    {
+     "stamp": [
+      1,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "A",
+     "cause": null,
+     "ready": [
+      "A"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      2,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "A2",
+     "cause": null,
+     "ready": [
+      "A",
+      "A2"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      3,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "D",
+     "cause": null,
+     "ready": [
+      "A",
+      "A2",
+      "D"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      4,
+      "r0"
+     ],
+     "record": "edge_add",
+     "subject": "e1",
+     "cause": null,
+     "ready": [
+      "A2",
+      "D"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "D",
+        "e1"
+       ]
+      ]
+     },
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      5,
+      "r1"
+     ],
+     "record": "edge_remove",
+     "subject": "e1",
+     "cause": "del1",
+     "ready": [
+      "A",
+      "A2",
+      "D"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      5,
+      "r2"
+     ],
+     "record": "edge_add",
+     "subject": "late1",
+     "cause": null,
+     "ready": [
+      "A",
+      "D"
+     ],
+     "blocked": {
+      "A2": [
+       [
+        "D",
+        "late1"
+       ]
+      ]
+     },
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      6,
+      "r1"
+     ],
+     "record": "tombstone",
+     "subject": "D",
+     "cause": "del1",
+     "ready": [
+      "A"
+     ],
+     "blocked": {
+      "A2": [
+       [
+        "D",
+        "late1"
+       ]
+      ]
+     },
+     "tombstoned": [
+      "D"
+     ]
+    },
+    {
+     "stamp": [
+      8,
+      "r1"
+     ],
+     "record": "node_restore",
+     "subject": "D",
+     "cause": "del1",
+     "ready": [
+      "A",
+      "D"
+     ],
+     "blocked": {
+      "A2": [
+       [
+        "D",
+        "late1"
+       ]
+      ]
+     },
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      9,
+      "r1"
+     ],
+     "record": "edge_restore",
+     "subject": "e1",
+     "cause": "del1",
+     "ready": [
+      "D"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "D",
+        "e1"
+       ]
+      ],
+      "A2": [
+       [
+        "D",
+        "late1"
+       ]
+      ]
+     },
+     "tombstoned": []
+    }
+   ],
+   "responses": [
+    {
+     "op": "del1",
+     "node": "D",
+     "candidate": "C",
+     "outcome": "applied",
+     "affected_edges": [
+      "e1"
+     ],
+     "retained_lineage_edges": [],
+     "removed_edges": [
+      "e1"
+     ],
+     "namespaces_written": [
+      "a"
+     ],
+     "records": 3,
+     "pending_phases": 0,
+     "unauthorized_effects": false
+    },
+    {
+     "op": "del1",
+     "outcome": "applied",
+     "restored_edges": [
+      "e1"
+     ],
+     "not_restored_edges": [],
+     "records": 3
+    },
+    {
+     "outcome": "applied",
+     "records": 1
+    }
+   ],
+   "assertions": [
+    {
+     "assertion": "A-S-F12-05-1",
+     "obligation": "OB-08",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F12-05-2",
+     "obligation": "OB-02",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F12-05-3",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F12-05-4",
+     "obligation": "OB-10",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F12-05-5",
+     "obligation": "OB-06",
+     "outcome": "pass"
+    }
+   ]
+  },
+  {
+   "scenario": "S-F12-05",
+   "family": "F12",
+   "candidate": "L",
+   "mode": "replicas",
+   "schedules": {
+    "mode": "enumerated",
+    "records": 4,
+    "schedules": 24,
+    "distinct_digests": 1,
+    "converged": true
+   },
+   "edge_history": {
+    "e1": {
+     "birth": "c17ac4b08b2acee72f47d2af1b9b02a88ac1fd29733636363e29f40510542b5f",
+     "from": "A",
+     "to": "D",
+     "type": "blocks",
+     "stored_live": true,
+     "effective": true,
+     "removal_causes": [],
+     "restored_causes": [],
+     "payload": {}
+    },
+    "late1": {
+     "birth": "25a800471d465a2dc259daa73130e5d04a672ce1c9d44400e1539bad0144bb14",
+     "from": "A2",
+     "to": "D",
+     "type": "blocks",
+     "stored_live": true,
+     "effective": true,
+     "removal_causes": [],
+     "restored_causes": [],
+     "payload": {}
+    }
+   },
+   "dangling": [],
+   "final_digest": "f0204b09ff7a97c0f8b0558a31990c970b531a9310a42c4eedf88fcd9f24408c",
+   "cold_rebuild_equal": true,
+   "replay_effects": 0,
+   "replay_resolver_calls": 0,
+   "record_ownership": {
+    "create@a": 3,
+    "edge_add@a": 2,
+    "marker@a": 1,
+    "node_restore@a": 1,
+    "tombstone@a": 1
+   },
+   "as_of": [
+    {
+     "stamp": [
+      1,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "A",
+     "cause": null,
+     "ready": [
+      "A"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      2,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "A2",
+     "cause": null,
+     "ready": [
+      "A",
+      "A2"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      3,
+      "r0"
+     ],
+     "record": "create",
+     "subject": "D",
+     "cause": null,
+     "ready": [
+      "A",
+      "A2",
+      "D"
+     ],
+     "blocked": {},
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      4,
+      "r0"
+     ],
+     "record": "edge_add",
+     "subject": "e1",
+     "cause": null,
+     "ready": [
+      "A2",
+      "D"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "D",
+        "e1"
+       ]
+      ]
+     },
+     "tombstoned": []
+    },
+    {
+     "stamp": [
+      5,
+      "r1"
+     ],
+     "record": "tombstone",
+     "subject": "D",
+     "cause": "del1",
+     "ready": [
+      "A",
+      "A2"
+     ],
+     "blocked": {},
+     "tombstoned": [
+      "D"
+     ]
+    },
+    {
+     "stamp": [
+      6,
+      "r1"
+     ],
+     "record": "node_restore",
+     "subject": "D",
+     "cause": "del1",
+     "ready": [
+      "D"
+     ],
+     "blocked": {
+      "A": [
+       [
+        "D",
+        "e1"
+       ]
+      ],
+      "A2": [
+       [
+        "D",
+        "late1"
+       ]
+      ]
+     },
+     "tombstoned": []
+    }
+   ],
+   "responses": [
+    {
+     "op": "del1",
+     "node": "D",
+     "candidate": "L",
+     "outcome": "applied",
+     "affected_edges": [
+      "e1"
+     ],
+     "removed_edges": [],
+     "namespaces_written": [
+      "a"
+     ],
+     "records": 1,
+     "cross_namespace_effects": false
+    },
+    {
+     "op": "del1",
+     "outcome": "applied",
+     "restored_edges": [],
+     "not_restored_edges": [],
+     "records": 2
+    },
+    {
+     "outcome": "applied",
+     "records": 1
+    }
+   ],
+   "assertions": [
+    {
+     "assertion": "A-S-F12-05-1",
+     "obligation": "OB-08",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F12-05-2",
+     "obligation": "OB-02",
+     "outcome": "fail"
+    },
+    {
+     "assertion": "A-S-F12-05-3",
+     "obligation": "OB-01",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F12-05-4",
+     "obligation": "OB-10",
+     "outcome": "pass"
+    },
+    {
+     "assertion": "A-S-F12-05-5",
+     "obligation": "OB-06",
+     "outcome": "pass"
+    }
+   ]
+  }
+ ],
+ "coverage": {
+  "schedule_basis": "two concurrent writer replicas (plus duplicate delivery) over a shared setup; every delivery order of non-setup records when <= 6, else 240 seeded orders (seed 9009); setup delivered first",
+  "per_candidate": {
+   "C": {
+    "scenarios": 9,
+    "schedules": 1620,
+    "enumerated": 6,
+    "sampled": 3,
+    "converged": 9
+   },
+   "L": {
+    "scenarios": 9,
+    "schedules": 84,
+    "enumerated": 9,
+    "sampled": 0,
+    "converged": 9
+   }
+  },
+  "covered": [
+   "late incoming edge (S-F11-01)",
+   "late outgoing blocker-role edge (S-F11-02)",
+   "delete vs independent removal (S-F11-03)",
+   "duplicate delivery + retry (S-F11-04)",
+   "interrupted multi-namespace delete + retry (S-F11-05, sequential)",
+   "delete vs payload update (S-F11-06)",
+   "delete vs completion + cold rebuild (S-F11-07)",
+   "restore vs independent removal (S-F12-02 sequential, S-F12-03 concurrent)",
+   "restore vs payload update (S-F12-04)",
+   "restore vs late edge (S-F12-05)",
+   "partial authority (S-F08-04)",
+   "inert ref through rebuild (S-F09-01)"
+  ],
+  "not_covered": [
+   "three or more concurrent writers",
+   "concurrent deletion of both endpoints of one edge",
+   "concurrent deletion of the same node by two replicas with different operation names",
+   "restore racing a partially-applied (interrupted) cross-namespace deletion",
+   "preview/apply racing a concurrent replica merge (only a local add between preview and apply is covered)",
+   "late edges into a node deleted and then purged (#26; no purge exists)",
+   "concurrent AppSpec change of which edge types block"
+  ],
+  "limits": "Bounded representative pairs, not a convergence proof. Sampled scenarios cover 240 of up to 5040 orders. As-of explanations follow merged (lamport, replica) order, not wall-clock; a replica's local as-of before merge can differ. Restore is a candidate (model) operation only; shipped pim has none."
+ },
+ "controls": [
+  {
+   "id": "NC-02",
+   "scenario": "S-F12-02",
+   "candidate": "ctl-lww-restore",
+   "layer": "control",
+   "what": "LWW edge-presence restore must be detected as resurrection (OB-07).",
+   "must_fail": [
+    "A-S-F12-02-1"
+   ],
+   "failed": [
+    "A-S-F12-02-1"
+   ],
+   "detected": true
+  },
+  {
+   "id": "NC-04",
+   "scenario": "S-F12-03",
+   "candidate": "ctl-order-dependent",
+   "layer": "control",
+   "what": "A delivery-order-dependent fold must be detected as non-convergent (OB-08).",
+   "must_fail": [
+    "A-S-F12-03-1"
+   ],
+   "failed": [
+    "A-S-F12-03-1",
+    "A-S-F12-03-2"
+   ],
+   "detected": true
+  }
+ ],
+ "hybrid": "none: no hybrid candidate was frozen or run"
+}

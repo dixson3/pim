@@ -1,0 +1,913 @@
+{
+ "schema": "plan009-evidence/1",
+ "layer": "shipped",
+ "candidate": "S",
+ "generated_utc": "2026-10-27T23:43:30Z",
+ "base_commit": "30052b3fd30d9330b713be60cd40e36a5f76acf7",
+ "bundle_head": "04fa6ae12fe12c60b1081205d30d159d4677c95e",
+ "production_drift_vs_head": "none (no diff in crates/ Cargo.toml Cargo.lock apps/)",
+ "export": "git archive <base> Cargo.toml Cargo.lock rust-toolchain.toml apps crates -> <cache>/src-<base>; probe files copied in; repository untouched",
+ "frozen": {
+  "scenarios_sha256": "b114fdf6e940a13fb9671c8b04c26ac2739bff8447cdfcd8ca94cfba34f6fd6f",
+  "contracts_sha256": "f99fc2633f86f39dd85ee36166d5da2f17d4dc591cd0630036829aa32f408c73"
+ },
+ "probe_sources": {
+  "plan009_core.rs": "70e876be47f2311dfbfa8363b582951018be5fcc192bb66e21aa9a044dce3957",
+  "plan009_git.rs": "4d7cb280ddb6b873126f5f8f6464615c03562bf2e656435cd8453845d45ce5ff",
+  "plan009_sqlite.rs": "2741a129570103a247156a580b2c2d9555b8998e7ede059a9f8711c6571c1b00",
+  "exp-001-probe.rs": "95e52453331951b7348cb2cace36a1fd5a1db4d384b5643287a6d49fd350d6f1"
+ },
+ "isolation": {
+  "sandbox_exec": true,
+  "sandbox_selftest": {
+   "repo_write": "denied",
+   "network_connect": "denied"
+  },
+  "network": "denied by sandbox profile during every probe command",
+  "repo_write": "denied by sandbox profile (repository, ~/.pim, ~/.config/pim, ~/.beads)",
+  "cargo_fetch_exit": 0,
+  "repo_status_unchanged": true,
+  "beads_files_modified_during_run": 0,
+  "bd_pim_gh_invocations": 0,
+  "stores": "MemoryJournal, tempfile SQLite and tempfile bare git repositories only"
+ },
+ "commands": [
+  {
+   "label": "calib-readiness",
+   "command": "cargo test --offline --locked -p pim-core --test readiness",
+   "cwd": "<cache>/src-<base> (disposable export)",
+   "exit": 0,
+   "seconds": 0,
+   "passed": 10,
+   "failed": 0,
+   "ignored": 0,
+   "filtered": 0,
+   "status": "pass",
+   "log": "evidence/logs/shipped-calib-readiness.log",
+   "log_sha256": "548e9cccac830c36d1fc2ff622d6115386056d259fabfee58c5fc3b8c62bdb9c"
+  },
+  {
+   "label": "calib-store",
+   "command": "cargo test --offline --locked -p pim-core --lib store::tests::",
+   "cwd": "<cache>/src-<base> (disposable export)",
+   "exit": 0,
+   "seconds": 0,
+   "passed": 11,
+   "failed": 0,
+   "ignored": 0,
+   "filtered": 43,
+   "status": "pass",
+   "log": "evidence/logs/shipped-calib-store.log",
+   "log_sha256": "532a72c3849c1144e305fc1cf46cbcc53553f816e3f09f0804702c0b2139bdc0"
+  },
+  {
+   "label": "calib-sqlite-journal",
+   "command": "cargo test --offline --locked -p pim-sqlite --test journal",
+   "cwd": "<cache>/src-<base> (disposable export)",
+   "exit": 0,
+   "seconds": 0,
+   "passed": 6,
+   "failed": 0,
+   "ignored": 0,
+   "filtered": 0,
+   "status": "pass",
+   "log": "evidence/logs/shipped-calib-sqlite-journal.log",
+   "log_sha256": "67cd817274b63983a3614d02bc4bcd0d12caa359d21a4d537609c4048c63dd8b"
+  },
+  {
+   "label": "calib-sqlite-namespace",
+   "command": "cargo test --offline --locked -p pim-sqlite --test shapes namespace_isolation_",
+   "cwd": "<cache>/src-<base> (disposable export)",
+   "exit": 0,
+   "seconds": 0,
+   "passed": 2,
+   "failed": 0,
+   "ignored": 0,
+   "filtered": 0,
+   "status": "pass",
+   "log": "evidence/logs/shipped-calib-sqlite-namespace.log",
+   "log_sha256": "a60b1d463a8c86d77fa5db4976c8c2368640b96d9d548b714e4708775857d515"
+  },
+  {
+   "label": "exp001-scratch",
+   "command": "cargo test --offline --locked -p pim-core --test exp001_scratch -- --nocapture",
+   "cwd": "<cache>/src-<base> (disposable export)",
+   "exit": 0,
+   "seconds": 1,
+   "passed": 3,
+   "failed": 0,
+   "ignored": 0,
+   "filtered": 0,
+   "status": "pass",
+   "log": "evidence/logs/shipped-exp001-scratch.log",
+   "log_sha256": "d55d6b3d3ebd8aafdec5e26a68d37cb8bcf118f93a3126b463c988b17c75be77"
+  },
+  {
+   "label": "plan009-core",
+   "command": "cargo test --offline --locked -p pim-core --test plan009_core -- --nocapture --test-threads=1",
+   "cwd": "<cache>/src-<base> (disposable export)",
+   "exit": 0,
+   "seconds": 0,
+   "passed": 11,
+   "failed": 0,
+   "ignored": 0,
+   "filtered": 0,
+   "status": "pass",
+   "log": "evidence/logs/shipped-plan009-core.log",
+   "log_sha256": "99a85c0c79643d81203848760e5b884d140eb13fe7fab5499cdb45291d61e984"
+  },
+  {
+   "label": "plan009-sqlite",
+   "command": "cargo test --offline --locked -p pim-sqlite --test plan009_sqlite -- --nocapture",
+   "cwd": "<cache>/src-<base> (disposable export)",
+   "exit": 0,
+   "seconds": 1,
+   "passed": 1,
+   "failed": 0,
+   "ignored": 0,
+   "filtered": 0,
+   "status": "pass",
+   "log": "evidence/logs/shipped-plan009-sqlite.log",
+   "log_sha256": "da2f3ef5f95914625a7b326633a120c310a04ff18a5381c52125fb2d78998283"
+  },
+  {
+   "label": "plan009-git",
+   "command": "cargo test --offline --locked -p pim-git --test plan009_git -- --nocapture",
+   "cwd": "<cache>/src-<base> (disposable export)",
+   "exit": 0,
+   "seconds": 1,
+   "passed": 1,
+   "failed": 0,
+   "ignored": 0,
+   "filtered": 0,
+   "status": "pass",
+   "log": "evidence/logs/shipped-plan009-git.log",
+   "log_sha256": "052c9db39bda654b7943c65eccdd6df75591df9b8d0814d6e3ff5305314bec7d"
+  }
+ ],
+ "totals": {
+  "passed": 45,
+  "failed": 0,
+  "ignored": 0
+ },
+ "calibration_existing_tests": {
+  "passed": 29,
+  "failed": 0,
+  "note": "EXP-001 reported 29 existing tests; this is an independent rerun at the pinned commit"
+ },
+ "observations": {
+  "B-01": {
+   "obs": {
+    "A_blocked_before": true,
+    "A_ready_after": true,
+    "D_closed_at_none": true,
+    "D_edges_in": 1,
+    "D_edges_out": 1,
+    "D_status": "open",
+    "D_tombstoned": true,
+    "blocking_edge_still_live": true,
+    "edge_remove_records": 0,
+    "journal_records_added": 1,
+    "outgoing_cleanup_after_tombstone": "conflict",
+    "release_mechanism": "tombstone-satisfaction",
+    "reverse_fold_equal": true
+   },
+   "probe": "B-01",
+   "scenario": "S-F01-01"
+  },
+  "B-02": {
+   "obs": {
+    "A_ready_after": true,
+    "A_ready_before": true,
+    "D_close_reason": "done",
+    "D_status_after": "closed",
+    "frontier": [
+     "A"
+    ]
+   },
+   "probe": "B-02",
+   "scenario": "S-F01-02"
+  },
+  "B-03": {
+   "obs": {
+    "X_ready_after": true,
+    "X_ready_between_steps": true,
+    "atomic_across_namespaces": false,
+    "namespaces_written": [
+     "a",
+     "b"
+    ],
+    "remove_in_a_after_tombstone": "ok",
+    "single_apply_two_namespaces": "invalid_args",
+    "tombstone_in_b": "ok",
+    "unchanged_after_refusal": true
+   },
+   "probe": "B-03",
+   "scenario": "S-F08-03"
+  },
+  "B-04": {
+   "obs": {
+    "delivery_orders_equal": true,
+    "local_add_to_tombstoned": "conflict",
+    "merged_A_ready": true,
+    "merged_D_tombstoned": true,
+    "merged_edge_materialized": true,
+    "offline_replica_add": "ok",
+    "release_mechanism": "tombstone-satisfaction",
+    "stranded_report_exists": false
+   },
+   "probe": "B-04",
+   "scenario": "S-F11-01"
+  },
+  "B-05": {
+   "obs": {
+    "A_blocked": true,
+    "A_blockers": 2,
+    "frontier_after": [
+     "B",
+     "C"
+    ],
+    "frontier_before": [
+     "D"
+    ]
+   },
+   "probe": "B-05",
+   "scenario": "S-F05-01"
+  },
+  "B-06": {
+   "obs": {
+    "ids_distinct": true,
+    "live_edges": 1,
+    "old_id_in_journal": true,
+    "old_id_live": false
+   },
+   "probe": "B-06",
+   "scenario": "S-F07-02"
+  },
+  "B-07": {
+   "obs": {
+    "op_edge_update_parses": false,
+    "op_restore_parses": false,
+    "op_untombstone_parses": false,
+    "readd_edge_to_tombstoned": "conflict",
+    "reopen_tombstoned": "conflict",
+    "set_on_tombstoned": "conflict"
+   },
+   "probe": "B-07",
+   "scenario": "S-F12-01"
+  },
+  "B-08": {
+   "obs": {
+    "P_blocked_after_Q_tombstone": true,
+    "P_blocked_before": true,
+    "P_blockers_after": [
+     "blocks"
+    ],
+    "Q_blocked_before": true,
+    "cycle_nodes_reported": [
+     "Q"
+    ],
+    "cycle_size": 2
+   },
+   "probe": "B-08",
+   "scenario": "S-F06-03"
+  },
+  "B-09": {
+   "obs": {
+    "X_blocked": true,
+    "Y_blocked": true,
+    "Y_ready_after_X_tombstone": true,
+    "Z_blocked_after": true,
+    "cycles_reported": 0,
+    "release_mechanism": "tombstone-satisfaction"
+   },
+   "probe": "B-09",
+   "scenario": "S-F06-02"
+  },
+  "B-10": {
+   "obs": {
+    "central_X_ready_after_b_tombstone": true,
+    "central_namespaces": [
+     "a",
+     "b"
+    ],
+    "tenant_a_X_blocked_after_b_tombstone": true,
+    "tenant_a_X_blocked_missing_endpoint": true,
+    "tenant_a_sees_D": false,
+    "tenant_b_sees_incoming_edges": 0,
+    "tenant_b_write_into_a": "not_found"
+   },
+   "probe": "B-10",
+   "scenario": "S-F08-02"
+  },
+  "B-11": {
+   "obs": {
+    "A_ready_after_rebuild": true,
+    "D_tombstoned": true,
+    "cold_rebuild_equal": true,
+    "journal_records": 5,
+    "ref_retained": true
+   },
+   "probe": "B-11",
+   "scenario": "S-F09-01"
+  },
+  "B-12": {
+   "obs": {
+    "edges_in_T1_count": 1,
+    "edges_in_T1_point_elsewhere": true,
+    "edges_in_T2_count": 1
+   },
+   "probe": "B-12",
+   "scenario": "S-F07-02"
+  },
+  "B-13": {
+   "obs": {
+    "negative_ad8_expectation_blocked_after_tombstone": false,
+    "positive_completion_releases": true
+   },
+   "probe": "B-13",
+   "scenario": "S-F01-01"
+  }
+ },
+ "cells": [
+  {
+   "assertion": "A-S-F01-01-1",
+   "scenario": "S-F01-01",
+   "obligation": "OB-01",
+   "binding": true,
+   "candidate": "S",
+   "layer": "shipped",
+   "outcome": "pass",
+   "observed": {
+    "D_status": "open",
+    "closed_at_none": true
+   },
+   "basis": "measured B-01: deleted node status/closed_at"
+  },
+  {
+   "assertion": "A-S-F01-01-2",
+   "scenario": "S-F01-01",
+   "obligation": "OB-02",
+   "binding": true,
+   "candidate": "S",
+   "layer": "shipped",
+   "outcome": "fail",
+   "observed": {
+    "release_mechanism": "tombstone-satisfaction",
+    "edge_remove_records": 0
+   },
+   "basis": "measured B-01: dependent released while blocking edge live and 0 EdgeRemove records"
+  },
+  {
+   "assertion": "A-S-F01-01-3",
+   "scenario": "S-F01-01",
+   "obligation": "OB-01",
+   "binding": true,
+   "candidate": "S",
+   "layer": "shipped",
+   "outcome": "pass",
+   "observed": "open",
+   "basis": "measured B-01"
+  },
+  {
+   "assertion": "A-S-F01-01-4",
+   "scenario": "S-F01-01",
+   "obligation": "OB-04",
+   "binding": true,
+   "candidate": "S",
+   "layer": "shipped",
+   "outcome": "pass",
+   "observed": true,
+   "basis": "measured B-01"
+  },
+  {
+   "assertion": "A-S-F01-01-5",
+   "scenario": "S-F01-01",
+   "obligation": "OB-06",
+   "binding": true,
+   "candidate": "S",
+   "layer": "shipped",
+   "outcome": "pass",
+   "observed": 1,
+   "basis": "measured B-01: incident edge retained, followable"
+  },
+  {
+   "assertion": "A-S-F01-01-6",
+   "scenario": "S-F01-01",
+   "obligation": "OB-06",
+   "binding": true,
+   "candidate": "S",
+   "layer": "shipped",
+   "outcome": "pass",
+   "observed": 1,
+   "basis": "measured B-01"
+  },
+  {
+   "assertion": "A-S-F01-01-7",
+   "scenario": "S-F01-01",
+   "obligation": "OB-10",
+   "binding": true,
+   "candidate": "S",
+   "layer": "shipped",
+   "outcome": "pass",
+   "observed": null,
+   "basis": "measured B-01: no survivor left blocked (vacuous; shipped has no stranded report)"
+  },
+  {
+   "assertion": "A-S-F01-01-8",
+   "scenario": "S-F01-01",
+   "obligation": "PM-07",
+   "binding": false,
+   "candidate": "S",
+   "layer": "shipped",
+   "outcome": "pass",
+   "observed": true,
+   "basis": "measured B-01 (non-binding PM-07)"
+  },
+  {
+   "assertion": "A-S-F01-02-2",
+   "scenario": "S-F01-02",
+   "obligation": "OB-02",
+   "binding": true,
+   "candidate": "S",
+   "layer": "shipped",
+   "outcome": "pass",
+   "observed": null,
+   "basis": "measured B-02: no release event"
+  },
+  {
+   "assertion": "A-S-F01-02-3",
+   "scenario": "S-F01-02",
+   "obligation": "OB-01",
+   "binding": true,
+   "candidate": "S",
+   "layer": "shipped",
+   "outcome": "pass",
+   "observed": "closed",
+   "basis": "measured B-02"
+  },
+  {
+   "assertion": "A-S-F01-02-4",
+   "scenario": "S-F01-02",
+   "obligation": "OB-11",
+   "binding": true,
+   "candidate": "S",
+   "layer": "shipped",
+   "outcome": "pass",
+   "observed": null,
+   "basis": "measured B-02: A ready before and after"
+  },
+  {
+   "assertion": "A-S-F01-02-5",
+   "scenario": "S-F01-02",
+   "obligation": "OB-11",
+   "binding": true,
+   "candidate": "S",
+   "layer": "shipped",
+   "outcome": "pass",
+   "observed": [
+    "A"
+   ],
+   "basis": "measured B-02"
+  },
+  {
+   "assertion": "A-S-F05-01-1",
+   "scenario": "S-F05-01",
+   "obligation": "OB-11",
+   "binding": true,
+   "candidate": "S",
+   "layer": "shipped",
+   "outcome": "pass",
+   "observed": 2,
+   "basis": "measured B-05"
+  },
+  {
+   "assertion": "A-S-F05-01-2",
+   "scenario": "S-F05-01",
+   "obligation": "OB-11",
+   "binding": true,
+   "candidate": "S",
+   "layer": "shipped",
+   "outcome": "pass",
+   "observed": 2,
+   "basis": "measured B-05"
+  },
+  {
+   "assertion": "A-S-F05-01-4",
+   "scenario": "S-F05-01",
+   "obligation": "OB-02",
+   "binding": true,
+   "candidate": "S",
+   "layer": "shipped",
+   "outcome": "fail",
+   "observed": [
+    "B",
+    "C"
+   ],
+   "basis": "measured B-05 + B-01 mechanism: B and C released by tombstone-satisfaction (edges retained)"
+  },
+  {
+   "assertion": "A-S-F05-01-7",
+   "scenario": "S-F05-01",
+   "obligation": "PM-07",
+   "binding": false,
+   "candidate": "S",
+   "layer": "shipped",
+   "outcome": "pass",
+   "observed": [
+    "B",
+    "C"
+   ],
+   "basis": "measured B-05 (non-binding PM-07)"
+  },
+  {
+   "assertion": "A-S-F06-02-1",
+   "scenario": "S-F06-02",
+   "obligation": "OB-12",
+   "binding": true,
+   "candidate": "S",
+   "layer": "shipped",
+   "outcome": "pass",
+   "observed": true,
+   "basis": "measured B-09"
+  },
+  {
+   "assertion": "A-S-F06-02-2",
+   "scenario": "S-F06-02",
+   "obligation": "OB-12",
+   "binding": true,
+   "candidate": "S",
+   "layer": "shipped",
+   "outcome": "pass",
+   "observed": true,
+   "basis": "measured B-09"
+  },
+  {
+   "assertion": "A-S-F06-02-4",
+   "scenario": "S-F06-02",
+   "obligation": "OB-02",
+   "binding": true,
+   "candidate": "S",
+   "layer": "shipped",
+   "outcome": "fail",
+   "observed": "tombstone-satisfaction",
+   "basis": "measured B-09"
+  },
+  {
+   "assertion": "A-S-F06-02-6",
+   "scenario": "S-F06-02",
+   "obligation": "OB-12",
+   "binding": true,
+   "candidate": "S",
+   "layer": "shipped",
+   "outcome": "pass",
+   "observed": true,
+   "basis": "measured B-09"
+  },
+  {
+   "assertion": "A-S-F06-03-4",
+   "scenario": "S-F06-03",
+   "obligation": "OB-12",
+   "binding": true,
+   "candidate": "S",
+   "layer": "shipped",
+   "outcome": "pass",
+   "observed": [
+    "blocks"
+   ],
+   "basis": "measured B-08"
+  },
+  {
+   "assertion": "A-S-F07-02-1",
+   "scenario": "S-F07-02",
+   "obligation": "OB-06",
+   "binding": true,
+   "candidate": "S",
+   "layer": "shipped",
+   "outcome": "fail",
+   "observed": {
+    "ids_distinct": true
+   },
+   "basis": "measured B-06 + source: ids distinct, but shipped EdgeRemove records carry no name, so removed_by 'manual-1' cannot hold"
+  },
+  {
+   "assertion": "A-S-F07-02-2",
+   "scenario": "S-F07-02",
+   "obligation": "OB-06",
+   "binding": true,
+   "candidate": "S",
+   "layer": "shipped",
+   "outcome": "pass",
+   "observed": true,
+   "basis": "measured B-06"
+  },
+  {
+   "assertion": "A-S-F08-03-1",
+   "scenario": "S-F08-03",
+   "obligation": "OB-05",
+   "binding": true,
+   "candidate": "S",
+   "layer": "shipped",
+   "outcome": "unsupported",
+   "observed": {
+    "single": "invalid_args",
+    "separate": [
+     "ok",
+     "ok"
+    ]
+   },
+   "basis": "measured B-03: no single multi-namespace deletion; one apply refused invalid_args; two separate applies succeed non-atomically"
+  },
+  {
+   "assertion": "A-S-F08-03-2",
+   "scenario": "S-F08-03",
+   "obligation": "OB-02",
+   "binding": true,
+   "candidate": "S",
+   "layer": "shipped",
+   "outcome": "fail",
+   "observed": true,
+   "basis": "measured B-03: X ready after tombstone, before any removal (tombstone-satisfaction)"
+  },
+  {
+   "assertion": "A-S-F08-02-2",
+   "scenario": "S-F08-02",
+   "obligation": "OB-02",
+   "binding": true,
+   "candidate": "S",
+   "layer": "shipped",
+   "outcome": "fail",
+   "observed": true,
+   "basis": "measured B-10: central view releases X by tombstone-satisfaction"
+  },
+  {
+   "assertion": "A-S-F08-02-4",
+   "scenario": "S-F08-02",
+   "obligation": "OB-10",
+   "binding": true,
+   "candidate": "S",
+   "layer": "shipped",
+   "outcome": "pass",
+   "observed": {
+    "central_X_ready": true,
+    "tenant_a_X_blocked": true
+   },
+   "basis": "measured B-10: vacuous in the global (central) view, where X is released; the tenant-a view separately keeps X blocked by a missing endpoint with no report (see calibrations: restricted-projection)"
+  },
+  {
+   "assertion": "A-S-F09-01-4",
+   "scenario": "S-F09-01",
+   "obligation": "OB-08",
+   "binding": true,
+   "candidate": "S",
+   "layer": "shipped",
+   "outcome": "pass",
+   "observed": true,
+   "basis": "measured B-11 (git bare tempdir)"
+  },
+  {
+   "assertion": "A-S-F09-01-3",
+   "scenario": "S-F09-01",
+   "obligation": "OB-16",
+   "binding": true,
+   "candidate": "S",
+   "layer": "shipped",
+   "outcome": "pass",
+   "observed": true,
+   "basis": "measured B-11"
+  },
+  {
+   "assertion": "A-S-F09-01-1",
+   "scenario": "S-F09-01",
+   "obligation": "OB-16",
+   "binding": true,
+   "candidate": "S",
+   "layer": "shipped",
+   "outcome": "not-run",
+   "observed": null,
+   "basis": "no effect counter exists in the shipped layer; source shows Store::rebuild folds without dispatching triggers (inference, not counted)"
+  },
+  {
+   "assertion": "A-S-F09-01-2",
+   "scenario": "S-F09-01",
+   "obligation": "OB-16",
+   "binding": true,
+   "candidate": "S",
+   "layer": "shipped",
+   "outcome": "pass",
+   "observed": null,
+   "basis": "measured: B-11 completed under a network-denying sandbox with the ref string retained verbatim; any resolution attempt would have had no network"
+  },
+  {
+   "assertion": "A-S-F09-01-5",
+   "scenario": "S-F09-01",
+   "obligation": "OB-02",
+   "binding": true,
+   "candidate": "S",
+   "layer": "shipped",
+   "outcome": "fail",
+   "observed": true,
+   "basis": "measured B-11: release by tombstone-satisfaction"
+  },
+  {
+   "assertion": "A-S-F11-01-1",
+   "scenario": "S-F11-01",
+   "obligation": "OB-08",
+   "binding": true,
+   "candidate": "S",
+   "layer": "shipped",
+   "outcome": "pass",
+   "observed": true,
+   "basis": "measured B-04: forward and reverse delivery"
+  },
+  {
+   "assertion": "A-S-F11-01-2",
+   "scenario": "S-F11-01",
+   "obligation": "OB-02",
+   "binding": true,
+   "candidate": "S",
+   "layer": "shipped",
+   "outcome": "fail",
+   "observed": "tombstone-satisfaction",
+   "basis": "measured B-04"
+  },
+  {
+   "assertion": "A-S-F11-01-5",
+   "scenario": "S-F11-01",
+   "obligation": "OB-06",
+   "binding": true,
+   "candidate": "S",
+   "layer": "shipped",
+   "outcome": "pass",
+   "observed": true,
+   "basis": "measured B-04: late edge materializes with birth identity"
+  },
+  {
+   "assertion": "A-S-F12-01-1",
+   "scenario": "S-F12-01",
+   "obligation": "OB-07",
+   "binding": true,
+   "candidate": "S",
+   "layer": "shipped",
+   "outcome": "unsupported",
+   "observed": {
+    "op_restore_parses": false,
+    "op_untombstone_parses": false,
+    "reopen_tombstoned": "conflict"
+   },
+   "basis": "measured B-07: no restore operation exists"
+  }
+ ],
+ "calibrations": [
+  {
+   "issue": "#14",
+   "probe": "B-12",
+   "limitation": "Stale incoming index for a historical same-id record with a changed endpoint",
+   "reproduced": true,
+   "observed": {
+    "edges_in_T1_count": 1,
+    "edges_in_T1_point_elsewhere": true,
+    "edges_in_T2_count": 1
+   },
+   "fixed": false
+  },
+  {
+   "issue": "#15",
+   "probe": "B-08",
+   "limitation": "Merged parent cycle reports only one node",
+   "reproduced": true,
+   "observed": {
+    "P_blocked_after_Q_tombstone": true,
+    "P_blocked_before": true,
+    "P_blockers_after": [
+     "blocks"
+    ],
+    "Q_blocked_before": true,
+    "cycle_nodes_reported": [
+     "Q"
+    ],
+    "cycle_size": 2
+   },
+   "fixed": false
+  },
+  {
+   "issue": "#16",
+   "probe": "B-09",
+   "limitation": "Merged blocks cycle not reported in ReadinessReport::cycles",
+   "reproduced": true,
+   "observed": {
+    "X_blocked": true,
+    "Y_blocked": true,
+    "Y_ready_after_X_tombstone": true,
+    "Z_blocked_after": true,
+    "cycles_reported": 0,
+    "release_mechanism": "tombstone-satisfaction"
+   },
+   "fixed": false
+  },
+  {
+   "issue": "tombstone-satisfaction",
+   "probe": "B-01",
+   "limitation": "Tombstoned prerequisite counts as satisfied while its edges stay live; no removal or completion is journaled (differs from accepted AD-8)",
+   "reproduced": true,
+   "observed": {
+    "A_blocked_before": true,
+    "A_ready_after": true,
+    "D_closed_at_none": true,
+    "D_edges_in": 1,
+    "D_edges_out": 1,
+    "D_status": "open",
+    "D_tombstoned": true,
+    "blocking_edge_still_live": true,
+    "edge_remove_records": 0,
+    "journal_records_added": 1,
+    "outgoing_cleanup_after_tombstone": "conflict",
+    "release_mechanism": "tombstone-satisfaction",
+    "reverse_fold_equal": true
+   },
+   "fixed": false
+  },
+  {
+   "issue": "restricted-projection",
+   "probe": "B-10",
+   "limitation": "Tenant-scoped projection cannot see foreign incoming edges; missing endpoint is unsatisfied and unreported",
+   "reproduced": true,
+   "observed": {
+    "central_X_ready_after_b_tombstone": true,
+    "central_namespaces": [
+     "a",
+     "b"
+    ],
+    "tenant_a_X_blocked_after_b_tombstone": true,
+    "tenant_a_X_blocked_missing_endpoint": true,
+    "tenant_a_sees_D": false,
+    "tenant_b_sees_incoming_edges": 0,
+    "tenant_b_write_into_a": "not_found"
+   },
+   "fixed": false
+  }
+ ],
+ "unsupported": [
+  {
+   "capability": "named deletion operation with incident-edge manifest",
+   "basis": "source: Op enum has Tombstone only (crates/pim-core/src/model.rs)"
+  },
+  {
+   "capability": "named / reasoned EdgeRemove record",
+   "basis": "source: Op::EdgeRemove{id} carries no name or reason"
+  },
+  {
+   "capability": "node restore / untombstone",
+   "basis": "measured B-07: no restore/untombstone Op parses; Reopen on tombstoned refused (conflict)"
+  },
+  {
+   "capability": "edge restore and edge payload update",
+   "basis": "measured B-07: no edge_update Op parses; re-add creates a new identity (B-06)"
+  },
+  {
+   "capability": "multi-namespace atomic apply",
+   "basis": "measured B-03: one apply spanning two namespaces is refused invalid_args"
+  },
+  {
+   "capability": "participation (Included/Excluded) register",
+   "basis": "source: no participation field/op at 30052b3 (accepted direction, not shipped)"
+  },
+  {
+   "capability": "deletion impact preview / snapshot token",
+   "basis": "source: no preview API"
+  },
+  {
+   "capability": "survivor policies (cancellation, cascade, replacement synchronization)",
+   "basis": "source: no such operations"
+  }
+ ],
+ "controls": [
+  {
+   "id": "NC-B1",
+   "what": "AD-8-style expectation 'dependent stays blocked after tombstone' against shipped",
+   "expected": true,
+   "observed": false,
+   "detected": true
+  },
+  {
+   "id": "PC-B2",
+   "what": "Positive control: completion releases the dependent",
+   "expected": true,
+   "observed": true,
+   "detected": true
+  },
+  {
+   "id": "NC-B3",
+   "what": "Inverted oracle: expect diamond frontier [D] after deleting D",
+   "expected": [
+    "D"
+   ],
+   "observed": [
+    "B",
+    "C"
+   ],
+   "detected": true
+  }
+ ],
+ "problems": []
+}

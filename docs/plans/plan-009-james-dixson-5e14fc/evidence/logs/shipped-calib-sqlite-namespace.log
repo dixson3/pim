@@ -1,0 +1,9 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running tests/shapes.rs (/Users/james/.cache/pim-plan009/target/debug/deps/shapes-f08b244b9f3942ab)
+
+running 2 tests
+test namespace_isolation_project_local_db ... ok
+test namespace_isolation_central_db ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+

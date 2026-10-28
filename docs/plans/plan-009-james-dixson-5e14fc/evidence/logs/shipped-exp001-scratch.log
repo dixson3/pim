@@ -1,0 +1,14 @@
+   Compiling pim-core v0.1.0 (/Users/james/.cache/pim-plan009/src-30052b3/crates/pim-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.68s
+     Running tests/exp001_scratch.rs (/Users/james/.cache/pim-plan009/target/debug/deps/exp001_scratch-dda91e7d6e45e5b8)
+
+running 3 tests
+cross-namespace edge exists; cascade batch invalid_args; journal/projection unchanged
+test cross_namespace_incoming_cleanup_cannot_share_apply_namespace ... ok
+tombstone-first batch refused with unchanged journal/projection; remove-first succeeds
+test same_namespace_remove_then_tombstone_is_atomic_but_reverse_order_fails ... ok
+one tombstone iota; retained incoming=1 outgoing=1; dependent ready; deleted status=open; reverse replay equal; outgoing cleanup/reopen=conflict
+test tombstone_keeps_both_indexes_releases_without_completion_and_late_fold_converges ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
