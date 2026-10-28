@@ -7,7 +7,7 @@ description: 'Design/probe investigation for #24: compare incident-edge tombston
 id: plan-009-james-dixson-5e14fc
 author: james-dixson
 created: '2026-10-27'
-status: executing
+status: complete
 deliverable_class: standard
 fingerprint: e83809d6a24e704d90b8b0c6fbcca822a700d73039fc03ceb22afdcb5c654519
 epic: pim-mol-5br
@@ -17,7 +17,7 @@ epic: pim-mol-5br
 **ID:** plan-009-james-dixson-5e14fc
 **Author:** james-dixson
 **Created:** 2026-10-27
-**Status:** executing
+**Status:** complete
 **Deliverable-class:** standard
 **Epic:** pim-mol-5br
 **Fingerprint:** e83809d6a24e704d90b8b0c6fbcca822a700d73039fc03ceb22afdcb5c654519
