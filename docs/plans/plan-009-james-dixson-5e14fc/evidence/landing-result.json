@@ -1,0 +1,302 @@
+{
+  "verdict": "pass",
+  "passed": true,
+  "reason": "the landing reached L_DONE with every step measured",
+  "remediation": null,
+  "halted": false,
+  "halted_at": null,
+  "resumed_from": null,
+  "journal_phase": "L_DONE",
+  "reached_terminal_state": true,
+  "steps_executed": [
+    "l0_lock_acquire",
+    "l1_down_merge",
+    "l2_merge",
+    "l3_validate_merged",
+    "l4_commit_merge",
+    "l6_push_one",
+    "l7_reconcile_writes",
+    "gate-consistency",
+    "retrospective-report",
+    "classify-deliverable",
+    "close-reconcile-step",
+    "verify-reconcile",
+    "recheck-criteria",
+    "l12_close_cascade",
+    "l13_complete_gate",
+    "l14_pour_fidelity",
+    "l15_update_status",
+    "l16_commit_and_push_two",
+    "l17_residual_mirroring",
+    "l18_prune",
+    "l19_redeploy"
+  ],
+  "inconclusive_steps": [],
+  "results": [
+    {
+      "step": "l0_lock_acquire",
+      "verdict": "pass",
+      "reason": "landing lock acquired",
+      "journal": "L_LOCKED",
+      "halting": true,
+      "detail": {}
+    },
+    {
+      "step": "l1_down_merge",
+      "verdict": "pass",
+      "reason": "main down-merged into plan-009-james-dixson-5e14fc-execute",
+      "journal": "L_DOWNMERGED",
+      "halting": true,
+      "detail": {}
+    },
+    {
+      "step": "l2_merge",
+      "verdict": "pass",
+      "reason": "plan-009-james-dixson-5e14fc-execute merged into main, UNCOMMITTED",
+      "journal": "L_MERGED_UNCOMMITTED",
+      "halting": true,
+      "detail": {}
+    },
+    {
+      "step": "l3_validate_merged",
+      "verdict": "pass",
+      "reason": "merged-state validation green (engine: validate-cmd)",
+      "journal": null,
+      "halting": true,
+      "detail": {
+        "engine": "validate-cmd",
+        "cross_plan_notice": null
+      }
+    },
+    {
+      "step": "l4_commit_merge",
+      "verdict": "pass",
+      "reason": "merge committed, post-merge tree assertion holds, landing lock released",
+      "journal": "L_VALIDATED",
+      "halting": true,
+      "detail": {
+        "merged_tree": "b800340fbfef054d3ee9cd4c3fa6787ac0f9c05c",
+        "lock_released": true
+      }
+    },
+    {
+      "step": "l6_push_one",
+      "verdict": "pass",
+      "reason": "push #1 complete \u2014 THE FIRST IRREVERSIBLE STEP HAS BEEN CROSSED. Every halt from here leaves the merge on the target; L3's FULL tier ran first, so what is on the target is validated.",
+      "journal": "L_PUSHED_1",
+      "halting": true,
+      "detail": {
+        "irreversible": true
+      }
+    },
+    {
+      "step": "l7_reconcile_writes",
+      "verdict": "pass",
+      "reason": "3 upstream write(s) posted and verified by read-back; 0 refused as contradicting their disposition",
+      "journal": "L_RECONCILED",
+      "halting": true,
+      "detail": {
+        "performed": [
+          {
+            "issue": "24",
+            "action": "comment",
+            "verified_by": "read-back",
+            "detail": "read-back found 1 comment(s); body match=True"
+          },
+          {
+            "issue": "24",
+            "action": "close",
+            "verified_by": "read-back",
+            "detail": "read-back state=CLOSED"
+          },
+          {
+            "issue": "7",
+            "action": "comment",
+            "verified_by": "read-back",
+            "detail": "read-back found 2 comment(s); body match=True"
+          }
+        ],
+        "refused": [],
+        "outward_facing": true
+      }
+    },
+    {
+      "step": "gate-consistency",
+      "verdict": "pass",
+      "reason": "gate-consistency clean",
+      "journal": null,
+      "halting": true,
+      "detail": {
+        "exit_code": 0
+      }
+    },
+    {
+      "step": "retrospective-report",
+      "verdict": "pass",
+      "reason": "retrospective-report clean",
+      "journal": null,
+      "halting": false,
+      "detail": {
+        "exit_code": 0
+      }
+    },
+    {
+      "step": "classify-deliverable",
+      "verdict": "pass",
+      "reason": "classify-deliverable clean",
+      "journal": null,
+      "halting": false,
+      "detail": {
+        "exit_code": 0
+      }
+    },
+    {
+      "step": "close-reconcile-step",
+      "verdict": "pass",
+      "reason": "close-reconcile-step clean",
+      "journal": null,
+      "halting": true,
+      "detail": {
+        "exit_code": 0
+      }
+    },
+    {
+      "step": "verify-reconcile",
+      "verdict": "pass",
+      "reason": "verify-reconcile clean",
+      "journal": null,
+      "halting": true,
+      "detail": {
+        "exit_code": 0
+      }
+    },
+    {
+      "step": "recheck-criteria",
+      "verdict": "pass",
+      "reason": "recheck-criteria clean",
+      "journal": null,
+      "halting": true,
+      "detail": {
+        "exit_code": 0
+      }
+    },
+    {
+      "step": "l12_close_cascade",
+      "verdict": "pass",
+      "reason": "cascade-close clean",
+      "journal": null,
+      "halting": true,
+      "detail": {
+        "destructive": true
+      }
+    },
+    {
+      "step": "l13_complete_gate",
+      "verdict": "pass",
+      "reason": "completion gate satisfied",
+      "journal": null,
+      "halting": true,
+      "detail": {}
+    },
+    {
+      "step": "l14_pour_fidelity",
+      "verdict": "pass",
+      "reason": "pour fidelity clean",
+      "journal": null,
+      "halting": true,
+      "detail": {}
+    },
+    {
+      "step": "l15_update_status",
+      "verdict": "pass",
+      "reason": "status set to complete",
+      "journal": "L_CLOSED",
+      "halting": true,
+      "detail": {}
+    },
+    {
+      "step": "l16_commit_and_push_two",
+      "verdict": "pass",
+      "reason": "plan-folder writes committed and pushed; working tree clean and zero unpushed commits",
+      "journal": "L_PUSHED_2",
+      "halting": true,
+      "detail": {
+        "porcelain": "",
+        "unpushed": 0
+      }
+    },
+    {
+      "step": "l17_residual_mirroring",
+      "verdict": "pass",
+      "reason": "no residual bead groups in the decision \u2014 nothing to mirror",
+      "journal": "L_MIRRORED",
+      "halting": true,
+      "detail": {
+        "proposed": [],
+        "applied": []
+      }
+    },
+    {
+      "step": "l18_prune",
+      "verdict": "pass",
+      "reason": "pruned under strategy `main`: plan-009-james-dixson-5e14fc-execute only; herdr tab PROPOSED, never closed",
+      "journal": "L_PRUNED",
+      "halting": true,
+      "detail": {
+        "strategy": "main",
+        "actions": [
+          {
+            "action": "worktree-teardown",
+            "status": "ok",
+            "result": {
+              "status": "ok",
+              "path": ".worktrees/plan-009-james-dixson-5e14fc",
+              "branch": "plan-009-james-dixson-5e14fc-execute",
+              "steps": {
+                "remove": {
+                  "ok": true,
+                  "detail": ""
+                },
+                "branch_delete": {
+                  "ok": true,
+                  "detail": "Deleted branch plan-009-james-dixson-5e14fc-execute (was 5cbc3dc)."
+                },
+                "prune": {
+                  "ok": true,
+                  "detail": ""
+                }
+              }
+            }
+          },
+          {
+            "action": "delete-execute-branch",
+            "branch": "plan-009-james-dixson-5e14fc-execute",
+            "via": "_worktree_teardown",
+            "ok": true,
+            "detail": "Deleted branch plan-009-james-dixson-5e14fc-execute (was 5cbc3dc)."
+          },
+          {
+            "action": "herdr-tab",
+            "decision": "PROPOSE",
+            "reason": "no tab id supplied. Provenance is unanswerable (#204/D-7), so a close is never inferred \u2014 closing a tab this session did not create would destroy scrollback that may be the only copy of something."
+          }
+        ],
+        "preserved": [
+          "(none \u2014 strategy `main`, no feature branch exists)"
+        ],
+        "destructive": true,
+        "teardown_status": "ok"
+      }
+    },
+    {
+      "step": "l19_redeploy",
+      "verdict": "pass",
+      "reason": "SKIPPED by the decision: The refreshed manifest merge preview reports touches_skills=false and lists only plan-bundle changes; no changed skill requires redeployment.. Surfaced here so 'the landing did less than you think' is never silent.",
+      "journal": "L_DONE",
+      "halting": false,
+      "detail": {
+        "skipped": true
+      }
+    }
+  ]
+}

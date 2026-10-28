@@ -1,0 +1,56 @@
+{
+  "schema": "yf-plan/landing-decision@1",
+  "manifest_digest": "sha256:1dd92dee2dca15cfc8b203ada3939f9e6b53f3446235dcd557cbe8e5f601765b",
+  "plan_id": "plan-009-james-dixson-5e14fc",
+  "authored_by": "lander",
+  "summary": "Land and publish plan-009 as a reviewed design/probe investigation only. Preserve merged validation, both pushes, reconciliation, closure checks, fidelity verification, residual handling and pruning. Publication order is explicit: post the exact revised attribution body to #24, then close #24 as investigation delivered, then post the exact partial-contribution body to #7 while leaving it open. The separate #24 comment is necessary because the installed close action does not publish its body. Deferred issues #15, #16, #25, #8, #26, #27, #28, #29 and #30 remain open without new publication writes. Handle tracker #33 after its mapped beads close, not as an additional plan-disposition row. The manual reconcile gate is already resolved according to evidence/landing.md; no new resolution or machine Test pass is asserted here. The refreshed fidelity report is clean after retyping the identity-only Begin wrapper, with no dependency removal. The ADR, INT-01, INT-02 and AD-8a remain unaccepted; concurrent retry/restore and preview limitations remain disclosed, and no implementation is authorized. Preserve the configured disposable staged-merge validation command. Skip only L19 redeployment because no skills changed. There are no upstream refusals or exceptional waivers.",
+  "upstream_writes": [
+    {
+      "issue": 24,
+      "action": "comment",
+      "body_path": "/tmp/pim009-upstream-24.md",
+      "body_sha256": "9c675db07bbbee9f2286e9aafe7532f7d612cf79ecda8acbbac36e98879e4247",
+      "rationale": "The include disposition requires attributable investigation delivery as well as closure. Publish this exact revised body before the separate close action because the installed close action does not post its supplied body. The comment attributes delivery to plan-009, discloses INT-02 and the residual retry/restore race, and distinguishes investigation completion from design acceptance or production implementation."
+    },
+    {
+      "issue": 24,
+      "action": "close",
+      "body_path": "/tmp/pim009-upstream-24.md",
+      "body_sha256": "9c675db07bbbee9f2286e9aafe7532f7d612cf79ecda8acbbac36e98879e4247",
+      "rationale": "The include disposition requires CLOSED. Close as investigation delivered only after the preceding comment action has published the exact attribution and qualifications. This close action supplies no substitute for that prior comment and does not accept the ADR, interpretations, restore policy or implementation."
+    },
+    {
+      "issue": 7,
+      "action": "comment",
+      "body_path": "/tmp/pim009-upstream-7.md",
+      "body_sha256": "f96ce77c7754c6ec8af980dc5011f2dc134fd45cd578614c165d059621768be0",
+      "rationale": "The partial disposition requires an attributable contribution while preserving OPEN. Publish the revised investigation summary with the unaccepted interpretations and unresolved retry/restore limitation; do not claim completion of the lifecycle umbrella, production implementation or conformance work."
+    }
+  ],
+  "upstream_refusals": [],
+  "residual_bead_groups": [],
+  "gate_adjudications": [],
+  "steps": {
+    "l0_lock_acquire": "enable",
+    "l1_down_merge": "enable",
+    "l2_merge": "enable",
+    "l3_validate_merged": "enable",
+    "l4_commit_merge": "enable",
+    "l6_push_one": "enable",
+    "l7_reconcile_writes": "enable",
+    "l8_close_chain_head": "enable",
+    "l9_close_reconcile_step": "enable",
+    "l10_verify_reconcile": "enable",
+    "l11_recheck_criteria": "enable",
+    "l12_close_cascade": "enable",
+    "l13_complete_gate": "enable",
+    "l14_pour_fidelity": "enable",
+    "l15_update_status": "enable",
+    "l16_commit_and_push_two": "enable",
+    "l17_residual_mirroring": "enable",
+    "l18_prune": "enable",
+    "l19_redeploy": "skip:The refreshed manifest merge preview reports touches_skills=false and lists only plan-bundle changes; no changed skill requires redeployment."
+  },
+  "exceptional": false,
+  "exception_rationale": null
+}

@@ -1,6 +1,7 @@
 # Log
 
 ## 2026-10-27
+- complete: Final landing evidence captured: plain-PTY apply L_DONE, no inconclusive steps/exceptional waiver; merge8931510/completiond445f77 pushed. Full-body24/7 comments verified; #24/#33 closed, #7/#29 open. All mapped plantracking closed. Review assets17/17 hashes restored and ignored; temporary config and own execution/development/intake worktrees/branches/tabs cleaned. ADR/INT01/INT02/AD8a remain unaccepted.
 - complete: plan complete (landed by `land --apply`)
 - executing: Operator authorized plain-PTY landing/publication and ignoring generated .archify;17 restored assets hashverified, ignored in8e021c1. Closed start-wrapper retyped task (realgate preserved), fidelity clean8issues/10edges/2gates. Reconcile gate .4 manually resolved from closed work+finalreview, not a machine Test pass. Final revised publication bodies archived; landing apply not yet run.
 - executing: PR-1 corrected delivery04fa6ae independently APPROVE-WITH-CONCERNS for proposed investigation only. Parent reran original reproductions,22 supplemental cases,5814 checks,29 tests,full45-test baseline/model suite and strict110-check smoke. Final editorial corrections/evidence regeneration committed e9b278b; executable AST and frozen outcomes unchanged. Parent review accepted with disclosed retry/restore limitation, no ADR/INT acceptance. Await operator landing/publication and .archify preservation authorization.
