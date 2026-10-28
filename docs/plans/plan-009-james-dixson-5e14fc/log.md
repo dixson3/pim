@@ -1,6 +1,7 @@
 # Log
 
 ## 2026-10-27
+- complete: Post-landing operator reconciliation (2026-10-28 UTC): accepted INT01/INT02 and REC01-12; rejected AD8a. Exact raw review/catalog archived; design/operator-decisions.md is current scoped authority. New #34/pim-3kg owns safe restore+rollout, #35/pim-ibj production preview enforcement; #7/#29 explicitly own unresolved per-app cancellation/cascade choices. Existing #25/#8/#26 owners retained. Four complete upstream bodies verified OPEN. No safe-restore guarantee, implementation, new execution or Git push authorized. Independent semantic check PASS;5814 checks/29 tests/audit/lint pass.
 - complete: Final landing evidence captured: plain-PTY apply L_DONE, no inconclusive steps/exceptional waiver; merge8931510/completiond445f77 pushed. Full-body24/7 comments verified; #24/#33 closed, #7/#29 open. All mapped plantracking closed. Review assets17/17 hashes restored and ignored; temporary config and own execution/development/intake worktrees/branches/tabs cleaned. ADR/INT01/INT02/AD8a remain unaccepted.
 - complete: plan complete (landed by `land --apply`)
 - executing: Operator authorized plain-PTY landing/publication and ignoring generated .archify;17 restored assets hashverified, ignored in8e021c1. Closed start-wrapper retyped task (realgate preserved), fidelity clean8issues/10edges/2gates. Reconcile gate .4 manually resolved from closed work+finalreview, not a machine Test pass. Final revised publication bodies archived; landing apply not yet run.

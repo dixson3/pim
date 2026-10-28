@@ -2,9 +2,13 @@
 type: Decision
 okf_spec: OKF-PLAN
 status: proposed
-description: 'Proposed ADR for #24: node deletion journals named removals of incident blocking edges (candidate C); tombstones never satisfy readiness; dangling edges are reported; deletion is phased per namespace; restore is optional and cause-scoped; L is incompatible with accepted AD-8 without an unaccepted amendment.'
+description: 'Historical deletion ADR and evidence; current scoped acceptance of REC-01–REC-12 and INT-01/INT-02, with AD-8a rejected, is in operator-decisions.md. Safe restore and production preview enforcement remain follow-ups.'
 ---
 # ADR (proposed): node deletion, incident edges and disconnected survivors
+
+> **Subsequent operator reconciliation, 2026-10-28 UTC:** [Accepted decisions](operator-decisions.md) are the current authority: REC-01–REC-12, INT-01 and INT-02 accepted; AD-8a rejected. This document's proposed metadata, status line and pending-decision wording below describe the historical investigation. Measurements remain unchanged. Accepting the bounded clauses does not establish safe reversible restore: #34 owns that unresolved guarantee and release choice; #35 owns production preview/apply enforcement. No implementation is authorized.
+
+**Historical status at delivery:**
 
 **Status:** proposed — not accepted. Accepting this ADR, and any implementation, are separate
 operator decisions. Nothing here changes pim at `30052b3`.

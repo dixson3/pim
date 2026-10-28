@@ -1,0 +1,30 @@
+[
+  {
+    "issue": 7,
+    "url": "https://github.com/dixson3/pim/issues/7",
+    "state": "OPEN",
+    "intendedBodySha256": "0ad54664b5312686f710f1a5dff6dd92538bfc92a56fe590a51b10e7e1a077d4",
+    "fullBodyVerified": true
+  },
+  {
+    "issue": 29,
+    "url": "https://github.com/dixson3/pim/issues/29",
+    "state": "OPEN",
+    "intendedBodySha256": "9a1252f5c7cbcc547d6f5e184a9701277eaa19f77634ccf4f8936babaee4ae1f",
+    "fullBodyVerified": true
+  },
+  {
+    "issue": 34,
+    "url": "https://github.com/dixson3/pim/issues/34",
+    "state": "OPEN",
+    "intendedBodySha256": "3fd439c5e827d7aa00e5a04abf3767dbaf0af2d21874a472e16204cfce8adbf9",
+    "fullBodyVerified": true
+  },
+  {
+    "issue": 35,
+    "url": "https://github.com/dixson3/pim/issues/35",
+    "state": "OPEN",
+    "intendedBodySha256": "c2d3eda88abca82d53792184af0984ae7a7788437f01d825dd217b68dddee53c",
+    "fullBodyVerified": true
+  }
+]

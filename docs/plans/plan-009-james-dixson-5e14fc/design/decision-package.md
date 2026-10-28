@@ -6,8 +6,10 @@ description: 'Operator decision package for #24: what was measured (shipped vs m
 ---
 # Decision package — #24 node deletion (proposed)
 
+> **Subsequent operator reconciliation, 2026-10-28 UTC:** [Accepted decisions](operator-decisions.md) record acceptance of REC-01–REC-12 and INT-01/INT-02, with AD-8a rejected. Pending-choice language and conditional headlines below are retained as historical evidence. D4 restore rollout remains with #34; D5 app-specific policies remain explicitly assigned to #7/#29; production preview/apply enforcement is #35. No measured result changed and no implementation is authorized.
+
 This package accompanies `design/deletion-adr.md` (proposed) and `design/impact-preview.md`
-(proposed). It asks for decisions; it records none. The headline totals, the per-family table, the
+(proposed at delivery). At delivery it asked for decisions and recorded none; the subsequent scoped operator record linked above now supplies those decisions. The headline totals, the per-family table, the
 shipped cell totals and the schedule counts are checked against `evidence/comparison.json` by
 `probes/validate_package.py --section report`; other figures were cross-checked manually against
 `evidence/*.json`.

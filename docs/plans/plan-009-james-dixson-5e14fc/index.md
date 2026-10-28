@@ -38,3 +38,4 @@ This plan folder is **portable** — a cold reader understands its purpose, envi
 - [assets/upstream-final/24.txt](assets/upstream-final/24.txt)
 - [assets/upstream-final/7.txt](assets/upstream-final/7.txt)
 - [evidence/landing.md](evidence/landing.md) - Authorized landing preparation: review assets safely restored/ignored; identity-only gate-wrapper repair restores fidelity; manual reconcile gate condition verified; publication bodies preserve proposed status and residual limitations.
+- [design/operator-decisions.md](design/operator-decisions.md) - Operator accepted INT-01/INT-02 and REC-01–REC-12, rejected AD-8a; explicit-removal deletion direction accepted, safe reversible restore and production preview enforcement tracked separately.
