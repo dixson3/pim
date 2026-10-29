@@ -26,3 +26,4 @@ This plan folder is **portable** — a cold reader understands its purpose, envi
 - [references/](references/)
 - [scope-answers.md](scope-answers.md) - Bounded H0 bootstrap, not universal certification, migrations or defect remediation.
 - [reviews/conformance.md](reviews/conformance.md) - PASS: eight deliverables form an acyclic chain, both partial upstream rows are wired, and policy acceptance is frontloaded without self-dependency.
+- [reviews/pass-1.md](reviews/pass-1.md) - APPROVE reading pass; three nonblocking clarifications on app-binding reload, replay modes and retained-suite selectors.

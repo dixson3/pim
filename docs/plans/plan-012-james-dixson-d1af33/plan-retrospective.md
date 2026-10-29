@@ -34,3 +34,66 @@ rather than detect one. A state assertion with no evidence is a narration, not a
 | `sc_flipped_post_approval` |  |
 | `halts_post_irreversible` |  |
 
+## RE-002
+
+| field | value |
+| :-- | :-- |
+| `kind` | deviation |
+| `when` | 2026-10-28 |
+| `stop_class` |  |
+| `asked` | Pass-1 C1: post-reopen app validation context is implicit |
+| `answered` | Added effective app/spec and rejected-invalid-write checks after reopen |
+| `frontloadable` | yes |
+| `detected_by` | self-report |
+| `evidence` | reviews/pass-1.md C1 resolution; rg check exit 0 |
+| `escape_class` |  |
+| `adjudication` |  |
+| `origin` |  |
+| `culpability` |  |
+| `prevention` |  |
+| `cost` |  |
+| `sc_flipped_post_approval` |  |
+| `halts_post_irreversible` |  |
+
+## RE-003
+
+| field | value |
+| :-- | :-- |
+| `kind` | deviation |
+| `when` | 2026-10-28 |
+| `stop_class` |  |
+| `asked` | Pass-1 C2: raw injection wording conflicts with valid replay |
+| `answered` | Separated unchanged valid-stream replay from negative-only malformed injection |
+| `frontloadable` | yes |
+| `detected_by` | self-report |
+| `evidence` | reviews/pass-1.md C2 resolution; rg check exit 0 |
+| `escape_class` |  |
+| `adjudication` |  |
+| `origin` |  |
+| `culpability` |  |
+| `prevention` |  |
+| `cost` |  |
+| `sc_flipped_post_approval` |  |
+| `halts_post_irreversible` |  |
+
+## RE-004
+
+| field | value |
+| :-- | :-- |
+| `kind` | deviation |
+| `when` | 2026-10-28 |
+| `stop_class` |  |
+| `asked` | Pass-1 C3: retained suite selectors not fully enumerated |
+| `answered` | Added exact four-command suite floor and mode ownership |
+| `frontloadable` | yes |
+| `detected_by` | self-report |
+| `evidence` | reviews/pass-1.md C3 resolution; rg check exit 0 |
+| `escape_class` |  |
+| `adjudication` |  |
+| `origin` |  |
+| `culpability` |  |
+| `prevention` |  |
+| `cost` |  |
+| `sc_flipped_post_approval` |  |
+| `halts_post_irreversible` |  |
+

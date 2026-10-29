@@ -30,6 +30,7 @@ This is **21 families**: ten seed/calibration families, nine defect families, tw
 ## Mandatory execution floor
 
 - For I1/I2/G1/P1/P2/X1/N1/F1: both file-backed SQLite and Git, through real Rust library/application APIs, at live, all-handles-dropped/reopen and Store reconstruction stages. Compare actual node/edge/reference/readiness/journal observations; F1 additionally compares before/after rejection. This yields at least 48 required case/backend/stage cells, each with named assertions.
+- For at least I1 on each backend, after reopen verify the effective namespace/app/spec restored through `pim-app::Context::enter_user`, not just the fixture-supplied digest. Execute a known AppSpec-invalid mutation and assert it remains rejected with unchanged journal/projection. Persist the effective spec digest in the observation. Keep deliberately unbound N1 distinct; reopening a bare Store is not proof of restored app validation.
 - G2 and X2: both backends through actual app/generic-command paths at live and reopen. Keep calibration and unsupported target assertions distinct.
 - Replay-copy one captured valid stream spanning P1/P2/X1 into both backend journals; compare exact iotas, actors, timestamps, content IDs, birth IDs and projections. Independent logical loads instead compare declared logical labels and persist label-to-ID mappings; never claim their generated IDs equal historical ones.
 - Git P2: snapshot-plus-tail and fresh full-WAL reconstruction are separate cells. Never call SQLite copied-journal replay native transport sync.
@@ -43,7 +44,7 @@ The manifest explicitly enumerates the expected cells rather than expanding an u
 
 ## Strict fixture admission and isolation
 
-Use a non-published workspace test-support crate `crates/pim-regression` with fixture, loader, oracle, runner and result modules; logical sources and expectation data live under `tests/regression/`. The executable is named `pim-regression`. Reuse Store/Journal/pim-app, not a second readiness or lifecycle engine. A raw-iota injection adapter is explicit and confined to negative fixtures; it is never a generic production import API.
+Use a non-published workspace test-support crate `crates/pim-regression` with fixture, loader, oracle, runner and result modules; logical sources and expectation data live under `tests/regression/`. The executable is named `pim-regression`. Reuse Store/Journal/pim-app, not a second readiness or lifecycle engine. Two separate scratch-only stream modes are explicit: validated unchanged replay of a captured valid stream for exact identity comparison; and deliberate malformed/raw injection confined to negative fixtures. Neither is a generic production import API; the latter must never become a bypass in the ordinary logical loader.
 
 Decode the full envelope and resolve fixture references before creating a store. Reject unknown envelope fields/version, duplicate logical IDs, dangling fixture references, malformed operations, duplicate expected cells and traversal/symlink escapes. Fixture-level references must resolve; a scenario intentionally modeling a missing graph endpoint declares it as such rather than exploiting malformed fixture input. Record AppSpec bytes/digest, namespaces, actors, order and oracle digest. The runner accepts no existing-store destination and creates/removes only its own temporary roots. Cleanup runs on success and failure; crash tests delete only marked scratch state. Output reports may be written to an explicitly chosen report file, never interpreted as store destinations.
 
@@ -64,5 +65,16 @@ The harness test suite must inject: inverted retained-record visibility; inverte
 Synthetic report tests validate the classifier only. Real observations must originate from the backend/CLI adapters, and the report must label synthetic records so they cannot certify a real capability.
 
 ## Verification packaging
+
+The retained-suite floor is exact (run from the execution worktree, with an owned temporary `CARGO_TARGET_DIR` if needed; all stores remain disposable):
+
+```sh
+cargo test --locked -p pim-sqlite -p pim-git --test journal --test sync
+cargo test --locked -p pim-cli --test convenience_cli --test app_cli
+cargo test --locked -p pim-node --test roundtrip --test verbs_roundtrip --test app_verbs
+cargo test --locked -p pim-core -p pim-app -p pim-formula
+```
+
+The first two selectors were measured green during investigation; the latter two are execution obligations, not claimed passes. `surfaces` includes the CLI and pim-node selectors plus the new surface target. `all` includes all four selectors plus every new harness target and real bootstrap. Missing targets, zero selected tests, infrastructure errors or new failures are non-success and escalate; do not silently narrow these selectors. These are Rust facade tests, not native runtime import evidence.
 
 Provide dedicated Rust integration targets `manifest_contract`, `backend_matrix`, `report_contract`, `surface_smoke` with explicit named tests and count checks where subprocess filters are used. `scripts/check-h0.sh` builds pim and pim-regression, uses temporary output/store roots, invokes the real bootstrap plus those targets and existing backend/facade suites, and fails on missing targets or zero selected tests. It accepts no ambient store destination and leaves no scratch stores. Commit the machine-readable execution report and concise coverage/defect summary under the plan's `evidence/` during execution, with command receipts and code/corpus hashes. Do not pre-create a fabricated passing report while planning.
