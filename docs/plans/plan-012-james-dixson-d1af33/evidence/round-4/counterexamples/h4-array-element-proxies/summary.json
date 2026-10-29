@@ -1,0 +1,174 @@
+[
+ {
+  "variant": "reviewer-exact-ready-[{}]",
+  "proxy_sha256": "6b991d7bb15855228245f4e2510d9a42b64823e5936e8343e027ee0074dc7705",
+  "bootstrap_exit": 1,
+  "bootstrap_line": "bootstrap exit=1 cells=103 mandatory=92/92 mismatches=2 semantic={\"accepted-unimplemented\": 3, \"measured-defect\": 5, \"not-run\": 8, \"shipped-pass\": 85, \"unsupported\": 2} execution={\"evaluated\": 92, \"not-run\": 11, \"setup-error\": 0}",
+  "certify_exit": 1,
+  "report_sha256": "0ebf038005c594c1eb96be9b23f4f7ea28db606867cbe8c278f15f52a2d91b1d",
+  "affected_cli_cells": {
+   "I1.main/sqlite/cli/reopen": {
+    "semantic": "measured-defect",
+    "match": false,
+    "execution": "evaluated",
+    "non_pass": [
+     "I1.cli-envelopes",
+     "I1.cli-not-ready"
+    ]
+   },
+   "I1.main/git/cli/reopen": {
+    "semantic": "measured-defect",
+    "match": false,
+    "execution": "evaluated",
+    "non_pass": [
+     "I1.cli-envelopes",
+     "I1.cli-not-ready"
+    ]
+   }
+  }
+ },
+ {
+  "variant": "ready-[null]",
+  "proxy_sha256": "6998dd14a00e0862a7d3081c52c78aeedf27d668f0c6e2a261f4110e63e7cfbe",
+  "bootstrap_exit": 1,
+  "bootstrap_line": "bootstrap exit=1 cells=103 mandatory=92/92 mismatches=2 semantic={\"accepted-unimplemented\": 3, \"measured-defect\": 5, \"not-run\": 8, \"shipped-pass\": 85, \"unsupported\": 2} execution={\"evaluated\": 92, \"not-run\": 11, \"setup-error\": 0}",
+  "certify_exit": 1,
+  "report_sha256": "fd203f4f2d5f954979d7c8f83fa80ed6119e66836494ab9a20a7a88e33eb56ac",
+  "affected_cli_cells": {
+   "I1.main/sqlite/cli/reopen": {
+    "semantic": "measured-defect",
+    "match": false,
+    "execution": "evaluated",
+    "non_pass": [
+     "I1.cli-envelopes",
+     "I1.cli-not-ready"
+    ]
+   },
+   "I1.main/git/cli/reopen": {
+    "semantic": "measured-defect",
+    "match": false,
+    "execution": "evaluated",
+    "non_pass": [
+     "I1.cli-envelopes",
+     "I1.cli-not-ready"
+    ]
+   }
+  }
+ },
+ {
+  "variant": "recall-mixed-valid+{}",
+  "proxy_sha256": "be5204f764c221dff3ec44f9f7a5c056592c9f68ab5332a846026fdaa044d1da",
+  "bootstrap_exit": 1,
+  "bootstrap_line": "bootstrap exit=1 cells=103 mandatory=92/92 mismatches=2 semantic={\"accepted-unimplemented\": 3, \"measured-defect\": 5, \"not-run\": 8, \"shipped-pass\": 85, \"unsupported\": 2} execution={\"evaluated\": 92, \"not-run\": 11, \"setup-error\": 0}",
+  "certify_exit": 1,
+  "report_sha256": "df89cb3d13e031d88386e071baffc0ec70c87ea03ab3ea0c346e1d690e334675",
+  "affected_cli_cells": {
+   "G1.main/sqlite/cli/reopen": {
+    "semantic": "measured-defect",
+    "match": false,
+    "execution": "evaluated",
+    "non_pass": [
+     "G1.cli-envelopes",
+     "G1.cli-recall"
+    ]
+   },
+   "G1.main/git/cli/reopen": {
+    "semantic": "measured-defect",
+    "match": false,
+    "execution": "evaluated",
+    "non_pass": [
+     "G1.cli-envelopes",
+     "G1.cli-recall"
+    ]
+   }
+  }
+ },
+ {
+  "variant": "edges-null-from-id",
+  "proxy_sha256": "4608ef51ebd72c7a6b436f21a443b3d0c7d9de18f463f78a50062143cb30f41f",
+  "bootstrap_exit": 1,
+  "bootstrap_line": "bootstrap exit=1 cells=103 mandatory=92/92 mismatches=2 semantic={\"accepted-unimplemented\": 3, \"measured-defect\": 5, \"not-run\": 8, \"shipped-pass\": 85, \"unsupported\": 2} execution={\"evaluated\": 92, \"not-run\": 11, \"setup-error\": 0}",
+  "certify_exit": 1,
+  "report_sha256": "abe5495b6a597ea3d3e69deb44584cb17fe7aaa86101a7cdada438038af4190d",
+  "affected_cli_cells": {
+   "P1.main/sqlite/cli/reopen": {
+    "semantic": "measured-defect",
+    "match": false,
+    "execution": "evaluated",
+    "non_pass": [
+     "P1.cli-envelopes",
+     "P1.cli-identity",
+     "P1.cli-evidence"
+    ]
+   },
+   "P1.main/git/cli/reopen": {
+    "semantic": "measured-defect",
+    "match": false,
+    "execution": "evaluated",
+    "non_pass": [
+     "P1.cli-envelopes",
+     "P1.cli-identity",
+     "P1.cli-evidence"
+    ]
+   }
+  }
+ },
+ {
+  "variant": "app-list-namespace-missing-fields",
+  "proxy_sha256": "21de6c31a6bed61ab3870becd2f1174acd7ce384b6599443e9e91f37e1bba98a",
+  "bootstrap_exit": 1,
+  "bootstrap_line": "bootstrap exit=1 cells=103 mandatory=92/92 mismatches=6 semantic={\"accepted-unimplemented\": 3, \"measured-defect\": 9, \"not-run\": 8, \"shipped-pass\": 81, \"unsupported\": 2} execution={\"evaluated\": 92, \"not-run\": 11, \"setup-error\": 0}",
+  "certify_exit": 1,
+  "report_sha256": "087263dfab711e9fdcdba5423be46024ea81bf853147c5d2de9638ebe6eea3ba",
+  "affected_cli_cells": {
+   "I1.main/sqlite/cli/reopen": {
+    "semantic": "measured-defect",
+    "match": false,
+    "execution": "evaluated",
+    "non_pass": [
+     "I1.cli-effective-spec"
+    ]
+   },
+   "I1.main/git/cli/reopen": {
+    "semantic": "measured-defect",
+    "match": false,
+    "execution": "evaluated",
+    "non_pass": [
+     "I1.cli-effective-spec"
+    ]
+   },
+   "G1.main/sqlite/cli/reopen": {
+    "semantic": "measured-defect",
+    "match": false,
+    "execution": "evaluated",
+    "non_pass": [
+     "G1.cli-effective-spec"
+    ]
+   },
+   "G1.main/git/cli/reopen": {
+    "semantic": "measured-defect",
+    "match": false,
+    "execution": "evaluated",
+    "non_pass": [
+     "G1.cli-effective-spec"
+    ]
+   },
+   "P1.main/sqlite/cli/reopen": {
+    "semantic": "measured-defect",
+    "match": false,
+    "execution": "evaluated",
+    "non_pass": [
+     "P1.cli-effective-spec"
+    ]
+   },
+   "P1.main/git/cli/reopen": {
+    "semantic": "measured-defect",
+    "match": false,
+    "execution": "evaluated",
+    "non_pass": [
+     "P1.cli-effective-spec"
+    ]
+   }
+  }
+ }
+]
