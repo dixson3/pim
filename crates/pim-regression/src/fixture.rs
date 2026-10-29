@@ -328,7 +328,11 @@ pub struct Assertion {
     /// a probe id.
     #[serde(default = "final_scope")]
     pub at: String,
-    /// Stages the assertion applies to (default: every stage of the cell).
+    /// Stages the assertion applies to. Default: every stage for a `final`
+    /// assertion; only `live` for a non-final (step/checkpoint) assertion,
+    /// because load-step and checkpoint scopes exist only in the live
+    /// observation. A non-final assertion reaches `reopen` (probe scopes)
+    /// only by listing it here. See [`crate::loader::applies`].
     #[serde(default)]
     pub stages: Option<Vec<String>>,
     #[serde(default)]

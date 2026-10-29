@@ -505,7 +505,7 @@
     {
       "id": "RF",
       "class": "calibration",
-      "title": "Existing binding facade tests (rust-facade) and native runtime inventory",
+      "title": "Surface inventory only (not an app or semantic capability): existing Rust binding-facade tests labelled rust-facade, plus native Node/Python runtime cells",
       "sources": [
         "crates/pim-node/tests/{roundtrip,verbs_roundtrip,app_verbs}.rs"
       ]

@@ -306,9 +306,46 @@ fn manifest_committed_corpus_meets_the_finite_floor() {
     }
     let cli = c.manifest.cells.iter().filter(|x| x.surface == "cli" && x.mandatory).count();
     assert_eq!(cli, 6, "I1/G1/P1 x 2 backends");
+    // Required post-reopen assertions are present in BOTH I1 reopen cells:
+    // effective binding, invalid writes rejected, zero mutation.
+    let (i1, _) = &c.oracles["I1"];
+    for b in ["sqlite", "git"] {
+        let spec = c.manifest.cells.iter().find(|x| x.id == format!("I1.main/{b}/library/reopen")).unwrap();
+        let ids: Vec<&str> = i1
+            .assertions
+            .iter()
+            .filter(|a| a.set == spec.set && pim_regression::loader::applies(a, &spec.stage, &spec.backend))
+            .map(|a| a.id.as_str())
+            .collect();
+        for want in ["I1.effective-spec", "I1.invalid-kind-rejected", "I1.invalid-status-rejected", "I1.probes-change-nothing", "I1.closed"] {
+            assert!(ids.contains(&want), "{want} missing from I1 {b} reopen: {ids:?}");
+        }
+    }
     for x in &c.manifest.cells {
         if x.mandatory {
             assert_eq!(x.plan, pim_regression::fixture::CellPlan::Evaluate, "{}", x.id);
         }
     }
+}
+
+/// A required cell whose only assertions are scoped to live-only
+/// observations cannot pass empty: admission refuses it.
+#[test]
+fn manifest_reopen_cell_cannot_pass_with_zero_assertions() {
+    let d = tempfile::tempdir().unwrap();
+    corpus(d.path(), |_, o, c| {
+        o["assertions"][0]["at"] = json!("ab");
+        c[1]["stage"] = json!("reopen");
+    });
+    let e = Corpus::load(d.path()).unwrap_err();
+    assert_eq!(e.kind, "malformed");
+    assert!(e.message.contains("no assertion applies"), "{e}");
+    // Listing the stage explicitly makes it applicable again.
+    let d = tempfile::tempdir().unwrap();
+    corpus(d.path(), |_, o, c| {
+        o["assertions"][0]["check"] = json!({"op": "exists", "path": "nodes"});
+        o["assertions"][0]["stages"] = json!(["live", "reopen"]);
+        c[1]["stage"] = json!("reopen");
+    });
+    assert_eq!(kind_of(d.path()), "ok");
 }

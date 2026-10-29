@@ -480,7 +480,7 @@ cell("RF", "git", "rust-facade", "suite")
 cell("RF", "none", "node-runtime", "record", mandatory=False, plan="not-run", reason="bounded profile: no Node toolchain/addon build is installed or required; Rust facade tests are not Node runtime evidence")
 cell("RF", "none", "python-runtime", "record", mandatory=False, plan="not-run", reason="bounded profile: no Python extension build/install is required; Rust facade tests are not Python runtime evidence")
 
-family_rf = {"id": "RF", "class": "calibration", "title": "Existing binding facade tests (rust-facade) and native runtime inventory", "sources": ["crates/pim-node/tests/{roundtrip,verbs_roundtrip,app_verbs}.rs"]}
+family_rf = {"id": "RF", "class": "calibration", "title": "Surface inventory only (not an app or semantic capability): existing Rust binding-facade tests labelled rust-facade, plus native Node/Python runtime cells", "sources": ["crates/pim-node/tests/{roundtrip,verbs_roundtrip,app_verbs}.rs"]}
 families.append(family_rf)
 
 STREAMS = []
