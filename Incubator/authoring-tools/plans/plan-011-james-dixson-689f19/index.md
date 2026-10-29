@@ -21,3 +21,4 @@ This plan folder is **portable** — a cold reader understands its purpose, envi
 - [references/upstream-43.md](references/upstream-43.md) - Upstream #43: Tooling: project-local yf-diagrams-archify adapter and diagram routing
 - [references/upstream-44.md](references/upstream-44.md) - Upstream #44: Tooling: yf-overview-document source contract, tabbed HTML renderer and freshness workflow
 - [references/upstream-45.md](references/upstream-45.md) - Upstream #45: Tooling: yf-review-portal for full-statement approvals, comments, exceptions and reconciliation
+- [execution-order.md](execution-order.md) - Preferred separate authoring-tool plan sequence: Archify adapter first, review portal before major ADR batches, generic overview maintenance afterward; no hard dependency between portal and overview.

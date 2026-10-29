@@ -38,7 +38,7 @@ The operator wants selected process definitions instantiated into namespaces, ta
 Read-only local scoping identified actual existing formula pour and app binding surfaces, single-AppSpec readiness, non-durable local trigger callbacks, and unresolved foreign-state/process interpretation. See `findings/local-scoping.md`. This is repository evidence, not BPMN standards research. No formalism has been selected.
 
 ## Approach
-The detailed sequence and slice gates are in [roadmap.md](roadmap.md). Source authority and the operator's changed development policy are in [operator-direction.md](references/operator-direction.md). The first-pass choice was issues plus initial overview; detailed research and implementation are deferred to scoped sessions.
+The BPMN intake and slice gates are in [roadmap.md](roadmap.md). The subsequent complete open-issue review and preferred plan walk are in [execution-order.md](execution-order.md), including the existing integrity/readiness defects, bindings and completion housekeeping. Source authority and the operator's changed development policy are in [operator-direction.md](references/operator-direction.md). The first-pass choice was issues plus initial overview; detailed research and implementation are deferred to scoped sessions.
 
 Use #36 and #37 as independent starting points. Hydrate settled #28/#39 slices while #37 informs #38/#25/#8/#9. Implement #40 only against accepted, applicable interfaces, then demonstrate #41. #34/#35/#26 gate safe restore/production deletion preview/purge claims, not all independent work.
 

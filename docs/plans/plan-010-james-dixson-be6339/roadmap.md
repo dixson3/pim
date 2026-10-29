@@ -5,6 +5,8 @@ description: 'BPMN standards, core/app ADR and real-code hydration sequence: pre
 ---
 # PIM investigation and hydration sequence
 
+> **Full open-issue ordering review, 2026-10-29 UTC:** [execution-order.md](execution-order.md) expands this BPMN-focused intake with the existing safety defects, binding work and completion housekeeping. Use it for the preferred plan walk; keep this document for the original scope/owner rationale. Neither document approves execution.
+
 This is an **issue-level roadmap**, not an approved implementation plan or BPMN conformance claim. The initial pass publishes the work sequence and establishes the layman overview. Detailed standards research has not run; no formalism or new core process model has been selected.
 
 ## What the new application changes

@@ -33,7 +33,7 @@ Repeated PIM review pages already need a reusable provenance-preserving review s
 Installed Archify produces validated native HTML diagrams. The existing plan-008/009 review pages are useful prior art but have per-plan paths/catalogs; they are not already generic skills. The baseline overview prototype is under the incubator `prototype/` directory, with machinery/evidence separated from PIM-specific content. No claim of generic skill discovery, override correctness or completed portal semantics follows from that prototype.
 
 ## Approach
-Use the incubator `upstream-roadmap.md` and `references/operator-direction.md`. Establish #43's reusable diagram and project-routing contract first, then develop #44/#45 against it. Keep fixed source/version identity, no automatic acceptance, portability, attribution and real browser tests. Prototype output is allowed before full reusable tooling is complete.
+Use the incubator `upstream-roadmap.md` and `references/operator-direction.md`. The complete open-issue review recommends the preferred separate tooling sequence in [execution-order.md](execution-order.md): #43, then #45, then #44; the latter two share #43 rather than depending on each other. Establish #43's reusable diagram and project-routing contract first, then develop #44/#45 against it. Keep fixed source/version identity, no automatic acceptance, portability, attribution and real browser tests. Prototype output is allowed before full reusable tooling is complete.
 
 Future installed/project skill sources belong under `.agents/skills/`; all planning/test/tool artifacts stay in this incubator or the respective skill. Do not write tooling design into PIM ADRs or knowledge pages. No global installation modification or yoshiko-flow hoist is approved.
 

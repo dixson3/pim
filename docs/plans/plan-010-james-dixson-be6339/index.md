@@ -15,3 +15,5 @@ This plan folder is **portable** — a cold reader understands its purpose, envi
 - [references/](references/)
 - [roadmap.md](roadmap.md) - BPMN standards, core/app ADR and real-code hydration sequence: preserve independent early work, require accepted profile-specific execution contracts, and keep regression oracles stable.
 - [evidence/intake-verification.md](evidence/intake-verification.md) - Issue-roadmap and initial-overview verification only: complete upstream bodies checked, semantic review passed, 183 browser/source checks passed; no BPMN standard study or core implementation claimed.
+- [evidence/open-issue-order-review.md](evidence/open-issue-order-review.md) - Complete open-issue ordering review: 35 GitHub issues covered; local hoist tombstones distinguished from completion; safety, dependency and sequencing review performed without new tests or upstream mutations.
+- [execution-order.md](execution-order.md) - Recommended plan walk for every open PIM issue: regression bootstrap, bounded integrity fixes, early accepted hydration, sourced process decisions, native and compatibility consumers, then release; no status changes or execution approval.

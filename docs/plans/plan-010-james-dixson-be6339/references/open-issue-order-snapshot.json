@@ -1,0 +1,676 @@
+[
+  {
+    "number": 5,
+    "title": "pim app lint <ns>: D17 projection lint diffing app/app_hash stamps against the active spec",
+    "body": "Follow-on from plan-002 (ADR 0012 Consequences; architecture D17). Every node created on a bound namespace carries app/app_hash stamps. Add 'pim app lint <ns>' that re-validates the namespace's nodes (kinds, required props, statuses, label sets, edge types) against the currently bound spec and reports nodes stamped with a different hash or that the active spec would now reject; read-only, envelope output. Pairs with 'app bind --force' (R5). Bundle: docs/plans/plan-002-james-dixson-610e9b",
+    "url": "https://github.com/dixson3/pim/issues/5",
+    "labels": [],
+    "comments": 0,
+    "updatedAt": "2026-10-24T22:06:59Z",
+    "localBead": {
+      "id": "pim-5fk",
+      "status": "open",
+      "closeReason": null,
+      "dependencies": [
+        {
+          "issue_id": "pim-5fk",
+          "depends_on_id": "pim-mol-wam.4.4",
+          "type": "discovered-from",
+          "created_at": "2026-10-24T20:31:55Z",
+          "created_by": "James Dixson",
+          "metadata": "{}"
+        }
+      ]
+    }
+  },
+  {
+    "number": 6,
+    "title": "plan-005-james-dixson-c37634 execution tracking",
+    "body": "Coarse tracking issue for plan **plan-005-james-dixson-c37634** \u2014 Bindings parity: expose store/namespace/app resolution, generic verbs, the AppSpec `[[commands]]` runner and registry builtins (readiness, gate.resolve, gate.show) through pim-node (napi) and pim-py (pyo3), mirroring pim-cli semantics.\n\nPlan folder: `docs/plans/plan-005-james-dixson-c37634/` (plan.md, findings/, reviews/pass-1..4).\n\nEpics:\n1. Extract `crates/pim-app` library from `pim-cli`; plain-data seams\n2. Node binding (`pim-node`): generic verbs, `run`, `builtin` \u2014 resolves #4\n3. Python binding (`pim-py`): same surface \u2014 resolves #4\n4. Parity harness, docs (`## Bindings`), ADR 0012 A2 / ADR 0010 A1, close beads pim-71y / pim-1jg / pim-1ya\n\nResolves: #4 (include). Excluded: #5.\nBeads epic id is stamped at execute start.",
+    "url": "https://github.com/dixson3/pim/issues/6",
+    "labels": [],
+    "comments": 0,
+    "updatedAt": "2026-10-24T22:48:27Z",
+    "localBead": {
+      "id": "pim-mol-tjr",
+      "status": "closed",
+      "closeReason": "all steps complete",
+      "dependencies": []
+    }
+  },
+  {
+    "number": 7,
+    "title": "Separate memory participation and persistence lifecycle from app workflow states",
+    "body": "## Current operator direction \u2014 BPMN and architecture hydration (2026-10-28 UTC)\n\nThe operator now requests BPMN-flavored process definitions instantiated into namespaces, task-driven advancement, cross-app/namespace state checks, and a planning-process application linking generated issue/research/experiment work to provenance facts and process occurrences. No BPMN encoding or execution formalism has been selected.\n\nNew coarse scopes: #36 real-backend reloadable regression corpus (H0); #37 normative BPMN/formalism study; #38 core/AppSpec factoring and cross-ADR implications; #39 accepted lifecycle hydration (H2); #40 bounded BPMN runtime hydration (H3); #41 planning-process/provenance demonstration (H4); #42 maintained layman overview. Existing #28 is H1 stable-edge hydration. #25/#8/#9 retain run, event/host authority and portability decisions; #26 retention, #34 safe restore and #35 production deletion preview remain separate gates for capabilities that need them.\n\nRecommended ordering is interleaved, not one all-designs-first waterfall: start #36 and #37 independently; hydrate settled #28/#39 slices after their applicable contracts and regression gates; use #37 to inform #38, #25, #8 and #9; implement #40 only against accepted profile-specific interfaces, then #41. Scope-specific milestones can be prerequisites without demanding closure of every broader issue. No new architecture or execution approval is inferred from this roadmap.\n\nEvery accepted/amended ADR or hydration milestone must check/update the layman overview (or record a no-change rationale), distinguishing implemented, accepted-unimplemented, proposed and unsupported behavior.\n\n**Current development policy:** incremental real-core hydration is permitted as architectural points are settled, under scoped acceptance/execution gates. Backward compatibility and forward migrations are not requirements during this phase. Reloadable multi-app regression datasets must preserve established ADR behavior, identity/provenance and current-format safety; no permission to erase existing or real beads data is implied.\n\n---\n\n## Historical scope (retained; current direction above supersedes conflicting phase-policy/prerequisite wording)\n\n## Accepted plan-009 decisions and remaining owners \u2014 2026-10-28 UTC\n\nThe operator accepted **INT-01, INT-02 and REC-01\u2013REC-12**, and rejected **AD-8a**, then authorized reconciliation and follow-up tracking. This supersedes conflicting pending-choice wording in the historical sections below; accepted plan-008 lifecycle decisions remain in force. Source review: plan-009 at `1a939eda2b43637d7548dcdefd4808ddafb2a471`, raw record SHA-256 `becae44e38e29a638255014212b6c226e3b8da5461d48a2b739a226091885b03`.\n\nThe selected direction is C's operation-named removal of incident blocking edges, with retained lineage, explicit authority-checked phases and survivor retention. INT-01 permits the deletion operation to emit the individually named removals. INT-02 permits causal parent propagation of the root removal/completion mechanism, including across namespaces; it does not permit release from a tombstone alone. L is not adopted and AD-8a is rejected. This is design acceptance, not production implementation.\n\n**Restore is not yet safe/reliably reversible under concurrent retry.** Acceptance includes disclosure of PR1-1j, not a guarantee that it is solved. New #34 owns the stronger restore contract and D4 release choice (irreversible-first versus restore-enabled). New #35 owns production preview/apply integrity and authorization enforcement; a registry-model demonstration is not a production security design.\n\n**Explicit D5 ownership:** this umbrella retains the cross-app question of which apps, if any, get cancellation states and declared cascade policies. #29 must make those choices explicitly for the actual beads-compatible app set; do not leave them implicit in conformance mapping. #25 consumes cancellation/failure semantics for whole-run ownership, and #8 consumes explicit synchronization/cascade authority. Default remains retain-all/no app cascade; cancellation is not successful completion. Acceptance of REC-10 does not select particular app policies.\n\nExisting owners remain #25 walk/run ownership, #8 replacement synchronization/gates, #26 retention/purge, #27 formats and #28 edge implementation. No duplicate investigation is filed for those already-covered scopes. #7 and #29 stay OPEN; #24 remains closed as investigation delivered. Implementation and new execution plans require separate authorization.\n\n---\n\n## Latest clarification \u2014 test-only pim stores and beads replacement\n\nThe operator confirms **there are no active pim stores**: existing stores are repository test fixtures. Active-store migration requirements will be supplied when such stores exist. #27 now distinguishes forward-format engineering and deliberate regression fixtures from a production migration project; no universal historical-fixture upgrade chain blocks current investigations.\n\nA primary product goal is to replace the operator's beads usage in yoshiko-flow. New issues:\n- #29: inventory the actual yoshiko-flow bd consumer contract, define the appropriate `beads-*.toml` app set, and build semantic/CLI/JSON conformance tests against a pinned real-bd baseline.\n- #30: implement `beads-emulator`, reproducing the selected CLI/JSON contract using pim libraries underneath. Argument/JSON/error impedance matching is allowed; authoritative DAG, graph, memory, readiness and state management belong in pim libraries/apps, not a second engine in the adapter.\n\nInclude the used task/epic, gate, formula, loop, wisp, ready, dependency, reference and DAG maintenance workflows. Upstream-oriented integrations are excluded; local reference metadata may still be needed. Discover exact requirements from yoshiko-flow callers, not from an assumption of complete bd compatibility. Do not replicate known bd bugs without an explicit consumer need and approved rationale.\n\n**Updated recommended order:** begin #29's consumer inventory/baseline capture immediately before or alongside #23; use its scenarios to constrain #23, #24, #25, #8 and #26 before their contracts are finalized. Keep the existing investigation order below. #27 is proportionate forward-format/test-fixture work until active stores exist. #28 and #30 can be implemented incrementally after their applicable contracts and pim prerequisites are ready; #30 must not bypass missing pim capabilities. Full conformance gates the eventual yoshiko-flow cutover, not the start of #23. Do not replace the installed bd executable or import/delete beads data without separate operator authorization.\n\n---\n\n## Current operator decisions and next-plan sequence \u2014 post-plan-006 review\n\n**This section supersedes conflicting preference/deferred-decision and compatibility wording in the historical context below.** Plan-006 is delivered; tracker #13 is closed. Its design/probe bundle is at https://github.com/dixson3/pim/tree/main/docs/plans/plan-006-james-dixson-f3ddb6 . The review response authorizes these upstream updates and future plan intake, not immediate implementation or a blanket acceptance of all bundled ADR clauses.\n\n### Decided\n\n- **Edge-identity recommendation accepted:** stable birth-hash assertion-instance identity, payload updates under that identity, per-top-level-key merge, immutable endpoints/type (new instance for a changed relationship), and distinct presence versus participation concerns. Removal concurrent with a payload update does not implicitly restore the edge; retained payload is available for a permitted restore. Parallel assertions and old citations remain meaningful. Track implementation preparation in #28. Lifecycle-dependent clauses and remaining ED choices still require resolution; the prior preference-only wording is historical, not the current authority.\n- **Pre-v1 policy is migration-forward:** until the operator declares a v1 tag, migrate previous store/layout versions to current. Do not require backward API compatibility, old clients on new stores, downgrades or mixed-version interoperability. Track the upgrade contract in #27. This is not permission for data corruption, silent loss of retained provenance, or destructive cleanup without a retention decision.\n\n### Direction to investigate, not yet a settled contract\n\n- Favor Included/Excluded but run an actual views-only comparison. App workflow should be authoritative for domain state. Investigate optional common classes inspired by Jira, including the operator's Included/Active/Excluded suggestion; do not mandate progress classes for every memory app. Apps may couple their state overlays to participation or leave them independent. Clarify revision/supersession and provenance versioning separately. See #23.\n- Tombstoning a node should, in the operator's preferred model, remove its dependency relations by tombstoning incident edges. A resulting split into disconnected flows is acceptable, but needs impact awareness and explicit readiness/scope semantics. Gate synthesis or downstream cancellation are alternatives to investigate, not approved automatic behavior. See #24.\n- The initiating/first node's app may own overall walk completion. Treat this as a hypothesis and distinguish it from interpreting each prerequisite's state. Investigate explicit run/session ownership that survives root/app-instance tombstoning or ephemerality. See #25.\n- Explore ephemeral namespaces/app instances versus per-node retention, with incident-edge consequences and physical removal on run completion. Do not equate a projection deletion with erasure from journals, Git history, backups or offline replicas. No purge is authorized now. See #26.\n\n### Recommended order for new plans\n\n| Order | Issue | Output and dependency |\n| :-- | :-- | :-- |\n| 1 | #23 \u2014 participation, views-only and optional classes | Settle domain authority versus participation, and whether classes are useful at all. |\n| 2 | #24 \u2014 tombstones, incident edges and DAG splitting | Use #23's distinctions to define deletion, survivor scope and impact reports. |\n| 3 | #25 \u2014 walk ownership and mixed-app completion | Use #23/#24 to define per-dependency satisfaction separately from whole-run completion. |\n| 4 | #8 \u2014 gate taxonomy, authority and synchronization | Finalize against #24/#25; research can proceed earlier, but do not assume automatic gate synthesis. |\n| 5 | #26 \u2014 ephemerality and physical purge | Requires the lifecycle/deletion/run-completion contracts and relevant #8 gate rules. |\n| 6 | #27 \u2014 migration-forward implementation contract | Final semantic migrations depend on the preceding decisions; inventory and safety repairs can start earlier. |\n| 7 | #28 \u2014 stable edge-instance implementation | Accepted direction; execution still needs a new approved plan, lifecycle contracts, safe migration and #14 index repair. |\n\nThis is a recommended design/finalization sequence, not a claim that all investigation must run serially. #7 remains the umbrella and is not a prerequisite whose closure blocks its own children. #9 portability can investigate independently; app-instance exports must align with #25/#26, and version policy with #27. Encryption plan-003 stays scoping until the data model and core contracts are sufficiently settled.\n\n**Existing defect work:** #14\u2013#16 can be fixed independently against current semantics; they inform new edge/readiness tests. #17\u2013#22 need triage under #27, not automatic closure when backward compatibility is dropped. Safe writing, faithful decoding, deterministic sync and recoverable upgrades remain requirements. Resolve relevant safety defects before introducing new-format writes or purge operations.\n\n### Interpretation guidance for the next sessions\n\n- Workflow classification is a projection of domain meaning; participation decides default inclusion. A completed task may remain included, while excluded unfinished work may still block. A long-lived accepted claim need not have a meaningful In progress phase.\n- Jira documents To do / In progress / Done categories for custom workflow statuses: https://support.atlassian.com/jira-cloud-administration/docs/what-is-a-workflow-status/ . The analogy motivates investigation; it does not establish automatic boundary-trigger semantics for pim.\n- Removing a dependency is not the same as recording that its work succeeded. A run owner may aggregate explicit outcomes without becoming a second mutable authority over every node's local state.\n- Content history/revisions, AppSpec version, store format and retention are separate axes. Explicit ephemerality may waive payload history, but retained identity/provenance and anti-resurrection guarantees must be specified.\n\n---\n\n## Historical intake context (preserved; superseded where noted above)\n\n## Purpose and operator direction\nSeed a future yf-plan investigation into memory-native lifecycle primitives, with an explicit ADR before implementation. The 2026-10-25 ADR audit exposed two status representations and hidden precedence rules. The operator questions whether core open/closed is an issue-workflow assumption that should instead be application-level.\n\nDesired behavior: preserve nodes and edges so they remain followable and auditable, while optionally omitting them from the normal/default/active flow. This is distinct from an app's open/closed/reopen workflow. Candidate terms include active/inactive and live/tombstoned/deprecated; none is selected. Do not merely rename the existing enum.\n\nEncryption (plan003) must remain scoping until the underlying data model and core primitives are solid. This issue authorizes context capture, not a lifecycle migration.\n\n## Current apps: evidence matrix\nBaseline: dixson3/pim a3aff5d. Read all three `apps/*.toml` files.\n\n| App/kinds | App states | Normal application selection |\n| :-- | :-- | :-- |\n| issue task/epic | open, in_progress, blocked, deferred, closed | ready selects unblocked open nodes; reopen is supported |\n| issue gate | open, closed | not a ready candidate; satisfaction/closure releases dependents |\n| guidance rule/guidance | active, superseded, retired | recall selects active; superseded/retired may return to active; supersedes links preserve lineage |\n| provenance claim | proposed, accepted, contested, retracted | pending uses proposed/contested; accepted/retracted count as done; explanation output is broader |\n| provenance source/evidence | open, closed | excluded from ready candidates; closed counts as done; unfinished evidence can block claims |\n\nSources: `apps/issue.toml:18\u201337,50\u2013143`; `apps/guidance.toml:20\u201330,47\u2013100`; `apps/provenance.toml:38\u201352,66\u2013117,175\u2013181`.\n\n## Current model and concrete problems\n- Core `Node.status` defaults to open and Close/Reopen changes it. Application state is `props.status`. `AppSpec::effective_status` gives core closed precedence, otherwise app status, otherwise core status (`crates/pim-core/src/appspec.rs:562\u2013570`). These are competing status sources, not independent dimensions.\n- Generic node list includes all non-tombstoned nodes unless filtered. `--status` tests effective app status; `--open/--closed` test core lifecycle (`crates/pim-app/src/node.rs:362\u2013390`). A retired rule/retracted claim can still be core-open. Bound guidance and claim schemas reject literal closed/open transitions outside their vocabularies.\n- Frontend `status_ops` compensates: requested closed emits Close; leaving core closed sets the app property and emits Reopen; other changes set the property (`crates/pim-app/src/node.rs:276\u2013289`). Direct property writes and status operations are not interchangeable.\n- Tombstone is not archive: local operations on a tombstoned node and new incoming edges are rejected, but the node remains in the projection, existing edges remain, and journal history is retained (`crates/pim-core/src/store.rs:442\u2013468,827\u2013869`; `merge.rs:329\u2013332`). There is no current untombstone mutation.\n- Readiness treats tombstoned targets as satisfied (`crates/pim-core/src/appspec/readiness.rs:206\u2013219`). Tombstoning unfinished evidence or a task can release dependents. Hiding should not accidentally imply completion.\n- Edge removal removes it from current outgoing/incoming indexes. Historical events persist, but default traversal cannot follow that removed edge; normal EdgeAdd derives a fresh ID. Edges have neither application status nor reversible inactive state (`model.rs:60\u201376`; `merge.rs:207\u2013220,333\u2013352`; `store.rs:378\u2013392`). Coordinate with the separate edge-identity decision.\n- Guidance already approximates the requested behavior: retired/superseded nodes remain queryable and their lineage remains followable, while recall filters them out.\n\n## Working conceptual separation \u2014 hypothesis, not decision\nInvestigate three concerns independently:\n1. Existence/deletion: live versus tombstoned; physical erasure/retention is a separate concern.\n2. Default participation/visibility: included versus archived/inactive, potentially reversible.\n3. Domain state: issue workflow, guidance validity, claim assessment, gate satisfaction.\n\nA single live/tombstoned/deprecated enum conflates these. Deprecation can be a domain judgment or supersession relation, not deletion. Active/inactive also overlaps guidance's existing active status and needs precise naming.\n\nCompare at least these alternatives: (a) app-only state plus declarative default-view policy; (b) an orthogonal shared reversible participation field on nodes and optionally edges; (c) participation derived from AppSpec statuses/metadata with explicit overrides. Determine whether one universal primitive is actually warranted.\n\n## Open questions for scoping/investigation\n- Does inactive affect only search/list defaults, or also inference, readiness and traversal? Can inactive unfinished work still block? Following an explicit historical reference should have a separately specified policy.\n- Is visibility shared replicated memory, or agent-local/personal view preference? Avoid journaling a local UI filter by accident.\n- Are node and edge participation independent? What happens to edges incident to an inactive/deleted node?\n- Does tombstone remain irreversible? What do restore, undelete, retention and audit mean? Distinguish suppressed materialization from actual data erasure.\n- Can apps declare actionable/done/visible statuses without core knowing open/closed? How do gate completion and app transition guards compose with persistence state?\n- Are default views versioned with AppSpecs? How are cross-app queries and unbound namespaces interpreted?\n\n## Sync, compatibility and migration constraints\nLWW registers currently govern properties/status/edge liveness; node tombstones only become true. Replay does not enforce current AppSpec transitions, and concurrent remote edits can materialize even when a local operation would have been rejected. Specify conflict semantics for any reversible state.\n\nDo not rewrite creation iotas to migrate vocabulary: IDs hash creation content. Define old-journal defaults, a non-destructive mapping for legacy Close/Reopen, old-client behavior, schema/versioning, native binding/CLI compatibility, and cold-rebuild/replica-convergence tests. A historical Close must not silently become archive without evidence that meaning is preserved.\n\n## State machines, not a required monad\nThis is a domain model of states, transitions, guards and query policies, potentially a product of independent state machines. A monad composes computations with effects/context; a State monad could implement transitions but does not select the right domain primitives. No monadic abstraction is assumed or required.\n\n## Expected future plan outputs\nA context-grounded lifecycle ADR with alternatives and app-by-app examples; explicit default versus historical query/traversal policies for nodes and edges; migration and merge contracts; and executable probes/tests showing preserved historical followability, inactive blockers, cross-app consistency, concurrent transitions, and replay equivalence. Keep current behavior unchanged until that decision is approved.\n\n## Operator follow-up and cold-session handoff (2026-10-25)\n\nThe operator is **leaning toward option B (stable edge-instance identity), but explicitly defers the decision until the lifecycle investigation is complete**. This is a preference to test, not approval to add an edge-update API. New sessions will plan the separate axes; this issue preserves their shared context.\n\n### Edge identity alternatives to evaluate with lifecycle\n\n- **A \u2014 fresh identity on replacement (current behavior):** remove the old edge and add a new edge, optionally in one apply batch. Citations to the old edge remain historical; concurrent replacements may produce parallel edges.\n- **B \u2014 stable edge-instance identity (operator preference, not selected):** retain the original creation/add hash as identity and introduce explicit updates targeting that ID. This does not require relation-key identity. Preserve independent parallel assertions and citations. Endpoints/type remaining immutable is a proposed starting point, not an approved restriction.\n- **C \u2014 relation-key identity:** derive identity from a scoped `(from, type, to)` key. Deduplication comes at the cost of collapsing independent assertions unless qualifiers join the key; assess migration and concurrency costs.\n\nInvestigate whether an edge represents a relationship instance or an independent evidence assertion. Define whole-property-map versus per-property updates, merge/conflict rules, removal versus participation, restoration semantics, endpoint/type immutability, concurrent replacement/update/removal, history traversal, tenant visibility, and wire/API migration before proposing operations. Materializer replay can replace an edge with the same supplied ID; public `Store::apply` currently derives fresh edge IDs. Replay capability is not an existing update API.\n\n### Preserve these distinctions\n\n- Existence/deletion, default participation, and application workflow are distinct questions. Do not assume they require three stored fields; compare app-defined views, derived participation, and explicit participation primitives.\n- State machines/product states and transition guards are the relevant framing; a monad does not choose the domain primitives.\n- Guidance retirement/supersession and provenance retraction must not be flattened into issue completion. Historical objects should remain followable when excluded from default views.\n- Tombstoning currently satisfies readiness dependencies; removing an edge removes it from current traversal. Neither is automatically a suitable archive primitive. Preserve and test those distinctions during migration design.\n- Cross-namespace edges are permitted on unrestricted stores and validated by the source AppSpec; tenant-scoped handles still enforce isolation. Do not reintroduce a blanket cross-namespace prohibition.\n\n### Related planning axes and boundaries\n\n- Lifecycle and edge identity: this issue. **Complete the lifecycle investigation before choosing the edge-identity contract.** This is not a blanket requirement to finish lifecycle implementation before planning the other axes.\n- Gate semantics: https://github.com/dixson3/pim/issues/8. Coordinate participation/readiness semantics, but research gate types and execution authority independently; do not presume a redesign is approved.\n- Binding portability: https://github.com/dixson3/pim/issues/9. Distinguish AppSpec source documents, binding manifests, and portable app-instance bundles before choosing what travels.\n- ADR/SPEC grounding standard: https://github.com/dixson3/yoshiko-flow/issues/453 (high priority).\n- External references: local `docs/adr/0013-external-references-and-resolution-boundary.md` records the accepted pointer-only boundary. Apply/fold/rebuild/sync never dereference targets; explicit resolution is host-authorized and treats external content as untrusted. The RFC 3986/RFC 8089 URI profile and core-defined/host-implemented resolver-trait shape remain **proposals**, not shipped APIs. Resolver credentials are host-managed. Include these boundaries when considering portability; reference resolution is not a prerequisite to lifecycle design.\n- Encryption: plan-003 remains in scoping until data models and core primitives are sufficiently solid. No cryptographic implementation or new lifecycle/gate/binding API was authorized by the audit follow-up.\n\n### Published baseline for new planning sessions\n\nThe audit corrections, short-ID implementation, and deferred edge-identity decision are now **committed and pushed to `main`**: https://github.com/dixson3/pim/commit/60e5caa7bec392181b6ba0d8d23f214d8528a48d. This supersedes the earlier uncommitted-worktree warning. New sessions should fetch/pull this commit (or a descendant) before planning. Coordinate overlapping files across sessions.\n\nImplemented: 12\u201364-hex node-ID input, namespace-wide collision-safe human prefixes among all non-tombstoned nodes (including closed/app-inactive nodes), unchanged full machine IDs/core `short()`/EdgeId/RefId semantics, and preserved cross-namespace formula attachment by full ID. New deterministic fixtures are in `crates/pim-app/tests/short_node_ids.rs`.\n\nVerified in this handoff: `cargo test --workspace` passed (297 tests, one benchmark ignored); workspace clippy with warnings denied, workspace fmt check, Markdown lint and `git diff --check` passed. LSP had no server response and was inconclusive. Review found and corrected a cross-namespace formula-attachment regression; the native-binding negative-ID fixture now distinguishes too-short `invalid_args` from valid-prefix `not_found`.\n\nRead local ADR0002, ADR0003, ADR0004, ADR0009, ADR0012, ADR0013, the ADR index and `docs/architecture.md`, along with the source evidence in the issue, before drafting plans. Audit correction tasks `pim-5l1`, `pim-2tt`, and `pim-3rl` are complete; design beads `pim-k5l`, `pim-6q8`, and `pim-302` remain open. No plan execution is approved by this handoff.\n",
+    "url": "https://github.com/dixson3/pim/issues/7",
+    "labels": [
+      "enhancement"
+    ],
+    "comments": 2,
+    "updatedAt": "2026-10-28T04:10:21Z",
+    "localBead": {
+      "id": "pim-k5l",
+      "status": "open",
+      "closeReason": null,
+      "dependencies": []
+    }
+  },
+  {
+    "number": 8,
+    "title": "Investigate gate types, execution authority, and partial-success semantics",
+    "body": "## Current operator direction \u2014 BPMN and architecture hydration (2026-10-28 UTC)\n\nExtend the existing gate/host-authority investigation with BPMN consumer requirements from #37/#38: event subscriptions/correlation, timers, event races, branching/join conditions, repeated occurrences, scoped cancellation and compensation. A dependency becoming satisfied is not automatically a side-effect execution grant. Compare durable transition intents and idempotent host handoff with the current local post-commit callback behavior; replay must not re-execute effects.\n\nCoordinate #25 run/occurrence ownership and mixed-app predicates with #38 expressiveness. Do not equate compensation with graph restore (#34), BPMN completion with successful task completion, or message/control/evidence edges. Normative semantics and supported profile remain to be researched, not selected by this addition. Supply the minimum accepted event/gate interfaces needed for #40; unrelated advanced gate families need not block an explicitly bounded profile.\n\n**Current development policy:** incremental real-core hydration is permitted as architectural points are settled, under scoped acceptance/execution gates. Backward compatibility and forward migrations are not requirements during this phase. Reloadable multi-app regression datasets must preserve established ADR behavior, identity/provenance and current-format safety; no permission to erase existing or real beads data is implied.\n\n---\n\n## Historical scope (retained; current direction above supersedes conflicting phase-policy/prerequisite wording)\n\n## Current coordination update \u2014 post-plan-006 operator review\n\nThe authoritative updated decisions and recommended plan order are in #7. This supersedes the historical preference-only edge wording below: the stable edge-instance recommendation (including immutable endpoints/type) is now accepted as a direction; execution still requires a separate plan. Pre-v1 is migration-forward (#27), not old-client interoperability.\n\nFinalize gate semantics after #23 participation/workflow and #24 deletion topology, with #25 per-dependency versus whole-run authority. Initial gate research may proceed earlier. The operator raised possible synthesis of a synchronization node after a keystone deletion; investigate explicit app/host authority and intended ordering, not automatic topology repair. No deletion-induced gate synthesis is approved. Run cancellation, disconnected components, all/any/n-of-m and partial success must feed #26 cleanup: an empty ready set is not sufficient evidence of run completion. Relevant gate decisions precede final ephemeral-purge design. No shell/network effects during replay.\n\n---\n\n## Historical intake (preserved)\n\n## Purpose\nSeed a future yf-plan investigation and a gate-semantics ADR. The operator accepted the 2026-10-25 ADR audit recommendation, but requested more research into gate types before semantics are finalized. This issue does not approve a gate redesign or bless every current implementation choice.\n\n## Current evidence\nRepository baseline: dixson3/pim commit a3aff5d. ADR0009 records local-write triggers and loop growth; ADR0012 records enabled/renamable gate builtins. Neither fully explains gate execution, time, authority, or partial-success behavior.\n\n- `crates/pim-core/src/gate.rs`: `GateKind` includes human, command, timer and external; composition is all/any/n-of-m. Results are per-condition node props (`record_mutation`, around line 710).\n- `gate_state` (around lines 528\u2013575) evaluates composition, command results and timers; lifecycle closed or application resolved overrides state.\n- `ShellRunner::run` (around lines 639\u2013667) executes `sh -c` / `cmd /C` and captures output. Command outcomes are judged by exit code.\n- `record_and_maybe_close` (around lines 725\u2013785) persists results first, then separately attempts Close, then a status=resolved fallback on AppSpec rejection. The compound operation is not a single Store::apply transaction. Recording can succeed even when closing does not.\n- `crates/pim-app/src/builtins/gate_resolve.rs:125\u2013161` can run pending command conditions without `--run` when no reportable condition is eligible.\n- Plan001 Issue 5.1/SC6 requires a failed command gate not to auto-close. Clarify this against composite gates: an any/n-of-m gate can satisfy its overall composition even with another failed condition.\n- ADR0009 trigger failures occur after a committed write and do not undo it; these are not the same as gate-condition failures.\n- Origin commits: 9a3e8d9 (gate semantics), f1396bb (readiness), d4f41eb and 4ead5f3 (builtin surface).\n\n## Research and decision questions\n1. Build a taxonomy of approval/attestation, executable check, deadline/delay, external event and dependency/fan-in gates. Which share one condition/result algebra, and which need separate semantics? A scheduler or polling service is not automatically part of pim.\n2. Specify pending/pass/fail/expired/cancelled and retry/revocation/staleness behavior, distinguishing recorded observations from current satisfaction. Are human approvals durable attestations? Can a command pass expire when inputs change?\n3. Define all/any/n-of-m behavior with failures, unavailable conditions, changed definitions and duplicate results. Decide whether a failed condition prohibits closing or merely fails its contribution to a composition.\n4. Decide invocation authority: whether `resolve` may execute a shell command implicitly, what explicit consent/policy is required, and how untrusted synced gate definitions, actor identity, cwd, environment, timeouts, output bounds and secrets are handled. AppSpec enablement is not itself a sandbox.\n5. Define the boundary between deterministic journal replay, time-dependent queries and host side effects. No command or network work during fold/rebuild/sync. Consider injectable clocks and runners.\n6. Decide atomicity: keep result-first/close-second partial success with an explicit report, or use an atomic final transition where possible. External execution itself cannot be rolled back. Cover idempotency and retry after crashes.\n7. Reconcile lifecycle/visibility redesign with gate satisfaction, readiness and trigger events. Keep these concerns separate until the lifecycle issue is decided.\n8. Compare documented semantics with executable probes and adversarial cases, not only library feature lists. Future web research should use yf-research if its output is persisted.\n\n## Expected future deliverables\nA scoped yf-plan with evidence matrix, alternatives and a dedicated gate ADR; explicit host/core boundaries; a migration/compatibility assessment; and tests for all/any/n-of-m, failed and stale checks, timers with fake clocks, unauthorized actors, implicit execution policy, concurrent resolutions, and partial success/retry. Preserve ADR0009's no-side-effects-on-replay rule unless explicitly superseded.\n\n## Scope boundaries\nNo implementation is authorized by this issue. Encryption remains plan003 scoping until the underlying data model and core primitives are solid. This is a research/design seed, not a claim that the audited behavior has been freshly runtime-verified.\n\n## Planning-session handoff (2026-10-25)\n\nShared operator direction, edge-identity alternatives, and local worktree/validation state are captured in https://github.com/dixson3/pim/issues/7 under \u201cOperator follow-up and cold-session handoff\u201d. Read that section before drafting this plan. The operator leans toward stable edge-instance identity (B), but explicitly defers selection until the lifecycle investigation is complete; no edge-update API is approved. This does not prevent independent investigation of this axis.\n\nThe audit corrections, short-ID implementation, and deferred edge-identity decision are now **committed and pushed to `main`**: https://github.com/dixson3/pim/commit/60e5caa7bec392181b6ba0d8d23f214d8528a48d. This supersedes the earlier uncommitted-worktree warning. New sessions should fetch/pull this commit (or a descendant) before planning. Coordinate overlapping files across sessions. Encryption remains in plan-003 scoping pending sufficiently solid data models/core primitives.\n\nCoordinate gate readiness and satisfaction with lifecycle participation versus workflow status; do not presume that archived/inactive means completed or that a failed condition means the gate is complete. Binding-portability context: https://github.com/dixson3/pim/issues/9. ADR/SPEC-grounding standard: https://github.com/dixson3/yoshiko-flow/issues/453.\n",
+    "url": "https://github.com/dixson3/pim/issues/8",
+    "labels": [
+      "enhancement"
+    ],
+    "comments": 0,
+    "updatedAt": "2026-10-28T04:10:23Z",
+    "localBead": {
+      "id": "pim-6q8",
+      "status": "open",
+      "closeReason": null,
+      "dependencies": []
+    }
+  },
+  {
+    "number": 9,
+    "title": "Clarify binding portability: AppSpec documents, binding manifests, or app-instance bundles",
+    "body": "## Current operator direction \u2014 BPMN and architecture hydration (2026-10-28 UTC)\n\nInclude reusable process-definition/version artifacts and their instantiation parameters in the portability comparison. Distinguish AppSpec document, namespace binding, definition, live process instance and exportable run snapshot. #37 supplies BPMN standards inputs; #38 proposes the generic factoring and #25 owns run/occurrence identity. Do not assume a process definition is just an AppSpec or that importing one implies executing it.\n\nPreserve source element identity, exact document/version provenance as required by the selected contract, explicit unsupported-capability diagnostics and safe namespace remapping. Host credentials/execution authority remain excluded. Pointer-only apply/fold/rebuild/sync is unchanged. Initial definition loading need not bundle live-instance export; no full bundle is selected here.\n\n**Current development policy:** incremental real-core hydration is permitted as architectural points are settled, under scoped acceptance/execution gates. Backward compatibility and forward migrations are not requirements during this phase. Reloadable multi-app regression datasets must preserve established ADR behavior, identity/provenance and current-format safety; no permission to erase existing or real beads data is implied.\n\n---\n\n## Historical scope (retained; current direction above supersedes conflicting phase-policy/prerequisite wording)\n\n## Current coordination update \u2014 post-plan-006 operator review\n\nRead #7's current operator decisions first; they supersede the historical preference-only edge wording below. Stable edge-instance identity and immutable endpoints/type are accepted as a direction, not implemented. Pre-v1 migration-forward is the policy (#27); no old-client compatibility or downgrade guarantee is required.\n\nPortability investigation may proceed independently. If app-instance bundles are selected, final scope must align with #25 run ownership and #26 namespace/per-node retention: distinguish namespace, instance and run identity; specify whether ephemeral data may be exported/promoted, whether a bundle retains run receipts, and what happens to references crossing retention domains. Do not accidentally export credentials, host execution authority or purged payloads. These are investigation questions, not a decision to build a full instance bundle. Migration mappings follow #27, and the accepted pointer-only/no-dereference replay boundary remains.\n\n---\n\n## Historical intake (preserved)\n\n## Purpose\nClarify binding-portability terminology and scope before implementing another import/export surface. The operator requested this question be captured upstream after the agreed ADR audit corrections; no particular solution is selected.\n\n## Original request and interpretation gap\nProject Pi session `2026-10-20T14-07-47-819Z_01a159a3-c66b-7174-9ebb-f07610aa8e79.jsonl`, line 433, timestamp 2026-10-24T19:11:44.817Z:\n\n> yes .. lets revise to C + hybrid commands + journal-resident bindings .. for journal resident bindings i think this also begs the need to have some convienience subcommands to export/import the bindings into a store\n\nThe ensuing design interpreted portability chiefly as AppSpec document import/export. The session contains no explicit resolution of whether \"bindings\" also means namespace-to-AppSpec mappings. This is an ambiguity, not proof that the implementation violated an approved requirement.\n\n## Current contract\nADR0012 records `_config` AppSpec documents, namespace registrations, settings and namespace\u2192AppSpec bindings. The active binding is selected deterministically from open binding nodes, with ambiguity detection/repair. AppSpecs have byte-exact document hashes; app-bound nodes are stamped with app/app_hash. `pim app import/export` transfers AppSpec documents. Journal sync carries journal-resident bindings and specs, but that is not the same as selective portability between otherwise unrelated stores. Plan005's high-level bindings leave file import/export in the CLI.\n\nSources: `docs/adr/0012-cli-surface-and-journal-bindings.md`; `crates/pim-app/src/{app,config,store}.rs`; plan002 and plan005. Baseline a3aff5d.\n\n## Alternatives to decide\n1. AppSpec-only portability: current import/export is the desired scope; make terminology explicit and document binding a destination namespace separately.\n2. Binding manifest: export selected namespace\u2192spec mappings plus exact AppSpec documents/hashes and optionally default-namespace settings, without user graph data. Import offers explicit namespace remapping and conflict handling.\n3. Store/app-instance bundle: include selected graph data with configuration. This is a substantially larger data migration product and must not be smuggled into a binding convenience command.\n\n## Questions a future plan must resolve\n- Is a binding identified by a source journal node ID, namespace name plus AppSpec hash, or a portable logical identity? Recreated config nodes can have different creation IDs.\n- Are unbound namespaces, multiple instances of one app, ambiguity, inactive/closed historical bindings and defaults included?\n- How are conflicts, existing differently stamped nodes, namespace remapping and --force handled? Is import atomic and idempotent? Provide dry-run output.\n- Are exact source document bytes required? Hash verification should not silently normalize them.\n- Must capabilities/builtin IDs be checked against the destination runtime? What happens to custom app commands on older clients?\n- Where are local-only store paths, replica IDs and credentials excluded? Do not leak a machine's .pim/pim.toml as portable configuration.\n- How does this interact with future encryption and namespace authorization? Plan003 stays scoping pending solid data models/core primitives; no encrypted-bundle format is approved here.\n\n## Expected resolution\nAn explicit terminology decision and ADR0012 amendment, then a future yf-plan only if a new portable manifest/bundle is selected. Preserve existing document import/export behavior while the question is open.\n\n## Planning-session handoff (2026-10-25)\n\nShared operator direction, edge-identity alternatives, and local worktree/validation state are captured in https://github.com/dixson3/pim/issues/7 under \u201cOperator follow-up and cold-session handoff\u201d. Read that section before drafting this plan. The operator leans toward stable edge-instance identity (B), but explicitly defers selection until the lifecycle investigation is complete; no edge-update API is approved. This does not prevent independent investigation of this axis.\n\nThe audit corrections, short-ID implementation, and deferred edge-identity decision are now **committed and pushed to `main`**: https://github.com/dixson3/pim/commit/60e5caa7bec392181b6ba0d8d23f214d8528a48d. This supersedes the earlier uncommitted-worktree warning. New sessions should fetch/pull this commit (or a descendant) before planning. Coordinate overlapping files across sessions. Encryption remains in plan-003 scoping pending sufficiently solid data models/core primitives.\n\nLocal ADR0013 preserves the accepted pointer-only reference boundary: apply/fold/rebuild/sync never dereference targets. The RFC 3986/RFC 8089 profile and resolver-trait signature remain proposals, not implemented APIs; portability must not silently become attachment copying, credential transport, or automatic dereferencing. Gate-semantics context: https://github.com/dixson3/pim/issues/8. ADR/SPEC-grounding standard: https://github.com/dixson3/yoshiko-flow/issues/453.\n",
+    "url": "https://github.com/dixson3/pim/issues/9",
+    "labels": [
+      "question"
+    ],
+    "comments": 0,
+    "updatedAt": "2026-10-28T04:10:25Z",
+    "localBead": {
+      "id": "pim-302",
+      "status": "open",
+      "closeReason": null,
+      "dependencies": []
+    }
+  },
+  {
+    "number": 10,
+    "title": "publish pim-node to npm and pim-py to PyPI",
+    "body": "D5: publishing deferred by plan-005; carries the Linux/Windows CI build matrix (R7)",
+    "url": "https://github.com/dixson3/pim/issues/10",
+    "labels": [],
+    "comments": 0,
+    "updatedAt": "2026-10-25T20:52:37Z",
+    "localBead": {
+      "id": "pim-d6k",
+      "status": "open",
+      "closeReason": null,
+      "dependencies": [
+        {
+          "issue_id": "pim-d6k",
+          "depends_on_id": "pim-mol-tjr.4.4",
+          "type": "discovered-from",
+          "created_at": "2026-10-25T15:50:08Z",
+          "created_by": "James Dixson",
+          "metadata": "{}"
+        }
+      ]
+    }
+  },
+  {
+    "number": 11,
+    "title": "typed wrappers over the binding envelope",
+    "body": "D2: plan-005 bindings return the envelope data object; typed TS/pydantic wrappers deferred",
+    "url": "https://github.com/dixson3/pim/issues/11",
+    "labels": [],
+    "comments": 0,
+    "updatedAt": "2026-10-25T20:52:39Z",
+    "localBead": {
+      "id": "pim-5bp",
+      "status": "open",
+      "closeReason": null,
+      "dependencies": [
+        {
+          "issue_id": "pim-5bp",
+          "depends_on_id": "pim-mol-tjr.4.4",
+          "type": "discovered-from",
+          "created_at": "2026-10-25T15:50:09Z",
+          "created_by": "James Dixson",
+          "metadata": "{}"
+        }
+      ]
+    }
+  },
+  {
+    "number": 12,
+    "title": "expose sync in the bindings",
+    "body": "plan-005 omitted sync: pim-git sync shells out to git (gix 0.89 has no push); needs git on PATH",
+    "url": "https://github.com/dixson3/pim/issues/12",
+    "labels": [],
+    "comments": 0,
+    "updatedAt": "2026-10-25T20:52:40Z",
+    "localBead": {
+      "id": "pim-yos",
+      "status": "open",
+      "closeReason": null,
+      "dependencies": [
+        {
+          "issue_id": "pim-yos",
+          "depends_on_id": "pim-mol-tjr.4.4",
+          "type": "discovered-from",
+          "created_at": "2026-10-25T15:50:10Z",
+          "created_by": "James Dixson",
+          "metadata": "{}"
+        }
+      ]
+    }
+  },
+  {
+    "number": 14,
+    "title": "plan-006 follow-up F1: Same-ID EdgeAdd replay with changed destination leaves stale incoming index (S-EI-004)",
+    "body": "Plan: plan-006-james-dixson-f3ddb6 | Bundle: docs/plans/plan-006-james-dixson-f3ddb6 (repo-relative)\nDiscovered by plan-006 Issue 1.2 baseline probes (design-only plan: recorded, NOT fixed). Reproducer: docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/baseline.rs; evidence: docs/plans/plan-006-james-dixson-f3ddb6/evidence/baseline.md (Follow-up section).\n\nReplaying an EdgeAdd with the same edge id and a new 'to' leaves the old destination's incoming index pointing at the replaced edge; readiness still blocks the old destination; folding the same iota set in two orders gives different projections, contradicting docs/architecture.md:55-57 order-independence. Not reachable via normal local writes (public apply derives fresh ids); reachable via replay of foreign/future ops.",
+    "url": "https://github.com/dixson3/pim/issues/14",
+    "labels": [],
+    "comments": 0,
+    "updatedAt": "2026-10-26T00:29:04Z",
+    "localBead": {
+      "id": "pim-jl8",
+      "status": "closed",
+      "closeReason": "hoisted upstream to plan-006-james-dixson-f3ddb6 (reversible tombstone; un-hoist to restore)",
+      "dependencies": [
+        {
+          "issue_id": "pim-jl8",
+          "depends_on_id": "pim-mol-p9j.1.3",
+          "type": "discovered-from",
+          "created_at": "2026-10-25T22:05:18Z",
+          "created_by": "James Dixson",
+          "metadata": "{}"
+        }
+      ]
+    }
+  },
+  {
+    "number": 15,
+    "title": "plan-006 follow-up F2: Merged parent-child cycle: readiness lists one node per cycle, child readiness depends on id sort (S-LC-045)",
+    "body": "Plan: plan-006-james-dixson-f3ddb6 | Bundle: docs/plans/plan-006-james-dixson-f3ddb6 (repo-relative)\nDiscovered by plan-006 Issue 1.2 baseline probes (design-only plan: recorded, NOT fixed). Reproducer: docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/baseline.rs; evidence: docs/plans/plan-006-james-dixson-f3ddb6/evidence/baseline.md (Follow-up section).\n\nReadinessReport cycles lists only one node per merged parent-child cycle, contradicting readiness.rs:38-42 doc comment; whether a child of a blocked parent is ready depends on which node id sorts first.",
+    "url": "https://github.com/dixson3/pim/issues/15",
+    "labels": [],
+    "comments": 0,
+    "updatedAt": "2026-10-26T00:29:09Z",
+    "localBead": {
+      "id": "pim-fqy",
+      "status": "closed",
+      "closeReason": "hoisted upstream to plan-006-james-dixson-f3ddb6 (reversible tombstone; un-hoist to restore)",
+      "dependencies": [
+        {
+          "issue_id": "pim-fqy",
+          "depends_on_id": "pim-mol-p9j.1.3",
+          "type": "discovered-from",
+          "created_at": "2026-10-25T22:05:19Z",
+          "created_by": "James Dixson",
+          "metadata": "{}"
+        }
+      ]
+    }
+  },
+  {
+    "number": 16,
+    "title": "plan-006 follow-up F3: Merged blocks cycle not reported in ReadinessReport::cycles (S-EI-017)",
+    "body": "Plan: plan-006-james-dixson-f3ddb6 | Bundle: docs/plans/plan-006-james-dixson-f3ddb6 (repo-relative)\nDiscovered by plan-006 Issue 1.2 baseline probes (design-only plan: recorded, NOT fixed). Reproducer: docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/baseline.rs; evidence: docs/plans/plan-006-james-dixson-f3ddb6/evidence/baseline.md (Follow-up section).\n\nA blocks cycle created by merge is not listed in ReadinessReport::cycles (nodes silently block each other), contradicting ADR 0004:66-68 which says readiness reports merged blocking cycles.",
+    "url": "https://github.com/dixson3/pim/issues/16",
+    "labels": [],
+    "comments": 0,
+    "updatedAt": "2026-10-26T00:29:10Z",
+    "localBead": {
+      "id": "pim-pw6",
+      "status": "closed",
+      "closeReason": "hoisted upstream to plan-006-james-dixson-f3ddb6 (reversible tombstone; un-hoist to restore)",
+      "dependencies": [
+        {
+          "issue_id": "pim-pw6",
+          "depends_on_id": "pim-mol-p9j.1.3",
+          "type": "discovered-from",
+          "created_at": "2026-10-25T22:05:19Z",
+          "created_by": "James Dixson",
+          "metadata": "{}"
+        }
+      ]
+    }
+  },
+  {
+    "number": 17,
+    "title": "plan-006 follow-up F4: SQLite open switches to WAL mode and creates tables before schema-version check, so a newer-version DB is modified before refusal (CM-09/S-CM-002)",
+    "body": "Plan: plan-006-james-dixson-f3ddb6 | Bundle: docs/plans/plan-006-james-dixson-f3ddb6 (repo-relative)\nDiscovered by plan-006 Issue 4.1 compatibility baseline probes (design-only plan: recorded, NOT fixed). Reproducer: docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/compatibility.rs; evidence: docs/plans/plan-006-james-dixson-f3ddb6/evidence/compatibility-baseline.md (Follow-up section).\n\nSQLite open switches to WAL mode and creates tables before schema-version check, so a newer-version DB is modified before refusal (CM-09/S-CM-002)",
+    "url": "https://github.com/dixson3/pim/issues/17",
+    "labels": [],
+    "comments": 0,
+    "updatedAt": "2026-10-26T00:29:16Z",
+    "localBead": {
+      "id": "pim-7mk",
+      "status": "closed",
+      "closeReason": "hoisted upstream to plan-006-james-dixson-f3ddb6 (reversible tombstone; un-hoist to restore)",
+      "dependencies": [
+        {
+          "issue_id": "pim-7mk",
+          "depends_on_id": "pim-mol-p9j.4.1",
+          "type": "discovered-from",
+          "created_at": "2026-10-25T22:26:31Z",
+          "created_by": "James Dixson",
+          "metadata": "{}"
+        }
+      ]
+    }
+  },
+  {
+    "number": 18,
+    "title": "plan-006 follow-up F5: SQLite DB with no version row is silently stamped as version 1",
+    "body": "Plan: plan-006-james-dixson-f3ddb6 | Bundle: docs/plans/plan-006-james-dixson-f3ddb6 (repo-relative)\nDiscovered by plan-006 Issue 4.1 compatibility baseline probes (design-only plan: recorded, NOT fixed). Reproducer: docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/compatibility.rs; evidence: docs/plans/plan-006-james-dixson-f3ddb6/evidence/compatibility-baseline.md (Follow-up section).\n\nSQLite DB with no version row is silently stamped as version 1",
+    "url": "https://github.com/dixson3/pim/issues/18",
+    "labels": [],
+    "comments": 0,
+    "updatedAt": "2026-10-26T00:29:17Z",
+    "localBead": {
+      "id": "pim-2ir",
+      "status": "closed",
+      "closeReason": "hoisted upstream to plan-006-james-dixson-f3ddb6 (reversible tombstone; un-hoist to restore)",
+      "dependencies": [
+        {
+          "issue_id": "pim-2ir",
+          "depends_on_id": "pim-mol-p9j.4.1",
+          "type": "discovered-from",
+          "created_at": "2026-10-25T22:26:32Z",
+          "created_by": "James Dixson",
+          "metadata": "{}"
+        }
+      ]
+    }
+  },
+  {
+    "number": 19,
+    "title": "plan-006 follow-up F6: Handle opened before undecodable data keeps writing to a journal no fresh reader can replay; Git sync imports undecodable chunks before refusal",
+    "body": "Plan: plan-006-james-dixson-f3ddb6 | Bundle: docs/plans/plan-006-james-dixson-f3ddb6 (repo-relative)\nDiscovered by plan-006 Issue 4.1 compatibility baseline probes (design-only plan: recorded, NOT fixed). Reproducer: docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/compatibility.rs; evidence: docs/plans/plan-006-james-dixson-f3ddb6/evidence/compatibility-baseline.md (Follow-up section).\n\nHandle opened before undecodable data keeps writing to a journal no fresh reader can replay; Git sync imports undecodable chunks before refusal",
+    "url": "https://github.com/dixson3/pim/issues/19",
+    "labels": [],
+    "comments": 0,
+    "updatedAt": "2026-10-26T00:29:19Z",
+    "localBead": {
+      "id": "pim-xcs",
+      "status": "closed",
+      "closeReason": "hoisted upstream to plan-006-james-dixson-f3ddb6 (reversible tombstone; un-hoist to restore)",
+      "dependencies": [
+        {
+          "issue_id": "pim-xcs",
+          "depends_on_id": "pim-mol-p9j.4.1",
+          "type": "discovered-from",
+          "created_at": "2026-10-25T22:26:32Z",
+          "created_by": "James Dixson",
+          "metadata": "{}"
+        }
+      ]
+    }
+  },
+  {
+    "number": 20,
+    "title": "plan-006 follow-up F9: Newer WAL metadata version passes fast-forward sync but diverged sync refuses it",
+    "body": "Plan: plan-006-james-dixson-f3ddb6 | Bundle: docs/plans/plan-006-james-dixson-f3ddb6 (repo-relative)\nDiscovered by plan-006 Issue 4.1 compatibility baseline probes (design-only plan: recorded, NOT fixed). Reproducer: docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/compatibility.rs; evidence: docs/plans/plan-006-james-dixson-f3ddb6/evidence/compatibility-baseline.md (Follow-up section).\n\nNewer WAL metadata version passes fast-forward sync but diverged sync refuses it",
+    "url": "https://github.com/dixson3/pim/issues/20",
+    "labels": [],
+    "comments": 0,
+    "updatedAt": "2026-10-26T00:29:21Z",
+    "localBead": {
+      "id": "pim-18x",
+      "status": "closed",
+      "closeReason": "hoisted upstream to plan-006-james-dixson-f3ddb6 (reversible tombstone; un-hoist to restore)",
+      "dependencies": [
+        {
+          "issue_id": "pim-18x",
+          "depends_on_id": "pim-mol-p9j.4.1",
+          "type": "discovered-from",
+          "created_at": "2026-10-25T22:26:34Z",
+          "created_by": "James Dixson",
+          "metadata": "{}"
+        }
+      ]
+    }
+  },
+  {
+    "number": 21,
+    "title": "plan-006 follow-up F7: Unknown fields are silently dropped on decode, so a re-encoded create may no longer hash to its own id",
+    "body": "Plan: plan-006-james-dixson-f3ddb6 | Bundle: docs/plans/plan-006-james-dixson-f3ddb6 (repo-relative)\nDiscovered by plan-006 Issue 4.1 compatibility baseline probes (design-only plan: recorded, NOT fixed). Reproducer: docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/compatibility.rs; evidence: docs/plans/plan-006-james-dixson-f3ddb6/evidence/compatibility-baseline.md (Follow-up section).\n\nUnknown fields are silently dropped on decode, so a re-encoded create may no longer hash to its own id",
+    "url": "https://github.com/dixson3/pim/issues/21",
+    "labels": [],
+    "comments": 0,
+    "updatedAt": "2026-10-26T00:29:27Z",
+    "localBead": {
+      "id": "pim-iuj",
+      "status": "closed",
+      "closeReason": "hoisted upstream to plan-006-james-dixson-f3ddb6 (reversible tombstone; un-hoist to restore)",
+      "dependencies": [
+        {
+          "issue_id": "pim-iuj",
+          "depends_on_id": "pim-mol-p9j.4.1",
+          "type": "discovered-from",
+          "created_at": "2026-10-25T22:26:33Z",
+          "created_by": "James Dixson",
+          "metadata": "{}"
+        }
+      ]
+    }
+  },
+  {
+    "number": 22,
+    "title": "plan-006 follow-up F8: Newer-format Git snapshot is skipped but a current-version snapshot that fails to decode is fatal despite an intact WAL (CM-03)",
+    "body": "Plan: plan-006-james-dixson-f3ddb6 | Bundle: docs/plans/plan-006-james-dixson-f3ddb6 (repo-relative)\nDiscovered by plan-006 Issue 4.1 compatibility baseline probes (design-only plan: recorded, NOT fixed). Reproducer: docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/compatibility.rs; evidence: docs/plans/plan-006-james-dixson-f3ddb6/evidence/compatibility-baseline.md (Follow-up section).\n\nNewer-format Git snapshot is skipped but a current-version snapshot that fails to decode is fatal despite an intact WAL (CM-03)",
+    "url": "https://github.com/dixson3/pim/issues/22",
+    "labels": [],
+    "comments": 0,
+    "updatedAt": "2026-10-26T00:29:29Z",
+    "localBead": {
+      "id": "pim-71s",
+      "status": "closed",
+      "closeReason": "hoisted upstream to plan-006-james-dixson-f3ddb6 (reversible tombstone; un-hoist to restore)",
+      "dependencies": [
+        {
+          "issue_id": "pim-71s",
+          "depends_on_id": "pim-mol-p9j.4.1",
+          "type": "discovered-from",
+          "created_at": "2026-10-25T22:26:34Z",
+          "created_by": "James Dixson",
+          "metadata": "{}"
+        }
+      ]
+    }
+  },
+  {
+    "number": 25,
+    "title": "Investigate walk ownership, mixed-app completion, and durable run identity",
+    "body": "## Current operator direction \u2014 BPMN and architecture hydration (2026-10-28 UTC)\n\nThe new BPMN application makes reusable definition, process instance/run, step occurrence and attempt distinctions concrete. Investigate loops/rework, parallel and multi-instance steps, shared tasks, scope boundaries, event-triggered advancement, cross-namespace readiness and version-pinned interpretation. A single template node's mutable status cannot be assumed sufficient to represent repeated executions.\n\nUse #37 standards/formalism requirements and work alongside #38 core/AppSpec factoring and #8 gates/events. Resolve mixed-app satisfaction using the target's intended app/version, including missing/unreadable/unbound/unknown cases. Keep terminal/successful/cancelled/deleted/excluded distinct and preserve root-deleted semantics. Determine durable evidence/occurrence membership when #41's planning steps generate multiple tasks and facts. These are requirements/questions, not a preselected token architecture.\n\nSupply explicit slice-level run interfaces for #40. Do not block independent #28/#39 hydration or wait for all retention/restore work before investigating run ownership.\n\n**Current development policy:** incremental real-core hydration is permitted as architectural points are settled, under scoped acceptance/execution gates. Backward compatibility and forward migrations are not requirements during this phase. Reloadable multi-app regression datasets must preserve established ADR behavior, identity/provenance and current-format safety; no permission to erase existing or real beads data is implied.\n\n---\n\n## Historical scope (retained; current direction above supersedes conflicting phase-policy/prerequisite wording)\n\n## Purpose and authority\nFollow-up to #7. The operator tentatively suggests the app of the first node determines completion of a walk, possibly using a session/run attribute that survives an ephemeral or tombstoned app instance. This is a hypothesis, not a selected authority rule.\n\n## Separate two decisions\n1. Who interprets each dependency's satisfaction? Compare prerequisite-node app, dependent-node app, edge contract and explicit adapters. Use named examples rather than ambiguous source/target wording.\n2. Who decides that an overall run is complete? A run's initiating app can coordinate aggregation without redefining another app's local state.\n\n## Investigation\n- Replace accidental traversal order with an explicit root/owner/run identity if the first-node rule is retained. Define multi-root walks, multiple ready components, shared nodes participating in multiple runs, restart/resume, cancellation and failure.\n- Compare graph-owned, namespace-owned and independently retained run records. Determine minimum provenance needed after initiator/root/app-instance deletion and whether the exact AppSpec/classification policy must be pinned.\n- Distinguish all terminal from all successful, no candidates from no unfinished work, removed dependency from satisfied dependency, and empty scope from successful completion. Deferred/excluded/blocked nodes must not disappear from completion accounting accidentally.\n- Define mixed-app disagreement and unbound/unknown app versions; no implicit assumption that retracted evidence equals successful task completion.\n- Use the deletion impact/frontier contract to decide scope after DAG splitting. Coordinate #8 for all/any/n-of-m and gate authority rather than duplicate its gate taxonomy.\n- Treat a run record/session mechanism as a candidate, not a required new scheduler or daemon.\n\n## Required output\nAn ownership/satisfaction ADR with two-layer authority alternatives, reproducible mixed-app and multi-root probes, and a minimal durable-completion record proposal if needed. Depends on lifecycle and deletion contracts; supplies gate semantics and ephemeral-retention decisions.\n\n## Upstream dependency sequence\nFinalize after #23 and #24. Feeds #8 gate semantics and #26 ephemeral completion/retention. Coordinate #9 if app-instance bundles transport run identities. See #7 for the full sequence.\n",
+    "url": "https://github.com/dixson3/pim/issues/25",
+    "labels": [],
+    "comments": 0,
+    "updatedAt": "2026-10-28T04:10:26Z",
+    "localBead": {
+      "id": "pim-pfw",
+      "status": "open",
+      "closeReason": null,
+      "dependencies": []
+    }
+  },
+  {
+    "number": 26,
+    "title": "Investigate ephemeral app instances, node retention, and safe physical purge",
+    "body": "## Current operator direction \u2014 BPMN and architecture hydration (2026-10-28 UTC)\n\nInclude process definitions, runs, repeated occurrences, generated issue tasks and evidence/facts in retention examples. A durable provenance fact may cite ephemeral work or a prior occurrence. Specify what remains resolvable after retention changes, compaction or authorized purge without silently retargeting a citation or resurrecting a removed assertion.\n\nCoordinate #25 identity/ownership and #38 graph factoring. Ontology/provenance cycles remain legitimate non-workflow data. Physical purge and cross-replica erasure guarantees remain separate from logical deletion and from #34 safe restore. Retention decisions gate actual purge features, not unrelated regression-corpus or app-state hydration.\n\n**Current development policy:** incremental real-core hydration is permitted as architectural points are settled, under scoped acceptance/execution gates. Backward compatibility and forward migrations are not requirements during this phase. Reloadable multi-app regression datasets must preserve established ADR behavior, identity/provenance and current-format safety; no permission to erase existing or real beads data is implied.\n\n---\n\n## Historical scope (retained; current direction above supersedes conflicting phase-policy/prerequisite wording)\n\n## Purpose and authority\nFollow-up to #7. Investigate whether an app-instance/namespace can be ephemeral and have nodes/edges physically removed on DAG completion, versus per-node retention attributes. This is a feature/design request, NOT authorization to erase data now. The operator suggests an ephemeral node implies ephemeral incident edges; test ownership and boundary consequences before adopting it.\n\n## Required investigation\n- Distinguish participation exclusion, logical tombstone, journal compaction, local physical reclamation and erasure from every replica/backup. Ordinary historical guarantees need not apply to explicitly ephemeral payloads, but the retained contract must be honest.\n- Compare namespace/app-instance defaults with per-node overrides and explicit retention domains. Do not assume namespace, app instance and run are already interchangeable identities.\n- For an edge spanning durable and ephemeral endpoints, determine lifecycle/retention ownership and whether the durable side keeps an allowed summary/reference. Cover shared nodes and nodes belonging to multiple runs.\n- Define completion using the walk-ownership contract, including failed/cancelled, deferred/hidden work, disconnected components, pending side effects and outstanding readers. Cleanup must not infer completion from an empty ready list.\n- Compare never-journaled or separate ephemeral journals with purging an already replicated journal. Account for Git history, SQLite/WAL, snapshots, caches, offline replicas and backups. Removing current materialization is not physical erasure; no unsupported global erasure promise.\n- Specify anti-resurrection/replica retirement or purge epochs if required, crashes during purge, dry-run impact, authorization, pinning/export before deletion and minimum durable run receipts. A receipt may be metadata without retaining ephemeral payloads.\n- Preserve accepted stable identities for retained objects. Explicitly decide what references resolve to after purge and how provenance queries expose missing/expired material.\n\n## Required output\nA retention/ephemerality ADR, threat/failure model, backend-specific achievable guarantees, and destructive-operation acceptance tests. Depends on lifecycle, deletion and run-completion contracts, plus applicable gate decisions from #8; informs #9 app-instance portability and migration design.\n\n## Upstream dependency sequence\nFinalize after #23, #24, #25 and the relevant #8 gate decisions. Outputs feed #27 migrations and #9 app-instance portability. See #7 for the full sequence.\n",
+    "url": "https://github.com/dixson3/pim/issues/26",
+    "labels": [],
+    "comments": 0,
+    "updatedAt": "2026-10-28T04:10:28Z",
+    "localBead": {
+      "id": "pim-9s1",
+      "status": "open",
+      "closeReason": null,
+      "dependencies": []
+    }
+  },
+  {
+    "number": 27,
+    "title": "Define current-format safety and reloadable fixtures during no-migration architecture hydration",
+    "body": "## Current operator direction \u2014 BPMN and architecture hydration (2026-10-28 UTC)\n\n## Replacement phase policy\n\nDuring the current architecture-hydration phase, **neither backward compatibility nor forward migrations are required**. This replaces the earlier migration-forward requirement in the historical body below. No active PIM stores have been declared. Do not make a migration chain or old-format conversion a prerequisite for new core operations.\n\nThe replacement deliverable is a current-format integrity and reload/rebuild policy coordinated with #36: safe format detection/refusal before mutation, identity/hash/provenance integrity, deterministic reconstruction, fixture-loader validation and explicit treatment of unsupported/corrupt input. Preserve strong semantic regression datasets across representation changes. The data encoding/loader may change; accepted behavior and negative controls may not silently change to make a test pass.\n\nNo data deletion is authorized. Preserve existing fixtures deliberately needed for regressions and all actual beads data. A consumer's explicitly chosen beads interface (#29/#30) is not PIM-version compatibility. Future active-store/migration obligations require a new operator scope decision.\n\nTriage #17\u2013#22 individually: current-format integrity/recovery defects remain real where demonstrated; cases solely requiring obsolete-version interoperability may be explicitly reclassified with evidence. Do not auto-close them. #28/#39 can hydrate accepted slices without waiting for universal migration support; apply relevant safety gates to the slice's real write/rebuild path.\n\n**Current development policy:** incremental real-core hydration is permitted as architectural points are settled, under scoped acceptance/execution gates. Backward compatibility and forward migrations are not requirements during this phase. Reloadable multi-app regression datasets must preserve established ADR behavior, identity/provenance and current-format safety; no permission to erase existing or real beads data is implied.\n\n---\n\n## Historical scope (retained; current direction above supersedes conflicting phase-policy/prerequisite wording)\n\n## Current deployment scope \u2014 operator clarification\n\n**No active pim stores exist.** The operator reports that all pim stores created so far are repository test fixtures and will explicitly identify active stores and migration requirements when that changes. Do not invent a production-store inventory, deployment migration, or a requirement to preserve every historical disposable fixture.\n\nPre-v1 remains migration-forward when migration is needed, without backward API/old-client compatibility. For now, known test fixtures can be regenerated or explicitly upgraded as appropriate to their test purpose; preserve historical fixtures deliberately needed for regression tests. A universal historical migration chain and operational active-store cutover are NOT prerequisites to #23 or the current design work. Inventory means formats/code paths and relevant test fixtures, not searching for nonexistent active deployments. No store deletion is authorized by this clarification.\n\nRetain safe version detection/refusal, faithful identity handling and recovery tests as engineering requirements. #17\u2013#22 remain subject to triage rather than automatic closure. The new beads compatibility work is #29 (consumer contracts, apps and conformance) and #30 (pim-backed emulator). Compatibility with yoshiko-flow's selected beads interface is separate from backward compatibility between pim versions. Existing beads data, if any, is not covered by the statement that no active pim stores exist; beads-data import/cutover is a future explicit scope.\n\n---\n\n## Operator decision\nUntil the operator declares a v1 tag, pim follows migration-forward: previous store/layout versions migrate to the current format. Backward API compatibility, old clients reading/writing new stores, downgrade support and mixed-version interoperability are NOT requirements. This supersedes the compatibility assumptions in plan-006 where they sought old-client interoperability. Migration support for previous stores is still required; do not treat this as permission to discard them.\n\n## Scope\nSpecify how to migrate source formats to the latest across SQLite, Git journals, snapshots, AppSpec bindings and CLI/native surfaces. Decide automatic-on-open versus explicit upgrade, backup policy, exclusive access, migration planning, unknown/unversioned detection, atomic commit/resume, stale-handle fencing and rejoining offline replicas. Explain the policy for an unsupported or ambiguous source rather than silently stamping it current.\n\n## Safety, not backward compatibility\n- Unsupported newer formats must not be modified accidentally. Old-version support need not be promised, but the operational upgrade protocol must prevent unsafe writers.\n- Preserve retained objects' identity and meaning where feasible; if a semantic migration requires a new representation, make the translation explicit and auditable. No silent Close-to-exclusion mapping. No reinterpretation of historical hashes without an explicit ID/reference-mapping contract.\n- Unknown fields must not be silently dropped in a way that corrupts identity/provenance. Validate before admitting journal data; keep cold rebuild and replica convergence meaningful.\n- Migration-forward does not authorize retroactive deletion; any purge must follow the separately accepted retention policy.\n- Separate storage format, AppSpec version and API envelope version. Provide generated migration fixtures and failure-injection/recovery tests, not a promise of perpetual mixed-version operation.\n\n## Existing measured defects\nTriage #17 (writes before refusal), #18 (unversioned stamp), #19 (stale writer/undecodable sync), #20 (sync-path version discrepancy), #21 (unknown fields/hash changes), #22 (snapshot fallback) against this policy. These are not automatically obsolete because backward compatibility was dropped. Classify each as safety defect, migration prerequisite, or intentionally superseded behavior with evidence.\n\n## Dependencies and output\nFinal semantic transformations depend on lifecycle/deletion/ownership/retention decisions. Inventory and safety fixes can proceed earlier in parallel. Deliver a pre-v1 upgrade policy/ADR and scoped implementation sequence before enabling new-format writes; no implementation starts merely from filing this issue.\n\n## Upstream dependency sequence\nInventory and current-model safety fixes may start now. Final semantic migrations follow #23\u2013#26 and relevant #8 contracts. Safe upgrade support precedes new-format operations in #28. For deliberately supported migration fixtures, test forward conversion; historical disposable test layouts need not all gain migration paths. Ambiguous/corrupt or newer input must fail safely rather than be silently stamped or discarded. Active-store migration coverage will be set when the operator identifies active stores. See #7 for the full sequence.\n",
+    "url": "https://github.com/dixson3/pim/issues/27",
+    "labels": [],
+    "comments": 0,
+    "updatedAt": "2026-10-28T04:10:29Z",
+    "localBead": {
+      "id": "pim-3id",
+      "status": "open",
+      "closeReason": null,
+      "dependencies": []
+    }
+  },
+  {
+    "number": 28,
+    "title": "H1: Hydrate the accepted stable edge-instance identity direction with regression gates",
+    "body": "## Current operator direction \u2014 BPMN and architecture hydration (2026-10-28 UTC)\n\nThis issue is the **H1 stable-edge hydration checkpoint**. Consume #36's reloadable real-backend corpus and the accepted summarized edge-identity direction; define remaining operation/fold/API choices in a scoped implementation plan. Migration support is no longer a prerequisite in this phase (#27 revised policy).\n\nSeparate independently settled payload/identity/index work from restoration, run ownership and purge decisions. #34 gates a claim of safe reversible restore; #26 gates purge; #35 gates production deletion preview enforcement. Their whole completion is not a blanket gate on independent immutable endpoint/type, parallel assertion, payload or citation behavior. The #14 regression remains owned and must be addressed or explicitly discharged; do not erase old counterexamples just because new writes are immutable.\n\nTest actual SQLite/Git and library/CLI/native surfaces, replay/reopen and relevant concurrency schedules. The accepted direction does not settle every ED clause, and any semantic change needs review. Update the layman overview after the implemented slice; do not present accepted-unimplemented behavior as shipped.\n\n**Current development policy:** incremental real-core hydration is permitted as architectural points are settled, under scoped acceptance/execution gates. Backward compatibility and forward migrations are not requirements during this phase. Reloadable multi-app regression datasets must preserve established ADR behavior, identity/provenance and current-format safety; no permission to erase existing or real beads data is implied.\n\n---\n\n## Historical scope (retained; current direction above supersedes conflicting phase-policy/prerequisite wording)\n\n## Operator acceptance\nIn the post-plan-006 review, the operator explicitly accepted the edge-identity recommendation: stable birth-hash assertion-instance identity; payload updates under that identity; per-top-level-key payload merge; independent presence and participation concerns; immutable endpoints/type, using a new instance when the relationship changes. Removal versus concurrent payload update leaves the instance removed while retaining the update for a later permitted restore. Preserve parallel assertions and historical citations; do not silently retarget old citations to replacements.\n\nThis supersedes the earlier leaning-toward-B/deferred-selection wording in #7 and ADR0004's historical audit note. Acceptance of the summarized direction is NOT acceptance of every unresolved ED clause, not acceptance of A2 over views-only, and not approval to start implementation now. The bundled proposed ADR remains the plan-006 historical artifact until a future plan records the precise accepted contract.\n\n## Future implementation scope\n- Resolve lifecycle-dependent participation, incident-node deletion and restoration semantics using the preceding investigations; retain only the parts actually approved.\n- Settle remaining edge replacement inheritance, authorization, concurrent register/update rules and API shape explicitly. Do not add mutable endpoints/type under the same ID.\n- Address or demonstrate elimination of #14's stale incoming-index defect, including historical same-ID changed-endpoint records. Future immutability alone does not repair old replay data.\n- Define operations, fold/rebuild/sync convergence, historical lookup, tenant isolation, CLI/native parity and migration-forward fixtures. Coordinate #15/#16 for readiness/cycle regressions.\n- Preserve birth identity without requiring perpetual old-reader compatibility. Introduce new-format operations only under the migration-forward contract.\n\n## Dependencies and completion\nImplementation follows approved lifecycle/deletion contracts and safe migration support. Walk/retention findings feed the finalized lifecycle contract; they need not block independent index repair. A separate yf-plan must capture ADR acceptance scope and obtain execution approval. Do not mark this implementation done because the recommendation was accepted or the model probes passed.\n\n## Upstream dependency sequence\nFuture implementation follows #23/#24 lifecycle contracts, affected #25/#26 ownership/retention decisions and #27 safe upgrades. #14 is an explicit index/replay prerequisite; #15/#16 supply cycle/readiness regression coverage. Existing defects can be repaired independently. See #7 for the full sequence.\n",
+    "url": "https://github.com/dixson3/pim/issues/28",
+    "labels": [],
+    "comments": 0,
+    "updatedAt": "2026-10-28T04:10:30Z",
+    "localBead": {
+      "id": "pim-z7a",
+      "status": "open",
+      "closeReason": null,
+      "dependencies": [
+        {
+          "issue_id": "pim-z7a",
+          "depends_on_id": "pim-pjv",
+          "type": "blocks",
+          "created_at": "2026-10-28T04:10:37Z",
+          "created_by": "James Dixson",
+          "metadata": "{}"
+        }
+      ]
+    }
+  },
+  {
+    "number": 29,
+    "title": "Define yoshiko-flow beads compatibility contracts, pim apps, and conformance tests",
+    "body": "## Current operator direction \u2014 BPMN and architecture hydration (2026-10-28 UTC)\n\nThe new #41 planning-process application is an additional concrete consumer: BPMN-modeled planning steps generate/associate issue, research and experiment tasks and link result facts to task and process occurrences. Capture any resulting interface/app-policy requirements here without redefining all PIM behavior around yoshiko-flow.\n\nKeep stage-1 captures frozen; new conformance cases are explicit additions. Cancellation/cascade choices remain explicit per-app D5 decisions, not successful completion by default. #37/#38/#25/#8 own process semantics, factoring, run and event authority; #40 provides accepted native process capabilities. A native planning demonstration may precede full #30 emulator delivery, and does not prove all existing consumers conform or authorize cutover.\n\n**Current development policy:** incremental real-core hydration is permitted as architectural points are settled, under scoped acceptance/execution gates. Backward compatibility and forward migrations are not requirements during this phase. Reloadable multi-app regression datasets must preserve established ADR behavior, identity/provenance and current-format safety; no permission to erase existing or real beads data is implied.\n\n---\n\n## Historical scope (retained; current direction above supersedes conflicting phase-policy/prerequisite wording)\n\n## Plan-009 acceptance handoff: explicit cancellation/cascade mapping \u2014 2026-10-28 UTC\n\nThe operator accepted plan-009 INT-01/INT-02 and REC-01\u2013REC-12, rejecting AD-8a. This is input to app mapping/conformance, not a claim that conformance is complete or that production behavior changed.\n\nThe proposed `beads-*.toml` app set must explicitly decide, from actual caller requirements, **which apps receive cancellation states and/or declared cascade rules**, or record that none are needed. Specify state meaning, permitted authority and transitions, readiness versus successful completion, container/run aggregation and the tests demonstrating the selected behavior. Retain-all/no cascade remains the default; cancellation must not be silently equated with successful completion. This is the still-open D5 choice, not automatically decided by accepting optional policies.\n\n#7 owns the broader non-beads cross-app decision; #25 and #8 consume these policies for run ownership and synchronization. #34 owns safe restore plus the irreversible-first/restore-enabled release decision; #35 owns production preview/apply enforcement. Reuse those contracts rather than create adapter-owned lifecycle semantics. Earlier captured requirements and known bd divergences remain evidence, not authorization to reproduce bugs.\n\n#29 remains OPEN: stage-1 capture is delivered, while app mapping and full conformance remain unfinished. This addition assigns an explicit decision inside that existing scope; it does not reopen or duplicate the capture project.\n\n---\n\n## Goal and operator authority\nA primary pim goal is replacing the operator's use of beads in yoshiko-flow. Define a compatibility/conformance suite for the DAG-oriented workflows actually depended on there, then use it to evaluate pim's app definitions and a future beads-emulator. This is requirements/test-design intake; no implementation plan is approved by filing it.\n\n## Scope: observed consumers, not all of beads\nInventory yoshiko-flow source, installed skill/helper call sites and relevant tests to identify the exact bd commands, options, JSON fields, exit codes and behavioral assumptions in use. Record which source/version was inspected and pin the reference bd version(s); do not infer the required surface from beads documentation alone or claim the inventory is already done.\n\nCover the used subset of tasks/beads, epics/containment, gates, formulas and pour/instantiation, loops, wisps/ephemeral work, readiness and blockers, typed dependency management, claims/status/close/reopen, references and graph inspection/repair. Include history/provenance, discovery/linkage and resume/idempotency where consumers depend on them. Determine required bulk/transaction behavior from actual calls. Upstream-oriented GitHub/GitLab sync/mirroring is excluded; external refs used as local node metadata may still be required and must not be dropped just because the name contains 'ref'. No Dolt-storage emulation requirement is implied.\n\n## Deliverables\n- A versioned consumer-contract matrix: caller and source location, command/options, expected JSON and exit behavior, semantic effects, confidence/evidence, required/optional/excluded classification, and intentional incompatibilities.\n- A proposed `beads-*.toml` app set that expresses the required workflows using pim's app facilities. Justify single versus multiple apps/namespaces; filenames alone are not an architecture decision. Identify missing pim capabilities rather than concealing them in adapter code.\n- Executable black-box/differential scenarios runnable against isolated real-bd and pim-backed fixtures, plus consumer integration tests. Use a genuinely independent expected semantic contract rather than simply asserting two copies of the same implementation agree.\n- Assert resulting graph/state and subsequent ready/dependency outcomes as well as CLI/JSON shape. Normalize generated IDs/timestamps only where consumers do not rely on their structure or ordering; do not normalize away real semantic differences.\n- Exercise malformed/missing input, closed and live gates, cycles, diamond/fan-in graphs, disconnected components, repeated requests, crash/resume and partial success, formula expansion, loop growth, wisp completion/removal, and references to removed/ephemeral objects where required by consumers.\n- Maintain a gap report mapping each missing behavior to a pim-library/app capability or permitted adapter conversion. Do not demand bug-for-bug replication: document and obtain approval for deviations from consumer-required behavior.\n\n## Architectural boundary\nThe future emulator may perform argument/option translation, ID/error/JSON impedance matching, output formatting and calls into pim's APIs. Authoritative graph, memory, lifecycle/state, readiness, dependency, gate, formula/loop and retention behavior must be implemented through pim libraries and app definitions. No adapter-owned shadow graph, readiness algorithm, workflow engine or independent persistence backend. Necessary missing capabilities become pim work, not adapter shortcuts.\n\n## Dependency sequence\nStart the inventory and baseline contract capture alongside #23, BEFORE freezing lifecycle/readiness/gate/ephemeral contracts in #23\u2013#26 and #8. This is an external-use-case constraint on those investigations, not a reason to implement every beads concept in core. Incremental tests can run as capabilities become available; full conformance does not block beginning #23. The emulator implementation depends on this matrix and the applicable accepted pim contracts. #27's no-active-store scope applies: test fixtures only; no production pim migration is needed. Umbrella: #7.\n\n## Implementation consumer\n#30 is the beads-emulator implementation consuming this matrix and test suite. Provide early constraints to #23 before lifecycle acceptance.\n",
+    "url": "https://github.com/dixson3/pim/issues/29",
+    "labels": [],
+    "comments": 1,
+    "updatedAt": "2026-10-28T04:10:31Z",
+    "localBead": {
+      "id": "pim-l1w",
+      "status": "open",
+      "closeReason": null,
+      "dependencies": []
+    }
+  },
+  {
+    "number": 30,
+    "title": "Implement beads-emulator CLI and JSON adapter backed by pim libraries",
+    "body": "## Current operator direction \u2014 BPMN and architecture hydration (2026-10-28 UTC)\n\nIncremental adapter work may consume accepted, implemented core/app slices with per-slice conformance gates; it need not wait for every future architecture question. No backward/forward PIM-version migration requirement applies during this phase, but the deliberately selected external beads interface still has its own compatibility contract (#29).\n\nBPMN/process advancement belongs to the designated libraries/apps from #37/#38/#40. Do not introduce a CLI-owned shadow graph or process engine to fill an unimplemented core gap. #41's native planning-process demonstration is not a completed beads emulator or authorization to replace the real tracker.\n\n**Current development policy:** incremental real-core hydration is permitted as architectural points are settled, under scoped acceptance/execution gates. Backward compatibility and forward migrations are not requirements during this phase. Reloadable multi-app regression datasets must preserve established ADR behavior, identity/provenance and current-format safety; no permission to erase existing or real beads data is implied.\n\n---\n\n## Historical scope (retained; current direction above supersedes conflicting phase-policy/prerequisite wording)\n\n## Goal\nImplement a `beads-emulator` application using pim underneath, enabling replacement of the operator's DAG-oriented beads usage in yoshiko-flow. Reproduce the selected beads CLI/JSON consumer contract and closely equivalent workflows, not every beads feature. Upstream-oriented features are explicitly excluded and will be solved separately.\n\nThis issue captures the requested implementation effort; execution requires a separate approved plan. Do not claim a drop-in replacement before the selected yoshiko-flow workflows pass end to end.\n\n## Product boundary: pim is broader than beads\n**Pim is intended as a superset platform, not merely an alternative beads implementation.** Beads compatibility is one application and one conformance target; it must not define the limits of pim's graph, memory, lifecycle or query model.\n\nThe operator anticipates ontology and provenance use cases, potentially including storing ontologies, validation and provenance operations. [Prot\u00e9g\u00e9](https://protege.stanford.edu/) is a direction/reference for this broader domain, not a commitment here to implement Prot\u00e9g\u00e9 compatibility, a particular ontology language, reasoner, or validation standard.\n\nDo not overfit core abstractions to task/issue workflows. In particular, do not impose universal open/closed or progress classes, require all graphs to be DAGs, or interpret every relationship as a scheduling dependency. DAG constraints and readiness rules should apply to the relevant application/relation scope; ontology and provenance structures must retain their own semantics.\n\nPlace beads-specific vocabulary and policy in the `beads-*.toml` apps and appropriate pim app facilities; keep CLI/JSON adaptation in the emulator. Promote a capability into core only with a justified general graph/memory abstraction, not simply because bd exposes a command. All authoritative state management still goes through pim libraries: broader scope does not permit a shadow beads engine in the adapter.\n\n#29's compatibility tests are a necessary adoption gate, not the complete pim specification. Architecture review must also use representative non-beads cases (ontology relationships that need not be acyclic, persistent claims/evidence, supersession and provenance queries) to detect issue-workflow assumptions. This is an anti-overfitting review requirement, not a demand to implement a full ontology subsystem before shipping the emulator.\n\n## Required architecture\n- Define and ship an appropriate `beads-*.toml` pim app set for the behavior selected by the consumer-contract inventory.\n- The emulator translates command/option syntax, IDs where needed, JSON envelopes/fields, errors, exit behavior and output formatting.\n- All authoritative DAG/graph/memory/state management must go through pim libraries and their app facilities. This includes readiness, dependency changes, node/edge lifecycle, gates, formula/loop behavior and ephemeral retention. No shadow database, graph cache acting as a second authority, adapter-only scheduler/readiness evaluator or workflow implementation that bypasses pim semantics.\n- A missing beads behavior requires a capability assessment: can it be expressed through app definitions or existing pim facilities, does it justify a reusable library extension, or does it require an explicitly agreed compatibility limitation? It does not automatically justify a beads-specific core primitive. Implement approved capabilities through pim libraries/apps; do not fake missing semantics in JSON while leaving the backing state different.\n- Preserve tenant/namespace authorization and replay/no-host-side-effects boundaries. Any needed host execution for gates requires the authority contract from #8, not implicit shell execution by the adapter.\n\n## Compatibility target\nUse the separate yoshiko-flow beads conformance inventory as the exact supported surface: tasks/epics, gates, formulas, loops, wisps, ready walks, dependencies, references, claims/transitions and DAG care-and-feeding as actually used. Match required flags, JSON and exit codes. Clearly diagnose excluded/unsupported commands rather than silently succeeding. Local external-reference metadata may be in scope; upstream synchronization is not.\n\n## Acceptance evidence\nRun the shared differential scenarios against pinned real bd and the emulator on isolated disposable stores, then run the selected yoshiko-flow helper/workflow integration tests against the emulator. Assert graph/state effects as well as output shape. Cover repeat/retry, failure paths, partial success, cycles, disconnected components, formula/loop behavior and ephemeral cleanup. Publish supported-command coverage, explicit deviations and remaining pim gaps. Test actual process invocation and executable selection; whether it can be installed as `bd` is a deployment decision, not assumed authority to replace the existing executable.\n\n## Dependencies and rollout\nThe consumer-contract matrix/app mapping comes first. Implement incrementally once the applicable contracts from #23/#24/#25/#8/#26 are accepted; #28 matters where identity-preserving edge operations are needed. #27 supplies safe format handling, but there are no active pim stores to migrate today. Full conformance gates switching yoshiko-flow from bd, not starting lifecycle investigation. Keep the existing beads installation and data untouched until the operator authorizes cutover. Migrating existing beads data is a separate cutover scope, not implied by this request or by the absence of active pim stores. Umbrella: #7.\n\n## Contract prerequisite\n#29 owns the consumer inventory, proposed app set and shared conformance suite. This issue implements against that contract; it does not define a second behavior specification.\n",
+    "url": "https://github.com/dixson3/pim/issues/30",
+    "labels": [],
+    "comments": 0,
+    "updatedAt": "2026-10-28T04:10:33Z",
+    "localBead": {
+      "id": "pim-oyn",
+      "status": "open",
+      "closeReason": null,
+      "dependencies": []
+    }
+  },
+  {
+    "number": 34,
+    "title": "Define safe reversible deletion under concurrent retry/restore and choose restore rollout",
+    "body": "## Current operator direction \u2014 BPMN and architecture hydration (2026-10-28 UTC)\n\nBPMN requirements add possible cancellation/compensation and repeated-occurrence scenarios, to be sourced by #37 and factored by #38/#25. Do not equate BPMN compensation with graph restore: they may have different effects, scope and guarantees. Preserve PR1-1j and the unresolved D4 shipping choice.\n\nThis issue gates safe-reversal claims, not independent H0/H1/H2 corpus, stable identity or app-state work. Backward compatibility and forward migrations are not required during this architecture phase; the stronger restore semantics, current-format integrity and regression evidence still require explicit decisions.\n\n**Current development policy:** incremental real-core hydration is permitted as architectural points are settled, under scoped acceptance/execution gates. Backward compatibility and forward migrations are not requirements during this phase. Reloadable multi-app regression datasets must preserve established ADR behavior, identity/provenance and current-format safety; no permission to erase existing or real beads data is implied.\n\n---\n\n## Historical scope (retained; current direction above supersedes conflicting phase-policy/prerequisite wording)\n\n## Purpose and authority\n\nFollow-up to #24 / plan-009. The operator accepted INT-01, INT-02 and REC-01\u2013REC-12, rejected AD-8a, and explicitly requested this follow-up to resolve limited restore semantics and the absence of a safe reversible-restore guarantee.\n\nThose decisions select the explicit, operation-named removal direction; they do **not** establish safe concurrent restore or authorize production implementation. REC-08 permits optional restore and irreversible-first delivery, but the actual release choice (D4) is still open. This issue must resolve that choice and the required safety boundary rather than treating acceptance of the documented exception as permission to market restore as safe.\n\n## Demonstrated counterexample: PR1-1j\n\n1. Replica A begins deletion `del1`; its home phase commits, while a foreign edge-removal phase is pending.\n2. Replica B observes the deletion and restores the node.\n3. A has not seen the restore and retries the pending phase, emitting an edge removal under `del1`.\n4. After merge, the node is live, the edge remains removed and the dependent can become ready.\n5. The modeled restore/retry APIs cannot recover that original relationship; explicit re-add creates a new assertion identity.\n\nA local active-operation guard prevents retry after an **observed** restore, but does not solve this offline concurrent race. The removal can meet AD-8's named/journaled requirement under accepted INT-01 while still violating the stronger intuitive promise of reversible deletion. Semantic convergence alone is not proof of safe reversal.\n\nEvidence: [landed ADR, REC-05/REC-08](https://github.com/dixson3/pim/blob/1a939eda2b43637d7548dcdefd4808ddafb2a471/docs/plans/plan-009-james-dixson-5e14fc/design/deletion-adr.md), PR1-1j in the bundle's `evidence/pr1-regressions.json`, and `evidence/parent-review-resolution.md`. This is a demonstrated **candidate-model** limitation, not a claim that pim already ships deletion/restore APIs.\n\n## Required investigation and decision\n\n- Specify what reversible deletion guarantees: which operation and edge identities restoration covers, when it is complete, and how pending, superseded, refused and partially restored states are exposed.\n- Compare causal operation/restore semantics, suppression of later same-cause removals, explicit coordination/finalization, and a bounded refusal/unsupported policy. Do not preselect a protocol or claim an unconditional offline guarantee without evidence.\n- Preserve independent edge removals and their identity/provenance; payload updates must not resurrect edges, and a restore must not erase another authorized actor's independent removal.\n- Cover unseen same-cause removals, superseded operations, late edges, duplicate/reordered delivery, interruption, restart/rebuild, authority revocation, cross-namespace phases and concurrent deletion/restoration of both endpoints.\n- Decide how a run observes and reacts to readiness changes during a reversal. Removing a constraint is not successful completion; do not invent cancellation or synchronization. Coordinate #25 and #8.\n- Treat immutable birth-derived identity, accepted INT-01/INT-02, rejected AD-8a, current authority checks, strict/partial non-disclosure and lineage preservation as constraints. A needed change must be an explicit proposed amendment, not a silent relaxation.\n- Separate model replay from SQLite/git crash durability and phase atomicity. Name the production evidence required before shipping any restore guarantee.\n- Resolve D4 explicitly: irreversible-first, restore-enabled after a defined safety gate, or another documented release boundary. Until then, do not silently choose a shipping policy from acceptance of optional restore.\n\n## Required output and boundaries\n\nA proposed restore/operation contract and release decision, a retained PR1-1j regression plus adversarial deterministic schedules, explicit guarantee/failure limits, and implementation acceptance criteria. No production implementation is authorized by filing this issue; a separately approved execution plan is required.\n\n#28 owns stable-edge API implementation; #27 owns record-format implications; #25 owns run/walk completion; #8 owns gates; #26 owns retention/purge. Do not duplicate those scopes or require their wholesale completion before investigating this counterexample. No active pim stores exist; protect regression fixtures and real beads data.\n",
+    "url": "https://github.com/dixson3/pim/issues/34",
+    "labels": [],
+    "comments": 0,
+    "updatedAt": "2026-10-28T04:10:35Z",
+    "localBead": {
+      "id": "pim-3kg",
+      "status": "open",
+      "closeReason": null,
+      "dependencies": [
+        {
+          "issue_id": "pim-3kg",
+          "depends_on_id": "pim-213",
+          "type": "discovered-from",
+          "created_at": "2026-10-28T03:28:47Z",
+          "created_by": "James Dixson",
+          "metadata": "{}"
+        }
+      ]
+    }
+  },
+  {
+    "number": 35,
+    "title": "Define production deletion preview/apply integrity and authorization enforcement",
+    "body": "## Current operator direction \u2014 BPMN and architecture hydration (2026-10-28 UTC)\n\nThe BPMN investigation may consume generic preview/authorization concepts, but this issue remains specifically responsible for production deletion preview/apply enforcement. Do not silently expand its accepted contract into all process transitions or gate execution authority; #38 and #8 own those broader interfaces.\n\nThis issue gates the production deletion-preview guarantee, not independent #28/#39 slices that do not expose that capability. Backward compatibility and forward migrations are not required in the current hydration phase; real mutation-time authority and freshness checks are still required wherever this guarantee is claimed.\n\n**Current development policy:** incremental real-core hydration is permitted as architectural points are settled, under scoped acceptance/execution gates. Backward compatibility and forward migrations are not requirements during this phase. Reloadable multi-app regression datasets must preserve established ADR behavior, identity/provenance and current-format safety; no permission to erase existing or real beads data is implied.\n\n---\n\n## Historical scope (retained; current direction above supersedes conflicting phase-policy/prerequisite wording)\n\n## Purpose and authority\n\nFollow-up to #24 / plan-009 REC-06 and REC-09. The operator accepted the behavioral preview/apply contract and requested capture of remaining questions not already owned by existing issues. No open issue currently explicitly owns production deletion-preview token enforcement.\n\nThe existing demonstration is a **replica-side registry model**, not a cryptographic token, authentication system or production authorization mechanism. This issue defines how the accepted behavior is enforced by real APIs; it does not reopen the accepted deletion direction or authorize implementation.\n\n## Accepted behavioral requirements\n\n- Apply only an issued, unmodified preview, bound to the intended operation, node, mode and target scope.\n- Bind freshness to the graph snapshot and authority context; check stale authority before stale snapshot and revalidate authority at mutation time, including every namespace phase/retry.\n- Strict deletion must not silently become partial. Partial results must expose unresolved effects without leaking unreadable identities.\n- Preview must not promise knowledge of unseen remote or tenant-hidden edges. Preserve the PR1-4f case where a restricted preview cannot predict foreign effects and apply may report partial.\n- Preserve accepted INT-01/INT-02, operation/edge identity, lineage and the rejection of AD-8a. Do not move authoritative lifecycle semantics into the CLI/emulator.\n\n## Questions this issue owns\n\n- Choose an issuance/validation mechanism and trust boundary: opaque server-side handles, integrity-protected payloads, or another justified design. Cryptography is not mandated merely because the model used a registry.\n- Specify operation/node/mode/scope and principal binding, token replay/reuse, expiration, cross-process/restart and cross-replica behavior, and invalidation after deletion/restoration.\n- Define real snapshot identity and authority-version/epoch sources. A graph snapshot unchanged since preview does not imply permissions remain valid.\n- Specify the validation-to-write atomicity boundary and TOCTOU behavior. Authority loss between phases must produce truthful denial/partial states, not unauthorized writes or false success.\n- Define restricted-visibility prediction accuracy, redaction and error precedence. Distinguish permitted uncertainty from a falsely advertised applied/complete result.\n- State backend/app/host responsibilities and map the contract to library APIs and bindings. Reuse existing authorization where appropriate; do not expand this into the whole encryption-at-rest plan.\n\n## Required evidence and output\n\nA proposed production enforcement contract, explicit threat/trust assumptions and integration interfaces, plus concrete acceptance tests corresponding to frozen F13 and supplemental PR1-4a\u20134f. Include altered node/mode/token, forged/unknown tokens, stale graph, authority revocation with unchanged graph, restricted scope, retries, duplicate application and restart/replica cases. Distinguish model tests from real backend enforcement and document unsupported environments.\n\nSource: [plan-009 impact-preview contract](https://github.com/dixson3/pim/blob/1a939eda2b43637d7548dcdefd4808ddafb2a471/docs/plans/plan-009-james-dixson-5e14fc/design/impact-preview.md), REC-09 in `design/deletion-adr.md`, and the PR-1 resolution evidence. No shipped vulnerability is alleged: the preview API itself remains proposed.\n\n#28 remains the edge/API implementation owner; #27 owns required record formats; #30 is adapter-only; #8 gate execution authority is a different concern. Coordinate with plan-003 only where an actual authorization dependency is established. Production code requires a separately approved plan; this issue does not grant that authority.\n",
+    "url": "https://github.com/dixson3/pim/issues/35",
+    "labels": [],
+    "comments": 0,
+    "updatedAt": "2026-10-28T04:10:36Z",
+    "localBead": {
+      "id": "pim-ibj",
+      "status": "open",
+      "closeReason": null,
+      "dependencies": [
+        {
+          "issue_id": "pim-ibj",
+          "depends_on_id": "pim-213",
+          "type": "discovered-from",
+          "created_at": "2026-10-28T03:28:48Z",
+          "created_by": "James Dixson",
+          "metadata": "{}"
+        }
+      ]
+    }
+  },
+  {
+    "number": 36,
+    "title": "H0: Build reloadable multi-app regression corpus and real-backend hydration gates",
+    "body": "## Purpose\nEstablish the first real-PIM hydration checkpoint before new core semantics are relied upon. This is a reusable executable corpus, not another disposable candidate model. It permits incremental accepted architecture to be exercised before all investigations finish.\n\n## Scope and acceptance\n- Curated logical source graphs, loaders, journal/replay fixtures and expected behaviors for issue, guidance, provenance, cross-namespace and cyclic/non-task graphs. Add process cases as their contracts are accepted.\n- Separate stable semantic oracles from replaceable current-format encodings. Regenerating a fixture or loader must not silently change an assertion, discard a counterexample or convert unsupported/not-run to pass.\n- Matrix each case to source requirement/accepted ADR, backend, API surface and status: shipped pass, measured defect, accepted-unimplemented, unsupported or not-run. Known failures have named owners and cannot disappear behind one green total.\n- Exercise SQLite and Git, reopen/cold rebuild, replay/sync where supported, operation ordering, edge identity/parallel assertions, bindings, foreign prerequisites, lineage and crash/failure cases. No claimed convergence from one schedule.\n- Preserve frozen plan-007/008/009 evidence as historical oracles; new or changed setups remain separate. Translate consumer intent explicitly rather than treating all observed bd behavior as desirable.\n- Fixtures must be isolated from actual operator stores and real beads data. Never run destructive tests against the repository's tracker.\n\n## Gate/output\nA repeatable real-library/CLI loader-and-assertion runner, small versioned datasets, negative controls, machine-readable per-case results and an ADR coverage index. Each later hydration slice adds cases and proves the applicable previously accepted behavior remains intact. Historical binary layouts may be retired only with deliberate evidence retention; a universal migration chain is not required.\n\n#27 owns current-format safety policy; #14\u2013#22 keep their measured defect ownership; #28 remains stable-edge implementation. This issue supplies test infrastructure, not a competing lifecycle engine.\n\n\n## Development and authority boundary\nDuring the current architecture-hydration phase, backward compatibility and forward migrations are not requirements. Preserve reloadable regression datasets and accepted ADR behavior; this is not authority to erase existing data or the real beads database. Current-format integrity, identity/provenance and explicit unsupported input handling still matter. Model success is not real-backend proof. Filing this issue does not approve a particular architecture or execute its implementation plan.\n\n## Sequence and ownership\nCan start alongside #37. Supplies the real-backend gate for #28 (H1), #39 (H2) and later #40/#41. #27 handles current-format safety, not a migration-chain prerequisite.\n",
+    "url": "https://github.com/dixson3/pim/issues/36",
+    "labels": [],
+    "comments": 0,
+    "updatedAt": "2026-10-28T04:11:56Z",
+    "localBead": {
+      "id": "pim-pjv",
+      "status": "open",
+      "closeReason": null,
+      "dependencies": []
+    }
+  },
+  {
+    "number": 37,
+    "title": "Investigate BPMN execution semantics and general graph/workflow formalisms",
+    "body": "## Objective\nExtract the graph and execution rules needed for BPMN-flavored workflows in pim, not just symbols or XML shapes. Separate standards modeling from the later PIM ADR/core/app factoring decision.\n\n## Source and coverage contract\nStart with https://www.omg.org/spec/BPMN and https://camunda.com/bpmn/reference/ . Pin the normative edition and document/schema versions; distinguish OMG semantics, explanatory references, engine-specific extensions and limitations. A vendor implementation is not the standard's definition.\n\nInventory the whole relevant standard surface before proposing staged support: processes, collaborations/choreography distinctions, sequence/message/data associations, tasks, branching and joins, repeated/multi-instance activities, subprocess/call scopes, timers/messages/signals, boundary and event subprocesses, error/escalation/cancel/terminate, compensation, data/conditions and instance completion. Do not silently reduce a requested BPMN input to a DAG or represent ignored constructs as supported. Propose an executable profile and explicit diagnostics for unsupported constructs; full conformance is not presumed.\n\n## Alternative formalisms\nCompare Petri/workflow/colored nets, statecharts/state machines, rule/dataflow approaches and suitable graph-rewriting models against concrete BPMN behaviors. Investigate RDF/OWL2 and possibly SHACL for vocabulary, typing, relationships, validation or inference versus operational execution. Explain open-world/closed-world, monotonic/nonmonotonic and temporal differences where relevant, with sources and counterexamples. Do not assume an OWL ontology executes a process or preselect one universal graph encoding. A general ontology app remains outside this issue.\n\n## Evidence and reusable tools\nUse yf-research for the tracked standards study. Produce clause-linked requirements, a construct/behavior matrix, small positive/negative XML examples and execution traces, formalism mappings/losses and an unsupported register. XSD validation alone does not establish execution correctness. Preserve reusable scripts for XSD/XSLT/XML/RDF extraction and tests, source/hash manifests and licenses. Use open-source processors only; Python via uv. Ask before system-level installs. Disable unintended XML external-entity/network resolution and script execution on untrusted input. Do not redistribute standards artifacts without checking their terms.\n\n## Output and boundaries\nA cited semantics/formalism comparison and proposed support stages, NOT an accepted PIM encoding or production implementation. Feed the separate core/app factoring investigation and existing #25 run ownership, #8 gates/events and #9 portability. An initial representative requirement set may unblock draft discussions, but hydration cannot claim a behavior before its semantics are settled.\n\n\n## Development and authority boundary\nDuring the current architecture-hydration phase, backward compatibility and forward migrations are not requirements. Preserve reloadable regression datasets and accepted ADR behavior; this is not authority to erase existing data or the real beads database. Current-format integrity, identity/provenance and explicit unsupported input handling still matter. Model success is not real-backend proof. Filing this issue does not approve a particular architecture or execute its implementation plan.\n\n## Sequence and ownership\nCan start alongside #36. Feeds #38 and coordinated #25/#8/#9 investigations. No dependency on completing the authoring-tool track.\n",
+    "url": "https://github.com/dixson3/pim/issues/37",
+    "labels": [],
+    "comments": 0,
+    "updatedAt": "2026-10-28T04:11:58Z",
+    "localBead": {
+      "id": "pim-d5c",
+      "status": "open",
+      "closeReason": null,
+      "dependencies": []
+    }
+  },
+  {
+    "number": 38,
+    "title": "Determine process graph factoring, AppSpec expressiveness and cross-ADR implications",
+    "body": "## Purpose\nConsume the BPMN/formalism evidence and determine which capabilities belong to general pim core versus application rules. Do not make core a BPMN-only engine or move authoritative execution into a CLI adapter.\n\n## Decisions to investigate\n- Distinguish AppSpec, process definition and version, namespace binding, process instance/run, and step occurrence/attempt. Loops, retries, parallel branches and multiple concurrent runs must not be collapsed into one mutable task state. Decide rather than assume token-node, edge-marking or event-sourced factoring.\n- Specify declarative app expressiveness: typed node/edge roles, constrained graph patterns, permitted transitions, predicates/guards, input/output mappings, derived facts, scope and cardinality constraints, extension capability negotiation and validation. Identify which need generic primitives versus app-level declarations; no arbitrary embedded executable code by default.\n- Determine mixed-app satisfaction through the target's applicable app/version; define missing, unreadable, unbound, stale and unknown state rather than interpreting a foreign task using the caller's AppSpec. Snapshot/read-set consistency, authority and data visibility must be explicit.\n- Distinguish readiness from execution: durable transition intents, correlation, consumption/claim rules, idempotency, concurrent completions, retries, deterministic reconstruction and host side effects. Compare derived versus journaled advancement; do not promise exactly-once external effects without a protocol.\n- Keep non-task ontology/provenance/guidance graphs and cycles valid. A sequence/control edge is not automatically a dependency, parent, message or evidence edge.\n\n## ADR impact deliverable\nFor each accepted edge/lifecycle/deletion/command/binding/reference decision, record compatible extension, unresolved dependency or explicit amendment proposal with counterexample. Plan-008/009 accepted records control over historical proposed artifacts. Preserve no tombstone-only completion, opt-in participation, retained lineage, immutable assertion endpoints and pointer-only replay; any needed change requires an explicit review, not reinterpretation in code.\n\nCoordinate peer investigations #25 (run ownership), #8 (gates/events/host authority), #9 (definition/binding portability), #26 (retention), #34 (safe restore) and #35 (deletion preview). Do not duplicate or subsume those owners. Draft interfaces may be explored together; avoid circular all-issues-must-close dependencies.\n\n## Output\nProposed generic primitives and AppSpec contracts, worked BPMN/issue/provenance examples, core-vs-app decision table, ADR amendment register and executable acceptance scenarios. Existing command substitution and close callbacks are not assumed to provide a durable process engine. Subsequent hydration requires scope-specific acceptance and execution approval.\n\n\n## Development and authority boundary\nDuring the current architecture-hydration phase, backward compatibility and forward migrations are not requirements. Preserve reloadable regression datasets and accepted ADR behavior; this is not authority to erase existing data or the real beads database. Current-format integrity, identity/provenance and explicit unsupported input handling still matter. Model success is not real-backend proof. Filing this issue does not approve a particular architecture or execute its implementation plan.\n\n## Sequence and ownership\nResearch input: #37. Peer contracts: #25, #8 and #9. Runtime consumer: #40. These peer investigations may exchange draft interfaces; there is no circular all-closed gate.\n",
+    "url": "https://github.com/dixson3/pim/issues/38",
+    "labels": [],
+    "comments": 0,
+    "updatedAt": "2026-10-28T04:11:59Z",
+    "localBead": {
+      "id": "pim-xon",
+      "status": "open",
+      "closeReason": null,
+      "dependencies": [
+        {
+          "issue_id": "pim-xon",
+          "depends_on_id": "pim-d5c",
+          "type": "blocks",
+          "created_at": "2026-10-28T04:04:07Z",
+          "created_by": "James Dixson",
+          "metadata": "{}"
+        }
+      ]
+    }
+  },
+  {
+    "number": 39,
+    "title": "H2: Hydrate accepted lifecycle and app-owned state behavior in real pim",
+    "body": "## Purpose\nIntegrate settled lifecycle decisions into real core/AppSpec/API code in small reviewed slices, rather than continuing indefinitely with sandbox-only models. This is distinct from #28 stable-edge implementation and from the later BPMN engine.\n\n## Contract and scope\nUse plan-008 accepted operator decisions: read-only views, shared state-independent P-style app-opt-in participation, app-owned completion, optional derived classes rather than a second universal mutable state register. Hidden/excluded unfinished prerequisites still block. Use plan-009 accepted explicit-removal direction and INT-01/INT-02, rejecting AD-8a; do not treat node deletion as successful completion.\n\nFirst settle still-required operation serialization, conflict/replay rules, predicates and API shape in each slice's plan. An accepted direction is not an implemented contract. #28 supplies edge operations; do not duplicate them. Mixed-app predicates not yet settled by #25/core-app factoring remain explicitly unsupported instead of guessed.\n\n## Hydration slices and evidence\nBegin with independent app-owned completion/view behavior, then accepted participation capabilities, then supported deletion/repair behavior as its authority and operation contracts are available. Prove actual SQLite/Git reopen/replay and CLI/native parity with the regression corpus; retain guidance and provenance examples as well as issue workflows.\n\nSafe reversible restore is gated by #34; a production deletion preview/apply guarantee is gated by #35. Neither blocks unrelated app-state/view slices. No cascade/cancellation policy is invented; retention/purge stays #26. Every slice must state shipped, accepted-unimplemented and unsupported behavior and update the layman overview.\n\n## Completion\nA reviewed implementation record for each included slice, passing applicable accepted-behavior oracles and explicit limitations. Do not close merely because one model runner is green; keep remaining slices open or separately tracked.\n\n\n## Development and authority boundary\nDuring the current architecture-hydration phase, backward compatibility and forward migrations are not requirements. Preserve reloadable regression datasets and accepted ADR behavior; this is not authority to erase existing data or the real beads database. Current-format integrity, identity/provenance and explicit unsupported input handling still matter. Model success is not real-backend proof. Filing this issue does not approve a particular architecture or execute its implementation plan.\n\n## Sequence and ownership\nInfrastructure prerequisite: #36. Consume #28 edge capabilities only where the individual slice requires them. #34/#35/#26 gate restore/production deletion preview/purge respectively, not every H2 slice.\n",
+    "url": "https://github.com/dixson3/pim/issues/39",
+    "labels": [],
+    "comments": 0,
+    "updatedAt": "2026-10-28T04:12:00Z",
+    "localBead": {
+      "id": "pim-kwa",
+      "status": "open",
+      "closeReason": null,
+      "dependencies": [
+        {
+          "issue_id": "pim-kwa",
+          "depends_on_id": "pim-pjv",
+          "type": "blocks",
+          "created_at": "2026-10-28T04:04:08Z",
+          "created_by": "James Dixson",
+          "metadata": "{}"
+        }
+      ]
+    }
+  },
+  {
+    "number": 40,
+    "title": "H3: Hydrate an accepted BPMN profile through real definition loading and process advancement",
+    "body": "## Purpose\nImplement a bounded end-to-end BPMN application using real pim libraries after its semantic profile and core/app contracts are accepted. Load a definition, instantiate/pour into a namespace, update work, and advance the process with durable observable state. This is not blanket full BPMN support.\n\n## Required path\n- Parse/validate input safely, pin definition identity/version and preserve source element identity. Refuse or explicitly report unsupported constructs without silently dropping their meaning.\n- Separate reusable definition, run/instance and step occurrence/attempt according to accepted contracts. Define pour idempotency and parameter binding, repeated instantiation and restart behavior.\n- Implement the accepted branching/join/loop/event subset, run completion and task-driven advancement; name unsupported features. Cross-namespace state checks expose work when eligible without granting mutation/host execution authority.\n- Preserve intent/correlation and idempotency through interruption, duplicate notifications, competing completions and rebuild. Replaying a journal must not repeat external side effects. A callback firing once in one process is not a durable scheduler.\n- Keep app interpretation in the designated library layers; CLI/native bindings are consistent surfaces, not separate engines. Real host workers or timers need explicit interfaces and tests, not hidden background magic.\n\n## Dependencies and tests\nConsume the semantics/formalism study, accepted AppSpec/core factoring, #25 ownership, #8 gate/event authority, #28 identity and applicable H2 lifecycle slices. The regression corpus provides real SQLite/Git evidence. Use defined per-slice milestones if a coarse upstream issue contains more than the first profile needs; do not fake closure of the broader issue.\n\nDeliver supported-profile manifest, small traceable BPMN examples, real backend traces and cold-resume tests. Include at least the accepted profile's branch/join and repeated-step adversarial cases rather than only a linear happy path. Complete behavioral inventory/negative diagnostics remains mandatory even when implementation is staged.\n\n\n## Development and authority boundary\nDuring the current architecture-hydration phase, backward compatibility and forward migrations are not requirements. Preserve reloadable regression datasets and accepted ADR behavior; this is not authority to erase existing data or the real beads database. Current-format integrity, identity/provenance and explicit unsupported input handling still matter. Model success is not real-backend proof. Filing this issue does not approve a particular architecture or execute its implementation plan.\n\n## Sequence and ownership\nWhole-issue prerequisites: #36 and #38. Before execution, its specific profile additionally requires accepted, implemented applicable milestones from #28/#39 and accepted interfaces from #25/#8; explicitly identify these in the implementation plan. Do not equate a locally ready bead with implementation approval, or require unrelated advanced slices to close first.\n",
+    "url": "https://github.com/dixson3/pim/issues/40",
+    "labels": [],
+    "comments": 0,
+    "updatedAt": "2026-10-28T04:12:02Z",
+    "localBead": {
+      "id": "pim-b9x",
+      "status": "open",
+      "closeReason": null,
+      "dependencies": [
+        {
+          "issue_id": "pim-b9x",
+          "depends_on_id": "pim-xon",
+          "type": "blocks",
+          "created_at": "2026-10-28T04:04:10Z",
+          "created_by": "James Dixson",
+          "metadata": "{}"
+        },
+        {
+          "issue_id": "pim-b9x",
+          "depends_on_id": "pim-pjv",
+          "type": "blocks",
+          "created_at": "2026-10-28T04:04:09Z",
+          "created_by": "James Dixson",
+          "metadata": "{}"
+        }
+      ]
+    }
+  },
+  {
+    "number": 41,
+    "title": "H4: Demonstrate a planning-process app with issue work and linked provenance facts",
+    "body": "## Operator scenario\nUse a BPMN-flavored alternative implementation of the yoshiko-flow planning process as a demanding consumer, not as the universal pim model. Selecting the process instantiates a run in a process namespace; process steps create or associate planning, research and experimentation work in issue app namespaces. Facts/evidence belong to memory/provenance apps and link to both the actual work and the specific process occurrence.\n\n## Scope\nSpecify namespace layout, definition/run/occurrence identities, typed links, task-generation authority and idempotency, allowed status handoff, validation/review loops, human decisions and retained evidence. Separate process step from generated work: one step may generate multiple tasks; one template may produce many occurrences. Do not infer success merely from task deletion, cancellation or readiness.\n\nExercise claim/work/result/validation/rework and resume paths using accepted runtime contracts. A rejected review should create or reactivate the correct occurrence without overwriting earlier evidence. Specify facts, provenance sources, confidence/retraction and how evidence affects readiness without treating all asserted facts as unquestioned truth.\n\n## Boundaries\n#29 owns actual beads consumer mapping/conformance; this application is a separate consumer and may use native pim APIs rather than wait for the #30 emulator. #25/#8 own run and host authority; #26 governs retention. No change to the installed yf-plan skill or real beads workflow is made merely by demonstrating the alternative. Cutover requires separate authorization and conformance evidence.\n\n## Output\nReloadable example process/task/fact graphs, real-library demonstration and negative/resume tests, plus a plain-language walkthrough. Trace every interaction back to accepted contracts; retain unsupported scenarios openly. Do not turn this example into a shadow engine or claim replacement of yoshiko-flow from one successful demo.\n\n\n## Development and authority boundary\nDuring the current architecture-hydration phase, backward compatibility and forward migrations are not requirements. Preserve reloadable regression datasets and accepted ADR behavior; this is not authority to erase existing data or the real beads database. Current-format integrity, identity/provenance and explicit unsupported input handling still matter. Model success is not real-backend proof. Filing this issue does not approve a particular architecture or execute its implementation plan.\n\n## Sequence and ownership\nDepends on #40 for implementation. Requirements can inform #37/#38 earlier. Coordinate #29 without making the full #30 emulator a prerequisite for a native demonstration.\n",
+    "url": "https://github.com/dixson3/pim/issues/41",
+    "labels": [],
+    "comments": 0,
+    "updatedAt": "2026-10-28T04:12:03Z",
+    "localBead": {
+      "id": "pim-hd8",
+      "status": "open",
+      "closeReason": null,
+      "dependencies": [
+        {
+          "issue_id": "pim-hd8",
+          "depends_on_id": "pim-b9x",
+          "type": "blocks",
+          "created_at": "2026-10-28T04:04:10Z",
+          "created_by": "James Dixson",
+          "metadata": "{}"
+        }
+      ]
+    }
+  },
+  {
+    "number": 42,
+    "title": "Maintain a layman PIM overview with traceable ADR status and interactive diagrams",
+    "body": "## Requirement\nMaintain a readable explanation of pim from this point forward, grounded in its actual data model, core/app functions and accepted ADRs. The source may be an OKF-style bundle; publish a portable tabbed HTML document with Archify diagrams, not d2.\n\n## Product content\nExplain nodes, typed edges, namespaces, app rules, journals/history, readiness versus execution, views/participation/completion/existence/retention, templates versus runs, provenance and the desired BPMN use case. Distinguish implemented, accepted-unimplemented, proposed, contradicted/known defect and unsupported status with source/commit pins. Show small examples and a glossary; do not sell an unimplemented design as an existing feature.\n\n## Maintenance and acceptance\nAn ADR acceptance, amendment or code-hydration milestone requires an impact check and update or explicit no-change rationale. Version source and diagrams, detect stale source pins, test links/accessibility/tab keyboard behavior/mobile layout/offline operation, and retain reproducible build and verification evidence. The document is explanatory, not a competing ADR authority. Rejected choices and unresolved guarantees remain visible where readers could otherwise be misled.\n\nThe initial baseline is a first contribution, not completion of all future update obligations. Renderer/skill design, plans and artifacts are a separate tooling track; keep them out of this PIM knowledge document and PIM ADRs.\n\n## Sequence and ownership\nInitial baseline is being established in the present intake. Future #28/#39/#40/#41 hydration and ADR decisions require an overview impact check. This issue remains open for the maintenance contract; first HTML output is not the entire deliverable.\n",
+    "url": "https://github.com/dixson3/pim/issues/42",
+    "labels": [],
+    "comments": 0,
+    "updatedAt": "2026-10-28T04:12:04Z",
+    "localBead": {
+      "id": "pim-9kh",
+      "status": "open",
+      "closeReason": null,
+      "dependencies": []
+    }
+  }
+]
