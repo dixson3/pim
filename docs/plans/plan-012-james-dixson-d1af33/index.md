@@ -38,3 +38,4 @@ This plan folder is **portable** — a cold reader understands its purpose, envi
 - [reviews/intake-ready-check.json](reviews/intake-ready-check.json)
 - [reviews/intake-resume-scan.json](reviews/intake-resume-scan.json)
 - [evidence/](evidence/)
+- [escalations.md](escalations.md) - Open questions raised to the upstream controller during execution (`## ESC-NNN` entries), each with its alternatives, its recommended default, and what happens if no answer arrives. PRESENCE-OPTIONAL — absent from most bundles, and its absence is never an audit finding of any severity (REQ-PORT-ACT-ESCALATION).

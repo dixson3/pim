@@ -1,0 +1,62 @@
+{
+  "schema": "pim-h0-single-retry-authorization/v1",
+  "escalation": "ESC-001",
+  "operator_answer": "Authorize one extra attempt (Recommended)",
+  "authorization_count": 1,
+  "duplicate_master_relay_is_not_another_grant": true,
+  "reviewed_failure_commit": "e9790e48f6ad5ed77ae25c61e3f060def7203c97",
+  "code_base": "424d0bbd280c4517df3ebf768a700a5635f5cd03",
+  "scope": "Exactly one bounded H4 nested/per-element payload validation correction with systematic malformed/mixed-element and valid empty-list/genuine positive controls; preserve prior oracles. Any further failure escalates.",
+  "exclusions": [
+    "production repair",
+    "policy change",
+    "fidelity waiver",
+    "tooling activation",
+    "landing",
+    "counter reset",
+    "silent default increase"
+  ],
+  "default_max_attempts": {
+    "value": 3,
+    "source": "default",
+    "default": 3,
+    "valid": null
+  },
+  "before_beads": [
+    {
+      "id": "pim-mol-vp2.2.2",
+      "status": "closed",
+      "metadata": {
+        "plan": "plan-012-james-dixson-d1af33",
+        "plan_dir": "docs/plans/plan-012-james-dixson-d1af33",
+        "plan_issue": "2.2",
+        "yf_attempts": 2
+      }
+    },
+    {
+      "id": "pim-mol-vp2.4.1",
+      "status": "closed",
+      "metadata": {
+        "plan": "plan-012-james-dixson-d1af33",
+        "plan_dir": "docs/plans/plan-012-james-dixson-d1af33",
+        "plan_issue": "4.1",
+        "yf_attempts": 2
+      }
+    },
+    {
+      "id": "pim-mol-vp2.4.2",
+      "status": "closed",
+      "metadata": {
+        "plan": "plan-012-james-dixson-d1af33",
+        "plan_dir": "docs/plans/plan-012-james-dixson-d1af33",
+        "upstream": "#36",
+        "plan_issue": "4.2",
+        "disposition": "partial",
+        "yf_attempts": 2
+      }
+    }
+  ],
+  "state": "authorized-not-dispatched",
+  "consumed": false,
+  "mechanism_status": "Installed escalation-raise/escalation-resolve records the explicit answer; no documented one-use post-threshold retry operation or per-invocation max-attempts flag found. Holding instead of inferring manual above-threshold requeue or editing shared config."
+}
