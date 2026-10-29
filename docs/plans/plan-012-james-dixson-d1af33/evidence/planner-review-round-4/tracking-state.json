@@ -1,0 +1,103 @@
+[
+  {
+    "id": "pim-mol-vp2.7",
+    "status": "open",
+    "issue_type": "task",
+    "external_ref": null,
+    "metadata": {
+      "agent": "agents/reconciler.md",
+      "context": [
+        "plan.md"
+      ]
+    }
+  },
+  {
+    "id": "pim-mol-vp2.6",
+    "status": "open",
+    "issue_type": "gate",
+    "external_ref": null,
+    "metadata": null
+  },
+  {
+    "id": "pim-mol-vp2.4.1",
+    "status": "closed",
+    "issue_type": "task",
+    "external_ref": null,
+    "metadata": {
+      "plan": "plan-012-james-dixson-d1af33",
+      "plan_dir": "docs/plans/plan-012-james-dixson-d1af33",
+      "plan_issue": "4.1",
+      "yf_attempts": 3
+    }
+  },
+  {
+    "id": "pim-mol-vp2.4.2",
+    "status": "closed",
+    "issue_type": "task",
+    "external_ref": null,
+    "metadata": {
+      "plan": "plan-012-james-dixson-d1af33",
+      "plan_dir": "docs/plans/plan-012-james-dixson-d1af33",
+      "upstream": "#36",
+      "plan_issue": "4.2",
+      "disposition": "partial",
+      "yf_attempts": 3
+    }
+  },
+  {
+    "id": "pim-mol-vp2.3.2",
+    "status": "closed",
+    "issue_type": "task",
+    "external_ref": null,
+    "metadata": {
+      "plan": "plan-012-james-dixson-d1af33",
+      "plan_dir": "docs/plans/plan-012-james-dixson-d1af33",
+      "plan_issue": "3.2",
+      "yf_attempts": 2
+    }
+  },
+  {
+    "id": "pim-mol-vp2.3.1",
+    "status": "closed",
+    "issue_type": "task",
+    "external_ref": null,
+    "metadata": {
+      "plan": "plan-012-james-dixson-d1af33",
+      "plan_dir": "docs/plans/plan-012-james-dixson-d1af33",
+      "plan_issue": "3.1",
+      "yf_attempts": 2
+    }
+  },
+  {
+    "id": "pim-mol-vp2.2.2",
+    "status": "closed",
+    "issue_type": "task",
+    "external_ref": null,
+    "metadata": {
+      "plan": "plan-012-james-dixson-d1af33",
+      "plan_dir": "docs/plans/plan-012-james-dixson-d1af33",
+      "plan_issue": "2.2",
+      "yf_attempts": 3
+    }
+  },
+  {
+    "id": "pim-mol-vp2",
+    "status": "open",
+    "issue_type": "molecule",
+    "external_ref": "https://github.com/dixson3/pim/issues/46",
+    "metadata": {
+      "plan_dir": "docs/plans/plan-012-james-dixson-d1af33"
+    }
+  },
+  {
+    "id": "pim-w3p",
+    "status": "closed",
+    "issue_type": "chore",
+    "external_ref": "https://github.com/dixson3/pim/issues/46",
+    "metadata": {
+      "role": "intake-tracker-mirror",
+      "intake_tracker_for": "plan-012-james-dixson-d1af33",
+      "not_execution_epic": true
+    }
+  }
+]

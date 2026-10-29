@@ -1,0 +1,128 @@
+$ cargo test --locked -p pim-node --test roundtrip --test verbs_roundtrip --test app_verbs
+   Compiling memchr v2.8.3
+   Compiling syn v3.0.9
+   Compiling futures-core v0.3.34
+   Compiling napi-build v2.6.0
+   Compiling futures-sink v0.3.34
+   Compiling futures-io v0.3.34
+   Compiling futures-task v0.3.34
+   Compiling slab v0.4.12
+   Compiling pin-project-lite v0.2.17
+   Compiling napi-sys v3.4.1
+   Compiling futures-channel v0.3.34
+   Compiling unicode-segmentation v1.13.3
+   Compiling libloading v0.9.0
+   Compiling ctor v1.0.13
+   Compiling semver v1.0.28
+   Compiling rustc-hash v2.1.3
+   Compiling nohash-hasher v0.2.0
+   Compiling napi v3.15.0
+   Compiling pim-node v0.1.0 (/Users/james/workspace/dixson3/pim/.worktrees/plan-012-james-dixson-d1af33/crates/pim-node)
+   Compiling bstr v1.13.1
+   Compiling serde_json v1.0.154
+   Compiling convert_case v0.12.0
+   Compiling gix-error v0.5.1
+   Compiling gix-imara-diff v0.3.1
+   Compiling gix-utils v0.5.1
+   Compiling gix-validate v0.13.0
+   Compiling gix-date v0.18.0
+   Compiling gix-chunk v0.10.0
+   Compiling gix-packetline v0.24.0
+   Compiling gix-bitmap v0.6.0
+   Compiling gix-zlib v0.3.0
+   Compiling gix-path v0.14.0
+   Compiling gix-quote v0.10.0
+   Compiling gix-hash v0.28.0
+   Compiling gix-actor v0.44.0
+   Compiling gix-fs v0.24.0
+   Compiling gix-command v0.12.0
+   Compiling gix-hashtable v0.18.0
+   Compiling gix-commitgraph v0.41.0
+   Compiling gix-config-value v0.21.0
+   Compiling gix-url v0.40.0
+   Compiling gix-refspec v0.47.0
+   Compiling gix-mailmap v0.36.0
+   Compiling gix-tempfile v26.0.0
+   Compiling gix-glob v0.29.0
+   Compiling gix-prompt v0.19.0
+   Compiling gix-transport v0.61.0
+   Compiling gix-object v0.66.0
+   Compiling gix-lock v26.0.0
+   Compiling gix-attributes v0.37.0
+   Compiling gix-ignore v0.24.0
+   Compiling gix-credentials v0.42.0
+   Compiling gix-shallow v0.15.0
+   Compiling gix-pathspec v0.22.0
+   Compiling gix-revwalk v0.37.0
+   Compiling gix-filter v0.36.0
+   Compiling gix-ref v0.69.0
+   Compiling gix-pack v0.76.0
+   Compiling gix-note v0.3.0
+   Compiling gix-traverse v0.63.0
+   Compiling gix-revision v0.51.0
+   Compiling gix-negotiate v0.37.0
+   Compiling napi-derive-backend v6.1.6
+   Compiling gix-index v0.57.0
+   Compiling gix-worktree-stream v0.38.0
+   Compiling gix-discover v0.57.0
+   Compiling gix-config v0.62.0
+   Compiling gix-odb v0.86.0
+   Compiling serde_derive v1.0.229
+   Compiling thiserror-impl v2.0.21
+   Compiling futures-macro v0.3.34
+   Compiling gix-protocol v0.67.0
+   Compiling gix-worktree v0.58.0
+   Compiling gix-archive v0.38.0
+   Compiling futures-util v0.3.34
+   Compiling clap_derive v4.6.7
+   Compiling gix-diff v0.69.0
+   Compiling gix-dir v0.31.0
+   Compiling thiserror v2.0.21
+   Compiling gix-submodule v0.36.0
+   Compiling gix-worktree-state v0.36.0
+   Compiling gix-merge v0.22.0
+   Compiling gix-blame v0.19.0
+   Compiling gix-status v0.36.0
+   Compiling napi-derive v3.6.13
+   Compiling clap v4.6.7
+   Compiling gix v0.89.0
+   Compiling serde v1.0.229
+   Compiling futures-executor v0.3.34
+   Compiling futures v0.3.34
+   Compiling pim-core v0.1.0 (/Users/james/workspace/dixson3/pim/.worktrees/plan-012-james-dixson-d1af33/crates/pim-core)
+   Compiling serde_cbor_2 v0.13.0
+   Compiling pim-sqlite v0.1.0 (/Users/james/workspace/dixson3/pim/.worktrees/plan-012-james-dixson-d1af33/crates/pim-sqlite)
+   Compiling pim-formula v0.1.0 (/Users/james/workspace/dixson3/pim/.worktrees/plan-012-james-dixson-d1af33/crates/pim-formula)
+   Compiling pim-git v0.1.0 (/Users/james/workspace/dixson3/pim/.worktrees/plan-012-james-dixson-d1af33/crates/pim-git)
+   Compiling pim-app v0.1.0 (/Users/james/workspace/dixson3/pim/.worktrees/plan-012-james-dixson-d1af33/crates/pim-app)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.51s
+     Running tests/app_verbs.rs (/var/folders/xc/y6k9w0m55k37b1571xch_2cw0000gn/T//pim-h0.i2uyLv/target/debug/deps/app_verbs-1e8ad72f4a5a3e30)
+
+running 5 tests
+test app_verbs_builtin_enablement ... ok
+test app_verbs_init_then_run_on_same_handle ... ok
+test app_verbs_bind_then_run_on_same_handle ... ok
+test app_verbs_gate_resolve_run_switch ... ok
+test app_verbs_create_claim_ready_close ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/roundtrip.rs (/var/folders/xc/y6k9w0m55k37b1571xch_2cw0000gn/T//pim-h0.i2uyLv/target/debug/deps/roundtrip-28936d93e1467e82)
+
+running 2 tests
+test roundtrip_edge_and_bad_input ... ok
+test roundtrip ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/verbs_roundtrip.rs (/var/folders/xc/y6k9w0m55k37b1571xch_2cw0000gn/T//pim-h0.i2uyLv/target/debug/deps/verbs_roundtrip-800c2ffd6e67626c)
+
+running 4 tests
+test verbs_roundtrip_error_codes ... ok
+test verbs_roundtrip_sqlite ... ok
+test verbs_roundtrip_init_and_app ... ok
+test verbs_roundtrip_git ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+EXIT_CODE=0

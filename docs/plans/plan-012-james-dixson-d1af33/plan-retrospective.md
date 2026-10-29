@@ -202,3 +202,24 @@ rather than detect one. A state assertion with no evidence is a narration, not a
 | `sc_flipped_post_approval` |  |
 | `halts_post_irreversible` |  |
 
+## RE-010
+
+| field | value |
+| :-- | :-- |
+| `kind` | stop |
+| `when` | 2026-10-29 |
+| `stop_class` | 5 |
+| `asked` | Authorize byte-preserving relocation of three archived round-3 raw inputs into the existing assets/fixtures carve-out with old-path/hash mapping, or retain the portability finding as blocked? |
+| `answered` | Pending master direction; no old evidence moved or rewritten, no global exemption or waiver. Bounded code repairs independently verified; fidelity and artifact audit remain red. |
+| `frontloadable` | yes |
+| `detected_by` | mechanical-check |
+| `evidence` | Installed plan_manager audit exit1: dangling-refs in round-3 counterexample gitconfig, pre-push and pim-proxy historical /tmp bytes; evidence/planner-review-round-4/audit.json preserves exact verdict. |
+| `escape_class` |  |
+| `adjudication` |  |
+| `origin` |  |
+| `culpability` |  |
+| `prevention` |  |
+| `cost` |  |
+| `sc_flipped_post_approval` |  |
+| `halts_post_irreversible` |  |
+
