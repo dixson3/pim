@@ -1,0 +1,26 @@
+{
+  "code_revision": "6066e4dd6431fa6bc2f0b2b022daf9f314491ed7",
+  "command": [
+    "env",
+    "-u",
+    "GIT_CONFIG_GLOBAL",
+    "-u",
+    "GIT_CONFIG_NOSYSTEM",
+    "HOME=/tmp/pim-h0-config-repro.cFTJj4/home",
+    "/tmp/pim-h0-config-repro.cFTJj4/target/debug/deps/backend_matrix-13f2c996f768cde5",
+    "--exact",
+    "backend_matrix_every_mandatory_backend_cell_runs_and_matches",
+    "--nocapture"
+  ],
+  "exit": 0,
+  "gitconfig": "[core]\n hooksPath = /tmp/pim-h0-config-repro.cFTJj4/hooks\n",
+  "hook": "#!/bin/sh\nprintf \"hook-invoked\\n\" >> \"/tmp/pim-h0-config-repro.cFTJj4/sentinel/hook.log\"\nexit 0\n",
+  "hook_sha256": "13a9a00fbe7ec1d6389caf935befc03c9d3b05edba95ed677323a5372b0881bd",
+  "external_hook_writes": 34,
+  "stdout": "\nrunning 1 test\ntest backend_matrix_every_mandatory_backend_cell_runs_and_matches ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 5.71s\n\n",
+  "binary_sha256": "7d11bd790e7f8cdaea0d96dbf132f845a39cc0f288185a61969516a3905ac93d",
+  "external_sentinel_sha256": "2452eda49557429bd5ee248cf5e5789ed25deadb11e24af77b3afff1ffa89e07",
+  "external_sentinel_bytes": 442,
+  "ownership": "All HOME, .gitconfig, hooks and sentinel were freshly created under this reviewer-owned mktemp root; no real-user config/store touched",
+  "cleanup": "Verified removed the specifically owned /tmp/pim-h0-config-repro.cFTJj4 (HOME/config/hooks/sentinel/build/report artifacts) and /tmp/pim-h0-r2-transform-check after copying durable repro/receipts; no unrelated paths removed"
+}

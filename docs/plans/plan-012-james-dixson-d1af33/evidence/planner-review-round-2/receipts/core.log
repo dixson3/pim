@@ -1,0 +1,288 @@
+$ cargo test --locked -p pim-core -p pim-app -p pim-formula
+   Compiling pim-formula v0.1.0 (/Users/james/workspace/dixson3/pim/.worktrees/plan-012-james-dixson-d1af33/crates/pim-formula)
+   Compiling pim-core v0.1.0 (/Users/james/workspace/dixson3/pim/.worktrees/plan-012-james-dixson-d1af33/crates/pim-core)
+   Compiling pim-app v0.1.0 (/Users/james/workspace/dixson3/pim/.worktrees/plan-012-james-dixson-d1af33/crates/pim-app)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.71s
+     Running unittests src/lib.rs (/var/folders/xc/y6k9w0m55k37b1571xch_2cw0000gn/T//pim-h0.fA3Q71/target/debug/deps/pim_app-90aa94fb32f4cbf4)
+
+running 44 tests
+test args::verb_args::argnames_serde_defaults_and_unknown_keys ... ok
+test args::tests::collect_args_bad_enum ... ok
+test args::tests::collect_args_missing_required ... ok
+test args::tests::collect_args_switch_invalid ... ok
+test args::tests::collect_args_unknown_key ... ok
+test args::tests::collect_args_switch_absent ... ok
+test args::tests::collect_args_switch_present ... ok
+test args::tests::collect_args_default_fill ... ok
+test builtins::tests::registry_argdefs_well_formed ... ok
+test config::tests::config_write_requires_config_spec ... ok
+test builtins::tests::registry_defaults_checked_and_applied ... ok
+test builtins::tests::registry_ids_unique ... ok
+test args::verb_args::argnames_match_clap ... ok
+test config::tests::config_spec_parses_and_import_dedups_by_hash ... ok
+test config::tests::resolve_ns_find_spec_by_name_and_hash_prefix ... ok
+test config::tests::resolve_ns_mismatched_app_is_conflict ... ok
+test config::tests::resolve_ns_bound ... ok
+test config::tests::resolve_ns_missing_default_is_invalid_args ... ok
+test config::tests::resolve_ns_duplicate_bindings_merge_deterministically ... ok
+test config::tests::resolve_ns_order_flag_then_local_config_then_settings ... ok
+test config::tests::resolve_ns_rebind_closes_old_binding ... ok
+test config::tests::resolve_ns_refuses_unsupported_codec ... ok
+test config::tests::resolve_ns_rejects_reserved_config_namespace ... ok
+test config::tests::resolve_ns_unbound_is_generic_mode ... ok
+test envelope::tests::error_codes_map_to_exit_codes ... ok
+test envelope::tests::error_envelope_shape ... ok
+test envelope::tests::core_errors_round_trip_through_envelope ... ok
+test envelope::tests::success_envelope_serializes_with_ok_true ... ok
+test store::tests::discovery_falls_back_to_sqlite_outside_git ... ok
+test init::tests::init_embedded_specs_match_repository_apps ... ok
+test store::tests::discovery_local_config_rejects_unknown_keys ... ok
+test args::verb_args::conflicts_rechecked ... ok
+test store::tests::discovery_flag_wins_over_local_config_and_git ... ok
+test store::tests::discovery_uri_parses_both_schemes_relative_and_absolute ... ok
+test store::tests::discovery_local_config_resolves_relative_to_project_root ... ok
+test store::tests::discovery_git_repo_enclosing_cwd ... ok
+test builtins::tests::builtin_envelope_gate_show ... ok
+test builtins::tests::builtin_envelope_readiness ... ok
+test store::tests::discovery_missing_store_is_not_found_unless_create ... ok
+test context::tests::context_rebinds_on_same_handle ... ok
+test builtins::tests::builtin_dispatch_by_id_and_name ... ok
+test builtins::tests::builtin_envelope_gate_resolve ... ok
+test store::tests::discovery_with_store_writes_and_reopens_on_both_backends ... ok
+test config::tests::resolve_ns_config_fold_cost_is_small ... ok
+
+test result: ok. 44 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/short_node_ids.rs (/var/folders/xc/y6k9w0m55k37b1571xch_2cw0000gn/T//pim-h0.fA3Q71/target/debug/deps/short_node_ids-734705cb756159db)
+
+running 9 tests
+test neighboring_prefixes_extend_independently_up_to_full_hex_and_preview_ids ... ok
+test shortest_prefixes_include_closed_nodes_but_not_tombstones_or_other_namespaces ... ok
+test resolver_minimum_ambiguity_case_and_namespace ... ok
+test node_filtered_list_show_update_and_deleted_output_preserve_full_json ... ok
+test create_builds_display_index_after_the_new_node_exists ... ok
+test dag_labels_comments_and_refs_render_collision_safe_endpoints ... ok
+test formula_preview_and_pour_render_ids_and_accept_extended_attach_prefix ... ok
+test formula_full_id_attachment_preserves_cross_namespace_behavior ... ok
+test app_commands_readiness_and_gates_share_the_namespace_index ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running unittests src/lib.rs (/var/folders/xc/y6k9w0m55k37b1571xch_2cw0000gn/T//pim-h0.fA3Q71/target/debug/deps/pim_core-fd14e1cf0a4f7328)
+
+running 54 tests
+test appspec::commands::tests::commands_templates_parse ... ok
+test appspec::tests::appspec_rule_ids_are_stable ... ok
+test appspec::commands::tests::commands_spec_without_commands_still_parses ... ok
+test appspec::commands::tests::builtin_spec_rejects_unknown ... ok
+test appspec::commands::tests::builtin_spec_rejects_generic_name ... ok
+test appspec::tests::appspec_structural_self_check ... ok
+test error::tests::codes_are_stable ... ok
+test appspec::commands::tests::builtin_spec_rejected_shapes ... ok
+test gate::tests::composition_parse_and_holds ... ok
+test appspec::tests::appspec_transition_rules ... ok
+test appspec::commands::tests::builtin_spec_parses_with_defaults ... ok
+test gate::tests::gate_kind_roundtrip ... ok
+test appspec::tests::appspec_parses_example ... ok
+test ids::tests::parse_rejects_bad_input ... ok
+test ids::tests::hex_roundtrip_and_short ... ok
+test ids::tests::zero_placeholder ... ok
+test ids::tests::string_ids ... ok
+test gate::tests::spec_json_shape ... ok
+test journal::tests::namespaces_and_unknown_replay ... ok
+test ids::tests::serde_as_hex_string ... ok
+test journal::tests::replay_is_ordered_by_stamp ... ok
+test merge::tests::close_reopen_and_comments ... ok
+test merge::tests::labels_union_and_remove_by_stamp ... ok
+test merge::tests::merge_table_defaults_to_lww ... ok
+test appspec::commands::tests::commands_rejected_shapes_are_invalid_args ... ok
+test merge::tests::lww_lower_lamport_does_not_overwrite ... ok
+test merge::tests::skeleton_nodes_are_hidden_until_created ... ok
+test merge::tests::edges_index_and_cycle_check ... ok
+test merge::tests::union_and_max_policies ... ok
+test model::tests::canonical_form_is_sorted_and_excludes_at ... ok
+test model::tests::iota_serde_roundtrip ... ok
+test model::tests::op_serde_tagging ... ok
+test model::tests::edge_and_ref_ids_zero_embedded_id ... ok
+test store::tests::apply_creates_and_reports ... ok
+test model::tests::node_id_ignores_target_but_depends_on_content ... ok
+test store::tests::namespaces_partition_nodes ... ok
+test store::tests::blocking_cycle_rejected_transactionally ... ok
+test store::tests::longer_blocking_cycle_rejected ... ok
+test store::tests::ref_remove_and_edge_ids_are_derived ... ok
+test store::tests::non_blocking_edge_types_allow_cycles ... ok
+test store::tests::mixed_stream_projection_is_correct ... ok
+test store::tests::cold_rebuild_matches_live_projection ... ok
+test appspec::commands::tests::commands_parse_in_all_three_shipped_specs ... ok
+test trigger::tests::trigger_error_is_recorded_and_apply_still_commits ... ok
+test store::tests::tombstone_rejects_further_ops ... ok
+test trigger::tests::trigger_can_remove_itself_and_register_others ... ok
+test store::tests::validation_errors ... ok
+test trigger::tests::trigger_not_fired_on_failed_apply_or_rebuild ... ok
+test trigger::tests::trigger_on_close_fires_once_per_transition ... ok
+test trigger::tests::trigger_event_limit_bounds_fan_out ... ok
+test store::tests::shuffled_fold_order_converges ... ok
+test trigger::tests::trigger_writes_are_queued_not_recursive ... ok
+test trigger::tests::trigger_on_gate_resolved_via_gate_resolve ... ok
+test trigger::tests::trigger_runaway_chain_is_bounded_by_depth ... ok
+
+test result: ok. 54 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/appspec.rs (/var/folders/xc/y6k9w0m55k37b1571xch_2cw0000gn/T//pim-h0.fA3Q71/target/debug/deps/appspec-634e20bae919a517)
+
+running 7 tests
+test appspec_with_appspec_replaces_blocking_edge_types ... ok
+test appspec_rebuild_preserves_injected_status ... ok
+test appspec_illegal_transition_via_set_and_close ... ok
+test appspec_create_injects_initial_status ... ok
+test appspec_batch_is_transactional ... ok
+test appspec_absent_store_accepts_everything ... ok
+test appspec_mutation_rules_table ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/appspec_apps.rs (/var/folders/xc/y6k9w0m55k37b1571xch_2cw0000gn/T//pim-h0.fA3Q71/target/debug/deps/appspec_apps-851429edddbb8d86)
+
+running 8 tests
+test appspec_guidance_app_loads ... ok
+test appspec_provenance_app_loads ... ok
+test appspec_issue_app_loads ... ok
+test appspec_guidance_app_inexpressible_rules_are_accepted ... ok
+test appspec_provenance_app_inexpressible_rules_are_accepted ... ok
+test appspec_guidance_app_mutation_table ... ok
+test appspec_provenance_app_mutation_table ... ok
+test appspec_issue_app_mutation_table ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/gate.rs (/var/folders/xc/y6k9w0m55k37b1571xch_2cw0000gn/T//pim-h0.fA3Q71/target/debug/deps/gate-af636b3f74518076)
+
+running 19 tests
+test gate_command_cannot_be_resolved_by_hand ... ok
+test gate_human_pass_closes_and_records_resolver ... ok
+test gate_human_rejection_stays_open ... ok
+test gate_external_reports_pass_and_fail ... ok
+test gate_command_exit_zero_closes ... ok
+test gate_human_approver_is_enforced ... ok
+test gate_composition_any ... ok
+test gate_composition_n_of_m ... ok
+test gate_composition_all ... ok
+test gate_spec_from_formula_parts ... ok
+test gate_spec_validation ... ok
+test gate_failing_command_never_auto_closes ... ok
+test gate_mixed_kinds_any_with_failing_command ... ok
+test gate_mixed_kinds_all_requires_every_kind ... ok
+test gate_unknown_node_and_condition ... ok
+test gate_satisfied_readiness_contract ... ok
+test gate_timer_until_and_after ... ok
+test gate_under_appspec_without_closed_status_marks_resolved ... ok
+test gate_shell_runner_judges_by_exit_code ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/readiness.rs (/var/folders/xc/y6k9w0m55k37b1571xch_2cw0000gn/T//pim-h0.fA3Q71/target/debug/deps/readiness-713252a6f0033177)
+
+running 10 tests
+test readiness_gate_resolve_unblocks_without_close ... ok
+test readiness_survives_post_merge_parent_cycle ... ok
+test readiness_uses_gate_module_state ... ok
+test readiness_status_gating_is_separate_from_blocking ... ok
+test readiness_custom_gate_predicate ... ok
+test readiness_ignores_other_namespaces_and_tombstones ... ok
+test readiness_spec_self_check ... ok
+test readiness_parent_propagation_is_transitive_and_explained ... ok
+test readiness_is_derived_from_the_appspec ... ok
+test readiness_beads_parity_issue_app ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/lib.rs (/var/folders/xc/y6k9w0m55k37b1571xch_2cw0000gn/T//pim-h0.fA3Q71/target/debug/deps/pim_formula-594b5376d8403267)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/parser.rs (/var/folders/xc/y6k9w0m55k37b1571xch_2cw0000gn/T//pim-h0.fA3Q71/target/debug/deps/parser-eac2ae815b225269)
+
+running 21 tests
+test condition_forms ... ok
+test hydrate_substitutes_and_applies_defaults ... ok
+test hydrate_loop_range_binds_var_and_rewires_external_needs ... ok
+test flatten_is_pour_ready ... ok
+test hydrate_condition_true_keeps_step_and_dropped_needs_are_removed ... ok
+test hydrate_errors_on_missing_required_enum_violation_and_unexpected ... ok
+test loop_range_accepts_pair_and_dotted_string ... ok
+test hydrate_loop_count_three_yields_chained_steps ... ok
+test malformed_toml_is_a_parse_error ... ok
+test validate_duplicate_step_id_including_nested ... ok
+test validate_cycle ... ok
+test unknown_keys_warn_but_do_not_fail ... ok
+test validate_loop_count_and_range_both_set ... ok
+test validate_unknown_need ... ok
+test validate_gate_type ... ok
+test validate_undeclared_var_in_title_labels_metadata_description ... ok
+test find_searches_paths_in_order ... ok
+test minimal_formula_round_trips_through_toml ... ok
+test installed_plan_investigate_formula_parses_and_validates ... ok
+test installed_plan_execute_formula_parses_and_validates ... ok
+test yf_research_formula_parses_validates_and_hydrates ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/pour.rs (/var/folders/xc/y6k9w0m55k37b1571xch_2cw0000gn/T//pim-h0.fA3Q71/target/debug/deps/pour-2fa513fef3ce1899)
+
+running 13 tests
+test pour_rewires_needs_and_parents_through_id_mapping ... ok
+test pour_is_one_transaction_and_rolls_back_on_error ... ok
+test pour_attach_to_hangs_root_under_existing_node ... ok
+test pour_creates_nodes_and_bd_shaped_id_mapping ... ok
+test pour_expands_loops ... ok
+test pour_json_keys_compatible_with_bd_mol_pour ... ok
+test pour_gate_step_emits_sibling_gate_and_blocks_edge ... ok
+test pour_dry_run_plan_writes_nothing_and_predicts_ids ... ok
+test pour_records_actor_on_every_iota ... ok
+test pour_real_world_fixtures ... ok
+test pour_single_apply_batch_rebuilds_identically ... ok
+test pour_twice_creates_fresh_disjoint_subgraphs ... ok
+test pour_substitutes_vars_and_drops_false_conditions ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/trigger_loop.rs (/var/folders/xc/y6k9w0m55k37b1571xch_2cw0000gn/T//pim-h0.fA3Q71/target/debug/deps/trigger_loop-fc3e482840f6a3ed)
+
+running 5 tests
+test pour_gate_nodes_carry_gate_definition ... ok
+test pour_gate_definition_for_each_kind ... ok
+test loop_terminates_when_trigger_drives_every_iteration ... ok
+test loop_terminates_after_count_iterations_via_gate_trigger ... ok
+test loop_terminates_even_without_a_count_via_depth_guard ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/trigger_sync.rs (/var/folders/xc/y6k9w0m55k37b1571xch_2cw0000gn/T//pim-h0.fA3Q71/target/debug/deps/trigger_sync-ca719c85ba25f8ff)
+
+running 2 tests
+test trigger_concurrent_close_on_two_clones_duplicates_iteration ... ok
+test trigger_does_not_fire_on_remote_close_arriving_via_sync ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
+
+   Doc-tests pim_app
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pim_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pim_formula
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+EXIT_CODE=0

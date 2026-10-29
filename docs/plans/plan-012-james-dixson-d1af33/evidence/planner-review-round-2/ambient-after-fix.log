@@ -1,0 +1,1 @@
+pim-regression: refusing to run: ambient Git environment overrides could redirect repository/object/config/trace I/O outside the owned scratch root: GIT_OBJECT_DIRECTORY (unset them; scripts/check-h0.sh does)

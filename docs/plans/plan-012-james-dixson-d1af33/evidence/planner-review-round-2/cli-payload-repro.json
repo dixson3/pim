@@ -1,0 +1,75 @@
+{
+  "code_revision": "6066e4dd6431fa6bc2f0b2b022daf9f314491ed7",
+  "corpus_digest": "5f27b579697b0fe8759c9b7d17efc249d0687a14979bc91c0f1df6d936d529d1",
+  "transformation": "Proxy forwards actual pim commands and returns actual exits, but replaces successful claim data.node and ready data.ready with null; all other fields untouched",
+  "proxy": "#!/usr/bin/env node\nconst cp=require(\"child_process\");\nconst args=process.argv.slice(2);\nconst r=cp.spawnSync(\"/tmp/pim-h0-config-repro.cFTJj4/target/debug/pim\",args,{encoding:\"utf8\",env:process.env});\nlet out=r.stdout;try{const v=JSON.parse(out);if(args.includes(\"claim\") && v.ok)v.data.node=null;if(args.includes(\"ready\") && v.ok)v.data.ready=null;out=JSON.stringify(v)+\"\\n\";}catch{}\nprocess.stdout.write(out||\"\");process.stderr.write(r.stderr||\"\");process.exit(r.status??2);\n",
+  "proxy_sha256": "2dcb3fa9d591a9e440d88e40c713e57469d25c274f0f4cd850e5f0f30dced023",
+  "report_sha256": "b170d9449c947548ce686c405d7c9ec40bf8b6a8390dffc2d15ca4944da66dcb",
+  "exit": 0,
+  "cells": [
+    {
+      "id": "I1.main/sqlite/cli/reopen",
+      "semantic": "shipped-pass",
+      "match": true,
+      "load_claim": {
+        "data_app": "issue",
+        "data_keys": [
+          "app",
+          "command",
+          "node",
+          "ns",
+          "store"
+        ],
+        "error_code": null,
+        "exit": 0,
+        "ok": true,
+        "schema_version": 1
+      },
+      "reopen_ready": {
+        "data_app": "issue",
+        "data_keys": [
+          "app",
+          "ns",
+          "ready"
+        ],
+        "error_code": null,
+        "exit": 0,
+        "ok": true,
+        "schema_version": 1,
+        "value": []
+      }
+    },
+    {
+      "id": "I1.main/git/cli/reopen",
+      "semantic": "shipped-pass",
+      "match": true,
+      "load_claim": {
+        "data_app": "issue",
+        "data_keys": [
+          "app",
+          "command",
+          "node",
+          "ns",
+          "store"
+        ],
+        "error_code": null,
+        "exit": 0,
+        "ok": true,
+        "schema_version": 1
+      },
+      "reopen_ready": {
+        "data_app": "issue",
+        "data_keys": [
+          "app",
+          "ns",
+          "ready"
+        ],
+        "error_code": null,
+        "exit": 0,
+        "ok": true,
+        "schema_version": 1,
+        "value": []
+      }
+    }
+  ]
+}
