@@ -511,7 +511,24 @@
       ]
     }
   ],
-  "streams": [],
+  "streams": [
+    {
+      "id": "PXX",
+      "iotas": {
+        "path": "streams/pxx-valid.jsonl",
+        "sha256": "34d1562e873ddf822f5fd3cc8b77d9d834b9a785852fa387fea3563da89c032d"
+      },
+      "labels": {
+        "path": "streams/pxx-valid.labels.json",
+        "sha256": "170d2d0af79e7e7a3e2c2154c289c624f2689ec061167f7fee6179bbeeb8ae65"
+      },
+      "families": [
+        "P1",
+        "P2",
+        "X1"
+      ]
+    }
+  ],
   "cells": [
     {
       "id": "I1.main/sqlite/library/live",

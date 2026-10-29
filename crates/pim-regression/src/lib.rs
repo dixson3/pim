@@ -12,13 +12,17 @@
 
 pub mod adapter;
 pub mod controls;
+pub mod defects;
 pub mod fixture;
 pub mod loader;
 pub mod oracle;
+pub mod replay;
 pub mod result;
 pub mod runner;
 pub mod scratch;
 pub mod special;
+pub mod surface;
+pub mod sync;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -74,10 +78,15 @@ fn runner_controls(corpus: &Corpus, cells: &[CellRecord]) -> Vec<ControlResult> 
 
 /// Run every manifest cell exactly once.
 pub fn run_cells(corpus: &Corpus, scratch: &Scratch, opts: &RunOptions) -> Vec<CellRecord> {
+    run_cells_where(corpus, scratch, opts, |_| true)
+}
+
+/// Run the manifest cells selected by `pick` (tests; bootstrap runs all).
+pub fn run_cells_where(corpus: &Corpus, scratch: &Scratch, opts: &RunOptions, pick: impl Fn(&CellSpec) -> bool) -> Vec<CellRecord> {
     let mut out: Vec<CellRecord> = Vec::new();
     let mut logical: BTreeMap<(String, String), Vec<&CellSpec>> = BTreeMap::new();
     let mut other: Vec<&CellSpec> = Vec::new();
-    for spec in &corpus.manifest.cells {
+    for spec in corpus.manifest.cells.iter().filter(|s| pick(s)) {
         if spec.plan != CellPlan::Evaluate {
             out.push(runner::not_run_record(corpus, spec));
         } else if spec.surface == "library" && matches!(spec.stage.as_str(), "live" | "reopen" | "rebuild" | "full-wal") {

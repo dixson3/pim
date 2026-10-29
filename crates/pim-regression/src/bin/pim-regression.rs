@@ -111,6 +111,17 @@ fn run(args: &[String]) -> Result<u8, String> {
             }
             Ok(v.exit as u8)
         }
+        "capture-stream" => {
+            // Authoring aid: capture the valid P1/P2/X1 stream from real
+            // writers. The output is then pinned in the manifest.
+            let m = parse(rest, &["corpus", "out-dir"])?;
+            let corpus = Corpus::load(&PathBuf::from(need(&m, "corpus")?)).map_err(|e| e.to_string())?;
+            let scratch = pim_regression::scratch::Scratch::new(None).map_err(|e| e.to_string())?;
+            pim_regression::replay::capture(&corpus, &scratch, &PathBuf::from(need(&m, "out-dir")?)).map_err(|e| e.0)?;
+            scratch.close().map_err(|e| e.to_string())?;
+            println!("captured");
+            Ok(0)
+        }
         other => Err(format!("unknown command {other:?}")),
     }
 }
