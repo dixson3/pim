@@ -1,0 +1,9 @@
+{
+  "schema": "pim-h0-frozen-preservation/v1",
+  "execution_commit": "6066e4dd6431fa6bc2f0b2b022daf9f314491ed7",
+  "frozen_files": 363,
+  "worktree_mismatches": [],
+  "primary_mismatches": [],
+  "protected_paths_changed_vs_base": [],
+  "verdict": "preserved"
+}

@@ -1,0 +1,55 @@
+{
+ "schema": "pim-h0-oracle-mapping/v1",
+ "old_code": "00187a966318cfef8741cb3b06eacbd654257e34",
+ "new_code": "6066e4dd6431fa6bc2f0b2b022daf9f314491ed7",
+ "old_corpus_digest": "b376215c69afff5efd2a6b6957d06f78071d30757d15001ad09f3c2b92260626",
+ "new_corpus_digest": "5f27b579697b0fe8759c9b7d17efc249d0687a14979bc91c0f1df6d936d529d1",
+ "old_manifest_sha256": "1b3babc9ca7b71b8ccd2dcf8a4fb0d5a583484f51356b5284a3b27d3bdc9c07c",
+ "new_manifest_sha256": "2da31fd974002a3bdba7ab9a997b37287832f920e8c873c8daf3dba2d2d2f949",
+ "cells_changed": [],
+ "fixtures_changed": [],
+ "streams_changed": [],
+ "families": {
+  "I1": {
+   "added": [
+    "I1.cli-effective-spec",
+    "I1.cli-envelopes",
+    "I1.cli-identity"
+   ],
+   "removed": [],
+   "strengthened": [
+    "I1.cli-invalid-refused",
+    "I1.cli-load",
+    "I1.cli-retained"
+   ],
+   "unchanged": 14
+  },
+  "G1": {
+   "added": [
+    "G1.cli-effective-spec",
+    "G1.cli-envelopes",
+    "G1.cli-identity"
+   ],
+   "removed": [],
+   "strengthened": [
+    "G1.cli-lineage",
+    "G1.cli-load"
+   ],
+   "unchanged": 6
+  },
+  "P1": {
+   "added": [
+    "P1.cli-effective-spec",
+    "P1.cli-envelopes",
+    "P1.cli-identity"
+   ],
+   "removed": [],
+   "strengthened": [
+    "P1.cli-evidence",
+    "P1.cli-load"
+   ],
+   "unchanged": 7
+  }
+ },
+ "semantics_note": "Only CLI-surface assertions were added/strengthened (envelope, identity, effective spec). No library/defect/guard oracle changed; no expected accepted behavior was rebased; fixtures and the captured stream are byte-identical."
+}
