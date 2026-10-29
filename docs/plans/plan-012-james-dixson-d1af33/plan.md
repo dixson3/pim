@@ -6,17 +6,19 @@ description: Bounded H0 regression bootstrap and proposed current-format safety 
 id: plan-012-james-dixson-d1af33
 author: james-dixson
 created: '2026-10-28'
-status: approved
+status: executing
 deliverable_class: standard
 fingerprint: 2dd5d32c657cac2a4b15027285cf62f1760181494fbd3b46aa6b143aa05d2db7
+epic: pim-mol-vp2
 ---
 # Plan: Reloadable multi-app regression foundation and bounded current-format contract
 
 **ID:** plan-012-james-dixson-d1af33
 **Author:** james-dixson
 **Created:** 2026-10-28
-**Status:** approved
+**Status:** executing
 **Deliverable-class:** standard
+**Epic:** pim-mol-vp2
 **Fingerprint:** 2dd5d32c657cac2a4b15027285cf62f1760181494fbd3b46aa6b143aa05d2db7
 
 ## Objective

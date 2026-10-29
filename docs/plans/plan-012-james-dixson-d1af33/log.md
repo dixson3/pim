@@ -1,6 +1,8 @@
 # Log
 
 ## 2026-10-29
+- executing: start gate resolved; epic pim-mol-vp2 poured; tracker #46 stamped
+- intake: epic pim-mol-vp2 poured
 
 - approved: Operator explicitly approved bounded plan and accepted P1–P3 as written in master; verified consent commit cf0bd0c and reviewed digests
 
