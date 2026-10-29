@@ -1,6 +1,7 @@
 # Log
 
 ## 2026-10-29
+- executing: New operator retry policy supersedes unconsumed ESC-001: effective PIM max-attempts 10 from canonical config.json, consumed counters preserved; bounded H4 resumes; package-wide fallback untouched
 - executing: start gate resolved; epic pim-mol-vp2 poured; tracker #46 stamped
 - intake: epic pim-mol-vp2 poured
 

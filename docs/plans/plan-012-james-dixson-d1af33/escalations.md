@@ -41,3 +41,21 @@ warning, which would train a reader to ignore it.
 | `no_answer_taken` | no |
 | `push_batch` |  |
 
+## ESC-002
+
+| Field | Value |
+| :-- | :-- |
+| `question` | Apply the new operator direction to set the effective PIM retry limit/default to 10 and resume the bounded H4 correction, superseding the prior unconsumed one-attempt grant? |
+| `alternatives` | Set supported PIM project max-attempts to 10 and resume bounded H4; Keep the existing retry setting and hold |
+| `recommended` | Set supported PIM project max-attempts to 10 and resume bounded H4 |
+| `on_no_answer` | Do not change retry policy or resume without the routed operator direction. |
+| `detected_by` | operator |
+| `evidence` | New exact operator direction relayed by master: tell the planner to update the counter to 10, correct the default and try again. Master explicitly defines 10 as max-attempts, not failures consumed; shared/global tooling changes require separate scope reporting. |
+| `asked_of` | w1Q:pM |
+| `state` | resolved |
+| `answer` | New operator direction: "tell the planner to update the counter to 10, correct the default and try again". Master clarified 10 is max-attempts, not consumed failures. Effective ordinary PIM project configuration is now 10 from .yf/plan/config.json; verified through actual _resolve_max_attempts in config-resolve. Earlier ESC-001 one-attempt grant remains unconsumed and is superseded, not accumulated. Prior attempt counts/history retained. Shared installed MAX_ATTEMPTS_DEFAULT=3 is not patched; its exact path/scope was reported to master for separate authorization if a package-wide change is intended. Resume only bounded H4; no production repair, fidelity waiver, tooling activation or landing. |
+| `raised_when` | 2026-10-29 |
+| `resolved_when` | 2026-10-29 |
+| `no_answer_taken` | no |
+| `push_batch` |  |
+

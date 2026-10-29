@@ -1,0 +1,55 @@
+{
+  "keys": {
+    "autonomy": {
+      "value": "autonomous",
+      "source": "default",
+      "default": "autonomous",
+      "valid": [
+        "autonomous",
+        "checkpointed"
+      ]
+    },
+    "landing-strategy": {
+      "value": "main",
+      "source": "default",
+      "default": "main",
+      "valid": [
+        "main",
+        "feature-branch"
+      ]
+    },
+    "sweep-gates": {
+      "value": "probe",
+      "source": "default",
+      "default": "probe",
+      "valid": [
+        "probe",
+        "all"
+      ]
+    },
+    "max-attempts": {
+      "value": 10,
+      "source": "config.json",
+      "default": 3,
+      "valid": null
+    },
+    "max-review-cycles": {
+      "value": 5,
+      "source": "default",
+      "default": 5,
+      "valid": null
+    },
+    "execute.worktree": {
+      "value": true,
+      "source": "default",
+      "default": true,
+      "valid": null
+    },
+    "validate-cmd": {
+      "value": null,
+      "source": "default",
+      "default": null,
+      "valid": null
+    }
+  }
+}
