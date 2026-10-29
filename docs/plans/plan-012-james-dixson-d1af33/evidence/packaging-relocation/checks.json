@@ -1,0 +1,52 @@
+{
+  "payload_checks": [
+    {
+      "command": [
+        "git",
+        "config",
+        "--no-includes",
+        "--file",
+        "/Users/james/workspace/dixson3/pim/docs/plans/plan-012-james-dixson-d1af33/assets/fixtures/round-3-raw-captures/h2-gitconfig-hooks/gitconfig",
+        "--get",
+        "core.hooksPath"
+      ],
+      "exit": 0,
+      "stdout": "/tmp/p012-h2f.gtxH/hooks\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "sh",
+        "-n",
+        "/Users/james/workspace/dixson3/pim/docs/plans/plan-012-james-dixson-d1af33/assets/fixtures/round-3-raw-captures/h2-gitconfig-hooks/pre-push"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "node",
+        "--check",
+        "/Users/james/workspace/dixson3/pim/docs/plans/plan-012-james-dixson-d1af33/assets/fixtures/round-3-raw-captures/h4-null-payload-proxy/pim-proxy"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "syntax_checks_only_not_executed": true,
+  "historical_files_checked": 142,
+  "historical_byte_mismatches": [],
+  "red_audit_unchanged": true,
+  "frozen_files_checked": 363,
+  "frozen_mismatches": [],
+  "active_reproducer_old_path_references": [],
+  "active_reference_updates": [
+    "index.md current lookup links",
+    "evidence/round-3/counterexamples/README.md locator",
+    "evidence/packaging-relocation/relocation.md current reproduction guidance"
+  ],
+  "code_commit": "b1c6096de6411b254a6da10e35eb512f98bb9120",
+  "execution_worktree_status": ""
+}

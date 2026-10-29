@@ -223,3 +223,24 @@ rather than detect one. A state assertion with no evidence is a narration, not a
 | `sc_flipped_post_approval` |  |
 | `halts_post_irreversible` |  |
 
+## RE-011
+
+| field | value |
+| :-- | :-- |
+| `kind` | deviation |
+| `when` | 2026-10-29 |
+| `stop_class` |  |
+| `asked` | Authorize bounded relocation of only the three named historical raw captures into existing assets/fixtures/**, preserving bytes/modes and original evidence? |
+| `answered` | Operator selected Authorize bounded relocation (Recommended). Relocated exactly three files with identical SHA-256/Git blobs/modes; added current locator/mapping; original red audit and historical commands retained; post-audit pass with five known report-only warnings. Fidelity remains blocked. |
+| `frontloadable` | yes |
+| `detected_by` | operator |
+| `evidence` | evidence/packaging-relocation/mapping.json, checks.json and audit-after.json; original evidence/planner-review-round-4/audit.json remains byte-unchanged |
+| `escape_class` |  |
+| `adjudication` |  |
+| `origin` |  |
+| `culpability` |  |
+| `prevention` |  |
+| `cost` |  |
+| `sc_flipped_post_approval` |  |
+| `halts_post_irreversible` |  |
+
