@@ -160,3 +160,24 @@ rather than detect one. A state assertion with no evidence is a narration, not a
 | `sc_flipped_post_approval` |  |
 | `halts_post_irreversible` |  |
 
+## RE-008
+
+| field | value |
+| :-- | :-- |
+| `kind` | deviation |
+| `when` | 2026-10-29 |
+| `stop_class` |  |
+| `asked` | Round-1 REQUEST_CHANGES reopened 2.1-4.2 without incrementing yf_attempts |
+| `answered` | Undercount corrected at round-2 reopen: affected beads (2.2,3.1,3.2,4.1,4.2) set yf_attempts=2 (round-1 + round-2 review-detected failures; max-attempts=3). Not reset; a third detected failure escalates (stop class 4). |
+| `frontloadable` | no |
+| `detected_by` | self-report |
+| `evidence` | bd show pim-mol-vp2.{2.2,3.1,3.2,4.1,4.2}: metadata.yf_attempts=2; config-resolve max-attempts=3 (default) |
+| `escape_class` |  |
+| `adjudication` |  |
+| `origin` |  |
+| `culpability` |  |
+| `prevention` |  |
+| `cost` |  |
+| `sc_flipped_post_approval` |  |
+| `halts_post_irreversible` |  |
+
