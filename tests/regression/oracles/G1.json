@@ -142,6 +142,119 @@
       "expect": "pass"
     },
     {
+      "id": "G1.cli-load",
+      "set": "main",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-007 NB-1",
+        "plan-008 S-02",
+        "plan-008 S-49",
+        "design/corpus-contract.md CLI cells"
+      ],
+      "description": "remember commands succeeded",
+      "at": "final",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "eq",
+            "path": "load.init.exit",
+            "value": 0
+          },
+          {
+            "op": "eq",
+            "path": "load.old.exit",
+            "value": 0
+          },
+          {
+            "op": "eq",
+            "path": "load.new.exit",
+            "value": 0
+          }
+        ]
+      },
+      "expect": "pass",
+      "stages": [
+        "reopen"
+      ],
+      "surfaces": [
+        "cli"
+      ]
+    },
+    {
+      "id": "G1.cli-recall",
+      "set": "main",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-007 NB-1",
+        "plan-008 S-02",
+        "plan-008 S-49",
+        "design/corpus-contract.md CLI cells"
+      ],
+      "description": "a fresh process recalls only the replacement for the scope",
+      "at": "final",
+      "check": {
+        "op": "eq",
+        "path": "reopen.recall_repo.value",
+        "value": [
+          "new"
+        ]
+      },
+      "expect": "pass",
+      "stages": [
+        "reopen"
+      ],
+      "surfaces": [
+        "cli"
+      ]
+    },
+    {
+      "id": "G1.cli-lineage",
+      "set": "main",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-007 NB-1",
+        "plan-008 S-02",
+        "plan-008 S-49",
+        "design/corpus-contract.md CLI cells"
+      ],
+      "description": "the old rule stays point-addressable, superseded, with lineage from the new one",
+      "at": "final",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "eq",
+            "path": "reopen.show_old.value.effective_status",
+            "value": "superseded"
+          },
+          {
+            "op": "eq",
+            "path": "reopen.show_old.value.props.text",
+            "value": "Use tabs"
+          },
+          {
+            "op": "eq",
+            "path": "reopen.show_new.value.edges_out",
+            "value": [
+              {
+                "type": "supersedes",
+                "to": "old",
+                "props": null
+              }
+            ]
+          }
+        ]
+      },
+      "expect": "pass",
+      "stages": [
+        "reopen"
+      ],
+      "surfaces": [
+        "cli"
+      ]
+    },
+    {
       "id": "G1.statuses",
       "set": "main",
       "authority": "shipped-calibration",

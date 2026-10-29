@@ -13,7 +13,7 @@ use pim_regression::result::{Report, certify};
 use pim_regression::{RunOptions, bootstrap};
 
 const USAGE: &str = "usage:
-  pim-regression bootstrap --corpus DIR --report FILE --code-revision SHA [--pim-bin PATH] [--repo-root DIR]
+  pim-regression bootstrap --corpus DIR --report FILE --code-revision SHA [--pim-bin PATH] [--facade-receipt FILE]
   pim-regression certify --corpus DIR --report FILE --profile NAME --code-revision SHA";
 
 fn main() -> ExitCode {
@@ -51,7 +51,7 @@ fn run(args: &[String]) -> Result<u8, String> {
     let (cmd, rest) = args.split_first().ok_or("no command")?;
     match cmd.as_str() {
         "bootstrap" => {
-            let m = parse(rest, &["corpus", "report", "code-revision", "pim-bin", "repo-root"])?;
+            let m = parse(rest, &["corpus", "report", "code-revision", "pim-bin", "facade-receipt"])?;
             let report_path = PathBuf::from(need(&m, "report")?);
             if report_path.is_dir() {
                 return Err("--report must be a file path, not a directory".into());
@@ -60,7 +60,7 @@ fn run(args: &[String]) -> Result<u8, String> {
                 code_revision: need(&m, "code-revision")?.clone(),
                 scratch_parent: None,
                 pim_bin: m.get("pim-bin").map(PathBuf::from),
-                repo_root: m.get("repo-root").map(PathBuf::from),
+                facade_receipt: m.get("facade-receipt").map(PathBuf::from),
             };
             let report = match bootstrap(&PathBuf::from(need(&m, "corpus")?), &opts) {
                 Ok(r) => r,

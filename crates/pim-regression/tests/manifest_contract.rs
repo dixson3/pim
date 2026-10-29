@@ -314,7 +314,7 @@ fn manifest_committed_corpus_meets_the_finite_floor() {
         let ids: Vec<&str> = i1
             .assertions
             .iter()
-            .filter(|a| a.set == spec.set && pim_regression::loader::applies(a, &spec.stage, &spec.backend))
+            .filter(|a| a.set == spec.set && pim_regression::loader::applies(a, &spec.stage, &spec.backend, &spec.surface))
             .map(|a| a.id.as_str())
             .collect();
         for want in ["I1.effective-spec", "I1.invalid-kind-rejected", "I1.invalid-status-rejected", "I1.probes-change-nothing", "I1.closed"] {

@@ -55,7 +55,7 @@ def cp(id):
     return {"do": "checkpoint", "id": id}
 
 
-def A(id, desc, check, authority, source, expect="pass", set="main", at="final", stages=None, backends=None, owner=None, signature=None):
+def A(id, desc, check, authority, source, expect="pass", set="main", at="final", stages=None, backends=None, owner=None, signature=None, surfaces=None):
     a = {"id": id, "set": set, "authority": authority, "source": source, "description": desc, "at": at, "check": check, "expect": expect}
     if stages:
         a["stages"] = stages
@@ -65,7 +65,17 @@ def A(id, desc, check, authority, source, expect="pass", set="main", at="final",
         a["owner"] = owner
     if signature:
         a["signature"] = signature
+    if surfaces:
+        a["surfaces"] = surfaces
     return a
+
+
+def CLI(id, desc, check, source):
+    return A(id, desc, check, CAL, source + ["design/corpus-contract.md CLI cells"], stages=["reopen"], surfaces=["cli"])
+
+
+def loaded(*ids):
+    return all_(*[eq(f"load.{i}.exit", 0) for i in ids])
 
 
 def eq(p, v):
@@ -152,6 +162,16 @@ family("I1", "executable", "Completion/reopen retains record, close reason, acto
           all_(eq("effective_binding.work.app", "issue"), eq("effective_binding.work.hash", SPEC["issue"]), eq("effective_binding.work.spec_attached", True)), ACC, ["design/corpus-contract.md mandatory floor", "ADR 0003"], stages=["reopen"]),
         A("I1.invalid-kind-rejected", "AppSpec-invalid create is still rejected after reopen with no journal change", rejected("appspec_violation"), ACC, ["ADR 0003", "ADR 0007"], at="invalid_kind", stages=["reopen"]),
         A("I1.invalid-status-rejected", "AppSpec-invalid status is still rejected after reopen with no journal change", rejected("appspec_violation"), ACC, ["ADR 0003", "ADR 0007"], at="invalid_status", stages=["reopen"]),
+        CLI("I1.cli-load", "every load command succeeded in its own process", loaded("init", "create", "claim", "comment", "ref", "close1", "reopen", "close2"), I1_SRC),
+        CLI("I1.cli-retained", "a fresh process sees the closed record with latest reason, actor, comment and ref", all_(
+            eq("reopen.show_t1.value.status", "closed"), eq("reopen.show_t1.value.close_reason", "shipped again"),
+            eq("reopen.show_t1.value.props.assignee", "alice"), eq("reopen.show_t1.value.comments", [{"body": "evidence: logs attached", "by": "alice"}]),
+            eq("reopen.show_t1.value.refs", [{"kind": "url", "target": "https://example.invalid/pr/1", "role": "evidence"}]),
+            eq("reopen.show_t1.schema_version", 1)), I1_SRC),
+        CLI("I1.cli-not-ready", "closed work is not listed as ready", eq("reopen.ready.value", []), I1_SRC),
+        CLI("I1.cli-invalid-refused", "an AppSpec-invalid create in a fresh process exits 2 with appspec_violation and changes nothing",
+            all_(eq("reopen.invalid.exit", 2), eq("reopen.invalid.value.error_code", "appspec_violation"),
+                 same("reopen.show_t1.value", "reopen.show_t1_after.value"), eq("reopen.list_after.value", 1)), I1_SRC + ["ADR 0003"]),
         A("I1.probes-change-nothing", "probes leave journal and projection unchanged", all_(same("journal", "scopes.after_probes.journal"), same("nodes", "scopes.after_probes.nodes")), ACC, ["ADR 0001"], stages=["reopen"]),
     ]))
 
@@ -198,6 +218,11 @@ family("G1", "executable", "Supersession: active scoped recall, old-rule point l
         A("G1.active-recall", "superseded rule is not recalled", eq("queries.recall_all.result.nodes", ["g", "new"]), CAL, G1_SRC, stages=LR),
         A("G1.point-lookup", "old rule remains point-addressable with its text and superseded status", all_(eq("queries.show_old.result.found", True), eq("queries.show_old.result.text", "Use tabs"), eq("queries.show_old.result.effective_status", "superseded")), ACC, G1_SRC, stages=LR),
         A("G1.lineage", "lineage edge new -> old (supersedes) retained on both ends", all_(ln("nodes.new.edges_out", 1), eq("nodes.new.edges_out.0.type", "supersedes"), eq("nodes.new.edges_out.0.to", "old"), eq("nodes.new.edges_out.0.label", "sup"), ln("nodes.old.edges_in", 1), eq("nodes.old.edges_in.0.from", "new")), ACC, G1_SRC),
+        CLI("G1.cli-load", "remember commands succeeded", loaded("init", "old", "new"), G1_SRC),
+        CLI("G1.cli-recall", "a fresh process recalls only the replacement for the scope", eq("reopen.recall_repo.value", ["new"]), G1_SRC),
+        CLI("G1.cli-lineage", "the old rule stays point-addressable, superseded, with lineage from the new one", all_(
+            eq("reopen.show_old.value.effective_status", "superseded"), eq("reopen.show_old.value.props.text", "Use tabs"),
+            eq("reopen.show_new.value.edges_out", [{"type": "supersedes", "to": "old", "props": None}])), G1_SRC),
         A("G1.statuses", "old superseded, others active", all_(eq("nodes.old.effective_status", "superseded"), eq("nodes.new.effective_status", "active"), eq("nodes.g.effective_status", "active")), CAL, G1_SRC),
     ]))
 
@@ -225,6 +250,11 @@ family("P1", "executable", "Distinct support/refute/citation, confidence payload
         A("P1.pending", "open evidence holds the claim for review", has("readiness.prov.blocked", "c1"), CAL, P1_SRC, at="pending"),
         A("P1.explicit-transitions", "status changes only by explicit writes; final accepted", eq("nodes.c1.effective_status", "accepted"), ACC, P1_SRC),
         A("P1.disallowed-transition", "accepted -> proposed is refused with no journal change", rejected("appspec_violation"), CAL, P1_SRC + ["apps/provenance.toml transitions"], at="bad_transition"),
+        CLI("P1.cli-load", "provenance commands succeeded", loaded("init", "src", "c1", "e1", "e2"), P1_SRC),
+        CLI("P1.cli-evidence", "a fresh process lists distinct support and refutation with their confidences",
+            eq("reopen.incoming.value", [{"type": "refutes", "from": "e2", "confidence": "0.6"}, {"type": "supports", "from": "e1", "confidence": "0.8"}]), P1_SRC),
+        CLI("P1.cli-claim", "the claim is proposed and cites its source", all_(eq("reopen.show_c1.value.effective_status", "proposed"),
+            eq("reopen.show_c1.value.edges_out.0.type", "cites"), eq("reopen.show_c1.value.edges_out.0.to", "src")), P1_SRC),
         A("P1.evidence-retained", "closed evidence and its edges are retained", all_(eq("nodes.e1.status", "closed"), eq("nodes.e2.status", "closed"), ln("nodes.e1.edges_out", 1), ln("nodes.e2.edges_out", 1), eq("nodes.e1.labels", ["evidence:measurement"])), ACC, P1_SRC),
     ]))
 
@@ -480,7 +510,17 @@ cell("RF", "git", "rust-facade", "suite")
 cell("RF", "none", "node-runtime", "record", mandatory=False, plan="not-run", reason="bounded profile: no Node toolchain/addon build is installed or required; Rust facade tests are not Node runtime evidence")
 cell("RF", "none", "python-runtime", "record", mandatory=False, plan="not-run", reason="bounded profile: no Python extension build/install is required; Rust facade tests are not Python runtime evidence")
 
-family_rf = {"id": "RF", "class": "calibration", "title": "Surface inventory only (not an app or semantic capability): existing Rust binding-facade tests labelled rust-facade, plus native Node/Python runtime cells", "sources": ["crates/pim-node/tests/{roundtrip,verbs_roundtrip,app_verbs}.rs"]}
+RF_SRC = ["crates/pim-node/tests/{roundtrip,verbs_roundtrip,app_verbs}.rs"]
+RF = lambda id, d, c, b: A(id, d, c, CAL, RF_SRC, backends=[b], surfaces=["rust-facade"])
+rf_oracle = oracle("RF", [
+    RF("RF.sqlite-suite", "the retained facade selector exited 0 with no failures; SQLite-scoped facade tests passed (older Facade is SQLite-only)", all_(
+        eq("exit", 0), eq("failed_total", 0), eq("tests.roundtrip", "ok"), eq("tests.roundtrip_edge_and_bad_input", "ok"),
+        eq("tests.verbs_roundtrip_sqlite", "ok"), eq("tests.verbs_roundtrip_init_and_app", "ok"), eq("tests.verbs_roundtrip_error_codes", "ok"),
+        eq("tests.app_verbs_create_claim_ready_close", "ok"), eq("targets.app_verbs.passed", 5), eq("targets.roundtrip.passed", 2)), "sqlite"),
+    RF("RF.git-suite", "the binding-neutral Pim facade passed its Git roundtrip (the only Git-scoped facade test)", all_(
+        eq("exit", 0), eq("failed_total", 0), eq("tests.verbs_roundtrip_git", "ok"), eq("targets.verbs_roundtrip.passed", 4)), "git"),
+])
+family_rf = {"oracle": write("oracles/RF.json", rf_oracle), "id": "RF", "class": "calibration", "title": "Surface inventory only (not an app or semantic capability): existing Rust binding-facade tests labelled rust-facade, plus native Node/Python runtime cells", "sources": ["crates/pim-node/tests/{roundtrip,verbs_roundtrip,app_verbs}.rs"]}
 families.append(family_rf)
 
 STREAMS = []

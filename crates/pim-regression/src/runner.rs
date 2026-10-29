@@ -247,7 +247,7 @@ pub fn evaluate(corpus: &Corpus, spec: &CellSpec, obs: &Value, live: Option<&Val
     for a in oracle
         .assertions
         .iter()
-        .filter(|a| a.set == spec.set && applies(a, &spec.stage, &spec.backend))
+        .filter(|a| a.set == spec.set && applies(a, &spec.stage, &spec.backend, &spec.surface))
     {
         let scoped = scoped(obs, &a.at);
         out.push(AssertionResult {
@@ -273,6 +273,7 @@ pub fn evaluate(corpus: &Corpus, spec: &CellSpec, obs: &Value, live: Option<&Val
     if let Some(live) = live
         && spec.set != "target"
         && spec.stage != "live"
+        && spec.surface == "library"
     {
         let diff = stage_equivalent(live, obs);
         out.push(synthetic_assertion(

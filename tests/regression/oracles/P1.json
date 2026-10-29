@@ -159,6 +159,138 @@
       "expect": "pass"
     },
     {
+      "id": "P1.cli-load",
+      "set": "main",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-007 NB-2",
+        "plan-008 S-03",
+        "plan-008 S-06",
+        "plan-008 S-35",
+        "plan-008 S-50",
+        "design/corpus-contract.md CLI cells"
+      ],
+      "description": "provenance commands succeeded",
+      "at": "final",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "eq",
+            "path": "load.init.exit",
+            "value": 0
+          },
+          {
+            "op": "eq",
+            "path": "load.src.exit",
+            "value": 0
+          },
+          {
+            "op": "eq",
+            "path": "load.c1.exit",
+            "value": 0
+          },
+          {
+            "op": "eq",
+            "path": "load.e1.exit",
+            "value": 0
+          },
+          {
+            "op": "eq",
+            "path": "load.e2.exit",
+            "value": 0
+          }
+        ]
+      },
+      "expect": "pass",
+      "stages": [
+        "reopen"
+      ],
+      "surfaces": [
+        "cli"
+      ]
+    },
+    {
+      "id": "P1.cli-evidence",
+      "set": "main",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-007 NB-2",
+        "plan-008 S-03",
+        "plan-008 S-06",
+        "plan-008 S-35",
+        "plan-008 S-50",
+        "design/corpus-contract.md CLI cells"
+      ],
+      "description": "a fresh process lists distinct support and refutation with their confidences",
+      "at": "final",
+      "check": {
+        "op": "eq",
+        "path": "reopen.incoming.value",
+        "value": [
+          {
+            "type": "refutes",
+            "from": "e2",
+            "confidence": "0.6"
+          },
+          {
+            "type": "supports",
+            "from": "e1",
+            "confidence": "0.8"
+          }
+        ]
+      },
+      "expect": "pass",
+      "stages": [
+        "reopen"
+      ],
+      "surfaces": [
+        "cli"
+      ]
+    },
+    {
+      "id": "P1.cli-claim",
+      "set": "main",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-007 NB-2",
+        "plan-008 S-03",
+        "plan-008 S-06",
+        "plan-008 S-35",
+        "plan-008 S-50",
+        "design/corpus-contract.md CLI cells"
+      ],
+      "description": "the claim is proposed and cites its source",
+      "at": "final",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "eq",
+            "path": "reopen.show_c1.value.effective_status",
+            "value": "proposed"
+          },
+          {
+            "op": "eq",
+            "path": "reopen.show_c1.value.edges_out.0.type",
+            "value": "cites"
+          },
+          {
+            "op": "eq",
+            "path": "reopen.show_c1.value.edges_out.0.to",
+            "value": "src"
+          }
+        ]
+      },
+      "expect": "pass",
+      "stages": [
+        "reopen"
+      ],
+      "surfaces": [
+        "cli"
+      ]
+    },
+    {
       "id": "P1.evidence-retained",
       "set": "main",
       "authority": "accepted",

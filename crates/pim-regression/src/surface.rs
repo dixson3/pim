@@ -1,12 +1,280 @@
-//! CLI and rust-facade surface cells (Issue 4.1).
+//! Surface cells.
+//!
+//! * `cli` — the real `pim` executable (explicit path, never discovered),
+//!   one fresh child process per command, an explicit scratch `--store`
+//!   URI, a scrubbed environment and a scratch cwd. Semantics are asserted
+//!   on the JSON envelopes of FRESH processes after the load (reopen), not
+//!   on exit codes alone.
+//! * `rust-facade` — the existing `pim-node` Rust facade tests, consumed as
+//!   a captured cargo receipt and labelled `rust-facade`. This is NOT Node
+//!   or Python runtime evidence, and the older `Facade` it partly covers is
+//!   SQLite-only.
+
+use std::collections::BTreeMap;
+use std::path::Path;
+use std::process::Command;
+
+use serde_json::{Value, json};
 
 use crate::RunOptions;
 use crate::adapter::SetupError;
 use crate::fixture::CellSpec;
-use crate::loader::Corpus;
+use crate::loader::{Corpus, sha256_hex};
 use crate::result::CellRecord;
+use crate::runner::{evaluate, finish};
 use crate::scratch::Scratch;
 
-pub fn run(_c: &Corpus, spec: &CellSpec, _s: &Scratch, _o: &RunOptions, _r: CellRecord) -> Result<CellRecord, SetupError> {
-    Err(SetupError(format!("surface {} not implemented yet", spec.surface)))
+/// One CLI invocation: id, actor, argv (with `$label`), label for the node
+/// in `data.node.id`, expected exit code.
+type Inv = (&'static str, &'static str, &'static [&'static str], Option<&'static str>, i32);
+/// A post-load query: name, argv, normalizer.
+type Q = (&'static str, &'static [&'static str], &'static str);
+
+struct Program {
+    ns: &'static str,
+    app: &'static str,
+    load: &'static [Inv],
+    reopen: &'static [Q],
+}
+
+const I1: Program = Program {
+    ns: "work",
+    app: "issue",
+    load: &[
+        ("create", "alice", &["create", "Ship record"], Some("t1"), 0),
+        ("claim", "alice", &["claim", "$t1"], None, 0),
+        ("comment", "alice", &["comment", "$t1", "evidence: logs attached"], None, 0),
+        ("ref", "alice", &["ref", "add", "$t1", "--kind", "url", "--target", "https://example.invalid/pr/1", "--role", "evidence"], None, 0),
+        ("close1", "alice", &["close", "$t1", "--reason", "shipped"], None, 0),
+        ("reopen", "bob", &["reopen", "$t1"], None, 0),
+        ("close2", "bob", &["close", "$t1", "--reason", "shipped again"], None, 0),
+    ],
+    reopen: &[
+        ("show_t1", &["node", "show", "$t1"], "node"),
+        ("ready", &["ready"], "ready"),
+        ("invalid", &["node", "create", "--kind", "bogus", "--prop-str", "title=x"], "error"),
+        ("show_t1_after", &["node", "show", "$t1"], "node"),
+        ("list_after", &["node", "list"], "count"),
+    ],
+};
+
+const G1: Program = Program {
+    ns: "rules",
+    app: "guidance",
+    load: &[
+        ("old", "alice", &["remember", "Use tabs", "--scope", "repo", "--strength", "should"], Some("old"), 0),
+        ("new", "alice", &["remember", "Use spaces", "--scope", "repo", "--supersedes", "$old"], Some("new"), 0),
+    ],
+    reopen: &[
+        ("recall_repo", &["recall", "--scope", "repo"], "nodes"),
+        ("show_old", &["node", "show", "$old"], "node"),
+        ("show_new", &["node", "show", "$new"], "node"),
+    ],
+};
+
+const P1: Program = Program {
+    ns: "prov",
+    app: "provenance",
+    load: &[
+        ("src", "alice", &["node", "create", "--kind", "source", "--prop-str", "title=Paper", "--label", "source:paper"], Some("src"), 0),
+        ("c1", "alice", &["claim-fact", "Water boils at 100C", "--source", "$src"], Some("c1"), 0),
+        ("e1", "alice", &["support", "$c1", "measured at sea level", "--evidence", "measurement"], Some("e1"), 0),
+        ("e2", "alice", &["refute", "$c1", "differs at altitude", "--confidence", "0.6"], Some("e2"), 0),
+    ],
+    reopen: &[
+        ("incoming", &["edge", "list", "$c1", "--incoming"], "edges"),
+        ("show_c1", &["node", "show", "$c1"], "node"),
+    ],
+};
+
+fn program(family: &str) -> Option<&'static Program> {
+    match family {
+        "I1" => Some(&I1),
+        "G1" => Some(&G1),
+        "P1" => Some(&P1),
+        _ => None,
+    }
+}
+
+pub fn run(corpus: &Corpus, spec: &CellSpec, scratch: &Scratch, opts: &RunOptions, r: CellRecord) -> Result<CellRecord, SetupError> {
+    match spec.surface.as_str() {
+        "cli" => {
+            let bin = opts
+                .pim_bin
+                .as_deref()
+                .ok_or_else(|| SetupError("cli cell needs --pim-bin (the built pim executable); a missing binary is an infrastructure failure, not a skip".into()))?;
+            if !bin.is_file() {
+                return Err(SetupError(format!("pim binary {} does not exist", bin.display())));
+            }
+            let prog = program(&spec.family).ok_or_else(|| SetupError(format!("no CLI program for {}", spec.family)))?;
+            let obs = run_cli(prog, &spec.backend, bin, scratch)?;
+            let a = evaluate(corpus, spec, &obs, None);
+            let mut rec = finish(r, a, &obs);
+            rec.identity_mode = "subprocess".into();
+            rec.evidence["api"] = json!(format!("real pim executable {} in fresh child processes with explicit --store", bin.display()));
+            rec.evidence["pim_bin_sha256"] = json!(sha256_hex(&std::fs::read(bin)?));
+            Ok(rec)
+        }
+        "rust-facade" => {
+            let path = opts
+                .facade_receipt
+                .as_deref()
+                .ok_or_else(|| SetupError("rust-facade cell needs --facade-receipt (captured selector output)".into()))?;
+            let obs = facade(path)?;
+            let a = evaluate(corpus, spec, &obs, None);
+            let mut rec = finish(r, a, &obs);
+            rec.identity_mode = "none".into();
+            rec.evidence["api"] = json!("captured `cargo test --locked -p pim-node --test roundtrip --test verbs_roundtrip --test app_verbs` (rust-facade, not native runtime)");
+            Ok(rec)
+        }
+        s => Err(SetupError(format!("no surface adapter for {s}"))),
+    }
+}
+
+fn cli(bin: &Path, cwd: &Path, home: &Path, actor: &str, args: &[String]) -> Result<(i32, Value), SetupError> {
+    let mut c = Command::new(bin);
+    c.env_clear()
+        .current_dir(cwd)
+        .env("HOME", home)
+        .env("PIM_ACTOR", actor)
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .args(args);
+    if let Some(p) = std::env::var_os("PATH") {
+        c.env("PATH", p);
+    }
+    let out = c.output()?;
+    let v: Value = serde_json::from_slice(&out.stdout).map_err(|e| {
+        SetupError(format!(
+            "pim {args:?}: stdout is not a JSON envelope ({e}): {}{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        ))
+    })?;
+    Ok((out.status.code().unwrap_or(-1), v))
+}
+
+fn run_cli(prog: &Program, backend: &str, bin: &Path, scratch: &Scratch) -> Result<Value, SetupError> {
+    let dir = scratch.fresh_dir(&format!("cli-{}-{backend}", prog.app))?;
+    let cwd = scratch.fresh_dir(&format!("cli-{}-{backend}-cwd", prog.app))?;
+    let home = scratch.fresh_dir(&format!("cli-{}-{backend}-home", prog.app))?;
+    let store = match backend {
+        "sqlite" => dir.join("cli.db"),
+        _ => dir.join("cli.git"),
+    };
+    scratch.owned(&store)?;
+    let uri = format!("{backend}:{}", store.display());
+    let global = |rest: Vec<String>| -> Vec<String> {
+        let mut v = vec!["--json".to_string(), "--store".into(), uri.clone(), "--namespace".into(), prog.ns.to_string()];
+        v.extend(rest);
+        v
+    };
+    let mut labels: BTreeMap<String, String> = BTreeMap::new();
+    let subst = |args: &[&str], labels: &BTreeMap<String, String>| -> Result<Vec<String>, SetupError> {
+        args.iter()
+            .map(|a| match a.strip_prefix('$') {
+                Some(l) => labels.get(l).cloned().ok_or_else(|| SetupError(format!("unresolved ${l}"))),
+                None => Ok(a.to_string()),
+            })
+            .collect()
+    };
+    let mut processes = 0;
+    let mut load = serde_json::Map::new();
+    let (code, v) = cli(bin, &cwd, &home, "alice", &global(vec!["init".into(), "--app".into(), prog.app.into()]))?;
+    processes += 1;
+    load.insert("init".into(), json!({"exit": code, "ok": v["ok"], "app": v["data"]["app"]}));
+    for (id, actor, args, label, want) in prog.load {
+        let (code, v) = cli(bin, &cwd, &home, actor, &global(subst(args, &labels)?))?;
+        processes += 1;
+        if let Some(l) = label {
+            let nid = v["data"]["node"]["id"].as_str().ok_or_else(|| SetupError(format!("{id}: no data.node.id in {v}")))?;
+            labels.insert(l.to_string(), nid.to_string());
+        }
+        load.insert(id.to_string(), json!({"exit": code, "expected_exit": want, "error_code": v["error"]["code"]}));
+    }
+    let name_of = |hex: &str| {
+        labels
+            .iter()
+            .find(|(_, v)| v.as_str() == hex)
+            .map(|(k, _)| k.clone())
+            .unwrap_or_else(|| format!("#{}", &hex[..hex.len().min(12)]))
+    };
+    let node = |n: &Value| {
+        json!({
+            "kind": n["kind"], "status": n["status"], "effective_status": n["effective_status"],
+            "close_reason": n["close_reason"], "labels": n["labels"],
+            "props": {"assignee": n["props"]["assignee"], "status": n["props"]["status"], "text": n["props"]["text"], "app": n["props"]["app"]},
+            "comments": n["comments"].as_array().map(|a| a.iter().map(|c| json!({"body": c["body"], "by": c["by"]})).collect::<Vec<_>>()),
+            "refs": n["refs"].as_array().map(|a| a.iter().map(|r| json!({"kind": r["kind"], "target": r["target"], "role": r["role"]})).collect::<Vec<_>>()),
+            "edges_out": n["edges_out"].as_array().map(|a| a.iter().map(|e| json!({"type": e["type"], "to": name_of(e["to"].as_str().unwrap_or("")), "props": e["props"]})).collect::<Vec<_>>()),
+        })
+    };
+    let ids = |a: &Value| {
+        let mut v: Vec<String> = a.as_array().map(|x| x.iter().filter_map(|n| n["id"].as_str()).map(name_of).collect()).unwrap_or_default();
+        v.sort();
+        v
+    };
+    let mut reopen = serde_json::Map::new();
+    for (name, args, kind) in prog.reopen {
+        let (code, v) = cli(bin, &cwd, &home, "alice", &global(subst(args, &labels)?))?;
+        processes += 1;
+        let d = &v["data"];
+        let norm = match *kind {
+            "node" => node(&d["node"]),
+            "ready" => json!(ids(&d["ready"])),
+            "nodes" => json!(ids(&d["nodes"])),
+            "count" => json!(d["nodes"].as_array().map(Vec::len)),
+            "edges" => {
+                let mut v: Vec<Value> = d["edges"]
+                    .as_array()
+                    .map(|a| a.iter().map(|e| json!({"type": e["type"], "from": name_of(e["from"].as_str().unwrap_or("")), "confidence": e["props"]["confidence"]})).collect())
+                    .unwrap_or_default();
+                v.sort_by_key(|e| e["type"].as_str().unwrap_or("").to_string());
+                json!(v)
+            }
+            _ => json!({"error_code": v["error"]["code"]}),
+        };
+        reopen.insert(name.to_string(), json!({"exit": code, "ok": v["ok"], "schema_version": v["schema_version"], "value": norm}));
+    }
+    Ok(json!({
+        "processes": processes,
+        "store_backend": backend,
+        "load": load,
+        "reopen": reopen,
+        "labels": labels.keys().collect::<Vec<_>>(),
+    }))
+}
+
+/// Parse a captured cargo test receipt into per-test results.
+fn facade(path: &Path) -> Result<Value, SetupError> {
+    let text = std::fs::read_to_string(path).map_err(|e| SetupError(format!("facade receipt {}: {e}", path.display())))?;
+    let mut tests = serde_json::Map::new();
+    let mut targets = serde_json::Map::new();
+    let mut current = String::new();
+    let mut failed = 0usize;
+    let mut exit = None;
+    for line in text.lines() {
+        if let Some(rest) = line.trim().strip_prefix("Running tests/") {
+            current = rest.split(".rs").next().unwrap_or("").to_string();
+        } else if let Some(rest) = line.strip_prefix("test ")
+            && let Some((name, res)) = rest.rsplit_once(" ... ")
+        {
+            tests.insert(name.to_string(), json!(res.trim()));
+        } else if let Some(rest) = line.strip_prefix("test result: ") {
+            let num = |k: &str| rest.split(';').find_map(|p| p.trim().strip_suffix(k).and_then(|n| n.trim().rsplit(' ').next()?.parse::<usize>().ok()));
+            let f = num("failed").unwrap_or(0);
+            failed += f;
+            targets.insert(current.clone(), json!({"passed": num("passed"), "failed": f}));
+        } else if let Some(code) = line.strip_prefix("EXIT_CODE=") {
+            exit = code.trim().parse::<i32>().ok();
+        }
+    }
+    Ok(json!({
+        "receipt_sha256": sha256_hex(text.as_bytes()),
+        "exit": exit,
+        "targets": targets,
+        "tests": tests,
+        "failed_total": failed,
+        "label": "rust-facade (not Node/Python runtime)",
+    }))
 }

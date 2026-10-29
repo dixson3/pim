@@ -297,14 +297,14 @@ impl Corpus {
                     }
                 }
             }
-            if c.plan == CellPlan::Evaluate && c.surface == "library" {
+            if c.plan == CellPlan::Evaluate && matches!(c.surface.as_str(), "library" | "cli" | "rust-facade") {
                 let Some((or, _)) = oracles.get(&c.family) else {
                     return Err(refuse("dangling", format!("cell {}: family has no oracle", c.id)));
                 };
                 let any = or
                     .assertions
                     .iter()
-                    .any(|a| a.set == c.set && applies(a, &c.stage, &c.backend));
+                    .any(|a| a.set == c.set && applies(a, &c.stage, &c.backend, &c.surface));
                 if !any {
                     return Err(refuse("malformed", format!("cell {}: no assertion applies", c.id)));
                 }
@@ -353,7 +353,11 @@ impl Corpus {
 }
 
 /// Whether an assertion applies to a stage/backend.
-pub fn applies(a: &Assertion, stage: &str, backend: &str) -> bool {
+pub fn applies(a: &Assertion, stage: &str, backend: &str, surface: &str) -> bool {
+    let surface_ok = match &a.surfaces {
+        Some(s) => s.iter().any(|x| x == surface),
+        None => surface == "library",
+    };
     // Load-step and checkpoint scopes exist only in the live stage; a
     // non-final assertion reaches another stage (reopen probes) only by
     // listing it explicitly.
@@ -366,7 +370,7 @@ pub fn applies(a: &Assertion, stage: &str, backend: &str) -> bool {
         Some(b) => b.iter().any(|x| x == backend),
         None => true,
     };
-    stage_ok && backend_ok
+    surface_ok && stage_ok && backend_ok
 }
 
 /// Validate a fixture's internal references.

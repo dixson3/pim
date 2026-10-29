@@ -337,6 +337,9 @@ pub struct Assertion {
     pub stages: Option<Vec<String>>,
     #[serde(default)]
     pub backends: Option<Vec<String>>,
+    /// Surfaces the assertion applies to (default: `library` only).
+    #[serde(default)]
+    pub surfaces: Option<Vec<String>>,
     pub check: Check,
     pub expect: Expectation,
     #[serde(default)]

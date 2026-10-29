@@ -41,8 +41,10 @@ pub struct RunOptions {
     pub scratch_parent: Option<PathBuf>,
     /// The real `pim` executable, for `cli` surface cells.
     pub pim_bin: Option<PathBuf>,
-    /// Repository root, for `suite` cells (retained cargo selectors).
-    pub repo_root: Option<PathBuf>,
+    /// Captured output of the retained pim-node facade selector
+    /// (`cargo test --locked -p pim-node --test roundtrip --test
+    /// verbs_roundtrip --test app_verbs`), for `rust-facade` cells.
+    pub facade_receipt: Option<PathBuf>,
 }
 
 /// Admit the corpus, run every cell, classify, and judge the bootstrap.

@@ -367,6 +367,204 @@
       ]
     },
     {
+      "id": "I1.cli-load",
+      "set": "main",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-007 NB-5",
+        "plan-008 S-01",
+        "design/corpus-contract.md CLI cells"
+      ],
+      "description": "every load command succeeded in its own process",
+      "at": "final",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "eq",
+            "path": "load.init.exit",
+            "value": 0
+          },
+          {
+            "op": "eq",
+            "path": "load.create.exit",
+            "value": 0
+          },
+          {
+            "op": "eq",
+            "path": "load.claim.exit",
+            "value": 0
+          },
+          {
+            "op": "eq",
+            "path": "load.comment.exit",
+            "value": 0
+          },
+          {
+            "op": "eq",
+            "path": "load.ref.exit",
+            "value": 0
+          },
+          {
+            "op": "eq",
+            "path": "load.close1.exit",
+            "value": 0
+          },
+          {
+            "op": "eq",
+            "path": "load.reopen.exit",
+            "value": 0
+          },
+          {
+            "op": "eq",
+            "path": "load.close2.exit",
+            "value": 0
+          }
+        ]
+      },
+      "expect": "pass",
+      "stages": [
+        "reopen"
+      ],
+      "surfaces": [
+        "cli"
+      ]
+    },
+    {
+      "id": "I1.cli-retained",
+      "set": "main",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-007 NB-5",
+        "plan-008 S-01",
+        "design/corpus-contract.md CLI cells"
+      ],
+      "description": "a fresh process sees the closed record with latest reason, actor, comment and ref",
+      "at": "final",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "eq",
+            "path": "reopen.show_t1.value.status",
+            "value": "closed"
+          },
+          {
+            "op": "eq",
+            "path": "reopen.show_t1.value.close_reason",
+            "value": "shipped again"
+          },
+          {
+            "op": "eq",
+            "path": "reopen.show_t1.value.props.assignee",
+            "value": "alice"
+          },
+          {
+            "op": "eq",
+            "path": "reopen.show_t1.value.comments",
+            "value": [
+              {
+                "body": "evidence: logs attached",
+                "by": "alice"
+              }
+            ]
+          },
+          {
+            "op": "eq",
+            "path": "reopen.show_t1.value.refs",
+            "value": [
+              {
+                "kind": "url",
+                "target": "https://example.invalid/pr/1",
+                "role": "evidence"
+              }
+            ]
+          },
+          {
+            "op": "eq",
+            "path": "reopen.show_t1.schema_version",
+            "value": 1
+          }
+        ]
+      },
+      "expect": "pass",
+      "stages": [
+        "reopen"
+      ],
+      "surfaces": [
+        "cli"
+      ]
+    },
+    {
+      "id": "I1.cli-not-ready",
+      "set": "main",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-007 NB-5",
+        "plan-008 S-01",
+        "design/corpus-contract.md CLI cells"
+      ],
+      "description": "closed work is not listed as ready",
+      "at": "final",
+      "check": {
+        "op": "eq",
+        "path": "reopen.ready.value",
+        "value": []
+      },
+      "expect": "pass",
+      "stages": [
+        "reopen"
+      ],
+      "surfaces": [
+        "cli"
+      ]
+    },
+    {
+      "id": "I1.cli-invalid-refused",
+      "set": "main",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-007 NB-5",
+        "plan-008 S-01",
+        "ADR 0003",
+        "design/corpus-contract.md CLI cells"
+      ],
+      "description": "an AppSpec-invalid create in a fresh process exits 2 with appspec_violation and changes nothing",
+      "at": "final",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "eq",
+            "path": "reopen.invalid.exit",
+            "value": 2
+          },
+          {
+            "op": "eq",
+            "path": "reopen.invalid.value.error_code",
+            "value": "appspec_violation"
+          },
+          {
+            "op": "same",
+            "path": "reopen.show_t1.value",
+            "other": "reopen.show_t1_after.value"
+          },
+          {
+            "op": "eq",
+            "path": "reopen.list_after.value",
+            "value": 1
+          }
+        ]
+      },
+      "expect": "pass",
+      "stages": [
+        "reopen"
+      ],
+      "surfaces": [
+        "cli"
+      ]
+    },
+    {
       "id": "I1.probes-change-nothing",
       "set": "main",
       "authority": "accepted",
