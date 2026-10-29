@@ -194,14 +194,24 @@
                 "value": 1
               },
               {
+                "op": "eq",
+                "path": "load.init.error_code",
+                "value": null
+              },
+              {
+                "op": "eq",
+                "path": "load.init.data_type",
+                "value": "object"
+              },
+              {
                 "op": "contains",
                 "path": "load.init.data_keys",
                 "value": "namespace"
               },
               {
                 "op": "eq",
-                "path": "load.init.error_code",
-                "value": null
+                "path": "load.init.data_types.namespace",
+                "value": "string"
               },
               {
                 "op": "eq",
@@ -229,14 +239,39 @@
                 "value": 1
               },
               {
+                "op": "eq",
+                "path": "load.src.error_code",
+                "value": null
+              },
+              {
+                "op": "eq",
+                "path": "load.src.data_type",
+                "value": "object"
+              },
+              {
                 "op": "contains",
                 "path": "load.src.data_keys",
                 "value": "node"
               },
               {
                 "op": "eq",
-                "path": "load.src.error_code",
-                "value": null
+                "path": "load.src.data_types.node",
+                "value": "object"
+              },
+              {
+                "op": "eq",
+                "path": "load.src.node_id_type",
+                "value": "string"
+              },
+              {
+                "op": "contains",
+                "path": "load.src.node_keys",
+                "value": "kind"
+              },
+              {
+                "op": "contains",
+                "path": "load.src.node_keys",
+                "value": "status"
               },
               {
                 "op": "eq",
@@ -264,14 +299,39 @@
                 "value": 1
               },
               {
+                "op": "eq",
+                "path": "load.c1.error_code",
+                "value": null
+              },
+              {
+                "op": "eq",
+                "path": "load.c1.data_type",
+                "value": "object"
+              },
+              {
                 "op": "contains",
                 "path": "load.c1.data_keys",
                 "value": "node"
               },
               {
                 "op": "eq",
-                "path": "load.c1.error_code",
-                "value": null
+                "path": "load.c1.data_types.node",
+                "value": "object"
+              },
+              {
+                "op": "eq",
+                "path": "load.c1.node_id_type",
+                "value": "string"
+              },
+              {
+                "op": "contains",
+                "path": "load.c1.node_keys",
+                "value": "kind"
+              },
+              {
+                "op": "contains",
+                "path": "load.c1.node_keys",
+                "value": "status"
               },
               {
                 "op": "eq",
@@ -299,14 +359,39 @@
                 "value": 1
               },
               {
+                "op": "eq",
+                "path": "load.e1.error_code",
+                "value": null
+              },
+              {
+                "op": "eq",
+                "path": "load.e1.data_type",
+                "value": "object"
+              },
+              {
                 "op": "contains",
                 "path": "load.e1.data_keys",
                 "value": "node"
               },
               {
                 "op": "eq",
-                "path": "load.e1.error_code",
-                "value": null
+                "path": "load.e1.data_types.node",
+                "value": "object"
+              },
+              {
+                "op": "eq",
+                "path": "load.e1.node_id_type",
+                "value": "string"
+              },
+              {
+                "op": "contains",
+                "path": "load.e1.node_keys",
+                "value": "kind"
+              },
+              {
+                "op": "contains",
+                "path": "load.e1.node_keys",
+                "value": "status"
               },
               {
                 "op": "eq",
@@ -334,14 +419,39 @@
                 "value": 1
               },
               {
+                "op": "eq",
+                "path": "load.e2.error_code",
+                "value": null
+              },
+              {
+                "op": "eq",
+                "path": "load.e2.data_type",
+                "value": "object"
+              },
+              {
                 "op": "contains",
                 "path": "load.e2.data_keys",
                 "value": "node"
               },
               {
                 "op": "eq",
-                "path": "load.e2.error_code",
-                "value": null
+                "path": "load.e2.data_types.node",
+                "value": "object"
+              },
+              {
+                "op": "eq",
+                "path": "load.e2.node_id_type",
+                "value": "string"
+              },
+              {
+                "op": "contains",
+                "path": "load.e2.node_keys",
+                "value": "kind"
+              },
+              {
+                "op": "contains",
+                "path": "load.e2.node_keys",
+                "value": "status"
               },
               {
                 "op": "eq",
@@ -396,14 +506,24 @@
                 "value": 1
               },
               {
+                "op": "eq",
+                "path": "reopen.incoming.error_code",
+                "value": null
+              },
+              {
+                "op": "eq",
+                "path": "reopen.incoming.data_type",
+                "value": "object"
+              },
+              {
                 "op": "contains",
                 "path": "reopen.incoming.data_keys",
                 "value": "edges"
               },
               {
                 "op": "eq",
-                "path": "reopen.incoming.error_code",
-                "value": null
+                "path": "reopen.incoming.data_types.edges",
+                "value": "array"
               }
             ]
           },
@@ -426,14 +546,39 @@
                 "value": 1
               },
               {
+                "op": "eq",
+                "path": "reopen.show_c1.error_code",
+                "value": null
+              },
+              {
+                "op": "eq",
+                "path": "reopen.show_c1.data_type",
+                "value": "object"
+              },
+              {
                 "op": "contains",
                 "path": "reopen.show_c1.data_keys",
                 "value": "node"
               },
               {
                 "op": "eq",
-                "path": "reopen.show_c1.error_code",
-                "value": null
+                "path": "reopen.show_c1.data_types.node",
+                "value": "object"
+              },
+              {
+                "op": "eq",
+                "path": "reopen.show_c1.node_id_type",
+                "value": "string"
+              },
+              {
+                "op": "contains",
+                "path": "reopen.show_c1.node_keys",
+                "value": "kind"
+              },
+              {
+                "op": "contains",
+                "path": "reopen.show_c1.node_keys",
+                "value": "status"
               },
               {
                 "op": "eq",
@@ -489,14 +634,24 @@
                 "value": 1
               },
               {
+                "op": "eq",
+                "path": "reopen.app_list.error_code",
+                "value": null
+              },
+              {
+                "op": "eq",
+                "path": "reopen.app_list.data_type",
+                "value": "object"
+              },
+              {
                 "op": "contains",
                 "path": "reopen.app_list.data_keys",
                 "value": "namespaces"
               },
               {
                 "op": "eq",
-                "path": "reopen.app_list.error_code",
-                "value": null
+                "path": "reopen.app_list.data_types.namespaces",
+                "value": "array"
               }
             ]
           },

@@ -332,6 +332,8 @@ pub fn validate_record(corpus: &Corpus, spec: &CellSpec, rec: &CellRecord, cells
     if rec.observation_sha256.as_deref() != Some(crate::runner::observation_sha256(obs).as_str()) {
         return Err(format!("{id}: observation does not match its recorded digest"));
     }
+    // Required evidence derived from trusted corpus data (round 2, H1).
+    crate::evidence::check(corpus, spec, obs)?;
     if rec.identity_mode != expected_identity_mode(spec) {
         return Err(format!("{id}: identity mode {:?} != {:?}", rec.identity_mode, expected_identity_mode(spec)));
     }
@@ -441,8 +443,8 @@ pub fn validate_report(corpus: &Corpus, report: &Report, allow_synthetic: bool) 
     if b != report.bootstrap {
         errs.push(format!("recorded bootstrap verdict differs from a recomputation (recomputed exit {})", b.exit));
     }
-    if b.exit != 0 {
-        errs.push(format!("bootstrap did not succeed (recomputed exit {}): {:?}", b.exit, b.reasons));
+    if b.exit == 2 {
+        errs.push(format!("bootstrap is inconclusive (recomputed exit 2): {:?}", b.reasons));
     }
     errs
 }
@@ -470,6 +472,12 @@ pub fn certify(corpus: &Corpus, report: &Report, profile: &str, code_revision: &
         return refuse2(errs);
     }
     let mut one = Vec::new();
+    // Usable evidence whose bootstrap measured a mismatch is observed
+    // nonconformance (1), never certification and never "unusable" (2).
+    let b = bootstrap_verdict(corpus, &report.cells, &report.negative_controls);
+    if b.exit == 1 {
+        one.push(format!("bootstrap measured a mismatch: {:?}", b.reasons));
+    }
     for id in &p.cells {
         let c = report.cells.iter().find(|c| &c.cell_id == id).expect("validated: exactly one record");
         if (c.execution_outcome, c.semantic_status, c.expectation_match) != (ExecutionOutcome::Evaluated, SemanticStatus::ShippedPass, true) {

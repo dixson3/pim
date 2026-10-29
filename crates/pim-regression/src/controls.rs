@@ -146,6 +146,49 @@ const CONTROLS: &[Ctl] = &[
         expected: Verdict::UnexpectedFailure,
         tamper: |o| o["reopen"]["app_list"]["value"]["namespaces"][0]["hash"] = json!("0".repeat(64)),
     },
+    Ctl {
+        id: "NC-cli-null-mutation-payload",
+        description: "a successful claim returns data.node = null (round 2, H4)",
+        cell: "I1.main/sqlite/cli/reopen",
+        assertion: "I1.cli-load",
+        expected: Verdict::UnexpectedFailure,
+        tamper: |o| {
+            o["load"]["claim"]["data_types"]["node"] = json!("null");
+            o["load"]["claim"]["node_keys"] = json!(null);
+            o["load"]["claim"]["node_id_type"] = json!("absent");
+        },
+    },
+    Ctl {
+        id: "NC-cli-null-list-payload",
+        description: "a successful ready returns data.ready = null, which must not read as an empty list (round 2, H4)",
+        cell: "I1.main/git/cli/reopen",
+        assertion: "I1.cli-envelopes",
+        expected: Verdict::UnexpectedFailure,
+        tamper: |o| {
+            o["reopen"]["ready"]["data_types"]["ready"] = json!("null");
+            o["reopen"]["ready"]["value"] = json!(null);
+        },
+    },
+    Ctl {
+        id: "NC-cli-wrong-type-payload",
+        description: "a list payload returned as an object (round 2, H4)",
+        cell: "G1.main/git/cli/reopen",
+        assertion: "G1.cli-envelopes",
+        expected: Verdict::UnexpectedFailure,
+        tamper: |o| o["reopen"]["recall_repo"]["data_types"]["nodes"] = json!("object"),
+    },
+    Ctl {
+        id: "NC-cli-missing-payload",
+        description: "a required payload member is absent (round 2, H4)",
+        cell: "P1.main/sqlite/cli/reopen",
+        assertion: "P1.cli-envelopes",
+        expected: Verdict::UnexpectedFailure,
+        tamper: |o| {
+            let e = &mut o["reopen"]["incoming"];
+            e["data_types"].as_object_mut().map(|m| m.remove("edges"));
+            e["data_keys"] = json!(e["data_keys"].as_array().map(|a| a.iter().filter(|k| *k != "edges").cloned().collect::<Vec<_>>()));
+        },
+    },
 ];
 
 /// The real H0 corpus requires every control subject to be enumerated;

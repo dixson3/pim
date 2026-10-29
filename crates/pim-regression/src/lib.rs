@@ -15,6 +15,7 @@ pub mod adversarial;
 pub mod controls;
 pub mod defects;
 pub mod derived;
+pub mod evidence;
 pub mod fixture;
 pub mod isolation;
 pub mod loader;
@@ -124,6 +125,18 @@ pub fn run_cells_where(corpus: &Corpus, scratch: &Scratch, opts: &RunOptions, pi
     }
     for spec in other {
         out.push(special::run(corpus, spec, scratch, opts));
+    }
+    // The producer holds itself to the certifier's evidence rules: an
+    // incomplete or inconsistent observation is a harness setup error.
+    for r in &mut out {
+        if r.execution_outcome != ExecutionOutcome::Evaluated {
+            continue;
+        }
+        let Some(spec) = corpus.manifest.cells.iter().find(|s| s.id == r.cell_id) else { continue };
+        let Some(obs) = r.evidence.get("observation").cloned() else { continue };
+        if let Err(e) = evidence::check(corpus, spec, &obs) {
+            *r = runner::setup_failed(runner::base_record(corpus, spec), &adapter::SetupError(e));
+        }
     }
     // Stable order = manifest order.
     let order: BTreeMap<&str, usize> = corpus.manifest.cells.iter().enumerate().map(|(i, c)| (c.id.as_str(), i)).collect();

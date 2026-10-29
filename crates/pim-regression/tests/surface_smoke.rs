@@ -29,6 +29,9 @@ fn corpus() -> Corpus {
 
 #[test]
 fn surface_cli_cells_assert_semantics_after_reopen_on_both_backends() {
+    if !pim_regression::isolation::reexec_hermetic("surface_cli_cells_assert_semantics_after_reopen_on_both_backends") {
+        return;
+    }
     let opts = RunOptions {
         pim_bin: Some(input("PIM_REGRESSION_PIM_BIN")),
         ..RunOptions::default()
@@ -65,7 +68,18 @@ fn surface_cli_cells_assert_semantics_after_reopen_on_both_backends() {
     }
     // CLI envelope / refusal / identity / spec controls detect their violation.
     let k = pim_regression::controls::run(&c, &recs);
-    for id in ["NC-cli-envelope-corrupted", "NC-cli-refusal-not-refused", "NC-cli-wrong-object", "NC-cli-spec-digest"] {
+    // Positive control (round 2, H4): a genuinely EMPTY ready list is valid.
+    for r in recs.iter().filter(|r| r.family == "I1") {
+        let e = &r.evidence["observation"]["reopen"]["ready"];
+        assert_eq!(e["data_types"]["ready"], "array", "{}", r.cell_id);
+        assert_eq!(e["value"], serde_json::json!([]), "{}", r.cell_id);
+        let a = r.assertions.iter().find(|a| a.id == "I1.cli-not-ready").unwrap();
+        assert_eq!(a.verdict, pim_regression::oracle::Verdict::ShippedPass);
+    }
+    for id in [
+        "NC-cli-envelope-corrupted", "NC-cli-refusal-not-refused", "NC-cli-wrong-object", "NC-cli-spec-digest",
+        "NC-cli-null-mutation-payload", "NC-cli-null-list-payload", "NC-cli-wrong-type-payload", "NC-cli-missing-payload",
+    ] {
         let x = k.iter().find(|x| x.id == id).unwrap();
         assert!(x.detected, "{id}: expected {} observed {}", x.expected, x.observed);
     }
@@ -75,6 +89,9 @@ fn surface_cli_cells_assert_semantics_after_reopen_on_both_backends() {
 
 #[test]
 fn surface_cli_missing_binary_is_infrastructure_failure() {
+    if !pim_regression::isolation::reexec_hermetic("surface_cli_missing_binary_is_infrastructure_failure") {
+        return;
+    }
     let c = corpus();
     let s = Scratch::new(None).unwrap();
     let opts = RunOptions {
@@ -89,6 +106,9 @@ fn surface_cli_missing_binary_is_infrastructure_failure() {
 
 #[test]
 fn surface_rust_facade_cells_are_labelled_and_runtime_cells_not_run() {
+    if !pim_regression::isolation::reexec_hermetic("surface_rust_facade_cells_are_labelled_and_runtime_cells_not_run") {
+        return;
+    }
     let opts = RunOptions {
         facade_receipt: Some(input("PIM_REGRESSION_FACADE_RECEIPT")),
         ..RunOptions::default()

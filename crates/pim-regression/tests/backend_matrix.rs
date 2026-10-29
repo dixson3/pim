@@ -24,6 +24,9 @@ fn is_backend_cell(s: &pim_regression::fixture::CellSpec) -> bool {
 
 #[test]
 fn backend_matrix_every_mandatory_backend_cell_runs_and_matches() {
+    if !pim_regression::isolation::reexec_hermetic("backend_matrix_every_mandatory_backend_cell_runs_and_matches") {
+        return;
+    }
     let c = corpus();
     let parent = tempfile::tempdir().unwrap();
     let scratch = Scratch::new(Some(parent.path())).unwrap();
@@ -57,6 +60,9 @@ fn backend_matrix_every_mandatory_backend_cell_runs_and_matches() {
 
 #[test]
 fn backend_matrix_reopen_restores_effective_spec_and_still_refuses_invalid_writes() {
+    if !pim_regression::isolation::reexec_hermetic("backend_matrix_reopen_restores_effective_spec_and_still_refuses_invalid_writes") {
+        return;
+    }
     let c = corpus();
     let scratch = Scratch::new(None).unwrap();
     let recs = run_cells_where(&c, &scratch, &RunOptions::default(), |s| s.family == "I1" && s.stage == "reopen" && s.surface == "library");
@@ -75,6 +81,9 @@ fn backend_matrix_reopen_restores_effective_spec_and_still_refuses_invalid_write
 
 #[test]
 fn backend_matrix_git_snapshot_plus_tail_differs_from_full_wal_storage() {
+    if !pim_regression::isolation::reexec_hermetic("backend_matrix_git_snapshot_plus_tail_differs_from_full_wal_storage") {
+        return;
+    }
     let c = corpus();
     let scratch = Scratch::new(None).unwrap();
     let recs = run_cells_where(&c, &scratch, &RunOptions::default(), |s| s.family == "P2" && s.backend == "git" && matches!(s.stage.as_str(), "rebuild" | "full-wal"));

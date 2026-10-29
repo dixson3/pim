@@ -145,8 +145,9 @@ pub fn run(corpus: &Corpus, family: &str, schedule: &str, scratch: &Scratch) -> 
     Ok((obs, labels.clone()))
 }
 
-/// Synthesized schedule assertions.
-pub fn checks(obs: &Value) -> Vec<(String, String, bool)> {
+/// Synthesized schedule assertions. Which checks are required comes from
+/// the CELL's schedule, never from the recorded observation.
+pub fn checks(schedule: &str, obs: &Value) -> Vec<(String, String, bool)> {
     let s = &obs["sync"];
     let mut v = vec![
         ("converged".into(), "after this schedule, both replicas and a cold remote fold the same projection and WAL".into(),
@@ -154,7 +155,7 @@ pub fn checks(obs: &Value) -> Vec<(String, String, bool)> {
         ("no-duplicates".into(), "no event is duplicated (event ids unique; both markers present once)".into(),
             s["event_ids_unique"] == Value::Bool(true) && s["sched_markers"] == json!(2)),
     ];
-    if s["schedule"] == "rejected-push-retry" {
+    if schedule == "rejected-push-retry" {
         v.push(("push-rejected-then-retried".into(), "a push without pulling is rejected; sync then pulls, rebases and pushes".into(),
             s["rejected_push"] == Value::Bool(true)));
     }

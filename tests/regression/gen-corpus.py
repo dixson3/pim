@@ -74,9 +74,18 @@ def CLI(id, desc, check, source):
     return A(id, desc, check, CAL, source + ["design/corpus-contract.md CLI cells"], stages=["reopen"], surfaces=["cli"])
 
 
+PAYLOAD_TYPE = {"node": "object", "added": "object", "namespace": "string", "ready": "array", "nodes": "array", "edges": "array", "namespaces": "array"}
+
+
 def env_ok(scope, key, app=None):
-    """An expected-success envelope: exit 0, ok, supported schema, required data shape (review H4)."""
-    c = [eq(f"{scope}.exit", 0), eq(f"{scope}.ok", True), eq(f"{scope}.schema_version", 1), has(f"{scope}.data_keys", key), eq(f"{scope}.error_code", None)]
+    """An expected-success envelope (review H4): exit 0, ok, supported schema,
+    an object `data`, and the required payload member with its exact JSON
+    type (null/absent is never an empty list). A `node` payload must also
+    carry its identity fields."""
+    c = [eq(f"{scope}.exit", 0), eq(f"{scope}.ok", True), eq(f"{scope}.schema_version", 1), eq(f"{scope}.error_code", None),
+         eq(f"{scope}.data_type", "object"), has(f"{scope}.data_keys", key), eq(f"{scope}.data_types.{key}", PAYLOAD_TYPE[key])]
+    if key == "node":
+        c += [eq(f"{scope}.node_id_type", "string"), has(f"{scope}.node_keys", "kind"), has(f"{scope}.node_keys", "status")]
     if app:
         c.append(eq(f"{scope}.data_app", app))
     return all_(*c)
@@ -198,7 +207,8 @@ family("I1", "executable", "Completion/reopen retains record, close reason, acto
             eq("reopen.show_t1.value.status", "closed"), eq("reopen.show_t1.value.close_reason", "shipped again"),
             eq("reopen.show_t1.value.props.assignee", "alice"), eq("reopen.show_t1.value.comments", [{"body": "evidence: logs attached", "by": "alice"}]),
             ln("reopen.show_t1.value.refs", 1), eq("reopen.show_t1.value.refs.0.kind", "url"),
-            eq("reopen.show_t1.value.refs.0.target", "https://example.invalid/pr/1"), eq("reopen.show_t1.value.refs.0.role", "evidence")), I1_SRC),
+            eq("reopen.show_t1.value.refs.0.target", "https://example.invalid/pr/1"), eq("reopen.show_t1.value.refs.0.role", "evidence"),
+            eq("reopen.show_t1.schema_version", 1)), I1_SRC),
         CLI("I1.cli-not-ready", "closed work is not listed as ready", eq("reopen.ready.value", []), I1_SRC),
         CLI("I1.cli-invalid-refused", "an AppSpec-invalid create in a fresh process is refused (exit 2, ok false, schema 1, appspec_violation) and changes nothing",
             all_(refused("reopen.invalid", "appspec_violation"),
@@ -256,7 +266,8 @@ family("G1", "executable", "Supersession: active scoped recall, old-rule point l
         CLI("G1.cli-recall", "a fresh process recalls only the replacement for the scope", eq("reopen.recall_repo.value", ["new"]), G1_SRC),
         CLI("G1.cli-lineage", "the old rule stays point-addressable, superseded, with lineage from the new one", all_(
             eq("reopen.show_old.value.effective_status", "superseded"), eq("reopen.show_old.value.props.text", "Use tabs"),
-            ln("reopen.show_new.value.edges_out", 1), eq("reopen.show_new.value.edges_out.0.type", "supersedes"), eq("reopen.show_new.value.edges_out.0.to", "old")), G1_SRC),
+            ln("reopen.show_new.value.edges_out", 1), eq("reopen.show_new.value.edges_out.0.type", "supersedes"), eq("reopen.show_new.value.edges_out.0.to", "old"),
+            eq("reopen.show_new.value.edges_out.0.props", None)), G1_SRC),
         CLI("G1.cli-identity", "fresh processes return the exact node and lineage-edge ids the load processes created", all_(
             lm("reopen.show_old.value.id", "nodes.old"), lm("reopen.show_new.value.id", "nodes.new"),
             lm("reopen.show_new.value.edges_out.0.id", "edges.sup"), lm("reopen.show_new.value.edges_out.0.to_id", "nodes.old")), G1_SRC + ["ADR 0002"]),

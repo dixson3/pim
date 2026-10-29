@@ -39,6 +39,9 @@ fn rec(id: &str) -> CellRecord {
 
 #[test]
 fn report_fresh_defect_companions_reproduce_with_provenance_and_owner() {
+    if !pim_regression::isolation::reexec_hermetic("report_fresh_defect_companions_reproduce_with_provenance_and_owner") {
+        return;
+    }
     for (id, owner) in [
         ("D17.main/sqlite/library/admission", "#17"),
         ("D21.main/sqlite/library/decode", "#21"),
@@ -65,6 +68,9 @@ fn report_fresh_defect_companions_reproduce_with_provenance_and_owner() {
 
 #[test]
 fn report_unrun_defects_are_explicit_not_run_records() {
+    if !pim_regression::isolation::reexec_hermetic("report_unrun_defects_are_explicit_not_run_records") {
+        return;
+    }
     let r = rec("D14.main/none/library/record");
     assert_eq!(r.execution_outcome, ExecutionOutcome::NotRun);
     assert_eq!(r.semantic_status, SemanticStatus::NotRun);
@@ -76,6 +82,9 @@ fn report_unrun_defects_are_explicit_not_run_records() {
 
 #[test]
 fn report_every_named_negative_control_is_detected() {
+    if !pim_regression::isolation::reexec_hermetic("report_every_named_negative_control_is_detected") {
+        return;
+    }
     let c = corpus();
     let got = controls::run(&c, records());
     let ids: Vec<&str> = got.iter().map(|k| k.id.as_str()).collect();
@@ -100,6 +109,9 @@ fn report_every_named_negative_control_is_detected() {
 
 #[test]
 fn report_bootstrap_verdict_flags_mismatch_missing_and_setup_errors() {
+    if !pim_regression::isolation::reexec_hermetic("report_bootstrap_verdict_flags_mismatch_missing_and_setup_errors") {
+        return;
+    }
     let c = corpus();
     // Build a complete record set from real records plus not-run stand-ins.
     let mut all: Vec<CellRecord> = c
@@ -148,6 +160,13 @@ fn report_bootstrap_verdict_flags_mismatch_missing_and_setup_errors() {
 /// A copy of the committed corpus reduced to N1 (seed) and D17 (defect),
 /// so a complete real report needs no CLI binary or facade receipt.
 fn subset_corpus(dir: &Path) -> Corpus {
+    subset_corpus_with(dir, |_| {})
+}
+
+/// Like [`subset_corpus`], with a hook to edit the copied N1 oracle (and
+/// re-pin it) — used to build a COMPLETE run that genuinely violates an
+/// oracle (a test-only corpus; the committed oracle is never touched).
+fn subset_corpus_with(dir: &Path, edit_n1_oracle: impl FnOnce(&mut serde_json::Value)) -> Corpus {
     let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/regression");
     let mut m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(src.join("manifest.json")).unwrap()).unwrap();
     m["corpus"] = "test-subset".into();
@@ -164,6 +183,16 @@ fn subset_corpus(dir: &Path) -> Corpus {
         let to = dir.join(rel);
         std::fs::create_dir_all(to.parent().unwrap()).unwrap();
         std::fs::copy(src.join(rel), to).unwrap();
+    }
+    let op = dir.join("oracles/N1.json");
+    let mut o: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&op).unwrap()).unwrap();
+    edit_n1_oracle(&mut o);
+    let text = serde_json::to_string_pretty(&o).unwrap();
+    std::fs::write(&op, &text).unwrap();
+    for f in m["families"].as_array_mut().unwrap() {
+        if f["id"] == "N1" {
+            f["oracle"]["sha256"] = pim_regression::loader::sha256_hex(text.as_bytes()).into();
+        }
     }
     std::fs::write(dir.join("manifest.json"), serde_json::to_string_pretty(&m).unwrap()).unwrap();
     Corpus::load(dir).unwrap()
@@ -182,6 +211,9 @@ fn subset_report() -> &'static (tempfile::TempDir, Corpus, Report) {
 
 #[test]
 fn report_genuine_real_report_validates_and_certifies_its_true_status() {
+    if !pim_regression::isolation::reexec_hermetic("report_genuine_real_report_validates_and_certifies_its_true_status") {
+        return;
+    }
     let (_, c, r) = subset_report();
     assert_eq!(r.bootstrap.exit, 0, "{:?}", r.bootstrap.reasons);
     assert!(validate_report(c, r, false).is_empty(), "{:?}", validate_report(c, r, false));
@@ -195,6 +227,9 @@ fn report_genuine_real_report_validates_and_certifies_its_true_status() {
 
 #[test]
 fn report_every_forgery_of_a_real_report_is_refused() {
+    if !pim_regression::isolation::reexec_hermetic("report_every_forgery_of_a_real_report_is_refused") {
+        return;
+    }
     let (_, c, r) = subset_report();
     for profile in ["safety", "seed"] {
         let probes = pim_regression::adversarial::probes(c, r, profile, "rev");
@@ -210,6 +245,9 @@ fn report_every_forgery_of_a_real_report_is_refused() {
 
 #[test]
 fn report_certify_refuses_unusable_selection_and_identity() {
+    if !pim_regression::isolation::reexec_hermetic("report_certify_refuses_unusable_selection_and_identity") {
+        return;
+    }
     let (_, c, r) = subset_report();
     assert_eq!(certify(c, r, "no-such-profile", "rev", false).exit, 2);
     assert_eq!(certify(c, r, "empty", "rev", false).exit, 2);
@@ -230,6 +268,9 @@ fn report_certify_refuses_unusable_selection_and_identity() {
 
 #[test]
 fn report_record_set_controls_need_the_specific_introduced_diagnostic() {
+    if !pim_regression::isolation::reexec_hermetic("report_record_set_controls_need_the_specific_introduced_diagnostic") {
+        return;
+    }
     let (_, c, r) = subset_report();
     let got = controls::run(c, &r.cells);
     for id in ["NC-omitted-result", "NC-duplicate-result"] {
@@ -253,4 +294,59 @@ fn report_record_set_controls_need_the_specific_introduced_diagnostic() {
     for id in ["NC-omitted-result", "NC-duplicate-result"] {
         assert!(!got.iter().find(|k| k.id == id).unwrap().detected, "{id}");
     }
+}
+
+/// Round 2, H1 three-valued semantics. A COMPLETE, internally consistent
+/// real run that genuinely violates its oracle is observed nonconformance
+/// (exit 1): not certification (0) and not unusable evidence (2).
+#[test]
+fn report_complete_genuine_nonconformance_is_exit_1_not_2() {
+    if !pim_regression::isolation::reexec_hermetic("report_complete_genuine_nonconformance_is_exit_1_not_2") {
+        return;
+    }
+    let d = tempfile::tempdir().unwrap();
+    let c = subset_corpus_with(d.path(), |o| {
+        // A deliberately false expectation: the cycle edge points at "c".
+        for a in o["assertions"].as_array_mut().unwrap() {
+            if a["id"] == "N1.cycle-retained" {
+                a["check"] = serde_json::json!({"op": "eq", "path": "nodes.a.edges_out.0.to", "value": "c"});
+            }
+        }
+    });
+    let r = pim_regression::bootstrap(d.path(), &RunOptions { code_revision: "rev".into(), ..RunOptions::default() }).unwrap();
+    assert_eq!(r.bootstrap.exit, 1, "a real measured mismatch: {:?}", r.bootstrap.reasons);
+    assert!(validate_report(&c, &r, false).is_empty(), "the evidence itself is usable: {:?}", validate_report(&c, &r, false));
+    let v = certify(&c, &r, "seed", "rev", false);
+    assert_eq!(v.exit, 1, "{:?}", v.reasons);
+    // ... and malformed evidence on top of it is still unusable (2).
+    let probes = pim_regression::adversarial::probes(&c, &r, "seed", "rev");
+    assert_eq!(probes[0].exit, 1);
+    for p in probes[1..].iter().filter(|p| p.name.starts_with("r2:")) {
+        assert_eq!(p.exit, 2, "{}: {:?}", p.name, p.first_reason);
+    }
+}
+
+/// Round 2, H1: the seven residual counterexamples (re-digested so only the
+/// evidence rules can catch them) are all unusable (2) on a real report,
+/// while a consistent edit of a non-semantic field keeps the genuine exit.
+#[test]
+fn report_round2_residual_counterexamples_are_unusable() {
+    if !pim_regression::isolation::reexec_hermetic("report_round2_residual_counterexamples_are_unusable") {
+        return;
+    }
+    let (_, c, r) = subset_report();
+    let probes = pim_regression::adversarial::probes(c, r, "safety", "rev");
+    let r2: Vec<_> = probes.iter().filter(|p| p.name.starts_with("r2:")).collect();
+    // The subset holds N1 and D17 (no sync/exact/CLI cells): the step,
+    // contradiction and label-map variants apply here; the full report
+    // exercises the rest (check-h0.sh all runs `adversarial` on it).
+    assert!(r2.len() >= 5, "{}", r2.len());
+    for p in r2 {
+        assert_eq!(p.exit, 2, "{}: {:?}", p.name, p.first_reason);
+    }
+    let mut consistent = r.clone();
+    let x = consistent.cells.iter_mut().find(|x| x.cell_id == "D17.main/sqlite/library/admission").unwrap();
+    x.evidence["observation"]["error_message"] = "reworded, same refusal".into();
+    x.observation_sha256 = Some(pim_regression::runner::observation_sha256(&x.evidence["observation"]));
+    assert_eq!(certify(c, &consistent, "safety", "rev", false).exit, 1, "consistent non-semantic edit keeps the genuine verdict");
 }

@@ -25,8 +25,10 @@ pub fn live_cell_id(spec: &CellSpec) -> Option<String> {
         .then(|| format!("{}.{}/{}/library/live", spec.family, spec.set, spec.backend))
 }
 
-/// Ids of step scopes whose declared expectation was not met, recomputed
-/// from the scopes themselves (not from any summary field).
+/// Ids of step scopes whose declared expectation was not met. Callers run
+/// [`crate::evidence::check`] first, which recomputes every
+/// `expectation_met` from the declared expectation and the observed
+/// outcome, and requires every fixture step.
 pub fn unmet(obs: &Value) -> Result<Vec<String>, String> {
     let scopes = obs.get("scopes").and_then(Value::as_object).ok_or("live observation has no step scopes")?;
     Ok(scopes
@@ -67,7 +69,7 @@ pub fn checks(spec: &CellSpec, obs: &Value, live: Option<&Value>) -> Result<Vec<
         if obs.get("sync").is_none() {
             return Err(format!("{}: no schedule block", spec.id));
         }
-        return Ok(crate::sync::checks(obs).into_iter().map(|(i, d, ok)| (format!("{f}.sync.{s}.{i}"), d, ok)).collect());
+        return Ok(crate::sync::checks(s, obs).into_iter().map(|(i, d, ok)| (format!("{f}.sync.{s}.{i}"), d, ok)).collect());
     }
     Ok(Vec::new())
 }

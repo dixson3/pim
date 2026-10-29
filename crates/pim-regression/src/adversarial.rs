@@ -28,6 +28,93 @@ fn forge_pass(r: &mut Report, ids: &[String]) {
     }
 }
 
+/// Edit one cell's observation and re-digest it consistently, so a refusal
+/// must come from the evidence rules, not from a digest mismatch.
+fn edit_obs(r: &mut Report, cell: &str, f: impl Fn(&mut serde_json::Value)) {
+    if let Some(c) = r.cells.iter_mut().find(|c| c.cell_id == cell) {
+        let o = &mut c.evidence["observation"];
+        f(o);
+        c.observation_sha256 = Some(crate::runner::observation_sha256(o));
+        if c.label_map.is_some() && c.evidence["observation"].get("label_map").is_none() {
+            c.label_map = None;
+        }
+    }
+}
+
+/// Round-2 residual H1: malformed-but-re-digested evidence in NON-selected
+/// cells must make the whole report unusable (2), whatever the profile.
+fn round2(r: &Report, name: &str) -> Option<Report> {
+    let mut r = r.clone();
+    let rpr = "P2.main/git/library/sync:rejected-push-retry";
+    let n1 = "N1.main/sqlite/library/live";
+    let p1x = "P1.main/sqlite/library/replay-exact";
+    let i1c = "I1.main/sqlite/cli/reopen";
+    match name {
+        "r2: sync schedule relabelled and rejection assertion deleted" => {
+            edit_obs(&mut r, rpr, |o| {
+                o["sync"]["schedule"] = json!("a-then-b");
+                o["sync"]["rejected_push"] = json!(false);
+            });
+            let c = r.cells.iter_mut().find(|c| c.cell_id == rpr)?;
+            c.assertions.retain(|a| !a.id.ends_with("push-rejected-then-retried"));
+        }
+        "r2: sync operations trace deleted" => edit_obs(&mut r, rpr, |o| {
+            o["sync"].as_object_mut().map(|m| m.remove("operations"));
+        }),
+        "r2: sync operations trace reordered" => edit_obs(&mut r, rpr, |o| {
+            if let Some(a) = o["sync"]["operations"].as_array_mut() {
+                a.swap(0, 2);
+            }
+        }),
+        "r2: fixture step scope deleted" => edit_obs(&mut r, n1, |o| {
+            o["scopes"].as_object_mut().map(|m| m.remove("a"));
+        }),
+        "r2: failed step recorded with expectation_met=true" => edit_obs(&mut r, n1, |o| {
+            o["scopes"]["a"]["ok"] = json!(false);
+            o["scopes"]["a"]["error"] = json!("conflict");
+            o["scopes"]["a"]["journal_delta"] = json!(0);
+        }),
+        "r2: contradictory step (ok=true with an error)" => edit_obs(&mut r, n1, |o| o["scopes"]["a"]["error"] = json!("conflict")),
+        "r2: exact-stream digest wrong" => edit_obs(&mut r, p1x, |o| o["exact"]["stream_sha256"] = json!("0".repeat(64))),
+        "r2: exact-stream digests missing" => edit_obs(&mut r, p1x, |o| {
+            let m = o["exact"].as_object_mut().unwrap();
+            m.remove("stream_sha256");
+            m.remove("replayed_sha256");
+        }),
+        "r2: exact-stream identity flag flipped" => edit_obs(&mut r, p1x, |o| o["exact"]["iotas_identical"] = json!(false)),
+        "r2: label map removed" => edit_obs(&mut r, n1, |o| {
+            o.as_object_mut().map(|m| m.remove("label_map"));
+        }),
+        "r2: label map with an invented label" => edit_obs(&mut r, n1, |o| o["label_map"]["nodes"]["zz"] = json!("ab".repeat(32))),
+        "r2: label id not an id" => edit_obs(&mut r, n1, |o| o["label_map"]["nodes"]["a"] = json!("not-an-id")),
+        "r2: CLI invocation removed" => edit_obs(&mut r, i1c, |o| {
+            o["reopen"].as_object_mut().map(|m| m.remove("ready"));
+        }),
+        "r2: CLI payload types contradict keys" => edit_obs(&mut r, i1c, |o| {
+            o["load"]["claim"]["data_types"].as_object_mut().map(|m| m.remove("node"));
+        }),
+        _ => return None,
+    }
+    Some(r)
+}
+
+pub const ROUND2: &[&str] = &[
+    "r2: sync schedule relabelled and rejection assertion deleted",
+    "r2: sync operations trace deleted",
+    "r2: sync operations trace reordered",
+    "r2: fixture step scope deleted",
+    "r2: failed step recorded with expectation_met=true",
+    "r2: contradictory step (ok=true with an error)",
+    "r2: exact-stream digest wrong",
+    "r2: exact-stream digests missing",
+    "r2: exact-stream identity flag flipped",
+    "r2: label map removed",
+    "r2: label map with an invented label",
+    "r2: label id not an id",
+    "r2: CLI invocation removed",
+    "r2: CLI payload types contradict keys",
+];
+
 /// Run every probe against `report` for `profile`.
 pub fn probes(corpus: &Corpus, report: &Report, profile: &str, rev: &str) -> Vec<Probe> {
     let ids: Vec<String> = corpus
@@ -116,6 +203,15 @@ pub fn probes(corpus: &Corpus, report: &Report, profile: &str, rev: &str) -> Vec
         Probe { name: "original report".into(), expected_exit: -1, exit: v.exit, first_reason: v.reasons.first().cloned() }
     }];
     let original_exit = out[0].exit;
+    for name in ROUND2 {
+        // Probes whose subject cell is not in this report are not run.
+        let Some(r) = round2(report, name) else { continue };
+        if &r == report {
+            continue;
+        }
+        let v = certify(corpus, &r, profile, rev, false);
+        out.push(Probe { name: (*name).into(), expected_exit: 2, exit: v.exit, first_reason: v.reasons.first().cloned() });
+    }
     for (name, f) in variants.drain(..) {
         let mut r = report.clone();
         f(&mut r);

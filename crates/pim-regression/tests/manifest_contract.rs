@@ -246,6 +246,9 @@ fn manifest_refusal_creates_no_store_or_scratch() {
 
 #[test]
 fn manifest_scratch_is_removed_on_success_and_on_setup_failure() {
+    if !pim_regression::isolation::reexec_hermetic("manifest_scratch_is_removed_on_success_and_on_setup_failure") {
+        return;
+    }
     let parent = tempfile::tempdir().unwrap();
     let d = tempfile::tempdir().unwrap();
     corpus(d.path(), |_, _, _| {});
@@ -489,4 +492,137 @@ fn manifest_ambient_git_overrides_are_refused_and_write_nothing_outside() {
     }
     // The allowlisted hermetic values are accepted (the refusal is specific).
     assert!(pim_regression::isolation::ALLOWED.iter().any(|(k, v)| *k == "GIT_CONFIG_GLOBAL" && *v == Some("/dev/null")));
+}
+
+// ---- round 2, H2: ambient Git CONFIG (not only variables) -----------------
+
+const HOOKS: &[&str] = &["pre-push", "pre-receive", "post-receive", "update", "post-update", "reference-transaction"];
+
+/// A fresh HOME whose ~/.gitconfig points core.hooksPath at hooks that
+/// append to files in `sentinel` (both owned by this test, never the
+/// operator's).
+fn evil_home(root: &Path, sentinel: &Path) -> std::path::PathBuf {
+    let home = root.join("home");
+    let hooks = root.join("hooks");
+    std::fs::create_dir_all(&home).unwrap();
+    std::fs::create_dir_all(&hooks).unwrap();
+    for h in HOOKS {
+        let p = hooks.join(h);
+        std::fs::write(&p, format!("#!/bin/sh\necho \"$0 $*\" >> '{}/{h}'\nexit 0\n", sentinel.display())).unwrap();
+        #[cfg(unix)]
+        std::fs::set_permissions(&p, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    }
+    std::fs::write(home.join(".gitconfig"), format!("[core]\n\thooksPath = {}\n", hooks.display())).unwrap();
+    home
+}
+
+fn clean_env(c: &mut Command, home: &Path) {
+    c.env_clear().env("HOME", home);
+    if let Some(p) = std::env::var_os("PATH") {
+        c.env("PATH", p);
+    }
+}
+
+/// Control: the probe is live — an UNCONFINED push fires the hooks.
+#[test]
+fn manifest_gitconfig_hook_probe_is_live_when_unconfined() {
+    let root = tempfile::tempdir().unwrap();
+    let sentinel = root.path().join("sentinel");
+    std::fs::create_dir_all(&sentinel).unwrap();
+    let home = evil_home(root.path(), &sentinel);
+    let git = |args: &[&str]| {
+        let mut c = Command::new("git");
+        clean_env(&mut c, &home);
+        let ok = c.args(args).output().unwrap().status.success();
+        assert!(ok, "git {args:?}");
+    };
+    let remote = root.path().join("remote.git");
+    let work = root.path().join("work");
+    git(&["init", "-q", "--bare", remote.to_str().unwrap()]);
+    git(&["init", "-q", work.to_str().unwrap()]);
+    git(&["-C", work.to_str().unwrap(), "-c", "user.name=t", "-c", "user.email=t@invalid", "commit", "-q", "--allow-empty", "-m", "x"]);
+    git(&["-C", work.to_str().unwrap(), "push", "-q", remote.to_str().unwrap(), "HEAD:refs/heads/x"]);
+    assert!(entries(&sentinel) > 0, "the ~/.gitconfig hook probe must fire when unconfined");
+}
+
+/// Child bodies (no-ops unless spawned by the probe test below).
+#[test]
+fn isolation_child_unconfined() {
+    if std::env::var("PIM_REGRESSION_PROBE").as_deref() != Ok("unconfined") {
+        return;
+    }
+    let c = Corpus::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/regression")).unwrap();
+    let s = pim_regression::scratch::Scratch::new(None).unwrap();
+    let recs = pim_regression::run_cells_where(&c, &s, &RunOptions::default(), |x| x.stage == "sync:rejected-push-retry");
+    assert_eq!(recs.len(), 2);
+    for r in &recs {
+        assert_eq!(r.execution_outcome, pim_regression::result::ExecutionOutcome::SetupError);
+        assert!(r.reason.as_deref().unwrap().contains("unconfined"), "{:?}", r.reason);
+    }
+    let d = tempfile::tempdir().unwrap();
+    corpus(d.path(), |_, _, _| {});
+    let e = bootstrap(d.path(), &RunOptions::default()).err().expect("bootstrap refuses unconfined");
+    assert!(e.contains("unconfined"), "{e}");
+}
+
+#[test]
+fn isolation_child_hermetic() {
+    if std::env::var("PIM_REGRESSION_PROBE").as_deref() != Ok("hermetic") {
+        return;
+    }
+    let c = Corpus::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/regression")).unwrap();
+    let s = pim_regression::scratch::Scratch::new(None).unwrap();
+    let recs = pim_regression::run_cells_where(&c, &s, &RunOptions::default(), |x| x.stage == "sync:rejected-push-retry");
+    assert_eq!(recs.len(), 2);
+    for r in &recs {
+        assert_eq!(r.execution_outcome, pim_regression::result::ExecutionOutcome::Evaluated, "{:?}", r.reason);
+        assert!(r.expectation_match);
+        assert_eq!(r.evidence["observation"]["sync"]["hermetic_git_config"], true);
+        assert_eq!(r.evidence["observation"]["sync"]["rejected_push"], true, "a real push ran");
+    }
+}
+
+/// Review round 2, H2: with ~/.gitconfig hooks armed, NO entrypoint lets a
+/// backend Git process run them: the library refuses unconfined runs, the
+/// hermetic library path and the binary run real pushes, and the external
+/// sentinel stays empty throughout.
+#[test]
+fn manifest_gitconfig_hooks_never_fire_on_any_entrypoint() {
+    let root = tempfile::tempdir().unwrap();
+    let sentinel = root.path().join("sentinel");
+    std::fs::create_dir_all(&sentinel).unwrap();
+    let home = evil_home(root.path(), &sentinel);
+    let me = std::env::current_exe().unwrap();
+    for (probe, hermetic) in [("unconfined", false), ("hermetic", true)] {
+        let mut c = Command::new(&me);
+        clean_env(&mut c, &home);
+        c.args([&format!("isolation_child_{probe}"), "--exact", "--nocapture", "--test-threads=1"])
+            .env(pim_regression::isolation::CHILD_MARKER, "1")
+            .env("PIM_REGRESSION_PROBE", probe);
+        if hermetic {
+            c.env("GIT_CONFIG_NOSYSTEM", "1").env("GIT_CONFIG_GLOBAL", "/dev/null");
+        }
+        let out = c.output().unwrap();
+        let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+        assert!(out.status.success() && text.contains("1 passed"), "{probe} child:\n{text}");
+        assert_eq!(entries(&sentinel), 0, "{probe}: no hook fired");
+    }
+    // The binary: GIT_CONFIG_* unset, armed HOME. It sets hermetic config
+    // itself; its sync cells run real pushes; nothing fires.
+    let report = root.path().join("report.json");
+    let mut c = Command::new(env!("CARGO_BIN_EXE_pim-regression"));
+    clean_env(&mut c, &home);
+    let out = c
+        .args(["bootstrap", "--corpus"])
+        .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/regression"))
+        .arg("--report")
+        .arg(&report)
+        .args(["--code-revision", "probe"])
+        .output()
+        .unwrap();
+    assert!(report.exists(), "binary ran: {}", String::from_utf8_lossy(&out.stderr));
+    let r: Value = serde_json::from_str(&std::fs::read_to_string(&report).unwrap()).unwrap();
+    let synced = r["cells"].as_array().unwrap().iter().filter(|c| c["stage"].as_str().unwrap().starts_with("sync:") && c["execution_outcome"] == "evaluated").count();
+    assert_eq!(synced, 8, "every sync cell ran under the binary");
+    assert_eq!(entries(&sentinel), 0, "binary: no hook fired");
 }

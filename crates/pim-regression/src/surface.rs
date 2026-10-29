@@ -104,6 +104,31 @@ const P1: Program = Program {
     ],
 };
 
+/// What a CLI cell's observation must contain, derived from the program
+/// (trusted), never from the report (review round 2, H1).
+pub struct CliShape {
+    pub app: &'static str,
+    pub load: Vec<&'static str>,
+    pub reopen: Vec<&'static str>,
+    pub nodes: Vec<&'static str>,
+    pub edges: Vec<&'static str>,
+    pub refs: Vec<&'static str>,
+}
+
+pub fn cli_shape(family: &str) -> Option<CliShape> {
+    let p = program(family)?;
+    let mut load = vec!["init"];
+    load.extend(p.load.iter().map(|i| i.id));
+    Some(CliShape {
+        app: p.app,
+        load,
+        reopen: p.reopen.iter().map(|q| q.0).collect(),
+        nodes: p.load.iter().filter_map(|i| i.node).collect(),
+        edges: p.load.iter().filter_map(|i| i.edge).collect(),
+        refs: p.load.iter().filter_map(|i| i.reference).collect(),
+    })
+}
+
 fn program(family: &str) -> Option<&'static Program> {
     match family {
         "I1" => Some(&I1),
@@ -171,14 +196,38 @@ fn cli(bin: &Path, cwd: &Path, home: &Path, actor: &str, args: &[String]) -> Res
     Ok((out.status.code().unwrap_or(-1), v))
 }
 
-/// The envelope of one CLI invocation, recorded in full (review H4).
+/// JSON type name; `null` and absent are distinct from empty containers.
+pub fn type_name(v: Option<&Value>) -> &'static str {
+    match v {
+        None => "absent",
+        Some(Value::Null) => "null",
+        Some(Value::Bool(_)) => "boolean",
+        Some(Value::Number(_)) => "number",
+        Some(Value::String(_)) => "string",
+        Some(Value::Array(_)) => "array",
+        Some(Value::Object(_)) => "object",
+    }
+}
+
+/// The envelope of one CLI invocation, recorded in full (review H4): status,
+/// schema, the TYPE of every data member (before any normalization), and the
+/// keys of an object `node` payload.
 fn envelope(code: i32, v: &Value) -> Value {
     let keys: Vec<String> = v["data"].as_object().map(|m| m.keys().cloned().collect()).unwrap_or_default();
+    let types: serde_json::Map<String, Value> = v["data"]
+        .as_object()
+        .map(|m| m.iter().map(|(k, x)| (k.clone(), json!(type_name(Some(x))))).collect())
+        .unwrap_or_default();
+    let node = v.pointer("/data/node");
     json!({
         "exit": code,
         "ok": v["ok"],
         "schema_version": v["schema_version"],
+        "data_type": type_name(v.get("data")),
         "data_keys": keys,
+        "data_types": types,
+        "node_keys": node.and_then(Value::as_object).map(|m| m.keys().cloned().collect::<Vec<_>>()),
+        "node_id_type": type_name(node.and_then(|n| n.get("id"))),
         "data_app": v["data"]["app"],
         "error_code": v["error"]["code"],
     })
@@ -256,10 +305,16 @@ fn run_cli(prog: &Program, backend: &str, bin: &Path, scratch: &Scratch) -> Resu
             })).collect::<Vec<_>>()),
         })
     };
-    let ids = |a: &Value| {
-        let mut v: Vec<String> = a.as_array().map(|x| x.iter().filter_map(|n| n["id"].as_str()).map(name_of).collect()).unwrap_or_default();
-        v.sort();
-        v
+    // A non-array payload normalizes to null, never to an empty list.
+    let ids = |a: &Value| -> Value {
+        match a.as_array() {
+            None => Value::Null,
+            Some(x) => {
+                let mut v: Vec<String> = x.iter().filter_map(|n| n["id"].as_str()).map(name_of).collect();
+                v.sort();
+                json!(v)
+            }
+        }
     };
     let mut reopen = serde_json::Map::new();
     for (name, args, kind) in prog.reopen {
@@ -267,12 +322,15 @@ fn run_cli(prog: &Program, backend: &str, bin: &Path, scratch: &Scratch) -> Resu
         processes += 1;
         let d = &v["data"];
         let norm = match *kind {
-            "node" => node(&d["node"]),
-            "ready" => json!(ids(&d["ready"])),
-            "nodes" => json!(ids(&d["nodes"])),
+            "node" if d["node"].is_object() => node(&d["node"]),
+            "node" => Value::Null,
+            "ready" => ids(&d["ready"]),
+            "nodes" => ids(&d["nodes"]),
+            "bindings" if !d["namespaces"].is_array() => Value::Null,
             "bindings" => json!({"namespaces": d["namespaces"].as_array().map(|a| a.iter().map(|n| json!({
                 "namespace": n["namespace"], "app": n["app"], "hash": n["hash"], "ambiguous": n["ambiguous"],
             })).collect::<Vec<_>>())}),
+            "edges" if !d["edges"].is_array() => Value::Null,
             "edges" => {
                 let mut v: Vec<Value> = d["edges"]
                     .as_array()

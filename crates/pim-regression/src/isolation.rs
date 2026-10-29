@@ -12,11 +12,15 @@
 //! 2. **Cleared child environments.** The harness's own `git` subprocesses
 //!    start from an empty environment (see [`git_command`]).
 //!
-//! Backend code (`pim-git` sync and `gix`) inherits the process
-//! environment; production crates are not changed. Layer 1 removes the
-//! ambient overrides. `hermetic_git_config` reports whether system/global
-//! config is also suppressed for those inherited subprocesses. The binary and
-//! `scripts/check-h0.sh` guarantee it; plain `cargo test` reports it per cell.
+//! 3. **Hermetic config required (round 2).** Backend code (`pim-git` sync
+//!    and `gix`) inherits the process environment, and production crates are
+//!    not changed. A run is therefore refused unless system and global Git
+//!    config are suppressed (`GIT_CONFIG_NOSYSTEM=1`,
+//!    `GIT_CONFIG_GLOBAL=/dev/null`), so `~/.gitconfig` (e.g.
+//!    `core.hooksPath`) can never reach a backend Git process. The binary sets
+//!    both before any thread exists, `scripts/check-h0.sh` exports them, and
+//!    integration tests re-execute themselves in a hermetic child
+//!    ([`reexec_hermetic`]) instead of mutating a multithreaded environment.
 
 use std::process::Command;
 
@@ -48,17 +52,56 @@ pub fn violations() -> Vec<String> {
     out
 }
 
-/// Refuse to run with ambient Git overrides.
+/// Refuse to run with ambient Git overrides, or without hermetic config.
 pub fn check() -> Result<(), String> {
     let v = violations();
-    if v.is_empty() {
-        Ok(())
-    } else {
-        Err(format!(
+    if !v.is_empty() {
+        return Err(format!(
             "refusing to run: ambient Git environment overrides could redirect repository/object/config/trace I/O outside the owned scratch root: {} (unset them; scripts/check-h0.sh does)",
             v.join(", ")
-        ))
+        ));
     }
+    if !hermetic_git_config() {
+        return Err("refusing to run unconfined: backend Git subprocesses would read system/global config (e.g. ~/.gitconfig core.hooksPath); set GIT_CONFIG_NOSYSTEM=1 and GIT_CONFIG_GLOBAL=/dev/null (the pim-regression binary and scripts/check-h0.sh do; tests use reexec_hermetic)".into());
+    }
+    Ok(())
+}
+
+/// Marker for a test process that is the hermetic child.
+pub const CHILD_MARKER: &str = "PIM_REGRESSION_HERMETIC_CHILD";
+
+/// Variables a hermetic test child keeps (inputs, never store selection).
+pub const CHILD_PASSTHROUGH: &[&str] = &["PATH", "TMPDIR", "PIM_REGRESSION_PIM_BIN", "PIM_REGRESSION_FACADE_RECEIPT", "RUST_BACKTRACE"];
+
+/// Run integration test `name` in a hermetic child: cleared environment,
+/// hermetic Git config, an owned empty `HOME`. Returns `true` inside the
+/// child (run the body) and `false` in the parent after the child passed;
+/// the parent panics with the child's output if it failed. This avoids
+/// unsound environment mutation in the multithreaded test harness.
+pub fn reexec_hermetic(name: &str) -> bool {
+    if std::env::var_os(CHILD_MARKER).is_some() {
+        return true;
+    }
+    let home = tempfile::Builder::new().prefix("pim-regression-home-").tempdir().expect("owned HOME");
+    let exe = std::env::current_exe().expect("test binary path");
+    let mut c = Command::new(exe);
+    c.args([name, "--exact", "--nocapture", "--test-threads=1"])
+        .env_clear()
+        .env("HOME", home.path())
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .env(CHILD_MARKER, "1");
+    for k in CHILD_PASSTHROUGH {
+        if let Some(v) = std::env::var_os(k) {
+            c.env(k, v);
+        }
+    }
+    let out = c.output().expect("spawn hermetic test child");
+    let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+    assert!(out.status.success(), "hermetic child for {name} failed:\n{text}");
+    assert!(text.contains("1 passed"), "hermetic child ran no test for {name}:\n{text}");
+    false
 }
 
 /// System and global Git config are suppressed for inherited subprocesses.
