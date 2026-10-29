@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "e4958cdf-41fe-4ce3-a4a9-e8bddad76cf6",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/james/workspace/dixson3/pim/docs/plans/plan-012-james-dixson-d1af33/diagrams/foundation.json",
+  "output": "/Users/james/workspace/dixson3/pim/docs/plans/plan-012-james-dixson-d1af33/diagrams/foundation.html",
+  "specification": {
+    "sha256": "3d0aa516d7234cd56054e620adcce50e31aaf0922e66497b0b4328c291901d04",
+    "bytes": 2206
+  },
+  "artifact": {
+    "sha256": "8ab6fa1a7501646a60881dfc4543e8642411e050902b2db8f8f8a5e8f1e141b6",
+    "bytes": 816398
+  }
+}
