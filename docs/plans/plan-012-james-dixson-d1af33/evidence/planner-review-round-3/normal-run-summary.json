@@ -1,0 +1,29 @@
+{
+  "code_revision": "424d0bbd280c4517df3ebf768a700a5635f5cd03",
+  "corpus_digest": "0b156f783aa9495116af24ff87fc51cb559f63aed0c1f07a3cfe6a19a3bb5828",
+  "report_sha256": "b1f4862688751c793ab2a7a340400a664ad0a3a53881b1505a7a4d50afc159fd",
+  "bootstrap": {
+    "exit": 0,
+    "reasons": []
+  },
+  "totals": {
+    "semantic": {
+      "accepted-unimplemented": 3,
+      "measured-defect": 3,
+      "not-run": 8,
+      "shipped-pass": 87,
+      "unsupported": 2
+    },
+    "execution": {
+      "evaluated": 92,
+      "not-run": 11,
+      "setup-error": 0
+    },
+    "cells": 103,
+    "mandatory": 92,
+    "mandatory_evaluated": 92,
+    "expectation_mismatches": 0
+  },
+  "controls": 19,
+  "controls_detected": 19
+}

@@ -1,0 +1,48 @@
+{
+  "code_revision": "424d0bbd280c4517df3ebf768a700a5635f5cd03",
+  "corpus_digest": "0b156f783aa9495116af24ff87fc51cb559f63aed0c1f07a3cfe6a19a3bb5828",
+  "proxy_source": "#!/usr/bin/env node\nconst cp=require(\"child_process\");const args=process.argv.slice(2);const r=cp.spawnSync(\"/tmp/pim-h0-review-r3.YXBs3V/target/debug/pim\",args,{encoding:\"utf8\",env:process.env});let out=r.stdout;try{const v=JSON.parse(out);if(args.includes(\"claim\")&&v.ok)v.data.node=null;if(args.includes(\"ready\")&&v.ok)v.data.ready=null;out=JSON.stringify(v)+\"\\n\";}catch{}process.stdout.write(out||\"\");process.stderr.write(r.stderr||\"\");process.exit(r.status??2);\n",
+  "proxy_sha256": "6229b14e0351cf90096b7a6913efd3913ee79add0fd88370f653d6a90ae03e73",
+  "report_sha256": "5b1b0af324c7afb1ffdb4d6933e8cf24ab702a7fd3e44f6002218d6f3adfa3d9",
+  "bootstrap": {
+    "command": [
+      "/tmp/pim-h0-review-r3.YXBs3V/target/debug/pim-regression",
+      "bootstrap",
+      "--corpus",
+      "/Users/james/workspace/dixson3/pim/.worktrees/plan-012-james-dixson-d1af33/tests/regression",
+      "--report",
+      "/tmp/pim-h0-review-r3.YXBs3V/null-payload-report.json",
+      "--code-revision",
+      "424d0bbd280c4517df3ebf768a700a5635f5cd03",
+      "--pim-bin",
+      "/tmp/pim-h0-review-r3.YXBs3V/pim-null-payload-proxy.js",
+      "--facade-receipt",
+      "/tmp/pim-h0-review-r3.YXBs3V/receipts/facade.log"
+    ],
+    "exit": 1,
+    "stdout": "bootstrap exit=1 cells=103 mandatory=92/92 mismatches=2 semantic={\"accepted-unimplemented\": 3, \"measured-defect\": 5, \"not-run\": 8, \"shipped-pass\": 85, \"unsupported\": 2} execution={\"evaluated\": 92, \"not-run\": 11, \"setup-error\": 0}\n  - I1.main/sqlite/cli/reopen: I1.cli-load=UnexpectedFailure, I1.cli-envelopes=UnexpectedFailure, I1.cli-not-ready=UnexpectedFailure\n  - I1.main/git/cli/reopen: I1.cli-load=UnexpectedFailure, I1.cli-envelopes=UnexpectedFailure, I1.cli-not-ready=UnexpectedFailure\n  - negative control NC-cli-null-mutation-payload not detected (expected UnexpectedFailure, got baseline already UnexpectedFailure)\n  - negative control NC-cli-null-list-payload not detected (expected UnexpectedFailure, got baseline already UnexpectedFailure)\n",
+    "stderr": ""
+  },
+  "certify": {
+    "command": [
+      "/tmp/pim-h0-review-r3.YXBs3V/target/debug/pim-regression",
+      "certify",
+      "--corpus",
+      "/Users/james/workspace/dixson3/pim/.worktrees/plan-012-james-dixson-d1af33/tests/regression",
+      "--report",
+      "/tmp/pim-h0-review-r3.YXBs3V/null-payload-report.json",
+      "--profile",
+      "current-format-safety",
+      "--code-revision",
+      "424d0bbd280c4517df3ebf768a700a5635f5cd03"
+    ],
+    "exit": 1,
+    "stdout": "certify exit=1\n  - bootstrap measured a mismatch: [\"I1.main/sqlite/cli/reopen: I1.cli-load=UnexpectedFailure, I1.cli-envelopes=UnexpectedFailure, I1.cli-not-ready=UnexpectedFailure\", \"I1.main/git/cli/reopen: I1.cli-load=UnexpectedFailure, I1.cli-envelopes=UnexpectedFailure, I1.cli-not-ready=UnexpectedFailure\", \"negative control NC-cli-null-mutation-payload not detected (expected UnexpectedFailure, got baseline already UnexpectedFailure)\", \"negative control NC-cli-null-list-payload not detected (expected UnexpectedFailure, got baseline already UnexpectedFailure)\"]\n  - D17.main/sqlite/library/admission: measured-defect (match=true)\n  - D21.main/sqlite/library/decode: measured-defect (match=true)\n  - D22.main/git/library/recovery: measured-defect (match=true)\n",
+    "stderr": ""
+  },
+  "execution_totals": {
+    "evaluated": 92,
+    "not-run": 11,
+    "setup-error": 0
+  }
+}

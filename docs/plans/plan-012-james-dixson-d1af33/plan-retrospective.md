@@ -181,3 +181,24 @@ rather than detect one. A state assertion with no evidence is a narration, not a
 | `sc_flipped_post_approval` |  |
 | `halts_post_irreversible` |  |
 
+## RE-009
+
+| field | value |
+| :-- | :-- |
+| `kind` | stop |
+| `when` | 2026-10-29 |
+| `stop_class` | 4 |
+| `asked` | Authorize a narrowly bounded additional H4 retry for per-element CLI payload validation, or hold/re-scope? The next detected failure was explicitly required to escalate at reported yf_attempts=2/max-attempts=3. |
+| `answered` | Awaiting routed operator decision; executor confirms hold, no repair or counter/limit change. Recorded yf_attempts remains 2. |
+| `frontloadable` | partial |
+| `detected_by` | mechanical-check |
+| `evidence` | Code 424d0bb: real CLI proxy ready.data.ready=[{}] still produces bootstrap exit0; exact proof evidence/planner-review-round-3/h4-array-element-repro.json. Prior exact H1/H2/null-payload cases rechecked successfully. |
+| `escape_class` |  |
+| `adjudication` |  |
+| `origin` |  |
+| `culpability` |  |
+| `prevention` |  |
+| `cost` |  |
+| `sc_flipped_post_approval` |  |
+| `halts_post_irreversible` |  |
+

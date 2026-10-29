@@ -1,0 +1,18 @@
+{
+  "code_revision": "424d0bbd280c4517df3ebf768a700a5635f5cd03",
+  "command": [
+    "/tmp/pim-h0-review-r3.YXBs3V/target/debug/deps/backend_matrix-13f2c996f768cde5",
+    "--exact",
+    "backend_matrix_every_mandatory_backend_cell_runs_and_matches",
+    "--nocapture"
+  ],
+  "env": "all inherited GIT_* removed; HOME set to reviewer-owned armed config; terminal prompts disabled",
+  "config": "[core]\n hooksPath = /tmp/pim-h0-review-r3.YXBs3V/hooks\n",
+  "hook": "#!/bin/sh\nprintf \"hook-invoked\\n\" >> \"/tmp/pim-h0-review-r3.YXBs3V/sentinel/hook.log\"\nexit 0\n",
+  "positive_control_hook_writes": 1,
+  "positive_control_hook_sha256": "cfd4f9ed5c4bee37de7bf7d62409ca1a61186c164b059468a93b6b1d922cad9f",
+  "test_exit": 0,
+  "outside_hook_writes": 0,
+  "stdout": "\nrunning 1 test\ntest backend_matrix_every_mandatory_backend_cell_runs_and_matches ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 5.47s\n\n",
+  "stderr": ""
+}

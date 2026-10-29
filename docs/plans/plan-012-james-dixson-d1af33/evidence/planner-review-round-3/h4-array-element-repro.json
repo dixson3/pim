@@ -1,0 +1,79 @@
+{
+  "code_revision": "424d0bbd280c4517df3ebf768a700a5635f5cd03",
+  "corpus_digest": "0b156f783aa9495116af24ff87fc51cb559f63aed0c1f07a3cfe6a19a3bb5828",
+  "command": [
+    "/tmp/pim-h0-review-r3.YXBs3V/target/debug/pim-regression",
+    "bootstrap",
+    "--corpus",
+    "/Users/james/workspace/dixson3/pim/.worktrees/plan-012-james-dixson-d1af33/tests/regression",
+    "--report",
+    "/tmp/pim-h0-review-r3.YXBs3V/invalid-array-element-report.json",
+    "--code-revision",
+    "424d0bbd280c4517df3ebf768a700a5635f5cd03",
+    "--pim-bin",
+    "/tmp/pim-h0-review-r3.YXBs3V/pim-invalid-array-element-proxy.js",
+    "--facade-receipt",
+    "/tmp/pim-h0-review-r3.YXBs3V/receipts/facade.log"
+  ],
+  "transformation": "Forward real pim calls unchanged except successful ready envelope data.ready replaced with [{}]; preserve exit/status/schema/all other fields",
+  "proxy_source": "#!/usr/bin/env node\nconst cp=require(\"child_process\");const args=process.argv.slice(2);const r=cp.spawnSync(\"/tmp/pim-h0-review-r3.YXBs3V/target/debug/pim\",args,{encoding:\"utf8\",env:process.env});let out=r.stdout;try{const v=JSON.parse(out);if(args.includes(\"ready\")&&v.ok)v.data.ready=[{}];out=JSON.stringify(v)+\"\\n\";}catch{}process.stdout.write(out||\"\");process.stderr.write(r.stderr||\"\");process.exit(r.status??2);\n",
+  "proxy_sha256": "a44b0b4cc0d3d10909b6478a74eef5f958ea272a1e39a1ca965a065ff91d48ce",
+  "report_sha256": "09c005287aa1b889130200b96174153ef1759e4b5172ea0d9cc261dec677f180",
+  "exit": 0,
+  "stdout": "bootstrap exit=0 cells=103 mandatory=92/92 mismatches=0 semantic={\"accepted-unimplemented\": 3, \"measured-defect\": 3, \"not-run\": 8, \"shipped-pass\": 87, \"unsupported\": 2} execution={\"evaluated\": 92, \"not-run\": 11, \"setup-error\": 0}\n",
+  "stderr": "",
+  "affected_cells": [
+    {
+      "cell_id": "I1.main/sqlite/cli/reopen",
+      "status": "shipped-pass",
+      "expectation_match": true,
+      "ready": {
+        "data_app": "issue",
+        "data_keys": [
+          "app",
+          "ns",
+          "ready"
+        ],
+        "data_type": "object",
+        "data_types": {
+          "app": "string",
+          "ns": "string",
+          "ready": "array"
+        },
+        "error_code": null,
+        "exit": 0,
+        "node_id_type": "absent",
+        "node_keys": null,
+        "ok": true,
+        "schema_version": 1,
+        "value": []
+      }
+    },
+    {
+      "cell_id": "I1.main/git/cli/reopen",
+      "status": "shipped-pass",
+      "expectation_match": true,
+      "ready": {
+        "data_app": "issue",
+        "data_keys": [
+          "app",
+          "ns",
+          "ready"
+        ],
+        "data_type": "object",
+        "data_types": {
+          "app": "string",
+          "ns": "string",
+          "ready": "array"
+        },
+        "error_code": null,
+        "exit": 0,
+        "node_id_type": "absent",
+        "node_keys": null,
+        "ok": true,
+        "schema_version": 1,
+        "value": []
+      }
+    }
+  ]
+}

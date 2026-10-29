@@ -1,0 +1,167 @@
+{
+  "code_revision": "424d0bbd280c4517df3ebf768a700a5635f5cd03",
+  "corpus_digest": "0b156f783aa9495116af24ff87fc51cb559f63aed0c1f07a3cfe6a19a3bb5828",
+  "binary_sha256": "bb8d236f2b90feade27ccff041615a448f438c867d559d512ef5dfa51de31cfb",
+  "runs": [
+    {
+      "variant": "baseline",
+      "report_sha256": "5b67dadcfa37c2bceff760720a656a87b52ab1534c8a768f12d0cc4a9bc1894a",
+      "command": [
+        "/tmp/pim-h0-review-r3.YXBs3V/target/debug/pim-regression",
+        "certify",
+        "--corpus",
+        "/Users/james/workspace/dixson3/pim/.worktrees/plan-012-james-dixson-d1af33/tests/regression",
+        "--report",
+        "/tmp/pim-h0-review-r3.YXBs3V/forgeries/baseline.json",
+        "--profile",
+        "current-format-safety",
+        "--code-revision",
+        "424d0bbd280c4517df3ebf768a700a5635f5cd03"
+      ],
+      "expected_exit": 1,
+      "exit": 1,
+      "stdout": "certify exit=1\n  - D17.main/sqlite/library/admission: measured-defect (match=true)\n  - D21.main/sqlite/library/decode: measured-defect (match=true)\n  - D22.main/git/library/recovery: measured-defect (match=true)\n",
+      "stderr": ""
+    },
+    {
+      "variant": "sync-erase-required-rejection",
+      "report_sha256": "58c59cb4800b611e5a899089884106ca0badb8cd164444185ea1b0befffea903",
+      "command": [
+        "/tmp/pim-h0-review-r3.YXBs3V/target/debug/pim-regression",
+        "certify",
+        "--corpus",
+        "/Users/james/workspace/dixson3/pim/.worktrees/plan-012-james-dixson-d1af33/tests/regression",
+        "--report",
+        "/tmp/pim-h0-review-r3.YXBs3V/forgeries/sync-erase-required-rejection.json",
+        "--profile",
+        "current-format-safety",
+        "--code-revision",
+        "424d0bbd280c4517df3ebf768a700a5635f5cd03"
+      ],
+      "expected_exit": 2,
+      "exit": 2,
+      "stdout": "certify exit=2\n  - P2.main/git/library/sync:rejected-push-retry: unusable evidence: recorded schedule Some(String(\"a-then-b\")) is not the cell's schedule rejected-push-retry\n",
+      "stderr": ""
+    },
+    {
+      "variant": "sync-missing-operations",
+      "report_sha256": "2041dc2e3401815138caa2140657dc8df04f25a753ec5c02480f1c72db71e53d",
+      "command": [
+        "/tmp/pim-h0-review-r3.YXBs3V/target/debug/pim-regression",
+        "certify",
+        "--corpus",
+        "/Users/james/workspace/dixson3/pim/.worktrees/plan-012-james-dixson-d1af33/tests/regression",
+        "--report",
+        "/tmp/pim-h0-review-r3.YXBs3V/forgeries/sync-missing-operations.json",
+        "--profile",
+        "current-format-safety",
+        "--code-revision",
+        "424d0bbd280c4517df3ebf768a700a5635f5cd03"
+      ],
+      "expected_exit": 2,
+      "exit": 2,
+      "stdout": "certify exit=2\n  - P2.main/git/library/sync:rejected-push-retry: unusable evidence: missing operations\n",
+      "stderr": ""
+    },
+    {
+      "variant": "live-missing-step",
+      "report_sha256": "02bbaa5f521dd8873f5e1e6eb4476118eede155e33f205169cd5e9f88456b858",
+      "command": [
+        "/tmp/pim-h0-review-r3.YXBs3V/target/debug/pim-regression",
+        "certify",
+        "--corpus",
+        "/Users/james/workspace/dixson3/pim/.worktrees/plan-012-james-dixson-d1af33/tests/regression",
+        "--report",
+        "/tmp/pim-h0-review-r3.YXBs3V/forgeries/live-missing-step.json",
+        "--profile",
+        "current-format-safety",
+        "--code-revision",
+        "424d0bbd280c4517df3ebf768a700a5635f5cd03"
+      ],
+      "expected_exit": 2,
+      "exit": 2,
+      "stdout": "certify exit=2\n  - N1.main/sqlite/library/live: unusable evidence: step scopes {\"ab\", \"b\", \"ba\"} != fixture steps {\"a\", \"ab\", \"b\", \"ba\"}\n",
+      "stderr": ""
+    },
+    {
+      "variant": "live-failed-step-summary-true",
+      "report_sha256": "d7e8875a0cb03cabb0d59ea0ef49d2e7078039eb805dbd7cc299e9da6360cc98",
+      "command": [
+        "/tmp/pim-h0-review-r3.YXBs3V/target/debug/pim-regression",
+        "certify",
+        "--corpus",
+        "/Users/james/workspace/dixson3/pim/.worktrees/plan-012-james-dixson-d1af33/tests/regression",
+        "--report",
+        "/tmp/pim-h0-review-r3.YXBs3V/forgeries/live-failed-step-summary-true.json",
+        "--profile",
+        "current-format-safety",
+        "--code-revision",
+        "424d0bbd280c4517df3ebf768a700a5635f5cd03"
+      ],
+      "expected_exit": 2,
+      "exit": 2,
+      "stdout": "certify exit=2\n  - N1.main/sqlite/library/live: unusable evidence: step a: expectation_met=true contradicts its outcome (recomputed false)\n",
+      "stderr": ""
+    },
+    {
+      "variant": "exact-wrong-stream-hash",
+      "report_sha256": "1d352041379bfffbb3c7abaa73e85ba4178cc14587f15147cd97a1418d7bb27d",
+      "command": [
+        "/tmp/pim-h0-review-r3.YXBs3V/target/debug/pim-regression",
+        "certify",
+        "--corpus",
+        "/Users/james/workspace/dixson3/pim/.worktrees/plan-012-james-dixson-d1af33/tests/regression",
+        "--report",
+        "/tmp/pim-h0-review-r3.YXBs3V/forgeries/exact-wrong-stream-hash.json",
+        "--profile",
+        "current-format-safety",
+        "--code-revision",
+        "424d0bbd280c4517df3ebf768a700a5635f5cd03"
+      ],
+      "expected_exit": 2,
+      "exit": 2,
+      "stdout": "certify exit=2\n  - P1.main/sqlite/library/replay-exact: unusable evidence: stream digest is not the pinned stream\n",
+      "stderr": ""
+    },
+    {
+      "variant": "exact-missing-stream-hash",
+      "report_sha256": "0270e34b7ad2b4738f21040849fdf8d68f303883c02d69c651ac3dfac2448e2a",
+      "command": [
+        "/tmp/pim-h0-review-r3.YXBs3V/target/debug/pim-regression",
+        "certify",
+        "--corpus",
+        "/Users/james/workspace/dixson3/pim/.worktrees/plan-012-james-dixson-d1af33/tests/regression",
+        "--report",
+        "/tmp/pim-h0-review-r3.YXBs3V/forgeries/exact-missing-stream-hash.json",
+        "--profile",
+        "current-format-safety",
+        "--code-revision",
+        "424d0bbd280c4517df3ebf768a700a5635f5cd03"
+      ],
+      "expected_exit": 2,
+      "exit": 2,
+      "stdout": "certify exit=2\n  - P1.main/sqlite/library/replay-exact: unusable evidence: stream digest is not the pinned stream\n",
+      "stderr": ""
+    },
+    {
+      "variant": "missing-label-map",
+      "report_sha256": "446adf0fdf936d045efa19317836977aa74bfb6dd5ea88268b21ee4ed9fc5016",
+      "command": [
+        "/tmp/pim-h0-review-r3.YXBs3V/target/debug/pim-regression",
+        "certify",
+        "--corpus",
+        "/Users/james/workspace/dixson3/pim/.worktrees/plan-012-james-dixson-d1af33/tests/regression",
+        "--report",
+        "/tmp/pim-h0-review-r3.YXBs3V/forgeries/missing-label-map.json",
+        "--profile",
+        "current-format-safety",
+        "--code-revision",
+        "424d0bbd280c4517df3ebf768a700a5635f5cd03"
+      ],
+      "expected_exit": 2,
+      "exit": 2,
+      "stdout": "certify exit=2\n  - N1.main/sqlite/library/live: unusable evidence: missing label_map\n",
+      "stderr": ""
+    }
+  ]
+}
