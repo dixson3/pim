@@ -375,50 +375,581 @@
         "plan-008 S-01",
         "design/corpus-contract.md CLI cells"
       ],
-      "description": "every load command succeeded in its own process",
+      "description": "every load command returned a success envelope (exit 0, ok, schema 1, node payload) under the issue app",
       "at": "final",
       "check": {
         "op": "all",
         "checks": [
           {
-            "op": "eq",
-            "path": "load.init.exit",
-            "value": 0
+            "op": "all",
+            "checks": [
+              {
+                "op": "eq",
+                "path": "load.init.exit",
+                "value": 0
+              },
+              {
+                "op": "eq",
+                "path": "load.init.ok",
+                "value": true
+              },
+              {
+                "op": "eq",
+                "path": "load.init.schema_version",
+                "value": 1
+              },
+              {
+                "op": "contains",
+                "path": "load.init.data_keys",
+                "value": "namespace"
+              },
+              {
+                "op": "eq",
+                "path": "load.init.error_code",
+                "value": null
+              },
+              {
+                "op": "eq",
+                "path": "load.init.data_app",
+                "value": "issue"
+              }
+            ]
+          },
+          {
+            "op": "all",
+            "checks": [
+              {
+                "op": "eq",
+                "path": "load.create.exit",
+                "value": 0
+              },
+              {
+                "op": "eq",
+                "path": "load.create.ok",
+                "value": true
+              },
+              {
+                "op": "eq",
+                "path": "load.create.schema_version",
+                "value": 1
+              },
+              {
+                "op": "contains",
+                "path": "load.create.data_keys",
+                "value": "node"
+              },
+              {
+                "op": "eq",
+                "path": "load.create.error_code",
+                "value": null
+              },
+              {
+                "op": "eq",
+                "path": "load.create.data_app",
+                "value": "issue"
+              }
+            ]
+          },
+          {
+            "op": "all",
+            "checks": [
+              {
+                "op": "eq",
+                "path": "load.claim.exit",
+                "value": 0
+              },
+              {
+                "op": "eq",
+                "path": "load.claim.ok",
+                "value": true
+              },
+              {
+                "op": "eq",
+                "path": "load.claim.schema_version",
+                "value": 1
+              },
+              {
+                "op": "contains",
+                "path": "load.claim.data_keys",
+                "value": "node"
+              },
+              {
+                "op": "eq",
+                "path": "load.claim.error_code",
+                "value": null
+              },
+              {
+                "op": "eq",
+                "path": "load.claim.data_app",
+                "value": "issue"
+              }
+            ]
+          },
+          {
+            "op": "all",
+            "checks": [
+              {
+                "op": "eq",
+                "path": "load.comment.exit",
+                "value": 0
+              },
+              {
+                "op": "eq",
+                "path": "load.comment.ok",
+                "value": true
+              },
+              {
+                "op": "eq",
+                "path": "load.comment.schema_version",
+                "value": 1
+              },
+              {
+                "op": "contains",
+                "path": "load.comment.data_keys",
+                "value": "node"
+              },
+              {
+                "op": "eq",
+                "path": "load.comment.error_code",
+                "value": null
+              },
+              {
+                "op": "eq",
+                "path": "load.comment.data_app",
+                "value": "issue"
+              }
+            ]
+          },
+          {
+            "op": "all",
+            "checks": [
+              {
+                "op": "eq",
+                "path": "load.close1.exit",
+                "value": 0
+              },
+              {
+                "op": "eq",
+                "path": "load.close1.ok",
+                "value": true
+              },
+              {
+                "op": "eq",
+                "path": "load.close1.schema_version",
+                "value": 1
+              },
+              {
+                "op": "contains",
+                "path": "load.close1.data_keys",
+                "value": "node"
+              },
+              {
+                "op": "eq",
+                "path": "load.close1.error_code",
+                "value": null
+              },
+              {
+                "op": "eq",
+                "path": "load.close1.data_app",
+                "value": "issue"
+              }
+            ]
+          },
+          {
+            "op": "all",
+            "checks": [
+              {
+                "op": "eq",
+                "path": "load.reopen.exit",
+                "value": 0
+              },
+              {
+                "op": "eq",
+                "path": "load.reopen.ok",
+                "value": true
+              },
+              {
+                "op": "eq",
+                "path": "load.reopen.schema_version",
+                "value": 1
+              },
+              {
+                "op": "contains",
+                "path": "load.reopen.data_keys",
+                "value": "node"
+              },
+              {
+                "op": "eq",
+                "path": "load.reopen.error_code",
+                "value": null
+              },
+              {
+                "op": "eq",
+                "path": "load.reopen.data_app",
+                "value": "issue"
+              }
+            ]
+          },
+          {
+            "op": "all",
+            "checks": [
+              {
+                "op": "eq",
+                "path": "load.close2.exit",
+                "value": 0
+              },
+              {
+                "op": "eq",
+                "path": "load.close2.ok",
+                "value": true
+              },
+              {
+                "op": "eq",
+                "path": "load.close2.schema_version",
+                "value": 1
+              },
+              {
+                "op": "contains",
+                "path": "load.close2.data_keys",
+                "value": "node"
+              },
+              {
+                "op": "eq",
+                "path": "load.close2.error_code",
+                "value": null
+              },
+              {
+                "op": "eq",
+                "path": "load.close2.data_app",
+                "value": "issue"
+              }
+            ]
+          },
+          {
+            "op": "all",
+            "checks": [
+              {
+                "op": "all",
+                "checks": [
+                  {
+                    "op": "eq",
+                    "path": "load.ref.exit",
+                    "value": 0
+                  },
+                  {
+                    "op": "eq",
+                    "path": "load.ref.ok",
+                    "value": true
+                  },
+                  {
+                    "op": "eq",
+                    "path": "load.ref.schema_version",
+                    "value": 1
+                  },
+                  {
+                    "op": "contains",
+                    "path": "load.ref.data_keys",
+                    "value": "added"
+                  },
+                  {
+                    "op": "eq",
+                    "path": "load.ref.error_code",
+                    "value": null
+                  }
+                ]
+              },
+              {
+                "op": "contains",
+                "path": "load.ref.data_keys",
+                "value": "node"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": "pass",
+      "stages": [
+        "reopen"
+      ],
+      "surfaces": [
+        "cli"
+      ]
+    },
+    {
+      "id": "I1.cli-envelopes",
+      "set": "main",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-007 NB-5",
+        "plan-008 S-01",
+        "design/corpus-contract.md CLI cells"
+      ],
+      "description": "every reopened success query returned exit 0, ok, schema 1 and its required payload",
+      "at": "final",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "all",
+            "checks": [
+              {
+                "op": "eq",
+                "path": "reopen.show_t1.exit",
+                "value": 0
+              },
+              {
+                "op": "eq",
+                "path": "reopen.show_t1.ok",
+                "value": true
+              },
+              {
+                "op": "eq",
+                "path": "reopen.show_t1.schema_version",
+                "value": 1
+              },
+              {
+                "op": "contains",
+                "path": "reopen.show_t1.data_keys",
+                "value": "node"
+              },
+              {
+                "op": "eq",
+                "path": "reopen.show_t1.error_code",
+                "value": null
+              },
+              {
+                "op": "eq",
+                "path": "reopen.show_t1.data_app",
+                "value": "issue"
+              }
+            ]
+          },
+          {
+            "op": "all",
+            "checks": [
+              {
+                "op": "eq",
+                "path": "reopen.ready.exit",
+                "value": 0
+              },
+              {
+                "op": "eq",
+                "path": "reopen.ready.ok",
+                "value": true
+              },
+              {
+                "op": "eq",
+                "path": "reopen.ready.schema_version",
+                "value": 1
+              },
+              {
+                "op": "contains",
+                "path": "reopen.ready.data_keys",
+                "value": "ready"
+              },
+              {
+                "op": "eq",
+                "path": "reopen.ready.error_code",
+                "value": null
+              },
+              {
+                "op": "eq",
+                "path": "reopen.ready.data_app",
+                "value": "issue"
+              }
+            ]
+          },
+          {
+            "op": "all",
+            "checks": [
+              {
+                "op": "eq",
+                "path": "reopen.show_t1_after.exit",
+                "value": 0
+              },
+              {
+                "op": "eq",
+                "path": "reopen.show_t1_after.ok",
+                "value": true
+              },
+              {
+                "op": "eq",
+                "path": "reopen.show_t1_after.schema_version",
+                "value": 1
+              },
+              {
+                "op": "contains",
+                "path": "reopen.show_t1_after.data_keys",
+                "value": "node"
+              },
+              {
+                "op": "eq",
+                "path": "reopen.show_t1_after.error_code",
+                "value": null
+              },
+              {
+                "op": "eq",
+                "path": "reopen.show_t1_after.data_app",
+                "value": "issue"
+              }
+            ]
+          },
+          {
+            "op": "all",
+            "checks": [
+              {
+                "op": "eq",
+                "path": "reopen.list_after.exit",
+                "value": 0
+              },
+              {
+                "op": "eq",
+                "path": "reopen.list_after.ok",
+                "value": true
+              },
+              {
+                "op": "eq",
+                "path": "reopen.list_after.schema_version",
+                "value": 1
+              },
+              {
+                "op": "contains",
+                "path": "reopen.list_after.data_keys",
+                "value": "nodes"
+              },
+              {
+                "op": "eq",
+                "path": "reopen.list_after.error_code",
+                "value": null
+              }
+            ]
+          }
+        ]
+      },
+      "expect": "pass",
+      "stages": [
+        "reopen"
+      ],
+      "surfaces": [
+        "cli"
+      ]
+    },
+    {
+      "id": "I1.cli-effective-spec",
+      "set": "main",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-007 NB-5",
+        "plan-008 S-01",
+        "ADR 0003",
+        "design/corpus-contract.md CLI cells"
+      ],
+      "description": "a fresh process reports the namespace bound to the shipped issue spec digest; created nodes carry it",
+      "at": "final",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "all",
+            "checks": [
+              {
+                "op": "all",
+                "checks": [
+                  {
+                    "op": "eq",
+                    "path": "reopen.app_list.exit",
+                    "value": 0
+                  },
+                  {
+                    "op": "eq",
+                    "path": "reopen.app_list.ok",
+                    "value": true
+                  },
+                  {
+                    "op": "eq",
+                    "path": "reopen.app_list.schema_version",
+                    "value": 1
+                  },
+                  {
+                    "op": "contains",
+                    "path": "reopen.app_list.data_keys",
+                    "value": "namespaces"
+                  },
+                  {
+                    "op": "eq",
+                    "path": "reopen.app_list.error_code",
+                    "value": null
+                  }
+                ]
+              },
+              {
+                "op": "contains",
+                "path": "reopen.app_list.value.namespaces",
+                "value": {
+                  "namespace": "work",
+                  "app": "issue",
+                  "hash": "6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5",
+                  "ambiguous": false
+                }
+              },
+              {
+                "op": "eq",
+                "path": "load.init.hash",
+                "value": "6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5"
+              }
+            ]
           },
           {
             "op": "eq",
-            "path": "load.create.exit",
-            "value": 0
+            "path": "reopen.show_t1.value.props.app_hash",
+            "value": "6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5"
+          }
+        ]
+      },
+      "expect": "pass",
+      "stages": [
+        "reopen"
+      ],
+      "surfaces": [
+        "cli"
+      ]
+    },
+    {
+      "id": "I1.cli-identity",
+      "set": "main",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-007 NB-5",
+        "plan-008 S-01",
+        "ADR 0002",
+        "design/corpus-contract.md CLI cells"
+      ],
+      "description": "fresh processes return the exact node and ref ids the load processes created",
+      "at": "final",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "same",
+            "path": "reopen.show_t1.value.id",
+            "other": "label_map.nodes.t1"
+          },
+          {
+            "op": "same",
+            "path": "reopen.show_t1.value.refs.0.id",
+            "other": "label_map.refs.r1"
+          },
+          {
+            "op": "same",
+            "path": "reopen.show_t1_after.value.id",
+            "other": "label_map.nodes.t1"
           },
           {
             "op": "eq",
-            "path": "load.claim.exit",
-            "value": 0
-          },
-          {
-            "op": "eq",
-            "path": "load.comment.exit",
-            "value": 0
-          },
-          {
-            "op": "eq",
-            "path": "load.ref.exit",
-            "value": 0
-          },
-          {
-            "op": "eq",
-            "path": "load.close1.exit",
-            "value": 0
-          },
-          {
-            "op": "eq",
-            "path": "load.reopen.exit",
-            "value": 0
-          },
-          {
-            "op": "eq",
-            "path": "load.close2.exit",
-            "value": 0
+            "path": "reopen.list_after.value",
+            "value": [
+              "t1"
+            ]
           }
         ]
       },
@@ -470,20 +1001,24 @@
             ]
           },
           {
-            "op": "eq",
+            "op": "len",
             "path": "reopen.show_t1.value.refs",
-            "value": [
-              {
-                "kind": "url",
-                "target": "https://example.invalid/pr/1",
-                "role": "evidence"
-              }
-            ]
+            "value": 1
           },
           {
             "op": "eq",
-            "path": "reopen.show_t1.schema_version",
-            "value": 1
+            "path": "reopen.show_t1.value.refs.0.kind",
+            "value": "url"
+          },
+          {
+            "op": "eq",
+            "path": "reopen.show_t1.value.refs.0.target",
+            "value": "https://example.invalid/pr/1"
+          },
+          {
+            "op": "eq",
+            "path": "reopen.show_t1.value.refs.0.role",
+            "value": "evidence"
           }
         ]
       },
@@ -529,20 +1064,35 @@
         "ADR 0003",
         "design/corpus-contract.md CLI cells"
       ],
-      "description": "an AppSpec-invalid create in a fresh process exits 2 with appspec_violation and changes nothing",
+      "description": "an AppSpec-invalid create in a fresh process is refused (exit 2, ok false, schema 1, appspec_violation) and changes nothing",
       "at": "final",
       "check": {
         "op": "all",
         "checks": [
           {
-            "op": "eq",
-            "path": "reopen.invalid.exit",
-            "value": 2
-          },
-          {
-            "op": "eq",
-            "path": "reopen.invalid.value.error_code",
-            "value": "appspec_violation"
+            "op": "all",
+            "checks": [
+              {
+                "op": "eq",
+                "path": "reopen.invalid.exit",
+                "value": 2
+              },
+              {
+                "op": "eq",
+                "path": "reopen.invalid.ok",
+                "value": false
+              },
+              {
+                "op": "eq",
+                "path": "reopen.invalid.schema_version",
+                "value": 1
+              },
+              {
+                "op": "eq",
+                "path": "reopen.invalid.error_code",
+                "value": "appspec_violation"
+              }
+            ]
           },
           {
             "op": "same",
@@ -552,7 +1102,9 @@
           {
             "op": "eq",
             "path": "reopen.list_after.value",
-            "value": 1
+            "value": [
+              "t1"
+            ]
           }
         ]
       },

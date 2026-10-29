@@ -29,7 +29,7 @@ pub fn run(corpus: &Corpus, spec: &CellSpec, scratch: &Scratch) -> Result<(Value
         "D22" => d22(&dir)?,
         f => return Err(SetupError(format!("no companion for {f}"))),
     };
-    let a = evaluate(corpus, spec, &obs, None);
+    let a = evaluate(corpus, spec, &obs);
     Ok((obs, a))
 }
 
@@ -168,10 +168,8 @@ fn d22(dir: &Path) -> Result<Value, SetupError> {
     let tree_file = dir.join("tree.txt");
     std::fs::write(&tree_file, tree_spec)?;
     let tree = {
-        let out = std::process::Command::new("git")
+        let out = crate::isolation::git_command()
             .args(["--git-dir", &gd, "mktree"])
-            .env("GIT_CONFIG_NOSYSTEM", "1")
-            .env("GIT_CONFIG_GLOBAL", "/dev/null")
             .stdin(std::fs::File::open(&tree_file)?)
             .output()?;
         String::from_utf8_lossy(&out.stdout).trim().to_string()

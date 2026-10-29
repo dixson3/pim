@@ -7,7 +7,6 @@
 use std::path::Path;
 use std::sync::OnceLock;
 
-use pim_regression::fixture::Profile;
 use pim_regression::loader::Corpus;
 use pim_regression::result::*;
 use pim_regression::scratch::Scratch;
@@ -87,9 +86,12 @@ fn report_every_named_negative_control_is_detected() {
     ] {
         assert!(ids.contains(&want), "{want}");
     }
-    for k in &got {
+    for k in got.iter().filter(|k| !k.id.starts_with("NC-cli-")) {
         assert!(k.detected, "{} expected {} observed {}", k.id, k.expected, k.observed);
     }
+    // CLI subjects are not run here: those controls are NOT detected
+    // (surface_smoke proves them with the real binary).
+    assert!(got.iter().filter(|k| k.id.starts_with("NC-cli-")).all(|k| !k.detected));
     // A control whose subject did not evaluate is NOT counted as detected.
     let no_subjects: Vec<CellRecord> = records().iter().filter(|r| !r.cell_id.starts_with("I1.")).cloned().collect();
     let k = controls::run(&c, &no_subjects).into_iter().find(|k| k.id == "NC-retained-visibility").unwrap();
@@ -138,99 +140,117 @@ fn report_bootstrap_verdict_flags_mismatch_missing_and_setup_errors() {
     assert_eq!(bootstrap_verdict(&c, &all, &ok).exit, 2);
 }
 
-/// A report around `cells` (synthetic: built for classifier tests).
-fn report(c: &Corpus, cells: Vec<CellRecord>, synthetic: bool) -> Report {
-    Report {
-        schema: REPORT_SCHEMA.into(),
-        run: RunMeta {
-            code_revision: "rev".into(),
-            corpus_digest: c.corpus_digest.clone(),
-            manifest_sha256: c.manifest_sha256.clone(),
-            harness: "test".into(),
-            synthetic,
-        },
-        totals: totals(c, &cells),
-        cells,
-        negative_controls: Vec::new(),
-        bootstrap: Verdicts { exit: 0, reasons: Vec::new() },
+
+
+
+// ---- certification on a complete REAL report (review H1) ------------------
+
+/// A copy of the committed corpus reduced to N1 (seed) and D17 (defect),
+/// so a complete real report needs no CLI binary or facade receipt.
+fn subset_corpus(dir: &Path) -> Corpus {
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/regression");
+    let mut m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(src.join("manifest.json")).unwrap()).unwrap();
+    m["corpus"] = "test-subset".into();
+    m["families"] = m["families"].as_array().unwrap().iter().filter(|f| matches!(f["id"].as_str(), Some("N1" | "D17"))).cloned().collect();
+    m["streams"] = serde_json::json!([]);
+    let keep = ["N1.main/sqlite/library/live", "N1.main/sqlite/library/reopen", "N1.main/sqlite/library/rebuild", "N1.main/git/library/live", "D17.main/sqlite/library/admission"];
+    m["cells"] = m["cells"].as_array().unwrap().iter().filter(|c| keep.contains(&c["id"].as_str().unwrap())).cloned().collect();
+    m["profiles"] = serde_json::json!([
+        {"name": "seed", "description": "N1 cells", "cells": &keep[..4]},
+        {"name": "safety", "description": "D17", "cells": [keep[4]]},
+        {"name": "empty", "description": "nothing", "cells": []},
+    ]);
+    for rel in ["source-index.json", "fixtures/N1.json", "oracles/N1.json", "oracles/D17.json"] {
+        let to = dir.join(rel);
+        std::fs::create_dir_all(to.parent().unwrap()).unwrap();
+        std::fs::copy(src.join(rel), to).unwrap();
     }
+    std::fs::write(dir.join("manifest.json"), serde_json::to_string_pretty(&m).unwrap()).unwrap();
+    Corpus::load(dir).unwrap()
 }
 
-fn with_profile(mut c: Corpus, name: &str, cells: &[&str]) -> Corpus {
-    c.manifest.profiles.push(Profile { name: name.into(), description: "test".into(), cells: cells.iter().map(|s| s.to_string()).collect() });
-    c
+fn subset_report() -> &'static (tempfile::TempDir, Corpus, Report) {
+    static R: OnceLock<(tempfile::TempDir, Corpus, Report)> = OnceLock::new();
+    R.get_or_init(|| {
+        let d = tempfile::tempdir().unwrap();
+        let c = subset_corpus(d.path());
+        let opts = RunOptions { code_revision: "rev".into(), ..RunOptions::default() };
+        let r = pim_regression::bootstrap(d.path(), &opts).unwrap();
+        (d, c, r)
+    })
 }
 
 #[test]
-fn report_certify_refuses_defects_gaps_and_unusable_evidence() {
-    let c = corpus();
-    let all = records().clone();
-    let r = report(&c, all.clone(), true);
-    // Owned defects and accepted gaps refuse (exit 1, observed nonconformance).
-    assert_eq!(certify(&c, &r, "current-format-safety", "rev", true).exit, 1);
-    assert_eq!(certify(&c, &r, "accepted-deletion-semantics", "rev", true).exit, 1);
-    // Synthetic evidence never certifies on the real path.
-    assert_eq!(certify(&c, &r, "current-format-safety", "rev", false).exit, 2);
-    // Unknown / empty profile.
-    assert_eq!(certify(&c, &r, "no-such-profile", "rev", true).exit, 2);
-    let ce = with_profile(c.clone(), "empty", &[]);
-    assert_eq!(certify(&ce, &report(&ce, all.clone(), true), "empty", "rev", true).exit, 2);
-    // Stale corpus digest and wrong code revision.
+fn report_genuine_real_report_validates_and_certifies_its_true_status() {
+    let (_, c, r) = subset_report();
+    assert_eq!(r.bootstrap.exit, 0, "{:?}", r.bootstrap.reasons);
+    assert!(validate_report(c, r, false).is_empty(), "{:?}", validate_report(c, r, false));
+    // Positive control on the REAL path: a certifier that refuses
+    // everything would fail here.
+    let v = certify(c, r, "seed", "rev", false);
+    assert_eq!(v.exit, 0, "{:?}", v.reasons);
+    // The owned defect refuses as observed nonconformance.
+    assert_eq!(certify(c, r, "safety", "rev", false).exit, 1);
+}
+
+#[test]
+fn report_every_forgery_of_a_real_report_is_refused() {
+    let (_, c, r) = subset_report();
+    for profile in ["safety", "seed"] {
+        let probes = pim_regression::adversarial::probes(c, r, profile, "rev");
+        assert_eq!(probes[0].exit, if profile == "safety" { 1 } else { 0 }, "{profile}: original");
+        assert!(probes.len() >= 15);
+        for p in &probes[1..] {
+            assert_eq!(p.exit, p.expected_exit, "{profile}: {}: {:?}", p.name, p.first_reason);
+        }
+        let refused = probes[1..].iter().filter(|p| p.expected_exit == 2).count();
+        assert!(refused >= 12, "{profile}: {refused} genuine forgeries refused");
+    }
+}
+
+#[test]
+fn report_certify_refuses_unusable_selection_and_identity() {
+    let (_, c, r) = subset_report();
+    assert_eq!(certify(c, r, "no-such-profile", "rev", false).exit, 2);
+    assert_eq!(certify(c, r, "empty", "rev", false).exit, 2);
+    assert_eq!(certify(c, r, "seed", "other-rev", false).exit, 2);
+    assert_eq!(certify(c, r, "seed", "", false).exit, 2);
     let mut stale = r.clone();
     stale.run.corpus_digest = "0".repeat(64);
-    assert_eq!(certify(&c, &stale, "current-format-safety", "rev", true).exit, 2);
-    assert_eq!(certify(&c, &r, "current-format-safety", "other-rev", true).exit, 2);
-    assert_eq!(certify(&c, &r, "current-format-safety", "", true).exit, 2);
-    // Failed bootstrap evidence is unusable.
-    let mut nb = r.clone();
-    nb.bootstrap.exit = 1;
-    assert_eq!(certify(&c, &nb, "current-format-safety", "rev", true).exit, 2);
-    // Omitted and duplicate required results.
-    let pass_id = "N1.main/sqlite/library/live";
-    let cp = with_profile(c.clone(), "seed", &[pass_id, "N1.main/git/library/rebuild"]);
-    let omitted: Vec<CellRecord> = all.iter().filter(|x| x.cell_id != pass_id).cloned().collect();
-    assert_eq!(certify(&cp, &report(&cp, omitted, true), "seed", "rev", true).exit, 2);
-    let mut dup = all.clone();
-    dup.push(rec(pass_id));
-    assert_eq!(certify(&cp, &report(&cp, dup, true), "seed", "rev", true).exit, 2);
-    // A not-run record in the selection is missing evidence.
-    let cn = with_profile(c.clone(), "nr", &["D14.main/none/library/record"]);
-    assert_eq!(certify(&cn, &report(&cn, all.clone(), true), "nr", "rev", true).exit, 2);
-}
-
-#[test]
-fn report_certify_rejects_a_defect_counted_as_pass() {
-    let c = corpus();
-    let id = "D17.main/sqlite/library/admission";
-    let cp = with_profile(c.clone(), "d17", &[id]);
-    // Status relabelled only: does not follow from the verdicts.
-    let mut a = records().clone();
-    let i = a.iter().position(|x| x.cell_id == id).unwrap();
-    a[i].semantic_status = SemanticStatus::ShippedPass;
-    let v = certify(&cp, &report(&cp, a.clone(), true), "d17", "rev", true);
-    assert_eq!(v.exit, 2, "{:?}", v.reasons);
-    // Verdicts forged too: the recorded observation does not support them.
-    for x in &mut a[i].assertions {
-        x.verdict = pim_regression::oracle::Verdict::ShippedPass;
-    }
-    let v = certify(&cp, &report(&cp, a, true), "d17", "rev", true);
-    assert_eq!(v.exit, 2, "{:?}", v.reasons);
-    assert!(v.reasons[0].contains("evidence does not support"), "{:?}", v.reasons);
-}
-
-#[test]
-fn report_certify_positive_control_synthetic_valid_report_passes() {
-    // Without this, a certifier that always refuses would pass every test above.
-    let c = corpus();
-    let ids = ["N1.main/sqlite/library/live", "N1.main/git/library/rebuild", "I2.main/sqlite/library/reopen"];
-    let cp = with_profile(c.clone(), "synthetic-ok", &ids);
-    let mut cells = records().clone();
-    for x in cells.iter_mut().filter(|x| ids.contains(&x.cell_id.as_str())) {
-        assert_eq!(x.semantic_status, SemanticStatus::ShippedPass, "{}", x.cell_id);
+    assert_eq!(certify(c, &stale, "seed", "rev", false).exit, 2);
+    // Synthetic evidence certifies only on the explicit test-only path.
+    let mut syn = r.clone();
+    syn.run.synthetic = true;
+    for x in &mut syn.cells {
         x.synthetic = true;
     }
-    let r = report(&cp, cells, true);
-    let v = certify(&cp, &r, "synthetic-ok", "rev", true);
-    assert_eq!(v.exit, 0, "{:?}", v.reasons);
-    assert_eq!(certify(&cp, &r, "synthetic-ok", "rev", false).exit, 2, "but never on the real path");
+    assert_eq!(certify(c, &syn, "seed", "rev", false).exit, 2);
+    assert_eq!(certify(c, &syn, "seed", "rev", true).exit, 0);
+}
+
+#[test]
+fn report_record_set_controls_need_the_specific_introduced_diagnostic() {
+    let (_, c, r) = subset_report();
+    let got = controls::run(c, &r.cells);
+    for id in ["NC-omitted-result", "NC-duplicate-result"] {
+        let k = got.iter().find(|k| k.id == id).unwrap();
+        assert!(k.detected, "{id}: {}", k.observed);
+        assert!(k.expected.contains("cell "), "{id} names its subject: {}", k.expected);
+    }
+    // When every cell is an unrelated setup failure there is no usable
+    // subject: an exit 2 must NOT count as detection (review H6).
+    let broken: Vec<CellRecord> = r
+        .cells
+        .iter()
+        .cloned()
+        .map(|mut x| {
+            x.execution_outcome = ExecutionOutcome::SetupError;
+            x.reason = Some("unrelated".into());
+            x
+        })
+        .collect();
+    let got = controls::run(c, &broken);
+    for id in ["NC-omitted-result", "NC-duplicate-result"] {
+        assert!(!got.iter().find(|k| k.id == id).unwrap().detected, "{id}");
+    }
 }

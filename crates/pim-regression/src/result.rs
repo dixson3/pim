@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::fixture::{Authority, CellPlan, Expectation};
+use crate::fixture::{Authority, CellPlan, CellSpec, Expectation};
 use crate::loader::Corpus;
 use crate::oracle::Verdict;
 
@@ -263,113 +263,218 @@ pub fn bootstrap_verdict(corpus: &Corpus, cells: &[CellRecord], controls: &[Cont
     Verdicts { exit, reasons: two }
 }
 
-/// Fail-closed certification of `profile` against `report`.
-pub fn certify(
-    corpus: &Corpus,
-    report: &Report,
-    profile: &str,
-    code_revision: &str,
-    allow_synthetic: bool,
-) -> Verdicts {
-    let refuse2 = |r: String| Verdicts { exit: 2, reasons: vec![r] };
-    if report.schema != REPORT_SCHEMA {
-        return refuse2(format!("unknown report schema {:?}", report.schema));
+/// Identity mode a cell's record must carry.
+pub fn expected_identity_mode(spec: &CellSpec) -> &'static str {
+    match (spec.plan, spec.surface.as_str(), spec.stage.as_str()) {
+        (p, _, _) if p != CellPlan::Evaluate => "none",
+        (_, "cli", _) => "subprocess",
+        (_, "rust-facade", _) => "none",
+        (_, _, "replay-exact") => "exact-stream",
+        (_, _, "admission" | "decode" | "recovery") => "injected-raw",
+        _ => "logical-labels",
     }
-    let Some(p) = corpus.manifest.profiles.iter().find(|p| p.name == profile) else {
-        return refuse2(format!("unknown profile {profile:?}"));
-    };
-    if p.cells.is_empty() {
-        return refuse2(format!("profile {profile:?} selects no cells"));
-    }
-    if report.run.corpus_digest != corpus.corpus_digest {
-        return refuse2(format!(
-            "stale report: corpus digest {} != current {}",
-            report.run.corpus_digest, corpus.corpus_digest
-        ));
-    }
-    if code_revision.is_empty() || report.run.code_revision != code_revision {
-        return refuse2(format!(
-            "report code revision {:?} does not match {code_revision:?}",
-            report.run.code_revision
-        ));
-    }
-    if report.run.synthetic && !allow_synthetic {
-        return refuse2("synthetic records never certify a real capability".into());
-    }
-    if report.bootstrap.exit != 0 {
-        return refuse2(format!("bootstrap did not succeed (exit {})", report.bootstrap.exit));
-    }
-    let mut two = Vec::new();
-    let mut one = Vec::new();
-    for id in &p.cells {
-        let hits: Vec<&CellRecord> = report.cells.iter().filter(|c| &c.cell_id == id).collect();
-        let c = match hits.as_slice() {
-            [] => {
-                two.push(format!("missing {id}"));
-                continue;
-            }
-            [c] => *c,
-            _ => {
-                two.push(format!("duplicate {id}"));
-                continue;
-            }
-        };
-        if c.synthetic && !allow_synthetic {
-            two.push(format!("{id} is synthetic"));
-            continue;
-        }
-        let fam = corpus.family(&c.family);
-        let current_oracle = fam.and_then(|f| f.oracle.as_ref()).map(|o| o.sha256.clone());
-        let current_fixture = fam.and_then(|f| f.fixture.as_ref()).map(|o| o.sha256.clone());
-        if !c.synthetic && (c.oracle_sha256 != current_oracle || c.fixture_sha256 != current_fixture) {
-            two.push(format!("{id}: stale fixture/oracle digest"));
-            continue;
-        }
-        // The recorded status must follow from the recorded verdicts, and
-        // every oracle verdict must follow from the recorded observation
-        // under the CURRENT oracle (a hand-edited or stale report fails).
-        if c.execution_outcome == ExecutionOutcome::Evaluated {
-            let verdicts: Vec<Verdict> = c.assertions.iter().map(|a| a.verdict).collect();
-            if classify(&verdicts) != (c.semantic_status, c.expectation_match) {
-                two.push(format!("{id}: recorded status does not follow from its verdicts"));
-                continue;
-            }
-            if let Some(err) = rejudge(corpus, c) {
-                two.push(format!("{id}: {err}"));
-                continue;
-            }
-        }
-        match (c.execution_outcome, c.semantic_status) {
-            (ExecutionOutcome::Evaluated, SemanticStatus::ShippedPass) if c.expectation_match => {}
-            (ExecutionOutcome::Evaluated, s) => one.push(format!("{id}: {} (match={})", s.key(), c.expectation_match)),
-            (e, s) => two.push(format!("{id}: {e:?}/{}", s.key())),
-        }
-    }
-    let exit = if !two.is_empty() {
-        2
-    } else if !one.is_empty() {
-        1
-    } else {
-        0
-    };
-    two.extend(one);
-    Verdicts { exit, reasons: two }
 }
 
-/// Re-judge every recorded oracle assertion from the recorded observation.
-fn rejudge(corpus: &Corpus, c: &CellRecord) -> Option<String> {
-    let Some((oracle, _)) = corpus.oracles.get(&c.family) else {
-        return None;
+/// Shipped spec digests a cell's effective bindings must equal.
+pub fn expected_appspec_digests(corpus: &Corpus, spec: &CellSpec) -> BTreeMap<String, String> {
+    let apps: Vec<String> = match spec.surface.as_str() {
+        "cli" => vec![match spec.family.as_str() {
+            "I1" => "issue",
+            "G1" => "guidance",
+            _ => "provenance",
+        }
+        .to_string()],
+        "library" if !matches!(spec.stage.as_str(), "admission" | "decode" | "recovery" | "record") => corpus
+            .fixtures
+            .get(&spec.family)
+            .map(|(f, _)| f.namespaces.iter().filter_map(|n| n.app.clone()).collect())
+            .unwrap_or_default(),
+        _ => Vec::new(),
     };
-    let obs = c.evidence.get("observation")?;
-    for rec in &c.assertions {
-        let Some(a) = oracle.assertions.iter().find(|a| a.id == rec.id) else {
-            continue; // synthesized (stage-equivalence, exact, sync) checks
-        };
+    apps.into_iter()
+        .filter_map(|a| pim_app::init::shipped(&a).map(|t| (a.clone(), pim_app::config::spec_hash(t))))
+        .collect()
+}
+
+/// Validate one record against the manifest, the CURRENT oracle and its own
+/// recorded observation (review H1). Nothing summarized is trusted: the
+/// assertion set is derived, every verdict is re-judged or recomputed, and
+/// status, owners, identity metadata and digests are recomputed.
+pub fn validate_record(corpus: &Corpus, spec: &CellSpec, rec: &CellRecord, cells: &[CellRecord], allow_synthetic: bool) -> Result<(), String> {
+    let id = &spec.id;
+    let meta = (&rec.family, &rec.set, &rec.backend, &rec.surface, &rec.stage, rec.mandatory);
+    if meta != (&spec.family, &spec.set, &spec.backend, &spec.surface, &spec.stage, spec.mandatory) {
+        return Err(format!("{id}: record metadata differs from the manifest cell"));
+    }
+    if rec.synthetic && !allow_synthetic {
+        return Err(format!("{id}: synthetic record"));
+    }
+    let base = crate::runner::base_record(corpus, spec);
+    if (&rec.sources, &rec.fixture_sha256, &rec.oracle_sha256, &rec.historical) != (&base.sources, &base.fixture_sha256, &base.oracle_sha256, &base.historical) {
+        return Err(format!("{id}: stale or altered sources/fixture/oracle digests/historical record"));
+    }
+    if spec.plan != CellPlan::Evaluate {
+        let mut want = crate::runner::not_run_record(corpus, spec);
+        want.synthetic = rec.synthetic;
+        return if &want == rec { Ok(()) } else { Err(format!("{id}: not-run record differs from what the manifest prescribes")) };
+    }
+    if rec.execution_outcome != ExecutionOutcome::Evaluated {
+        return Err(format!("{id}: required cell was not evaluated ({:?}: {})", rec.execution_outcome, rec.reason.as_deref().unwrap_or("?")));
+    }
+    if rec.reason.is_some() {
+        return Err(format!("{id}: evaluated record carries a skip reason"));
+    }
+    let obs = rec
+        .evidence
+        .get("observation")
+        .filter(|o| o.is_object())
+        .ok_or_else(|| format!("{id}: evaluated record has no observation"))?;
+    if rec.observation_sha256.as_deref() != Some(crate::runner::observation_sha256(obs).as_str()) {
+        return Err(format!("{id}: observation does not match its recorded digest"));
+    }
+    if rec.identity_mode != expected_identity_mode(spec) {
+        return Err(format!("{id}: identity mode {:?} != {:?}", rec.identity_mode, expected_identity_mode(spec)));
+    }
+    if rec.label_map != obs.get("label_map").cloned() {
+        return Err(format!("{id}: label map differs from the observation"));
+    }
+    let effective = crate::runner::effective_digests(obs);
+    if rec.appspec_digests != effective || effective != expected_appspec_digests(corpus, spec) {
+        return Err(format!("{id}: effective AppSpec digests {effective:?} are not the recorded/shipped ones"));
+    }
+    // Derived assertion set: oracle-applicable + derived checks.
+    let oracle = corpus.oracles.get(&spec.family).map(|(o, _)| o);
+    let applicable: Vec<&crate::fixture::Assertion> = oracle
+        .map(|o| o.assertions.iter().filter(|a| a.set == spec.set && crate::loader::applies(a, &spec.stage, &spec.backend, &spec.surface)).collect())
+        .unwrap_or_default();
+    let live = match crate::derived::live_cell_id(spec) {
+        None => None,
+        Some(lid) => {
+            let hits: Vec<&CellRecord> = cells.iter().filter(|c| c.cell_id == lid).collect();
+            let [l] = hits.as_slice() else {
+                return Err(format!("{id}: stage equivalence needs exactly one live record {lid}"));
+            };
+            let lo = l.evidence.get("observation").ok_or_else(|| format!("{id}: live record {lid} has no observation"))?;
+            if l.observation_sha256.as_deref() != Some(crate::runner::observation_sha256(lo).as_str()) {
+                return Err(format!("{id}: live record {lid} observation does not match its digest"));
+            }
+            Some(lo)
+        }
+    };
+    let derived = crate::derived::assertions(spec, obs, live).map_err(|e| format!("{id}: {e}"))?;
+    let want_ids: Vec<&str> = applicable.iter().map(|a| a.id.as_str()).chain(derived.iter().map(|a| a.id.as_str())).collect();
+    let got_ids: Vec<&str> = rec.assertions.iter().map(|a| a.id.as_str()).collect();
+    if want_ids != got_ids {
+        return Err(format!("{id}: assertion set {got_ids:?} != required {want_ids:?}"));
+    }
+    if want_ids.is_empty() {
+        return Err(format!("{id}: no applicable assertions"));
+    }
+    for (a, r) in applicable.iter().zip(&rec.assertions) {
         let v = crate::oracle::judge(a, &crate::runner::scoped(obs, &a.at));
-        if v != rec.verdict {
-            return Some(format!("evidence does not support recorded verdict for {} ({:?} != {:?})", rec.id, rec.verdict, v));
+        if (r.authority, &r.source, &r.description, r.expect, &r.owner) != (a.authority, &a.source, &a.description, a.expect, &a.owner) {
+            return Err(format!("{id}: assertion {} metadata differs from the current oracle", a.id));
+        }
+        if r.verdict != v {
+            return Err(format!("{id}: evidence does not support recorded verdict for {} ({:?} != {v:?})", a.id, r.verdict));
         }
     }
-    None
+    for (d, r) in derived.iter().zip(&rec.assertions[applicable.len()..]) {
+        if d != r {
+            return Err(format!("{id}: derived check {} does not match its evidence ({:?} != {:?})", d.id, r.verdict, d.verdict));
+        }
+    }
+    let want = crate::runner::finish(base, rec.assertions.clone(), obs);
+    if (want.semantic_status, want.expectation_match, &want.owners) != (rec.semantic_status, rec.expectation_match, &rec.owners) {
+        return Err(format!("{id}: recorded status/owners do not follow from its verdicts"));
+    }
+    Ok(())
+}
+
+/// Validate a whole report: exactly one valid record per manifest cell, and
+/// controls, totals and bootstrap verdict recomputed from the records.
+pub fn validate_report(corpus: &Corpus, report: &Report, allow_synthetic: bool) -> Vec<String> {
+    let mut errs = Vec::new();
+    if report.schema != REPORT_SCHEMA {
+        errs.push(format!("unknown report schema {:?}", report.schema));
+        return errs;
+    }
+    let known: BTreeSet<&str> = corpus.manifest.cells.iter().map(|c| c.id.as_str()).collect();
+    for c in &report.cells {
+        if !known.contains(c.cell_id.as_str()) {
+            errs.push(format!("record for unknown cell {}", c.cell_id));
+        }
+    }
+    for spec in &corpus.manifest.cells {
+        let hits: Vec<&CellRecord> = report.cells.iter().filter(|c| c.cell_id == spec.id).collect();
+        match hits.as_slice() {
+            [] => errs.push(format!("missing {}", spec.id)),
+            [r] => {
+                if let Err(e) = validate_record(corpus, spec, r, &report.cells, allow_synthetic) {
+                    errs.push(e);
+                }
+            }
+            _ => errs.push(format!("duplicate {}", spec.id)),
+        }
+    }
+    if !errs.is_empty() {
+        return errs;
+    }
+    // On the explicit test-only synthetic path, judge the bootstrap on
+    // de-marked copies (the real path has already refused synthetic input).
+    let cells: Vec<CellRecord> = if allow_synthetic {
+        report.cells.iter().cloned().map(|mut c| {
+            c.synthetic = false;
+            c
+        }).collect()
+    } else {
+        report.cells.clone()
+    };
+    let controls = crate::controls::run(corpus, &cells);
+    if controls != report.negative_controls {
+        errs.push("recorded negative controls differ from a recomputation over the recorded evidence".into());
+    }
+    if totals(corpus, &cells) != report.totals {
+        errs.push("recorded totals differ from the records".into());
+    }
+    let b = bootstrap_verdict(corpus, &cells, &controls);
+    if b != report.bootstrap {
+        errs.push(format!("recorded bootstrap verdict differs from a recomputation (recomputed exit {})", b.exit));
+    }
+    if b.exit != 0 {
+        errs.push(format!("bootstrap did not succeed (recomputed exit {}): {:?}", b.exit, b.reasons));
+    }
+    errs
+}
+
+/// Fail-closed certification of `profile` against `report`.
+pub fn certify(corpus: &Corpus, report: &Report, profile: &str, code_revision: &str, allow_synthetic: bool) -> Verdicts {
+    let refuse2 = |r: Vec<String>| Verdicts { exit: 2, reasons: r };
+    let Some(p) = corpus.manifest.profiles.iter().find(|p| p.name == profile) else {
+        return refuse2(vec![format!("unknown profile {profile:?}")]);
+    };
+    if p.cells.is_empty() {
+        return refuse2(vec![format!("profile {profile:?} selects no cells")]);
+    }
+    if report.run.corpus_digest != corpus.corpus_digest || report.run.manifest_sha256 != corpus.manifest_sha256 {
+        return refuse2(vec![format!("stale report: corpus digest {} != current {}", report.run.corpus_digest, corpus.corpus_digest)]);
+    }
+    if code_revision.is_empty() || report.run.code_revision != code_revision {
+        return refuse2(vec![format!("report code revision {:?} does not match {code_revision:?}", report.run.code_revision)]);
+    }
+    if report.run.synthetic && !allow_synthetic {
+        return refuse2(vec!["synthetic records never certify a real capability".into()]);
+    }
+    let errs = validate_report(corpus, report, allow_synthetic);
+    if !errs.is_empty() {
+        return refuse2(errs);
+    }
+    let mut one = Vec::new();
+    for id in &p.cells {
+        let c = report.cells.iter().find(|c| &c.cell_id == id).expect("validated: exactly one record");
+        if (c.execution_outcome, c.semantic_status, c.expectation_match) != (ExecutionOutcome::Evaluated, SemanticStatus::ShippedPass, true) {
+            one.push(format!("{id}: {} (match={})", c.semantic_status.key(), c.expectation_match));
+        }
+    }
+    Verdicts { exit: if one.is_empty() { 0 } else { 1 }, reasons: one }
 }

@@ -14,9 +14,22 @@ use pim_regression::{RunOptions, bootstrap};
 
 const USAGE: &str = "usage:
   pim-regression bootstrap --corpus DIR --report FILE --code-revision SHA [--pim-bin PATH] [--facade-receipt FILE]
-  pim-regression certify --corpus DIR --report FILE --profile NAME --code-revision SHA";
+  pim-regression certify --corpus DIR --report FILE --profile NAME --code-revision SHA
+  pim-regression adversarial --corpus DIR --report FILE --profile NAME --code-revision SHA --expect-original N";
 
 fn main() -> ExitCode {
+    // Hermetic Git config for every inherited subprocess (incl. backend
+    // sync). SAFETY: first statement of main, before any thread exists.
+    for (k, v) in [("GIT_CONFIG_NOSYSTEM", "1"), ("GIT_CONFIG_GLOBAL", "/dev/null"), ("GIT_TERMINAL_PROMPT", "0")] {
+        if std::env::var_os(k).is_none() {
+            unsafe { std::env::set_var(k, v) };
+        }
+    }
+    // Ambient repository/object/alternate/config/trace overrides: refuse.
+    if let Err(e) = pim_regression::isolation::check() {
+        eprintln!("pim-regression: {e}");
+        return ExitCode::from(2);
+    }
     let args: Vec<String> = std::env::args().skip(1).collect();
     match run(&args) {
         Ok(code) => ExitCode::from(code),
@@ -110,6 +123,26 @@ fn run(args: &[String]) -> Result<u8, String> {
                 println!("  - {r}");
             }
             Ok(v.exit as u8)
+        }
+        "adversarial" => {
+            // Forge the report in memory in every known way and certify each
+            // forgery on the real path. Exit 0 only if the untouched report
+            // certifies with --expect-original and EVERY forgery is refused (2).
+            let m = parse(rest, &["corpus", "report", "profile", "code-revision", "expect-original"])?;
+            let corpus = Corpus::load(&PathBuf::from(need(&m, "corpus")?)).map_err(|e| e.to_string())?;
+            let text = std::fs::read_to_string(need(&m, "report")?).map_err(|e| e.to_string())?;
+            let report: Report = serde_json::from_str(&text).map_err(|e| e.to_string())?;
+            let want: i32 = need(&m, "expect-original")?.parse().map_err(|_| "--expect-original must be an integer")?;
+            let probes = pim_regression::adversarial::probes(&corpus, &report, need(&m, "profile")?, need(&m, "code-revision")?);
+            let mut ok = true;
+            for (i, p) in probes.iter().enumerate() {
+                let want = if i == 0 { want } else { p.expected_exit };
+                let pass = p.exit == want;
+                ok &= pass;
+                println!("{} exit={} expected={want} :: {} :: {}", if pass { "ok  " } else { "FAIL" }, p.exit, p.name, p.first_reason.as_deref().unwrap_or(""));
+            }
+            println!("adversarial {}", if ok { "PASS" } else { "FAIL" });
+            Ok(if ok { 0 } else { 1 })
         }
         "capture-stream" => {
             // Authoring aid: capture the valid P1/P2/X1 stream from real

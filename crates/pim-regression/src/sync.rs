@@ -140,6 +140,7 @@ pub fn run(corpus: &Corpus, family: &str, schedule: &str, scratch: &Scratch) -> 
         "event_ids_per_namespace": ids,
         "sched_markers": markers,
         "rejected_push": rejected_push,
+        "hermetic_git_config": crate::isolation::hermetic_git_config(),
     });
     Ok((obs, labels.clone()))
 }

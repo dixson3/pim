@@ -170,35 +170,423 @@
         "plan-008 S-50",
         "design/corpus-contract.md CLI cells"
       ],
-      "description": "provenance commands succeeded",
+      "description": "provenance commands returned success envelopes under the provenance app",
       "at": "final",
       "check": {
         "op": "all",
         "checks": [
           {
-            "op": "eq",
-            "path": "load.init.exit",
-            "value": 0
+            "op": "all",
+            "checks": [
+              {
+                "op": "eq",
+                "path": "load.init.exit",
+                "value": 0
+              },
+              {
+                "op": "eq",
+                "path": "load.init.ok",
+                "value": true
+              },
+              {
+                "op": "eq",
+                "path": "load.init.schema_version",
+                "value": 1
+              },
+              {
+                "op": "contains",
+                "path": "load.init.data_keys",
+                "value": "namespace"
+              },
+              {
+                "op": "eq",
+                "path": "load.init.error_code",
+                "value": null
+              },
+              {
+                "op": "eq",
+                "path": "load.init.data_app",
+                "value": "provenance"
+              }
+            ]
+          },
+          {
+            "op": "all",
+            "checks": [
+              {
+                "op": "eq",
+                "path": "load.src.exit",
+                "value": 0
+              },
+              {
+                "op": "eq",
+                "path": "load.src.ok",
+                "value": true
+              },
+              {
+                "op": "eq",
+                "path": "load.src.schema_version",
+                "value": 1
+              },
+              {
+                "op": "contains",
+                "path": "load.src.data_keys",
+                "value": "node"
+              },
+              {
+                "op": "eq",
+                "path": "load.src.error_code",
+                "value": null
+              },
+              {
+                "op": "eq",
+                "path": "load.src.data_app",
+                "value": "provenance"
+              }
+            ]
+          },
+          {
+            "op": "all",
+            "checks": [
+              {
+                "op": "eq",
+                "path": "load.c1.exit",
+                "value": 0
+              },
+              {
+                "op": "eq",
+                "path": "load.c1.ok",
+                "value": true
+              },
+              {
+                "op": "eq",
+                "path": "load.c1.schema_version",
+                "value": 1
+              },
+              {
+                "op": "contains",
+                "path": "load.c1.data_keys",
+                "value": "node"
+              },
+              {
+                "op": "eq",
+                "path": "load.c1.error_code",
+                "value": null
+              },
+              {
+                "op": "eq",
+                "path": "load.c1.data_app",
+                "value": "provenance"
+              }
+            ]
+          },
+          {
+            "op": "all",
+            "checks": [
+              {
+                "op": "eq",
+                "path": "load.e1.exit",
+                "value": 0
+              },
+              {
+                "op": "eq",
+                "path": "load.e1.ok",
+                "value": true
+              },
+              {
+                "op": "eq",
+                "path": "load.e1.schema_version",
+                "value": 1
+              },
+              {
+                "op": "contains",
+                "path": "load.e1.data_keys",
+                "value": "node"
+              },
+              {
+                "op": "eq",
+                "path": "load.e1.error_code",
+                "value": null
+              },
+              {
+                "op": "eq",
+                "path": "load.e1.data_app",
+                "value": "provenance"
+              }
+            ]
+          },
+          {
+            "op": "all",
+            "checks": [
+              {
+                "op": "eq",
+                "path": "load.e2.exit",
+                "value": 0
+              },
+              {
+                "op": "eq",
+                "path": "load.e2.ok",
+                "value": true
+              },
+              {
+                "op": "eq",
+                "path": "load.e2.schema_version",
+                "value": 1
+              },
+              {
+                "op": "contains",
+                "path": "load.e2.data_keys",
+                "value": "node"
+              },
+              {
+                "op": "eq",
+                "path": "load.e2.error_code",
+                "value": null
+              },
+              {
+                "op": "eq",
+                "path": "load.e2.data_app",
+                "value": "provenance"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": "pass",
+      "stages": [
+        "reopen"
+      ],
+      "surfaces": [
+        "cli"
+      ]
+    },
+    {
+      "id": "P1.cli-envelopes",
+      "set": "main",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-007 NB-2",
+        "plan-008 S-03",
+        "plan-008 S-06",
+        "plan-008 S-35",
+        "plan-008 S-50",
+        "design/corpus-contract.md CLI cells"
+      ],
+      "description": "every reopened query returned exit 0, ok, schema 1 and its required payload",
+      "at": "final",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "all",
+            "checks": [
+              {
+                "op": "eq",
+                "path": "reopen.incoming.exit",
+                "value": 0
+              },
+              {
+                "op": "eq",
+                "path": "reopen.incoming.ok",
+                "value": true
+              },
+              {
+                "op": "eq",
+                "path": "reopen.incoming.schema_version",
+                "value": 1
+              },
+              {
+                "op": "contains",
+                "path": "reopen.incoming.data_keys",
+                "value": "edges"
+              },
+              {
+                "op": "eq",
+                "path": "reopen.incoming.error_code",
+                "value": null
+              }
+            ]
+          },
+          {
+            "op": "all",
+            "checks": [
+              {
+                "op": "eq",
+                "path": "reopen.show_c1.exit",
+                "value": 0
+              },
+              {
+                "op": "eq",
+                "path": "reopen.show_c1.ok",
+                "value": true
+              },
+              {
+                "op": "eq",
+                "path": "reopen.show_c1.schema_version",
+                "value": 1
+              },
+              {
+                "op": "contains",
+                "path": "reopen.show_c1.data_keys",
+                "value": "node"
+              },
+              {
+                "op": "eq",
+                "path": "reopen.show_c1.error_code",
+                "value": null
+              },
+              {
+                "op": "eq",
+                "path": "reopen.show_c1.data_app",
+                "value": "provenance"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": "pass",
+      "stages": [
+        "reopen"
+      ],
+      "surfaces": [
+        "cli"
+      ]
+    },
+    {
+      "id": "P1.cli-effective-spec",
+      "set": "main",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-007 NB-2",
+        "plan-008 S-03",
+        "plan-008 S-06",
+        "plan-008 S-35",
+        "plan-008 S-50",
+        "ADR 0003",
+        "design/corpus-contract.md CLI cells"
+      ],
+      "description": "a fresh process reports the namespace bound to the shipped provenance spec digest",
+      "at": "final",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "all",
+            "checks": [
+              {
+                "op": "eq",
+                "path": "reopen.app_list.exit",
+                "value": 0
+              },
+              {
+                "op": "eq",
+                "path": "reopen.app_list.ok",
+                "value": true
+              },
+              {
+                "op": "eq",
+                "path": "reopen.app_list.schema_version",
+                "value": 1
+              },
+              {
+                "op": "contains",
+                "path": "reopen.app_list.data_keys",
+                "value": "namespaces"
+              },
+              {
+                "op": "eq",
+                "path": "reopen.app_list.error_code",
+                "value": null
+              }
+            ]
+          },
+          {
+            "op": "contains",
+            "path": "reopen.app_list.value.namespaces",
+            "value": {
+              "namespace": "prov",
+              "app": "provenance",
+              "hash": "0ea5031f1a97a6b201417315bf880bb6fc8d52b513515c84808b4377734ebfa5",
+              "ambiguous": false
+            }
           },
           {
             "op": "eq",
-            "path": "load.src.exit",
-            "value": 0
+            "path": "load.init.hash",
+            "value": "0ea5031f1a97a6b201417315bf880bb6fc8d52b513515c84808b4377734ebfa5"
+          }
+        ]
+      },
+      "expect": "pass",
+      "stages": [
+        "reopen"
+      ],
+      "surfaces": [
+        "cli"
+      ]
+    },
+    {
+      "id": "P1.cli-identity",
+      "set": "main",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-007 NB-2",
+        "plan-008 S-03",
+        "plan-008 S-06",
+        "plan-008 S-35",
+        "plan-008 S-50",
+        "ADR 0002",
+        "design/corpus-contract.md CLI cells"
+      ],
+      "description": "fresh processes return the exact claim, evidence, citation and evidence-edge ids the load processes created",
+      "at": "final",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "same",
+            "path": "reopen.show_c1.value.id",
+            "other": "label_map.nodes.c1"
           },
           {
-            "op": "eq",
-            "path": "load.c1.exit",
-            "value": 0
+            "op": "same",
+            "path": "reopen.show_c1.value.edges_out.0.id",
+            "other": "label_map.edges.cite"
           },
           {
-            "op": "eq",
-            "path": "load.e1.exit",
-            "value": 0
+            "op": "same",
+            "path": "reopen.show_c1.value.edges_out.0.to_id",
+            "other": "label_map.nodes.src"
           },
           {
-            "op": "eq",
-            "path": "load.e2.exit",
-            "value": 0
+            "op": "same",
+            "path": "reopen.incoming.value.0.id",
+            "other": "label_map.edges.ref"
+          },
+          {
+            "op": "same",
+            "path": "reopen.incoming.value.0.from_id",
+            "other": "label_map.nodes.e2"
+          },
+          {
+            "op": "same",
+            "path": "reopen.incoming.value.0.to_id",
+            "other": "label_map.nodes.c1"
+          },
+          {
+            "op": "same",
+            "path": "reopen.incoming.value.1.id",
+            "other": "label_map.edges.sup"
+          },
+          {
+            "op": "same",
+            "path": "reopen.incoming.value.1.from_id",
+            "other": "label_map.nodes.e1"
+          },
+          {
+            "op": "same",
+            "path": "reopen.incoming.value.1.to_id",
+            "other": "label_map.nodes.c1"
           }
         ]
       },
@@ -225,18 +613,42 @@
       "description": "a fresh process lists distinct support and refutation with their confidences",
       "at": "final",
       "check": {
-        "op": "eq",
-        "path": "reopen.incoming.value",
-        "value": [
+        "op": "all",
+        "checks": [
           {
-            "type": "refutes",
-            "from": "e2",
-            "confidence": "0.6"
+            "op": "len",
+            "path": "reopen.incoming.value",
+            "value": 2
           },
           {
-            "type": "supports",
-            "from": "e1",
-            "confidence": "0.8"
+            "op": "eq",
+            "path": "reopen.incoming.value.0.type",
+            "value": "refutes"
+          },
+          {
+            "op": "eq",
+            "path": "reopen.incoming.value.0.from",
+            "value": "e2"
+          },
+          {
+            "op": "eq",
+            "path": "reopen.incoming.value.0.confidence",
+            "value": "0.6"
+          },
+          {
+            "op": "eq",
+            "path": "reopen.incoming.value.1.type",
+            "value": "supports"
+          },
+          {
+            "op": "eq",
+            "path": "reopen.incoming.value.1.from",
+            "value": "e1"
+          },
+          {
+            "op": "eq",
+            "path": "reopen.incoming.value.1.confidence",
+            "value": "0.8"
           }
         ]
       },

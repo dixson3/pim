@@ -81,12 +81,88 @@ pub struct Corpus {
     pub corpus_digest: String,
 }
 
+/// A captured stream, fully validated at admission (review H3): every line
+/// decoded losslessly and hashed to its own ids, labels checked against the
+/// ids the stream actually creates. Replay never sees a partial survivor.
 #[derive(Clone, Debug)]
 pub struct LoadedStream {
     pub spec: StreamRef,
-    /// Raw JSONL lines (validated later by the strict exact-stream decoder).
-    pub lines: Vec<String>,
-    pub labels: Value,
+    pub iotas: Vec<pim_core::Iota>,
+    /// family -> label map, validated.
+    pub labels: BTreeMap<String, crate::adapter::Labels>,
+}
+
+/// Strict lossless decode of one captured line: no duplicate keys, typed
+/// decode, byte-for-byte-equivalent re-encoding (no unknown or dropped
+/// field) and every derived id recomputed.
+pub fn decode_stream_line(line: &str) -> Result<pim_core::Iota, String> {
+    let v: Value = strict_json("stream line", line.as_bytes()).map_err(|e| e.message)?;
+    let iota: pim_core::Iota = serde_json::from_value(v.clone()).map_err(|e| format!("decode: {e}"))?;
+    let back = serde_json::to_value(&iota).map_err(|e| e.to_string())?;
+    if back != v {
+        return Err("lossy decode: re-encoding differs (unknown or dropped field)".into());
+    }
+    if !crate::adapter::derived_ok(&iota) {
+        return Err(format!("iota {}@{} does not hash to its own id", iota.lamport, iota.replica));
+    }
+    Ok(iota)
+}
+
+fn validate_stream(s: &StreamRef, text: &str, labels: &Value) -> Result<LoadedStream, AdmissionError> {
+    let mut iotas = Vec::new();
+    let (mut nodes, mut edges, mut refs) = (BTreeSet::new(), BTreeSet::new(), BTreeSet::new());
+    let mut stamps = BTreeSet::new();
+    for (n, line) in text.lines().enumerate() {
+        let i = decode_stream_line(line).map_err(|e| refuse("malformed", format!("stream {} line {}: {e}", s.id, n + 1)))?;
+        if !stamps.insert((i.ns.to_string(), i.lamport, i.replica.to_string())) {
+            return Err(refuse("duplicate", format!("stream {} line {}: duplicate (ns, lamport, replica)", s.id, n + 1)));
+        }
+        match &i.op {
+            pim_core::Op::Create { .. } => {
+                nodes.insert(i.target.to_hex());
+            }
+            pim_core::Op::EdgeAdd(e) => {
+                edges.insert(e.id.to_hex());
+            }
+            pim_core::Op::RefAdd(r) => {
+                refs.insert(r.id.to_hex());
+            }
+            _ => {}
+        }
+        iotas.push(i);
+    }
+    if iotas.is_empty() {
+        return Err(refuse("malformed", format!("stream {} is empty", s.id)));
+    }
+    let obj = labels.as_object().ok_or_else(|| refuse("malformed", format!("stream {} labels must be an object", s.id)))?;
+    let fams: BTreeSet<&String> = s.families.iter().collect();
+    let keys: BTreeSet<&String> = obj.keys().collect();
+    if fams != keys {
+        return Err(refuse("malformed", format!("stream {} labels cover {keys:?}, families are {fams:?}", s.id)));
+    }
+    let mut out = BTreeMap::new();
+    for (fam, v) in obj {
+        let m = v.as_object().ok_or_else(|| refuse("malformed", format!("stream {} labels.{fam}", s.id)))?;
+        for k in m.keys() {
+            if !["nodes", "edges", "refs"].contains(&k.as_str()) {
+                return Err(refuse("malformed", format!("stream {} labels.{fam}: unknown key {k:?}", s.id)));
+            }
+        }
+        let l = crate::adapter::Labels::from_value(v).map_err(|e| refuse("malformed", format!("stream {} labels.{fam}: {}", s.id, e.0)))?;
+        let mut seen = BTreeSet::new();
+        for (kind, map, ids) in [("node", &l.nodes, &nodes), ("edge", &l.edges, &edges), ("ref", &l.refs, &refs)] {
+            for (label, hex) in map {
+                if !ids.contains(hex) {
+                    return Err(refuse("dangling", format!("stream {} {fam}: {kind} label {label} -> {hex} is not created by the stream", s.id)));
+                }
+                if !seen.insert(label.clone()) {
+                    return Err(refuse("duplicate", format!("stream {} {fam}: label {label}", s.id)));
+                }
+            }
+        }
+        out.insert(fam.clone(), l);
+    }
+    Ok(LoadedStream { spec: s.clone(), iotas, labels: out })
 }
 
 /// Resolve `rel` under `root`, refusing escapes and symlinks.
@@ -249,15 +325,15 @@ impl Corpus {
         for s in &manifest.streams {
             let raw = read_pinned(&root, &s.iotas, &mut digests)?;
             let text = String::from_utf8(raw).map_err(|e| refuse("malformed", format!("{}: {e}", s.iotas.path)))?;
-            let lines: Vec<String> = text.lines().map(str::to_string).collect();
             let lbytes = read_pinned(&root, &s.labels, &mut digests)?;
             let labels: Value = strict_json(&s.labels.path, &lbytes)?;
             for f in &s.families {
-                if !family_ids.contains(f) {
+                if !family_ids.contains(f) || !fixtures.contains_key(f) {
                     return Err(refuse("dangling", format!("stream {} names unknown family {f}", s.id)));
                 }
             }
-            if streams.insert(s.id.clone(), LoadedStream { spec: s.clone(), lines, labels }).is_some() {
+            let loaded = validate_stream(s, &text, &labels)?;
+            if streams.insert(s.id.clone(), loaded).is_some() {
                 return Err(refuse("duplicate", format!("stream {}", s.id)));
             }
         }
@@ -270,6 +346,10 @@ impl Corpus {
             }
             if !family_ids.contains(&c.family) {
                 return Err(refuse("dangling", format!("cell {} names unknown family {}", c.id, c.family)));
+            }
+            let canonical = format!("{}.{}/{}/{}/{}", c.family, c.set, c.backend, c.surface, c.stage);
+            if c.id != canonical {
+                return Err(refuse("malformed", format!("cell id {} must be its canonical identity {canonical}", c.id)));
             }
             if !BACKENDS.contains(&c.backend.as_str()) || !SURFACES.contains(&c.surface.as_str()) {
                 return Err(refuse("malformed", format!("cell {}: backend/surface", c.id)));
@@ -308,6 +388,16 @@ impl Corpus {
                 if !any {
                     return Err(refuse("malformed", format!("cell {}: no assertion applies", c.id)));
                 }
+            }
+        }
+        // A reopen/rebuild/full-wal cell is judged against its live cell
+        // (stage equivalence), so that live cell must be enumerated.
+        for c in &manifest.cells {
+            if c.plan == CellPlan::Evaluate
+                && let Some(live) = crate::derived::live_cell_id(c)
+                && !manifest.cells.iter().any(|x| x.id == live && x.plan == CellPlan::Evaluate)
+            {
+                return Err(refuse("dangling", format!("cell {} needs its live cell {live}", c.id)));
             }
         }
         let mut names = BTreeSet::new();

@@ -103,11 +103,63 @@ const CONTROLS: &[Ctl] = &[
         expected: Verdict::UnexpectedGapPass,
         tamper: |o| o["readiness"]["work"]["blocked"] = json!(["t1"]),
     },
+    Ctl {
+        id: "NC-cli-envelope-corrupted",
+        description: "every reopened CLI query reports failure/unsupported schema while keeping its payload",
+        cell: "G1.main/sqlite/cli/reopen",
+        assertion: "G1.cli-envelopes",
+        expected: Verdict::UnexpectedFailure,
+        tamper: |o| {
+            if let Some(m) = o["reopen"].as_object_mut() {
+                for v in m.values_mut() {
+                    v["exit"] = json!(2);
+                    v["ok"] = json!(false);
+                    v["schema_version"] = json!(999);
+                }
+            }
+        },
+    },
+    Ctl {
+        id: "NC-cli-refusal-not-refused",
+        description: "the AppSpec-invalid CLI write reported as a success envelope",
+        cell: "I1.main/sqlite/cli/reopen",
+        assertion: "I1.cli-invalid-refused",
+        expected: Verdict::UnexpectedFailure,
+        tamper: |o| {
+            o["reopen"]["invalid"]["exit"] = json!(0);
+            o["reopen"]["invalid"]["ok"] = json!(true);
+        },
+    },
+    Ctl {
+        id: "NC-cli-wrong-object",
+        description: "a fresh process returns a different object with the same payload",
+        cell: "I1.main/git/cli/reopen",
+        assertion: "I1.cli-identity",
+        expected: Verdict::UnexpectedFailure,
+        tamper: |o| o["reopen"]["show_t1"]["value"]["id"] = json!("0".repeat(64)),
+    },
+    Ctl {
+        id: "NC-cli-spec-digest",
+        description: "the namespace reported bound to a different spec digest",
+        cell: "P1.main/git/cli/reopen",
+        assertion: "P1.cli-effective-spec",
+        expected: Verdict::UnexpectedFailure,
+        tamper: |o| o["reopen"]["app_list"]["value"]["namespaces"][0]["hash"] = json!("0".repeat(64)),
+    },
 ];
+
+/// The real H0 corpus requires every control subject to be enumerated;
+/// smaller test corpora run only the controls whose subject they contain.
+pub const FULL_CORPUS: &str = "h0-bootstrap";
 
 pub fn run(corpus: &Corpus, cells: &[CellRecord]) -> Vec<ControlResult> {
     let mut out = Vec::new();
+    let full = corpus.manifest.corpus == FULL_CORPUS;
     for k in CONTROLS {
+        let in_manifest = corpus.manifest.cells.iter().any(|s| s.id == k.cell && s.mandatory);
+        if !full && !in_manifest {
+            continue;
+        }
         let observed = (|| {
             let rec = cells.iter().find(|c| c.cell_id == k.cell)?;
             if rec.execution_outcome != ExecutionOutcome::Evaluated {
@@ -116,12 +168,12 @@ pub fn run(corpus: &Corpus, cells: &[CellRecord]) -> Vec<ControlResult> {
             let spec = corpus.manifest.cells.iter().find(|s| s.id == k.cell)?;
             let mut obs = rec.evidence.get("observation")?.clone();
             // The untampered observation must match first.
-            let before = evaluate(corpus, spec, &obs, None).into_iter().find(|a| a.id == k.assertion)?;
+            let before = evaluate(corpus, spec, &obs).into_iter().find(|a| a.id == k.assertion)?;
             if !before.verdict.is_match() {
                 return Some(format!("baseline already {:?}", before.verdict));
             }
             (k.tamper)(&mut obs);
-            let after = evaluate(corpus, spec, &obs, None).into_iter().find(|a| a.id == k.assertion)?;
+            let after = evaluate(corpus, spec, &obs).into_iter().find(|a| a.id == k.assertion)?;
             Some(format!("{:?}", after.verdict))
         })();
         let observed = observed.unwrap_or_else(|| "subject cell missing or not evaluated".into());
@@ -133,31 +185,46 @@ pub fn run(corpus: &Corpus, cells: &[CellRecord]) -> Vec<ControlResult> {
             observed,
         });
     }
-    // Record-set controls: an omitted and a duplicated required result.
-    let pick = cells.iter().position(|c| c.mandatory);
+    // Record-set controls (review H6): detection requires the SPECIFIC
+    // diagnostic the mutation introduces, absent from the baseline. An
+    // unrelated setup failure or pre-existing gap never counts.
+    let stub = [ControlResult {
+        id: "x".into(),
+        description: String::new(),
+        detected: true,
+        expected: String::new(),
+        observed: String::new(),
+    }];
+    let pick = cells.iter().find(|c| c.mandatory && c.execution_outcome == ExecutionOutcome::Evaluated && c.expectation_match);
     for (id, description) in [
-        ("NC-omitted-result", "an omitted required result makes the bootstrap inconclusive (exit 2)"),
-        ("NC-duplicate-result", "a duplicated result makes the bootstrap inconclusive (exit 2)"),
+        ("NC-omitted-result", "an omitted required result is reported as that missing cell"),
+        ("NC-duplicate-result", "a duplicated result is reported as that duplicated cell"),
     ] {
-        let observed = match pick {
-            None => "no mandatory cell".to_string(),
-            Some(i) => {
-                let mut v = cells.to_vec();
-                if id == "NC-omitted-result" {
-                    v.remove(i);
+        let (expected, observed, detected) = match pick {
+            None => ("a usable evaluated subject".to_string(), "no evaluated, matching mandatory cell".to_string(), false),
+            Some(subject) => {
+                let want = if id == "NC-omitted-result" {
+                    format!("missing result for required cell {}", subject.cell_id)
                 } else {
-                    v.push(cells[i].clone());
+                    format!("2 results for cell {}", subject.cell_id)
+                };
+                let baseline = bootstrap_verdict(corpus, cells, &stub);
+                let mut v: Vec<CellRecord> = cells.to_vec();
+                if id == "NC-omitted-result" {
+                    v.retain(|c| c.cell_id != subject.cell_id);
+                } else {
+                    v.push(subject.clone());
                 }
-                format!("exit {}", bootstrap_verdict(corpus, &v, &[ControlResult {
-                    id: "x".into(), description: String::new(), detected: true, expected: String::new(), observed: String::new(),
-                }]).exit)
+                let mutated = bootstrap_verdict(corpus, &v, &stub);
+                let introduced = mutated.exit == 2 && mutated.reasons.contains(&want) && !baseline.reasons.contains(&want);
+                (format!("exit 2 with {want:?}"), format!("exit {} introduced={introduced}", mutated.exit), introduced)
             }
         };
         out.push(ControlResult {
             id: id.into(),
             description: description.into(),
-            detected: observed == "exit 2",
-            expected: "exit 2".into(),
+            detected,
+            expected,
             observed,
         });
     }

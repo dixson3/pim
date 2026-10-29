@@ -26,6 +26,10 @@ cd "$ROOT"
 # Ambient store selection is scrubbed: pim reads only --store/.pim/git
 # discovery, and the harness never passes ambient values through.
 for v in $(env | sed -n 's/^\(PIM_[A-Z_]*\)=.*/\1/p'); do unset "$v"; done
+# Ambient Git repository/object/alternate/config/trace overrides are removed
+# (the harness binary/library also refuses them fail-closed), then the
+# hermetic config used by every inherited Git subprocess is set.
+for v in $(env | sed -n 's/^\(GIT_[A-Z0-9_]*\)=.*/\1/p'); do unset "$v"; done
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0
 
 T="$(mktemp -d "${TMPDIR:-/tmp}/pim-h0.XXXXXX")"
@@ -99,6 +103,15 @@ if [ "$MODE" = all ]; then
     --code-revision "$REV" | tee "$RECEIPTS/certify-current-format-safety.log" || crc=$?
   echo "EXIT_CODE=$crc" >>"$RECEIPTS/certify-current-format-safety.log"
   if [ "$rc" -eq 0 ] && [ "$crc" -ne 1 ]; then echo "   FAIL certify current-format-safety exit=$crc (expected refusal 1)"; FAIL=1; fi
+
+  # Adversarial certifier probes on THIS real report: every forgery (empty,
+  # forged, invented, duplicated, re-digested, omitted, relabelled, stale,
+  # synthetic) must be refused as unusable evidence (2).
+  arc=0
+  "$REG_BIN" adversarial --corpus tests/regression --report "$REPORT" --profile current-format-safety \
+    --code-revision "$REV" --expect-original 1 | tee "$RECEIPTS/adversarial-current-format-safety.log" || arc=$?
+  echo "EXIT_CODE=$arc" >>"$RECEIPTS/adversarial-current-format-safety.log"
+  if [ "$rc" -eq 0 ] && [ "$arc" -ne 0 ]; then echo "   FAIL adversarial certifier probes exit=$arc"; FAIL=1; fi
 fi
 
 if [ -n "${H0_RECEIPTS:-}" ]; then

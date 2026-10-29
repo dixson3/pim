@@ -46,6 +46,28 @@ fn surface_cli_cells_assert_semantics_after_reopen_on_both_backends() {
         let obs = &r.evidence["observation"];
         assert_eq!(obs["store_backend"], r.backend.as_str());
         assert!(obs["processes"].as_u64().unwrap() >= 5, "one process per command");
+        // Review H5: exact returned ids and the effective spec are kept.
+        let lm = r.label_map.as_ref().unwrap_or_else(|| panic!("{} has no label map", r.cell_id));
+        assert!(!lm["nodes"].as_object().unwrap().is_empty(), "{}", r.cell_id);
+        for hex in lm["nodes"].as_object().unwrap().values() {
+            assert_eq!(hex.as_str().unwrap().len(), 64, "{}", r.cell_id);
+        }
+        assert_eq!(r.appspec_digests, pim_regression::result::expected_appspec_digests(&c, c.manifest.cells.iter().find(|x| x.id == r.cell_id).unwrap()), "{}", r.cell_id);
+        assert_eq!(r.appspec_digests.len(), 1, "{}", r.cell_id);
+        // Review H4: every reopened envelope is recorded in full.
+        for (q, e) in obs["reopen"].as_object().unwrap() {
+            for k in ["exit", "ok", "schema_version", "data_keys", "error_code"] {
+                assert!(e.get(k).is_some(), "{} {q} lacks {k}", r.cell_id);
+            }
+        }
+        let spec = c.manifest.cells.iter().find(|x| x.id == r.cell_id).unwrap();
+        pim_regression::result::validate_record(&c, spec, r, &recs, false).unwrap_or_else(|e| panic!("{e}"));
+    }
+    // CLI envelope / refusal / identity / spec controls detect their violation.
+    let k = pim_regression::controls::run(&c, &recs);
+    for id in ["NC-cli-envelope-corrupted", "NC-cli-refusal-not-refused", "NC-cli-wrong-object", "NC-cli-spec-digest"] {
+        let x = k.iter().find(|x| x.id == id).unwrap();
+        assert!(x.detected, "{id}: expected {} observed {}", x.expected, x.observed);
     }
     s.close().unwrap();
     assert_eq!(std::fs::read_dir(parent.path()).unwrap().count(), 0);

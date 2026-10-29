@@ -13,7 +13,6 @@
 //!   refs (no snapshots), folded from the full WAL.
 
 use std::collections::BTreeMap;
-use std::process::Command;
 
 use pim_app::store::{OpenMode, with_store};
 use pim_core::ids::{Namespace, ReplicaId};
@@ -36,14 +35,9 @@ pub struct LogicalRun {
     pub store_uri: String,
 }
 
-/// Git CLI with hermetic configuration (no system/global config).
+/// Git CLI with a cleared, hermetic environment ([`crate::isolation`]).
 pub fn git(args: &[&str]) -> Result<String, SetupError> {
-    let out = Command::new("git")
-        .args(args)
-        .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", "/dev/null")
-        .env("GIT_TERMINAL_PROMPT", "0")
-        .output()?;
+    let out = crate::isolation::git_command().args(args).output()?;
     if !out.status.success() {
         return Err(SetupError(format!(
             "git {}: {}",
@@ -173,6 +167,10 @@ pub fn run_logical(fx: &Fixture, backend: &str, scratch: &Scratch, full_wal: boo
         stages.insert("full-wal".to_string(), o);
     }
 
+    let lm = serde_json::to_value(&labels)?;
+    for o in stages.values_mut() {
+        o["label_map"] = lm.clone();
+    }
     Ok(LogicalRun {
         stages,
         labels,
@@ -238,8 +236,9 @@ pub fn scoped(obs: &Value, at: &str) -> Value {
     v
 }
 
-/// Evaluate the oracle assertions of `spec` against a stage observation.
-pub fn evaluate(corpus: &Corpus, spec: &CellSpec, obs: &Value, live: Option<&Value>) -> Vec<AssertionResult> {
+/// Evaluate the ORACLE-FILE assertions of `spec` against a stage
+/// observation (derived checks live in [`crate::derived`]).
+pub fn evaluate(corpus: &Corpus, spec: &CellSpec, obs: &Value) -> Vec<AssertionResult> {
     let mut out = Vec::new();
     let Some((oracle, _)) = corpus.oracles.get(&spec.family) else {
         return out;
@@ -260,41 +259,28 @@ pub fn evaluate(corpus: &Corpus, spec: &CellSpec, obs: &Value, live: Option<&Val
             owner: a.owner.clone(),
         });
     }
-    // Every step met its declared expectation (live only).
-    if spec.stage == "live"
-        && let Some(unmet) = obs.get("steps_unmet").and_then(Value::as_array)
-    {
-        out.push(synthetic_assertion(
-            &format!("{}.steps-as-declared", spec.family),
-            "every load step succeeded or was rejected exactly as the fixture declares, with zero journal change on rejection",
-            unmet.is_empty(),
-        ));
-    }
-    if let Some(live) = live
-        && spec.set != "target"
-        && spec.stage != "live"
-        && spec.surface == "library"
-    {
-        let diff = stage_equivalent(live, obs);
-        out.push(synthetic_assertion(
-            &format!("{}.{}.stage-equivalence.{}", spec.family, spec.set, spec.stage),
-            &format!("stable observation equals the live load (differs in: {diff:?})"),
-            diff.is_empty(),
-        ));
-    }
     out
 }
 
-fn synthetic_assertion(id: &str, description: &str, ok: bool) -> AssertionResult {
-    AssertionResult {
-        id: id.to_string(),
-        authority: crate::fixture::Authority::Accepted,
-        source: vec!["accepted P2 reload/identity boundary (docs/regression/current-format-contract.md)".into()],
-        description: description.to_string(),
-        expect: crate::fixture::Expectation::Pass,
-        verdict: if ok { Verdict::ShippedPass } else { Verdict::UnexpectedFailure },
-        owner: None,
+/// Effective app -> spec hash, as resolved from the store's `_config`
+/// (logical observations) or `pim app list` (CLI observations).
+pub fn effective_digests(obs: &Value) -> BTreeMap<String, String> {
+    let mut m = BTreeMap::new();
+    if let Some(b) = obs.get("bindings").and_then(Value::as_object) {
+        for v in b.values() {
+            if let (Some(a), Some(h)) = (v["app"].as_str(), v["hash"].as_str()) {
+                m.insert(a.to_string(), h.to_string());
+            }
+        }
     }
+    if let Some(ns) = obs.pointer("/reopen/app_list/value/namespaces").and_then(Value::as_array) {
+        for v in ns {
+            if let (Some(a), Some(h)) = (v["app"].as_str(), v["hash"].as_str()) {
+                m.insert(a.to_string(), h.to_string());
+            }
+        }
+    }
+    m
 }
 
 /// A base record for `spec` (no observation yet).
@@ -345,9 +331,16 @@ pub fn finish(mut r: CellRecord, assertions: Vec<AssertionResult>, obs: &Value) 
     r.execution_outcome = ExecutionOutcome::Evaluated;
     r.semantic_status = status;
     r.expectation_match = matched;
-    r.observation_sha256 = Some(sha256_hex(serde_json::to_string(obs).unwrap_or_default().as_bytes()));
+    r.observation_sha256 = Some(observation_sha256(obs));
     r.evidence = json!({"observation": obs});
+    r.label_map = obs.get("label_map").cloned();
+    r.appspec_digests = effective_digests(obs);
     r
+}
+
+/// The digest binding a record to its observation.
+pub fn observation_sha256(obs: &Value) -> String {
+    sha256_hex(serde_json::to_string(obs).unwrap_or_default().as_bytes())
 }
 
 pub fn setup_failed(mut r: CellRecord, e: &SetupError) -> CellRecord {
@@ -383,16 +376,15 @@ pub fn logical_records(corpus: &Corpus, run: &Result<LogicalRun, SetupError>, sp
                         return setup_failed(r, &SetupError(format!("stage {} was not produced", spec.stage)));
                     };
                     let live = run.stages.get("live");
-                    let a = evaluate(corpus, spec, obs, if spec.stage == "live" { None } else { live });
+                    let mut a = evaluate(corpus, spec, obs);
+                    match crate::derived::assertions(spec, obs, live) {
+                        Ok(d) => a.extend(d),
+                        Err(e) => return setup_failed(r, &SetupError(e)),
+                    }
                     let mut r = finish(r, a, obs);
-                    r.appspec_digests = run.appspec_digests.clone();
                     r.identity_mode = "logical-labels".into();
-                    r.label_map = Some(serde_json::to_value(&run.labels).unwrap_or_default());
-                    r.evidence = json!({
-                        "store": run.store_uri.split(':').next(),
-                        "api": "pim-app Context + generic verbs/app commands; core Store::rebuild",
-                        "observation": obs,
-                    });
+                    r.evidence["store"] = json!(run.store_uri.split(':').next());
+                    r.evidence["api"] = json!("pim-app Context + generic verbs/app commands; core Store::rebuild");
                     r
                 }
             }

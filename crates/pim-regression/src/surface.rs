@@ -24,9 +24,23 @@ use crate::result::CellRecord;
 use crate::runner::{evaluate, finish};
 use crate::scratch::Scratch;
 
-/// One CLI invocation: id, actor, argv (with `$label`), label for the node
-/// in `data.node.id`, expected exit code.
-type Inv = (&'static str, &'static str, &'static [&'static str], Option<&'static str>, i32);
+/// One CLI load invocation.
+struct Inv {
+    id: &'static str,
+    actor: &'static str,
+    args: &'static [&'static str],
+    /// Label for `data.node.id`.
+    node: Option<&'static str>,
+    /// Label for `data.node.edges_out[0].id` (the edge this command added).
+    edge: Option<&'static str>,
+    /// Label for `data.added.id` (the ref this command added).
+    reference: Option<&'static str>,
+}
+
+const fn inv(id: &'static str, actor: &'static str, args: &'static [&'static str]) -> Inv {
+    Inv { id, actor, args, node: None, edge: None, reference: None }
+}
+
 /// A post-load query: name, argv, normalizer.
 type Q = (&'static str, &'static [&'static str], &'static str);
 
@@ -41,20 +55,21 @@ const I1: Program = Program {
     ns: "work",
     app: "issue",
     load: &[
-        ("create", "alice", &["create", "Ship record"], Some("t1"), 0),
-        ("claim", "alice", &["claim", "$t1"], None, 0),
-        ("comment", "alice", &["comment", "$t1", "evidence: logs attached"], None, 0),
-        ("ref", "alice", &["ref", "add", "$t1", "--kind", "url", "--target", "https://example.invalid/pr/1", "--role", "evidence"], None, 0),
-        ("close1", "alice", &["close", "$t1", "--reason", "shipped"], None, 0),
-        ("reopen", "bob", &["reopen", "$t1"], None, 0),
-        ("close2", "bob", &["close", "$t1", "--reason", "shipped again"], None, 0),
+        Inv { node: Some("t1"), ..inv("create", "alice", &["create", "Ship record"]) },
+        inv("claim", "alice", &["claim", "$t1"]),
+        inv("comment", "alice", &["comment", "$t1", "evidence: logs attached"]),
+        Inv { reference: Some("r1"), ..inv("ref", "alice", &["ref", "add", "$t1", "--kind", "url", "--target", "https://example.invalid/pr/1", "--role", "evidence"]) },
+        inv("close1", "alice", &["close", "$t1", "--reason", "shipped"]),
+        inv("reopen", "bob", &["reopen", "$t1"]),
+        inv("close2", "bob", &["close", "$t1", "--reason", "shipped again"]),
     ],
     reopen: &[
+        ("app_list", &["app", "list"], "bindings"),
         ("show_t1", &["node", "show", "$t1"], "node"),
         ("ready", &["ready"], "ready"),
         ("invalid", &["node", "create", "--kind", "bogus", "--prop-str", "title=x"], "error"),
         ("show_t1_after", &["node", "show", "$t1"], "node"),
-        ("list_after", &["node", "list"], "count"),
+        ("list_after", &["node", "list"], "nodes"),
     ],
 };
 
@@ -62,10 +77,11 @@ const G1: Program = Program {
     ns: "rules",
     app: "guidance",
     load: &[
-        ("old", "alice", &["remember", "Use tabs", "--scope", "repo", "--strength", "should"], Some("old"), 0),
-        ("new", "alice", &["remember", "Use spaces", "--scope", "repo", "--supersedes", "$old"], Some("new"), 0),
+        Inv { node: Some("old"), ..inv("old", "alice", &["remember", "Use tabs", "--scope", "repo", "--strength", "should"]) },
+        Inv { node: Some("new"), edge: Some("sup"), ..inv("new", "alice", &["remember", "Use spaces", "--scope", "repo", "--supersedes", "$old"]) },
     ],
     reopen: &[
+        ("app_list", &["app", "list"], "bindings"),
         ("recall_repo", &["recall", "--scope", "repo"], "nodes"),
         ("show_old", &["node", "show", "$old"], "node"),
         ("show_new", &["node", "show", "$new"], "node"),
@@ -76,12 +92,13 @@ const P1: Program = Program {
     ns: "prov",
     app: "provenance",
     load: &[
-        ("src", "alice", &["node", "create", "--kind", "source", "--prop-str", "title=Paper", "--label", "source:paper"], Some("src"), 0),
-        ("c1", "alice", &["claim-fact", "Water boils at 100C", "--source", "$src"], Some("c1"), 0),
-        ("e1", "alice", &["support", "$c1", "measured at sea level", "--evidence", "measurement"], Some("e1"), 0),
-        ("e2", "alice", &["refute", "$c1", "differs at altitude", "--confidence", "0.6"], Some("e2"), 0),
+        Inv { node: Some("src"), ..inv("src", "alice", &["node", "create", "--kind", "source", "--prop-str", "title=Paper", "--label", "source:paper"]) },
+        Inv { node: Some("c1"), edge: Some("cite"), ..inv("c1", "alice", &["claim-fact", "Water boils at 100C", "--source", "$src"]) },
+        Inv { node: Some("e1"), edge: Some("sup"), ..inv("e1", "alice", &["support", "$c1", "measured at sea level", "--evidence", "measurement"]) },
+        Inv { node: Some("e2"), edge: Some("ref"), ..inv("e2", "alice", &["refute", "$c1", "differs at altitude", "--confidence", "0.6"]) },
     ],
     reopen: &[
+        ("app_list", &["app", "list"], "bindings"),
         ("incoming", &["edge", "list", "$c1", "--incoming"], "edges"),
         ("show_c1", &["node", "show", "$c1"], "node"),
     ],
@@ -108,7 +125,7 @@ pub fn run(corpus: &Corpus, spec: &CellSpec, scratch: &Scratch, opts: &RunOption
             }
             let prog = program(&spec.family).ok_or_else(|| SetupError(format!("no CLI program for {}", spec.family)))?;
             let obs = run_cli(prog, &spec.backend, bin, scratch)?;
-            let a = evaluate(corpus, spec, &obs, None);
+            let a = evaluate(corpus, spec, &obs);
             let mut rec = finish(r, a, &obs);
             rec.identity_mode = "subprocess".into();
             rec.evidence["api"] = json!(format!("real pim executable {} in fresh child processes with explicit --store", bin.display()));
@@ -121,7 +138,7 @@ pub fn run(corpus: &Corpus, spec: &CellSpec, scratch: &Scratch, opts: &RunOption
                 .as_deref()
                 .ok_or_else(|| SetupError("rust-facade cell needs --facade-receipt (captured selector output)".into()))?;
             let obs = facade(path)?;
-            let a = evaluate(corpus, spec, &obs, None);
+            let a = evaluate(corpus, spec, &obs);
             let mut rec = finish(r, a, &obs);
             rec.identity_mode = "none".into();
             rec.evidence["api"] = json!("captured `cargo test --locked -p pim-node --test roundtrip --test verbs_roundtrip --test app_verbs` (rust-facade, not native runtime)");
@@ -154,6 +171,19 @@ fn cli(bin: &Path, cwd: &Path, home: &Path, actor: &str, args: &[String]) -> Res
     Ok((out.status.code().unwrap_or(-1), v))
 }
 
+/// The envelope of one CLI invocation, recorded in full (review H4).
+fn envelope(code: i32, v: &Value) -> Value {
+    let keys: Vec<String> = v["data"].as_object().map(|m| m.keys().cloned().collect()).unwrap_or_default();
+    json!({
+        "exit": code,
+        "ok": v["ok"],
+        "schema_version": v["schema_version"],
+        "data_keys": keys,
+        "data_app": v["data"]["app"],
+        "error_code": v["error"]["code"],
+    })
+}
+
 fn run_cli(prog: &Program, backend: &str, bin: &Path, scratch: &Scratch) -> Result<Value, SetupError> {
     let dir = scratch.fresh_dir(&format!("cli-{}-{backend}", prog.app))?;
     let cwd = scratch.fresh_dir(&format!("cli-{}-{backend}-cwd", prog.app))?;
@@ -169,11 +199,14 @@ fn run_cli(prog: &Program, backend: &str, bin: &Path, scratch: &Scratch) -> Resu
         v.extend(rest);
         v
     };
-    let mut labels: BTreeMap<String, String> = BTreeMap::new();
-    let subst = |args: &[&str], labels: &BTreeMap<String, String>| -> Result<Vec<String>, SetupError> {
+    // Exact ids returned by the load processes (review H5).
+    let mut nodes: BTreeMap<String, String> = BTreeMap::new();
+    let mut edges: BTreeMap<String, String> = BTreeMap::new();
+    let mut refs: BTreeMap<String, String> = BTreeMap::new();
+    let subst = |args: &[&str], nodes: &BTreeMap<String, String>| -> Result<Vec<String>, SetupError> {
         args.iter()
             .map(|a| match a.strip_prefix('$') {
-                Some(l) => labels.get(l).cloned().ok_or_else(|| SetupError(format!("unresolved ${l}"))),
+                Some(l) => nodes.get(l).cloned().ok_or_else(|| SetupError(format!("unresolved ${l}"))),
                 None => Ok(a.to_string()),
             })
             .collect()
@@ -182,31 +215,45 @@ fn run_cli(prog: &Program, backend: &str, bin: &Path, scratch: &Scratch) -> Resu
     let mut load = serde_json::Map::new();
     let (code, v) = cli(bin, &cwd, &home, "alice", &global(vec!["init".into(), "--app".into(), prog.app.into()]))?;
     processes += 1;
-    load.insert("init".into(), json!({"exit": code, "ok": v["ok"], "app": v["data"]["app"]}));
-    for (id, actor, args, label, want) in prog.load {
-        let (code, v) = cli(bin, &cwd, &home, actor, &global(subst(args, &labels)?))?;
+    let mut e = envelope(code, &v);
+    e["hash"] = v["data"]["hash"].clone();
+    load.insert("init".into(), e);
+    for i in prog.load {
+        let (code, v) = cli(bin, &cwd, &home, i.actor, &global(subst(i.args, &nodes)?))?;
         processes += 1;
-        if let Some(l) = label {
-            let nid = v["data"]["node"]["id"].as_str().ok_or_else(|| SetupError(format!("{id}: no data.node.id in {v}")))?;
-            labels.insert(l.to_string(), nid.to_string());
+        let d = &v["data"];
+        let grab = |p: &str, what: &str| -> Result<String, SetupError> {
+            d.pointer(p).and_then(Value::as_str).map(str::to_string).ok_or_else(|| SetupError(format!("{}: no {what} at data{p} in {v}", i.id)))
+        };
+        if let Some(l) = i.node {
+            nodes.insert(l.into(), grab("/node/id", "node id")?);
         }
-        load.insert(id.to_string(), json!({"exit": code, "expected_exit": want, "error_code": v["error"]["code"]}));
+        if let Some(l) = i.edge {
+            edges.insert(l.into(), grab("/node/edges_out/0/id", "edge id")?);
+        }
+        if let Some(l) = i.reference {
+            refs.insert(l.into(), grab("/added/id", "ref id")?);
+        }
+        load.insert(i.id.to_string(), envelope(code, &v));
     }
+    let all: Vec<(&String, &String)> = nodes.iter().chain(edges.iter()).chain(refs.iter()).collect();
     let name_of = |hex: &str| {
-        labels
-            .iter()
+        all.iter()
             .find(|(_, v)| v.as_str() == hex)
-            .map(|(k, _)| k.clone())
+            .map(|(k, _)| (*k).clone())
             .unwrap_or_else(|| format!("#{}", &hex[..hex.len().min(12)]))
     };
     let node = |n: &Value| {
         json!({
+            "id": n["id"],
             "kind": n["kind"], "status": n["status"], "effective_status": n["effective_status"],
             "close_reason": n["close_reason"], "labels": n["labels"],
-            "props": {"assignee": n["props"]["assignee"], "status": n["props"]["status"], "text": n["props"]["text"], "app": n["props"]["app"]},
+            "props": {"assignee": n["props"]["assignee"], "status": n["props"]["status"], "text": n["props"]["text"], "app": n["props"]["app"], "app_hash": n["props"]["app_hash"]},
             "comments": n["comments"].as_array().map(|a| a.iter().map(|c| json!({"body": c["body"], "by": c["by"]})).collect::<Vec<_>>()),
-            "refs": n["refs"].as_array().map(|a| a.iter().map(|r| json!({"kind": r["kind"], "target": r["target"], "role": r["role"]})).collect::<Vec<_>>()),
-            "edges_out": n["edges_out"].as_array().map(|a| a.iter().map(|e| json!({"type": e["type"], "to": name_of(e["to"].as_str().unwrap_or("")), "props": e["props"]})).collect::<Vec<_>>()),
+            "refs": n["refs"].as_array().map(|a| a.iter().map(|r| json!({"id": r["id"], "kind": r["kind"], "target": r["target"], "role": r["role"]})).collect::<Vec<_>>()),
+            "edges_out": n["edges_out"].as_array().map(|a| a.iter().map(|e| json!({
+                "id": e["id"], "type": e["type"], "to": name_of(e["to"].as_str().unwrap_or("")), "to_id": e["to"], "props": e["props"],
+            })).collect::<Vec<_>>()),
         })
     };
     let ids = |a: &Value| {
@@ -216,32 +263,40 @@ fn run_cli(prog: &Program, backend: &str, bin: &Path, scratch: &Scratch) -> Resu
     };
     let mut reopen = serde_json::Map::new();
     for (name, args, kind) in prog.reopen {
-        let (code, v) = cli(bin, &cwd, &home, "alice", &global(subst(args, &labels)?))?;
+        let (code, v) = cli(bin, &cwd, &home, "alice", &global(subst(args, &nodes)?))?;
         processes += 1;
         let d = &v["data"];
         let norm = match *kind {
             "node" => node(&d["node"]),
             "ready" => json!(ids(&d["ready"])),
             "nodes" => json!(ids(&d["nodes"])),
-            "count" => json!(d["nodes"].as_array().map(Vec::len)),
+            "bindings" => json!({"namespaces": d["namespaces"].as_array().map(|a| a.iter().map(|n| json!({
+                "namespace": n["namespace"], "app": n["app"], "hash": n["hash"], "ambiguous": n["ambiguous"],
+            })).collect::<Vec<_>>())}),
             "edges" => {
                 let mut v: Vec<Value> = d["edges"]
                     .as_array()
-                    .map(|a| a.iter().map(|e| json!({"type": e["type"], "from": name_of(e["from"].as_str().unwrap_or("")), "confidence": e["props"]["confidence"]})).collect())
+                    .map(|a| a.iter().map(|e| json!({
+                        "id": e["id"], "type": e["type"], "from": name_of(e["from"].as_str().unwrap_or("")), "from_id": e["from"],
+                        "to_id": e["to"], "confidence": e["props"]["confidence"],
+                    })).collect())
                     .unwrap_or_default();
                 v.sort_by_key(|e| e["type"].as_str().unwrap_or("").to_string());
                 json!(v)
             }
-            _ => json!({"error_code": v["error"]["code"]}),
+            _ => Value::Null,
         };
-        reopen.insert(name.to_string(), json!({"exit": code, "ok": v["ok"], "schema_version": v["schema_version"], "value": norm}));
+        let mut e = envelope(code, &v);
+        e["value"] = norm;
+        reopen.insert(name.to_string(), e);
     }
     Ok(json!({
         "processes": processes,
         "store_backend": backend,
+        "app": prog.app,
         "load": load,
         "reopen": reopen,
-        "labels": labels.keys().collect::<Vec<_>>(),
+        "label_map": {"nodes": nodes, "edges": edges, "refs": refs},
     }))
 }
 

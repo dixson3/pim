@@ -42,8 +42,9 @@ fn corpus(dir: &Path, edit: impl FnOnce(&mut Value, &mut Value, &mut Value)) {
     let mut fx = fixture();
     let mut or = oracle();
     let mut cells = json!([
-        {"id": "T1/sqlite/live", "family": "T1", "set": "main", "backend": "sqlite", "surface": "library", "stage": "live", "mandatory": true, "plan": "evaluate"},
-        {"id": "T1/git/rebuild", "family": "T1", "set": "main", "backend": "git", "surface": "library", "stage": "rebuild", "mandatory": true, "plan": "evaluate"}
+        {"id": "T1.main/sqlite/library/live", "family": "T1", "set": "main", "backend": "sqlite", "surface": "library", "stage": "live", "mandatory": true, "plan": "evaluate"},
+        {"id": "T1.main/git/library/live", "family": "T1", "set": "main", "backend": "git", "surface": "library", "stage": "live", "mandatory": true, "plan": "evaluate"},
+        {"id": "T1.main/git/library/rebuild", "family": "T1", "set": "main", "backend": "git", "surface": "library", "stage": "rebuild", "mandatory": true, "plan": "evaluate"}
     ]);
     edit(&mut fx, &mut or, &mut cells);
     std::fs::create_dir_all(dir.join("fixtures")).unwrap();
@@ -63,7 +64,7 @@ fn corpus(dir: &Path, edit: impl FnOnce(&mut Value, &mut Value, &mut Value)) {
             "oracle": {"path": "oracles/T1.json", "sha256": sha256_hex(or_text.as_bytes())}
         }],
         "cells": cells,
-        "profiles": [{"name": "p", "description": "d", "cells": ["T1/sqlite/live"]}]
+        "profiles": [{"name": "p", "description": "d", "cells": ["T1.main/sqlite/library/live"]}]
     });
     std::fs::write(dir.join("manifest.json"), serde_json::to_string_pretty(&manifest).unwrap()).unwrap();
 }
@@ -84,7 +85,7 @@ fn manifest_valid_corpus_is_admitted() {
     let d = tempfile::tempdir().unwrap();
     corpus(d.path(), |_, _, _| {});
     let c = Corpus::load(d.path()).unwrap();
-    assert_eq!(c.manifest.cells.len(), 2);
+    assert_eq!(c.manifest.cells.len(), 3);
     assert_eq!(c.corpus_digest.len(), 64);
 }
 
@@ -173,12 +174,23 @@ fn manifest_rejects_dangling_and_malformed_references() {
     }
     let d = tempfile::tempdir().unwrap();
     corpus(d.path(), |_, _, _| {});
-    rewrite_manifest(d.path(), |m| m["profiles"][0]["cells"] = json!(["T1/sqlite/live", "T1/sqlite/live"]));
+    rewrite_manifest(d.path(), |m| m["profiles"][0]["cells"] = json!(["T1.main/sqlite/library/live", "T1.main/sqlite/library/live"]));
     assert_eq!(kind_of(d.path()), "duplicate");
     let d = tempfile::tempdir().unwrap();
     corpus(d.path(), |_, _, _| {});
-    rewrite_manifest(d.path(), |m| m["profiles"][0]["cells"] = json!(["T1/none"]));
+    rewrite_manifest(d.path(), |m| m["profiles"][0]["cells"] = json!(["T1.main/none/library/x"]));
     assert_eq!(kind_of(d.path()), "dangling");
+    // A rebuild cell without its live cell cannot be judged for stage
+    // equivalence (the test corpus names cells by its own convention).
+    let d = tempfile::tempdir().unwrap();
+    corpus(d.path(), |_, _, c| {
+        c.as_array_mut().unwrap().remove(1);
+    });
+    assert_eq!(kind_of(d.path()), "dangling");
+    // Cell identity is canonical, derived from its fields.
+    let d = tempfile::tempdir().unwrap();
+    corpus(d.path(), |_, _, c| c[0]["id"] = json!("T1/sqlite/live"));
+    assert_eq!(kind_of(d.path()), "malformed");
 }
 
 #[test]
@@ -243,7 +255,7 @@ fn manifest_scratch_is_removed_on_success_and_on_setup_failure() {
         ..RunOptions::default()
     };
     let r = bootstrap(d.path(), &opts).unwrap();
-    assert_eq!(r.cells.len(), 2);
+    assert_eq!(r.cells.len(), 3);
     assert!(r.cells.iter().all(|c| c.semantic_status == pim_regression::result::SemanticStatus::ShippedPass), "{:#?}", r.cells);
     assert_eq!(entries(parent.path()), 0, "scratch removed after success");
 
@@ -335,7 +347,8 @@ fn manifest_reopen_cell_cannot_pass_with_zero_assertions() {
     let d = tempfile::tempdir().unwrap();
     corpus(d.path(), |_, o, c| {
         o["assertions"][0]["at"] = json!("ab");
-        c[1]["stage"] = json!("reopen");
+        c[2]["stage"] = json!("reopen");
+        c[2]["id"] = json!("T1.main/git/library/reopen");
     });
     let e = Corpus::load(d.path()).unwrap_err();
     assert_eq!(e.kind, "malformed");
@@ -345,7 +358,135 @@ fn manifest_reopen_cell_cannot_pass_with_zero_assertions() {
     corpus(d.path(), |_, o, c| {
         o["assertions"][0]["check"] = json!({"op": "exists", "path": "nodes"});
         o["assertions"][0]["stages"] = json!(["live", "reopen"]);
-        c[1]["stage"] = json!("reopen");
+        c[2]["stage"] = json!("reopen");
+        c[2]["id"] = json!("T1.main/git/library/reopen");
     });
     assert_eq!(kind_of(d.path()), "ok");
+}
+
+/// Copy the committed corpus into `dir` (every pinned file).
+fn copy_committed(dir: &Path) {
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/regression");
+    for sub in ["", "fixtures", "oracles", "streams"] {
+        std::fs::create_dir_all(dir.join(sub)).unwrap();
+        for e in std::fs::read_dir(src.join(sub)).unwrap() {
+            let e = e.unwrap();
+            if e.file_type().unwrap().is_file() {
+                std::fs::copy(e.path(), dir.join(sub).join(e.file_name())).unwrap();
+            }
+        }
+    }
+}
+
+/// Re-pin a stream file in the copied manifest (so admission, not the
+/// stale-digest check, is what is exercised).
+fn repin(dir: &Path, rel: &str) {
+    let digest = sha256_hex(&std::fs::read(dir.join(rel)).unwrap());
+    rewrite_manifest(dir, |m| {
+        for s in m["streams"].as_array_mut().unwrap() {
+            for k in ["iotas", "labels"] {
+                if s[k]["path"] == rel {
+                    s[k]["sha256"] = json!(digest);
+                }
+            }
+        }
+    });
+}
+
+/// Review H3: a correctly re-pinned malformed captured stream is refused
+/// at admission — before any scratch or store exists — never replayed in
+/// part.
+#[test]
+fn manifest_rejects_repinned_malformed_streams_before_any_store() {
+    type Edit = Box<dyn Fn(&mut Vec<String>, &mut Value)>;
+    let cases: Vec<(&str, &str, Edit)> = vec![
+        ("unknown field", "malformed", Box::new(|l, _| {
+            let mut v: Value = serde_json::from_str(&l[0]).unwrap();
+            v["unknown_review_field"] = json!(1);
+            l[0] = serde_json::to_string(&v).unwrap();
+        })),
+        ("does not hash to its id", "malformed", Box::new(|l, _| {
+            let mut v: Value = serde_json::from_str(&l[0]).unwrap();
+            v["target"] = json!("ab".repeat(32));
+            l[0] = serde_json::to_string(&v).unwrap();
+        })),
+        ("duplicate stamp", "duplicate", Box::new(|l, _| {
+            let first = l[0].clone();
+            l.push(first);
+        })),
+        ("not JSON", "malformed", Box::new(|l, _| l[3] = "{not json".into())),
+        ("label to an id the stream never creates", "dangling", Box::new(|_, lab| lab["P1"]["nodes"]["c1"] = json!("00".repeat(32)))),
+        ("unknown label key", "malformed", Box::new(|_, lab| lab["P1"]["surprise"] = json!({}))),
+        ("labels missing a family", "malformed", Box::new(|_, lab| {
+            lab.as_object_mut().unwrap().remove("X1");
+        })),
+    ];
+    for (name, kind, edit) in cases {
+        let d = tempfile::tempdir().unwrap();
+        copy_committed(d.path());
+        let ip = d.path().join("streams/pxx-valid.jsonl");
+        let lp = d.path().join("streams/pxx-valid.labels.json");
+        let mut lines: Vec<String> = std::fs::read_to_string(&ip).unwrap().lines().map(str::to_string).collect();
+        let mut labels: Value = serde_json::from_str(&std::fs::read_to_string(&lp).unwrap()).unwrap();
+        edit(&mut lines, &mut labels);
+        std::fs::write(&ip, lines.join("\n") + "\n").unwrap();
+        std::fs::write(&lp, serde_json::to_string_pretty(&labels).unwrap()).unwrap();
+        repin(d.path(), "streams/pxx-valid.jsonl");
+        repin(d.path(), "streams/pxx-valid.labels.json");
+        assert_eq!(kind_of(d.path()), kind, "{name}: {:?}", Corpus::load(d.path()).err());
+        let parent = tempfile::tempdir().unwrap();
+        let opts = RunOptions {
+            code_revision: "test".into(),
+            scratch_parent: Some(parent.path().to_path_buf()),
+            ..RunOptions::default()
+        };
+        assert!(bootstrap(d.path(), &opts).is_err(), "{name}: bootstrap must refuse");
+        assert_eq!(entries(parent.path()), 0, "{name}: no scratch/store was created");
+    }
+    // The unmodified copy is admitted (the edits, not the copy, are refused).
+    let d = tempfile::tempdir().unwrap();
+    copy_committed(d.path());
+    assert_eq!(kind_of(d.path()), "ok");
+}
+
+/// Review H2: ambient Git repository/object/alternate/config/trace
+/// overrides are refused before anything runs; an external sentinel
+/// directory stays untouched.
+#[test]
+fn manifest_ambient_git_overrides_are_refused_and_write_nothing_outside() {
+    let bin = env!("CARGO_BIN_EXE_pim-regression");
+    let corpus_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/regression");
+    let sentinel = tempfile::tempdir().unwrap();
+    let s = sentinel.path();
+    let out_dir = tempfile::tempdir().unwrap();
+    let report = out_dir.path().join("report.json");
+    let cases: Vec<(&str, String)> = vec![
+        ("GIT_OBJECT_DIRECTORY", s.display().to_string()),
+        ("GIT_DIR", s.display().to_string()),
+        ("GIT_ALTERNATE_OBJECT_DIRECTORIES", s.display().to_string()),
+        ("GIT_COMMON_DIR", s.display().to_string()),
+        ("GIT_INDEX_FILE", s.join("index").display().to_string()),
+        ("GIT_CONFIG_PARAMETERS", "'core.hooksPath'='/tmp'".into()),
+        ("GIT_CONFIG_COUNT", "1".into()),
+        ("GIT_CONFIG_GLOBAL", s.join("gitconfig").display().to_string()),
+        ("GIT_TRACE", s.join("trace").display().to_string()),
+        ("GIT_TRACE_PACKET", s.join("packet").display().to_string()),
+    ];
+    for (k, v) in cases {
+        let out = Command::new(bin)
+            .args(["bootstrap", "--corpus"])
+            .arg(&corpus_dir)
+            .arg("--report")
+            .arg(&report)
+            .args(["--code-revision", "test"])
+            .env(k, &v)
+            .output()
+            .unwrap();
+        assert_eq!(out.status.code(), Some(2), "{k}: {}", String::from_utf8_lossy(&out.stderr));
+        assert!(String::from_utf8_lossy(&out.stderr).contains(k), "{k} named in the refusal");
+        assert_eq!(entries(s), 0, "{k}: nothing written to the external sentinel");
+        assert!(!report.exists(), "{k}: no report written");
+    }
+    // The allowlisted hermetic values are accepted (the refusal is specific).
+    assert!(pim_regression::isolation::ALLOWED.iter().any(|(k, v)| *k == "GIT_CONFIG_GLOBAL" && *v == Some("/dev/null")));
 }

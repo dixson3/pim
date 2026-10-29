@@ -151,25 +151,316 @@
         "plan-008 S-49",
         "design/corpus-contract.md CLI cells"
       ],
-      "description": "remember commands succeeded",
+      "description": "remember commands returned success envelopes under the guidance app",
       "at": "final",
       "check": {
         "op": "all",
         "checks": [
           {
-            "op": "eq",
-            "path": "load.init.exit",
-            "value": 0
+            "op": "all",
+            "checks": [
+              {
+                "op": "eq",
+                "path": "load.init.exit",
+                "value": 0
+              },
+              {
+                "op": "eq",
+                "path": "load.init.ok",
+                "value": true
+              },
+              {
+                "op": "eq",
+                "path": "load.init.schema_version",
+                "value": 1
+              },
+              {
+                "op": "contains",
+                "path": "load.init.data_keys",
+                "value": "namespace"
+              },
+              {
+                "op": "eq",
+                "path": "load.init.error_code",
+                "value": null
+              },
+              {
+                "op": "eq",
+                "path": "load.init.data_app",
+                "value": "guidance"
+              }
+            ]
+          },
+          {
+            "op": "all",
+            "checks": [
+              {
+                "op": "eq",
+                "path": "load.old.exit",
+                "value": 0
+              },
+              {
+                "op": "eq",
+                "path": "load.old.ok",
+                "value": true
+              },
+              {
+                "op": "eq",
+                "path": "load.old.schema_version",
+                "value": 1
+              },
+              {
+                "op": "contains",
+                "path": "load.old.data_keys",
+                "value": "node"
+              },
+              {
+                "op": "eq",
+                "path": "load.old.error_code",
+                "value": null
+              },
+              {
+                "op": "eq",
+                "path": "load.old.data_app",
+                "value": "guidance"
+              }
+            ]
+          },
+          {
+            "op": "all",
+            "checks": [
+              {
+                "op": "eq",
+                "path": "load.new.exit",
+                "value": 0
+              },
+              {
+                "op": "eq",
+                "path": "load.new.ok",
+                "value": true
+              },
+              {
+                "op": "eq",
+                "path": "load.new.schema_version",
+                "value": 1
+              },
+              {
+                "op": "contains",
+                "path": "load.new.data_keys",
+                "value": "node"
+              },
+              {
+                "op": "eq",
+                "path": "load.new.error_code",
+                "value": null
+              },
+              {
+                "op": "eq",
+                "path": "load.new.data_app",
+                "value": "guidance"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": "pass",
+      "stages": [
+        "reopen"
+      ],
+      "surfaces": [
+        "cli"
+      ]
+    },
+    {
+      "id": "G1.cli-envelopes",
+      "set": "main",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-007 NB-1",
+        "plan-008 S-02",
+        "plan-008 S-49",
+        "design/corpus-contract.md CLI cells"
+      ],
+      "description": "every reopened query returned exit 0, ok, schema 1 and its required payload under the guidance app",
+      "at": "final",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "all",
+            "checks": [
+              {
+                "op": "eq",
+                "path": "reopen.recall_repo.exit",
+                "value": 0
+              },
+              {
+                "op": "eq",
+                "path": "reopen.recall_repo.ok",
+                "value": true
+              },
+              {
+                "op": "eq",
+                "path": "reopen.recall_repo.schema_version",
+                "value": 1
+              },
+              {
+                "op": "contains",
+                "path": "reopen.recall_repo.data_keys",
+                "value": "nodes"
+              },
+              {
+                "op": "eq",
+                "path": "reopen.recall_repo.error_code",
+                "value": null
+              },
+              {
+                "op": "eq",
+                "path": "reopen.recall_repo.data_app",
+                "value": "guidance"
+              }
+            ]
+          },
+          {
+            "op": "all",
+            "checks": [
+              {
+                "op": "eq",
+                "path": "reopen.show_old.exit",
+                "value": 0
+              },
+              {
+                "op": "eq",
+                "path": "reopen.show_old.ok",
+                "value": true
+              },
+              {
+                "op": "eq",
+                "path": "reopen.show_old.schema_version",
+                "value": 1
+              },
+              {
+                "op": "contains",
+                "path": "reopen.show_old.data_keys",
+                "value": "node"
+              },
+              {
+                "op": "eq",
+                "path": "reopen.show_old.error_code",
+                "value": null
+              },
+              {
+                "op": "eq",
+                "path": "reopen.show_old.data_app",
+                "value": "guidance"
+              }
+            ]
+          },
+          {
+            "op": "all",
+            "checks": [
+              {
+                "op": "eq",
+                "path": "reopen.show_new.exit",
+                "value": 0
+              },
+              {
+                "op": "eq",
+                "path": "reopen.show_new.ok",
+                "value": true
+              },
+              {
+                "op": "eq",
+                "path": "reopen.show_new.schema_version",
+                "value": 1
+              },
+              {
+                "op": "contains",
+                "path": "reopen.show_new.data_keys",
+                "value": "node"
+              },
+              {
+                "op": "eq",
+                "path": "reopen.show_new.error_code",
+                "value": null
+              },
+              {
+                "op": "eq",
+                "path": "reopen.show_new.data_app",
+                "value": "guidance"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": "pass",
+      "stages": [
+        "reopen"
+      ],
+      "surfaces": [
+        "cli"
+      ]
+    },
+    {
+      "id": "G1.cli-effective-spec",
+      "set": "main",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-007 NB-1",
+        "plan-008 S-02",
+        "plan-008 S-49",
+        "ADR 0003",
+        "design/corpus-contract.md CLI cells"
+      ],
+      "description": "a fresh process reports the namespace bound to the shipped guidance spec digest",
+      "at": "final",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "all",
+            "checks": [
+              {
+                "op": "eq",
+                "path": "reopen.app_list.exit",
+                "value": 0
+              },
+              {
+                "op": "eq",
+                "path": "reopen.app_list.ok",
+                "value": true
+              },
+              {
+                "op": "eq",
+                "path": "reopen.app_list.schema_version",
+                "value": 1
+              },
+              {
+                "op": "contains",
+                "path": "reopen.app_list.data_keys",
+                "value": "namespaces"
+              },
+              {
+                "op": "eq",
+                "path": "reopen.app_list.error_code",
+                "value": null
+              }
+            ]
+          },
+          {
+            "op": "contains",
+            "path": "reopen.app_list.value.namespaces",
+            "value": {
+              "namespace": "rules",
+              "app": "guidance",
+              "hash": "5a9e4a8cca06ef59757657bbf8a3db49059788c283630a7ce0d36b9549764187",
+              "ambiguous": false
+            }
           },
           {
             "op": "eq",
-            "path": "load.old.exit",
-            "value": 0
-          },
-          {
-            "op": "eq",
-            "path": "load.new.exit",
-            "value": 0
+            "path": "load.init.hash",
+            "value": "5a9e4a8cca06ef59757657bbf8a3db49059788c283630a7ce0d36b9549764187"
           }
         ]
       },
@@ -234,15 +525,65 @@
             "value": "Use tabs"
           },
           {
-            "op": "eq",
+            "op": "len",
             "path": "reopen.show_new.value.edges_out",
-            "value": [
-              {
-                "type": "supersedes",
-                "to": "old",
-                "props": null
-              }
-            ]
+            "value": 1
+          },
+          {
+            "op": "eq",
+            "path": "reopen.show_new.value.edges_out.0.type",
+            "value": "supersedes"
+          },
+          {
+            "op": "eq",
+            "path": "reopen.show_new.value.edges_out.0.to",
+            "value": "old"
+          }
+        ]
+      },
+      "expect": "pass",
+      "stages": [
+        "reopen"
+      ],
+      "surfaces": [
+        "cli"
+      ]
+    },
+    {
+      "id": "G1.cli-identity",
+      "set": "main",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-007 NB-1",
+        "plan-008 S-02",
+        "plan-008 S-49",
+        "ADR 0002",
+        "design/corpus-contract.md CLI cells"
+      ],
+      "description": "fresh processes return the exact node and lineage-edge ids the load processes created",
+      "at": "final",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "same",
+            "path": "reopen.show_old.value.id",
+            "other": "label_map.nodes.old"
+          },
+          {
+            "op": "same",
+            "path": "reopen.show_new.value.id",
+            "other": "label_map.nodes.new"
+          },
+          {
+            "op": "same",
+            "path": "reopen.show_new.value.edges_out.0.id",
+            "other": "label_map.edges.sup"
+          },
+          {
+            "op": "same",
+            "path": "reopen.show_new.value.edges_out.0.to_id",
+            "other": "label_map.nodes.old"
           }
         ]
       },

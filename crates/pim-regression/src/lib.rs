@@ -11,9 +11,12 @@
 //! from the corpus oracles, never from the implementation under test.
 
 pub mod adapter;
+pub mod adversarial;
 pub mod controls;
 pub mod defects;
+pub mod derived;
 pub mod fixture;
+pub mod isolation;
 pub mod loader;
 pub mod oracle;
 pub mod replay;
@@ -51,6 +54,8 @@ pub struct RunOptions {
 pub fn bootstrap(corpus_root: &Path, opts: &RunOptions) -> Result<Report, String> {
     // Admission first: nothing is created if the corpus is refused.
     let corpus = Corpus::load(corpus_root).map_err(|e| e.to_string())?;
+    // Ambient Git overrides are refused before any scratch/store exists.
+    isolation::check()?;
     let scratch = Scratch::new(opts.scratch_parent.as_deref()).map_err(|e| format!("scratch: {e}"))?;
     let cells = run_cells(&corpus, &scratch, opts);
     let controls = runner_controls(&corpus, &cells);
@@ -86,6 +91,16 @@ pub fn run_cells(corpus: &Corpus, scratch: &Scratch, opts: &RunOptions) -> Vec<C
 /// Run the manifest cells selected by `pick` (tests; bootstrap runs all).
 pub fn run_cells_where(corpus: &Corpus, scratch: &Scratch, opts: &RunOptions, pick: impl Fn(&CellSpec) -> bool) -> Vec<CellRecord> {
     let mut out: Vec<CellRecord> = Vec::new();
+    if let Err(e) = isolation::check() {
+        // Nothing runs: every selected cell is an infrastructure failure.
+        return corpus
+            .manifest
+            .cells
+            .iter()
+            .filter(|s| pick(s))
+            .map(|s| runner::setup_failed(runner::base_record(corpus, s), &adapter::SetupError(e.clone())))
+            .collect();
+    }
     let mut logical: BTreeMap<(String, String), Vec<&CellSpec>> = BTreeMap::new();
     let mut other: Vec<&CellSpec> = Vec::new();
     for spec in corpus.manifest.cells.iter().filter(|s| pick(s)) {
