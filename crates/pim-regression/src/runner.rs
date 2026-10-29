@@ -224,6 +224,20 @@ pub fn stage_equivalent(live: &Value, obs: &Value) -> Vec<String> {
         .collect()
 }
 
+/// The value an assertion scoped `at` is judged against: the whole
+/// observation for `final`, else its scope plus the whole observation as
+/// `@root` (so "unchanged since checkpoint X" is expressible).
+pub fn scoped(obs: &Value, at: &str) -> Value {
+    if at == "final" {
+        return obs.clone();
+    }
+    let mut v = lookup(obs, &format!("scopes.{at}")).cloned().unwrap_or(Value::Null);
+    if let Value::Object(m) = &mut v {
+        m.insert("@root".into(), obs.clone());
+    }
+    v
+}
+
 /// Evaluate the oracle assertions of `spec` against a stage observation.
 pub fn evaluate(corpus: &Corpus, spec: &CellSpec, obs: &Value, live: Option<&Value>) -> Vec<AssertionResult> {
     let mut out = Vec::new();
@@ -235,17 +249,7 @@ pub fn evaluate(corpus: &Corpus, spec: &CellSpec, obs: &Value, live: Option<&Val
         .iter()
         .filter(|a| a.set == spec.set && applies(a, &spec.stage, &spec.backend))
     {
-        let scoped = if a.at == "final" {
-            obs.clone()
-        } else {
-            // A scoped check sees its scope, plus the whole observation as
-            // `@root` (so "unchanged since checkpoint X" is expressible).
-            let mut v = lookup(obs, &format!("scopes.{}", a.at)).cloned().unwrap_or(Value::Null);
-            if let Value::Object(m) = &mut v {
-                m.insert("@root".into(), obs.clone());
-            }
-            v
-        };
+        let scoped = scoped(obs, &a.at);
         out.push(AssertionResult {
             id: a.id.clone(),
             authority: a.authority,
@@ -341,7 +345,7 @@ pub fn finish(mut r: CellRecord, assertions: Vec<AssertionResult>, obs: &Value) 
     r.semantic_status = status;
     r.expectation_match = matched;
     r.observation_sha256 = Some(sha256_hex(serde_json::to_string(obs).unwrap_or_default().as_bytes()));
-    r.evidence = obs.clone();
+    r.evidence = json!({"observation": obs});
     r
 }
 

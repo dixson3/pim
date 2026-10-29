@@ -296,6 +296,9 @@ pub fn certify(
     if report.run.synthetic && !allow_synthetic {
         return refuse2("synthetic records never certify a real capability".into());
     }
+    if report.bootstrap.exit != 0 {
+        return refuse2(format!("bootstrap did not succeed (exit {})", report.bootstrap.exit));
+    }
     let mut two = Vec::new();
     let mut one = Vec::new();
     for id in &p.cells {
@@ -322,6 +325,20 @@ pub fn certify(
             two.push(format!("{id}: stale fixture/oracle digest"));
             continue;
         }
+        // The recorded status must follow from the recorded verdicts, and
+        // every oracle verdict must follow from the recorded observation
+        // under the CURRENT oracle (a hand-edited or stale report fails).
+        if c.execution_outcome == ExecutionOutcome::Evaluated {
+            let verdicts: Vec<Verdict> = c.assertions.iter().map(|a| a.verdict).collect();
+            if classify(&verdicts) != (c.semantic_status, c.expectation_match) {
+                two.push(format!("{id}: recorded status does not follow from its verdicts"));
+                continue;
+            }
+            if let Some(err) = rejudge(corpus, c) {
+                two.push(format!("{id}: {err}"));
+                continue;
+            }
+        }
         match (c.execution_outcome, c.semantic_status) {
             (ExecutionOutcome::Evaluated, SemanticStatus::ShippedPass) if c.expectation_match => {}
             (ExecutionOutcome::Evaluated, s) => one.push(format!("{id}: {} (match={})", s.key(), c.expectation_match)),
@@ -337,4 +354,22 @@ pub fn certify(
     };
     two.extend(one);
     Verdicts { exit, reasons: two }
+}
+
+/// Re-judge every recorded oracle assertion from the recorded observation.
+fn rejudge(corpus: &Corpus, c: &CellRecord) -> Option<String> {
+    let Some((oracle, _)) = corpus.oracles.get(&c.family) else {
+        return None;
+    };
+    let obs = c.evidence.get("observation")?;
+    for rec in &c.assertions {
+        let Some(a) = oracle.assertions.iter().find(|a| a.id == rec.id) else {
+            continue; // synthesized (stage-equivalence, exact, sync) checks
+        };
+        let v = crate::oracle::judge(a, &crate::runner::scoped(obs, &a.at));
+        if v != rec.verdict {
+            return Some(format!("evidence does not support recorded verdict for {} ({:?} != {:?})", rec.id, rec.verdict, v));
+        }
+    }
+    None
 }

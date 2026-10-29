@@ -33,6 +33,7 @@ pub fn run(corpus: &Corpus, spec: &CellSpec, scratch: &Scratch, opts: &RunOption
             return crate::defects::run(corpus, spec, scratch).map(|(obs, a)| {
                 let mut rec = finish(r.clone(), a, &obs);
                 rec.identity_mode = "injected-raw".into();
+                rec.evidence["api"] = json!("real backend open/replay on a scratch copy after hand-injection (crate::defects)");
                 rec
             });
         }
@@ -47,7 +48,7 @@ pub fn run(corpus: &Corpus, spec: &CellSpec, scratch: &Scratch, opts: &RunOption
 fn with_mode(mut r: CellRecord, mode: &str, labels: &Labels, api: &str) -> CellRecord {
     r.identity_mode = mode.into();
     r.label_map = Some(serde_json::to_value(labels).unwrap_or(Value::Null));
-    r.evidence = json!({"api": api, "observation": r.evidence});
+    r.evidence["api"] = json!(api);
     r
 }
 
