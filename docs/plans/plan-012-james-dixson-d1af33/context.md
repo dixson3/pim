@@ -10,8 +10,7 @@ records the machine and date of capture._
 
 ## Project environment
 
-Describe the project this plan belongs to: what it does, what stack it uses,
-any non-obvious setup. A cold reader should not need to infer this from code.
+PIM is a Rust library/workspace and CLI for graph-backed agent memory: issue tracking, guidance, provenance and app-defined behavior over SQLite and Git-backed storage. Node.js and Python native bindings expose the core. This plan produces a regression foundation, not a parallel lifecycle engine. GitHub dixson3/pim is upstream; beads is local-only task tracking. The repository's real .beads data is protected and never a test target.
 
 ## Tool inventory
 
@@ -34,19 +33,17 @@ any non-obvious setup. A cold reader should not need to infer this from code.
 ## Operator identity
 
 - Git user: `james-dixson`
-- Attribution: fill in role, contact, and authority scope before intake.
+- Attribution: James Dixson (dixson3), MIT; operator/maintainer and sole plan/architectural acceptance authority in the master session.
+- Planner: cpa/gpt-6-astra; can draft and review but cannot approve, execute or authorize landing.
 
 ## Runtime assumptions
 
-List the assumptions this plan makes about the environment it will execute in
-(OS, shell, network access, credentials, side-effect permissions). A cold
-reader on a different machine should be able to decide whether the plan is
-safe to run as-is.
+Authoring host is macOS arm64 with bash, git, gh, Rust/Cargo and uv. Python commands use uv only. Network reads of public GitHub issues are permitted; upstream mutation and publication require separate authority through yf-beads-upstream. No global install, migrations or operator-store mutation is authorized. Disposable temp stores are mandatory for probes; do not pass ambient PIM store paths. Beads health preflight passed; embedded Dolt concurrency warning remains, so tracker operations are serialized primary-side. Planning code inspection uses .worktrees/plan-012-james-dixson-d1af33-development pinned to 098ee943080fa0f2a8e389e8b47dfdeaf9b13cad; plan bookkeeping remains primary-side. Investigation wisp: pim-wisp-bsm. No execution pour occurred.
 
 ## Adjacent-concept glossary
 
-_Optional._ Terms, acronyms, or project-specific jargon the plan uses.
+H0 is the regression foundation checkpoint, not all future capabilities. A semantic oracle states desired observable behavior independently of storage encoding. Bootstrap records evidence and coverage honestly; certification requires the relevant capability's cases actually passing. A measured defect is a reproduced mismatch with a named upstream owner, never a correctness pass. Accepted-unimplemented means accepted design without shipped core support. Frozen evidence means historical plan-007/008/009 artifacts that must not be edited.
 
 ## Additional context
 
-_Optional._ Anything else a cold reader needs that does not fit above.
+The master contract is Incubator/authoring-tools/orchestration/serial-plan-walk.md. Plan-010 supplies ordering only; plan-011 is separate tooling; plan-003 encryption remains scoping. No backward compatibility or forward migrations are required during this phase. This does not waive current-format refusal, identity/provenance integrity or protection of real beads data. No active PIM stores have been declared.
