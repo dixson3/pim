@@ -2082,6 +2082,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "pim-regression"
+version = "0.1.0"
+dependencies = [
+ "hex",
+ "pim-app",
+ "pim-core",
+ "pim-git",
+ "pim-sqlite",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+]
+
+[[package]]
 name = "pim-sqlite"
 version = "0.1.0"
 dependencies = [
