@@ -480,6 +480,11 @@
               },
               {
                 "op": "eq",
+                "path": "load.create.payload_valid.node",
+                "value": true
+              },
+              {
+                "op": "eq",
                 "path": "load.create.data_app",
                 "value": "issue"
               }
@@ -537,6 +542,11 @@
                 "op": "contains",
                 "path": "load.claim.node_keys",
                 "value": "status"
+              },
+              {
+                "op": "eq",
+                "path": "load.claim.payload_valid.node",
+                "value": true
               },
               {
                 "op": "eq",
@@ -600,6 +610,11 @@
               },
               {
                 "op": "eq",
+                "path": "load.comment.payload_valid.node",
+                "value": true
+              },
+              {
+                "op": "eq",
                 "path": "load.comment.data_app",
                 "value": "issue"
               }
@@ -657,6 +672,11 @@
                 "op": "contains",
                 "path": "load.close1.node_keys",
                 "value": "status"
+              },
+              {
+                "op": "eq",
+                "path": "load.close1.payload_valid.node",
+                "value": true
               },
               {
                 "op": "eq",
@@ -720,6 +740,11 @@
               },
               {
                 "op": "eq",
+                "path": "load.reopen.payload_valid.node",
+                "value": true
+              },
+              {
+                "op": "eq",
                 "path": "load.reopen.data_app",
                 "value": "issue"
               }
@@ -777,6 +802,11 @@
                 "op": "contains",
                 "path": "load.close2.node_keys",
                 "value": "status"
+              },
+              {
+                "op": "eq",
+                "path": "load.close2.payload_valid.node",
+                "value": true
               },
               {
                 "op": "eq",
@@ -914,6 +944,11 @@
               },
               {
                 "op": "eq",
+                "path": "reopen.show_t1.payload_valid.node",
+                "value": true
+              },
+              {
+                "op": "eq",
                 "path": "reopen.show_t1.data_app",
                 "value": "issue"
               }
@@ -956,6 +991,11 @@
                 "op": "eq",
                 "path": "reopen.ready.data_types.ready",
                 "value": "array"
+              },
+              {
+                "op": "eq",
+                "path": "reopen.ready.payload_valid.ready",
+                "value": true
               },
               {
                 "op": "eq",
@@ -1019,6 +1059,11 @@
               },
               {
                 "op": "eq",
+                "path": "reopen.show_t1_after.payload_valid.node",
+                "value": true
+              },
+              {
+                "op": "eq",
                 "path": "reopen.show_t1_after.data_app",
                 "value": "issue"
               }
@@ -1061,6 +1106,11 @@
                 "op": "eq",
                 "path": "reopen.list_after.data_types.nodes",
                 "value": "array"
+              },
+              {
+                "op": "eq",
+                "path": "reopen.list_after.payload_valid.nodes",
+                "value": true
               }
             ]
           }
@@ -1129,6 +1179,11 @@
                     "op": "eq",
                     "path": "reopen.app_list.data_types.namespaces",
                     "value": "array"
+                  },
+                  {
+                    "op": "eq",
+                    "path": "reopen.app_list.payload_valid.namespaces",
+                    "value": true
                   }
                 ]
               },

@@ -275,6 +275,11 @@
               },
               {
                 "op": "eq",
+                "path": "load.src.payload_valid.node",
+                "value": true
+              },
+              {
+                "op": "eq",
                 "path": "load.src.data_app",
                 "value": "provenance"
               }
@@ -332,6 +337,11 @@
                 "op": "contains",
                 "path": "load.c1.node_keys",
                 "value": "status"
+              },
+              {
+                "op": "eq",
+                "path": "load.c1.payload_valid.node",
+                "value": true
               },
               {
                 "op": "eq",
@@ -395,6 +405,11 @@
               },
               {
                 "op": "eq",
+                "path": "load.e1.payload_valid.node",
+                "value": true
+              },
+              {
+                "op": "eq",
                 "path": "load.e1.data_app",
                 "value": "provenance"
               }
@@ -452,6 +467,11 @@
                 "op": "contains",
                 "path": "load.e2.node_keys",
                 "value": "status"
+              },
+              {
+                "op": "eq",
+                "path": "load.e2.payload_valid.node",
+                "value": true
               },
               {
                 "op": "eq",
@@ -524,6 +544,11 @@
                 "op": "eq",
                 "path": "reopen.incoming.data_types.edges",
                 "value": "array"
+              },
+              {
+                "op": "eq",
+                "path": "reopen.incoming.payload_valid.edges",
+                "value": true
               }
             ]
           },
@@ -579,6 +604,11 @@
                 "op": "contains",
                 "path": "reopen.show_c1.node_keys",
                 "value": "status"
+              },
+              {
+                "op": "eq",
+                "path": "reopen.show_c1.payload_valid.node",
+                "value": true
               },
               {
                 "op": "eq",
@@ -652,6 +682,11 @@
                 "op": "eq",
                 "path": "reopen.app_list.data_types.namespaces",
                 "value": "array"
+              },
+              {
+                "op": "eq",
+                "path": "reopen.app_list.payload_valid.namespaces",
+                "value": true
               }
             ]
           },

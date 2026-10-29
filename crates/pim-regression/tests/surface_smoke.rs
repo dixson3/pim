@@ -79,6 +79,7 @@ fn surface_cli_cells_assert_semantics_after_reopen_on_both_backends() {
     for id in [
         "NC-cli-envelope-corrupted", "NC-cli-refusal-not-refused", "NC-cli-wrong-object", "NC-cli-spec-digest",
         "NC-cli-null-mutation-payload", "NC-cli-null-list-payload", "NC-cli-wrong-type-payload", "NC-cli-missing-payload",
+        "NC-cli-id-less-elements", "NC-cli-mixed-array",
     ] {
         let x = k.iter().find(|x| x.id == id).unwrap();
         assert!(x.detected, "{id}: expected {} observed {}", x.expected, x.observed);
@@ -150,4 +151,53 @@ fn surface_check_script_rejects_unknown_modes() {
         let out = Command::new("bash").arg(&script).args(&args).output().unwrap();
         assert_eq!(out.status.code(), Some(2), "{args:?}: {}", String::from_utf8_lossy(&out.stderr));
     }
+}
+
+/// Round 3, H4: systematic per-element payload validation. Only genuinely
+/// valid payloads (including a genuinely EMPTY list) pass; [{}], [null],
+/// missing/null/wrong-type/short ids, non-object elements, mixed
+/// valid+invalid arrays, null/object/absent lists and count mismatches fail.
+#[test]
+fn surface_payload_validation_matrix() {
+    use pim_regression::surface::validate_payload;
+    use serde_json::json;
+    let id = "ab".repeat(32);
+    let ready = json!({"id": id, "kind": "task", "status": "open", "ready": true, "blocked": false});
+    let node = json!({"id": id, "kind": "task", "status": "open", "ns": "work", "tombstoned": false});
+    let edge = json!({"id": id, "type": "supports", "from": id, "to": id});
+    let ns = json!({"namespace": "work", "ambiguous": false, "app": "issue", "hash": id, "binding": id});
+    let cases: Vec<(&str, serde_json::Value, bool)> = vec![
+        ("ready", json!({"ready": []}), true),
+        ("ready", json!({"ready": [ready.clone()]}), true),
+        ("ready", json!({"ready": [{}]}), false),
+        ("ready", json!({"ready": [null]}), false),
+        ("ready", json!({"ready": [ready.clone(), {}]}), false),
+        ("ready", json!({"ready": [{"id": null, "kind": "task", "status": "open", "ready": true, "blocked": false}]}), false),
+        ("ready", json!({"ready": [{"id": 7, "kind": "task", "status": "open", "ready": true, "blocked": false}]}), false),
+        ("ready", json!({"ready": [{"id": "abc", "kind": "task", "status": "open", "ready": true, "blocked": false}]}), false),
+        ("ready", json!({"ready": [{"kind": "task", "status": "open", "ready": true, "blocked": false}]}), false),
+        ("ready", json!({"ready": ["x"]}), false),
+        ("ready", json!({"ready": null}), false),
+        ("ready", json!({"ready": {}}), false),
+        ("nodes", json!({"nodes": [], "count": 0}), true),
+        ("nodes", json!({"nodes": [node.clone()], "count": 1}), true),
+        ("nodes", json!({"nodes": [node.clone()], "count": 2}), false),
+        ("nodes", json!({"nodes": [node.clone(), {"id": id}]}), false),
+        ("edges", json!({"edges": [edge.clone()]}), true),
+        ("edges", json!({"edges": [edge.clone(), {"id": id, "type": "x", "from": null, "to": id}]}), false),
+        ("namespaces", json!({"namespaces": [ns.clone()]}), true),
+        ("namespaces", json!({"namespaces": [{"namespace": "work"}]}), false),
+        ("node", json!({"node": node.clone()}), true),
+        ("node", json!({"node": {}}), false),
+        ("node", json!({"node": null}), false),
+        ("node", json!({"node": {"id": 1, "kind": "task", "status": "open", "ns": "w"}}), false),
+        ("node", json!({"node": id}), true),
+        ("node", json!({"node": "not-an-id"}), false),
+    ];
+    for (key, data, want) in cases {
+        let got = validate_payload(key, &data).expect("schema'd key present");
+        assert_eq!(got.is_ok(), want, "{key} {data}: {got:?}");
+    }
+    // An absent member is not validated as present (and the oracle requires presence).
+    assert!(validate_payload("ready", &json!({})).is_none());
 }

@@ -189,6 +189,30 @@ const CONTROLS: &[Ctl] = &[
             e["data_keys"] = json!(e["data_keys"].as_array().map(|a| a.iter().filter(|k| *k != "edges").cloned().collect::<Vec<_>>()));
         },
     },
+    Ctl {
+        id: "NC-cli-id-less-elements",
+        description: "ready = [{}] (elements without ids) must not normalize to an empty list (round 3, H4)",
+        cell: "I1.main/sqlite/cli/reopen",
+        assertion: "I1.cli-envelopes",
+        expected: Verdict::UnexpectedFailure,
+        tamper: |o| {
+            o["reopen"]["ready"]["payload_valid"]["ready"] = json!(false);
+            o["reopen"]["ready"]["payload_errors"]["ready"] = json!("ready[0]: field id is absent (want id)");
+            o["reopen"]["ready"]["value"] = json!(null);
+        },
+    },
+    Ctl {
+        id: "NC-cli-mixed-array",
+        description: "a list mixing valid and malformed elements is invalid, never a partial result (round 3, H4)",
+        cell: "P1.main/git/cli/reopen",
+        assertion: "P1.cli-envelopes",
+        expected: Verdict::UnexpectedFailure,
+        tamper: |o| {
+            o["reopen"]["incoming"]["payload_valid"]["edges"] = json!(false);
+            o["reopen"]["incoming"]["payload_errors"]["edges"] = json!("edges[1]: field id is null (want id)");
+            o["reopen"]["incoming"]["value"] = json!(null);
+        },
+    },
 ];
 
 /// The real H0 corpus requires every control subject to be enumerated;

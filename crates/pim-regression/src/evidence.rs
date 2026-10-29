@@ -344,6 +344,30 @@ fn cli(spec: &CellSpec, obs: &Value) -> R {
             for f in ["ok", "schema_version", "error_code", "data_app", "node_keys"] {
                 get(spec, e, f).map_err(|x| format!("{x} ({scope}.{k})"))?;
             }
+            // Per-element payload verdicts (round 3, H4) must exist for every
+            // schema'd member present, and a normalized (non-null) reopen
+            // value implies its payload was valid.
+            typed(spec, e, "payload_valid", "object").map_err(|x| format!("{x} ({scope}.{k})"))?;
+            typed(spec, e, "payload_errors", "object").map_err(|x| format!("{x} ({scope}.{k})"))?;
+            let present: BTreeSet<String> = e["data_keys"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter_map(Value::as_str)
+                .filter(|k| matches!(*k, "node" | "ready" | "nodes" | "edges" | "namespaces"))
+                .map(str::to_string)
+                .collect();
+            if keyset(&e["payload_valid"]) != present {
+                return err(spec, format!("{scope}.{k}: payload verdicts do not cover the schema'd members"));
+            }
+            for (pk, pv) in e["payload_valid"].as_object().unwrap() {
+                if pv.as_bool() != Some(e["payload_errors"].get(pk).is_none()) {
+                    return err(spec, format!("{scope}.{k}: payload verdict for {pk} contradicts its errors"));
+                }
+            }
+            if scope == "reopen" && !e.get("value").is_none_or(Value::is_null) && e["payload_valid"].as_object().unwrap().values().any(|v| v == &Value::Bool(false)) {
+                return err(spec, format!("{scope}.{k}: a normalized value was derived from an invalid payload"));
+            }
             // Recorded types must be consistent with the recorded keys.
             if keyset(&e["data_types"]) != e["data_keys"].as_array().unwrap().iter().filter_map(Value::as_str).map(str::to_string).collect() {
                 return err(spec, format!("{scope}.{k}: data_types contradict data_keys"));

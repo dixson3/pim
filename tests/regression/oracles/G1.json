@@ -256,6 +256,11 @@
               },
               {
                 "op": "eq",
+                "path": "load.old.payload_valid.node",
+                "value": true
+              },
+              {
+                "op": "eq",
                 "path": "load.old.data_app",
                 "value": "guidance"
               }
@@ -313,6 +318,11 @@
                 "op": "contains",
                 "path": "load.new.node_keys",
                 "value": "status"
+              },
+              {
+                "op": "eq",
+                "path": "load.new.payload_valid.node",
+                "value": true
               },
               {
                 "op": "eq",
@@ -386,6 +396,11 @@
               },
               {
                 "op": "eq",
+                "path": "reopen.recall_repo.payload_valid.nodes",
+                "value": true
+              },
+              {
+                "op": "eq",
                 "path": "reopen.recall_repo.data_app",
                 "value": "guidance"
               }
@@ -446,6 +461,11 @@
               },
               {
                 "op": "eq",
+                "path": "reopen.show_old.payload_valid.node",
+                "value": true
+              },
+              {
+                "op": "eq",
                 "path": "reopen.show_old.data_app",
                 "value": "guidance"
               }
@@ -503,6 +523,11 @@
                 "op": "contains",
                 "path": "reopen.show_new.node_keys",
                 "value": "status"
+              },
+              {
+                "op": "eq",
+                "path": "reopen.show_new.payload_valid.node",
+                "value": true
               },
               {
                 "op": "eq",
@@ -574,6 +599,11 @@
                 "op": "eq",
                 "path": "reopen.app_list.data_types.namespaces",
                 "value": "array"
+              },
+              {
+                "op": "eq",
+                "path": "reopen.app_list.payload_valid.namespaces",
+                "value": true
               }
             ]
           },

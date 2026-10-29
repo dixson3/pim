@@ -341,8 +341,15 @@ pub fn validate_record(corpus: &Corpus, spec: &CellSpec, rec: &CellRecord, cells
         return Err(format!("{id}: label map differs from the observation"));
     }
     let effective = crate::runner::effective_digests(obs);
-    if rec.appspec_digests != effective || effective != expected_appspec_digests(corpus, spec) {
-        return Err(format!("{id}: effective AppSpec digests {effective:?} are not the recorded/shipped ones"));
+    if rec.appspec_digests != effective {
+        return Err(format!("{id}: recorded AppSpec digests differ from the observation's {effective:?}"));
+    }
+    // Library bindings are resolved by the harness itself (provenance): they
+    // must be the shipped specs. A CLI's reported binding is OBSERVED output,
+    // judged by the `cli-effective-spec` oracle (nonconformance = exit 1),
+    // so a CLI returning bad binding data is not "unusable" evidence.
+    if spec.surface != "cli" && effective != expected_appspec_digests(corpus, spec) {
+        return Err(format!("{id}: harness-resolved AppSpec digests {effective:?} are not the shipped ones"));
     }
     // Derived assertion set: oracle-applicable + derived checks.
     let oracle = corpus.oracles.get(&spec.family).map(|(o, _)| o);

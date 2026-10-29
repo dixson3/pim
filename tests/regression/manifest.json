@@ -20,7 +20,7 @@
       },
       "oracle": {
         "path": "oracles/I1.json",
-        "sha256": "acd219cc12241b024babe777a4167dfda2258839d9199289e0c8d2ddd49f7c43"
+        "sha256": "0a66795e542e28e61556d2fd1fe5dfb55f7475b53760a9b3d6b821b0b0d329ca"
       }
     },
     {
@@ -57,7 +57,7 @@
       },
       "oracle": {
         "path": "oracles/G1.json",
-        "sha256": "30f1dd0267900cb7083a29640e6ed079d24d35dd36abbbd7cf3da1ad4579b55b"
+        "sha256": "00a29b3b0b199741d5f2eadee5ac9392ef35ded368f824a04d73a490783d3061"
       }
     },
     {
@@ -77,7 +77,7 @@
       },
       "oracle": {
         "path": "oracles/P1.json",
-        "sha256": "2f50446c773949e11eb048a80bf87aa109b276010f9de2cf44633629dce9b936"
+        "sha256": "822ae345232aa52117bb58f932532a7c257b573bb60637c9364b43624e0048fa"
       }
     },
     {

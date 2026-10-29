@@ -12,6 +12,7 @@ import json, pathlib, subprocess, sys
 
 ROUND0 = "00187a966318cfef8741cb3b06eacbd654257e34"
 ROUND1 = "6066e4dd6431fa6bc2f0b2b022daf9f314491ed7"
+ROUND2 = "424d0bbd280c4517df3ebf768a700a5635f5cd03"
 WT = str(pathlib.Path(__file__).resolve().parents[2])
 
 
@@ -57,7 +58,7 @@ REEXPRESSED = {
 nm = json.load(open(f"{WT}/tests/regression/manifest.json"))
 out = {"schema": "pim-h0-oracle-mapping/v2", "new_code": subprocess.run(["git", "-C", WT, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip(), "comparisons": []}
 ok = True
-for base, label in [(ROUND0, "round 0 (00187a9, first submission)"), (ROUND1, "round 1 (6066e4d)")]:
+for base, label in [(ROUND0, "round 0 (00187a9, first submission)"), (ROUND1, "round 1 (6066e4d)"), (ROUND2, "round 2 (424d0bb)")]:
     om = show(base, "manifest.json")
     cmp = {"base": base, "label": label, "cells_changed": sorted({c["id"] for c in om["cells"]} ^ {c["id"] for c in nm["cells"]}),
            "fixtures_changed": [], "streams_changed": om.get("streams") != nm.get("streams"), "families": {}}

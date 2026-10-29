@@ -12,7 +12,7 @@ machine-readable reports and command receipts are in the plan bundle:
 ## Totals
 
 Bootstrap exit **0**: the profile is complete, every mandatory cell was evaluated, every cell
-matched its expectation, and 19/19 runtime negative controls detected their violation.
+matched its expectation, and 21/21 runtime negative controls detected their violation.
 
 | Semantic status | Cells |
 | :-- | --: |

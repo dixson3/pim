@@ -209,6 +209,71 @@ pub fn type_name(v: Option<&Value>) -> &'static str {
     }
 }
 
+fn hex64(v: &Value) -> bool {
+    v.as_str().is_some_and(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()))
+}
+
+/// Required fields of one payload element: `(field, accepted types)`, where
+/// `"id"` means a 64-hex string.
+fn element_schema(key: &str) -> Option<&'static [(&'static str, &'static [&'static str])]> {
+    Some(match key {
+        "node" => &[("id", &["id"]), ("kind", &["string"]), ("status", &["string"]), ("ns", &["string"])],
+        "ready" => &[("id", &["id"]), ("kind", &["string"]), ("status", &["string"]), ("ready", &["boolean"]), ("blocked", &["boolean"])],
+        "nodes" => &[("id", &["id"]), ("kind", &["string"]), ("status", &["string"]), ("ns", &["string"]), ("tombstoned", &["boolean"])],
+        "edges" => &[("id", &["id"]), ("type", &["string"]), ("from", &["id"]), ("to", &["id"])],
+        "namespaces" => &[("namespace", &["string"]), ("ambiguous", &["boolean"]), ("app", &["string", "null"]), ("hash", &["string", "null"]), ("binding", &["string", "null"])],
+        _ => return None,
+    })
+}
+
+fn element_ok(schema: &[(&str, &[&str])], e: &Value) -> Result<(), String> {
+    let m = e.as_object().ok_or_else(|| format!("element is {}, not an object", type_name(Some(e))))?;
+    for (f, types) in schema {
+        let v = m.get(*f);
+        let ok = types.iter().any(|t| match *t {
+            "id" => v.is_some_and(hex64),
+            t => type_name(v) == t,
+        });
+        if !ok {
+            return Err(format!("field {f} is {} (want {})", type_name(v), types.join("|")));
+        }
+    }
+    Ok(())
+}
+
+/// Per-element payload validation BEFORE normalization (round 3, H4): a
+/// list payload is valid only if it is an array whose EVERY element carries
+/// its required fields with the right types (`[{}]`, `[null]`, a missing,
+/// null or malformed id, or a mixed valid+invalid array are all invalid);
+/// an object payload must carry its required fields. A `count` member, when
+/// present, must equal the list length.
+pub fn validate_payload(key: &str, data: &Value) -> Option<Result<(), String>> {
+    let schema = element_schema(key)?;
+    let v = data.get(key)?;
+    Some((|| {
+        if key == "node" {
+            // `node` is either a node object (mutation/show payloads) or the
+            // 64-hex id of the queried node (`edge list`). Where an object is
+            // required, the oracle additionally pins data_types.node.
+            if hex64(v) {
+                return Ok(());
+            }
+            return element_ok(schema, v);
+        }
+        let a = v.as_array().ok_or_else(|| format!("{key} is {}, not an array", type_name(Some(v))))?;
+        for (i, e) in a.iter().enumerate() {
+            element_ok(schema, e).map_err(|x| format!("{key}[{i}]: {x}"))?;
+        }
+        if let Some(c) = data.get("count")
+            && matches!(key, "nodes")
+            && c.as_u64() != Some(a.len() as u64)
+        {
+            return Err(format!("count {c} != {} {key}", a.len()));
+        }
+        Ok(())
+    })())
+}
+
 /// The envelope of one CLI invocation, recorded in full (review H4): status,
 /// schema, the TYPE of every data member (before any normalization), and the
 /// keys of an object `node` payload.
@@ -219,7 +284,21 @@ fn envelope(code: i32, v: &Value) -> Value {
         .map(|m| m.iter().map(|(k, x)| (k.clone(), json!(type_name(Some(x))))).collect())
         .unwrap_or_default();
     let node = v.pointer("/data/node");
+    let mut valid = serde_json::Map::new();
+    let mut errors = serde_json::Map::new();
+    if let Some(m) = v["data"].as_object() {
+        for k in m.keys() {
+            if let Some(r) = validate_payload(k, &v["data"]) {
+                valid.insert(k.clone(), json!(r.is_ok()));
+                if let Err(e) = r {
+                    errors.insert(k.clone(), json!(e));
+                }
+            }
+        }
+    }
     json!({
+        "payload_valid": valid,
+        "payload_errors": errors,
         "exit": code,
         "ok": v["ok"],
         "schema_version": v["schema_version"],
@@ -305,32 +384,33 @@ fn run_cli(prog: &Program, backend: &str, bin: &Path, scratch: &Scratch) -> Resu
             })).collect::<Vec<_>>()),
         })
     };
-    // A non-array payload normalizes to null, never to an empty list.
-    let ids = |a: &Value| -> Value {
-        match a.as_array() {
-            None => Value::Null,
-            Some(x) => {
-                let mut v: Vec<String> = x.iter().filter_map(|n| n["id"].as_str()).map(name_of).collect();
-                v.sort();
-                json!(v)
-            }
+    // Only a payload that passed per-element validation is normalized; an
+    // invalid one becomes null — never [] and never a partial list (no
+    // element is silently dropped).
+    let ids = |data: &Value, key: &str| -> Value {
+        if !matches!(validate_payload(key, data), Some(Ok(()))) {
+            return Value::Null;
         }
+        let mut v: Vec<String> = data[key].as_array().unwrap().iter().map(|n| name_of(n["id"].as_str().unwrap())).collect();
+        v.sort();
+        json!(v)
     };
+    let valid = |data: &Value, key: &str| matches!(validate_payload(key, data), Some(Ok(())));
     let mut reopen = serde_json::Map::new();
     for (name, args, kind) in prog.reopen {
         let (code, v) = cli(bin, &cwd, &home, "alice", &global(subst(args, &nodes)?))?;
         processes += 1;
         let d = &v["data"];
         let norm = match *kind {
-            "node" if d["node"].is_object() => node(&d["node"]),
+            "node" if valid(d, "node") => node(&d["node"]),
             "node" => Value::Null,
-            "ready" => ids(&d["ready"]),
-            "nodes" => ids(&d["nodes"]),
-            "bindings" if !d["namespaces"].is_array() => Value::Null,
+            "ready" => ids(d, "ready"),
+            "nodes" => ids(d, "nodes"),
+            "bindings" if !valid(d, "namespaces") => Value::Null,
             "bindings" => json!({"namespaces": d["namespaces"].as_array().map(|a| a.iter().map(|n| json!({
                 "namespace": n["namespace"], "app": n["app"], "hash": n["hash"], "ambiguous": n["ambiguous"],
             })).collect::<Vec<_>>())}),
-            "edges" if !d["edges"].is_array() => Value::Null,
+            "edges" if !valid(d, "edges") => Value::Null,
             "edges" => {
                 let mut v: Vec<Value> = d["edges"]
                     .as_array()

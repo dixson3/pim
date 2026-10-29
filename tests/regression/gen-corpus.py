@@ -86,6 +86,10 @@ def env_ok(scope, key, app=None):
          eq(f"{scope}.data_type", "object"), has(f"{scope}.data_keys", key), eq(f"{scope}.data_types.{key}", PAYLOAD_TYPE[key])]
     if key == "node":
         c += [eq(f"{scope}.node_id_type", "string"), has(f"{scope}.node_keys", "kind"), has(f"{scope}.node_keys", "status")]
+    if key in ("node", "ready", "nodes", "edges", "namespaces"):
+        # Round 3 (H4): every element passed per-element schema validation
+        # before normalization ([{}], [null], bad ids, mixed arrays fail).
+        c.append(eq(f"{scope}.payload_valid.{key}", True))
     if app:
         c.append(eq(f"{scope}.data_app", app))
     return all_(*c)
