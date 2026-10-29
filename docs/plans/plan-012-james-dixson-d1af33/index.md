@@ -13,3 +13,16 @@ This plan folder is **portable** — a cold reader understands its purpose, envi
 - [log.md](log.md) - Newest-first update history — scoping, review, and intake entries (the OKF-reserved phase log).
 - [upstream-triage.md](upstream-triage.md) - Disposition of each candidate upstream issue (include / exclude / partial / supersede / deferred) with the reasoning. The triage record behind plan.md's Upstream Issues table.
 - [plan-retrospective.md](plan-retrospective.md) - Stops and deviations recorded during execution (`## RE-NNN` entries). PRESENCE-OPTIONAL — absent from most bundles, and its absence is never an audit finding (REQ-PORT-ACT-RETROSPECTIVE).
+- [design/corpus-contract.md](design/corpus-contract.md) - Finite bootstrap floor: ten executable/calibration families, nine defect records and two accepted-unimplemented guards, with explicit backend and surface coverage.
+- [design/current-format-contract.md](design/current-format-contract.md) - Proposed bounded admission/reload policy; implementation gaps remain defects, not certified safety.
+- [diagrams/foundation.browser-check.json](diagrams/foundation.browser-check.json)
+- [diagrams/foundation.delivery.json](diagrams/foundation.delivery.json)
+- [diagrams/foundation.finalize-summary.json](diagrams/foundation.finalize-summary.json)
+- [diagrams/foundation.finalize.json](diagrams/foundation.finalize.json)
+- [diagrams/foundation.html](diagrams/foundation.html)
+- [diagrams/foundation.json](diagrams/foundation.json)
+- [findings/exp-001-real-backend-seams.md](findings/exp-001-real-backend-seams.md) - Existing real SQLite/Git and CLI tests pass; a test-support crate can reuse their journal/application seams without implementing new semantics.
+- [findings/exp-002-semantic-oracles.md](findings/exp-002-semantic-oracles.md) - Ten finite multi-app cases can reuse frozen oracles; model passes and reproduced defects cannot certify shipped behavior.
+- [references/](references/)
+- [scope-answers.md](scope-answers.md) - Bounded H0 bootstrap, not universal certification, migrations or defect remediation.
+- [reviews/conformance.md](reviews/conformance.md) - PASS: eight deliverables form an acyclic chain, both partial upstream rows are wired, and policy acceptance is frontloaded without self-dependency.
