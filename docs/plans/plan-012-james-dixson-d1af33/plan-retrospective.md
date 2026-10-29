@@ -97,3 +97,24 @@ rather than detect one. A state assertion with no evidence is a narration, not a
 | `sc_flipped_post_approval` |  |
 | `halts_post_irreversible` |  |
 
+## RE-005
+
+| field | value |
+| :-- | :-- |
+| `kind` | stop |
+| `when` | 2026-10-28 |
+| `stop_class` | 5 |
+| `asked` | Readiness precheck failed portability: triage title lacked exact required prefix |
+| `answered` | Restored Upstream Issue Triage heading and disposition vocabulary; no scope or policy change |
+| `frontloadable` | yes |
+| `detected_by` | mechanical-check |
+| `evidence` | ready-check ready=false; audit doc-lint/triage-heading fail; repaired upstream-triage.md |
+| `escape_class` |  |
+| `adjudication` |  |
+| `origin` |  |
+| `culpability` |  |
+| `prevention` |  |
+| `cost` |  |
+| `sc_flipped_post_approval` |  |
+| `halts_post_irreversible` |  |
+

@@ -3,7 +3,9 @@ type: Reference
 okf_spec: OKF-PLAN
 description: 'Both #36 and #27 are partial: bounded bootstrap and accepted contract, without full future-capability certification or storage repairs.'
 ---
-# Upstream triage
+# Upstream Issue Triage: Bounded H0 foundation
+
+Disposition vocabulary: include, exclude, partial, supersede, deferred.
 
 The master instruction and current issue bodies settle inclusion; no redundant questionnaire was issued. Full current bodies are in references/upstream-36.md and references/upstream-27.md.
 
