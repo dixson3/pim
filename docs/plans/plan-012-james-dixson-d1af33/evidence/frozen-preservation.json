@@ -1,0 +1,31 @@
+{
+  "schema": "pim-h0-frozen-preservation/v1",
+  "inventory": "docs/plans/plan-012-james-dixson-d1af33/references/frozen-source-hashes.json",
+  "inventory_sha256": "817ef2e372b83235f901d7c3dcb1371a3002f1a013a0109478ea9979f1b14a8b",
+  "inventory_baseline_commit": "098ee943080fa0f2a8e389e8b47dfdeaf9b13cad",
+  "checked": [
+    {
+      "checkout": "execution worktree",
+      "branch": "plan-012-james-dixson-d1af33-execute",
+      "commit": "00187a966318cfef8741cb3b06eacbd654257e34",
+      "files": 363,
+      "mismatches": []
+    },
+    {
+      "checkout": "primary",
+      "branch": "main",
+      "commit": "09f0a44dbfba3f78cfbd865e74ef13b032625dc5",
+      "files": 363,
+      "mismatches": []
+    }
+  ],
+  "retained_historical_paths_changed_on_execution_branch": [],
+  "retained_historical_paths": [
+    "docs/plans/plan-006..009 bundles (probes, evidence)",
+    "crates/pim-formula/tests/fixtures",
+    "crates/pim-sqlite/tests",
+    "crates/pim-git/tests"
+  ],
+  "verdict": "preserved",
+  "note": "Hashes recomputed from file bytes; a pass here is preservation evidence, not a claim that any historical probe was rerun."
+}
