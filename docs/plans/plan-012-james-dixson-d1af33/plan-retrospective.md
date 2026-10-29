@@ -118,3 +118,24 @@ rather than detect one. A state assertion with no evidence is a narration, not a
 | `sc_flipped_post_approval` |  |
 | `halts_post_irreversible` |  |
 
+## RE-006
+
+| field | value |
+| :-- | :-- |
+| `kind` | stop |
+| `when` | 2026-10-29 |
+| `stop_class` | 5 |
+| `asked` | Post-tracker ready-check requires upstream-46.md, not just a JSON issue snapshot |
+| `answered` | Added exact Markdown body from fetched upstream JSON and reran audit/readiness; no scope change or waiver |
+| `frontloadable` | yes |
+| `detected_by` | mechanical-check |
+| `evidence` | audit missing references/upstream-46.md; tracker JSON already preserved full fetched body |
+| `escape_class` |  |
+| `adjudication` |  |
+| `origin` |  |
+| `culpability` |  |
+| `prevention` |  |
+| `cost` |  |
+| `sc_flipped_post_approval` |  |
+| `halts_post_irreversible` |  |
+

@@ -33,3 +33,7 @@ This plan folder is **portable** — a cold reader understands its purpose, envi
 - [reviews/ready-check.json](reviews/ready-check.json)
 - [approval-handoff.md](approval-handoff.md) - Ready for master/operator approval: bounded H0 bootstrap with explicit P1–P3 acceptance, no execution authorization or stored approved fingerprint.
 - [reviews/content-fingerprint.json](reviews/content-fingerprint.json)
+- [intake-handoff.md](intake-handoff.md) - Approved intake: explicit plan/P1–P3 consent verified, fingerprint fresh, tracker #46 mirrored through the upstream skill; execution has not started.
+- [reviews/intake-fingerprint.json](reviews/intake-fingerprint.json)
+- [reviews/intake-ready-check.json](reviews/intake-ready-check.json)
+- [reviews/intake-resume-scan.json](reviews/intake-resume-scan.json)

@@ -33,6 +33,7 @@ The operator permits incremental real-core hydration without backward compatibil
 | :-- | :-- | :-- | :-- | :-- |
 | #36 | H0 reloadable corpus and real-backend gates | partial | Deliver finite bootstrap profile, loader, report and gate machinery; future capabilities and additional certification remain open. Do not claim whole-issue completion or waive #40 prerequisites. | 4.2 |
 | #27 | Current-format safety and reloadable fixtures | partial | Publish only the explicitly accepted bounded contract and inventory; safe-open/admission/recovery fixes remain separately owned. No migrations or active-store obligations. | 1.2 |
+| #46 | plan-012-james-dixson-d1af33 execution tracking | tracker | https://github.com/dixson3/pim/issues/46 — intake mirror pim-w3p; execution epic not yet poured | execute/reconcile |
 
 #14–#22 remain live upstream defects, not completed local hoist markers. Current full bodies are preserved in references/defect-14.json through defect-22.json. This plan neither closes nor supersedes those issues. #28, #39, #40/#41 and #29/#30 retain their separate implementation/certification ownership; #37 standards and plan-011 tooling remain separate.
 
