@@ -139,3 +139,24 @@ rather than detect one. A state assertion with no evidence is a narration, not a
 | `sc_flipped_post_approval` |  |
 | `halts_post_irreversible` |  |
 
+## RE-007
+
+| field | value |
+| :-- | :-- |
+| `kind` | deviation |
+| `when` | 2026-10-29 |
+| `stop_class` |  |
+| `asked` | resolve-start-gate on pim-mol-vp2 after pour |
+| `answered` | Raw verdict: {"verdict":"inconclusive","passed":false,"epic":"pim-mol-vp2","wrapper":null,"gate":null,"reason":"no start-gate wrapper task (title 'Begin: …') under pim-mol-vp2","remediation":"Inspect bd children pim-mol-vp2 --json and resolve the start gate by hand if the pour is non-standard."}. Manual remediation per that verdict: bd gate resolve pim-mol-0u3 then bd gate resolve pim-mol-3pg, both with the operator-approval/fresh-fingerprint reason; both closed. Planner verified linkage (START_LINKAGE_VERIFIED). |
+| `frontloadable` | no |
+| `detected_by` | mechanical-check |
+| `evidence` | bd version 1.3.1 (Homebrew); pim-mol-3pg type=gate title='Begin: Reloadable multi-app regression foundation and bounded current-format contract' status=closed; pim-mol-0u3 type=gate title='Gate: human' status=closed; the Begin wrapper was poured as issue_type=gate (not task), and bd children omits gates, so the verb found no wrapper. |
+| `escape_class` |  |
+| `adjudication` |  |
+| `origin` |  |
+| `culpability` |  |
+| `prevention` |  |
+| `cost` |  |
+| `sc_flipped_post_approval` |  |
+| `halts_post_irreversible` |  |
+
