@@ -1,0 +1,41 @@
+== build pim and pim-regression
+== cli: cargo test --locked -p pim-cli --test convenience_cli --test app_cli
+   [cli] test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s
+   [cli] test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+== facade: cargo test --locked -p pim-node --test roundtrip --test verbs_roundtrip --test app_verbs
+   [facade] test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+   [facade] test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+   [facade] test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+== surface_smoke: cargo test --locked -p pim-regression --test surface_smoke
+   [surface_smoke] test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.43s
+== backends: cargo test --locked -p pim-sqlite -p pim-git --test journal --test sync
+   [backends] test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+   [backends] test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s
+   [backends] test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+== core: cargo test --locked -p pim-core -p pim-app -p pim-formula
+   [core] test result: ok. 44 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+   [core] test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+   [core] test result: ok. 54 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+   [core] test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+   [core] test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+   [core] test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+   [core] test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+   [core] test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   [core] test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+   [core] test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+   [core] test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+   [core] test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s
+   [core] test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   [core] test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   [core] test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+== harness: cargo test --locked -p pim-regression --test manifest_contract --test backend_matrix --test report_contract
+   [harness] test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.44s
+   [harness] test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+   [harness] test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.91s
+== bootstrap (code revision 00187a966318cfef8741cb3b06eacbd654257e34)
+bootstrap exit=0 cells=103 mandatory=92/92 mismatches=0 semantic={"accepted-unimplemented": 3, "measured-defect": 3, "not-run": 8, "shipped-pass": 87, "unsupported": 2} execution={"evaluated": 92, "not-run": 11, "setup-error": 0}
+certify exit=1
+  - D17.main/sqlite/library/admission: measured-defect (match=true)
+  - D21.main/sqlite/library/decode: measured-defect (match=true)
+  - D22.main/git/library/recovery: measured-defect (match=true)
+check-h0 all: PASS
