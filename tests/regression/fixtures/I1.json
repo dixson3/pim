@@ -1,0 +1,172 @@
+{
+  "schema": "pim-regression-fixture/v1",
+  "family": "I1",
+  "description": "issue-app task claimed, commented, referenced, closed, reopened and closed again",
+  "replica": "fixture",
+  "actor": "alice",
+  "namespaces": [
+    {
+      "name": "work",
+      "app": "issue"
+    }
+  ],
+  "steps": [
+    {
+      "do": "command",
+      "id": "create",
+      "ns": "work",
+      "name": "create",
+      "args": {
+        "title": "Ship record"
+      },
+      "label": "t1"
+    },
+    {
+      "do": "command",
+      "id": "claim",
+      "ns": "work",
+      "name": "claim",
+      "args": {
+        "id": "$t1"
+      }
+    },
+    {
+      "do": "verb",
+      "id": "comment",
+      "ns": "work",
+      "verb": "comment",
+      "args": {
+        "id": "$t1",
+        "text": "evidence: logs attached"
+      }
+    },
+    {
+      "do": "verb",
+      "id": "ref",
+      "ns": "work",
+      "verb": "ref_add",
+      "args": {
+        "node": "$t1",
+        "kind": "url",
+        "target": "https://example.invalid/pr/1",
+        "role": "evidence"
+      },
+      "ref_label": "r1"
+    },
+    {
+      "do": "read",
+      "id": "lookup",
+      "ns": "work",
+      "query": {
+        "q": "show",
+        "name": "lookup",
+        "ns": "work",
+        "node": "$t1"
+      }
+    },
+    {
+      "do": "read",
+      "id": "listing",
+      "ns": "work",
+      "query": {
+        "q": "command",
+        "name": "listing",
+        "ns": "work",
+        "command": "ready",
+        "extract": [
+          "ready"
+        ]
+      }
+    },
+    {
+      "do": "command",
+      "id": "close1",
+      "ns": "work",
+      "name": "close",
+      "args": {
+        "id": "$t1",
+        "reason": "shipped"
+      }
+    },
+    {
+      "do": "checkpoint",
+      "id": "closed"
+    },
+    {
+      "do": "command",
+      "id": "reopen",
+      "ns": "work",
+      "name": "reopen",
+      "args": {
+        "id": "$t1"
+      },
+      "by": "bob"
+    },
+    {
+      "do": "checkpoint",
+      "id": "reopened"
+    },
+    {
+      "do": "command",
+      "id": "close2",
+      "ns": "work",
+      "name": "close",
+      "args": {
+        "id": "$t1",
+        "reason": "shipped again"
+      },
+      "by": "bob"
+    }
+  ],
+  "queries": [
+    {
+      "q": "show",
+      "name": "show_t1",
+      "ns": "work",
+      "node": "$t1"
+    },
+    {
+      "q": "command",
+      "name": "ready",
+      "ns": "work",
+      "command": "ready",
+      "args": {
+        "explain": "true"
+      },
+      "extract": [
+        "ready",
+        "blocked"
+      ]
+    }
+  ],
+  "reopen_probes": [
+    {
+      "do": "verb",
+      "id": "invalid_kind",
+      "ns": "work",
+      "verb": "node_create",
+      "args": {
+        "kind": "bogus",
+        "prop-str": [
+          "title=x"
+        ]
+      },
+      "expect": {
+        "error": "appspec_violation"
+      }
+    },
+    {
+      "do": "verb",
+      "id": "invalid_status",
+      "ns": "work",
+      "verb": "node_update",
+      "args": {
+        "id": "$t1",
+        "status": "archived"
+      },
+      "expect": {
+        "error": "appspec_violation"
+      }
+    }
+  ]
+}

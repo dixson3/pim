@@ -90,6 +90,9 @@ pub enum CellPlan {
     NotRun,
     /// Not applicable/unsupported by design (reason required).
     Unsupported,
+    /// Accepted semantics with no implementation to run (reason required);
+    /// no runtime pass is claimed.
+    AcceptedUnimplemented,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]

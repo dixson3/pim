@@ -1,0 +1,209 @@
+{
+  "schema": "pim-regression-oracle/v1",
+  "family": "P1",
+  "normalization": [
+    "wall-clock fields omitted from logical observations: node created_at/closed_at and comment at",
+    "scratch paths/URIs are not compared",
+    "ids, multiplicity, lineage edges, refs, comment actors, tombstones and journal counts are compared exactly"
+  ],
+  "assertions": [
+    {
+      "id": "P1.citation",
+      "set": "main",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-007 NB-2",
+        "plan-008 S-03",
+        "plan-008 S-06",
+        "plan-008 S-35",
+        "plan-008 S-50"
+      ],
+      "description": "claim cites its source",
+      "at": "final",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "eq",
+            "path": "nodes.c1.edges_out.0.type",
+            "value": "cites"
+          },
+          {
+            "op": "eq",
+            "path": "nodes.c1.edges_out.0.to",
+            "value": "src"
+          }
+        ]
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "P1.support-refute-distinct",
+      "set": "main",
+      "authority": "accepted",
+      "source": [
+        "plan-007 NB-2",
+        "plan-008 S-03",
+        "plan-008 S-06",
+        "plan-008 S-35",
+        "plan-008 S-50"
+      ],
+      "description": "support and refutation are distinct edges with their own confidence payloads",
+      "at": "final",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "eq",
+            "path": "nodes.e1.edges_out.0.type",
+            "value": "supports"
+          },
+          {
+            "op": "eq",
+            "path": "nodes.e1.edges_out.0.props.confidence",
+            "value": "0.8"
+          },
+          {
+            "op": "eq",
+            "path": "nodes.e2.edges_out.0.type",
+            "value": "refutes"
+          },
+          {
+            "op": "eq",
+            "path": "nodes.e2.edges_out.0.props.confidence",
+            "value": "0.6"
+          },
+          {
+            "op": "len",
+            "path": "nodes.c1.edges_in",
+            "value": 2
+          },
+          {
+            "op": "distinct",
+            "path": "nodes.e1.edges_out.0.id",
+            "other": "nodes.e2.edges_out.0.id"
+          }
+        ]
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "P1.pending",
+      "set": "main",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-007 NB-2",
+        "plan-008 S-03",
+        "plan-008 S-06",
+        "plan-008 S-35",
+        "plan-008 S-50"
+      ],
+      "description": "open evidence holds the claim for review",
+      "at": "pending",
+      "check": {
+        "op": "contains",
+        "path": "readiness.prov.blocked",
+        "value": "c1"
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "P1.explicit-transitions",
+      "set": "main",
+      "authority": "accepted",
+      "source": [
+        "plan-007 NB-2",
+        "plan-008 S-03",
+        "plan-008 S-06",
+        "plan-008 S-35",
+        "plan-008 S-50"
+      ],
+      "description": "status changes only by explicit writes; final accepted",
+      "at": "final",
+      "check": {
+        "op": "eq",
+        "path": "nodes.c1.effective_status",
+        "value": "accepted"
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "P1.disallowed-transition",
+      "set": "main",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-007 NB-2",
+        "plan-008 S-03",
+        "plan-008 S-06",
+        "plan-008 S-35",
+        "plan-008 S-50",
+        "apps/provenance.toml transitions"
+      ],
+      "description": "accepted -> proposed is refused with no journal change",
+      "at": "bad_transition",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "eq",
+            "path": "error",
+            "value": "appspec_violation"
+          },
+          {
+            "op": "eq",
+            "path": "journal_delta",
+            "value": 0
+          }
+        ]
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "P1.evidence-retained",
+      "set": "main",
+      "authority": "accepted",
+      "source": [
+        "plan-007 NB-2",
+        "plan-008 S-03",
+        "plan-008 S-06",
+        "plan-008 S-35",
+        "plan-008 S-50"
+      ],
+      "description": "closed evidence and its edges are retained",
+      "at": "final",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "eq",
+            "path": "nodes.e1.status",
+            "value": "closed"
+          },
+          {
+            "op": "eq",
+            "path": "nodes.e2.status",
+            "value": "closed"
+          },
+          {
+            "op": "len",
+            "path": "nodes.e1.edges_out",
+            "value": 1
+          },
+          {
+            "op": "len",
+            "path": "nodes.e2.edges_out",
+            "value": 1
+          },
+          {
+            "op": "eq",
+            "path": "nodes.e1.labels",
+            "value": [
+              "evidence:measurement"
+            ]
+          }
+        ]
+      },
+      "expect": "pass"
+    }
+  ]
+}

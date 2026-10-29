@@ -1,0 +1,178 @@
+{
+  "schema": "pim-regression-oracle/v1",
+  "family": "G1",
+  "normalization": [
+    "wall-clock fields omitted from logical observations: node created_at/closed_at and comment at",
+    "scratch paths/URIs are not compared",
+    "ids, multiplicity, lineage edges, refs, comment actors, tombstones and journal counts are compared exactly"
+  ],
+  "assertions": [
+    {
+      "id": "G1.scoped-recall",
+      "set": "main",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-007 NB-1",
+        "plan-008 S-02",
+        "plan-008 S-49"
+      ],
+      "description": "active scoped recall returns only the replacement",
+      "at": "final",
+      "check": {
+        "op": "eq",
+        "path": "queries.recall_repo.result.nodes",
+        "value": [
+          "new"
+        ]
+      },
+      "expect": "pass",
+      "stages": [
+        "live",
+        "reopen"
+      ]
+    },
+    {
+      "id": "G1.active-recall",
+      "set": "main",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-007 NB-1",
+        "plan-008 S-02",
+        "plan-008 S-49"
+      ],
+      "description": "superseded rule is not recalled",
+      "at": "final",
+      "check": {
+        "op": "eq",
+        "path": "queries.recall_all.result.nodes",
+        "value": [
+          "g",
+          "new"
+        ]
+      },
+      "expect": "pass",
+      "stages": [
+        "live",
+        "reopen"
+      ]
+    },
+    {
+      "id": "G1.point-lookup",
+      "set": "main",
+      "authority": "accepted",
+      "source": [
+        "plan-007 NB-1",
+        "plan-008 S-02",
+        "plan-008 S-49"
+      ],
+      "description": "old rule remains point-addressable with its text and superseded status",
+      "at": "final",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "eq",
+            "path": "queries.show_old.result.found",
+            "value": true
+          },
+          {
+            "op": "eq",
+            "path": "queries.show_old.result.text",
+            "value": "Use tabs"
+          },
+          {
+            "op": "eq",
+            "path": "queries.show_old.result.effective_status",
+            "value": "superseded"
+          }
+        ]
+      },
+      "expect": "pass",
+      "stages": [
+        "live",
+        "reopen"
+      ]
+    },
+    {
+      "id": "G1.lineage",
+      "set": "main",
+      "authority": "accepted",
+      "source": [
+        "plan-007 NB-1",
+        "plan-008 S-02",
+        "plan-008 S-49"
+      ],
+      "description": "lineage edge new -> old (supersedes) retained on both ends",
+      "at": "final",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "len",
+            "path": "nodes.new.edges_out",
+            "value": 1
+          },
+          {
+            "op": "eq",
+            "path": "nodes.new.edges_out.0.type",
+            "value": "supersedes"
+          },
+          {
+            "op": "eq",
+            "path": "nodes.new.edges_out.0.to",
+            "value": "old"
+          },
+          {
+            "op": "eq",
+            "path": "nodes.new.edges_out.0.label",
+            "value": "sup"
+          },
+          {
+            "op": "len",
+            "path": "nodes.old.edges_in",
+            "value": 1
+          },
+          {
+            "op": "eq",
+            "path": "nodes.old.edges_in.0.from",
+            "value": "new"
+          }
+        ]
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "G1.statuses",
+      "set": "main",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-007 NB-1",
+        "plan-008 S-02",
+        "plan-008 S-49"
+      ],
+      "description": "old superseded, others active",
+      "at": "final",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "eq",
+            "path": "nodes.old.effective_status",
+            "value": "superseded"
+          },
+          {
+            "op": "eq",
+            "path": "nodes.new.effective_status",
+            "value": "active"
+          },
+          {
+            "op": "eq",
+            "path": "nodes.g.effective_status",
+            "value": "active"
+          }
+        ]
+      },
+      "expect": "pass"
+    }
+  ]
+}

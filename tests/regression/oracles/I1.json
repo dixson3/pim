@@ -1,0 +1,399 @@
+{
+  "schema": "pim-regression-oracle/v1",
+  "family": "I1",
+  "normalization": [
+    "wall-clock fields omitted from logical observations: node created_at/closed_at and comment at",
+    "scratch paths/URIs are not compared",
+    "ids, multiplicity, lineage edges, refs, comment actors, tombstones and journal counts are compared exactly"
+  ],
+  "assertions": [
+    {
+      "id": "I1.closed",
+      "set": "main",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-007 NB-5",
+        "plan-008 S-01"
+      ],
+      "description": "final record is closed with the latest reason",
+      "at": "final",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "eq",
+            "path": "nodes.t1.status",
+            "value": "closed"
+          },
+          {
+            "op": "eq",
+            "path": "nodes.t1.close_reason",
+            "value": "shipped again"
+          }
+        ]
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "I1.claim",
+      "set": "main",
+      "authority": "shipped-calibration",
+      "source": [
+        "apps/issue.toml claim"
+      ],
+      "description": "claim recorded the acting actor",
+      "at": "final",
+      "check": {
+        "op": "eq",
+        "path": "nodes.t1.props.assignee",
+        "value": "alice"
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "I1.comment",
+      "set": "main",
+      "authority": "accepted",
+      "source": [
+        "plan-007 NB-5",
+        "plan-008 S-01"
+      ],
+      "description": "comment and its actor retained through close/reopen",
+      "at": "final",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "len",
+            "path": "nodes.t1.comments",
+            "value": 1
+          },
+          {
+            "op": "eq",
+            "path": "nodes.t1.comments.0.by",
+            "value": "alice"
+          },
+          {
+            "op": "eq",
+            "path": "nodes.t1.comments.0.body",
+            "value": "evidence: logs attached"
+          }
+        ]
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "I1.ref",
+      "set": "main",
+      "authority": "accepted",
+      "source": [
+        "plan-007 NB-5",
+        "plan-008 S-01",
+        "ADR 0013"
+      ],
+      "description": "external ref retained verbatim (inert pointer)",
+      "at": "final",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "len",
+            "path": "nodes.t1.refs",
+            "value": 1
+          },
+          {
+            "op": "eq",
+            "path": "nodes.t1.refs.0.target",
+            "value": "https://example.invalid/pr/1"
+          },
+          {
+            "op": "eq",
+            "path": "nodes.t1.refs.0.role",
+            "value": "evidence"
+          },
+          {
+            "op": "eq",
+            "path": "nodes.t1.refs.0.label",
+            "value": "r1"
+          }
+        ]
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "I1.first-close",
+      "set": "main",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-007 NB-5",
+        "plan-008 S-01"
+      ],
+      "description": "first completion carried its own reason",
+      "at": "closed",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "eq",
+            "path": "nodes.t1.status",
+            "value": "closed"
+          },
+          {
+            "op": "eq",
+            "path": "nodes.t1.close_reason",
+            "value": "shipped"
+          }
+        ]
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "I1.reopen-retains",
+      "set": "main",
+      "authority": "accepted",
+      "source": [
+        "plan-007 NB-5",
+        "plan-008 S-01"
+      ],
+      "description": "reopen keeps the record, comment and ref",
+      "at": "reopened",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "eq",
+            "path": "nodes.t1.status",
+            "value": "open"
+          },
+          {
+            "op": "len",
+            "path": "nodes.t1.comments",
+            "value": 1
+          },
+          {
+            "op": "len",
+            "path": "nodes.t1.refs",
+            "value": 1
+          }
+        ]
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "I1.lookup-readonly",
+      "set": "main",
+      "authority": "accepted",
+      "source": [
+        "plan-007 NB-5",
+        "plan-008 S-01",
+        "ADR 0001"
+      ],
+      "description": "point lookup appends nothing",
+      "at": "lookup",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "eq",
+            "path": "ok",
+            "value": true
+          },
+          {
+            "op": "eq",
+            "path": "journal_delta",
+            "value": 0
+          }
+        ]
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "I1.listing-readonly",
+      "set": "main",
+      "authority": "accepted",
+      "source": [
+        "plan-007 NB-5",
+        "plan-008 S-01",
+        "ADR 0001"
+      ],
+      "description": "listing appends nothing",
+      "at": "listing",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "eq",
+            "path": "ok",
+            "value": true
+          },
+          {
+            "op": "eq",
+            "path": "journal_delta",
+            "value": 0
+          }
+        ]
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "I1.queries-readonly",
+      "set": "main",
+      "authority": "accepted",
+      "source": [
+        "plan-007 NB-5",
+        "plan-008 S-01"
+      ],
+      "description": "stage queries append nothing",
+      "at": "final",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "eq",
+            "path": "queries.show_t1.journal_delta",
+            "value": 0
+          },
+          {
+            "op": "eq",
+            "path": "queries.ready.journal_delta",
+            "value": 0
+          },
+          {
+            "op": "eq",
+            "path": "queries.show_t1.result.found",
+            "value": true
+          }
+        ]
+      },
+      "expect": "pass",
+      "stages": [
+        "live",
+        "reopen"
+      ]
+    },
+    {
+      "id": "I1.effective-spec",
+      "set": "main",
+      "authority": "accepted",
+      "source": [
+        "design/corpus-contract.md mandatory floor",
+        "ADR 0003"
+      ],
+      "description": "after reopen the namespace resolves to the shipped issue spec through Context::enter_user and the spec is attached",
+      "at": "final",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "eq",
+            "path": "effective_binding.work.app",
+            "value": "issue"
+          },
+          {
+            "op": "eq",
+            "path": "effective_binding.work.hash",
+            "value": "6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5"
+          },
+          {
+            "op": "eq",
+            "path": "effective_binding.work.spec_attached",
+            "value": true
+          }
+        ]
+      },
+      "expect": "pass",
+      "stages": [
+        "reopen"
+      ]
+    },
+    {
+      "id": "I1.invalid-kind-rejected",
+      "set": "main",
+      "authority": "accepted",
+      "source": [
+        "ADR 0003",
+        "ADR 0007"
+      ],
+      "description": "AppSpec-invalid create is still rejected after reopen with no journal change",
+      "at": "invalid_kind",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "eq",
+            "path": "error",
+            "value": "appspec_violation"
+          },
+          {
+            "op": "eq",
+            "path": "journal_delta",
+            "value": 0
+          }
+        ]
+      },
+      "expect": "pass",
+      "stages": [
+        "reopen"
+      ]
+    },
+    {
+      "id": "I1.invalid-status-rejected",
+      "set": "main",
+      "authority": "accepted",
+      "source": [
+        "ADR 0003",
+        "ADR 0007"
+      ],
+      "description": "AppSpec-invalid status is still rejected after reopen with no journal change",
+      "at": "invalid_status",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "eq",
+            "path": "error",
+            "value": "appspec_violation"
+          },
+          {
+            "op": "eq",
+            "path": "journal_delta",
+            "value": 0
+          }
+        ]
+      },
+      "expect": "pass",
+      "stages": [
+        "reopen"
+      ]
+    },
+    {
+      "id": "I1.probes-change-nothing",
+      "set": "main",
+      "authority": "accepted",
+      "source": [
+        "ADR 0001"
+      ],
+      "description": "probes leave journal and projection unchanged",
+      "at": "final",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "same",
+            "path": "journal",
+            "other": "scopes.after_probes.journal"
+          },
+          {
+            "op": "same",
+            "path": "nodes",
+            "other": "scopes.after_probes.nodes"
+          }
+        ]
+      },
+      "expect": "pass",
+      "stages": [
+        "reopen"
+      ]
+    }
+  ]
+}

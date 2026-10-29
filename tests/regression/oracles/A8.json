@@ -1,0 +1,67 @@
+{
+  "schema": "pim-regression-oracle/v1",
+  "family": "A8",
+  "normalization": [
+    "wall-clock fields omitted from logical observations: node created_at/closed_at and comment at",
+    "scratch paths/URIs are not compared",
+    "ids, multiplicity, lineage edges, refs, comment actors, tombstones and journal counts are compared exactly"
+  ],
+  "assertions": [
+    {
+      "id": "A8.visibility-does-not-satisfy",
+      "set": "calibration",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-008 AD-1",
+        "plan-008 AD-3",
+        "plan-008 AD-8 (accepted, unimplemented)"
+      ],
+      "description": "read-only visibility leaves the dependent blocked",
+      "at": "final",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "contains",
+            "path": "readiness.work.blocked",
+            "value": "t1"
+          },
+          {
+            "op": "excludes",
+            "path": "readiness.work.ready",
+            "value": "t1"
+          }
+        ]
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "A8.reads-append-nothing",
+      "set": "calibration",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-008 AD-1",
+        "plan-008 AD-3",
+        "plan-008 AD-8 (accepted, unimplemented)"
+      ],
+      "description": "the view appended nothing",
+      "at": "view",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "eq",
+            "path": "ok",
+            "value": true
+          },
+          {
+            "op": "eq",
+            "path": "journal_delta",
+            "value": 0
+          }
+        ]
+      },
+      "expect": "pass"
+    }
+  ]
+}

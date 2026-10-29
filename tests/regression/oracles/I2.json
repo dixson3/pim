@@ -1,0 +1,219 @@
+{
+  "schema": "pim-regression-oracle/v1",
+  "family": "I2",
+  "normalization": [
+    "wall-clock fields omitted from logical observations: node created_at/closed_at and comment at",
+    "scratch paths/URIs are not compared",
+    "ids, multiplicity, lineage edges, refs, comment actors, tombstones and journal counts are compared exactly"
+  ],
+  "assertions": [
+    {
+      "id": "I2.blocked-before",
+      "set": "main",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-008 S-04",
+        "plan-008 S-08",
+        "plan-008 S-52",
+        "plan-008 S-54"
+      ],
+      "description": "dependency and gate hold their dependents",
+      "at": "list1",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "eq",
+            "path": "ok",
+            "value": true
+          },
+          {
+            "op": "contains",
+            "path": "result.ready",
+            "value": "t2"
+          },
+          {
+            "op": "excludes",
+            "path": "result.ready",
+            "value": "t1"
+          },
+          {
+            "op": "excludes",
+            "path": "result.ready",
+            "value": "t3"
+          }
+        ]
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "I2.listing-does-not-satisfy",
+      "set": "main",
+      "authority": "accepted",
+      "source": [
+        "plan-008 S-04",
+        "plan-008 S-08",
+        "plan-008 S-52",
+        "plan-008 S-54"
+      ],
+      "description": "listing again changes nothing",
+      "at": "list2",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "all",
+            "checks": [
+              {
+                "op": "eq",
+                "path": "ok",
+                "value": true
+              },
+              {
+                "op": "eq",
+                "path": "journal_delta",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "op": "excludes",
+            "path": "result.ready",
+            "value": "t1"
+          },
+          {
+            "op": "excludes",
+            "path": "result.ready",
+            "value": "t3"
+          }
+        ]
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "I2.completion-releases",
+      "set": "main",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-008 S-04",
+        "plan-008 S-08",
+        "plan-008 S-52",
+        "plan-008 S-54"
+      ],
+      "description": "closing the dependency releases t1 but not the gated t3",
+      "at": "after_close",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "contains",
+            "path": "readiness.work.ready",
+            "value": "t1"
+          },
+          {
+            "op": "contains",
+            "path": "readiness.work.blocked",
+            "value": "t3"
+          }
+        ]
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "I2.gate-releases",
+      "set": "main",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-008 S-04",
+        "plan-008 S-08",
+        "plan-008 S-52",
+        "plan-008 S-54"
+      ],
+      "description": "resolving the gate releases t3; gates are never listed",
+      "at": "final",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "contains",
+            "path": "readiness.work.ready",
+            "value": "t1"
+          },
+          {
+            "op": "contains",
+            "path": "readiness.work.ready",
+            "value": "t3"
+          },
+          {
+            "op": "excludes",
+            "path": "readiness.work.ready",
+            "value": "g1"
+          },
+          {
+            "op": "len",
+            "path": "readiness.work.blocked",
+            "value": 0
+          }
+        ]
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "I2.gate-resolver",
+      "set": "main",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-008 S-04",
+        "plan-008 S-08",
+        "plan-008 S-52",
+        "plan-008 S-54"
+      ],
+      "description": "resolution records its resolver",
+      "at": "final",
+      "check": {
+        "op": "contains",
+        "path": "nodes.g1.gate_resolved_by",
+        "value": "alice"
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "I2.app-ready-agrees",
+      "set": "main",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-008 S-04",
+        "plan-008 S-08",
+        "plan-008 S-52",
+        "plan-008 S-54"
+      ],
+      "description": "app ready builtin agrees after reload",
+      "at": "final",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "contains",
+            "path": "queries.ready.result.ready",
+            "value": "t1"
+          },
+          {
+            "op": "contains",
+            "path": "queries.ready.result.ready",
+            "value": "t3"
+          },
+          {
+            "op": "eq",
+            "path": "queries.ready.journal_delta",
+            "value": 0
+          }
+        ]
+      },
+      "expect": "pass",
+      "stages": [
+        "live",
+        "reopen"
+      ]
+    }
+  ]
+}

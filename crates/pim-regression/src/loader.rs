@@ -285,7 +285,7 @@ impl Corpus {
                         return Err(refuse("malformed", format!("cell {}: evaluated cells carry no skip reason", c.id)));
                     }
                 }
-                CellPlan::NotRun | CellPlan::Unsupported => {
+                CellPlan::NotRun | CellPlan::Unsupported | CellPlan::AcceptedUnimplemented => {
                     if c.reason.as_deref().is_none_or(str::is_empty) {
                         return Err(refuse("malformed", format!("cell {}: needs a reason", c.id)));
                     }
@@ -354,17 +354,19 @@ impl Corpus {
 
 /// Whether an assertion applies to a stage/backend.
 pub fn applies(a: &Assertion, stage: &str, backend: &str) -> bool {
-    let stage_ok = match &a.stages {
-        Some(s) => s.iter().any(|x| x == stage),
-        None => true,
+    // Load-step and checkpoint scopes exist only in the live stage; a
+    // non-final assertion reaches another stage (reopen probes) only by
+    // listing it explicitly.
+    let stage_ok = match (&a.stages, a.at.as_str()) {
+        (Some(s), _) => s.iter().any(|x| x == stage),
+        (None, "final") => true,
+        (None, _) => stage == "live",
     };
     let backend_ok = match &a.backends {
         Some(b) => b.iter().any(|x| x == backend),
         None => true,
     };
-    // Non-final scopes are only observable where the steps ran or probes ran.
-    let scope_ok = a.at == "final" || matches!(stage, "live" | "reopen");
-    stage_ok && backend_ok && scope_ok
+    stage_ok && backend_ok
 }
 
 /// Validate a fixture's internal references.

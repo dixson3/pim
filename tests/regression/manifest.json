@@ -1,0 +1,1692 @@
+{
+  "schema": "pim-regression-manifest/v1",
+  "corpus": "h0-bootstrap",
+  "source_index": {
+    "path": "source-index.json",
+    "sha256": "b1c3449923d682fed8d9a561cff43436d080756395308aa8b4ab32b77665fbfb"
+  },
+  "families": [
+    {
+      "id": "I1",
+      "class": "executable",
+      "title": "Completion/reopen retains record, close reason, actor/comment/ref evidence; reads append nothing",
+      "sources": [
+        "plan-007 NB-5",
+        "plan-008 S-01"
+      ],
+      "fixture": {
+        "path": "fixtures/I1.json",
+        "sha256": "1edbc5d6f293de5339afd5dc8ed3b987f60754814dd775ca6126a0d399fd9bf9"
+      },
+      "oracle": {
+        "path": "oracles/I1.json",
+        "sha256": "2b07e988f59d3ccaf9ecfa455a991da707c51e534b908abf3afc114d8beb5d2d"
+      }
+    },
+    {
+      "id": "I2",
+      "class": "executable",
+      "title": "Unfinished dependency blocks; completion or gate resolution releases; listing alone does not",
+      "sources": [
+        "plan-008 S-04",
+        "plan-008 S-08",
+        "plan-008 S-52",
+        "plan-008 S-54"
+      ],
+      "fixture": {
+        "path": "fixtures/I2.json",
+        "sha256": "8c517a5b799228e7c0e8ef616e0daeff2532ead6b69f35437258f652832351fe"
+      },
+      "oracle": {
+        "path": "oracles/I2.json",
+        "sha256": "e583d417db1e33592f071dddadce3d7543d730a8cf735a368a7ca65ef794eda8"
+      }
+    },
+    {
+      "id": "G1",
+      "class": "executable",
+      "title": "Supersession: active scoped recall, old-rule point lookup and lineage",
+      "sources": [
+        "plan-007 NB-1",
+        "plan-008 S-02",
+        "plan-008 S-49"
+      ],
+      "fixture": {
+        "path": "fixtures/G1.json",
+        "sha256": "54eb91f36785d0d2e8b23429d1ec532bb244178a3db2ebf4e6bca1178da7e2c5"
+      },
+      "oracle": {
+        "path": "oracles/G1.json",
+        "sha256": "6775e12bd4249a7be38d37f2c45e4bc5ac515e2c7a1a0efc67cd2ba05b443d2b"
+      }
+    },
+    {
+      "id": "P1",
+      "class": "executable",
+      "title": "Distinct support/refute/citation, confidence payload, explicit claim-state transitions, evidence retained",
+      "sources": [
+        "plan-007 NB-2",
+        "plan-008 S-03",
+        "plan-008 S-06",
+        "plan-008 S-35",
+        "plan-008 S-50"
+      ],
+      "fixture": {
+        "path": "fixtures/P1.json",
+        "sha256": "ec63018a142388b3df49249366ac85cc6e6010e6a2c435efcdd8394abf6f26ab"
+      },
+      "oracle": {
+        "path": "oracles/P1.json",
+        "sha256": "bfaf19fd34725af0491965a8ca85659cf29780423b58e5b001f508d938905089"
+      }
+    },
+    {
+      "id": "P2",
+      "class": "executable",
+      "title": "Same-endpoint parallel edges have distinct birth ids; removing one keeps the other",
+      "sources": [
+        "plan-009 B-06",
+        "plan-009 S-F04-01",
+        "plan-009 S-F07-02",
+        "ADR 0004"
+      ],
+      "fixture": {
+        "path": "fixtures/P2.json",
+        "sha256": "977b2c53681338a6cccf0c37912239596f217853c34eb5caa11ef631ccd272e3"
+      },
+      "oracle": {
+        "path": "oracles/P2.json",
+        "sha256": "a1bfce969c7fa5c239ffe9d26f5288f5fb6efa81973c2e8e2f2e150ff179058e"
+      }
+    },
+    {
+      "id": "X1",
+      "class": "executable",
+      "title": "Real foreign prerequisite, missing endpoint and inert ExternalRef stay distinguishable",
+      "sources": [
+        "plan-008 S-19",
+        "plan-008 S-20",
+        "plan-009 B-10",
+        "plan-009 B-11",
+        "ADR 0013"
+      ],
+      "fixture": {
+        "path": "fixtures/X1.json",
+        "sha256": "74beccb4f0c0ec0408cc840eb4ded45ba410a36123b30ba63f6d67a68cd7a021"
+      },
+      "oracle": {
+        "path": "oracles/X1.json",
+        "sha256": "4d81b250dea8887d126e47d062b6edac136866e69e216fb7cca74fec37263645"
+      }
+    },
+    {
+      "id": "N1",
+      "class": "executable",
+      "title": "Nonblocking two-way relation cycle reloads unchanged; no global DAG rule",
+      "sources": [
+        "plan-007 NB-3",
+        "plan-008 S-09"
+      ],
+      "fixture": {
+        "path": "fixtures/N1.json",
+        "sha256": "d3f69d55f3cb5a2a7b7341454e0fcbc9e4ec29bd3aff5bbb990adbb62b815916"
+      },
+      "oracle": {
+        "path": "oracles/N1.json",
+        "sha256": "8d2e4a0b27c370a5a530bd0024a1fb79a4921c1a817a78add81d1c081c3568b6"
+      }
+    },
+    {
+      "id": "F1",
+      "class": "executable",
+      "title": "A rejected multi-mutation batch appends nothing and leaves the projection unchanged after reopen",
+      "sources": [
+        "plan-008 S-11",
+        "plan-008 S-56",
+        "pim-sqlite/tests/journal.rs transactional rejection"
+      ],
+      "fixture": {
+        "path": "fixtures/F1.json",
+        "sha256": "7b610556953490908c840d9b7b75f52588c8e1561a0010fd197250ca04ae1d64"
+      },
+      "oracle": {
+        "path": "oracles/F1.json",
+        "sha256": "c907dbc5c5b05a817134d78f32d4a0721da80125a18fdd0a3ce4ce40fcdc0053"
+      }
+    },
+    {
+      "id": "G2",
+      "class": "calibration",
+      "title": "Generic-write policy limits recorded separately from guidance command enforcement",
+      "sources": [
+        "ADR 0007 R4 (G3)",
+        "pim-core/tests/appspec_apps.rs::appspec_guidance_app_inexpressible_rules_are_accepted"
+      ],
+      "fixture": {
+        "path": "fixtures/G2.json",
+        "sha256": "3642dbef4c588d622d96f054dcb8c9a4e5cf462cfd73b14ee2e2a3c231d492fd"
+      },
+      "oracle": {
+        "path": "oracles/G2.json",
+        "sha256": "dca28c04fea0f098179c179e1bd003dcd05f8a8b01522cf558d5d731e8394ff3"
+      }
+    },
+    {
+      "id": "X2",
+      "class": "calibration",
+      "title": "Shipped provenance spec refuses a hypothetical claim-to-issue link",
+      "sources": [
+        "plan-007 NB-4",
+        "plan-008 S-18"
+      ],
+      "fixture": {
+        "path": "fixtures/X2.json",
+        "sha256": "b1c7ab8d446ab9c14feff0605ce4e43bad64348a395e1078b63f371553117fc5"
+      },
+      "oracle": {
+        "path": "oracles/X2.json",
+        "sha256": "95779d90d8a9df157e676ed11bcd451a19f9d9341982c4c04d05227565ffaf8f"
+      }
+    },
+    {
+      "id": "A8",
+      "class": "guard",
+      "title": "Visibility/participation must not satisfy unfinished prerequisites (accepted target)",
+      "sources": [
+        "plan-008 AD-1",
+        "plan-008 AD-3",
+        "plan-008 AD-8 (accepted, unimplemented)"
+      ],
+      "fixture": {
+        "path": "fixtures/A8.json",
+        "sha256": "07a9056932ed22f8d7ca0c15c9604b3e8e745f52c6ad66328ed1cfa65e532f72"
+      },
+      "oracle": {
+        "path": "oracles/A8.json",
+        "sha256": "b9c95692cd03435f8ad3c599faa8d4be2accfc6c48054d3750081ce3b94d6d13"
+      }
+    },
+    {
+      "id": "A9",
+      "class": "guard",
+      "title": "Tombstone alone is not completion; named removal and lineage remain distinct (accepted target)",
+      "sources": [
+        "plan-009 INT-01",
+        "plan-009 INT-02",
+        "plan-009 REC-03",
+        "plan-009 REC-07",
+        "plan-009 B-01 (historical)"
+      ],
+      "fixture": {
+        "path": "fixtures/A9.json",
+        "sha256": "f3d34d49b800af5e9ccea98c69cbea993d8dce1fa22dee55137d354c241312b5"
+      },
+      "oracle": {
+        "path": "oracles/A9.json",
+        "sha256": "673d9e3e3b9e4a49ff02e1e368b5f78f5f626928a17fae35178e4cc579ce4e1a"
+      }
+    },
+    {
+      "id": "D14",
+      "class": "defect",
+      "title": "Same-ID EdgeAdd replay with changed destination leaves stale incoming index",
+      "sources": [
+        "#14",
+        "plan-006 ei004"
+      ],
+      "owner": "#14",
+      "historical": {
+        "issue": "https://github.com/dixson3/pim/issues/14",
+        "issue_record": {
+          "path": "docs/plans/plan-012-james-dixson-d1af33/references/defect-14.json",
+          "sha256": "66cc4caf6503a87219896e897fba31d13d837d44f6cff6be231a99d5ba74e7a0",
+          "role": "full issue body snapshot"
+        },
+        "historical_probes": [
+          {
+            "path": "docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/baseline.rs",
+            "fn": "ei004",
+            "sha256": "788624e5c58b52e73d45c84493ff412dac553792755f234b9e648644767ecc79"
+          }
+        ],
+        "input_provenance": "valid-writer replay of a hand-built same-ID EdgeAdd with changed destination",
+        "repair_lane": "H1 stable-edge plan (#28) admissibility/index disposition",
+        "historical_status": "measured-defect (plan-006 probes; not rerun here)"
+      }
+    },
+    {
+      "id": "D15",
+      "class": "defect",
+      "title": "Merged parent-child cycle: readiness order-dependent",
+      "sources": [
+        "#15",
+        "plan-006 lc045"
+      ],
+      "owner": "#15",
+      "historical": {
+        "issue": "https://github.com/dixson3/pim/issues/15",
+        "issue_record": {
+          "path": "docs/plans/plan-012-james-dixson-d1af33/references/defect-15.json",
+          "sha256": "d1b35d4f9561d01c0e15e0820cf059f0a05c1d71bedb30ef3e2d73ae6f91c942",
+          "role": "full issue body snapshot"
+        },
+        "historical_probes": [
+          {
+            "path": "docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/baseline.rs",
+            "fn": "lc045",
+            "sha256": "788624e5c58b52e73d45c84493ff412dac553792755f234b9e648644767ecc79"
+          }
+        ],
+        "input_provenance": "merge of two valid replicas producing a parent-child cycle",
+        "repair_lane": "deterministic dependency readiness lane (#15/#16)",
+        "historical_status": "measured-defect (plan-006 probes; not rerun here)"
+      }
+    },
+    {
+      "id": "D16",
+      "class": "defect",
+      "title": "Merged blocks cycle not reported in ReadinessReport::cycles",
+      "sources": [
+        "#16",
+        "plan-006 ei017"
+      ],
+      "owner": "#16",
+      "historical": {
+        "issue": "https://github.com/dixson3/pim/issues/16",
+        "issue_record": {
+          "path": "docs/plans/plan-012-james-dixson-d1af33/references/defect-16.json",
+          "sha256": "6961a75fc5069bf3b118e0537deda49fa421d56c1cf64c305725dde25c1eaa4d",
+          "role": "full issue body snapshot"
+        },
+        "historical_probes": [
+          {
+            "path": "docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/baseline.rs",
+            "fn": "ei017",
+            "sha256": "788624e5c58b52e73d45c84493ff412dac553792755f234b9e648644767ecc79"
+          }
+        ],
+        "input_provenance": "merge of two valid replicas producing a blocks cycle",
+        "repair_lane": "deterministic dependency readiness lane (#15/#16)",
+        "historical_status": "measured-defect (plan-006 probes; not rerun here)"
+      }
+    },
+    {
+      "id": "D17",
+      "class": "defect",
+      "title": "SQLite open mutates a newer-version DB before refusal",
+      "sources": [
+        "#17",
+        "plan-006 cm002_sqlite_version"
+      ],
+      "oracle": {
+        "path": "oracles/D17.json",
+        "sha256": "52c61a10f1f441ce61b9519ad0b1f747a171eea6ef910d0dfd2f644a930be559"
+      },
+      "owner": "#17",
+      "historical": {
+        "issue": "https://github.com/dixson3/pim/issues/17",
+        "issue_record": {
+          "path": "docs/plans/plan-012-james-dixson-d1af33/references/defect-17.json",
+          "sha256": "b2659b9e61f264bbd8fe0f84ac7ff5474760c7ac5aef0a7f0634538284efe914",
+          "role": "full issue body snapshot"
+        },
+        "historical_probes": [
+          {
+            "path": "docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/compatibility.rs",
+            "fn": "cm002_sqlite_version",
+            "sha256": "0469ed0824174a80242642e7b83e606e164205cf7a75179720fbb10e978f914a"
+          }
+        ],
+        "input_provenance": "hand-injected meta.schema_version row (not produced by a valid writer)",
+        "repair_lane": "safe opening and decoding lane (#17/#18/#21)",
+        "historical_status": "measured-defect (plan-006); fresh companion in this corpus"
+      }
+    },
+    {
+      "id": "D18",
+      "class": "defect",
+      "title": "Unversioned SQLite DB silently stamped version 1",
+      "sources": [
+        "#18",
+        "plan-006 cm002_sqlite_version"
+      ],
+      "owner": "#18",
+      "historical": {
+        "issue": "https://github.com/dixson3/pim/issues/18",
+        "issue_record": {
+          "path": "docs/plans/plan-012-james-dixson-d1af33/references/defect-18.json",
+          "sha256": "0537af9f48a6f466eb57e0eb09433e324d23840d5242cc7bfaea55705900155e",
+          "role": "full issue body snapshot"
+        },
+        "historical_probes": [
+          {
+            "path": "docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/compatibility.rs",
+            "fn": "cm002_sqlite_version",
+            "sha256": "0469ed0824174a80242642e7b83e606e164205cf7a75179720fbb10e978f914a"
+          }
+        ],
+        "input_provenance": "hand-built SQLite file with no version row",
+        "repair_lane": "safe opening and decoding lane (#17/#18/#21)",
+        "historical_status": "measured-defect (plan-006 probes; not rerun here)"
+      }
+    },
+    {
+      "id": "D19",
+      "class": "defect",
+      "title": "Stale writer / undecodable admission and promotion",
+      "sources": [
+        "#19",
+        "plan-006 cm003_sqlite_unknown_op",
+        "plan-006 cm003_git_unknown",
+        "plan-006 cm005_git_sync"
+      ],
+      "owner": "#19",
+      "historical": {
+        "issue": "https://github.com/dixson3/pim/issues/19",
+        "issue_record": {
+          "path": "docs/plans/plan-012-james-dixson-d1af33/references/defect-19.json",
+          "sha256": "fd31ab075eeaf42ee451819d48b3b355e8cc0dc948edaf33ded3e8b1fbc579d7",
+          "role": "full issue body snapshot"
+        },
+        "historical_probes": [
+          {
+            "path": "docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/compatibility.rs",
+            "fn": "cm003_sqlite_unknown_op",
+            "sha256": "0469ed0824174a80242642e7b83e606e164205cf7a75179720fbb10e978f914a"
+          },
+          {
+            "path": "docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/compatibility.rs",
+            "fn": "cm003_git_unknown",
+            "sha256": "0469ed0824174a80242642e7b83e606e164205cf7a75179720fbb10e978f914a"
+          },
+          {
+            "path": "docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/compatibility.rs",
+            "fn": "cm005_git_sync",
+            "sha256": "0469ed0824174a80242642e7b83e606e164205cf7a75179720fbb10e978f914a"
+          }
+        ],
+        "input_provenance": "hand-injected undecodable iota rows / chunks",
+        "repair_lane": "journal admission, sync and cold recovery lane (#19/#20/#22)",
+        "historical_status": "measured-defect (plan-006 probes; not rerun here)"
+      }
+    },
+    {
+      "id": "D20",
+      "class": "defect",
+      "title": "Newer WAL metadata passes fast-forward sync, diverged sync refuses",
+      "sources": [
+        "#20",
+        "plan-006 cm005_git_sync"
+      ],
+      "owner": "#20",
+      "historical": {
+        "issue": "https://github.com/dixson3/pim/issues/20",
+        "issue_record": {
+          "path": "docs/plans/plan-012-james-dixson-d1af33/references/defect-20.json",
+          "sha256": "0dfdee34fb40b7ef494b2450b7b14d009b28f8c870d9df72a5e42d9aeb687b97",
+          "role": "full issue body snapshot"
+        },
+        "historical_probes": [
+          {
+            "path": "docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/compatibility.rs",
+            "fn": "cm005_git_sync",
+            "sha256": "0469ed0824174a80242642e7b83e606e164205cf7a75179720fbb10e978f914a"
+          }
+        ],
+        "input_provenance": "hand-injected newer WAL meta.json version",
+        "repair_lane": "journal admission, sync and cold recovery lane (#19/#20/#22)",
+        "historical_status": "measured-defect (plan-006 probes; not rerun here)"
+      }
+    },
+    {
+      "id": "D21",
+      "class": "defect",
+      "title": "Unknown fields dropped on decode; re-encoded create no longer hashes to its id",
+      "sources": [
+        "#21",
+        "plan-006 cm003_sqlite_unknown_field"
+      ],
+      "oracle": {
+        "path": "oracles/D21.json",
+        "sha256": "6f6d172cc12213ff151ef20d8b9d892d1a7ee1d5f77bbd77533873b258221597"
+      },
+      "owner": "#21",
+      "historical": {
+        "issue": "https://github.com/dixson3/pim/issues/21",
+        "issue_record": {
+          "path": "docs/plans/plan-012-james-dixson-d1af33/references/defect-21.json",
+          "sha256": "147881dd5ec2a45ba567a3dcf08b95aa06a82496744c6527ddcec26726123644",
+          "role": "full issue body snapshot"
+        },
+        "historical_probes": [
+          {
+            "path": "docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/compatibility.rs",
+            "fn": "cm003_sqlite_unknown_field",
+            "sha256": "0469ed0824174a80242642e7b83e606e164205cf7a75179720fbb10e978f914a"
+          }
+        ],
+        "input_provenance": "hand-injected unknown field in a stored op",
+        "repair_lane": "safe opening and decoding lane (#17/#18/#21)",
+        "historical_status": "measured-defect (plan-006); fresh companion in this corpus"
+      }
+    },
+    {
+      "id": "D22",
+      "class": "defect",
+      "title": "Corrupt current-version Git snapshot fatal despite intact WAL",
+      "sources": [
+        "#22",
+        "plan-006 cm004_git_versions"
+      ],
+      "oracle": {
+        "path": "oracles/D22.json",
+        "sha256": "4531d7da26da700fdb3c961f69e76e1ad07d2fd7f7f288e1d77da925ef0872c6"
+      },
+      "owner": "#22",
+      "historical": {
+        "issue": "https://github.com/dixson3/pim/issues/22",
+        "issue_record": {
+          "path": "docs/plans/plan-012-james-dixson-d1af33/references/defect-22.json",
+          "sha256": "d2e0b5f424404cc87a54eb0fd8c5479e5cd5e1a70fd1bda15ca651d71846a9c7",
+          "role": "full issue body snapshot"
+        },
+        "historical_probes": [
+          {
+            "path": "docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/compatibility.rs",
+            "fn": "cm004_git_versions",
+            "sha256": "0469ed0824174a80242642e7b83e606e164205cf7a75179720fbb10e978f914a"
+          }
+        ],
+        "input_provenance": "hand-injected corrupt current-version snapshot payload with an intact WAL",
+        "repair_lane": "journal admission, sync and cold recovery lane (#19/#20/#22)",
+        "historical_status": "measured-defect (plan-006); fresh companion in this corpus"
+      }
+    },
+    {
+      "id": "RF",
+      "class": "calibration",
+      "title": "Existing binding facade tests (rust-facade) and native runtime inventory",
+      "sources": [
+        "crates/pim-node/tests/{roundtrip,verbs_roundtrip,app_verbs}.rs"
+      ]
+    }
+  ],
+  "streams": [],
+  "cells": [
+    {
+      "id": "I1.main/sqlite/library/live",
+      "family": "I1",
+      "set": "main",
+      "backend": "sqlite",
+      "surface": "library",
+      "stage": "live",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "I1.main/sqlite/library/reopen",
+      "family": "I1",
+      "set": "main",
+      "backend": "sqlite",
+      "surface": "library",
+      "stage": "reopen",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "I1.main/sqlite/library/rebuild",
+      "family": "I1",
+      "set": "main",
+      "backend": "sqlite",
+      "surface": "library",
+      "stage": "rebuild",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "I1.main/git/library/live",
+      "family": "I1",
+      "set": "main",
+      "backend": "git",
+      "surface": "library",
+      "stage": "live",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "I1.main/git/library/reopen",
+      "family": "I1",
+      "set": "main",
+      "backend": "git",
+      "surface": "library",
+      "stage": "reopen",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "I1.main/git/library/rebuild",
+      "family": "I1",
+      "set": "main",
+      "backend": "git",
+      "surface": "library",
+      "stage": "rebuild",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "I2.main/sqlite/library/live",
+      "family": "I2",
+      "set": "main",
+      "backend": "sqlite",
+      "surface": "library",
+      "stage": "live",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "I2.main/sqlite/library/reopen",
+      "family": "I2",
+      "set": "main",
+      "backend": "sqlite",
+      "surface": "library",
+      "stage": "reopen",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "I2.main/sqlite/library/rebuild",
+      "family": "I2",
+      "set": "main",
+      "backend": "sqlite",
+      "surface": "library",
+      "stage": "rebuild",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "I2.main/git/library/live",
+      "family": "I2",
+      "set": "main",
+      "backend": "git",
+      "surface": "library",
+      "stage": "live",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "I2.main/git/library/reopen",
+      "family": "I2",
+      "set": "main",
+      "backend": "git",
+      "surface": "library",
+      "stage": "reopen",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "I2.main/git/library/rebuild",
+      "family": "I2",
+      "set": "main",
+      "backend": "git",
+      "surface": "library",
+      "stage": "rebuild",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "G1.main/sqlite/library/live",
+      "family": "G1",
+      "set": "main",
+      "backend": "sqlite",
+      "surface": "library",
+      "stage": "live",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "G1.main/sqlite/library/reopen",
+      "family": "G1",
+      "set": "main",
+      "backend": "sqlite",
+      "surface": "library",
+      "stage": "reopen",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "G1.main/sqlite/library/rebuild",
+      "family": "G1",
+      "set": "main",
+      "backend": "sqlite",
+      "surface": "library",
+      "stage": "rebuild",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "G1.main/git/library/live",
+      "family": "G1",
+      "set": "main",
+      "backend": "git",
+      "surface": "library",
+      "stage": "live",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "G1.main/git/library/reopen",
+      "family": "G1",
+      "set": "main",
+      "backend": "git",
+      "surface": "library",
+      "stage": "reopen",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "G1.main/git/library/rebuild",
+      "family": "G1",
+      "set": "main",
+      "backend": "git",
+      "surface": "library",
+      "stage": "rebuild",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "P1.main/sqlite/library/live",
+      "family": "P1",
+      "set": "main",
+      "backend": "sqlite",
+      "surface": "library",
+      "stage": "live",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "P1.main/sqlite/library/reopen",
+      "family": "P1",
+      "set": "main",
+      "backend": "sqlite",
+      "surface": "library",
+      "stage": "reopen",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "P1.main/sqlite/library/rebuild",
+      "family": "P1",
+      "set": "main",
+      "backend": "sqlite",
+      "surface": "library",
+      "stage": "rebuild",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "P1.main/git/library/live",
+      "family": "P1",
+      "set": "main",
+      "backend": "git",
+      "surface": "library",
+      "stage": "live",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "P1.main/git/library/reopen",
+      "family": "P1",
+      "set": "main",
+      "backend": "git",
+      "surface": "library",
+      "stage": "reopen",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "P1.main/git/library/rebuild",
+      "family": "P1",
+      "set": "main",
+      "backend": "git",
+      "surface": "library",
+      "stage": "rebuild",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "P2.main/sqlite/library/live",
+      "family": "P2",
+      "set": "main",
+      "backend": "sqlite",
+      "surface": "library",
+      "stage": "live",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "P2.main/sqlite/library/reopen",
+      "family": "P2",
+      "set": "main",
+      "backend": "sqlite",
+      "surface": "library",
+      "stage": "reopen",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "P2.main/sqlite/library/rebuild",
+      "family": "P2",
+      "set": "main",
+      "backend": "sqlite",
+      "surface": "library",
+      "stage": "rebuild",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "P2.main/git/library/live",
+      "family": "P2",
+      "set": "main",
+      "backend": "git",
+      "surface": "library",
+      "stage": "live",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "P2.main/git/library/reopen",
+      "family": "P2",
+      "set": "main",
+      "backend": "git",
+      "surface": "library",
+      "stage": "reopen",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "P2.main/git/library/rebuild",
+      "family": "P2",
+      "set": "main",
+      "backend": "git",
+      "surface": "library",
+      "stage": "rebuild",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "X1.main/sqlite/library/live",
+      "family": "X1",
+      "set": "main",
+      "backend": "sqlite",
+      "surface": "library",
+      "stage": "live",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "X1.main/sqlite/library/reopen",
+      "family": "X1",
+      "set": "main",
+      "backend": "sqlite",
+      "surface": "library",
+      "stage": "reopen",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "X1.main/sqlite/library/rebuild",
+      "family": "X1",
+      "set": "main",
+      "backend": "sqlite",
+      "surface": "library",
+      "stage": "rebuild",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "X1.main/git/library/live",
+      "family": "X1",
+      "set": "main",
+      "backend": "git",
+      "surface": "library",
+      "stage": "live",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "X1.main/git/library/reopen",
+      "family": "X1",
+      "set": "main",
+      "backend": "git",
+      "surface": "library",
+      "stage": "reopen",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "X1.main/git/library/rebuild",
+      "family": "X1",
+      "set": "main",
+      "backend": "git",
+      "surface": "library",
+      "stage": "rebuild",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "N1.main/sqlite/library/live",
+      "family": "N1",
+      "set": "main",
+      "backend": "sqlite",
+      "surface": "library",
+      "stage": "live",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "N1.main/sqlite/library/reopen",
+      "family": "N1",
+      "set": "main",
+      "backend": "sqlite",
+      "surface": "library",
+      "stage": "reopen",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "N1.main/sqlite/library/rebuild",
+      "family": "N1",
+      "set": "main",
+      "backend": "sqlite",
+      "surface": "library",
+      "stage": "rebuild",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "N1.main/git/library/live",
+      "family": "N1",
+      "set": "main",
+      "backend": "git",
+      "surface": "library",
+      "stage": "live",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "N1.main/git/library/reopen",
+      "family": "N1",
+      "set": "main",
+      "backend": "git",
+      "surface": "library",
+      "stage": "reopen",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "N1.main/git/library/rebuild",
+      "family": "N1",
+      "set": "main",
+      "backend": "git",
+      "surface": "library",
+      "stage": "rebuild",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "F1.main/sqlite/library/live",
+      "family": "F1",
+      "set": "main",
+      "backend": "sqlite",
+      "surface": "library",
+      "stage": "live",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "F1.main/sqlite/library/reopen",
+      "family": "F1",
+      "set": "main",
+      "backend": "sqlite",
+      "surface": "library",
+      "stage": "reopen",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "F1.main/sqlite/library/rebuild",
+      "family": "F1",
+      "set": "main",
+      "backend": "sqlite",
+      "surface": "library",
+      "stage": "rebuild",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "F1.main/git/library/live",
+      "family": "F1",
+      "set": "main",
+      "backend": "git",
+      "surface": "library",
+      "stage": "live",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "F1.main/git/library/reopen",
+      "family": "F1",
+      "set": "main",
+      "backend": "git",
+      "surface": "library",
+      "stage": "reopen",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "F1.main/git/library/rebuild",
+      "family": "F1",
+      "set": "main",
+      "backend": "git",
+      "surface": "library",
+      "stage": "rebuild",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "P2.main/git/library/full-wal",
+      "family": "P2",
+      "set": "main",
+      "backend": "git",
+      "surface": "library",
+      "stage": "full-wal",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "G2.calibration/sqlite/library/live",
+      "family": "G2",
+      "set": "calibration",
+      "backend": "sqlite",
+      "surface": "library",
+      "stage": "live",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "G2.calibration/sqlite/library/reopen",
+      "family": "G2",
+      "set": "calibration",
+      "backend": "sqlite",
+      "surface": "library",
+      "stage": "reopen",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "G2.calibration/git/library/live",
+      "family": "G2",
+      "set": "calibration",
+      "backend": "git",
+      "surface": "library",
+      "stage": "live",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "G2.calibration/git/library/reopen",
+      "family": "G2",
+      "set": "calibration",
+      "backend": "git",
+      "surface": "library",
+      "stage": "reopen",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "G2.target/none/library/record",
+      "family": "G2",
+      "set": "target",
+      "backend": "none",
+      "surface": "library",
+      "stage": "record",
+      "mandatory": false,
+      "plan": "unsupported",
+      "reason": "ADR 0007 R4: cross-object rules such as G3 same_kind are deliberately not enforced on generic writes; there is no accepted target to evaluate"
+    },
+    {
+      "id": "X2.calibration/sqlite/library/live",
+      "family": "X2",
+      "set": "calibration",
+      "backend": "sqlite",
+      "surface": "library",
+      "stage": "live",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "X2.calibration/sqlite/library/reopen",
+      "family": "X2",
+      "set": "calibration",
+      "backend": "sqlite",
+      "surface": "library",
+      "stage": "reopen",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "X2.calibration/git/library/live",
+      "family": "X2",
+      "set": "calibration",
+      "backend": "git",
+      "surface": "library",
+      "stage": "live",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "X2.calibration/git/library/reopen",
+      "family": "X2",
+      "set": "calibration",
+      "backend": "git",
+      "surface": "library",
+      "stage": "reopen",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "X2.target/none/library/record",
+      "family": "X2",
+      "set": "target",
+      "backend": "none",
+      "surface": "library",
+      "stage": "record",
+      "mandatory": false,
+      "plan": "unsupported",
+      "reason": "no cross-app link capability exists or is accepted; the refusal oracle is calibration only"
+    },
+    {
+      "id": "A8.calibration/sqlite/library/live",
+      "family": "A8",
+      "set": "calibration",
+      "backend": "sqlite",
+      "surface": "library",
+      "stage": "live",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "A8.calibration/sqlite/library/reopen",
+      "family": "A8",
+      "set": "calibration",
+      "backend": "sqlite",
+      "surface": "library",
+      "stage": "reopen",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "A8.calibration/git/library/live",
+      "family": "A8",
+      "set": "calibration",
+      "backend": "git",
+      "surface": "library",
+      "stage": "live",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "A8.calibration/git/library/reopen",
+      "family": "A8",
+      "set": "calibration",
+      "backend": "git",
+      "surface": "library",
+      "stage": "reopen",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "A9.calibration/sqlite/library/live",
+      "family": "A9",
+      "set": "calibration",
+      "backend": "sqlite",
+      "surface": "library",
+      "stage": "live",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "A9.calibration/sqlite/library/reopen",
+      "family": "A9",
+      "set": "calibration",
+      "backend": "sqlite",
+      "surface": "library",
+      "stage": "reopen",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "A9.calibration/git/library/live",
+      "family": "A9",
+      "set": "calibration",
+      "backend": "git",
+      "surface": "library",
+      "stage": "live",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "A9.calibration/git/library/reopen",
+      "family": "A9",
+      "set": "calibration",
+      "backend": "git",
+      "surface": "library",
+      "stage": "reopen",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "A8.target/none/library/record",
+      "family": "A8",
+      "set": "target",
+      "backend": "none",
+      "surface": "library",
+      "stage": "record",
+      "mandatory": false,
+      "plan": "accepted-unimplemented",
+      "reason": "accepted plan-008 AD-1/AD-3/AD-8 participation is unimplemented: pim-core model.rs::Op has no participation operation, so there is nothing to run"
+    },
+    {
+      "id": "A9.target/sqlite/library/live",
+      "family": "A9",
+      "set": "target",
+      "backend": "sqlite",
+      "surface": "library",
+      "stage": "live",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "A9.target/git/library/live",
+      "family": "A9",
+      "set": "target",
+      "backend": "git",
+      "surface": "library",
+      "stage": "live",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "P1.main/sqlite/library/replay-exact",
+      "family": "P1",
+      "set": "main",
+      "backend": "sqlite",
+      "surface": "library",
+      "stage": "replay-exact",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "P1.main/git/library/replay-exact",
+      "family": "P1",
+      "set": "main",
+      "backend": "git",
+      "surface": "library",
+      "stage": "replay-exact",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "P2.main/sqlite/library/replay-exact",
+      "family": "P2",
+      "set": "main",
+      "backend": "sqlite",
+      "surface": "library",
+      "stage": "replay-exact",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "P2.main/git/library/replay-exact",
+      "family": "P2",
+      "set": "main",
+      "backend": "git",
+      "surface": "library",
+      "stage": "replay-exact",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "X1.main/sqlite/library/replay-exact",
+      "family": "X1",
+      "set": "main",
+      "backend": "sqlite",
+      "surface": "library",
+      "stage": "replay-exact",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "X1.main/git/library/replay-exact",
+      "family": "X1",
+      "set": "main",
+      "backend": "git",
+      "surface": "library",
+      "stage": "replay-exact",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "P2.main/git/library/sync:a-then-b",
+      "family": "P2",
+      "set": "main",
+      "backend": "git",
+      "surface": "library",
+      "stage": "sync:a-then-b",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "P2.main/git/library/sync:b-then-a",
+      "family": "P2",
+      "set": "main",
+      "backend": "git",
+      "surface": "library",
+      "stage": "sync:b-then-a",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "P2.main/git/library/sync:duplicate-exchange",
+      "family": "P2",
+      "set": "main",
+      "backend": "git",
+      "surface": "library",
+      "stage": "sync:duplicate-exchange",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "P2.main/git/library/sync:rejected-push-retry",
+      "family": "P2",
+      "set": "main",
+      "backend": "git",
+      "surface": "library",
+      "stage": "sync:rejected-push-retry",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "X1.main/git/library/sync:a-then-b",
+      "family": "X1",
+      "set": "main",
+      "backend": "git",
+      "surface": "library",
+      "stage": "sync:a-then-b",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "X1.main/git/library/sync:b-then-a",
+      "family": "X1",
+      "set": "main",
+      "backend": "git",
+      "surface": "library",
+      "stage": "sync:b-then-a",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "X1.main/git/library/sync:duplicate-exchange",
+      "family": "X1",
+      "set": "main",
+      "backend": "git",
+      "surface": "library",
+      "stage": "sync:duplicate-exchange",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "X1.main/git/library/sync:rejected-push-retry",
+      "family": "X1",
+      "set": "main",
+      "backend": "git",
+      "surface": "library",
+      "stage": "sync:rejected-push-retry",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "D17.main/sqlite/library/admission",
+      "family": "D17",
+      "set": "main",
+      "backend": "sqlite",
+      "surface": "library",
+      "stage": "admission",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "D21.main/sqlite/library/decode",
+      "family": "D21",
+      "set": "main",
+      "backend": "sqlite",
+      "surface": "library",
+      "stage": "decode",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "D22.main/git/library/recovery",
+      "family": "D22",
+      "set": "main",
+      "backend": "git",
+      "surface": "library",
+      "stage": "recovery",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "D14.main/none/library/record",
+      "family": "D14",
+      "set": "main",
+      "backend": "none",
+      "surface": "library",
+      "stage": "record",
+      "mandatory": false,
+      "plan": "not-run",
+      "reason": "bounded H0 profile: only D17/D21/D22 companions are freshly measured; #14 keeps its plan-006 measurement and owner (H1 stable-edge plan (#28) admissibility/index disposition)",
+      "historical_status": "historical-measured/current-not-run"
+    },
+    {
+      "id": "D15.main/none/library/record",
+      "family": "D15",
+      "set": "main",
+      "backend": "none",
+      "surface": "library",
+      "stage": "record",
+      "mandatory": false,
+      "plan": "not-run",
+      "reason": "bounded H0 profile: only D17/D21/D22 companions are freshly measured; #15 keeps its plan-006 measurement and owner (deterministic dependency readiness lane (#15/#16))",
+      "historical_status": "historical-measured/current-not-run"
+    },
+    {
+      "id": "D16.main/none/library/record",
+      "family": "D16",
+      "set": "main",
+      "backend": "none",
+      "surface": "library",
+      "stage": "record",
+      "mandatory": false,
+      "plan": "not-run",
+      "reason": "bounded H0 profile: only D17/D21/D22 companions are freshly measured; #16 keeps its plan-006 measurement and owner (deterministic dependency readiness lane (#15/#16))",
+      "historical_status": "historical-measured/current-not-run"
+    },
+    {
+      "id": "D18.main/none/library/record",
+      "family": "D18",
+      "set": "main",
+      "backend": "none",
+      "surface": "library",
+      "stage": "record",
+      "mandatory": false,
+      "plan": "not-run",
+      "reason": "bounded H0 profile: only D17/D21/D22 companions are freshly measured; #18 keeps its plan-006 measurement and owner (safe opening and decoding lane (#17/#18/#21))",
+      "historical_status": "historical-measured/current-not-run"
+    },
+    {
+      "id": "D19.main/none/library/record",
+      "family": "D19",
+      "set": "main",
+      "backend": "none",
+      "surface": "library",
+      "stage": "record",
+      "mandatory": false,
+      "plan": "not-run",
+      "reason": "bounded H0 profile: only D17/D21/D22 companions are freshly measured; #19 keeps its plan-006 measurement and owner (journal admission, sync and cold recovery lane (#19/#20/#22))",
+      "historical_status": "historical-measured/current-not-run"
+    },
+    {
+      "id": "D20.main/none/library/record",
+      "family": "D20",
+      "set": "main",
+      "backend": "none",
+      "surface": "library",
+      "stage": "record",
+      "mandatory": false,
+      "plan": "not-run",
+      "reason": "bounded H0 profile: only D17/D21/D22 companions are freshly measured; #20 keeps its plan-006 measurement and owner (journal admission, sync and cold recovery lane (#19/#20/#22))",
+      "historical_status": "historical-measured/current-not-run"
+    },
+    {
+      "id": "I1.main/sqlite/cli/reopen",
+      "family": "I1",
+      "set": "main",
+      "backend": "sqlite",
+      "surface": "cli",
+      "stage": "reopen",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "I1.main/git/cli/reopen",
+      "family": "I1",
+      "set": "main",
+      "backend": "git",
+      "surface": "cli",
+      "stage": "reopen",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "G1.main/sqlite/cli/reopen",
+      "family": "G1",
+      "set": "main",
+      "backend": "sqlite",
+      "surface": "cli",
+      "stage": "reopen",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "G1.main/git/cli/reopen",
+      "family": "G1",
+      "set": "main",
+      "backend": "git",
+      "surface": "cli",
+      "stage": "reopen",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "P1.main/sqlite/cli/reopen",
+      "family": "P1",
+      "set": "main",
+      "backend": "sqlite",
+      "surface": "cli",
+      "stage": "reopen",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "P1.main/git/cli/reopen",
+      "family": "P1",
+      "set": "main",
+      "backend": "git",
+      "surface": "cli",
+      "stage": "reopen",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "RF.main/sqlite/rust-facade/suite",
+      "family": "RF",
+      "set": "main",
+      "backend": "sqlite",
+      "surface": "rust-facade",
+      "stage": "suite",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "RF.main/git/rust-facade/suite",
+      "family": "RF",
+      "set": "main",
+      "backend": "git",
+      "surface": "rust-facade",
+      "stage": "suite",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
+      "id": "RF.main/none/node-runtime/record",
+      "family": "RF",
+      "set": "main",
+      "backend": "none",
+      "surface": "node-runtime",
+      "stage": "record",
+      "mandatory": false,
+      "plan": "not-run",
+      "reason": "bounded profile: no Node toolchain/addon build is installed or required; Rust facade tests are not Node runtime evidence"
+    },
+    {
+      "id": "RF.main/none/python-runtime/record",
+      "family": "RF",
+      "set": "main",
+      "backend": "none",
+      "surface": "python-runtime",
+      "stage": "record",
+      "mandatory": false,
+      "plan": "not-run",
+      "reason": "bounded profile: no Python extension build/install is required; Rust facade tests are not Python runtime evidence"
+    }
+  ],
+  "profiles": [
+    {
+      "name": "h0-bootstrap",
+      "description": "every enumerated cell (bootstrap completeness profile)",
+      "cells": [
+        "I1.main/sqlite/library/live",
+        "I1.main/sqlite/library/reopen",
+        "I1.main/sqlite/library/rebuild",
+        "I1.main/git/library/live",
+        "I1.main/git/library/reopen",
+        "I1.main/git/library/rebuild",
+        "I2.main/sqlite/library/live",
+        "I2.main/sqlite/library/reopen",
+        "I2.main/sqlite/library/rebuild",
+        "I2.main/git/library/live",
+        "I2.main/git/library/reopen",
+        "I2.main/git/library/rebuild",
+        "G1.main/sqlite/library/live",
+        "G1.main/sqlite/library/reopen",
+        "G1.main/sqlite/library/rebuild",
+        "G1.main/git/library/live",
+        "G1.main/git/library/reopen",
+        "G1.main/git/library/rebuild",
+        "P1.main/sqlite/library/live",
+        "P1.main/sqlite/library/reopen",
+        "P1.main/sqlite/library/rebuild",
+        "P1.main/git/library/live",
+        "P1.main/git/library/reopen",
+        "P1.main/git/library/rebuild",
+        "P2.main/sqlite/library/live",
+        "P2.main/sqlite/library/reopen",
+        "P2.main/sqlite/library/rebuild",
+        "P2.main/git/library/live",
+        "P2.main/git/library/reopen",
+        "P2.main/git/library/rebuild",
+        "X1.main/sqlite/library/live",
+        "X1.main/sqlite/library/reopen",
+        "X1.main/sqlite/library/rebuild",
+        "X1.main/git/library/live",
+        "X1.main/git/library/reopen",
+        "X1.main/git/library/rebuild",
+        "N1.main/sqlite/library/live",
+        "N1.main/sqlite/library/reopen",
+        "N1.main/sqlite/library/rebuild",
+        "N1.main/git/library/live",
+        "N1.main/git/library/reopen",
+        "N1.main/git/library/rebuild",
+        "F1.main/sqlite/library/live",
+        "F1.main/sqlite/library/reopen",
+        "F1.main/sqlite/library/rebuild",
+        "F1.main/git/library/live",
+        "F1.main/git/library/reopen",
+        "F1.main/git/library/rebuild",
+        "P2.main/git/library/full-wal",
+        "G2.calibration/sqlite/library/live",
+        "G2.calibration/sqlite/library/reopen",
+        "G2.calibration/git/library/live",
+        "G2.calibration/git/library/reopen",
+        "G2.target/none/library/record",
+        "X2.calibration/sqlite/library/live",
+        "X2.calibration/sqlite/library/reopen",
+        "X2.calibration/git/library/live",
+        "X2.calibration/git/library/reopen",
+        "X2.target/none/library/record",
+        "A8.calibration/sqlite/library/live",
+        "A8.calibration/sqlite/library/reopen",
+        "A8.calibration/git/library/live",
+        "A8.calibration/git/library/reopen",
+        "A9.calibration/sqlite/library/live",
+        "A9.calibration/sqlite/library/reopen",
+        "A9.calibration/git/library/live",
+        "A9.calibration/git/library/reopen",
+        "A8.target/none/library/record",
+        "A9.target/sqlite/library/live",
+        "A9.target/git/library/live",
+        "P1.main/sqlite/library/replay-exact",
+        "P1.main/git/library/replay-exact",
+        "P2.main/sqlite/library/replay-exact",
+        "P2.main/git/library/replay-exact",
+        "X1.main/sqlite/library/replay-exact",
+        "X1.main/git/library/replay-exact",
+        "P2.main/git/library/sync:a-then-b",
+        "P2.main/git/library/sync:b-then-a",
+        "P2.main/git/library/sync:duplicate-exchange",
+        "P2.main/git/library/sync:rejected-push-retry",
+        "X1.main/git/library/sync:a-then-b",
+        "X1.main/git/library/sync:b-then-a",
+        "X1.main/git/library/sync:duplicate-exchange",
+        "X1.main/git/library/sync:rejected-push-retry",
+        "D17.main/sqlite/library/admission",
+        "D21.main/sqlite/library/decode",
+        "D22.main/git/library/recovery",
+        "D14.main/none/library/record",
+        "D15.main/none/library/record",
+        "D16.main/none/library/record",
+        "D18.main/none/library/record",
+        "D19.main/none/library/record",
+        "D20.main/none/library/record",
+        "I1.main/sqlite/cli/reopen",
+        "I1.main/git/cli/reopen",
+        "G1.main/sqlite/cli/reopen",
+        "G1.main/git/cli/reopen",
+        "P1.main/sqlite/cli/reopen",
+        "P1.main/git/cli/reopen",
+        "RF.main/sqlite/rust-facade/suite",
+        "RF.main/git/rust-facade/suite",
+        "RF.main/none/node-runtime/record",
+        "RF.main/none/python-runtime/record"
+      ]
+    },
+    {
+      "name": "current-format-safety",
+      "description": "trusted admission/decode/recovery: certification must REFUSE while #17/#21/#22 remain",
+      "cells": [
+        "D17.main/sqlite/library/admission",
+        "D21.main/sqlite/library/decode",
+        "D22.main/git/library/recovery"
+      ]
+    },
+    {
+      "name": "accepted-deletion-semantics",
+      "description": "accepted tombstone-is-not-completion target: certification must REFUSE (accepted-unimplemented)",
+      "cells": [
+        "A9.target/sqlite/library/live",
+        "A9.target/git/library/live"
+      ]
+    }
+  ]
+}

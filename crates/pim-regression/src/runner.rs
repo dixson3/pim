@@ -238,7 +238,13 @@ pub fn evaluate(corpus: &Corpus, spec: &CellSpec, obs: &Value, live: Option<&Val
         let scoped = if a.at == "final" {
             obs.clone()
         } else {
-            lookup(obs, &format!("scopes.{}", a.at)).cloned().unwrap_or(Value::Null)
+            // A scoped check sees its scope, plus the whole observation as
+            // `@root` (so "unchanged since checkpoint X" is expressible).
+            let mut v = lookup(obs, &format!("scopes.{}", a.at)).cloned().unwrap_or(Value::Null);
+            if let Value::Object(m) = &mut v {
+                m.insert("@root".into(), obs.clone());
+            }
+            v
         };
         out.push(AssertionResult {
             id: a.id.clone(),
@@ -352,6 +358,7 @@ pub fn not_run_record(corpus: &Corpus, spec: &CellSpec) -> CellRecord {
     let mut r = base_record(corpus, spec);
     r.semantic_status = match spec.plan {
         CellPlan::Unsupported => SemanticStatus::Unsupported,
+        CellPlan::AcceptedUnimplemented => SemanticStatus::AcceptedUnimplemented,
         _ => SemanticStatus::NotRun,
     };
     r.evidence = json!({"historical_status": spec.historical_status, "current_observation": null});

@@ -1,0 +1,134 @@
+{
+  "schema": "pim-regression-fixture/v1",
+  "family": "I2",
+  "description": "blocks dependency and a human gate in the issue app",
+  "replica": "fixture",
+  "actor": "alice",
+  "namespaces": [
+    {
+      "name": "work",
+      "app": "issue"
+    }
+  ],
+  "steps": [
+    {
+      "do": "command",
+      "id": "t2",
+      "ns": "work",
+      "name": "create",
+      "args": {
+        "title": "Design"
+      },
+      "label": "t2"
+    },
+    {
+      "do": "command",
+      "id": "t1",
+      "ns": "work",
+      "name": "create",
+      "args": {
+        "title": "Build",
+        "needs": "$t2"
+      },
+      "label": "t1"
+    },
+    {
+      "do": "create_gate",
+      "id": "g1",
+      "ns": "work",
+      "title": "sign-off",
+      "approver": "alice",
+      "label": "g1"
+    },
+    {
+      "do": "command",
+      "id": "t3",
+      "ns": "work",
+      "name": "create",
+      "args": {
+        "title": "Release"
+      },
+      "label": "t3"
+    },
+    {
+      "do": "verb",
+      "id": "t3g",
+      "ns": "work",
+      "verb": "edge_add",
+      "args": {
+        "from": "$t3",
+        "to": "$g1",
+        "type": "blocks"
+      },
+      "edge_label": "t3g"
+    },
+    {
+      "do": "read",
+      "id": "list1",
+      "ns": "work",
+      "query": {
+        "q": "command",
+        "name": "list1",
+        "ns": "work",
+        "command": "ready",
+        "extract": [
+          "ready"
+        ]
+      }
+    },
+    {
+      "do": "read",
+      "id": "list2",
+      "ns": "work",
+      "query": {
+        "q": "command",
+        "name": "list2",
+        "ns": "work",
+        "command": "ready",
+        "extract": [
+          "ready"
+        ]
+      }
+    },
+    {
+      "do": "command",
+      "id": "close_t2",
+      "ns": "work",
+      "name": "close",
+      "args": {
+        "id": "$t2",
+        "reason": "designed"
+      }
+    },
+    {
+      "do": "checkpoint",
+      "id": "after_close"
+    },
+    {
+      "do": "command",
+      "id": "resolve",
+      "ns": "work",
+      "name": "resolve",
+      "args": {
+        "gate": "$g1",
+        "reason": "looks good"
+      }
+    }
+  ],
+  "queries": [
+    {
+      "q": "command",
+      "name": "ready",
+      "ns": "work",
+      "command": "ready",
+      "args": {
+        "explain": "true"
+      },
+      "extract": [
+        "ready",
+        "blocked"
+      ]
+    }
+  ],
+  "reopen_probes": []
+}

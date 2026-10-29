@@ -274,3 +274,41 @@ fn manifest_cli_refuses_store_destinations_and_unknown_options() {
         assert_eq!(out.status.code(), Some(2), "{args:?}");
     }
 }
+
+/// The committed H0 corpus is admitted and carries the finite floor of
+/// design/corpus-contract.md exactly (21 families, 48 seed stage cells).
+#[test]
+fn manifest_committed_corpus_meets_the_finite_floor() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/regression");
+    let c = Corpus::load(&root).unwrap_or_else(|e| panic!("committed corpus refused: {e}"));
+    let floor = [
+        "I1", "I2", "G1", "P1", "P2", "X1", "N1", "F1", "G2", "X2", "D14", "D15", "D16", "D17", "D18", "D19", "D20",
+        "D21", "D22", "A8", "A9",
+    ];
+    for f in floor {
+        assert!(c.family(f).is_some(), "family {f} missing");
+    }
+    for n in 14..=22 {
+        assert_eq!(c.family(&format!("D{n}")).unwrap().owner.as_deref(), Some(format!("#{n}").as_str()));
+    }
+    let seed = ["I1", "I2", "G1", "P1", "P2", "X1", "N1", "F1"];
+    let seed_cells = c
+        .manifest
+        .cells
+        .iter()
+        .filter(|x| seed.contains(&x.family.as_str()) && x.surface == "library" && ["live", "reopen", "rebuild"].contains(&x.stage.as_str()))
+        .filter(|x| x.mandatory)
+        .count();
+    assert_eq!(seed_cells, 48, "8 cases x 2 backends x 3 stages");
+    for (fam, n) in [("P2", 4), ("X1", 4)] {
+        let sched = c.manifest.cells.iter().filter(|x| x.family == fam && x.stage.starts_with("sync:")).count();
+        assert_eq!(sched, n, "{fam} schedules");
+    }
+    let cli = c.manifest.cells.iter().filter(|x| x.surface == "cli" && x.mandatory).count();
+    assert_eq!(cli, 6, "I1/G1/P1 x 2 backends");
+    for x in &c.manifest.cells {
+        if x.mandatory {
+            assert_eq!(x.plan, pim_regression::fixture::CellPlan::Evaluate, "{}", x.id);
+        }
+    }
+}

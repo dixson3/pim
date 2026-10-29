@@ -1,0 +1,82 @@
+{
+  "schema": "pim-regression-fixture/v1",
+  "family": "G1",
+  "description": "guidance remember/supersede/recall",
+  "replica": "fixture",
+  "actor": "alice",
+  "namespaces": [
+    {
+      "name": "rules",
+      "app": "guidance"
+    }
+  ],
+  "steps": [
+    {
+      "do": "command",
+      "id": "old",
+      "ns": "rules",
+      "name": "remember",
+      "args": {
+        "text": "Use tabs",
+        "scope": "repo",
+        "strength": "should"
+      },
+      "label": "old"
+    },
+    {
+      "do": "command",
+      "id": "g",
+      "ns": "rules",
+      "name": "remember",
+      "args": {
+        "text": "Prefer small PRs",
+        "scope": "global",
+        "kind": "guidance"
+      },
+      "label": "g"
+    },
+    {
+      "do": "command",
+      "id": "new",
+      "ns": "rules",
+      "name": "remember",
+      "args": {
+        "text": "Use spaces",
+        "scope": "repo",
+        "supersedes": "$old"
+      },
+      "label": "new",
+      "edge_label": "sup"
+    }
+  ],
+  "queries": [
+    {
+      "q": "command",
+      "name": "recall_repo",
+      "ns": "rules",
+      "command": "recall",
+      "args": {
+        "scope": "repo"
+      },
+      "extract": [
+        "nodes"
+      ]
+    },
+    {
+      "q": "command",
+      "name": "recall_all",
+      "ns": "rules",
+      "command": "recall",
+      "extract": [
+        "nodes"
+      ]
+    },
+    {
+      "q": "show",
+      "name": "show_old",
+      "ns": "rules",
+      "node": "$old"
+    }
+  ],
+  "reopen_probes": []
+}

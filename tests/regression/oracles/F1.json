@@ -1,0 +1,86 @@
+{
+  "schema": "pim-regression-oracle/v1",
+  "family": "F1",
+  "normalization": [
+    "wall-clock fields omitted from logical observations: node created_at/closed_at and comment at",
+    "scratch paths/URIs are not compared",
+    "ids, multiplicity, lineage edges, refs, comment actors, tombstones and journal counts are compared exactly"
+  ],
+  "assertions": [
+    {
+      "id": "F1.batch-rejected",
+      "set": "main",
+      "authority": "accepted",
+      "source": [
+        "plan-008 S-11",
+        "plan-008 S-56",
+        "pim-sqlite/tests/journal.rs transactional rejection",
+        "ADR 0001"
+      ],
+      "description": "the whole batch is rejected with zero appended effects",
+      "at": "doomed",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "eq",
+            "path": "error",
+            "value": "appspec_violation"
+          },
+          {
+            "op": "eq",
+            "path": "journal_delta",
+            "value": 0
+          }
+        ]
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "F1.no-partial-node",
+      "set": "main",
+      "authority": "accepted",
+      "source": [
+        "plan-008 S-11",
+        "plan-008 S-56",
+        "pim-sqlite/tests/journal.rs transactional rejection"
+      ],
+      "description": "no node from the rejected batch exists",
+      "at": "final",
+      "check": {
+        "op": "eq",
+        "path": "unlabeled_nodes",
+        "value": 0
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "F1.unchanged",
+      "set": "main",
+      "authority": "accepted",
+      "source": [
+        "plan-008 S-11",
+        "plan-008 S-56",
+        "pim-sqlite/tests/journal.rs transactional rejection"
+      ],
+      "description": "journal and projection after the rejection equal those before it",
+      "at": "after",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "same",
+            "path": "journal",
+            "other": "@root.scopes.before.journal"
+          },
+          {
+            "op": "same",
+            "path": "nodes",
+            "other": "@root.scopes.before.nodes"
+          }
+        ]
+      },
+      "expect": "pass"
+    }
+  ]
+}

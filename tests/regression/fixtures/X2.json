@@ -1,0 +1,71 @@
+{
+  "schema": "pim-regression-fixture/v1",
+  "family": "X2",
+  "description": "claim in a provenance namespace, task in an issue namespace; links from the claim are refused",
+  "replica": "fixture",
+  "actor": "alice",
+  "namespaces": [
+    {
+      "name": "prov",
+      "app": "provenance"
+    },
+    {
+      "name": "work",
+      "app": "issue"
+    }
+  ],
+  "steps": [
+    {
+      "do": "command",
+      "id": "c",
+      "ns": "prov",
+      "name": "claim-fact",
+      "args": {
+        "statement": "A claim"
+      },
+      "label": "c"
+    },
+    {
+      "do": "command",
+      "id": "t",
+      "ns": "work",
+      "name": "create",
+      "args": {
+        "title": "A task"
+      },
+      "label": "t"
+    },
+    {
+      "do": "verb",
+      "id": "tracks",
+      "ns": "prov",
+      "verb": "edge_add",
+      "args": {
+        "from": "$c",
+        "to": "$t",
+        "type": "tracks",
+        "to-namespace": "work"
+      },
+      "expect": {
+        "error": "appspec_violation"
+      }
+    },
+    {
+      "do": "verb",
+      "id": "cites_task",
+      "ns": "prov",
+      "verb": "edge_add",
+      "args": {
+        "from": "$c",
+        "to": "$t",
+        "type": "cites",
+        "to-namespace": "work"
+      },
+      "expect": {
+        "error": "appspec_violation"
+      }
+    }
+  ],
+  "queries": [],
+  "reopen_probes": []
+}

@@ -1,0 +1,57 @@
+{
+  "schema": "pim-regression-fixture/v1",
+  "family": "F1",
+  "description": "issue create whose parent edge violates the spec, so create+label+edge are rejected together",
+  "replica": "fixture",
+  "actor": "alice",
+  "namespaces": [
+    {
+      "name": "work",
+      "app": "issue"
+    }
+  ],
+  "steps": [
+    {
+      "do": "command",
+      "id": "keep",
+      "ns": "work",
+      "name": "create",
+      "args": {
+        "title": "Keep"
+      },
+      "label": "keep"
+    },
+    {
+      "do": "create_gate",
+      "id": "g",
+      "ns": "work",
+      "title": "gate",
+      "approver": "alice",
+      "label": "g"
+    },
+    {
+      "do": "checkpoint",
+      "id": "before"
+    },
+    {
+      "do": "command",
+      "id": "doomed",
+      "ns": "work",
+      "name": "create",
+      "args": {
+        "title": "Doomed",
+        "priority": "p1",
+        "parent": "$g"
+      },
+      "expect": {
+        "error": "appspec_violation"
+      }
+    },
+    {
+      "do": "checkpoint",
+      "id": "after"
+    }
+  ],
+  "queries": [],
+  "reopen_probes": []
+}
