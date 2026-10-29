@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {"title":"Illustrative desired planning process — not shipped orchestration","locale":"en","output":"docs/overview/diagrams/desired-process.html","quality_profile":"showcase"},
+  "components": [
+    {"id":"definition","type":"backend","label":"Planning definition","sublabel":"Reusable stages and checks","pos":[40,40],"size":[210,70]},
+    {"id":"run","type":"backend","label":"This planning attempt","sublabel":"A separate run and its steps","pos":[440,40],"size":[210,70]},
+    {"id":"work","type":"backend","label":"Issue work","sublabel":"Draft, review and revise","pos":[440,240],"size":[210,70]},
+    {"id":"evidence","type":"database","label":"Evidence records","sublabel":"Observations with sources","pos":[40,240],"size":[210,70]},
+    {"id":"claim","type":"backend","label":"Claim to assess","sublabel":"Does the proposal meet need?","pos":[40,440],"size":[210,70]}
+  ],
+  "connections": [
+    {"id":"instantiate","from":"definition","to":"run","label":"guides one attempt"},
+    {"id":"assign","from":"run","to":"work","label":"identifies work"},
+    {"id":"observe","from":"work","to":"evidence","label":"records observations"},
+    {"id":"assess","from":"evidence","to":"claim","label":"supports or refutes"}
+  ],
+  "cards": [
+    {"dot":"amber","title":"Proposed interaction","items":["Arrows describe the desired experience, not accepted edge names.","Cross-app ownership and run completion are still design questions."]},
+    {"dot":"cyan","title":"Keep the meanings separate","items":["Finishing a review task does not make its claim true.","A source pointer is not an automatic fetch or a proof.","BPMN mapping is an investigation target, not an implemented engine."]}
+  ]
+}

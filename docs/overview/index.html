@@ -1,0 +1,1107 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="A plain-language, source-pinned overview of PIM: shipped behavior, accepted decisions and unresolved proposals."><title>PIM, explained</title><link rel="icon" href="data:,"><link rel="stylesheet" href="overview.css"><script src="overview.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header><p class="eyebrow">PIM / A reader's guide</p><h1>PIM, explained</h1><p>Shared memory for agents: what exists, what has been decided, and what still needs design.</p><p class="baseline">Source baseline <code>7fc06d3</code> · Initial overview · No live store connection</p></header>
+<nav aria-label="Overview sections"><div id="tabs"><a id="tab-start" href="#start">1 · Start here</a><a id="tab-records" href="#records">2 · Records &amp; history</a><a id="tab-lifecycle" href="#lifecycle">3 · Different life cycles</a><a id="tab-definitions" href="#definitions">4 · Definitions &amp; runs</a><a id="tab-example" href="#example">5 · Worked example</a><a id="tab-sources" href="#sources">6 · Decisions &amp; sources</a></div></nav>
+<main id="main" tabindex="-1"><noscript><p class="notice">JavaScript is off: every section is shown below. Use the section links above; the prose and source excerpts remain available.</p></noscript><section id="start" aria-labelledby="heading-start"><h2 id="heading-start">A memory system, not just a task list</h2><p class="intro">PIM lets people and agents keep connected records of work, guidance and evidence. The important distinction is between the shared machinery that remembers things and the apps that give those things meaning.</p><article><div class="badge shipped">Shipped · 7fc06d3</div><h3>What you can use today</h3><p>PIM is a Rust library with a command-line interface and language bindings. It ships three memory apps: issue tracking, guidance, and provenance (claims, evidence and sources). A task, a rule and a claim can all be remembered without pretending they have the same life cycle.</p><p class="citations">Sources: <a href="#src-readme">readme</a> · <a href="#src-app-layer">app-layer</a> · <a href="#src-provenance">provenance</a></p></article>
+<article><div class="badge shipped">Shipped · 7fc06d3</div><h3>Core keeps the records; apps supply the rules</h3><p>Core provides nodes, relationships, changes and history. An app specification declares allowed kinds of record, states, relationships and commands; core checks those rules when applying local changes. The application layer selects the store, namespace and app. The command line and language bindings provide ways to use it. An app is not a separate database or a full business-process engine.</p><p class="citations">Sources: <a href="#src-core">core</a> · <a href="#src-appspec">appspec</a> · <a href="#src-app-layer">app-layer</a></p></article>
+<article><div class="badge context">Scope / reading guide</div><h3>How to read this overview</h3><p>Shipped means present in the source at 7fc06d3, not a promise that every behavior is correct. Accepted, not implemented means an operator decision exists but the new behavior is not shipped. Proposed or unresolved means a desired direction or question, not an accepted model. A completed investigation is not a completed implementation.</p><p class="citations">Sources: <a href="#src-lifecycle-decisions">lifecycle-decisions</a> · <a href="#src-deletion-decisions">deletion-decisions</a> · <a href="#src-operator-scope">operator-scope</a></p></article><figure><figcaption><h3>Core and app responsibilities</h3><p>Read left to right: a request enters through an interface, the application layer selects its context, and core checks app rules and appends history. This is a responsibility map, not a deployment diagram.</p><a href="diagrams/core-app.html">Open full diagram in this tab</a></figcaption><iframe src="diagrams/core-app.html" title="Core and app responsibilities" loading="lazy"></iframe></figure></section>
+<section id="records" aria-labelledby="heading-records"><h2 id="heading-records">Things, relationships and their history</h2><p class="intro">A useful record needs more than text. It needs a stable way to identify it, describe it, connect it and explain how it changed.</p><article><div class="badge shipped">Shipped · 7fc06d3</div><h3>Nodes: the things you remember</h3><p>A node is a record, such as a task or a claim. Its kind says what it is. Properties hold details; labels help organize it; comments preserve discussion. Its identity comes from its creation record, not its current title. Renaming a task does not create a new task.</p><p class="citations">Sources: <a href="#src-model">model</a></p></article>
+<article><div class="badge shipped">Shipped · 7fc06d3</div><h3>Edges: specific assertions, not just drawn lines</h3><p>An edge is a directed, typed relationship with its own identity and properties. Two people can assert the same relationship separately. In the issue app, A —blocks→ B means A waits for B, not the other way around. Child —parent-child→ parent points toward the parent. The provenance app uses evidence —supports/refutes→ claim, with confidence on the relationship.</p><p class="citations">Sources: <a href="#src-model">model</a> · <a href="#src-issue">issue</a> · <a href="#src-provenance">provenance</a></p></article>
+<article><div class="badge accepted">Accepted · not implemented</div><h3>Keep identity while changing an assertion</h3><p>The accepted post-plan-006 direction keeps an edge&#39;s birth identity through payload updates, merges separate top-level properties independently, and keeps endpoints and type fixed. A different relationship requires a new instance. Removal and participation are separate concerns; a concurrent payload update must not silently restore a removed edge. These upgrades are not a shipped public update/restore API. The original plan-006 proposal is historical; the later acceptance record controls the accepted direction, not every unresolved clause.</p><p class="citations">Sources: <a href="#src-edge-proposal">edge-proposal</a> · <a href="#src-edge-accepted">edge-accepted</a> · <a href="#src-model">model</a></p></article>
+<article><div class="badge shipped">Shipped · 7fc06d3</div><h3>Namespaces organize app instances; they are not sealed worlds</h3><p>A store is one journal; a namespace is an app instance inside it. Namespaces do not mean that external references are forbidden. References can point to URLs, files, commits or other nodes, including another namespace or store. Core treats them as inert pointers: remembering a link does not fetch it, validate it or grant access to its target.</p><p class="citations">Sources: <a href="#src-readme">readme</a> · <a href="#src-model">model</a> · <a href="#src-core">core</a></p></article>
+<article><div class="badge shipped">Shipped · 7fc06d3</div><h3>History is the source of truth</h3><p>Changes are appended to a journal. The current view of records is rebuilt from that history rather than being the only surviving copy of state. SQLite and Git are storage options. This does not make deletion equivalent to physically erasing history, or promise that all concurrency and replay defects have been solved.</p><p class="citations">Sources: <a href="#src-readme">readme</a> · <a href="#src-core">core</a> · <a href="#src-deletion-decisions">deletion-decisions</a></p></article></section>
+<section id="lifecycle" aria-labelledby="heading-lifecycle"><h2 id="heading-lifecycle">Done, hidden, excluded and deleted are different</h2><p class="intro">Ask separate questions: Has the work finished? Should it appear in this view? Is it included for everyone? Does a relationship still exist? May dependent work proceed? One status cannot safely answer all of these.</p><article><div class="badge shipped">Shipped · 7fc06d3</div><h3>The shipped behavior has an important mismatch</h3><p>Today&#39;s model has both core open/closed state and an app status property; effective status gives core closed precedence. Today&#39;s readiness also treats a tombstoned prerequisite as satisfied. That is existing behavior, not the accepted target. Do not use this overview as assurance that deletion already follows the new decisions.</p><p class="citations">Sources: <a href="#src-appspec">appspec</a> · <a href="#src-readiness">readiness</a> · <a href="#src-model">model</a></p></article>
+<article><div class="badge accepted">Accepted · not implemented</div><h3>Completion belongs to the app</h3><p>Plan-008 removes competing core workflow authority in the target design: completion, reopening and close reason become app state. A completed issue is not an excluded issue. An accepted claim is not a universally completed task. Optional progress classes may be derived from app state; there is no universal Included/Active/Excluded life cycle.</p><p class="citations">Sources: <a href="#src-lifecycle-decisions">lifecycle-decisions</a></p></article>
+<article><div class="badge accepted">Accepted · not implemented</div><h3>Visibility and participation have different jobs</h3><p>Views select what a reader sees without changing records. Shared view definitions and an agent&#39;s local narrowing are distinct. P-style participation is the accepted app-opt-in direction for shared, independent Included/Excluded decisions on individual nodes and edges. It is not a universal core register, a close action or a tombstone. This shared curation is required but not shipped.</p><p class="citations">Sources: <a href="#src-lifecycle-decisions">lifecycle-decisions</a></p></article>
+<article><div class="badge accepted">Accepted · not implemented</div><h3>Hiding unfinished work must not release its dependents</h3><p>Visibility and participation do not feed readiness. An unfinished prerequisite still blocks even when hidden or excluded. Completion or explicit, named, journaled edge removal can release dependent work. Plan-009 also allows parent-propagated release to inherit its actual underlying completion/removal mechanism, including across namespaces; it does not authorize arbitrary foreign writes.</p><p class="citations">Sources: <a href="#src-lifecycle-decisions">lifecycle-decisions</a> · <a href="#src-deletion-decisions">deletion-decisions</a></p></article>
+<article><div class="badge accepted">Accepted · not implemented</div><h3>Deletion is not success; restore is not guaranteed safe</h3><p>Plan-009 selects previewed, operation-named blocking-edge removals, with authority limits, unresolved foreign effects and retained nonblocking lineage. AD-8a was rejected: a node tombstone does not itself remove every incident edge. Completion, cancellation, exclusion, edge removal and physical purge must not be conflated. None of this is a shipped deletion/restore upgrade.</p><p class="citations">Sources: <a href="#src-deletion-decisions">deletion-decisions</a></p></article>
+<article><div class="badge proposed">Proposed / unresolved</div><h3>The concurrent restore gap remains open</h3><p>PR1-1j remains unresolved: a replica that has not seen a concurrent restore can retry deletion and leave a live node with its old relationship still removed after merge. Re-adding creates a new identity, not recovery of the original relationship. D4 (irreversible-first versus restore-enabled delivery) and D5 (app cancellation/cascade policy) remain undecided; production preview/apply enforcement also needs design.</p><p class="citations">Sources: <a href="#src-deletion-decisions">deletion-decisions</a></p></article></section>
+<section id="definitions" aria-labelledby="heading-definitions"><h2 id="heading-definitions">A reusable definition is not one execution of it</h2><p class="intro">Keep the instructions for doing work separate from a particular attempt to do that work. PIM already has formulas, but that does not settle a general process model.</p><article><div class="badge shipped">Shipped · 7fc06d3</div><h3>App specifications and formulas define different things</h3><p>An AppSpec defines the vocabulary and rules for records. A formula is a reusable template of steps and dependencies. Preparing it substitutes variables, evaluates conditions and expands bounded loops; pouring it creates concrete nodes, relationships and gates. The default vocabulary fits the issue app.</p><p class="citations">Sources: <a href="#src-appspec">appspec</a> · <a href="#src-formula-model">formula-model</a> · <a href="#src-formula-pour">formula-pour</a></p></article>
+<article><div class="badge shipped">Shipped · 7fc06d3</div><h3>A pour creates work; it does not finish it</h3><p>A pour writes its creations and relationships as one transactional batch. Pouring the same formula twice creates fresh subgraphs: there is no automatic update-in-place or duplicate suppression. A gate can hold a step until its condition is satisfied. These are useful primitives, not a claim that PIM orchestrates every business process or owns every cross-app completion decision.</p><p class="citations">Sources: <a href="#src-formula-pour">formula-pour</a> · <a href="#src-formula-model">formula-model</a></p></article>
+<article><div class="badge proposed">Proposed / unresolved</div><h3>The desired process vocabulary is still a proposal</h3><p>For future planning processes, distinguish a process definition (reusable instructions), a process instance or run (one attempt), and a step occurrence (one performance of a step, including repeats). This is an illustrative distinction to investigate, not an accepted BPMN-to-PIM model. How a run owns work, links evidence, repeats steps, cancels or completes across apps still needs decisions.</p><p class="citations">Sources: <a href="#src-operator-direction">operator-direction</a> · <a href="#src-deletion-decisions">deletion-decisions</a></p></article>
+<article><div class="badge proposed">Proposed / unresolved</div><h3>Investigation targets, not conclusions</h3><p>BPMN is a target for investigating process definitions and execution semantics. OWL 2 is a target for investigating ontology concepts and relationships. Neither has been adopted here as the PIM model or implemented as an engine. An ontology app is desired, but is not one of the three shipped apps and is not implemented in this scope.</p><p class="citations">Sources: <a href="#src-operator-direction">operator-direction</a> · <a href="#src-readme">readme</a></p></article></section>
+<section id="example" aria-labelledby="heading-example"><h2 id="heading-example">Planning a change, tracking work, assessing evidence</h2><p class="intro">Illustrative desired experience: a team wants to decide whether a proposed reminder feature is useful. The names below are examples, not records written to a real store or an accepted workflow schema.</p><article><div class="badge proposed">Proposed / unresolved</div><h3>1. Define the process; start one attempt</h3><p>A reusable planning definition could ask for a problem statement, evidence, review and a decision. One run concerns the reminder feature. Another run could concern a different feature without overwriting the first. A repeated review would need its own occurrence rather than pretending the original review happened only once.</p><p class="citations">Sources: <a href="#src-operator-scope">operator-scope</a></p></article>
+<article><div class="badge proposed">Proposed / unresolved</div><h3>2. Track the work separately</h3><p>Issue records could track Draft proposal, Gather evidence and Review proposal. Review waits for the necessary earlier work. The shipped issue app already supplies task states and dependency roles, and formulas can create such work. The proposed process app&#39;s ownership of these issues and its overall completion rule are not yet settled.</p><p class="citations">Sources: <a href="#src-issue">issue</a> · <a href="#src-formula-pour">formula-pour</a> · <a href="#src-operator-scope">operator-scope</a></p></article>
+<article><div class="badge proposed">Proposed / unresolved</div><h3>3. Keep claims and their support inspectable</h3><p>The claim might be “Reminders reduce missed appointments.” Evidence could describe observations, linked to a source record with a document pointer. Each fact should also link to the task that produced it and the particular process-step occurrence. Support and refutation should stay distinguishable, with confidence attached to each assertion. The provenance app supplies these record types, but not every desired confidence threshold or cross-record rule is enforced by its current AppSpec.</p><p class="citations">Sources: <a href="#src-provenance">provenance</a> · <a href="#src-model">model</a> · <a href="#src-operator-scope">operator-scope</a> · <a href="#src-operator-direction">operator-direction</a></p></article>
+<article><div class="badge proposed">Proposed / unresolved</div><h3>4. Make the decision without confusing its evidence</h3><p>Finishing Review proposal means the review work finished; it does not prove the claim true. A run could end with a decision not to build the feature. Hiding inconvenient evidence must not rewrite that decision&#39;s history. Cross-app ownership, cancellation, evidence requirements and process completion are future design work, not an extra engine implemented by this overview.</p><p class="citations">Sources: <a href="#src-operator-scope">operator-scope</a> · <a href="#src-lifecycle-decisions">lifecycle-decisions</a> · <a href="#src-deletion-decisions">deletion-decisions</a></p></article><figure><figcaption><h3>Illustrative process, issue work and evidence interaction</h3><p>Read the arrows as intended interactions, not accepted PIM relationship types. The example uses existing issue and provenance concepts while leaving process orchestration explicitly proposed.</p><a href="diagrams/desired-process.html">Open full diagram in this tab</a></figcaption><iframe src="diagrams/desired-process.html" title="Illustrative process, issue work and evidence interaction" loading="lazy"></iframe></figure></section>
+<section id="sources" aria-labelledby="heading-sources"><h2 id="heading-sources">Status, glossary and evidence</h2><p class="intro">The implementation snapshot is fixed at 7fc06d3. Current operator requirements are separately hash-pinned, not implementation evidence from that commit. The source excerpts below travel with this page; optional repository and issue links need a network connection. Issue #42 owns the maintained overview; #37 owns the future BPMN/formalism study. These links identify work scopes, not completed capabilities.</p><article><div class="badge context">Scope / reading guide</div><h3>Current development policy</h3><p>During architecture hydration, backward compatibility and forward migrations are not required. Reloadable regression datasets should preserve ADR semantics, rather than forcing a permanent compatibility chain. Real beads and existing datastores must remain untouched. This is the operator&#39;s policy for current development, not a claim that historical migration recommendations were already implemented or rewritten. Each ADR or hydration milestone must trigger an overview impact check: update the explanation or record why no change is needed.</p><p class="citations">Sources: <a href="#src-operator-direction">operator-direction</a> · <a href="#src-edge-accepted">edge-accepted</a></p></article>
+<article><div class="badge context">Scope / reading guide</div><h3>Where authority lives</h3><p>For edge identity, use the later acceptance of the plan-006 direction, not its original proposed header alone. For life-cycle separation, use plan-008 operator-decisions. For deletion and its unresolved restore limit, use plan-009 operator-decisions. A source describes only its own scope: an accepted recommendation does not authorize implementation, and model probes are not production guarantees.</p><p class="citations">Sources: <a href="#src-edge-accepted">edge-accepted</a> · <a href="#src-lifecycle-decisions">lifecycle-decisions</a> · <a href="#src-deletion-decisions">deletion-decisions</a></p></article><p>Follow-up scopes (not completion claims): <a href="https://github.com/dixson3/pim/issues/42">Maintained PIM overview · issue #42</a> · <a href="https://github.com/dixson3/pim/issues/37">BPMN/formalism investigation · issue #37</a></p><h3>Plain-language glossary</h3><table><caption>Terms used in this overview</caption><thead><tr><th scope="col">Term</th><th scope="col">Meaning</th></tr></thead><tbody><tr><th scope="row">Node</th><td>One remembered thing: a task, rule, claim or source.</td></tr><tr><th scope="row">Edge / assertion instance</th><td>One specific typed relationship, with its own identity and details.</td></tr><tr><th scope="row">Namespace</th><td>An app instance within a store, not a ban on external pointers.</td></tr><tr><th scope="row">Journal / projection</th><td>Recorded changes / the current view reconstructed from them.</td></tr><tr><th scope="row">AppSpec</th><td>An app&#39;s declared vocabulary and rules.</td></tr><tr><th scope="row">Formula / pour</th><td>A reusable work template / creation of concrete work from it.</td></tr><tr><th scope="row">View / participation</th><td>What a reader sees / shared inclusion decisions in the accepted target.</td></tr><tr><th scope="row">Completion / readiness</th><td>App-defined finishing / whether prerequisites permit action now.</td></tr><tr><th scope="row">Tombstone / purge</th><td>A deletion marker / physical erasure; neither means successful completion.</td></tr><tr><th scope="row">Accepted decision / accepted claim</th><td>Operator approval of a design direction / a provenance app state. Neither alone proves implementation or truth.</td></tr></tbody></table><h3>Pinned source excerpts</h3><p>These are evidence excerpts, not a substitute for the full decisions. The accepted scope and exceptions remain in their original records.</p><details id="src-readme"><summary><strong>readme</strong> · README.md</summary><p>Repository snapshot <code>7fc06d32c869c70aad6bf4614c501b2595d503c5</code>. <a href="https://github.com/dixson3/pim/blob/7fc06d32c869c70aad6bf4614c501b2595d503c5/README.md">Open pinned repository source (online)</a>.</p><p class="digest">SHA-256: <code>45eb5d624a88a248e19d4eb8f49f68866347071f4c3f774d4197706226d8fe31</code></p><h4>Lines 1–35</h4><pre># pim
+
+pim is an agent memory system: a Rust library with a CLI wrapper. Memory is a graph of
+content-addressed nodes and first-class typed edges, with labels, props and external
+references (URL, path, commit and so on).
+
+Behaviour is supplied by declarative **memory apps** (AppSpec TOML). The repository ships
+three:
+
+- issue/epic tracking in the style of beads;
+- rules and guidance;
+- provenance facts with confidence.
+
+DAG templates (**formulas**) and **gates** are poured into the same store. The source of truth
+is an append-only journal of operations, stored in **sqlite** or in **git objects** under
+`refs/pim/&lt;ns&gt;/` with no working-tree files. Any projection is rebuilt from that journal.
+
+Status: plan-001 experiment build, version 0.1.0. The decisions are recorded in
+[docs/adr/](docs/adr/README.md). The consolidated design, benchmarks, deferred list and
+follow-on objective are in [docs/architecture.md](docs/architecture.md).
+
+## Layout
+
+| Path | What |
+| :-- | :-- |
+| `crates/pim-core` | model, ids, journal trait, merge, transactional `Store`, AppSpec validator, readiness, gates, triggers. Has no front-end dependencies |
+| `crates/pim-cli` | the `pim` binary: global `--store`/`--namespace`/`--app`; `init`, `app`, `namespace`; generic `node`, `edge`, `label`, `comment`, `formula pour`, `ref` (verbs on the DAG&#39;s shape); plus the bound app&#39;s verbs from its `[[commands]]` — templates, and builtins the spec enables such as issue `ready`/`resolve`/`gate` and provenance `pending` ([ADR 0012](docs/adr/0012-cli-surface-and-journal-bindings.md), Amendment 1). Every command emits a `--json` envelope |
+| `crates/pim-sqlite` | `SqliteJournal`, the sqlite backend (rusqlite, bundled) |
+| `crates/pim-git` | `GitJournal`, the git backend (gix, grite WAL format), with push-rebase sync |
+| `crates/pim-formula` | formula TOML parser, hydrator and pour |
+| `crates/pim-node` | Node binding (napi-rs 3) |
+| `crates/pim-py` | Python binding (pyo3 + maturin, generated pydantic models) |
+| `crates/pim-linkprobe`, `crates/pim-rules-probe` | experiment probes, kept outside the workspace |
+| `apps/` | AppSpecs: `issue.toml`, `guidance.toml`, `provenance.toml` |
+| `skills/` | the `pim` harness skill and `install.sh` |</pre><h4>Lines 73–86</h4><pre>```bash
+cargo install --path crates/pim-cli   # put `pim` on PATH
+skills/install.sh                     # copy the skill to ~/.agents/skills, ~/.claude/skills, ~/.codex/skills
+scripts/harness-smoke.sh              # envelopes + the init/create/claim/list/close loop
+pim --json prime                      # agent context primer
+```
+
+A store is one journal; a namespace is one app instance inside it. Bindings and the AppSpecs
+themselves live in the journal (`_config`), so a store is self-describing:
+
+```bash
+pim --json init --app issue                       # store + .pim/pim.toml; namespace `local` bound to issue
+pim --json create &quot;Write the docs&quot; --priority p1  # app verb from apps/issue.toml [[commands]]
+pim --json claim &lt;id&gt;                             # in_progress, assigned to you</pre></details>
+<details id="src-core"><summary><strong>core</strong> · crates/pim-core/src/lib.rs</summary><p>Repository snapshot <code>7fc06d32c869c70aad6bf4614c501b2595d503c5</code>. <a href="https://github.com/dixson3/pim/blob/7fc06d32c869c70aad6bf4614c501b2595d503c5/crates/pim-core/src/lib.rs">Open pinned repository source (online)</a>.</p><p class="digest">SHA-256: <code>e1838b9d7ee1b4c9765acec8330d65209c6dd24feccbe47918118ee55037e817</code></p><h4>Lines 1–24</h4><pre>//! pim-core: the front-end-free core of the pim agent memory system.
+//!
+//! The memory is a graph of [`Node`]s connected by first-class [`Edge`]s,
+//! built by folding a log of operations ([`Iota`]s). Invariants:
+//!
+//! * **The journal is truth.** Every change is an iota appended to a
+//!   [`Journal`]. Nothing else is authoritative.
+//! * **The projection is disposable.** A [`Projection`] is a cache derived by
+//!   folding iotas; [`Store::rebuild`] throws it away and re-folds from the
+//!   journal, and folding in any order converges on the same result.
+//! * **Apply is transactional.** [`Store::apply`] validates a whole batch
+//!   against a scratch copy of the projection before anything is journaled;
+//!   on error nothing is written.
+//! * **Refs are pointers.** An [`ExternalRef`] is an opaque pointer; core
+//!   never resolves it.
+//!
+//! Hard rule: nothing in this crate writes to stdout/stderr. All user-facing
+//! output is the responsibility of a front end (e.g. `pim-cli`). Core is
+//! synchronous and returns [`Result`] everywhere.
+//!
+//! Module layout: [`ids`] (identifier newtypes), [`model`] (iotas, ops and
+//! the materialized types), [`merge`] (merge policies and the in-memory
+//! materializer), [`journal`] (the append-only log trait), [`store`] (the
+//! journal + projection + clock facade), [`appspec`] (declarative memory-app</pre></details>
+<details id="src-app-layer"><summary><strong>app-layer</strong> · crates/pim-app/src/lib.rs</summary><p>Repository snapshot <code>7fc06d32c869c70aad6bf4614c501b2595d503c5</code>. <a href="https://github.com/dixson3/pim/blob/7fc06d32c869c70aad6bf4614c501b2595d503c5/crates/pim-app/src/lib.rs">Open pinned repository source (online)</a>.</p><p class="digest">SHA-256: <code>76471741ad0c54553bc107895d8eade16db5b512d5f0791add6aeac712947a0e</code></p><h4>Lines 1–17</h4><pre>//! `pim-app`: the application layer behind the `pim` command line and the
+//! language bindings.
+//!
+//! Store/namespace/app resolution ([`store`], [`config`]), the generic verbs
+//! ([`node`], [`dag`], [`app`], [`ref_cmd`], [`formula`], [`init`],
+//! [`prime`]), the `[[commands]]` runner ([`appcmd`]), the builtin registry
+//! ([`builtins`]) and the JSON envelope ([`envelope`]). Every verb returns
+//! `Result&lt;(Value, String)&gt;`: the envelope `data` payload and its human
+//! rendering. Printing and process exit stay in the front end.
+//!
+//! Plain-data entry points (for the bindings): [`open`] a [`Context`], then
+//! call a generic verb&#39;s `run_in` (`node::run_in`, `dag::run_edge_in`,
+//! `dag::run_label_in`, `dag::run_comment_in`, `ref_cmd::run_in`,
+//! `app::run_in`, `app::run_namespace_in`, `init::run_in`) with its argument
+//! struct deserialized by [`args::from_value`], an app command by name with
+//! [`appcmd::run_command`], or a builtin by registry id with
+//! [`builtins::run_builtin`].</pre></details>
+<details id="src-model"><summary><strong>model</strong> · crates/pim-core/src/model.rs</summary><p>Repository snapshot <code>7fc06d32c869c70aad6bf4614c501b2595d503c5</code>. <a href="https://github.com/dixson3/pim/blob/7fc06d32c869c70aad6bf4614c501b2595d503c5/crates/pim-core/src/model.rs">Open pinned repository source (online)</a>.</p><p class="digest">SHA-256: <code>c688f01800f484b87593d40fa34e7d1c4ce11d10a3a6c97734d53bbe9bc0215f</code></p><h4>Lines 24–83</h4><pre>
+/// Kind of thing an [`ExternalRef`] points at. Core never resolves these.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = &quot;schema&quot;, derive(schemars::JsonSchema))]
+#[serde(rename_all = &quot;snake_case&quot;)]
+pub enum RefKind {
+    /// A URL.
+    Url,
+    /// A filesystem path.
+    Path,
+    /// Another pim node (possibly in another namespace or store).
+    Node,
+    /// A VCS commit.
+    Commit,
+    /// A content-addressed blob.
+    Blob,
+    /// Anything else, named by the caller.
+    Custom(String),
+}
+
+/// A pointer from a node to something outside the graph. It is opaque to
+/// core: nothing here dereferences `target`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = &quot;schema&quot;, derive(schemars::JsonSchema))]
+pub struct ExternalRef {
+    /// sha256 of the canonical add iota (see [`Iota`]).
+    pub id: RefId,
+    /// What kind of target this is.
+    pub kind: RefKind,
+    /// The pointer itself (URL, path, hash, ...).
+    pub target: String,
+    /// Optional role of the reference relative to the node (e.g. `&quot;source&quot;`).
+    #[serde(default, skip_serializing_if = &quot;Option::is_none&quot;)]
+    pub role: Option&lt;String&gt;,
+}
+
+/// A first-class directed edge between two nodes.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = &quot;schema&quot;, derive(schemars::JsonSchema))]
+pub struct Edge {
+    /// sha256 of the canonical add iota (see [`Iota`]).
+    pub id: EdgeId,
+    /// Source node. Equal to the `target` of the iota that added the edge.
+    pub from: NodeId,
+    /// Destination node.
+    pub to: NodeId,
+    /// Edge type, e.g. `&quot;blocks&quot;`, `&quot;parent&quot;`.
+    #[serde(rename = &quot;type&quot;)]
+    pub ty: String,
+    /// Free-form edge properties.
+    #[serde(default, skip_serializing_if = &quot;BTreeMap::is_empty&quot;)]
+    pub props: Props,
+}
+
+/// A comment attached to a node.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = &quot;schema&quot;, derive(schemars::JsonSchema))]
+pub struct Comment {
+    /// Logical timestamp of the comment iota; comments are ordered by it.
+    pub stamp: Stamp,</pre><h4>Lines 104–171</h4><pre>    /// Create a node of `kind` with initial `props`.
+    Create {
+        /// Node kind, e.g. `&quot;issue&quot;`, `&quot;rule&quot;`.
+        kind: String,
+        /// Initial properties.
+        #[serde(default, skip_serializing_if = &quot;BTreeMap::is_empty&quot;)]
+        props: Props,
+    },
+    /// Set one property. Merge behaviour is governed by the
+    /// [`MergeTable`](crate::merge::MergeTable) entry for `field`.
+    Set {
+        /// Property name.
+        field: String,
+        /// New value.
+        value: serde_json::Value,
+    },
+    /// Close the node (status becomes `&quot;closed&quot;`).
+    Close {
+        /// Why the node was closed.
+        #[serde(default, skip_serializing_if = &quot;Option::is_none&quot;)]
+        reason: Option&lt;String&gt;,
+    },
+    /// Reopen a closed node (status becomes `&quot;open&quot;`).
+    Reopen,
+    /// Mark the node deleted. Tombstoned nodes reject further operations.
+    Tombstone,
+    /// Add an outgoing edge. The iota target is the edge&#39;s `from` node.
+    EdgeAdd(Edge),
+    /// Remove an outgoing edge by id. The iota target is the edge&#39;s `from`.
+    EdgeRemove {
+        /// Edge to remove.
+        id: EdgeId,
+    },
+    /// Add a label.
+    LabelAdd {
+        /// Label text.
+        label: String,
+    },
+    /// Remove a label.
+    LabelRemove {
+        /// Label text.
+        label: String,
+    },
+    /// Attach an external reference.
+    RefAdd(ExternalRef),
+    /// Detach an external reference by id.
+    RefRemove {
+        /// Reference to remove.
+        id: RefId,
+    },
+    /// Append a comment.
+    Comment {
+        /// Comment text.
+        body: String,
+    },
+    /// Resolve a gate on the node (records who resolved it).
+    GateResolve {
+        /// Resolver.
+        by: ActorId,
+    },
+}
+
+impl Op {
+    /// True for [`Op::Create`].
+    pub fn is_create(&amp;self) -&gt; bool {
+        matches!(self, Op::Create { .. })
+    }
+}</pre><h4>Lines 174–216</h4><pre>/// wall-clock time.
+///
+/// # Content ids and the canonical form
+///
+/// [`NodeId`], [`EdgeId`] and [`RefId`] are the sha256 of the *canonical
+/// form* of the iota that created the entity:
+///
+/// * the iota is converted to JSON with the `at` field **excluded** (it is
+///   display-only and may differ between replicas);
+/// * the id being derived is replaced by the all-zero id: for `Create` the
+///   `target` is zeroed, for `EdgeAdd` the embedded `edge.id` is zeroed, for
+///   `RefAdd` the embedded `ref.id` is zeroed;
+/// * object keys are sorted (recursively), there is no whitespace, and
+///   strings/numbers use `serde_json`&#39;s default escaping and formatting.
+///
+/// Concretely the hashed text for a create looks like
+/// `{&quot;by&quot;:&quot;alice&quot;,&quot;lamport&quot;:1,&quot;ns&quot;:&quot;local&quot;,&quot;op&quot;:{&quot;kind&quot;:&quot;issue&quot;,&quot;op&quot;:&quot;create&quot;,
+/// &quot;props&quot;:{...}},&quot;replica&quot;:&quot;local&quot;,&quot;target&quot;:&quot;000...0&quot;}`.
+/// The `&quot;op&quot;` tag inside the operation keeps the three id kinds from
+/// colliding. Because `(lamport, replica)` is unique per journal, two
+/// different creates never hash to the same id. See [`Iota::canonical_bytes`]
+/// and [`Iota::content_id`].
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = &quot;schema&quot;, derive(schemars::JsonSchema))]
+pub struct Iota {
+    /// Lamport counter of the producing replica.
+    pub lamport: u64,
+    /// Producing replica.
+    pub replica: ReplicaId,
+    /// Wall-clock time, unix milliseconds. Display only; excluded from ids.
+    pub at: i64,
+    /// Namespace the iota belongs to.
+    pub ns: Namespace,
+    /// The node the operation applies to. For `Create`, the id of the node
+    /// being created (derived from this iota).
+    pub target: NodeId,
+    /// Actor on whose behalf the operation was written.
+    #[serde(default, skip_serializing_if = &quot;Option::is_none&quot;)]
+    pub by: Option&lt;ActorId&gt;,
+    /// The operation.
+    pub op: Op,
+}
+</pre><h4>Lines 335–379</h4><pre>    /// Labels.
+    #[serde(default, skip_serializing_if = &quot;BTreeSet::is_empty&quot;)]
+    pub labels: BTreeSet&lt;String&gt;,
+    /// Properties.
+    #[serde(default, skip_serializing_if = &quot;BTreeMap::is_empty&quot;)]
+    pub props: Props,
+    /// Outgoing edges, sorted by edge id.
+    #[serde(default, skip_serializing_if = &quot;Vec::is_empty&quot;)]
+    pub edges_out: Vec&lt;Edge&gt;,
+    /// External references, sorted by ref id.
+    #[serde(default, skip_serializing_if = &quot;Vec::is_empty&quot;)]
+    pub refs: Vec&lt;ExternalRef&gt;,
+    /// Comments, ordered by stamp.
+    #[serde(default, skip_serializing_if = &quot;Vec::is_empty&quot;)]
+    pub comments: Vec&lt;Comment&gt;,
+    /// Wall-clock time of the create iota (unix ms).
+    pub created_at: i64,
+    /// Wall-clock time of the winning close iota, if closed.
+    #[serde(default, skip_serializing_if = &quot;Option::is_none&quot;)]
+    pub closed_at: Option&lt;i64&gt;,
+    /// Reason given by the winning close iota, if closed.
+    #[serde(default, skip_serializing_if = &quot;Option::is_none&quot;)]
+    pub close_reason: Option&lt;String&gt;,
+    /// True once a `Tombstone` has been folded.
+    #[serde(default)]
+    pub tombstoned: bool,
+    /// Actors that resolved a gate on this node, in stamp order.
+    #[serde(default, skip_serializing_if = &quot;Vec::is_empty&quot;)]
+    pub gate_resolved_by: Vec&lt;ActorId&gt;,
+}
+
+impl Node {
+    /// A node skeleton with no content yet. Used by the materializer when an
+    /// iota for a node arrives before its create.
+    pub fn skeleton(id: NodeId, ns: Namespace) -&gt; Self {
+        Node {
+            id,
+            ns,
+            kind: String::new(),
+            status: STATUS_OPEN.to_string(),
+            labels: BTreeSet::new(),
+            props: Props::new(),
+            edges_out: Vec::new(),
+            refs: Vec::new(),
+            comments: Vec::new(),</pre></details>
+<details id="src-appspec"><summary><strong>appspec</strong> · crates/pim-core/src/appspec.rs</summary><p>Repository snapshot <code>7fc06d32c869c70aad6bf4614c501b2595d503c5</code>. <a href="https://github.com/dixson3/pim/blob/7fc06d32c869c70aad6bf4614c501b2595d503c5/crates/pim-core/src/appspec.rs">Open pinned repository source (online)</a>.</p><p class="digest">SHA-256: <code>76de9469b7fe1cbe1c213462a844504b52a1161cd17a80056ca0ed8d98291a66</code></p><h4>Lines 1–68</h4><pre>//! App specs: declarative &quot;memory app&quot; configuration (kinds, label sets,
+//! edge types, status transitions) loaded from TOML and enforced at apply
+//! time by [`Store::apply`](crate::store::Store::apply) when a spec is
+//! attached with [`Store::with_appspec`](crate::store::Store::with_appspec).
+//!
+//! # TOML format
+//!
+//! ```toml
+//! [app]
+//! name = &quot;issue&quot;
+//! version = 1
+//!
+//! [[kinds]]
+//! name = &quot;task&quot;
+//! required_props = [&quot;title&quot;]          # must be present at Create; may not be unset
+//! statuses = [&quot;open&quot;, &quot;in_progress&quot;, &quot;blocked&quot;, &quot;closed&quot;]   # default [&quot;open&quot;,&quot;closed&quot;]
+//! initial_status = &quot;open&quot;             # default: first status
+//!
+//! [[kinds]]
+//! name = &quot;epic&quot;
+//!
+//! [[kinds]]
+//! name = &quot;gate&quot;
+//!
+//! [[label_sets]]
+//! name = &quot;priority&quot;
+//! values = [&quot;p0&quot;, &quot;p1&quot;, &quot;p2&quot;, &quot;p3&quot;]
+//! exclusive = true                     # at most one label from the set per node
+//! applies_to = [&quot;task&quot;, &quot;epic&quot;]        # default: all kinds
+//!
+//! [[edge_types]]
+//! name = &quot;blocks&quot;
+//! blocking = true                      # participates in readiness + cycle rejection
+//! from = [&quot;task&quot;, &quot;gate&quot;]              # allowed source kinds; default any
+//! to = [&quot;task&quot;, &quot;epic&quot;]                # allowed target kinds; default any
+//! required_props = [&quot;confidence&quot;]      # edge props required on EdgeAdd
+//!
+//! [[edge_types]]
+//! name = &quot;parent&quot;
+//! blocking = true
+//! readiness = &quot;parent&quot;                 # dependency (default) | blocker | parent | children
+//!
+//! [readiness]                          # optional; see `appspec::readiness`
+//! actionable_statuses = [&quot;open&quot;]       # default [&quot;open&quot;]
+//! done_statuses = [&quot;closed&quot;]           # default [&quot;closed&quot;]
+//! gate_kinds = [&quot;gate&quot;]                # gates also unblock when their gate state is satisfied
+//! gate_labels = []
+//! exclude_kinds = [&quot;gate&quot;]             # never listed as ready
+//!
+//! [[transitions]]
+//! kind = &quot;task&quot;                        # default: all kinds
+//! from = &quot;open&quot;
+//! to = [&quot;in_progress&quot;, &quot;blocked&quot;, &quot;closed&quot;]
+//! ```
+//!
+//! # Status model
+//!
+//! The materializer keeps two status sources: [`Node::status`] (driven only
+//! by `Close` / `Reopen`) and the free-form `status` property (driven by
+//! `Set{field:&quot;status&quot;}`). The validator reads a node&#39;s *effective status*
+//! as: `&quot;closed&quot;` if `Node::status` is closed; otherwise the string value of
+//! `props[&quot;status&quot;]` if present; otherwise `Node::status`. On `Create` with
+//! a spec attached, the store injects `props[&quot;status&quot;] = initial_status`
+//! when the caller did not supply one, so the effective status of a new
+//! node is always the kind&#39;s initial status.
+//!
+//! If a kind has no `[[transitions]]` rows (neither kind-specific nor
+//! kind-agnostic), any declared status may follow any other. A transition</pre></details>
+<details id="src-issue"><summary><strong>issue</strong> · apps/issue.toml</summary><p>Repository snapshot <code>7fc06d32c869c70aad6bf4614c501b2595d503c5</code>. <a href="https://github.com/dixson3/pim/blob/7fc06d32c869c70aad6bf4614c501b2595d503c5/apps/issue.toml">Open pinned repository source (online)</a>.</p><p class="digest">SHA-256: <code>97bc58ceab8dc0b6d6e549b86faaae419b4813173ae7b6da6e82ca42eb8407eb</code></p><h4>Lines 1–82</h4><pre># issue: a beads-style issue tracker as a pim memory app.
+#
+# Vocabulary borrowed from beads (exp-002 §D/§E): kinds task / epic / gate,
+# edge types blocks / parent-child / waits-for (blocking) and
+# discovered-from / related (soft), and the beads status machine.
+#
+# Edge direction follows `bd dep add &lt;from&gt; &lt;to&gt;`: an edge `from -&gt; to`
+# means `from` depends on / is held by `to` (the iota is written on the
+# dependent, exactly as beads stores the dependency on the dependent
+# issue). `parent-child` edges go child -&gt; parent.
+#
+# MIT, James Dixson.
+
+[app]
+name = &quot;issue&quot;
+version = 1
+
+[[kinds]]
+name = &quot;task&quot;
+required_props = [&quot;title&quot;]
+statuses = [&quot;open&quot;, &quot;in_progress&quot;, &quot;blocked&quot;, &quot;deferred&quot;, &quot;closed&quot;]
+initial_status = &quot;open&quot;
+
+[[kinds]]
+name = &quot;epic&quot;
+required_props = [&quot;title&quot;]
+statuses = [&quot;open&quot;, &quot;in_progress&quot;, &quot;blocked&quot;, &quot;deferred&quot;, &quot;closed&quot;]
+initial_status = &quot;open&quot;
+
+# A gate is a sibling issue a step waits on (beads cook.go: gate issue +
+# `blocks` edge step -&gt; gate). It is resolved by `GateResolve` or by
+# closing it.
+[[kinds]]
+name = &quot;gate&quot;
+required_props = [&quot;title&quot;]
+statuses = [&quot;open&quot;, &quot;closed&quot;]
+initial_status = &quot;open&quot;
+
+[[label_sets]]
+name = &quot;priority&quot;
+values = [&quot;p0&quot;, &quot;p1&quot;, &quot;p2&quot;, &quot;p3&quot;, &quot;p4&quot;]
+exclusive = true
+
+[[label_sets]]
+name = &quot;await&quot;
+values = [&quot;human&quot;, &quot;timer&quot;, &quot;command&quot;, &quot;external&quot;, &quot;auto&quot;]
+exclusive = true
+applies_to = [&quot;gate&quot;]
+
+# Readiness roles (crates/pim-core/src/appspec/readiness.rs):
+#   blocks       dependency  from is blocked until `to` is closed / its gate is satisfied
+#   parent-child parent      a child inherits its parent&#39;s blocked state
+#   waits-for    children    from waits until every child of `to` is closed
+[[edge_types]]
+name = &quot;blocks&quot;
+blocking = true
+readiness = &quot;dependency&quot;
+
+[[edge_types]]
+name = &quot;parent-child&quot;
+blocking = true
+readiness = &quot;parent&quot;
+from = [&quot;task&quot;, &quot;epic&quot;, &quot;gate&quot;]
+to = [&quot;epic&quot;, &quot;task&quot;]
+
+[[edge_types]]
+name = &quot;waits-for&quot;
+blocking = true
+readiness = &quot;children&quot;
+
+[[edge_types]]
+name = &quot;discovered-from&quot;
+
+[[edge_types]]
+name = &quot;related&quot;
+
+# `bd ready`: only `open` work is ready (in_progress / blocked / deferred are
+# not); gates are never listed and unblock when closed or resolved.
+[readiness]
+actionable_statuses = [&quot;open&quot;]
+done_statuses = [&quot;closed&quot;]
+gate_kinds = [&quot;gate&quot;]</pre></details>
+<details id="src-provenance"><summary><strong>provenance</strong> · apps/provenance.toml</summary><p>Repository snapshot <code>7fc06d32c869c70aad6bf4614c501b2595d503c5</code>. <a href="https://github.com/dixson3/pim/blob/7fc06d32c869c70aad6bf4614c501b2595d503c5/apps/provenance.toml">Open pinned repository source (online)</a>.</p><p class="digest">SHA-256: <code>b8a4b229a22ad0017021375648e3e737361445962d31fc05f2c168351d933921</code></p><h4>Lines 1–107</h4><pre># provenance: claim-atlas-style claims, sources and evidence with
+# confidence on relations.
+#
+# * `claim`    - a statement the memory holds (status machine below).
+# * `source`   - something outside the graph; carries an ExternalRef
+#                (`RefAdd`, role &quot;cites&quot;) pointing at the URL / path / commit.
+# * `evidence` - an observation drawn from a source that bears on a claim.
+#
+# Relations: `supports` / `refutes` (evidence|claim -&gt; claim, with a
+# required `confidence`), `cites` (claim|evidence -&gt; source; the source
+# node holds the ExternalRef), `derived-from` (claim -&gt; claim).
+#
+# Rules this file cannot express (see docs/adr/0007-appspec-rule-layer.md,
+# plan risk R4), re-expressed in crates/pim-rules-probe:
+#   P4    confidence is a number in [0, 1]          (prop type / range)
+#   P6    a cited source carries &gt;= 1 ExternalRef   (cross-object)
+#   P7    one evidence may not both support and refute one claim (cross-edge)
+#   P8    a claim becomes `accepted` only with a support of confidence &gt;= 0.7
+#         and no refutation of higher confidence    (state guard over edges)
+#   P9    derived: a claim&#39;s best support / best refutation (aggregation)
+#
+# Readiness (plan-004; the `pending` verb): a claim is pending review while
+# anything that bears on it is still open.
+#   supports / refutes  blocker     edge evidence|claim -&gt; claim: the target
+#                                   claim is held while the source evidence
+#                                   (or claim) is not done
+#   derived-from        dependency  a derived claim is held until its parent
+#                                   claim is done (deliberate)
+# `done_statuses` is cross-kind by design: `closed` for source / evidence,
+# `accepted` / `retracted` for claims. Sources and evidence are never listed.
+#
+# MIT, James Dixson.
+
+[app]
+name = &quot;provenance&quot;
+version = 1
+
+[[kinds]]
+name = &quot;claim&quot;
+required_props = [&quot;statement&quot;]
+statuses = [&quot;proposed&quot;, &quot;accepted&quot;, &quot;contested&quot;, &quot;retracted&quot;]
+initial_status = &quot;proposed&quot;
+
+[[kinds]]
+name = &quot;source&quot;
+required_props = [&quot;title&quot;]
+statuses = [&quot;open&quot;, &quot;closed&quot;]
+
+[[kinds]]
+name = &quot;evidence&quot;
+required_props = [&quot;summary&quot;]
+statuses = [&quot;open&quot;, &quot;closed&quot;]
+
+[[label_sets]]
+name = &quot;evidence&quot;
+values = [&quot;observation&quot;, &quot;experiment&quot;, &quot;measurement&quot;, &quot;citation&quot;, &quot;testimony&quot;, &quot;inference&quot;]
+exclusive = true
+applies_to = [&quot;evidence&quot;]
+
+[[label_sets]]
+name = &quot;source&quot;
+values = [&quot;paper&quot;, &quot;web&quot;, &quot;code&quot;, &quot;dataset&quot;, &quot;conversation&quot;]
+exclusive = true
+applies_to = [&quot;source&quot;]
+
+[[edge_types]]
+name = &quot;supports&quot;
+blocking = true
+readiness = &quot;blocker&quot;
+from = [&quot;evidence&quot;, &quot;claim&quot;]
+to = [&quot;claim&quot;]
+required_props = [&quot;confidence&quot;]
+
+[[edge_types]]
+name = &quot;refutes&quot;
+blocking = true
+readiness = &quot;blocker&quot;
+from = [&quot;evidence&quot;, &quot;claim&quot;]
+to = [&quot;claim&quot;]
+required_props = [&quot;confidence&quot;]
+
+[[edge_types]]
+name = &quot;cites&quot;
+from = [&quot;claim&quot;, &quot;evidence&quot;]
+to = [&quot;source&quot;]
+
+[[edge_types]]
+name = &quot;derived-from&quot;
+blocking = true
+readiness = &quot;dependency&quot;
+from = [&quot;claim&quot;]
+to = [&quot;claim&quot;]
+
+[readiness]
+actionable_statuses = [&quot;proposed&quot;, &quot;contested&quot;]
+done_statuses = [&quot;closed&quot;, &quot;accepted&quot;, &quot;retracted&quot;]
+exclude_kinds = [&quot;source&quot;, &quot;evidence&quot;]
+
+[[transitions]]
+kind = &quot;claim&quot;
+from = &quot;proposed&quot;
+to = [&quot;accepted&quot;, &quot;contested&quot;, &quot;retracted&quot;]
+
+[[transitions]]
+kind = &quot;claim&quot;
+from = &quot;accepted&quot;
+to = [&quot;contested&quot;, &quot;retracted&quot;]</pre></details>
+<details id="src-readiness"><summary><strong>readiness</strong> · crates/pim-core/src/appspec/readiness.rs</summary><p>Repository snapshot <code>7fc06d32c869c70aad6bf4614c501b2595d503c5</code>. <a href="https://github.com/dixson3/pim/blob/7fc06d32c869c70aad6bf4614c501b2595d503c5/crates/pim-core/src/appspec/readiness.rs">Open pinned repository source (online)</a>.</p><p class="digest">SHA-256: <code>7265dac6ede68d1ff368073795208937e91d9ea2ea478ceeddd417d51c659748</code></p><h4>Lines 1–24</h4><pre>//! Readiness: which nodes are actionable now, derived from an [`AppSpec`]&#39;s
+//! blocking edge types, its `[readiness]` table and gate state. Nothing
+//! here names a kind, status or edge type; the spec supplies all of them.
+//!
+//! # Semantics
+//!
+//! A node `n` in the namespace (not tombstoned) is **ready** iff
+//!
+//! 1. its effective status ([`AppSpec::effective_status`]) is in
+//!    `readiness.actionable_statuses`;
+//! 2. its kind is not in `readiness.exclude_kinds`; and
+//! 3. it is not **blocked**.
+//!
+//! A node `b` is **satisfied** (no longer holds anything back) iff it is
+//! tombstoned, its effective status is in `readiness.done_statuses`, or it
+//! is a gate (kind in `gate_kinds` or a label in `gate_labels`) whose gate
+//! predicate holds. The default predicate is &quot;a `GateResolve` has been
+//! folded&quot; ([`Node::gate_resolved_by`] non-empty); callers with richer gate
+//! state (timers, commands, n-of-m composition) pass their own predicate to
+//! [`readiness_with`]. An edge pointing at a node absent from the
+//! projection is unsatisfied (conservative, like beads&#39; unresolved
+//! external deps).
+//!
+//! `n` is **blocked** iff any of the following holds, per blocking edge</pre><h4>Lines 204–216</h4><pre>    fn satisfied(&amp;self, id: &amp;NodeId) -&gt; bool {
+        let Some(node) = self.proj.get(id) else {
+            return false;
+        };
+        node.tombstoned
+            || self
+                .spec
+                .readiness
+                .done_statuses
+                .iter()
+                .any(|s| s == AppSpec::effective_status(node))
+            || (self.is_gate(node) &amp;&amp; (self.gate_satisfied)(node))
+    }</pre></details>
+<details id="src-formula-model"><summary><strong>formula-model</strong> · crates/pim-formula/src/model.rs</summary><p>Repository snapshot <code>7fc06d32c869c70aad6bf4614c501b2595d503c5</code>. <a href="https://github.com/dixson3/pim/blob/7fc06d32c869c70aad6bf4614c501b2595d503c5/crates/pim-formula/src/model.rs">Open pinned repository source (online)</a>.</p><p class="digest">SHA-256: <code>e91432c2e87508bcaf02f6ce1fc11ccf2a8b7f491b05604c994282292425d20a</code></p><h4>Lines 1–35</h4><pre>//! Serde model for the Formula TOML v1 grammar (beads subset).
+//!
+//! Unknown keys are not rejected by serde (`deny_unknown_fields` is off);
+//! `Formula::parse` walks the raw TOML table and reports them as warnings.
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+
+/// A parsed formula: the DAG template before hydration.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Formula {
+    /// Formula name (beads: `formula = &quot;mol-...&quot;`).
+    pub formula: String,
+    #[serde(default, skip_serializing_if = &quot;Option::is_none&quot;)]
+    pub description: Option&lt;String&gt;,
+    #[serde(default, skip_serializing_if = &quot;Option::is_none&quot;)]
+    pub version: Option&lt;u32&gt;,
+    /// beads: `workflow` | `expansion` | `aspect` | `convoy`. Opaque here.
+    #[serde(default, rename = &quot;type&quot;, skip_serializing_if = &quot;Option::is_none&quot;)]
+    pub r#type: Option&lt;String&gt;,
+    /// Template variables. Accepts `[vars] k = &quot;literal&quot;` (shorthand for a
+    /// default) and the `[vars.k]` table form.
+    #[serde(default, skip_serializing_if = &quot;BTreeMap::is_empty&quot;)]
+    pub vars: BTreeMap&lt;String, VarDef&gt;,
+    #[serde(default, skip_serializing_if = &quot;Vec::is_empty&quot;)]
+    pub steps: Vec&lt;Step&gt;,
+}
+
+/// Declaration of one template variable.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(from = &quot;VarDefRepr&quot;)]
+pub struct VarDef {
+    #[serde(default, skip_serializing_if = &quot;Option::is_none&quot;)]
+    pub default: Option&lt;String&gt;,</pre><h4>Lines 99–141</h4><pre>    pub labels: Vec&lt;String&gt;,
+    #[serde(default, skip_serializing_if = &quot;BTreeMap::is_empty&quot;)]
+    pub metadata: BTreeMap&lt;String, toml::Value&gt;,
+    #[serde(default, skip_serializing_if = &quot;Option::is_none&quot;)]
+    pub priority: Option&lt;i64&gt;,
+    /// Sibling step ids this step blocks on. The beads alias `depends_on`
+    /// is merged into this list by `Formula::parse`.
+    #[serde(default, skip_serializing_if = &quot;Vec::is_empty&quot;)]
+    pub needs: Vec&lt;String&gt;,
+    /// beads alias for `needs`. Always empty after `Formula::parse`
+    /// (merged into `needs`); kept so the alias round-trips through serde.
+    #[serde(default, skip_serializing_if = &quot;Vec::is_empty&quot;)]
+    pub depends_on: Vec&lt;String&gt;,
+    /// `var`, `!var`, `var == &quot;x&quot;`, `var != &quot;x&quot;` (`{{var}}` also accepted).
+    #[serde(default, skip_serializing_if = &quot;Option::is_none&quot;)]
+    pub condition: Option&lt;String&gt;,
+    #[serde(default, skip_serializing_if = &quot;Vec::is_empty&quot;)]
+    pub children: Vec&lt;Step&gt;,
+    #[serde(default, rename = &quot;loop&quot;, skip_serializing_if = &quot;Option::is_none&quot;)]
+    pub r#loop: Option&lt;LoopSpec&gt;,
+    #[serde(default, skip_serializing_if = &quot;Option::is_none&quot;)]
+    pub gate: Option&lt;GateSpec&gt;,
+}
+
+impl Step {
+    /// Effective issue type (`task` when unset).
+    pub fn effective_type(&amp;self) -&gt; &amp;str {
+        self.r#type.as_deref().unwrap_or(&quot;task&quot;)
+    }
+}
+
+/// Iteration spec. Exactly one of `count` / `range` must be set.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+pub struct LoopSpec {
+    #[serde(default, skip_serializing_if = &quot;Option::is_none&quot;)]
+    pub count: Option&lt;u32&gt;,
+    /// Inclusive `(start, end)`. TOML: `range = [1, 5]` or `range = &quot;1..5&quot;`.
+    #[serde(
+        default,
+        skip_serializing_if = &quot;Option::is_none&quot;,
+        deserialize_with = &quot;de_range&quot;
+    )]
+    pub range: Option&lt;(i64, i64)&gt;,</pre><h4>Lines 190–208</h4><pre>}
+
+/// Gate types accepted by `Formula::validate`.
+pub const GATE_TYPES: &amp;[&amp;str] = &amp;[&quot;human&quot;, &quot;auto&quot;, &quot;command&quot;, &quot;timer&quot;, &quot;external&quot;];
+
+/// Result of `Formula::parse`: the model plus non-fatal warnings
+/// (unknown / unsupported keys).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Parsed {
+    pub formula: Formula,
+    pub warnings: Vec&lt;String&gt;,
+}
+
+/// A step lifted out of the tree, with its parent id. Produced by
+/// `Formula::flatten` in pre-order so a pour can create parents first.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FlatStep {
+    pub id: String,
+    pub parent: Option&lt;String&gt;,</pre></details>
+<details id="src-formula-pour"><summary><strong>formula-pour</strong> · crates/pim-formula/src/pour.rs</summary><p>Repository snapshot <code>7fc06d32c869c70aad6bf4614c501b2595d503c5</code>. <a href="https://github.com/dixson3/pim/blob/7fc06d32c869c70aad6bf4614c501b2595d503c5/crates/pim-formula/src/pour.rs">Open pinned repository source (online)</a>.</p><p class="digest">SHA-256: <code>bb4e924adfc6d8e2be7d9f0b494a8a6e8d00dd8bbe6bb74ef7729af3f4f0842f</code></p><h4>Lines 1–45</h4><pre>//! Pour: materialize a hydrated formula into a pim [`Store`] as one
+//! transactional [`Store::apply`] batch (beads `bd mol pour`).
+//!
+//! # Algorithm (two passes, one transaction)
+//!
+//! Mirrors beads `cloneSubgraphInto` (exp-002 §C, `template.go:881-985`):
+//!
+//! 1. **Create pass.** [`Formula::hydrate`] the template (vars, conditions,
+//!    loops), then emit one `Create` per node, in pre-order: the root
+//!    (kind [`PourOptions::root_kind`], title = formula name), each step
+//!    (kind = step `type`, default `task`), and for every step carrying a
+//!    `[steps.gate]` a *sibling* gate node (kind [`PourOptions::gate_kind`])
+//!    immediately after the step; the gate carries its `pim_core::gate`
+//!    definition (`GateSpec::from_formula_parts`) in the `gate` prop, so it
+//!    is resolvable with `pim gate resolve`. [`Store::predict_create_ids`] yields the
+//!    node id every create will receive, which fills `id_mapping`.
+//! 2. **Rewire pass.** Every template edge is re-expressed through
+//!    `id_mapping`: `parent-child` from each node to its parent (the root
+//!    for top-level steps; a gate shares its step&#39;s parent), `blocks` from a
+//!    step to each of its `needs`, and `blocks` from a gated step to its
+//!    gate. Labels become `LabelAdd` ops.
+//!
+//! Both passes go to a single [`Store::apply`] call, so a pour is atomic:
+//! any rejected mutation (missing attach target, app-spec violation, cycle)
+//! leaves the journal and projection untouched.
+//!
+//! # Edge direction
+//!
+//! Edges point from the dependent to its dependency, as beads stores
+//! `(issue_id, depends_on_id, type)`: `A -blocks-&gt; B` means *A is blocked by
+//! B*; `child -parent-child-&gt; parent`.
+//!
+//! # `id_mapping` keys
+//!
+//! Same as `bd mol pour --json` (verified against bd 1.1.0): the formula
+//! name maps to the root, `&lt;formula&gt;.&lt;step-id&gt;` to each step, and
+//! `&lt;formula&gt;.gate-&lt;step-id&gt;` to each gate.
+//!
+//! # Re-pour
+//!
+//! A pour always creates fresh nodes (ids include the lamport stamp), so
+//! pouring the same formula twice yields two disjoint subgraphs. There is no
+//! upsert; idempotency is the caller&#39;s responsibility (as in beads). This is
+//! what a trigger needs to re-pour a formula partial once per loop iteration
+//! ([`pour`] is the library entry point; [`PourOptions::attach_to`] hangs the</pre></details>
+<details id="src-edge-proposal"><summary><strong>edge-proposal</strong> · docs/plans/plan-006-james-dixson-f3ddb6/design/edge-identity-adr.md</summary><p>Repository snapshot <code>7fc06d32c869c70aad6bf4614c501b2595d503c5</code>. <a href="https://github.com/dixson3/pim/blob/7fc06d32c869c70aad6bf4614c501b2595d503c5/docs/plans/plan-006-james-dixson-f3ddb6/design/edge-identity-adr.md">Open pinned repository source (online)</a>.</p><p class="digest">SHA-256: <code>7b48a119e2d2edeeae0b7ecae316246b61d82182ed88c50ad0f83a254d673c69</code></p><h4>Lines 7–15</h4><pre>
+**Status:** proposed (NOT accepted; see &quot;Approval provenance&quot;)
+**Date:** 2026-10-25
+**Plan:** plan-006-james-dixson-f3ddb6 (Issue 3.2; discharges SC1 and SC4 in part)
+**Upstream:** dixson3/pim#7 (partial; stays open)
+**Depends on:** [lifecycle-adr.md](lifecycle-adr.md) (proposed, not accepted)
+
+Labels follow the plan&#39;s evidence discipline: **measured** (a probe on real pim, or the output of
+a command run for this ADR), **model** (an isolated reference model; never production proof),</pre><h4>Lines 38–57</h4><pre>## Approval provenance
+
+- **No operator acceptance of this ADR has occurred.** Its status is `proposed`, and it lives
+  in the plan bundle (`design/`), not in `docs/adr/`. `docs/adr/` and its index are untouched.
+- **Plan approval is not ADR acceptance.** The operator approved an *investigation* (plan
+  Start Gate; [decision-authority](https://github.com/dixson3/pim/blob/main/docs/plans/plan-006-james-dixson-f3ddb6/references/decision-authority.md) lines 10–12, 19–21).
+  That approval covers neither this recommendation nor any implementation.
+- **The operator&#39;s stable-instance preference is recorded, and it is not approval.** Issue #7
+  and the ADR 0004 audit clarification record that the operator is &quot;leaning toward B, with the
+  decision explicitly deferred until the lifecycle investigation is complete&quot;
+  (`docs/adr/0004-first-class-edges.md:95-97`; decision-authority line 15). This ADR also
+  recommends stable instance identity (I2 ≈ ADR 0004 option B). That agreement does **not**
+  make the recommendation accepted. Risk R5 asked that the preference not predetermine the
+  design. For that reason every candidate ran on the same scenarios, and the DQ properties
+  REPL-2 and CIT-TY, which count *against* identity preservation, were added (edge-identity.md
+  §4).
+- **Immutable endpoints/types are not approved** (decision-authority line 15). D4 below
+  *proposes* immutability with reasons. It is a decision question (EI-17, ED-2), not an
+  &quot;approved restriction&quot;.
+- The recommendation is the assistant&#39;s. Green model tests and shipped behaviour are not</pre><h4>Lines 73–104</h4><pre>### Relationship vs assertion-instance semantics
+
+- **Relationship** = the fact &quot;`from` —`ty`→ `to` holds&quot; in namespace `ns`. There is at most one
+  per `(ns, from, ty, to)`. Its identity is the relation key (option C / I3).
+- **Assertion instance** = one actor&#39;s act of asserting a relationship, with its own payload
+  (confidence, rationale, evidence type), citations and lifecycle. Several instances may assert
+  the same relationship. Identity is the birth of the act (options A/B / I1/I2).
+
+Current pim stores **assertion instances**. Two `supports` E→K edges with confidence 0.9 and
+0.4 get distinct ids and are removed separately (S-EI-005, measured). The provenance app
+depends on this: confidence is a per-assertion attribute (ADR 0004 `0004:64-65`;
+`apps/provenance.toml` `supports`/`refutes`).
+
+### Current behaviour (measured unless marked)
+
+| # | Behaviour | Evidence |
+| :-- | :-- | :-- |
+| E1 | `EdgeId` = sha256 of the canonical `EdgeAdd` iota, with `edge.id` zeroed and `at` excluded. The 8 frozen ops (and the 36 legacy birth ids incl. 7 edges) re-derive byte-identically on SQLite and Git | S-EI-001, S-CM-001 (measured); A19 (source) |
+| E2 | Public `apply` ignores a supplied id/`from` and derives a fresh id | S-EI-002, S-EI-018 (measured); A18 |
+| E3 | Replay accepts supplied ids. A newer same-ID `EdgeAdd` restores presence and replaces props wholesale (`{w:1,note:x}` → `{w:2}`) | S-EI-003 (measured) |
+| E4 | Edge props are one whole-map LWW register. Concurrent edits of `p` and `q` lose `p` | S-EI-007 (measured) |
+| E5 | **F1: stale incoming index.** A replayed same-ID `EdgeAdd` with a changed `to` leaves `edges_in(old_to)` holding the edge. Readiness (Blocker role) still blocks the old target, and the projection depends on fold order | S-EI-004 (measured); baseline §8 F1; `crates/pim-core/src/merge.rs:198-208` (source) |
+| E6 | Concurrent &quot;replacement&quot; (remove + fresh add) on two replicas gives two parallel edges | S-EI-010 (measured) |
+| E7 | An edge into a tombstoned target is rejected locally and materialized by replay | S-EI-013, S-EI-019 (measured) |
+| E8 | A cross-namespace edge has the same id and payload in the unrestricted and tenant views. The foreign tenant sees nothing | S-EI-015 (measured) |
+| E9 | **F3:** a merged `blocks` cycle is not reported in `ReadinessReport::cycles`, contradicting `0004:66-69` | S-EI-017 (measured); baseline §8 F3 |
+| E10 | `Op` is a closed tagged enum. An old reader refuses an unknown op at replay for the **whole store**, and silently drops unknown fields (F6, F7) | compatibility-baseline §6–7 (measured) |
+
+So current behaviour is option A (I1). No identity-preserving update or restore exists (A13),
+and edges have no participation.
+
+## Lifecycle prerequisites</pre></details>
+<details id="src-edge-accepted"><summary><strong>edge-accepted</strong> · docs/plans/plan-009-james-dixson-5e14fc/references/upstream-28.md</summary><p>Repository snapshot <code>7fc06d32c869c70aad6bf4614c501b2595d503c5</code>. <a href="https://github.com/dixson3/pim/blob/7fc06d32c869c70aad6bf4614c501b2595d503c5/docs/plans/plan-009-james-dixson-5e14fc/references/upstream-28.md">Open pinned repository source (online)</a>.</p><p class="digest">SHA-256: <code>de8880dca8b839eb99fdbe91309a6ca7df952dbe306c656c2a7dfc685ac52318</code></p><h4>Lines 16–33</h4><pre>
+## Operator acceptance
+In the post-plan-006 review, the operator explicitly accepted the edge-identity recommendation: stable birth-hash assertion-instance identity; payload updates under that identity; per-top-level-key payload merge; independent presence and participation concerns; immutable endpoints/type, using a new instance when the relationship changes. Removal versus concurrent payload update leaves the instance removed while retaining the update for a later permitted restore. Preserve parallel assertions and historical citations; do not silently retarget old citations to replacements.
+
+This supersedes the earlier leaning-toward-B/deferred-selection wording in #7 and ADR0004&#39;s historical audit note. Acceptance of the summarized direction is NOT acceptance of every unresolved ED clause, not acceptance of A2 over views-only, and not approval to start implementation now. The bundled proposed ADR remains the plan-006 historical artifact until a future plan records the precise accepted contract.
+
+## Future implementation scope
+- Resolve lifecycle-dependent participation, incident-node deletion and restoration semantics using the preceding investigations; retain only the parts actually approved.
+- Settle remaining edge replacement inheritance, authorization, concurrent register/update rules and API shape explicitly. Do not add mutable endpoints/type under the same ID.
+- Address or demonstrate elimination of #14&#39;s stale incoming-index defect, including historical same-ID changed-endpoint records. Future immutability alone does not repair old replay data.
+- Define operations, fold/rebuild/sync convergence, historical lookup, tenant isolation, CLI/native parity and migration-forward fixtures. Coordinate #15/#16 for readiness/cycle regressions.
+- Preserve birth identity without requiring perpetual old-reader compatibility. Introduce new-format operations only under the migration-forward contract.
+
+## Dependencies and completion
+Implementation follows approved lifecycle/deletion contracts and safe migration support. Walk/retention findings feed the finalized lifecycle contract; they need not block independent index repair. A separate yf-plan must capture ADR acceptance scope and obtain execution approval. Do not mark this implementation done because the recommendation was accepted or the model probes passed.
+
+## Upstream dependency sequence
+Future implementation follows #23/#24 lifecycle contracts, affected #25/#26 ownership/retention decisions and #27 safe upgrades. #14 is an explicit index/replay prerequisite; #15/#16 supply cycle/readiness regression coverage. Existing defects can be repaired independently. See #7 for the full sequence.</pre></details>
+<details id="src-lifecycle-decisions"><summary><strong>lifecycle-decisions</strong> · docs/plans/plan-008-james-dixson-c340b7/design/operator-decisions.md</summary><p>Repository snapshot <code>7fc06d32c869c70aad6bf4614c501b2595d503c5</code>. <a href="https://github.com/dixson3/pim/blob/7fc06d32c869c70aad6bf4614c501b2595d503c5/docs/plans/plan-008-james-dixson-c340b7/design/operator-decisions.md">Open pinned repository source (online)</a>.</p><p class="digest">SHA-256: <code>71009c845b56a761463eabb591958f744aa50fed623c88a9b84af5c73b7dea4f</code></p><h4>Lines 1–117</h4><pre>---
+type: Decision
+okf_spec: OKF-PLAN
+description: &#39;Operator accepted RQ-1 and AD-1–AD-8: shared per-object curation is required, activating P-style app-opt-in participation alongside views; implementation remains unauthorized.&#39;
+status: accepted
+author: James Dixson
+accepted: &#39;2026-10-27&#39;
+---
+# Accepted operator decisions — plan-008
+
+## Authority and scope
+
+**Current decision authority:** the operator accepted RQ-1 and all eight full ADR clauses in the saved review, then explicitly requested “reconcile and commit”. This document records that acceptance. It supersedes the original proposal&#39;s unresolved requirement and “no shared register now” recommendation where inconsistent with RQ-1.
+
+Acceptance is scoped to the nine reviewed statements. It is not blanket acceptance of every EV/MG/HC/SB/LS clause, implementation detail, inferred cost, historical recommendation or downstream design in the investigation. Constraints explicitly referenced by the accepted clauses remain obligations, not claims that their implementation is complete.
+
+No production implementation, new plan execution, upstream publication or push is authorized by this reconciliation. The completed execution plan and its approval fingerprint are unchanged.
+
+## Provenance
+
+- Reviewer: `james-dixson` (self-reported in the UI, confirmed by the subsequent operator instruction).
+- Saved: `2026-10-27T20:01:47.631692+00:00`.
+- Reviewed source commit: `b85730d591405fcf73f788e45b4174e4ce2b94ec`.
+- Review SHA-256: `bf42f98ec58065ba390b398ab8e2182e0677e9ab0a02f761ba7760132b0817b3`.
+- All nine items accepted; none rejected, deferred or unreviewed; no per-item or overall comments.
+- Bundle-root snapshots: `references/operator-review-record.json`, `references/operator-review-catalog.json`, and `references/operator-reconciliation.json`.
+- Working review input: repository path `docs/reviews/plan-008/review-record.json`.
+
+The original JSON is preserved byte-for-byte, including its original `repositoryApplied: false` flag. That flag describes the saved input, not the state after this reconciliation. The separate reconciliation receipt records the application of the decisions; `implementationAuthorized` remains false in both.
+
+## Reconciled direction
+
+**Views and participation coexist.** Views remain the read-only visibility mechanism (AD-1/AD-2). RQ-1 establishes the additional need for shared, state-independent curation of individual nodes and edges. Views-only is therefore not a complete answer to the accepted requirements.
+
+**AD-3&#39;s condition is now satisfied.** Shared per-object curation is required now. With AD-3 also accepted, the selected direction is P-style independent Included/Excluded decisions, opt-in per app and subject to AD-3&#39;s identity, operation and conflict-surfacing constraints. This does not create a universal core participation register or select AppSpec-derived participation D. The prior recommendation to postpone shared participation pending a requirement is no longer the current direction.
+
+**Participation is not workflow, existence or readiness.** Inclusion does not reopen; exclusion does not close, tombstone or satisfy an unfinished prerequisite. Shared state is distinct from an agent-local filter. Optional derived progress classes remain a separate axis, never an independently mutable class register. Completion and reopening become authoritative app state rather than competing core open/closed state.
+
+These are accepted design directions, not shipped capabilities. The corrected S-12/S-53 evidence and model limitations remain unchanged. Predicate syntax, serialization and conflict presentation, exact per-app opt-in and coupling rules, and downstream deletion/walk algorithms still require their own design and execution authority.
+
+## Accepted statements
+
+The following text is copied from the saved full-statement review. Existing evidence tags refer to the historical [lifecycle ADR](lifecycle-adr.md) and [decision package](decision-package.md); they are not new measurements.
+
+### RQ-1 — Shared per-object curation is required now
+
+&gt; Pim needs a shared, state-independent way to exclude and re-include an individual node or edge for everyone, independently of its app workflow state—not merely hide it in one agent’s view. This capability is required now. Accept establishes the requirement; it does not automatically select P or authorize implementation.
+
+RQ-1 alone establishes the requirement. P-style direction follows from accepting AD-3 together with it, not from RQ-1 by itself.
+
+### AD-1 — Views for visibility
+
+&gt; Default visibility, recall and work listings are declarative views (node
+&gt; and edge predicates, including negation, endpoint, mixed-app and history-cutoff predicates) over
+&gt; authoritative app state. Evaluating a view is read-only and never writes a per-object,
+&gt; lifecycle or workflow field. Views never feed readiness or satisfaction.
+
+### AD-2 — Shared view definitions and local narrowing
+
+&gt; A shared view definition is an explicit, journaled configuration object
+&gt; (one write to redefine; not a workflow transition, no effect). Agent-local narrowing is local
+&gt; configuration, never journaled or replicated. A shared view must not enumerate record ids as a
+&gt; substitute for participation. Concurrent redefinitions of one shared view must be surfaced
+&gt; rather than silently overridden, as AD-3 requires for decisions: today they converge by
+&gt; per-field LWW with the loser visible only in history [model: R-V-R-S29-a-vdef-conflict].
+
+### AD-3 — P-style participation, conditional and app-opt-in
+
+&gt; No universal participation register in core now. If adopted, participation
+&gt; is P-style: opt-in per app, independent node and edge Included/Excluded decisions keyed by the
+&gt; object (edge decisions bound to edge identity, MG-7), batched with operation identity (EV-2),
+&gt; concurrent conflicting decisions surfaced rather than silently overridden, never derived from or
+&gt; coupled to Close, never a tombstone, and never feeding readiness.
+
+### AD-4 — No universal progress classes or single I/A/E axis
+
+&gt; No universal progress classes. Included/Active/Excluded is not adopted as a
+&gt; single axis: Active is progress, participation is a separate optional decision.
+
+### AD-5 — Optional derived classes
+
+&gt; An app may declare an optional progress classification derived from its
+&gt; authoritative state through a table versioned with its AppSpec; queries return explicit
+&gt; no-class / unbound / undeclared answers; derived boundary events are read-time derivations
+&gt; pinned to the spec in force at each journal position (SB-2). No independently mutable class
+&gt; register.
+
+### AD-6 — Remove competing core workflow authority
+
+&gt; Core open/closed is removed as workflow authority: completion, reopen and
+&gt; close reason are app state (LS-3); legacy core Close/Reopen is read for completion only with
+&gt; divergences reported (LS-2); Close is never mapped to exclusion (LS-6); no active-store
+&gt; migration and no universal legacy upgrade chain (LS-7).
+
+### AD-7 — Optional local ordering guards
+
+&gt; Close ordering (plan-007 HQ-04 / R-08) is an optional AppSpec-declared
+&gt; transition guard over edges evaluated only on local apply (as `refuse_if` is, MG-3), never during
+&gt; merge; without a declaration it remains consumer logic, and there is no hidden core backstop.
+
+### AD-8 — Readiness and satisfaction remain independent
+
+&gt; Readiness and satisfaction are independent of visibility and participation:
+&gt; hidden or excluded unfinished prerequisites keep blocking, and only completion (or an explicit,
+&gt; named, journaled edge removal) releases a dependent. A P &quot;operational-edge&quot; release is not a
+&gt; default policy.
+
+## Downstream handoff
+
+- **#24 deletion:** distinguish exclusion, retraction, tombstone and explicit edge removal under the accepted readiness constraints. This acceptance does not choose a deletion algorithm.
+- **#25 walk ownership:** use authoritative app state and keep selection separate from prerequisite satisfaction; cross-app/run ownership remains to be designed.
+- **#8 gates / #26 retention:** gate resolution and temporary/durable retention do not collapse into participation or progress classes.
+- **#29 conformance:** shared per-object curation is now an operator requirement, not a question whose absence supports views-only. Map concrete app workflows and extend conformance accordingly. The requirement was decided by the operator, not discovered retrospectively in plan-007 measurements.
+- **#27 / #28:** operation and edge identity obligations still need implementation/format work; there are no active pim stores to migrate.
+- **#30 emulator:** translate syntax/presentation only; authoritative semantics belong in pim libraries/apps, not a shadow graph engine.
+
+No upstream issues are updated by this local commit. #7 and #29 remain open. Next numbered investigation remains #24, with this accepted record as input and a separately approved plan before execution.</pre></details>
+<details id="src-deletion-decisions"><summary><strong>deletion-decisions</strong> · docs/plans/plan-009-james-dixson-5e14fc/design/operator-decisions.md</summary><p>Repository snapshot <code>7fc06d32c869c70aad6bf4614c501b2595d503c5</code>. <a href="https://github.com/dixson3/pim/blob/7fc06d32c869c70aad6bf4614c501b2595d503c5/docs/plans/plan-009-james-dixson-5e14fc/design/operator-decisions.md">Open pinned repository source (online)</a>.</p><p class="digest">SHA-256: <code>6894ebe00efee9d60fd331a249197aadcb7115f83e89313be99b4bc9acb16f2a</code></p><h4>Lines 1–88</h4><pre>---
+type: Decision
+okf_spec: OKF-PLAN
+description: &#39;Operator accepted INT-01/INT-02 and REC-01–REC-12, rejected AD-8a; explicit-removal deletion direction accepted, safe reversible restore and production preview enforcement tracked separately.&#39;
+status: accepted
+author: James Dixson
+accepted: &#39;2026-10-28&#39;
+---
+# Accepted operator decisions — plan-009
+
+## Authority and scope
+
+This is the **current scoped decision authority** for the plan-009 deletion investigation. The operator saved the full-statement review, asked for its consequences, then explicitly requested follow-up tracking, reconciliation and commit.
+
+**Accepted:** INT-01, INT-02 and REC-01–REC-12. **Rejected:** AD-8a. None of the 15 items in the saved review was deferred or unreviewed; D4 and D5 were not resolved by those selections. There were no comments or additional conditions in the saved form. The subsequent request explicitly requires follow-up on the lack of a safe reversible-restore guarantee and on otherwise unowned open questions.
+
+Acceptance applies to the exact reviewed statements, including their limits and exceptions. It is not blanket acceptance of all evidence, unreviewed contract details, future implementation choices or a claim that all desired guarantees are already met. Accepted plan-008 separation of participation, visibility and completion remains in force. No production implementation or new plan execution is authorized here.
+
+The [historical ADR](deletion-adr.md) and [decision package](decision-package.md) remain the original proposed investigation artifacts with a current-authority notice. Their historical proposed/unaccepted wording describes delivery-time status; this record controls the subsequent operator decisions.
+
+## Exact input and provenance
+
+- Source commit reviewed: `1a939eda2b43637d7548dcdefd4808ddafb2a471`.
+- Saved at `2026-10-28T03:02:06.353274+00:00`; reconciled on 2026-10-28 UTC.
+- Raw review SHA-256: `becae44e38e29a638255014212b6c226e3b8da5461d48a2b739a226091885b03`.
+- Catalog SHA-256: `278bb4235d85aeb50bf81de61e6f6f5ecc24abb9aeacc381f745941f3f10ed58`.
+- Catalog fingerprint: `746a52b36ebcc40ab3d0102d7aa97f9e180e6ee0f0f583bb7dfec700dc56a4fa`.
+- Bundle-root files: `references/operator-review-record.json`, `references/operator-review-catalog.json`, `references/operator-reconciliation.json`.
+- Original working input: repository path `docs/reviews/plan-009/review-record.json`.
+
+The reviewer-name field was left blank. Authority is the saved review plus the operator&#39;s explicit subsequent instruction, not an authenticated browser signature. The raw JSON is preserved byte-for-byte, including its historical `repositoryApplied: false`; the separate reconciliation receipt records application. `implementationAuthorized` remains false.
+
+The archived JSON contains every complete reviewed statement, title, source and choice. The table below identifies scope; it does not replace or shorten those normative statements.
+
+## Decision register
+
+| Item | Decision | Meaning and retained qualification |
+| :-- | :-- | :-- |
+| INT-01 | accept | Per-edge, birth-identified removals emitted by a previewed, enumerated deletion operation count as explicit, named, journaled removals under AD-8. |
+| INT-02 | accept | Parent-propagated release may inherit its actual underlying named-removal/completion mechanism, including across namespaces. No arbitrary tombstone-only release is permitted. |
+| AD-8a | reject | A node tombstone is not by itself removal of every incident edge. Accepted AD-8 is not amended this way. |
+| REC-01 | accept | Select C&#39;s operation-named incident blocking-edge removal direction under confirmed INT-01, not the altered-setup C0 fallback. |
+| REC-02 | accept | Do not adopt endpoint-derived liveness L as investigated. |
+| REC-03 | accept | Tombstone is not successful completion or a standalone readiness-satisfaction mechanism; shipped readiness must change. |
+| REC-04 | accept | Unremoved dependency/blocker/children edges remain constraints; authorize narrowly scoped dangling blocking-edge repair. Parent-role propagation is the explicit exception. |
+| REC-05 | accept | Namespace-local atomicity, phased foreign work, replay-derived retry and current authority checks; local-view guards and the PR1-1j concurrent-restore exception remain limits. |
+| REC-06 | accept | Strict default, explicitly requested partial mode, truthful unresolved effects and non-disclosure. |
+| REC-07 | accept | Preserve nonblocking lineage and birth-identity addressability; deletion is not purge. |
+| REC-08 | accept | Restore remains optional and cause-scoped with the stated race exception; irreversible-first is permitted, not selected as the release policy. |
+| REC-09 | accept | Bind preview/apply to issued operation/node/mode, snapshot and authority; actual production enforcement remains to be designed. |
+| REC-10 | accept | Retain surviving components by default; cancellation/cascade/replacement synchronization require explicit authority, and cancellation is not successful completion. |
+| REC-11 | accept | Report root-deleted rather than silently choose a replacement walk root. |
+| REC-12 | accept | Add operation/cause and deletion-manifest information. Shipped EdgeRemove already has birth-derived identity. |
+
+## Consequences and consistency
+
+INT-01 resolves the interpretation condition behind 29 of C&#39;s 265 binding model passes; it does not change any measured outcome or establish production correctness. INT-02 resolves the separate parent-propagation interpretation; zero frozen passes depended on it. The 275 assertions remain 265 binding plus ten measurements, and supplemental results remain separate.
+
+INT-02 permits a computed readiness change in a foreign namespace without writing a record there when a parent&#39;s genuine underlying blockage is removed or completed. The child&#39;s parent edge need not itself be removed. This is not authority to mutate a foreign record or a waiver for any other unfinished prerequisite. A purely local-edge reading of AD-8 must be qualified accordingly.
+
+The accepted direction intentionally differs from shipped tombstone-satisfaction behavior. It also refines the earlier broad preference to tombstone incident edges: blocking edges are removed explicitly where authorized, while lineage remains and unseen/unauthorized effects may remain unresolved. It remains consistent with the accepted stable assertion identity and non-task memory constraints.
+
+## Restore is not yet a safe reversible guarantee
+
+PR1-1j remains a real design limitation. A replica that has not observed a concurrent restore may retry deletion and leave an old-cause removal after merge: node live, edge removed, dependent potentially ready. Existing modeled restore/retry cannot recover that original relationship; explicit re-add creates a new identity.
+
+Accepting REC-05 and REC-08 acknowledges those bounded clauses; it does **not** declare that exception fixed, waive the need to investigate a stronger guarantee, or authorize presenting restore as safely reversible. The operator explicitly requested that follow-up. A local active-operation check and convergent replay are not, by themselves, proof of safe concurrent reversal.
+
+D4 remains undecided: irreversible-first versus restore-enabled delivery. Acceptance of optionality must not silently choose a shipping policy. Production restore needs an explicit supported guarantee and evidence boundary before any implementation is described as safe.
+
+## Remaining work and deduplication
+
+The open-issue inventory was checked before filing. Only two new scopes were needed; existing owners retain the others.
+
+| Question | Owner | Disposition |
+| :-- | :-- | :-- |
+| Safe reversal under concurrent retry/restore; supported guarantee and D4 release choice | [#34](https://github.com/dixson3/pim/issues/34), bead `pim-3kg` | New explicit follow-up for PR1-1j; related to #28 implementation and #27 formats, not a duplicate general identity issue. |
+| Production preview/apply integrity, freshness and mutation-time authority | [#35](https://github.com/dixson3/pim/issues/35), bead `pim-ibj` | New explicit owner; registry-model evidence is not production security/durability. No cryptographic scheme or encryption-plan expansion mandated. |
+| D5 app-specific cancellation states/cascade rules | [#7](https://github.com/dixson3/pim/issues/7), with beads-app mapping in [#29](https://github.com/dixson3/pim/issues/29) | Added explicit obligations to both existing bodies. Defaults remain retain-all/no cascade; no app policy selected. #25/#8 consume the resulting semantics. |
+| Whole-walk ownership, mixed-app completion and root-deleted scope | [#25](https://github.com/dixson3/pim/issues/25) | Already explicit; no duplicate issue. |
+| Replacement synchronization and execution authority | [#8](https://github.com/dixson3/pim/issues/8) | Already explicit; no automatic topology repair. |
+| Retention, anti-resurrection and physical purge | [#26](https://github.com/dixson3/pim/issues/26) | Already explicit; no purge authorized. |
+| Format changes / stable-edge API implementation | [#27](https://github.com/dixson3/pim/issues/27) / [#28](https://github.com/dixson3/pim/issues/28) | Existing owners; consume accepted constraints and follow-up decisions. |
+| Full consumer conformance / emulator | [#29](https://github.com/dixson3/pim/issues/29) / [#30](https://github.com/dixson3/pim/issues/30) | Remain open; no adapter-owned shadow semantics. |
+
+#24 and tracker #33 remain closed as investigation delivered. The new issues are open and mapped, with discovered-from links to the #24 bead; no artificial blocking dependencies were added. The new restore follow-up does not automatically prevent #25 planning from proceeding with its unresolved boundary explicit. Plan-003 encryption remains untouched.
+
+Final issue bodies and full-body verification receipts are retained under bundle-root `references/reconciliation-upstream/`. GitHub issue changes were authorized and published through the upstream skill; this reconciliation authorizes a local Git commit, not a Git push.</pre></details>
+<details id="src-operator-direction"><summary><strong>operator-direction</strong> · docs/plans/plan-010-james-dixson-be6339/references/operator-direction.md</summary><p>Operator instruction recorded for this overview, not part of the shipped baseline.</p><p class="digest">SHA-256: <code>fd45546d3e713f6cd99e6776067ab4290779e157c1571609ddac0f16ef6e7141</code></p><h4>Lines 1–47</h4><pre>---
+type: Reference
+okf_spec: OKF-PLAN
+description: &#39;Operator requirements for BPMN-flavored workflows, core/app investigation, incremental real-core hydration and reloadable regression evidence; no compatibility or forward-migration requirement during this phase.&#39;
+---
+# Operator direction — 2026-10-28 UTC
+
+## Scope and authority
+
+The operator submitted the same request twice; it is captured once. This document records requirements and current development policy, not an accepted BPMN encoding or authorization to execute every new issue. The operator subsequently selected **issues plus initial overview**, not immediate detailed standards research or wholesale implementation.
+
+## Desired application
+
+The operator wants BPMN-flavored workflows in pim, grounded in the workflow modeling and execution rules rather than merely the notation. Starting references are the [OMG specification](https://www.omg.org/spec/BPMN) and [Camunda reference](https://camunda.com/bpmn/reference/). Normative versions, profiles and implementation differences must be established during investigation.
+
+A selected process definition should be loadable/instantiable into a namespace, conceptually similar to formula pour/hydration. Updating a task should advance the relevant process state, nodes, edges or gates. Cross-namespace and cross-app state checks may expose additional work on readiness; this must not be confused with automatic authority to execute it.
+
+The motivating example is an alternative planning process: a BPMN-specified plan-development flow generates planning, research and experimentation work in issue namespaces. Facts about development/execution are stored as memories, with links to experiments/tasks and the relevant process steps. Model definition, process run and repeated step occurrence distinctly enough to preserve history; their exact representation remains an investigation question.
+
+## Investigation obligations
+
+- Separate BPMN semantics/formalism modeling from consequences for PIM core, AppSpec expressiveness, accepted ADRs and pending investigations.
+- Compare potentially more general node/edge factorizations, including Petri/workflow nets, state-based, rule/dataflow and graph approaches where relevant. Investigate what RDF/OWL2 or constraints could contribute, without assuming ontology inference supplies operational execution. A general ontology app is desired but out of scope.
+- Explicitly distinguish unsupported behaviors and engine-specific semantics from the standard. Do not silently call a linear/DAG subset BPMN conformance.
+- Preserve reusable standards-processing scripts and source/version/hash/license information. Open-source tools only; Python via uv; ask before system-level installation. Parsing/schema validation is not proof of workflow semantics.
+
+## Revised architecture-hydration policy
+
+The operator says:
+
+&gt; it is ok to integrate code/design spikes into the pim core as we settle on architectural points so we can test with a &#39;real&#39; pim implementation as we proceed through development.
+
+&gt; while we are doing this, we do not need to worry about backwards compatibility or forward migrations, but we should retain strong regression datasets so we can for example, reload graphs of various apps into pim and validate new capabilities do not break established ADR behaviour.
+
+This supersedes the earlier requirement for forward migration **during this development phase**, not the historical record of that earlier decision. New issues and updates to #27/#28 must remove migration-chain prerequisites rather than leave them implied.
+
+The policy does not authorize data deletion, accidental mutation of unsupported input, changing identity/provenance without an explicit contract, or weakening accepted semantic assertions to make tests pass. No active PIM stores have been declared; actual beads data remains protected. Compatibility with an explicitly chosen external consumer interface is a separate question from compatibility between PIM versions.
+
+Hydration checkpoints must distinguish real library/backend behavior from candidate-model evidence. Start with reloadable multi-app graphs and accepted independent slices; do not wait for all restore, purge and BPMN investigations before writing any core code. Conversely, do not implement unresolved run/event semantics as an accidental architectural decision. Each slice needs its applicable accepted contract, scoped execution approval and regression gate.
+
+## Maintained explanation
+
+Maintain a layman-oriented PIM document grounded in ADRs, the data model and core/app behavior. Render multiple/tabbed sections with Archify diagrams, not d2. Distinguish implemented, accepted-unimplemented and proposed/unsupported capabilities. An ADR or hydration milestone requires a content-impact check and an update or explicit no-change rationale. The document is explanatory, not a new source of architectural authority.
+
+## Current handoff
+
+The coarse upstream scopes and hydration order are in `../roadmap.md`. This plan remains **scoping**: no executable plan fingerprint, implementation approval or claim of completed standards research is implied. Detailed investigations and hydration slices are to be planned separately.</pre></details>
+<details id="src-operator-scope"><summary><strong>operator-scope</strong> · docs/overview/operator-scope.md</summary><p>Operator instruction recorded for this overview, not part of the shipped baseline.</p><p class="digest">SHA-256: <code>4fd16411885b684dab1a0a46c46b78ab9bd884203386efb46acb0f1bcfddedcb</code></p><h4>Lines 1–15</h4><pre># Operator scope for the initial PIM overview
+
+This record preserves the explicit operator instructions supplied for this overview. It is not an ADR, a standard assessment or implementation approval. The source is the delegated task instruction; unlike the repository excerpts, it is not evidence from commit `7fc06d3`.
+
+- Deliver an initial layman overview now, alongside a separately owned issue roadmap. Do not implement a BPMN engine or perform deep standards research.
+- Distinguish shipped behavior at `7fc06d3`, accepted-but-unimplemented decisions, and proposed or unresolved directions.
+- Use a desired planning-process / issues / facts example. Treat BPMN process definitions, instances and step occurrences as proposed distinctions to investigate, not an accepted PIM model.
+- An ontology app is desired but is not implemented in this scope. BPMN and OWL 2 are investigation targets, not conclusions.
+- During architecture hydration, backward compatibility and forward migrations are not required. Preserve ADR semantics through reloadable regression datasets. Real beads and existing datastores must remain untouched.
+- Completion is not exclusion or tombstoning. Namespace does not mean isolation with no external references. Stable-edge upgrades, P-style participation and new deletion/restore behavior must not be described as shipped.
+- PR1-1j safe restore remains unresolved; AD-8a was rejected.
+
+The illustrative example adds fictional reminder-feature names to explain the requested distinctions. It does not report a real experiment, assert a measured result, or create real work records.
+
+A subsequent parent handoff identified GitHub issue #42 as the maintained-overview owner and #37 as the BPMN/formalism-study owner. These are ownership references, not completion claims or a live upstream status check. The current operator requirements are separately captured in plan-010&#39;s `references/operator-direction.md` and pinned here as requirements, not implementation proof.</pre></details></section></main>
+<footer>All content and diagrams are local. Optional repository links need a network connection. <a href="overview.md">Read the Markdown edition</a> · <a href="sources.json">Source pins</a></footer></body></html>

@@ -1,0 +1,22 @@
+{
+  "repository":"https://github.com/dixson3/pim",
+  "revision":"7fc06d32c869c70aad6bf4614c501b2595d503c5",
+  "sources":[
+    {"id":"readme","path":"README.md","ranges":[[1,35],[73,86]]},
+    {"id":"core","path":"crates/pim-core/src/lib.rs","ranges":[[1,24]]},
+    {"id":"app-layer","path":"crates/pim-app/src/lib.rs","ranges":[[1,17]]},
+    {"id":"model","path":"crates/pim-core/src/model.rs","ranges":[[24,83],[104,171],[174,216],[335,379]]},
+    {"id":"appspec","path":"crates/pim-core/src/appspec.rs","ranges":[[1,68]]},
+    {"id":"issue","path":"apps/issue.toml","ranges":[[1,82]]},
+    {"id":"provenance","path":"apps/provenance.toml","ranges":[[1,107]]},
+    {"id":"readiness","path":"crates/pim-core/src/appspec/readiness.rs","ranges":[[1,24],[204,216]]},
+    {"id":"formula-model","path":"crates/pim-formula/src/model.rs","ranges":[[1,35],[99,141],[190,208]]},
+    {"id":"formula-pour","path":"crates/pim-formula/src/pour.rs","ranges":[[1,45]]},
+    {"id":"edge-proposal","path":"docs/plans/plan-006-james-dixson-f3ddb6/design/edge-identity-adr.md","ranges":[[7,15],[38,57],[73,104]]},
+    {"id":"edge-accepted","path":"docs/plans/plan-009-james-dixson-5e14fc/references/upstream-28.md","ranges":[[16,33]]},
+    {"id":"lifecycle-decisions","path":"docs/plans/plan-008-james-dixson-c340b7/design/operator-decisions.md","ranges":[[1,117]]},
+    {"id":"deletion-decisions","path":"docs/plans/plan-009-james-dixson-5e14fc/design/operator-decisions.md","ranges":[[1,88]]},
+    {"id":"operator-direction","path":"docs/plans/plan-010-james-dixson-be6339/references/operator-direction.md","origin":"operator-instruction","ranges":[[1,47]]},
+    {"id":"operator-scope","path":"docs/overview/operator-scope.md","origin":"operator-instruction","ranges":[[1,15]]}
+  ]
+}

@@ -1,0 +1,51 @@
+[
+  {
+    "command": [
+      "node",
+      "--check",
+      "Incubator/authoring-tools/prototype/render.mjs"
+    ],
+    "exit": 0,
+    "stdout": ""
+  },
+  {
+    "command": [
+      "node",
+      "--check",
+      "Incubator/authoring-tools/prototype/render-diagrams.mjs"
+    ],
+    "exit": 0,
+    "stdout": ""
+  },
+  {
+    "command": [
+      "node",
+      "--check",
+      "docs/overview/overview.js"
+    ],
+    "exit": 0,
+    "stdout": ""
+  },
+  {
+    "command": [
+      "node",
+      "Incubator/authoring-tools/prototype/render.mjs",
+      "--check"
+    ],
+    "exit": 0,
+    "stdout": "PASS: 6 sections, 24 sourced blocks, 16 current source pins; 2 unchanged Archify artifacts.\n"
+  },
+  {
+    "command": [
+      "uv",
+      "run",
+      "/Users/james/.agents/skills/yf-markdown-lint/scripts/markdown_lint.py",
+      "docs/overview",
+      "Incubator/authoring-tools/prototype/README.md",
+      "--format",
+      "json"
+    ],
+    "exit": 0,
+    "stdout": "[]\n"
+  }
+]

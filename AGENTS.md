@@ -23,6 +23,14 @@ absolute skill path (`~/.agents/skills/yf-plan/scripts/plan_manager.py`, not the
 ## Conventions
 
 - Task tracking: `bd` (beads). Never markdown TODOs.
-- Planning: `/yf-plan`. Plans live under `docs/plans/`.
+- Planning: `/yf-plan`. PIM plans: `docs/plans/`; authoring-tool plans: `Incubator/authoring-tools/plans/`.
 - Python helpers: `uv run` only.
 - Attribution: James Dixson (dixson3), MIT.
+
+## Architecture development and explanation
+
+- Hydrate accepted architecture in scoped, approved real-core slices; do not wait for all ADRs. During this phase, backward compatibility and forward migrations are not requirements. Preserve reloadable multi-app regression oracles, identity/provenance and current-format safety; never discard real beads data.
+- After an ADR decision/amendment or implementation milestone, check `docs/overview/` and update the layman HTML/source or record a no-change rationale. Distinguish implemented, accepted-unimplemented and proposed behavior; the overview is not ADR authority.
+- New explanatory diagrams use Archify, not d2; retain historical evidence unchanged.
+- Keep reusable skill development and its artifacts in `Incubator/authoring-tools/`, with project skills under `.agents/skills/`; exclude tooling design from PIM ADRs and product documentation. Target later hoist to `dixson3/yoshiko-flow`.
+- Current scope and hydration sequence: `docs/plans/plan-010-james-dixson-be6339/roadmap.md`. Tooling sequence: `Incubator/authoring-tools/upstream-roadmap.md`.

@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/james/workspace/dixson3/pim/docs/overview/diagrams/core-app.candidate.json",
+    "sha256": "02b07609bfdfb87c7b5891118c528decae94dd967e899e5bfe4d72a1784f500f",
+    "bytes": 2235
+  },
+  "artifact": {
+    "path": "/Users/james/workspace/dixson3/pim/docs/overview/diagrams/core-app.html",
+    "sha256": "e155367220e76f26c4152e200c263e99c09935a178dbff55a981204207dc3a3c",
+    "bytes": 815232
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/james/workspace/dixson3/pim/Incubator/authoring-tools/prototype/receipts/core-app/review-2/core-app.finalize.json",
+    "summaryReceipt": "/Users/james/workspace/dixson3/pim/Incubator/authoring-tools/prototype/receipts/core-app/review-2/core-app.finalize-summary.json",
+    "browserCheckReceipt": "/Users/james/workspace/dixson3/pim/Incubator/authoring-tools/prototype/receipts/core-app/review-2/core-app.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.2.0",
+    "availableVersion": "3.2.0",
+    "releaseNotes": null,
+    "checkedAt": "2026-10-28T03:53:58.542Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 2517,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

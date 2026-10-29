@@ -1,0 +1,246 @@
+# PIM, explained
+
+Shared memory for agents: what exists, what has been decided, and what still needs design.
+
+Source baseline: `7fc06d32c869c70aad6bf4614c501b2595d503c5`. No live store connection.
+
+## A memory system, not just a task list
+
+PIM lets people and agents keep connected records of work, guidance and evidence. The important distinction is between the shared machinery that remembers things and the apps that give those things meaning.
+
+### What you can use today
+
+**Shipped · 7fc06d3**
+
+PIM is a Rust library with a command-line interface and language bindings. It ships three memory apps: issue tracking, guidance, and provenance (claims, evidence and sources). A task, a rule and a claim can all be remembered without pretending they have the same life cycle.
+
+Sources: [readme](index.html#src-readme), [app-layer](index.html#src-app-layer), [provenance](index.html#src-provenance).
+
+### Core keeps the records; apps supply the rules
+
+**Shipped · 7fc06d3**
+
+Core provides nodes, relationships, changes and history. An app specification declares allowed kinds of record, states, relationships and commands; core checks those rules when applying local changes. The application layer selects the store, namespace and app. The command line and language bindings provide ways to use it. An app is not a separate database or a full business-process engine.
+
+Sources: [core](index.html#src-core), [appspec](index.html#src-appspec), [app-layer](index.html#src-app-layer).
+
+### How to read this overview
+
+**Scope / reading guide**
+
+Shipped means present in the source at 7fc06d3, not a promise that every behavior is correct. Accepted, not implemented means an operator decision exists but the new behavior is not shipped. Proposed or unresolved means a desired direction or question, not an accepted model. A completed investigation is not a completed implementation.
+
+Sources: [lifecycle-decisions](index.html#src-lifecycle-decisions), [deletion-decisions](index.html#src-deletion-decisions), [operator-scope](index.html#src-operator-scope).
+
+[Core and app responsibilities](diagrams/core-app.html)
+
+Read left to right: a request enters through an interface, the application layer selects its context, and core checks app rules and appends history. This is a responsibility map, not a deployment diagram.
+
+## Things, relationships and their history
+
+A useful record needs more than text. It needs a stable way to identify it, describe it, connect it and explain how it changed.
+
+### Nodes: the things you remember
+
+**Shipped · 7fc06d3**
+
+A node is a record, such as a task or a claim. Its kind says what it is. Properties hold details; labels help organize it; comments preserve discussion. Its identity comes from its creation record, not its current title. Renaming a task does not create a new task.
+
+Sources: [model](index.html#src-model).
+
+### Edges: specific assertions, not just drawn lines
+
+**Shipped · 7fc06d3**
+
+An edge is a directed, typed relationship with its own identity and properties. Two people can assert the same relationship separately. In the issue app, A —blocks→ B means A waits for B, not the other way around. Child —parent-child→ parent points toward the parent. The provenance app uses evidence —supports/refutes→ claim, with confidence on the relationship.
+
+Sources: [model](index.html#src-model), [issue](index.html#src-issue), [provenance](index.html#src-provenance).
+
+### Keep identity while changing an assertion
+
+**Accepted · not implemented**
+
+The accepted post-plan-006 direction keeps an edge's birth identity through payload updates, merges separate top-level properties independently, and keeps endpoints and type fixed. A different relationship requires a new instance. Removal and participation are separate concerns; a concurrent payload update must not silently restore a removed edge. These upgrades are not a shipped public update/restore API. The original plan-006 proposal is historical; the later acceptance record controls the accepted direction, not every unresolved clause.
+
+Sources: [edge-proposal](index.html#src-edge-proposal), [edge-accepted](index.html#src-edge-accepted), [model](index.html#src-model).
+
+### Namespaces organize app instances; they are not sealed worlds
+
+**Shipped · 7fc06d3**
+
+A store is one journal; a namespace is an app instance inside it. Namespaces do not mean that external references are forbidden. References can point to URLs, files, commits or other nodes, including another namespace or store. Core treats them as inert pointers: remembering a link does not fetch it, validate it or grant access to its target.
+
+Sources: [readme](index.html#src-readme), [model](index.html#src-model), [core](index.html#src-core).
+
+### History is the source of truth
+
+**Shipped · 7fc06d3**
+
+Changes are appended to a journal. The current view of records is rebuilt from that history rather than being the only surviving copy of state. SQLite and Git are storage options. This does not make deletion equivalent to physically erasing history, or promise that all concurrency and replay defects have been solved.
+
+Sources: [readme](index.html#src-readme), [core](index.html#src-core), [deletion-decisions](index.html#src-deletion-decisions).
+
+## Done, hidden, excluded and deleted are different
+
+Ask separate questions: Has the work finished? Should it appear in this view? Is it included for everyone? Does a relationship still exist? May dependent work proceed? One status cannot safely answer all of these.
+
+### The shipped behavior has an important mismatch
+
+**Shipped · 7fc06d3**
+
+Today's model has both core open/closed state and an app status property; effective status gives core closed precedence. Today's readiness also treats a tombstoned prerequisite as satisfied. That is existing behavior, not the accepted target. Do not use this overview as assurance that deletion already follows the new decisions.
+
+Sources: [appspec](index.html#src-appspec), [readiness](index.html#src-readiness), [model](index.html#src-model).
+
+### Completion belongs to the app
+
+**Accepted · not implemented**
+
+Plan-008 removes competing core workflow authority in the target design: completion, reopening and close reason become app state. A completed issue is not an excluded issue. An accepted claim is not a universally completed task. Optional progress classes may be derived from app state; there is no universal Included/Active/Excluded life cycle.
+
+Sources: [lifecycle-decisions](index.html#src-lifecycle-decisions).
+
+### Visibility and participation have different jobs
+
+**Accepted · not implemented**
+
+Views select what a reader sees without changing records. Shared view definitions and an agent's local narrowing are distinct. P-style participation is the accepted app-opt-in direction for shared, independent Included/Excluded decisions on individual nodes and edges. It is not a universal core register, a close action or a tombstone. This shared curation is required but not shipped.
+
+Sources: [lifecycle-decisions](index.html#src-lifecycle-decisions).
+
+### Hiding unfinished work must not release its dependents
+
+**Accepted · not implemented**
+
+Visibility and participation do not feed readiness. An unfinished prerequisite still blocks even when hidden or excluded. Completion or explicit, named, journaled edge removal can release dependent work. Plan-009 also allows parent-propagated release to inherit its actual underlying completion/removal mechanism, including across namespaces; it does not authorize arbitrary foreign writes.
+
+Sources: [lifecycle-decisions](index.html#src-lifecycle-decisions), [deletion-decisions](index.html#src-deletion-decisions).
+
+### Deletion is not success; restore is not guaranteed safe
+
+**Accepted · not implemented**
+
+Plan-009 selects previewed, operation-named blocking-edge removals, with authority limits, unresolved foreign effects and retained nonblocking lineage. AD-8a was rejected: a node tombstone does not itself remove every incident edge. Completion, cancellation, exclusion, edge removal and physical purge must not be conflated. None of this is a shipped deletion/restore upgrade.
+
+Sources: [deletion-decisions](index.html#src-deletion-decisions).
+
+### The concurrent restore gap remains open
+
+**Proposed / unresolved**
+
+PR1-1j remains unresolved: a replica that has not seen a concurrent restore can retry deletion and leave a live node with its old relationship still removed after merge. Re-adding creates a new identity, not recovery of the original relationship. D4 (irreversible-first versus restore-enabled delivery) and D5 (app cancellation/cascade policy) remain undecided; production preview/apply enforcement also needs design.
+
+Sources: [deletion-decisions](index.html#src-deletion-decisions).
+
+## A reusable definition is not one execution of it
+
+Keep the instructions for doing work separate from a particular attempt to do that work. PIM already has formulas, but that does not settle a general process model.
+
+### App specifications and formulas define different things
+
+**Shipped · 7fc06d3**
+
+An AppSpec defines the vocabulary and rules for records. A formula is a reusable template of steps and dependencies. Preparing it substitutes variables, evaluates conditions and expands bounded loops; pouring it creates concrete nodes, relationships and gates. The default vocabulary fits the issue app.
+
+Sources: [appspec](index.html#src-appspec), [formula-model](index.html#src-formula-model), [formula-pour](index.html#src-formula-pour).
+
+### A pour creates work; it does not finish it
+
+**Shipped · 7fc06d3**
+
+A pour writes its creations and relationships as one transactional batch. Pouring the same formula twice creates fresh subgraphs: there is no automatic update-in-place or duplicate suppression. A gate can hold a step until its condition is satisfied. These are useful primitives, not a claim that PIM orchestrates every business process or owns every cross-app completion decision.
+
+Sources: [formula-pour](index.html#src-formula-pour), [formula-model](index.html#src-formula-model).
+
+### The desired process vocabulary is still a proposal
+
+**Proposed / unresolved**
+
+For future planning processes, distinguish a process definition (reusable instructions), a process instance or run (one attempt), and a step occurrence (one performance of a step, including repeats). This is an illustrative distinction to investigate, not an accepted BPMN-to-PIM model. How a run owns work, links evidence, repeats steps, cancels or completes across apps still needs decisions.
+
+Sources: [operator-direction](index.html#src-operator-direction), [deletion-decisions](index.html#src-deletion-decisions).
+
+### Investigation targets, not conclusions
+
+**Proposed / unresolved**
+
+BPMN is a target for investigating process definitions and execution semantics. OWL 2 is a target for investigating ontology concepts and relationships. Neither has been adopted here as the PIM model or implemented as an engine. An ontology app is desired, but is not one of the three shipped apps and is not implemented in this scope.
+
+Sources: [operator-direction](index.html#src-operator-direction), [readme](index.html#src-readme).
+
+## Planning a change, tracking work, assessing evidence
+
+Illustrative desired experience: a team wants to decide whether a proposed reminder feature is useful. The names below are examples, not records written to a real store or an accepted workflow schema.
+
+### 1. Define the process; start one attempt
+
+**Proposed / unresolved**
+
+A reusable planning definition could ask for a problem statement, evidence, review and a decision. One run concerns the reminder feature. Another run could concern a different feature without overwriting the first. A repeated review would need its own occurrence rather than pretending the original review happened only once.
+
+Sources: [operator-scope](index.html#src-operator-scope).
+
+### 2. Track the work separately
+
+**Proposed / unresolved**
+
+Issue records could track Draft proposal, Gather evidence and Review proposal. Review waits for the necessary earlier work. The shipped issue app already supplies task states and dependency roles, and formulas can create such work. The proposed process app's ownership of these issues and its overall completion rule are not yet settled.
+
+Sources: [issue](index.html#src-issue), [formula-pour](index.html#src-formula-pour), [operator-scope](index.html#src-operator-scope).
+
+### 3. Keep claims and their support inspectable
+
+**Proposed / unresolved**
+
+The claim might be “Reminders reduce missed appointments.” Evidence could describe observations, linked to a source record with a document pointer. Each fact should also link to the task that produced it and the particular process-step occurrence. Support and refutation should stay distinguishable, with confidence attached to each assertion. The provenance app supplies these record types, but not every desired confidence threshold or cross-record rule is enforced by its current AppSpec.
+
+Sources: [provenance](index.html#src-provenance), [model](index.html#src-model), [operator-scope](index.html#src-operator-scope), [operator-direction](index.html#src-operator-direction).
+
+### 4. Make the decision without confusing its evidence
+
+**Proposed / unresolved**
+
+Finishing Review proposal means the review work finished; it does not prove the claim true. A run could end with a decision not to build the feature. Hiding inconvenient evidence must not rewrite that decision's history. Cross-app ownership, cancellation, evidence requirements and process completion are future design work, not an extra engine implemented by this overview.
+
+Sources: [operator-scope](index.html#src-operator-scope), [lifecycle-decisions](index.html#src-lifecycle-decisions), [deletion-decisions](index.html#src-deletion-decisions).
+
+[Illustrative process, issue work and evidence interaction](diagrams/desired-process.html)
+
+Read the arrows as intended interactions, not accepted PIM relationship types. The example uses existing issue and provenance concepts while leaving process orchestration explicitly proposed.
+
+## Status, glossary and evidence
+
+The implementation snapshot is fixed at 7fc06d3. Current operator requirements are separately hash-pinned, not implementation evidence from that commit. The source excerpts below travel with this page; optional repository and issue links need a network connection. Issue #42 owns the maintained overview; #37 owns the future BPMN/formalism study. These links identify work scopes, not completed capabilities.
+
+### Current development policy
+
+**Scope / reading guide**
+
+During architecture hydration, backward compatibility and forward migrations are not required. Reloadable regression datasets should preserve ADR semantics, rather than forcing a permanent compatibility chain. Real beads and existing datastores must remain untouched. This is the operator's policy for current development, not a claim that historical migration recommendations were already implemented or rewritten. Each ADR or hydration milestone must trigger an overview impact check: update the explanation or record why no change is needed.
+
+Sources: [operator-direction](index.html#src-operator-direction), [edge-accepted](index.html#src-edge-accepted).
+
+### Where authority lives
+
+**Scope / reading guide**
+
+For edge identity, use the later acceptance of the plan-006 direction, not its original proposed header alone. For life-cycle separation, use plan-008 operator-decisions. For deletion and its unresolved restore limit, use plan-009 operator-decisions. A source describes only its own scope: an accepted recommendation does not authorize implementation, and model probes are not production guarantees.
+
+Sources: [edge-accepted](index.html#src-edge-accepted), [lifecycle-decisions](index.html#src-lifecycle-decisions), [deletion-decisions](index.html#src-deletion-decisions).
+
+Follow-up scopes (not completion claims): [Maintained PIM overview · issue #42](https://github.com/dixson3/pim/issues/42) · [BPMN/formalism investigation · issue #37](https://github.com/dixson3/pim/issues/37)
+
+### Glossary
+
+- **Node:** One remembered thing: a task, rule, claim or source.
+- **Edge / assertion instance:** One specific typed relationship, with its own identity and details.
+- **Namespace:** An app instance within a store, not a ban on external pointers.
+- **Journal / projection:** Recorded changes / the current view reconstructed from them.
+- **AppSpec:** An app's declared vocabulary and rules.
+- **Formula / pour:** A reusable work template / creation of concrete work from it.
+- **View / participation:** What a reader sees / shared inclusion decisions in the accepted target.
+- **Completion / readiness:** App-defined finishing / whether prerequisites permit action now.
+- **Tombstone / purge:** A deletion marker / physical erasure; neither means successful completion.
+- **Accepted decision / accepted claim:** Operator approval of a design direction / a provenance app state. Neither alone proves implementation or truth.
+
+[Pinned source excerpts](index.html#sources) · [Machine-readable pins](sources.json)
