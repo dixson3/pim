@@ -28,3 +28,8 @@ This plan folder is **portable** — a cold reader understands its purpose, envi
 - [reviews/conformance.md](reviews/conformance.md) - PASS: eight deliverables form an acyclic chain, both partial upstream rows are wired, and policy acceptance is frontloaded without self-dependency.
 - [reviews/pass-1.md](reviews/pass-1.md) - APPROVE reading pass; three nonblocking clarifications on app-binding reload, replay modes and retained-suite selectors.
 - [reviews/pass-2.md](reviews/pass-2.md) - APPROVE reading pass 2: prior clarifications are incorporated; bounded feasibility and operator-only policy gates remain intact.
+- [reviews/pass-3.md](reviews/pass-3.md) - APPROVE execution pass 3: bundle checks pass with disclosed conformance-shape warnings; all five executable criteria remain correctly undischarged; C1–C3 resolutions hold.
+- [reviews/audit.json](reviews/audit.json)
+- [reviews/ready-check.json](reviews/ready-check.json)
+- [approval-handoff.md](approval-handoff.md) - Ready for master/operator approval: bounded H0 bootstrap with explicit P1–P3 acceptance, no execution authorization or stored approved fingerprint.
+- [reviews/content-fingerprint.json](reviews/content-fingerprint.json)

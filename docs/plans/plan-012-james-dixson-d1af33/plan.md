@@ -6,14 +6,14 @@ description: Bounded H0 regression bootstrap and proposed current-format safety 
 id: plan-012-james-dixson-d1af33
 author: james-dixson
 created: '2026-10-28'
-status: review
+status: ready-for-approval
 ---
 # Plan: Reloadable multi-app regression foundation and bounded current-format contract
 
 **ID:** plan-012-james-dixson-d1af33
 **Author:** james-dixson
 **Created:** 2026-10-28
-**Status:** review
+**Status:** ready-for-approval
 
 ## Objective
 

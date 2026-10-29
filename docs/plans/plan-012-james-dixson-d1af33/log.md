@@ -1,6 +1,8 @@
 # Log
 
 ## 2026-10-28
+- ready-for-approval: ready-check green; pass-3 execution APPROVE, audit pass with disclosed conformance-shape warnings; operator consent absent
+- review-pass: pass-3 APPROVE (execution); zero measured findings, all prior resolutions reverified, no operator approval implied
 - review-pass: pass-2 APPROVE (reading); no concerns; proceed to execution-mode review
 - review-pass: pass-1 APPROVE (reading); three nonblocking clarifications recorded before resolution
 - review: Draft v1 conformance PASS; independent adversarial review next
