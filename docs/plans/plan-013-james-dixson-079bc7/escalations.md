@@ -59,3 +59,21 @@ warning, which would train a reader to ignore it.
 | `no_answer_taken` | no |
 | `push_batch` |  |
 
+## ESC-003
+
+| Field | Value |
+| :-- | :-- |
+| `question` | Permit one-character Markdown pipe escaping in frozen pass-1 resolution table while retaining original bytes/hash and exact correction receipt? |
+| `alternatives` | Permit presentation-only escape with original preserved and checks rerun; Keep frozen file unchanged and retain disclosed full-lint failure |
+| `recommended` | Permit presentation-only escape with original preserved and checks rerun |
+| `on_no_answer` | Hold final READY notification, preserve frozen report, no shared tooling edits |
+| `detected_by` | mechanical-check |
+| `evidence` | Full markdown_lint.py exit 1: ML005 reviews/pass-1.md line150 has6cells expected5 because regex alternation pipe inside code span is not table-escaped. Last red-team APPROVE and installed ready-check green. Old report SHA99a6ee1a9d6f58a4edd4795c53ed863487b6ab35c1b983965427f25235c01d0e. |
+| `asked_of` |  |
+| `state` | raised |
+| `answer` |  |
+| `raised_when` | 2026-10-30 |
+| `resolved_when` |  |
+| `no_answer_taken` | no |
+| `push_batch` |  |
+
