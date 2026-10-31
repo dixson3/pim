@@ -34,10 +34,10 @@ warning, which would train a reader to ignore it.
 | `detected_by` | self-report |
 | `evidence` | Investigator 51e23209: parse_mutation accepts by:42 and target:42 as absent and ignores outer unknown key. See findings/exp-002-wire.md and retained external probe. Universal duplicate-key and known-field birth-hash validation exceed reported defect. |
 | `asked_of` |  |
-| `state` | raised |
-| `answer` |  |
+| `state` | resolved |
+| `answer` | Master: keep strict typed journal decoding for #21; adjacent facade parse_mutation loss is a measured follow-up, not this slice or a universal lossless-binding claim. Preserve free props/defaults/patch identity. Track through scoped bd/upstream; no new prerequisite or blanket duplicate-key/birth-hash enforcement. Follow-up created pim-mmz -> GitHub #47. |
 | `raised_when` | 2026-10-30 |
-| `resolved_when` |  |
+| `resolved_when` | 2026-10-30 |
 | `no_answer_taken` | no |
 | `push_batch` |  |
 
@@ -52,10 +52,10 @@ warning, which would train a reader to ignore it.
 | `detected_by` | self-report |
 | `evidence` | EXP-001 Python SQLite probe: read-only sees committed WAL version 999 but creates SHM, immutable sees stale base version 1 without writes. Existing zero-byte/empty/metadata-only files currently adopted. findings/exp-001-sqlite.md and assets/exp-001-sqlite/readonly-results.jsonl. |
 | `asked_of` |  |
-| `state` | raised |
-| `answer` |  |
+| `state` | resolved |
+| `answer` | Operator exact answer: Accept bounded refusal (Recommended). Master receipt references/sqlite-admission-decision.json: permit conservative refusal only where bundled-rusqlite cannot establish coherent no-write admission for WAL/SHM/pending-recovery states; preserve DB/sidecars and report unsupported admission rather than corruption. Clean valid current, absent creation and memory supported; zero-byte/schema-empty may refuse. No recovery/copy/locking or erasure. Bundled matrix in exp-001b-bundled distinguishes RO auxiliary writes and writable checkpoint/recovery; contract uses conservative refusal for unproven sidecar states. |
 | `raised_when` | 2026-10-30 |
-| `resolved_when` |  |
+| `resolved_when` | 2026-10-30 |
 | `no_answer_taken` | no |
 | `push_batch` |  |
 

@@ -13,3 +13,17 @@ This plan folder is **portable** — a cold reader understands its purpose, envi
 - [log.md](log.md) - Newest-first update history — scoping, review, and intake entries (the OKF-reserved phase log).
 - [upstream-triage.md](upstream-triage.md) - Disposition of each candidate upstream issue (include / exclude / partial / supersede / deferred) with the reasoning. The triage record behind plan.md's Upstream Issues table.
 - [escalations.md](escalations.md) - Open questions raised to the upstream controller during execution (`## ESC-NNN` entries), each with its alternatives, its recommended default, and what happens if no answer arrives. PRESENCE-OPTIONAL — absent from most bundles, and its absence is never an audit finding of any severity (REQ-PORT-ACT-ESCALATION).
+- [assets/](assets/)
+- [design/repair-contract.md](design/repair-contract.md) - Bounded safe-open and typed-journal decode acceptance contract; invalid data is refused, identities are preserved, and recovery and broader input validation remain outside scope.
+- [diagrams/safeopen-plan.browser-check.json](diagrams/safeopen-plan.browser-check.json)
+- [diagrams/safeopen-plan.delivery.json](diagrams/safeopen-plan.delivery.json)
+- [diagrams/safeopen-plan.finalize-summary.json](diagrams/safeopen-plan.finalize-summary.json)
+- [diagrams/safeopen-plan.finalize.json](diagrams/safeopen-plan.finalize.json)
+- [diagrams/safeopen-plan.html](diagrams/safeopen-plan.html)
+- [diagrams/safeopen-plan.json](diagrams/safeopen-plan.json)
+- [findings/exp-001-sqlite.md](findings/exp-001-sqlite.md) - SQLite adopts ambiguous stores and mutates unsupported ones; moving the version query alone misses absent-schema, duplicate-metadata and WAL sidecar hazards.
+- [findings/exp-001b-bundled.md](findings/exp-001b-bundled.md) - Bundled SQLite read-only admission preserves authoritative bytes in measured WAL/hot-journal schedules; writable close/recovery changes them and must not precede refusal.
+- [findings/exp-002-wire.md](findings/exp-002-wire.md) - All thirteen operations and Iota envelopes silently drop unknown typed fields; strict shared journal shapes repair
+- [findings/exp-003-h0.md](findings/exp-003-h0.md) - H0 reclassification needs live D18, non-no-op repaired-property controls and D22-owned defect controls; whole safety certification must remain refused.
+- [references/](references/)
+- [scope-answers.md](scope-answers.md) - Repair only

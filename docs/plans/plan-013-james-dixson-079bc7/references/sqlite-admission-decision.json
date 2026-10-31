@@ -1,0 +1,13 @@
+{
+  "at": "2026-10-31T00:39:15.834832+00:00",
+  "planId": "plan-013-james-dixson-079bc7",
+  "escalation": "ESC-002",
+  "exactAnswer": "Accept bounded refusal (Recommended)",
+  "scope": "Conservative refusal of WAL/SHM or pending-recovery states only where coherent no-write admission cannot be established with bundled rusqlite. Preserve database/sidecars; report unsupported admission state, not corruption. Clean valid current stores, absent-path creation and memory remain supported. Existing zero-byte/schema-empty files may be refused as ambiguous.",
+  "limits": [
+    "Verify exact boundary with bundled library",
+    "No invented recovery/copy/locking machinery",
+    "No existing-data erase/migration",
+    "No unmeasured universal admission claim"
+  ]
+}

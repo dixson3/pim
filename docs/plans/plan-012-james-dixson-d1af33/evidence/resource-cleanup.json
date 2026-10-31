@@ -1,0 +1,33 @@
+{
+  "at": "2026-10-31T00:31:02.146497+00:00",
+  "planId": "plan-012-james-dixson-d1af33",
+  "tabsClosed": [
+    {
+      "tab": "w1Q:t0",
+      "pane": "w1Q:p15",
+      "agent": "pim-plan-h0",
+      "closed": true
+    },
+    {
+      "tab": "w1Q:t11",
+      "pane": "w1Q:p16",
+      "agent": "pim-exec-h0",
+      "closed": true
+    }
+  ],
+  "worktreesRemoved": [
+    "/Users/james/workspace/dixson3/pim/.worktrees/plan-012-james-dixson-d1af33",
+    "/Users/james/workspace/dixson3/pim/.worktrees/plan-012-james-dixson-d1af33-development"
+  ],
+  "localBranchesDeleted": {
+    "plan-012-james-dixson-d1af33": "024c20a47930c142de41b87c52cc8969487bbf69",
+    "plan-012-james-dixson-d1af33-development": "098ee943080fa0f2a8e389e8b47dfdeaf9b13cad",
+    "plan-012-james-dixson-d1af33-execute": "b1c6096de6411b254a6da10e35eb512f98bb9120"
+  },
+  "mergedIntoPublishedOriginMain": true,
+  "primaryBeadsDirectoriesPreserved": [
+    "/Users/james/workspace/dixson3/pim/.beads"
+  ],
+  "plan013WorktreePreserved": true,
+  "forceRemovalUsed": false
+}

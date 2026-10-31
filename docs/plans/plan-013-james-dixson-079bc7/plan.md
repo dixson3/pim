@@ -1,24 +1,25 @@
 ---
 type: Plan
 okf_spec: OKF-PLAN
-description: Repair SQLite existing-store admission and typed journal decode loss for #17/#18/#21, with real H0 regressions and unchanged remaining defect boundaries.
+description: Repair SQLite existing-store admission and typed journal decode loss
+  for
 id: plan-013-james-dixson-079bc7
 author: james-dixson
 created: '2026-10-30'
-status: investigating
+status: drafting
 ---
 # Plan: Production safe opening and identity/decode fixes for #17, #18 and #21
 
 **ID:** plan-013-james-dixson-079bc7
 **Author:** james-dixson
 **Created:** 2026-10-30
-**Status:** investigating
+**Status:** drafting
 
 ## Objective
 
 Repair the next bounded ordered item: production safe SQLite opening (#17/#18) and unknown typed journal-field refusal that prevents lossy identity decoding (#21), from published main `0c3b247b3e226b390711001abeecd7bacf95406d`. Preserve actual stores, identity/provenance, current-format safety and reloadable semantic regressions. Deliver no migration, silent repair or unrelated architecture.
 
-The normative repair and evidence obligations are [C1–C8](design/repair-contract.md). This plan is not ready while ESC-002 admission/concurrency scope remains unresolved. The master must verify exact plan/contract hashes after independent review and ready-check, before intake and a fresh Opus executor. The standing grant eliminates routine approval prompts; it does not assert the operator individually read future content. No execution pour, native-origin stamp or implementation occurs in this planning session.
+The normative repair and evidence obligations are [C1–C8](design/repair-contract.md). ESC-001/002 are resolved: facade coercion remains follow-up #47; the operator explicitly accepted bounded unsupported admission where bundled SQLite cannot establish coherent no-write recognition, preserving DB/sidecars. See [exact admission decision](references/sqlite-admission-decision.json). The master must verify exact plan/contract hashes after independent review and ready-check, before intake and a fresh Opus executor. The standing grant eliminates routine approval prompts; it does not assert the operator individually read future content. No execution pour, native-origin stamp or implementation occurs in this planning session.
 
 ## Motivation
 
@@ -38,15 +39,15 @@ Full current bodies and empty comment lists are retained in references; all thre
 
 ## Investigation Findings
 
-- [EXP-001](findings/exp-001-sqlite.md): real-core and CLI probes reproduce mutation/adoption, duplicate metadata and missing-journal recreation. Read-only SQLite may create SHM; immutable may ignore committed WAL. Current SQLite tests 6+2 and frozen compatibility 33/33 pass while recording defects, not repairs. Bundled-rusqlite follow-up and ESC-002 define the final sidecar/race boundary.
-- [EXP-002](findings/exp-002-wire.md): all thirteen Op variants and Iota drop unknown typed fields. Valid nested props/birth identities survive; patches target the prior object, not their own hash. SQLite decodes Op while Git WAL/snapshots decode Vec<Iota>. Adjacent outer low-level facade coercion, raw duplicate-key validation and universal birth-hash enforcement are not silently added; ESC-001 records the facade disposition.
+- [EXP-001](findings/exp-001-sqlite.md): real-core and CLI probes reproduce mutation/adoption, duplicate metadata and missing-journal recreation. Read-only SQLite may create SHM; immutable may ignore committed WAL. Current SQLite tests 6+2 and frozen compatibility 33/33 pass while recording defects, not repairs. [Bundled-rusqlite follow-up](findings/exp-001b-bundled.md) confirms authoritative preservation under RO but auxiliary writes, writable-close checkpoint/delete and hot recovery. The operator accepted bounded unsupported refusal for unproven no-write sidecar states, not blanket corruption or a recovery design.
+- [EXP-002](findings/exp-002-wire.md): all thirteen Op variants and Iota drop unknown typed fields. Valid nested props/birth identities survive; patches target the prior object, not their own hash. SQLite decodes Op while Git WAL/snapshots decode Vec<Iota>. Adjacent outer low-level facade coercion, raw duplicate-key validation and universal birth-hash enforcement are excluded; ESC-001 records master direction and scoped follow-up bead pim-mmz / GitHub #47.
 - [EXP-003](findings/exp-003-h0.md): fresh D17/D21/D22 are measured defects. Synthetic corrected observations prove old expectations become UnexpectedDefectPass and old controls become ineffective after reclassification. Verified 16/16 delivered receipt hashes and 363/363 frozen files. Live D18, repaired-property controls, D22-owned expected-defect controls and truthful report exits are required.
 
 No candidate repair was implemented by investigators. Sources/probes/results are retained under assets and findings; reported prior receipts are distinguished from fresh measurements. No operator data or beads was used as test input.
 
 ## Approach
 
-Separate SQLite existing admission from owned new initialization in the real backend, then propagate app Existing/Create without an existence-check/CREATE race. Refuse missing, malformed, unsupported and ambiguous metadata and required structures without DDL, stamping, recovery or replacement. New files require exclusive creation; memory remains explicit. Admit valid current stores with preserved data. Sidecar/concurrency specifics are governed by ESC-002, not guessed from read-only flags.
+Separate SQLite existing admission from owned new initialization in the real backend, then propagate app Existing/Create without an existence-check/CREATE race. Refuse missing, malformed, unsupported and ambiguous metadata and required structures without DDL, stamping, recovery or replacement. New files require exclusive creation; memory remains explicit. Admit valid current stores with preserved data. Sidecar/concurrency specifics follow the accepted ESC-002 boundary in C3: preserve DB/sidecars, safely refuse unsupported no-write admission states without calling them corruption, retain clean current/absent/memory operation, and do not claim hostile cross-process race safety.
 
 Use strict production journal shape decoding on Iota/Op/Edge/ExternalRef across JSON and CBOR consumers. Preserve arbitrary app properties, legitimate optional/default fields and the current identity algorithm. No generic whole-Value roundtrip-equality policy and no patch-target rehash validation. No #19/#20 write fencing or #22 fallback fix.
 
@@ -84,7 +85,7 @@ Implementation source changes are confined to `crates/pim-sqlite`, shared model/
   Apply C6–C7 in `crates/pim-regression/src/{defects,special,evidence,controls,adversarial}.rs` and relevant report-contract tests, current oracle/generator/manifest/profile files. Add mandatory live D18 with unchanged-data/no-stamp evidence. Record opening vs decode refusal correctly; strengthen D21 protected-byte/refusal consistency. Preserve D17/D21 semantic predicates and show the repaired old-expectation UnexpectedDefectPass before reviewed reclassification. Retarget expected-defect controls to still-defective D22 and add repaired-property regressions. Tests require changed observations, exact assertion/verdict and diagnostic; no-op forgeries are reported separately. Test repaired-only usable exit 0, D22 genuine nonconformance exit 1 and contradictory evidence exit 2. Full current-format-safety still refuses. Add `crates/pim-regression/tests/safeopen_contract.rs` for this bounded transition and include new targets in `scripts/check-h0.sh` if existing selectors skip them. Keep original historical receipt/oracle evidence immutable.
 - Issue 3.2: Validate exact integrated production tree, document bounded outcome and reconcile only delivered scope.
   - depends-on: 2.2, 3.1
-  Run C8 and all criteria, including full `bash scripts/check-h0.sh all` with owned roots, nonzero test selection, unchanged semantic mapping and D22 safety refusal. Re-run on the exact integration commit before scoped publication; retain `evidence/implementation-validation.json`, command logs, pre/post reports, code/corpus/oracle hashes, control deltas and independent implementation review. Verify all 363 frozen hashes and 16 H0 delivery hashes. Update current docs/regression gap/coverage explanations and mapping script explanation only, never accepted P1–P3 clauses. Write `evidence/overview-impact.md` with sourced updates or precise no-change rationale; diagrams use Archify. Record residual gaps including facade boundary. Direct validated integration/publication follows master handoff, not a new YF landing programme. Reconcile #17/#18/#21 only after their criteria pass; preserve #22/#19/#20 and partial #27/#36/#46. All upstream writes route through installed yf-beads-upstream with scoped preview/readback and preserved issue bodies/mappings.
+  Run C8 and all criteria, including full `bash scripts/check-h0.sh all` with owned roots, nonzero test selection, unchanged semantic mapping and D22 safety refusal. Re-run on the exact integration commit before scoped publication; retain `evidence/implementation-validation.json`, command logs, pre/post reports, code/corpus/oracle hashes, control deltas and independent implementation review. Verify all 363 frozen hashes and 16 H0 delivery hashes. Update current docs/regression gap/coverage explanations and mapping script explanation only, never accepted P1–P3 clauses. Write `evidence/overview-impact.md` with sourced updates or precise no-change rationale; diagrams use Archify. Record residual gaps including facade boundary. Direct validated integration/publication follows master handoff, not a new YF landing programme. Reconcile #17/#18/#21 only after their criteria pass; preserve #22/#19/#20 and partial #27/#36/#46. All upstream writes route through installed yf-beads-upstream with scoped preview/readback and preserved issue bodies/mappings. After verified published delivery, apply the standing cleanup policy in references/cleanup-policy.json only to positively owned idle tabs, clean worktrees and local branches whose tips are preserved in published history; stop on dirtiness, activity, unmerged commits or ambiguity, preserving databases/artifacts/backups and unrelated work.
 
 ## Gates
 

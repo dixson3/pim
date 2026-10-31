@@ -3,7 +3,9 @@ type: Reference
 okf_spec: OKF-PLAN
 description: Include exactly #17/#18/#21; H0 foundation and all other defect/architecture owners remain outside the repair scope.
 ---
-# Upstream triage
+# Upstream Issue Triage: Safe opening and identity/decode
+
+Disposition vocabulary: include, exclude, partial, supersede, deferred.
 
 Full current GitHub bodies and comments were retrieved using authenticated gh read commands under the installed upstream skill. `references/issue-17.json`, `issue-18.json`, `issue-21.json` retain the full responses; each is OPEN with an empty comments array. `references/upstream-17.md`, `upstream-18.md`, `upstream-21.md` are the portable body copies. No upstream body, mapping, comment or state was changed during this scan.
 

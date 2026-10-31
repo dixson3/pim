@@ -1,0 +1,5 @@
+{
+  "at": "2026-10-31T00:31:02.146497+00:00",
+  "exactOperatorDirection": "please cleanup stale H0 tabs, worktrees, and branches; do so with future plan completion/landins as well",
+  "futurePolicy": "After each verified delivery/landing, automatically clean only positively identified owned idle tabs, clean worktrees and local branches whose tips are preserved in published integration history. Stop on dirtiness, activity, unmerged commits, ambiguity or unowned resources. Preserve primary databases, artifacts, backups and unrelated work."
+}
