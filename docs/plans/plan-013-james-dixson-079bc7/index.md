@@ -44,3 +44,6 @@ This plan folder is **portable** — a cold reader understands its purpose, envi
 - [evidence/tracker-mapping.json](evidence/tracker-mapping.json)
 - [evidence/tracker-readback.json](evidence/tracker-readback.json)
 - [intake-handoff.md](intake-handoff.md) - Authorized intake completed with fresh approved fingerprint and coarse tracker 48; no execution root exists and master owns the fresh Opus launch.
+- [reviews/completion-review.md](reviews/completion-review.md) - Parent-owned independent completion review APPROVES execute commit 720ac15 for master integration; every gate rerun independently, D22 still refuses whole-format certification, two low notes recorded.
+- [reviews/implementation-review-1.md](reviews/implementation-review-1.md) - Independent read-only implementation review of plan-013 (round 1) at execute 4ce6d53. Verdict CHANGES_REQUIRED, with one blocker for symlinked store paths. The reviewer text is retained verbatim below.
+- [reviews/implementation-review-2.md](reviews/implementation-review-2.md) - Independent read-only implementation re-review of plan-013 (round 2) at execute 4a10eb9 after the symlink-blocker fix. Verdict APPROVE_WITH_NITS. The reviewer text is retained verbatim below.
