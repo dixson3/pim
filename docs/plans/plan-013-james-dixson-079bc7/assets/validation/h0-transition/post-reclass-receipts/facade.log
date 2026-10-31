@@ -1,0 +1,32 @@
+$ cargo test --locked -p pim-node --test roundtrip --test verbs_roundtrip --test app_verbs
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.16s
+     Running tests/app_verbs.rs (/tmp/pim-p013-h0/debug/deps/app_verbs-1e8ad72f4a5a3e30)
+
+running 5 tests
+test app_verbs_builtin_enablement ... ok
+test app_verbs_init_then_run_on_same_handle ... ok
+test app_verbs_bind_then_run_on_same_handle ... ok
+test app_verbs_gate_resolve_run_switch ... ok
+test app_verbs_create_claim_ready_close ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/roundtrip.rs (/tmp/pim-p013-h0/debug/deps/roundtrip-28936d93e1467e82)
+
+running 2 tests
+test roundtrip_edge_and_bad_input ... ok
+test roundtrip ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/verbs_roundtrip.rs (/tmp/pim-p013-h0/debug/deps/verbs_roundtrip-800c2ffd6e67626c)
+
+running 4 tests
+test verbs_roundtrip_error_codes ... ok
+test verbs_roundtrip_sqlite ... ok
+test verbs_roundtrip_init_and_app ... ok
+test verbs_roundtrip_git ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+EXIT_CODE=0
