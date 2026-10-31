@@ -1,0 +1,403 @@
+{
+  "schema": "pim-regression-source-index/v1",
+  "pinned_commit": "5145a63ea3999f41e9c441c55b6227aa1d24d8ec",
+  "hash": "sha256 of the committed blob at pinned_commit",
+  "production_sources": [
+    {
+      "path": "crates/pim-core/src/model.rs",
+      "sha256": "c688f01800f484b87593d40fa34e7d1c4ce11d10a3a6c97734d53bbe9bc0215f",
+      "role": "Iota/Op/Node shapes; canonical_bytes, content_id and derived node/edge/ref ids"
+    },
+    {
+      "path": "crates/pim-core/src/ids.rs",
+      "sha256": "ef5d07683c901b67767c35a52214e200e2de71e939032fbb2a2245145966a821",
+      "role": "NodeId/EdgeId/RefId hex encoding; Namespace/ReplicaId/ActorId"
+    },
+    {
+      "path": "crates/pim-core/src/journal.rs",
+      "sha256": "03aef5b569f849166e94051586a59706bd7f24c30b059ae1889ff006ff387b7b",
+      "role": "Journal trait; replay order (lamport, replica)"
+    },
+    {
+      "path": "crates/pim-core/src/store.rs",
+      "sha256": "cd1e66ea6b33fa2cf34ec18aee490fff2e677991c60930bc32c087b23572b19d",
+      "role": "Store::open/rebuild/apply transactional validation; Mutation"
+    },
+    {
+      "path": "crates/pim-core/src/merge.rs",
+      "sha256": "819ad8bc291dbf0235db0f97c5b6a4f0f9fedff3144e21d91b4be31ec415cd7f",
+      "role": "Projection fold and edge indexes"
+    },
+    {
+      "path": "crates/pim-core/src/lib.rs",
+      "sha256": "e1838b9d7ee1b4c9765acec8330d65209c6dd24feccbe47918118ee55037e817",
+      "role": "SCHEMA_VERSION = 1 (envelope/on-disk)"
+    },
+    {
+      "path": "crates/pim-core/src/appspec.rs",
+      "sha256": "76de9469b7fe1cbe1c213462a844504b52a1161cd17a80056ca0ed8d98291a66",
+      "role": "AppSpec TOML shape, validation and check_create/check_op"
+    },
+    {
+      "path": "crates/pim-core/src/appspec/readiness.rs",
+      "sha256": "7265dac6ede68d1ff368073795208937e91d9ea2ea478ceeddd417d51c659748",
+      "role": "Readiness semantics (tombstone counts as satisfied — A9 gap)"
+    },
+    {
+      "path": "crates/pim-core/src/gate.rs",
+      "sha256": "ba0627291826da650af1a8767fd3f4edfa2085c961b03f470fb4d783b407862f",
+      "role": "Gate spec and resolution"
+    },
+    {
+      "path": "crates/pim-sqlite/src/lib.rs",
+      "sha256": "7a99ca8b93294734f90cd64324def89cc3c5b186783d331be3a8a2df5235e991",
+      "role": "SQLite schema, meta.schema_version recognition, op JSON decode"
+    },
+    {
+      "path": "crates/pim-git/src/lib.rs",
+      "sha256": "cc58c1347c1f0931944f0a85a122f46f01b76db42164993e1add39e9bfebbacd",
+      "role": "Git WAL/snapshot refs, chunk magic/version/codec, meta.json formats"
+    },
+    {
+      "path": "crates/pim-git/src/sync.rs",
+      "sha256": "91b15b8fe87148ff795ce308e130741da5d4fac28aca46ad05c6047c7f9740a9",
+      "role": "Git fetch/integrate/push-rebase sync"
+    },
+    {
+      "path": "crates/pim-app/src/store.rs",
+      "sha256": "3c45a1014a2ffd03537ffe2030ec65b6df484272dda7917e8fc6ee6301e93730",
+      "role": "Store URI parsing, ambient discovery, open_uri create/existing"
+    },
+    {
+      "path": "crates/pim-app/src/context.rs",
+      "sha256": "50a9775579504ae561dbd434c69b866910092c8e4502590ccbf1978bdfcd0226",
+      "role": "Context::enter_user effective binding/spec resolution"
+    },
+    {
+      "path": "crates/pim-app/src/config.rs",
+      "sha256": "bc7a7d7c2e8e4aedc8f3b6e38039b8295d1ff1f2b4083ed23257d8546983ebfd",
+      "role": "_config namespace: appspec/binding/settings nodes, spec_hash, codec"
+    },
+    {
+      "path": "crates/pim-app/src/envelope.rs",
+      "sha256": "aba988faa6fae8256a260e0e5c3f1b44eb032a6895dbaaec813cba668569ff8f",
+      "role": "JSON envelope shape and exit codes"
+    },
+    {
+      "path": "crates/pim-app/src/init.rs",
+      "sha256": "316944717f67fe6727f109eaca12a157ad891c5dd8a4675277767ce01b65aff0",
+      "role": "Shipped AppSpecs embedded byte-equal to apps/*.toml"
+    },
+    {
+      "path": "crates/pim-app/src/appcmd.rs",
+      "sha256": "7e3dfa35d46d902c0446d6dd974cb86a5506fa7d1b52522e16dcca2816a2d551",
+      "role": "[[commands]] runner (app command entry point)"
+    },
+    {
+      "path": "crates/pim-cli/src/main.rs",
+      "sha256": "d01efc3495c646697c6974569bbe39e51a7669479a670afbf72e081024839745",
+      "role": "CLI entry point"
+    },
+    {
+      "path": "crates/pim-node/src/facade.rs",
+      "sha256": "3d79b7d57f7030d2ac7ed28f89b912075a5fb34004c178b11ea1dfa3fc59433d",
+      "role": "Older SQLite-only Facade"
+    },
+    {
+      "path": "crates/pim-node/src/facade/verbs.rs",
+      "sha256": "102d393f41f822a5c690cb6fb1ee8760c1267743fe8b93fb2049e29b874a539e",
+      "role": "Binding-neutral Pim facade (both backends)"
+    },
+    {
+      "path": "crates/pim-node/src/binding.rs",
+      "sha256": "e4df1ad59ad91654a9619c26dca22bd79975530c62f991cea98047549e43acd5",
+      "role": "Node addon binding (runtime not exercised here)"
+    },
+    {
+      "path": "crates/pim-py/src/lib.rs",
+      "sha256": "b6ce52846ef61c1812a3efa48d3b356f2a14cb65304c1bc9c537bbb8bf12b7a7",
+      "role": "Python binding (runtime not exercised here)"
+    },
+    {
+      "path": "apps/issue.toml",
+      "sha256": "97bc58ceab8dc0b6d6e549b86faaae419b4813173ae7b6da6e82ca42eb8407eb",
+      "role": "Shipped issue AppSpec"
+    },
+    {
+      "path": "apps/guidance.toml",
+      "sha256": "ae67be0236e7c3750cbab28b19b2259e7865cb89e959118d73c25bf7338dbdde",
+      "role": "Shipped guidance AppSpec"
+    },
+    {
+      "path": "apps/provenance.toml",
+      "sha256": "b8a4b229a22ad0017021375648e3e737361445962d31fc05f2c168351d933921",
+      "role": "Shipped provenance AppSpec"
+    }
+  ],
+  "authority_sources": [
+    {
+      "path": "docs/adr/0001-journal-is-truth.md",
+      "sha256": "0c5ee30ed1ad4435acc6847705c55e266d9133b77204f419c2c2521cc0886c38",
+      "role": "accepted",
+      "authority": "accepted"
+    },
+    {
+      "path": "docs/adr/0002-content-hash-ids-and-namespaces.md",
+      "sha256": "d3c61b1c0a1d142bea52c361973ad4f08f6617ac1da789ef4f0ba27317b5c7d8",
+      "role": "accepted",
+      "authority": "accepted"
+    },
+    {
+      "path": "docs/adr/0004-first-class-edges.md",
+      "sha256": "1197ce7e530a113984a185b14549529bb0d83095fd0baeb886d68db705c182c0",
+      "role": "accepted",
+      "authority": "accepted"
+    },
+    {
+      "path": "docs/adr/0006-storage-backends.md",
+      "sha256": "e34dee4cc99cfd14fd549a7d89e4c265d1d9a8f39bdef8f9f945b0d9cd698034",
+      "role": "accepted",
+      "authority": "accepted"
+    },
+    {
+      "path": "docs/adr/0007-appspec-rule-layer.md",
+      "sha256": "885b17802573e666553afd8de7ef7e862d77909e799bf7af844343f59af94b93",
+      "role": "accepted",
+      "authority": "accepted"
+    },
+    {
+      "path": "docs/adr/0013-external-references-and-resolution-boundary.md",
+      "sha256": "b5e649b94e204cbffbdceafbe2cca2ab4bb56f67eb025b92b9f3b91aa8c0268a",
+      "role": "accepted",
+      "authority": "accepted"
+    },
+    {
+      "path": "docs/plans/plan-008-james-dixson-c340b7/design/operator-decisions.md",
+      "sha256": "71009c845b56a761463eabb591958f744aa50fed623c88a9b84af5c73b7dea4f",
+      "role": "accepted",
+      "authority": "accepted"
+    },
+    {
+      "path": "docs/plans/plan-009-james-dixson-5e14fc/design/operator-decisions.md",
+      "sha256": "6894ebe00efee9d60fd331a249197aadcb7115f83e89313be99b4bc9acb16f2a",
+      "role": "accepted",
+      "authority": "accepted"
+    }
+  ],
+  "frozen_evidence_inventory": {
+    "path": "docs/plans/plan-012-james-dixson-d1af33/references/frozen-source-hashes.json",
+    "sha256": "817ef2e372b83235f901d7c3dcb1371a3002f1a013a0109478ea9979f1b14a8b",
+    "role": "363 frozen plan-007/008/009 file hashes at baseline 098ee943; preserved byte-for-byte"
+  },
+  "frozen_evidence_file_count": 363,
+  "defects": [
+    {
+      "family": "D14",
+      "issue": 14,
+      "url": "https://github.com/dixson3/pim/issues/14",
+      "title": "plan-006 follow-up F1: Same-ID EdgeAdd replay with changed destination leaves stale incoming index (S-EI-004)",
+      "upstream_state_at_planning": "OPEN",
+      "record": {
+        "path": "docs/plans/plan-012-james-dixson-d1af33/references/defect-14.json",
+        "sha256": "66cc4caf6503a87219896e897fba31d13d837d44f6cff6be231a99d5ba74e7a0",
+        "role": "full issue body snapshot"
+      },
+      "historical_probes": [
+        {
+          "path": "docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/baseline.rs",
+          "fn": "ei004",
+          "sha256": "788624e5c58b52e73d45c84493ff412dac553792755f234b9e648644767ecc79"
+        }
+      ],
+      "input_provenance": "valid-writer replay of a hand-built same-ID EdgeAdd with changed destination",
+      "current_status": "historical-measured/current-not-run",
+      "repair_lane": "H1 stable-edge plan (#28) admissibility/index disposition"
+    },
+    {
+      "family": "D15",
+      "issue": 15,
+      "url": "https://github.com/dixson3/pim/issues/15",
+      "title": "plan-006 follow-up F2: Merged parent-child cycle: readiness lists one node per cycle, child readiness depends on id sort (S-LC-045)",
+      "upstream_state_at_planning": "OPEN",
+      "record": {
+        "path": "docs/plans/plan-012-james-dixson-d1af33/references/defect-15.json",
+        "sha256": "d1b35d4f9561d01c0e15e0820cf059f0a05c1d71bedb30ef3e2d73ae6f91c942",
+        "role": "full issue body snapshot"
+      },
+      "historical_probes": [
+        {
+          "path": "docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/baseline.rs",
+          "fn": "lc045",
+          "sha256": "788624e5c58b52e73d45c84493ff412dac553792755f234b9e648644767ecc79"
+        }
+      ],
+      "input_provenance": "merge of two valid replicas producing a parent-child cycle",
+      "current_status": "historical-measured/current-not-run",
+      "repair_lane": "deterministic dependency readiness lane (#15/#16)"
+    },
+    {
+      "family": "D16",
+      "issue": 16,
+      "url": "https://github.com/dixson3/pim/issues/16",
+      "title": "plan-006 follow-up F3: Merged blocks cycle not reported in ReadinessReport::cycles (S-EI-017)",
+      "upstream_state_at_planning": "OPEN",
+      "record": {
+        "path": "docs/plans/plan-012-james-dixson-d1af33/references/defect-16.json",
+        "sha256": "6961a75fc5069bf3b118e0537deda49fa421d56c1cf64c305725dde25c1eaa4d",
+        "role": "full issue body snapshot"
+      },
+      "historical_probes": [
+        {
+          "path": "docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/baseline.rs",
+          "fn": "ei017",
+          "sha256": "788624e5c58b52e73d45c84493ff412dac553792755f234b9e648644767ecc79"
+        }
+      ],
+      "input_provenance": "merge of two valid replicas producing a blocks cycle",
+      "current_status": "historical-measured/current-not-run",
+      "repair_lane": "deterministic dependency readiness lane (#15/#16)"
+    },
+    {
+      "family": "D17",
+      "issue": 17,
+      "url": "https://github.com/dixson3/pim/issues/17",
+      "title": "plan-006 follow-up F4: SQLite open switches to WAL mode and creates tables before schema-version check, so a newer-version DB is modified before refusal (CM-09/S-CM-002)",
+      "upstream_state_at_planning": "OPEN",
+      "record": {
+        "path": "docs/plans/plan-012-james-dixson-d1af33/references/defect-17.json",
+        "sha256": "b2659b9e61f264bbd8fe0f84ac7ff5474760c7ac5aef0a7f0634538284efe914",
+        "role": "full issue body snapshot"
+      },
+      "historical_probes": [
+        {
+          "path": "docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/compatibility.rs",
+          "fn": "cm002_sqlite_version",
+          "sha256": "0469ed0824174a80242642e7b83e606e164205cf7a75179720fbb10e978f914a"
+        }
+      ],
+      "input_provenance": "hand-injected meta.schema_version row (not produced by a valid writer)",
+      "current_status": "fresh-companion-required",
+      "repair_lane": "safe opening and decoding lane (#17/#18/#21)"
+    },
+    {
+      "family": "D18",
+      "issue": 18,
+      "url": "https://github.com/dixson3/pim/issues/18",
+      "title": "plan-006 follow-up F5: SQLite DB with no version row is silently stamped as version 1",
+      "upstream_state_at_planning": "OPEN",
+      "record": {
+        "path": "docs/plans/plan-012-james-dixson-d1af33/references/defect-18.json",
+        "sha256": "0537af9f48a6f466eb57e0eb09433e324d23840d5242cc7bfaea55705900155e",
+        "role": "full issue body snapshot"
+      },
+      "historical_probes": [
+        {
+          "path": "docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/compatibility.rs",
+          "fn": "cm002_sqlite_version",
+          "sha256": "0469ed0824174a80242642e7b83e606e164205cf7a75179720fbb10e978f914a"
+        }
+      ],
+      "input_provenance": "hand-built SQLite file with no version row",
+      "current_status": "historical-measured/current-not-run",
+      "repair_lane": "safe opening and decoding lane (#17/#18/#21)"
+    },
+    {
+      "family": "D19",
+      "issue": 19,
+      "url": "https://github.com/dixson3/pim/issues/19",
+      "title": "plan-006 follow-up F6: Handle opened before undecodable data keeps writing to a journal no fresh reader can replay; Git sync imports undecodable chunks before refusal",
+      "upstream_state_at_planning": "OPEN",
+      "record": {
+        "path": "docs/plans/plan-012-james-dixson-d1af33/references/defect-19.json",
+        "sha256": "fd31ab075eeaf42ee451819d48b3b355e8cc0dc948edaf33ded3e8b1fbc579d7",
+        "role": "full issue body snapshot"
+      },
+      "historical_probes": [
+        {
+          "path": "docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/compatibility.rs",
+          "fn": "cm003_sqlite_unknown_op",
+          "sha256": "0469ed0824174a80242642e7b83e606e164205cf7a75179720fbb10e978f914a"
+        },
+        {
+          "path": "docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/compatibility.rs",
+          "fn": "cm003_git_unknown",
+          "sha256": "0469ed0824174a80242642e7b83e606e164205cf7a75179720fbb10e978f914a"
+        },
+        {
+          "path": "docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/compatibility.rs",
+          "fn": "cm005_git_sync",
+          "sha256": "0469ed0824174a80242642e7b83e606e164205cf7a75179720fbb10e978f914a"
+        }
+      ],
+      "input_provenance": "hand-injected undecodable iota rows / chunks",
+      "current_status": "historical-measured/current-not-run",
+      "repair_lane": "journal admission, sync and cold recovery lane (#19/#20/#22)"
+    },
+    {
+      "family": "D20",
+      "issue": 20,
+      "url": "https://github.com/dixson3/pim/issues/20",
+      "title": "plan-006 follow-up F9: Newer WAL metadata version passes fast-forward sync but diverged sync refuses it",
+      "upstream_state_at_planning": "OPEN",
+      "record": {
+        "path": "docs/plans/plan-012-james-dixson-d1af33/references/defect-20.json",
+        "sha256": "0dfdee34fb40b7ef494b2450b7b14d009b28f8c870d9df72a5e42d9aeb687b97",
+        "role": "full issue body snapshot"
+      },
+      "historical_probes": [
+        {
+          "path": "docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/compatibility.rs",
+          "fn": "cm005_git_sync",
+          "sha256": "0469ed0824174a80242642e7b83e606e164205cf7a75179720fbb10e978f914a"
+        }
+      ],
+      "input_provenance": "hand-injected newer WAL meta.json version",
+      "current_status": "historical-measured/current-not-run",
+      "repair_lane": "journal admission, sync and cold recovery lane (#19/#20/#22)"
+    },
+    {
+      "family": "D21",
+      "issue": 21,
+      "url": "https://github.com/dixson3/pim/issues/21",
+      "title": "plan-006 follow-up F7: Unknown fields are silently dropped on decode, so a re-encoded create may no longer hash to its own id",
+      "upstream_state_at_planning": "OPEN",
+      "record": {
+        "path": "docs/plans/plan-012-james-dixson-d1af33/references/defect-21.json",
+        "sha256": "147881dd5ec2a45ba567a3dcf08b95aa06a82496744c6527ddcec26726123644",
+        "role": "full issue body snapshot"
+      },
+      "historical_probes": [
+        {
+          "path": "docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/compatibility.rs",
+          "fn": "cm003_sqlite_unknown_field",
+          "sha256": "0469ed0824174a80242642e7b83e606e164205cf7a75179720fbb10e978f914a"
+        }
+      ],
+      "input_provenance": "hand-injected unknown field in a stored op",
+      "current_status": "fresh-companion-required",
+      "repair_lane": "safe opening and decoding lane (#17/#18/#21)"
+    },
+    {
+      "family": "D22",
+      "issue": 22,
+      "url": "https://github.com/dixson3/pim/issues/22",
+      "title": "plan-006 follow-up F8: Newer-format Git snapshot is skipped but a current-version snapshot that fails to decode is fatal despite an intact WAL (CM-03)",
+      "upstream_state_at_planning": "OPEN",
+      "record": {
+        "path": "docs/plans/plan-012-james-dixson-d1af33/references/defect-22.json",
+        "sha256": "d2e0b5f424404cc87a54eb0fd8c5479e5cd5e1a70fd1bda15ca651d71846a9c7",
+        "role": "full issue body snapshot"
+      },
+      "historical_probes": [
+        {
+          "path": "docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/compatibility.rs",
+          "fn": "cm004_git_versions",
+          "sha256": "0469ed0824174a80242642e7b83e606e164205cf7a75179720fbb10e978f914a"
+        }
+      ],
+      "input_provenance": "hand-injected corrupt current-version snapshot payload with an intact WAL",
+      "current_status": "fresh-companion-required",
+      "repair_lane": "journal admission, sync and cold recovery lane (#19/#20/#22)"
+    }
+  ]
+}

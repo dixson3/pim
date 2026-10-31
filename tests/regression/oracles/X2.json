@@ -1,0 +1,82 @@
+{
+  "schema": "pim-regression-oracle/v1",
+  "family": "X2",
+  "normalization": [
+    "wall-clock fields omitted from logical observations: node created_at/closed_at and comment at",
+    "scratch paths/URIs are not compared",
+    "ids, multiplicity, lineage edges, refs, comment actors, tombstones and journal counts are compared exactly"
+  ],
+  "assertions": [
+    {
+      "id": "X2.unknown-type-refused",
+      "set": "calibration",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-007 NB-4",
+        "plan-008 S-18"
+      ],
+      "description": "an edge type the spec does not declare is refused, no journal change",
+      "at": "tracks",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "eq",
+            "path": "error",
+            "value": "appspec_violation"
+          },
+          {
+            "op": "eq",
+            "path": "journal_delta",
+            "value": 0
+          }
+        ]
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "X2.endpoint-kind-refused",
+      "set": "calibration",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-007 NB-4",
+        "plan-008 S-18"
+      ],
+      "description": "cites to a non-source is refused, no journal change",
+      "at": "cites_task",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "eq",
+            "path": "error",
+            "value": "appspec_violation"
+          },
+          {
+            "op": "eq",
+            "path": "journal_delta",
+            "value": 0
+          }
+        ]
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "X2.no-link",
+      "set": "calibration",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-007 NB-4",
+        "plan-008 S-18"
+      ],
+      "description": "the claim has no outgoing edge",
+      "at": "final",
+      "check": {
+        "op": "len",
+        "path": "nodes.c.edges_out",
+        "value": 0
+      },
+      "expect": "pass"
+    }
+  ]
+}

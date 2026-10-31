@@ -1,0 +1,126 @@
+{
+  "schema": "pim-regression-fixture/v1",
+  "family": "P1",
+  "description": "provenance claim with citation, support, refutation and explicit transitions",
+  "replica": "fixture",
+  "actor": "alice",
+  "namespaces": [
+    {
+      "name": "prov",
+      "app": "provenance"
+    }
+  ],
+  "steps": [
+    {
+      "do": "verb",
+      "id": "src",
+      "ns": "prov",
+      "verb": "node_create",
+      "args": {
+        "kind": "source",
+        "prop-str": [
+          "title=Paper"
+        ],
+        "label": [
+          "source:paper"
+        ]
+      },
+      "label": "src"
+    },
+    {
+      "do": "command",
+      "id": "c1",
+      "ns": "prov",
+      "name": "claim-fact",
+      "args": {
+        "statement": "Water boils at 100C",
+        "source": "$src"
+      },
+      "label": "c1",
+      "edge_label": "cite"
+    },
+    {
+      "do": "command",
+      "id": "e1",
+      "ns": "prov",
+      "name": "support",
+      "args": {
+        "claim": "$c1",
+        "summary": "measured at sea level",
+        "evidence": "measurement"
+      },
+      "label": "e1",
+      "edge_label": "sup"
+    },
+    {
+      "do": "command",
+      "id": "e2",
+      "ns": "prov",
+      "name": "refute",
+      "args": {
+        "claim": "$c1",
+        "summary": "differs at altitude",
+        "confidence": "0.6"
+      },
+      "label": "e2",
+      "edge_label": "ref"
+    },
+    {
+      "do": "checkpoint",
+      "id": "pending"
+    },
+    {
+      "do": "verb",
+      "id": "close_e1",
+      "ns": "prov",
+      "verb": "node_close",
+      "args": {
+        "id": "$e1"
+      }
+    },
+    {
+      "do": "verb",
+      "id": "close_e2",
+      "ns": "prov",
+      "verb": "node_close",
+      "args": {
+        "id": "$e2"
+      }
+    },
+    {
+      "do": "verb",
+      "id": "contest",
+      "ns": "prov",
+      "verb": "node_update",
+      "args": {
+        "id": "$c1",
+        "status": "contested"
+      }
+    },
+    {
+      "do": "verb",
+      "id": "accept",
+      "ns": "prov",
+      "verb": "node_update",
+      "args": {
+        "id": "$c1",
+        "status": "accepted"
+      }
+    },
+    {
+      "do": "verb",
+      "id": "bad_transition",
+      "ns": "prov",
+      "verb": "node_update",
+      "args": {
+        "id": "$c1",
+        "status": "proposed"
+      },
+      "expect": {
+        "error": "appspec_violation"
+      }
+    }
+  ],
+  "queries": [],
+  "reopen_probes": []
+}

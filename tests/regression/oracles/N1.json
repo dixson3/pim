@@ -1,0 +1,86 @@
+{
+  "schema": "pim-regression-oracle/v1",
+  "family": "N1",
+  "normalization": [
+    "wall-clock fields omitted from logical observations: node created_at/closed_at and comment at",
+    "scratch paths/URIs are not compared",
+    "ids, multiplicity, lineage edges, refs, comment actors, tombstones and journal counts are compared exactly"
+  ],
+  "assertions": [
+    {
+      "id": "N1.cycle-accepted",
+      "set": "main",
+      "authority": "accepted",
+      "source": [
+        "plan-007 NB-3",
+        "plan-008 S-09"
+      ],
+      "description": "the closing edge of the cycle is accepted",
+      "at": "ba",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "eq",
+            "path": "ok",
+            "value": true
+          },
+          {
+            "op": "eq",
+            "path": "journal_delta",
+            "value": 1
+          }
+        ]
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "N1.cycle-retained",
+      "set": "main",
+      "authority": "accepted",
+      "source": [
+        "plan-007 NB-3",
+        "plan-008 S-09"
+      ],
+      "description": "both directions are present",
+      "at": "final",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "eq",
+            "path": "nodes.a.edges_out.0.to",
+            "value": "b"
+          },
+          {
+            "op": "eq",
+            "path": "nodes.b.edges_out.0.to",
+            "value": "a"
+          },
+          {
+            "op": "eq",
+            "path": "nodes.a.edges_out.0.type",
+            "value": "related"
+          }
+        ]
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "N1.unbound",
+      "set": "main",
+      "authority": "shipped-calibration",
+      "source": [
+        "design/corpus-contract.md N1 distinct from I1"
+      ],
+      "description": "the namespace is deliberately unbound",
+      "at": "final",
+      "check": {
+        "op": "eq",
+        "path": "bindings.rel",
+        "value": null
+      },
+      "expect": "pass"
+    }
+  ]
+}

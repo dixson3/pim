@@ -1,0 +1,39 @@
+{
+  "P1": {
+    "edges": {
+      "cite": "620fb111795f498dd14c4838ac14a69c574758b05291e0c8ddcc3e29da91945c",
+      "ref": "5484732c4a89c38cc90cdddb9656cb72049b261c3b3ea2ce712c1b16d52b7f14",
+      "sup": "8f937126c3c3b898e2edbcd1eac07bf02c6225e8dec4a17a2c9332603988ab8e"
+    },
+    "nodes": {
+      "c1": "2968b67b13ffb7ce202fdac2653e89202915ab2067fc5cf471a6b16f4a5c253d",
+      "e1": "77066264a2e4f2e5478dc010ba71bbda3e9128f80641da7c75b85559ffac761d",
+      "e2": "882b69ac77446ec4f180ba42b4ad2673b3df5f717970cfde8ca7ed1df27ff416",
+      "src": "db24b22855663c73af7f6d52dd6d25cc2100a7d33224851962a2b72922462c35"
+    },
+    "refs": {}
+  },
+  "P2": {
+    "edges": {
+      "pe1": "985d612e62d72a0a358e8b5c0a0f330c4b8262341140b9195148faa77ae8d71e",
+      "pe2": "46d5454e2ea6f2b3f4a87bab4f6966a1e8db4a9d26316b4e956c7e6c46398ff7"
+    },
+    "nodes": {
+      "c": "195150cea7c388c679cdc5f7f403290ffd85b8342e8530ae7cd6a20b36e1aad5",
+      "e": "8bec0a2ede2baa1e6a8af3ba1dea3cfd9739af9af068e726c7e9e445ae1c1356"
+    },
+    "refs": {}
+  },
+  "X1": {
+    "edges": {
+      "fe": "877c10a41a8519e26dae5976aceeaed0ada446933929111153dfa7faf92ca8ac"
+    },
+    "nodes": {
+      "d": "aa465099956daf52f9d068fbaf3e630e05e304337049741dd2739b639e2e6ca0",
+      "x": "107d02b128c4d0b1c47277702341dd0af88fe22b93e3fc2adc6d473547d928f8"
+    },
+    "refs": {
+      "xr": "b1f3a04d2ed4335af66fbf85dc7f209a610d6be1de671335b39893f683fe8442"
+    }
+  }
+}

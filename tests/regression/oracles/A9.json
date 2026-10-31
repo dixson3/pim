@@ -1,0 +1,86 @@
+{
+  "schema": "pim-regression-oracle/v1",
+  "family": "A9",
+  "normalization": [
+    "wall-clock fields omitted from logical observations: node created_at/closed_at and comment at",
+    "scratch paths/URIs are not compared",
+    "ids, multiplicity, lineage edges, refs, comment actors, tombstones and journal counts are compared exactly"
+  ],
+  "assertions": [
+    {
+      "id": "A9.tombstone-recorded",
+      "set": "calibration",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-009 INT-01",
+        "plan-009 INT-02",
+        "plan-009 REC-03",
+        "plan-009 REC-07",
+        "plan-009 B-01 (historical)"
+      ],
+      "description": "tombstone recorded as one record; the blocking edge is still live (no named edge removal)",
+      "at": "final",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "eq",
+            "path": "nodes.t2.tombstoned",
+            "value": true
+          },
+          {
+            "op": "len",
+            "path": "nodes.t1.edges_out",
+            "value": 1
+          },
+          {
+            "op": "eq",
+            "path": "nodes.t1.edges_out.0.type",
+            "value": "blocks"
+          }
+        ]
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "A9.rm-one-record",
+      "set": "calibration",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-009 INT-01",
+        "plan-009 INT-02",
+        "plan-009 REC-03",
+        "plan-009 REC-07",
+        "plan-009 B-01 (historical)"
+      ],
+      "description": "tombstone appended exactly one record",
+      "at": "rm",
+      "check": {
+        "op": "eq",
+        "path": "journal_delta",
+        "value": 1
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "A9.tombstone-not-completion",
+      "set": "target",
+      "authority": "accepted",
+      "source": [
+        "plan-009 INT-01",
+        "plan-009 INT-02",
+        "plan-009 REC-03",
+        "plan-009 REC-07",
+        "plan-009 B-01 (historical)"
+      ],
+      "description": "ACCEPTED TARGET: tombstone alone must not release the dependent",
+      "at": "final",
+      "check": {
+        "op": "contains",
+        "path": "readiness.work.blocked",
+        "value": "t1"
+      },
+      "expect": "gap"
+    }
+  ]
+}

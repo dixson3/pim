@@ -1,0 +1,141 @@
+{
+  "schema": "pim-regression-oracle/v1",
+  "family": "P2",
+  "normalization": [
+    "wall-clock fields omitted from logical observations: node created_at/closed_at and comment at",
+    "scratch paths/URIs are not compared",
+    "ids, multiplicity, lineage edges, refs, comment actors, tombstones and journal counts are compared exactly"
+  ],
+  "assertions": [
+    {
+      "id": "P2.two-distinct",
+      "set": "main",
+      "authority": "accepted",
+      "source": [
+        "plan-009 B-06",
+        "plan-009 S-F04-01",
+        "plan-009 S-F07-02",
+        "ADR 0004"
+      ],
+      "description": "two parallel edges coexist with distinct ids",
+      "at": "two",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "len",
+            "path": "nodes.e.edges_out",
+            "value": 2
+          },
+          {
+            "op": "unique",
+            "path": "nodes.e.edges_out_ids"
+          },
+          {
+            "op": "len",
+            "path": "nodes.c.edges_in",
+            "value": 2
+          }
+        ]
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "P2.remove-one",
+      "set": "main",
+      "authority": "accepted",
+      "source": [
+        "plan-009 B-06",
+        "plan-009 S-F04-01",
+        "plan-009 S-F07-02",
+        "ADR 0004"
+      ],
+      "description": "removing one leaves exactly the other",
+      "at": "final",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "len",
+            "path": "nodes.e.edges_out",
+            "value": 1
+          },
+          {
+            "op": "eq",
+            "path": "nodes.e.edges_out.0.label",
+            "value": "pe2"
+          },
+          {
+            "op": "len",
+            "path": "nodes.c.edges_in",
+            "value": 1
+          }
+        ]
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "P2.remove-one-record",
+      "set": "main",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-009 B-06",
+        "plan-009 S-F04-01",
+        "plan-009 S-F07-02",
+        "ADR 0004"
+      ],
+      "description": "removal appended exactly one record",
+      "at": "rm1",
+      "check": {
+        "op": "eq",
+        "path": "journal_delta",
+        "value": 1
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "P2.snapshot-plus-tail",
+      "set": "main",
+      "authority": "shipped-calibration",
+      "source": [
+        "design/corpus-contract.md Git P2"
+      ],
+      "description": "git rebuild used a snapshot (snapshot-plus-tail)",
+      "at": "final",
+      "check": {
+        "op": "eq",
+        "path": "storage.snapshot_refs.p2",
+        "value": 1
+      },
+      "expect": "pass",
+      "stages": [
+        "rebuild"
+      ],
+      "backends": [
+        "git"
+      ]
+    },
+    {
+      "id": "P2.full-wal",
+      "set": "main",
+      "authority": "shipped-calibration",
+      "source": [
+        "design/corpus-contract.md Git P2"
+      ],
+      "description": "full-WAL reconstruction had no snapshot",
+      "at": "final",
+      "check": {
+        "op": "eq",
+        "path": "storage.snapshot_refs.p2",
+        "value": 0
+      },
+      "expect": "pass",
+      "stages": [
+        "full-wal"
+      ],
+      "backends": [
+        "git"
+      ]
+    }
+  ]
+}

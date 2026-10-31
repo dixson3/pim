@@ -1,0 +1,90 @@
+{
+  "schema": "pim-regression-fixture/v1",
+  "family": "X1",
+  "description": "cross-namespace blocks prerequisite, a missing endpoint via an exact namespace-subset copy, and an inert URL ref",
+  "replica": "fixture",
+  "actor": "alice",
+  "namespaces": [
+    {
+      "name": "xa",
+      "app": "issue"
+    },
+    {
+      "name": "xb",
+      "app": "issue"
+    }
+  ],
+  "steps": [
+    {
+      "do": "command",
+      "id": "d",
+      "ns": "xb",
+      "name": "create",
+      "args": {
+        "title": "Foreign prerequisite"
+      },
+      "label": "d"
+    },
+    {
+      "do": "command",
+      "id": "x",
+      "ns": "xa",
+      "name": "create",
+      "args": {
+        "title": "Dependent"
+      },
+      "label": "x"
+    },
+    {
+      "do": "verb",
+      "id": "fe",
+      "ns": "xa",
+      "verb": "edge_add",
+      "args": {
+        "from": "$x",
+        "to": "$d",
+        "type": "blocks",
+        "to-namespace": "xb"
+      },
+      "edge_label": "fe"
+    },
+    {
+      "do": "verb",
+      "id": "xr",
+      "ns": "xa",
+      "verb": "ref_add",
+      "args": {
+        "node": "$x",
+        "kind": "url",
+        "target": "https://tracker.invalid/ISSUE-7",
+        "role": "tracks"
+      },
+      "ref_label": "xr"
+    },
+    {
+      "do": "checkpoint",
+      "id": "open"
+    },
+    {
+      "do": "command",
+      "id": "close_d",
+      "ns": "xb",
+      "name": "close",
+      "args": {
+        "id": "$d",
+        "reason": "done"
+      }
+    }
+  ],
+  "queries": [
+    {
+      "q": "subset_readiness",
+      "name": "subset_xa",
+      "ns": "xa",
+      "copy": [
+        "xa"
+      ]
+    }
+  ],
+  "reopen_probes": []
+}

@@ -1,0 +1,31 @@
+[package]
+name = "pim-regression"
+description = "pim: non-published H0 regression harness (strict fixture loader, real-backend runner, fail-closed certifier)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "pim-regression"
+path = "src/bin/pim-regression.rs"
+
+# Test-support only. Production crates are consumed, never modified; their
+# semantics are what is observed.
+[dependencies]
+pim-core = { workspace = true }
+pim-app = { path = "../pim-app" }
+pim-sqlite = { path = "../pim-sqlite" }
+pim-git = { path = "../pim-git" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+hex = { workspace = true }
+tempfile = { workspace = true }
+# Raw access is confined to `defects` (malformed-injection companions).
+rusqlite = { workspace = true }

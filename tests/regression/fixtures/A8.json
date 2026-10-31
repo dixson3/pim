@@ -1,0 +1,63 @@
+{
+  "schema": "pim-regression-fixture/v1",
+  "family": "A8",
+  "description": "viewing and listing an unfinished prerequisite does not release its dependent",
+  "replica": "fixture",
+  "actor": "alice",
+  "namespaces": [
+    {
+      "name": "work",
+      "app": "issue"
+    }
+  ],
+  "steps": [
+    {
+      "do": "command",
+      "id": "t2",
+      "ns": "work",
+      "name": "create",
+      "args": {
+        "title": "Prerequisite"
+      },
+      "label": "t2"
+    },
+    {
+      "do": "command",
+      "id": "t1",
+      "ns": "work",
+      "name": "create",
+      "args": {
+        "title": "Dependent",
+        "needs": "$t2"
+      },
+      "label": "t1"
+    },
+    {
+      "do": "read",
+      "id": "view",
+      "ns": "work",
+      "query": {
+        "q": "show",
+        "name": "view",
+        "ns": "work",
+        "node": "$t2"
+      }
+    },
+    {
+      "do": "read",
+      "id": "list",
+      "ns": "work",
+      "query": {
+        "q": "command",
+        "name": "list",
+        "ns": "work",
+        "command": "ready",
+        "extract": [
+          "ready"
+        ]
+      }
+    }
+  ],
+  "queries": [],
+  "reopen_probes": []
+}

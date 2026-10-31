@@ -1,0 +1,91 @@
+{
+  "schema": "pim-regression-fixture/v1",
+  "family": "P2",
+  "description": "two identical supports edges between the same nodes in an unbound namespace; one removed after a snapshot",
+  "replica": "fixture",
+  "actor": "alice",
+  "namespaces": [
+    {
+      "name": "p2",
+      "app": null
+    }
+  ],
+  "steps": [
+    {
+      "do": "verb",
+      "id": "c",
+      "ns": "p2",
+      "verb": "node_create",
+      "args": {
+        "kind": "claim",
+        "prop-str": [
+          "title=c"
+        ]
+      },
+      "label": "c"
+    },
+    {
+      "do": "verb",
+      "id": "e",
+      "ns": "p2",
+      "verb": "node_create",
+      "args": {
+        "kind": "evidence",
+        "prop-str": [
+          "title=e"
+        ]
+      },
+      "label": "e"
+    },
+    {
+      "do": "verb",
+      "id": "pe1",
+      "ns": "p2",
+      "verb": "edge_add",
+      "args": {
+        "from": "$e",
+        "to": "$c",
+        "type": "supports",
+        "prop": [
+          "weight=1"
+        ]
+      },
+      "edge_label": "pe1"
+    },
+    {
+      "do": "verb",
+      "id": "pe2",
+      "ns": "p2",
+      "verb": "edge_add",
+      "args": {
+        "from": "$e",
+        "to": "$c",
+        "type": "supports",
+        "prop": [
+          "weight=1"
+        ]
+      },
+      "edge_label": "pe2"
+    },
+    {
+      "do": "checkpoint",
+      "id": "two"
+    },
+    {
+      "do": "snapshot_point",
+      "id": "snap"
+    },
+    {
+      "do": "verb",
+      "id": "rm1",
+      "ns": "p2",
+      "verb": "edge_rm",
+      "args": {
+        "from": "$e",
+        "edge": "$pe1"
+      }
+    }
+  ],
+  "queries": [],
+  "reopen_probes": []
+}

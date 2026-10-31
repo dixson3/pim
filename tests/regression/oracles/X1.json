@@ -1,0 +1,140 @@
+{
+  "schema": "pim-regression-oracle/v1",
+  "family": "X1",
+  "normalization": [
+    "wall-clock fields omitted from logical observations: node created_at/closed_at and comment at",
+    "scratch paths/URIs are not compared",
+    "ids, multiplicity, lineage edges, refs, comment actors, tombstones and journal counts are compared exactly"
+  ],
+  "assertions": [
+    {
+      "id": "X1.foreign-blocks",
+      "set": "main",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-008 S-19",
+        "plan-008 S-20",
+        "plan-009 B-10",
+        "plan-009 B-11",
+        "ADR 0013"
+      ],
+      "description": "an open foreign prerequisite blocks",
+      "at": "open",
+      "check": {
+        "op": "contains",
+        "path": "readiness.xa.blocked",
+        "value": "x"
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "X1.foreign-releases",
+      "set": "main",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-008 S-19",
+        "plan-008 S-20",
+        "plan-009 B-10",
+        "plan-009 B-11",
+        "ADR 0013"
+      ],
+      "description": "the real foreign prerequisite releases by its own completion",
+      "at": "final",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "contains",
+            "path": "readiness.xa.ready",
+            "value": "x"
+          },
+          {
+            "op": "eq",
+            "path": "nodes.x.edges_out.0.to",
+            "value": "d"
+          },
+          {
+            "op": "eq",
+            "path": "nodes.x.edges_out.0.to_present",
+            "value": true
+          },
+          {
+            "op": "eq",
+            "path": "nodes.d.ns",
+            "value": "xb"
+          }
+        ]
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "X1.missing-endpoint",
+      "set": "main",
+      "authority": "shipped-calibration",
+      "source": [
+        "plan-008 S-19",
+        "plan-008 S-20",
+        "plan-009 B-10",
+        "plan-009 B-11",
+        "ADR 0013"
+      ],
+      "description": "with the endpoint absent (exact copy of xa only) the dependent stays blocked — distinguishable from a satisfied foreign prerequisite",
+      "at": "final",
+      "check": {
+        "op": "contains",
+        "path": "queries.subset_xa.result.blocked",
+        "value": "x"
+      },
+      "expect": "pass",
+      "stages": [
+        "live",
+        "reopen"
+      ]
+    },
+    {
+      "id": "X1.inert-ref",
+      "set": "main",
+      "authority": "accepted",
+      "source": [
+        "plan-008 S-19",
+        "plan-008 S-20",
+        "plan-009 B-10",
+        "plan-009 B-11",
+        "ADR 0013"
+      ],
+      "description": "the ExternalRef is retained verbatim and resolves to nothing",
+      "at": "final",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "len",
+            "path": "nodes.x.refs",
+            "value": 1
+          },
+          {
+            "op": "eq",
+            "path": "nodes.x.refs.0.target",
+            "value": "https://tracker.invalid/ISSUE-7"
+          },
+          {
+            "op": "eq",
+            "path": "nodes.x.refs.0.role",
+            "value": "tracks"
+          },
+          {
+            "op": "eq",
+            "path": "nodes.x.refs.0.kind",
+            "value": "url"
+          },
+          {
+            "op": "eq",
+            "path": "unlabeled_nodes",
+            "value": 0
+          }
+        ]
+      },
+      "expect": "pass"
+    }
+  ]
+}

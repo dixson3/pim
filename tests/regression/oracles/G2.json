@@ -1,0 +1,65 @@
+{
+  "schema": "pim-regression-oracle/v1",
+  "family": "G2",
+  "normalization": [
+    "wall-clock fields omitted from logical observations: node created_at/closed_at and comment at",
+    "scratch paths/URIs are not compared",
+    "ids, multiplicity, lineage edges, refs, comment actors, tombstones and journal counts are compared exactly"
+  ],
+  "assertions": [
+    {
+      "id": "G2.command-enforces",
+      "set": "calibration",
+      "authority": "shipped-calibration",
+      "source": [
+        "ADR 0007 R4 (G3)",
+        "pim-core/tests/appspec_apps.rs::appspec_guidance_app_inexpressible_rules_are_accepted"
+      ],
+      "description": "the remember command enforces same_kind with no journal change",
+      "at": "cmd_refused",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "eq",
+            "path": "error",
+            "value": "appspec_violation"
+          },
+          {
+            "op": "eq",
+            "path": "journal_delta",
+            "value": 0
+          }
+        ]
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "G2.generic-permissive",
+      "set": "calibration",
+      "authority": "shipped-calibration",
+      "source": [
+        "ADR 0007 R4 (G3)",
+        "pim-core/tests/appspec_apps.rs::appspec_guidance_app_inexpressible_rules_are_accepted"
+      ],
+      "description": "generic edge writes do not inherit command policy (current, by design)",
+      "at": "final",
+      "check": {
+        "op": "all",
+        "checks": [
+          {
+            "op": "eq",
+            "path": "nodes.gd.edges_out.0.type",
+            "value": "supersedes"
+          },
+          {
+            "op": "eq",
+            "path": "nodes.gd.edges_out.0.to",
+            "value": "r1"
+          }
+        ]
+      },
+      "expect": "pass"
+    }
+  ]
+}

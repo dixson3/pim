@@ -1,0 +1,67 @@
+{
+  "schema": "pim-regression-fixture/v1",
+  "family": "N1",
+  "description": "a related b, b related a, in a deliberately unbound namespace",
+  "replica": "fixture",
+  "actor": "alice",
+  "namespaces": [
+    {
+      "name": "rel",
+      "app": null
+    }
+  ],
+  "steps": [
+    {
+      "do": "verb",
+      "id": "a",
+      "ns": "rel",
+      "verb": "node_create",
+      "args": {
+        "kind": "concept",
+        "prop-str": [
+          "title=a"
+        ]
+      },
+      "label": "a"
+    },
+    {
+      "do": "verb",
+      "id": "b",
+      "ns": "rel",
+      "verb": "node_create",
+      "args": {
+        "kind": "concept",
+        "prop-str": [
+          "title=b"
+        ]
+      },
+      "label": "b"
+    },
+    {
+      "do": "verb",
+      "id": "ab",
+      "ns": "rel",
+      "verb": "edge_add",
+      "args": {
+        "from": "$a",
+        "to": "$b",
+        "type": "related"
+      },
+      "edge_label": "ab"
+    },
+    {
+      "do": "verb",
+      "id": "ba",
+      "ns": "rel",
+      "verb": "edge_add",
+      "args": {
+        "from": "$b",
+        "to": "$a",
+        "type": "related"
+      },
+      "edge_label": "ba"
+    }
+  ],
+  "queries": [],
+  "reopen_probes": []
+}

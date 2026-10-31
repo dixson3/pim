@@ -9,6 +9,7 @@ members = [
     "crates/pim-formula",
     "crates/pim-node",
     "crates/pim-py",
+    "crates/pim-regression",
 ]
 exclude = ["crates/pim-linkprobe"]
 

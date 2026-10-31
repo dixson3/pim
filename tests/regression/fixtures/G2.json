@@ -1,0 +1,67 @@
+{
+  "schema": "pim-regression-fixture/v1",
+  "family": "G2",
+  "description": "the command refuses guidance-supersedes-rule (same_kind); a generic edge write is accepted",
+  "replica": "fixture",
+  "actor": "alice",
+  "namespaces": [
+    {
+      "name": "rules",
+      "app": "guidance"
+    }
+  ],
+  "steps": [
+    {
+      "do": "command",
+      "id": "r1",
+      "ns": "rules",
+      "name": "remember",
+      "args": {
+        "text": "Rule",
+        "scope": "repo"
+      },
+      "label": "r1"
+    },
+    {
+      "do": "command",
+      "id": "gd",
+      "ns": "rules",
+      "name": "remember",
+      "args": {
+        "text": "Guide",
+        "scope": "repo",
+        "kind": "guidance"
+      },
+      "label": "gd"
+    },
+    {
+      "do": "command",
+      "id": "cmd_refused",
+      "ns": "rules",
+      "name": "remember",
+      "args": {
+        "text": "x",
+        "scope": "repo",
+        "kind": "guidance",
+        "supersedes": "$r1"
+      },
+      "expect": {
+        "error": "appspec_violation"
+      }
+    },
+    {
+      "do": "verb",
+      "id": "generic",
+      "ns": "rules",
+      "verb": "edge_add",
+      "args": {
+        "from": "$gd",
+        "to": "$r1",
+        "type": "supersedes"
+      },
+      "edge_label": "gen"
+    }
+  ],
+  "queries": [],
+  "reopen_probes": []
+}

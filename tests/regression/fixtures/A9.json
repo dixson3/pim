@@ -1,0 +1,48 @@
+{
+  "schema": "pim-regression-fixture/v1",
+  "family": "A9",
+  "description": "tombstoning an unfinished prerequisite",
+  "replica": "fixture",
+  "actor": "alice",
+  "namespaces": [
+    {
+      "name": "work",
+      "app": "issue"
+    }
+  ],
+  "steps": [
+    {
+      "do": "command",
+      "id": "t2",
+      "ns": "work",
+      "name": "create",
+      "args": {
+        "title": "Prerequisite"
+      },
+      "label": "t2"
+    },
+    {
+      "do": "command",
+      "id": "t1",
+      "ns": "work",
+      "name": "create",
+      "args": {
+        "title": "Dependent",
+        "needs": "$t2"
+      },
+      "label": "t1"
+    },
+    {
+      "do": "verb",
+      "id": "rm",
+      "ns": "work",
+      "verb": "node_rm",
+      "args": {
+        "id": "$t2",
+        "yes": true
+      }
+    }
+  ],
+  "queries": [],
+  "reopen_probes": []
+}
