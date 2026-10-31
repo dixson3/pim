@@ -1,0 +1,100 @@
+$ cargo test --locked -p pim-sqlite -p pim-git --test journal --test sync --test safe_open --test strict_decode
+   Compiling syn v3.0.9
+   Compiling syn v2.0.119
+   Compiling serde_derive v1.0.229
+   Compiling thiserror-impl v2.0.21
+   Compiling thiserror v2.0.21
+   Compiling zerocopy-derive v0.8.63
+   Compiling gix-macros v0.2.0
+   Compiling gix-protocol v0.67.0
+   Compiling gix v0.89.0
+   Compiling serde v1.0.229
+   Compiling zerocopy v0.8.63
+   Compiling pim-core v0.1.0 (/Users/james/workspace/dixson3/pim/.worktrees/plan-013-james-dixson-079bc7/crates/pim-core)
+   Compiling pim-sqlite v0.1.0 (/Users/james/workspace/dixson3/pim/.worktrees/plan-013-james-dixson-079bc7/crates/pim-sqlite)
+   Compiling half v2.7.1
+   Compiling serde_cbor_2 v0.13.0
+   Compiling pim-git v0.1.0 (/Users/james/workspace/dixson3/pim/.worktrees/plan-013-james-dixson-079bc7/crates/pim-git)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.52s
+     Running tests/journal.rs (/tmp/pim-p013-final/debug/deps/journal-c31ba543b018fa9f)
+
+running 5 tests
+test open_rejects_non_repo ... ok
+test namespaces_are_isolated_and_validated ... ok
+test rebuild_equivalence_memory_vs_git_bare ... ok
+test snapshot_replay_equivalence ... ok
+test object_layout_matches_grite_wal ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+     Running tests/strict_decode.rs (/tmp/pim-p013-final/debug/deps/strict_decode-2515c295d0f96542)
+
+running 7 tests
+test decode_chunk_refuses_unknown_fields_for_every_op_variant ... ok
+test valid_stream_keeps_exact_identities_through_wal_snapshot_and_reopen ... ok
+test unknown_field_in_snapshot_payload_is_refused ... ok
+test warm_rebuild_failure_keeps_prior_projection ... ok
+test unknown_field_on_wal_iota_envelope_is_refused ... ok
+test unknown_field_in_wal_op_is_refused_without_lossy_snapshot ... ok
+test unknown_field_in_wal_flattened_edge_and_unit_variant_is_refused ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.54s
+
+     Running tests/sync.rs (/tmp/pim-p013-final/debug/deps/sync-d7a3f2278a5ae223)
+
+running 2 tests
+test sync_converges_after_rejected_push_and_dedupes_by_event_id ... ok
+test sync_converges ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.52s
+
+     Running tests/journal.rs (/tmp/pim-p013-final/debug/deps/journal-458396c97e8f522f)
+
+running 6 tests
+test replay_orders_by_lamport_then_replica ... ok
+test namespaces_are_separated ... ok
+test append_is_transactional_on_duplicate_key ... ok
+test file_db_uses_wal_and_persists_schema_version ... ok
+test rebuild_equivalence_exact_from_copied_iotas ... ok
+test rebuild_equivalence_memory_vs_sqlite_file ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/safe_open.rs (/tmp/pim-p013-final/debug/deps/safe_open-8fa3738a22f532a3)
+
+running 31 tests
+test absent_parent_is_not_created_by_open ... ok
+test absent_path_is_created_and_reopens ... ok
+test foreign_populated_database_is_refused ... ok
+test committed_wal_only_future_version_without_shm_is_refused_preserved ... ok
+test committed_wal_only_metadata_removal_is_refused_not_restamped ... ok
+test backfilled_wal_future_version_is_refused_preserved ... ok
+test committed_wal_only_future_version_with_shm_is_refused_preserved ... ok
+test clean_valid_wal_store_reopens_without_authoritative_change ... ok
+test hot_rollback_journal_is_unsupported_and_preserved ... ok
+test leftover_shm_only_invalid_store_is_refused_preserving_main ... ok
+test d18_valid_writer_then_metadata_removal_is_refused_without_restamp ... ok
+test duplicate_version_rows_are_refused ... ok
+test memory_is_supported ... ok
+test metadata_only_store_without_journal_is_refused ... ok
+test committed_valid_wal_only_rows_are_admitted_and_visible ... ok
+test harmless_extra_table_and_column_are_admitted ... ok
+test leftover_shm_only_valid_store_is_admitted ... ok
+test non_sqlite_bytes_are_refused ... ok
+test schema_empty_sqlite_file_is_refused ... ok
+test live_writer_second_handle_is_admitted_and_sees_committed_wal ... ok
+test clean_valid_delete_store_is_admitted_with_data_intact ... ok
+test zero_byte_existing_file_is_refused_not_adopted ... ok
+test unknown_field_in_second_namespace_is_refused ... ok
+test valid_multi_namespace_store_reopens ... ok
+test live_writer_unknown_field_in_wal_any_namespace_is_refused_preserving_main_and_wal ... ok
+test missing_meta_table_is_refused ... ok
+test missing_performance_index_is_admitted_and_not_recreated ... ok
+test unknown_op_variant_is_refused_before_any_mutation ... ok
+test unknown_typed_op_field_is_refused_through_real_open_without_mutation ... ok
+test malformed_required_structures_are_refused_unchanged ... ok
+test malformed_and_unsupported_version_values_are_refused_unchanged ... ok
+
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+
+EXIT_CODE=0

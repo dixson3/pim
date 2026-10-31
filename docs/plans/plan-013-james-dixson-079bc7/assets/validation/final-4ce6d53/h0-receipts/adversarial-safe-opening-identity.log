@@ -1,0 +1,38 @@
+ok   exit=0 expected=0 :: original report :: 
+ok   exit=2 expected=2 :: r2: sync schedule relabelled and rejection assertion deleted :: P2.main/git/library/sync:rejected-push-retry: unusable evidence: recorded schedule Some(String("a-then-b")) is not the cell's schedule rejected-push-retry
+ok   exit=2 expected=2 :: r2: sync operations trace deleted :: P2.main/git/library/sync:rejected-push-retry: unusable evidence: missing operations
+ok   exit=2 expected=2 :: r2: sync operations trace reordered :: P2.main/git/library/sync:rejected-push-retry: unusable evidence: operation trace [(Some("sync"), Some("b")), (Some("push-without-pull"), Some("b")), (Some("sync"), Some("a")), (Some("sync"), Some("a"))] != canonical rejected-push-retry trace
+ok   exit=2 expected=2 :: r2: fixture step scope deleted :: N1.main/sqlite/library/live: unusable evidence: step scopes {"ab", "b", "ba"} != fixture steps {"a", "ab", "b", "ba"}
+ok   exit=2 expected=2 :: r2: failed step recorded with expectation_met=true :: N1.main/sqlite/library/live: unusable evidence: step a: expectation_met=true contradicts its outcome (recomputed false)
+ok   exit=2 expected=2 :: r2: contradictory step (ok=true with an error) :: N1.main/sqlite/library/live: unusable evidence: step a: ok=true contradicts error=Some("conflict")
+ok   exit=2 expected=2 :: r2: exact-stream digest wrong :: P1.main/sqlite/library/replay-exact: unusable evidence: stream digest is not the pinned stream
+ok   exit=2 expected=2 :: r2: exact-stream digests missing :: P1.main/sqlite/library/replay-exact: unusable evidence: stream digest is not the pinned stream
+ok   exit=2 expected=2 :: r2: exact-stream identity flag flipped :: P1.main/sqlite/library/replay-exact: unusable evidence: replayed digest contradicts iotas_identical
+ok   exit=2 expected=2 :: r2: label map removed :: N1.main/sqlite/library/live: unusable evidence: missing label_map
+ok   exit=2 expected=2 :: r2: label map with an invented label :: N1.main/sqlite/library/live: unusable evidence: label_map.nodes {"a", "b", "zz"} != declared {"a", "b"}
+ok   exit=2 expected=2 :: r2: label id not an id :: N1.main/sqlite/library/live: unusable evidence: label_map.nodes holds a non-id value
+ok   exit=2 expected=2 :: r2: CLI invocation removed :: I1.main/sqlite/cli/reopen: unusable evidence: reopen invocations {"app_list", "invalid", "list_after", "show_t1", "show_t1_after"} != program {"app_list", "invalid", "list_after", "ready", "show_t1", "show_t1_after"}
+ok   exit=2 expected=2 :: r2: CLI payload types contradict keys :: I1.main/sqlite/cli/reopen: unusable evidence: load.claim: data_types contradict data_keys
+ok   exit=2 expected=2 :: contradiction: D17 post digest changed, target_unchanged kept true :: D17.main/sqlite/library/admission: unusable evidence: target_unchanged contradicts the pre/post file digests
+ok   exit=2 expected=2 :: contradiction: D18 version row counted present, claimed absent :: D18.main/sqlite/library/admission: unusable evidence: version_row_absent_after contradicts the version row count
+ok   exit=2 expected=2 :: contradiction: D21 refused yet a decoded identity recorded :: D21.main/sqlite/library/decode: unusable evidence: refusal contradicts the decoded identity
+ok   exit=2 expected=2 :: contradiction: D21 post digest changed, protected_unchanged kept true :: D21.main/sqlite/library/decode: unusable evidence: protected_unchanged contradicts the pre/post file digests
+ok   exit=1 expected=1 :: regression: D17 consistently modified before refusal :: bootstrap measured a mismatch: ["D17.main/sqlite/library/admission: D17.refuse-without-mutation=UnexpectedFailure", "negative control NC-d17-refused-after-mutation not detected (expected UnexpectedFailure, got baseline already UnexpectedFailure)", "negative control NC-d17-admitted not detected (expected UnexpectedFailure, got baseline already UnexpectedFailure)"]
+ok   exit=1 expected=1 :: regression: D18 consistently adopted and stamped :: bootstrap measured a mismatch: ["D18.main/sqlite/library/admission: D18.refuse-unversioned-without-stamp=UnexpectedFailure", "negative control NC-d18-stamped-and-adopted not detected (expected UnexpectedFailure, got baseline already UnexpectedFailure)", "negative control NC-d18-refused-after-mutation not detected (expected UnexpectedFailure, got baseline already UnexpectedFailure)"]
+ok   exit=1 expected=1 :: regression: D21 consistently accepted with identity loss :: bootstrap measured a mismatch: ["D21.main/sqlite/library/decode: D21.identity-preserved-or-refused=UnexpectedFailure, D21.refused-without-mutation=UnexpectedFailure", "negative control NC-d21-accepted-identity-loss not detected (expected UnexpectedFailure, got baseline already UnexpectedFailure)", "negative control NC-d21-refused-after-mutation not detected (expected UnexpectedFailure, got baseline already UnexpectedFailure)"]
+ok   exit=2 expected=2 :: reviewer-1: empty assertion sets relabelled shipped-pass :: D17.main/sqlite/library/admission: assertion set [] != required ["D17.refuse-without-mutation"]
+ok   exit=2 expected=2 :: reviewer-2: verdicts forged to pass, observation removed :: D17.main/sqlite/library/admission: evaluated record has no observation
+ok   exit=2 expected=2 :: reviewer-3: invented assertion ids with real defect observations :: D17.main/sqlite/library/admission: assertion set ["made-up"] != required ["D17.refuse-without-mutation"]
+ok   exit=0 expected=0 :: verdicts forged to pass, observation kept (no-op for this profile) :: 
+ok   exit=2 expected=2 :: duplicated assertion :: D17.main/sqlite/library/admission: assertion set ["D17.refuse-without-mutation", "D17.refuse-without-mutation"] != required ["D17.refuse-without-mutation"]
+ok   exit=2 expected=2 :: observation edited, digest kept :: D17.main/sqlite/library/admission: observation does not match its recorded digest
+ok   exit=2 expected=2 :: observation edited to look correct and re-digested :: D21.main/sqlite/library/decode: unusable evidence: identity_preserved contradicts the ids
+ok   exit=2 expected=2 :: record metadata changed :: D17.main/sqlite/library/admission: record metadata differs from the manifest cell
+ok   exit=2 expected=2 :: stale oracle digest in record :: D17.main/sqlite/library/admission: stale or altered sources/fixture/oracle digests/historical record
+ok   exit=2 expected=2 :: selected record omitted :: missing D17.main/sqlite/library/admission
+ok   exit=2 expected=2 :: selected record duplicated :: duplicate D17.main/sqlite/library/admission
+ok   exit=2 expected=2 :: unselected mandatory cell turned into a setup error, bootstrap summary kept :: I1.main/sqlite/library/live: required cell was not evaluated (SetupError: forged)
+ok   exit=2 expected=2 :: negative control relabelled :: recorded negative controls differ from a recomputation over the recorded evidence
+ok   exit=2 expected=2 :: report marked synthetic :: synthetic records never certify a real capability
+adversarial PASS
+EXIT_CODE=0

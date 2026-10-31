@@ -1,0 +1,15 @@
+$ cargo test --locked -p pim-regression --test surface_smoke
+   Compiling pim-regression v0.1.0 (/Users/james/workspace/dixson3/pim/.worktrees/plan-013-james-dixson-079bc7/crates/pim-regression)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.87s
+     Running tests/surface_smoke.rs (/tmp/pim-p013-final/debug/deps/surface_smoke-a954287b895eb3f6)
+
+running 5 tests
+test surface_payload_validation_matrix ... ok
+test surface_check_script_rejects_unknown_modes ... ok
+test surface_cli_missing_binary_is_infrastructure_failure ... ok
+test surface_rust_facade_cells_are_labelled_and_runtime_cells_not_run ... ok
+test surface_cli_cells_assert_semantics_after_reopen_on_both_backends ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.68s
+
+EXIT_CODE=0
