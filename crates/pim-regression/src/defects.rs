@@ -1,4 +1,5 @@
-//! Fresh defect companions D17, D21 and D22 (identity mode `injected-raw`).
+//! Fresh defect companions D17, D18, D21 and D22 (identity mode
+//! `injected-raw`).
 //!
 //! This is the ONLY module that writes malformed input, and only into
 //! scratch stores it just created with valid writers. Every observation
@@ -25,6 +26,7 @@ pub fn run(corpus: &Corpus, spec: &CellSpec, scratch: &Scratch) -> Result<(Value
     let dir = scratch.fresh_dir(&spec.family)?;
     let obs = match spec.family.as_str() {
         "D17" => d17(&dir)?,
+        "D18" => d18(&dir)?,
         "D21" => d21(&dir)?,
         "D22" => d22(&dir)?,
         f => return Err(SetupError(format!("no companion for {f}"))),
@@ -115,28 +117,98 @@ fn d21(dir: &Path) -> Result<Value, SetupError> {
         )?;
     }
     let stored_op: String = rusqlite::Connection::open(&db)?.query_row("SELECT op FROM iota", [], |r| r.get(0))?;
-    let j = pim_sqlite::SqliteJournal::open(&db)?;
-    let res = j.replay(&Namespace::new(ns));
-    let (refused, code, derived, reencoded) = match &res {
-        Err(e) => (true, Some(e.code()), None, None),
+    // The refusal may come at admission (open) or at decode (replay): both
+    // are observed results, never a setup error (plan-013 C5/C6).
+    let pre = files(dir)?;
+    let (res, phase) = match pim_sqlite::SqliteJournal::open(&db) {
+        Err(e) => (Err(e), Some("open")),
+        Ok(j) => {
+            let r = j.replay(&Namespace::new(ns));
+            let phase = r.is_err().then_some("replay");
+            drop(j);
+            (r, phase)
+        }
+    };
+    let post = files(dir)?;
+    let (refused, code, message, derived, reencoded) = match &res {
+        Err(e) => (true, Some(e.code()), Some(e.to_string()), None, None),
         Ok(v) => {
             let i = v.first().ok_or_else(|| SetupError("replay returned nothing".into()))?;
-            (false, None, Some(i.derived_node_id().to_hex()), Some(serde_json::to_value(&i.op)?))
+            (false, None, None, Some(i.derived_node_id().to_hex()), Some(serde_json::to_value(&i.op)?))
         }
     };
     let by_ok = res.as_ref().ok().and_then(|v| v.first()).map(|i| i.by == Some(ActorId::new("alice")));
     Ok(json!({
         "owner": "#21",
         "provenance": "hand-injected: one iota row whose op carries an unknown field, with its id computed over that field as a future writer would; not produced by a valid current writer",
-        "operation": "pim_sqlite::SqliteJournal::replay",
+        "operation": "pim_sqlite::SqliteJournal::open + replay",
         "stored_target": target,
         "stored_op": stored_op,
         "refused": refused,
+        "refusal_phase": phase,
         "error_code": code,
+        "error_message": message,
         "decoded_op": reencoded,
         "derived_after_decode": derived,
         "identity_preserved": derived.as_deref() == Some(target.as_str()),
         "actor_preserved": by_ok,
+        "pre": {"files": pre},
+        "post": {"files": post},
+        "protected_unchanged": pre == post,
+    }))
+}
+
+/// Rows and `schema_version` rows, read without writing (DELETE-mode file,
+/// read-only connection: no sidecar is created).
+fn d18_counts(db: &Path) -> Result<(i64, i64), SetupError> {
+    let c = rusqlite::Connection::open_with_flags(db, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+    let rows: i64 = c.query_row("SELECT COUNT(*) FROM iota", [], |r| r.get(0))?;
+    let versions: i64 = c.query_row("SELECT COUNT(*) FROM meta WHERE key = 'schema_version'", [], |r| r.get(0))?;
+    Ok((rows, versions))
+}
+
+/// #18: a store written by a valid writer whose version metadata was then
+/// removed must be refused, never silently stamped and adopted.
+fn d18(dir: &Path) -> Result<Value, SetupError> {
+    let db = dir.join("d18.db");
+    {
+        let mut s = Store::new(pim_sqlite::SqliteJournal::open(&db)?, ReplicaId::new("valid"));
+        s.apply(&Namespace::new("d18"), vec![Mutation::create("thing", title("valid writer"))])?;
+    }
+    {
+        // Hand-injection: rollback journal (single file), version row removed.
+        let c = rusqlite::Connection::open(&db)?;
+        let _mode: String = c.query_row("PRAGMA journal_mode=DELETE", [], |r| r.get(0))?;
+        c.execute("DELETE FROM meta WHERE key = 'schema_version'", [])?;
+    }
+    let (rows_before, versions_before) = d18_counts(&db)?;
+    if versions_before != 0 || rows_before == 0 {
+        return Err(SetupError(format!("D18 injection failed: rows={rows_before} versions={versions_before}")));
+    }
+    let pre = files(dir)?;
+    let res = pim_sqlite::SqliteJournal::open(&db);
+    let (refused, code, message) = match &res {
+        Ok(_) => (false, None, None),
+        Err(e) => (true, Some(e.code()), Some(e.to_string())),
+    };
+    drop(res);
+    let post = files(dir)?;
+    let (rows_after, versions_after) = d18_counts(&db)?;
+    Ok(json!({
+        "owner": "#18",
+        "provenance": "hand-injected: a valid-writer scratch store switched to journal_mode=DELETE, then its meta.schema_version row deleted; not produced by any valid writer",
+        "operation": "pim_sqlite::SqliteJournal::open(existing file)",
+        "refused": refused,
+        "error_code": code,
+        "error_message": message,
+        "pre": {"files": pre},
+        "post": {"files": post},
+        "target_unchanged": pre == post,
+        "rows_before": rows_before,
+        "rows_after": rows_after,
+        "version_rows_after": versions_after,
+        "version_row_absent_after": versions_after == 0,
+        "rows_preserved": rows_after == rows_before,
     }))
 }
 
