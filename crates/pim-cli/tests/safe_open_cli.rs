@@ -45,7 +45,11 @@ fn pim(cwd: &Path, args: &[&str]) -> (i32, Option<String>) {
 fn store_with(dir: &Path, sql: &str) -> String {
     let db = dir.join("s.db");
     let store = format!("sqlite:{}", db.display());
-    assert_eq!(pim(dir, &["--store", &store, "init", "--app", "issue"]).0, 0, "setup init");
+    assert_eq!(
+        pim(dir, &["--store", &store, "init", "--app", "issue"]).0,
+        0,
+        "setup init"
+    );
     // Drop the local config the setup wrote; the edited store is the input.
     let _ = std::fs::remove_dir_all(dir.join(".pim"));
     // Raw edit through an admitted production handle, closed cleanly.
@@ -67,7 +71,10 @@ fn refused_unchanged(dir: &Path, args: &[&str], case: &str) {
         matches!(err.as_deref(), Some("internal_error" | "unsupported")),
         "{case}: exit {code} with {err:?}, not a store refusal"
     );
-    assert!(tree(dir) == before, "{case}: refused (exit {code}) but files changed");
+    assert!(
+        tree(dir) == before,
+        "{case}: refused (exit {code}) but files changed"
+    );
 }
 
 #[test]
@@ -84,14 +91,20 @@ fn zero_byte_store_is_refused_by_list_and_init() {
 #[test]
 fn future_and_missing_version_are_refused_without_config_or_stamp() {
     for (case, sql) in [
-        ("future", "UPDATE meta SET value = '999' WHERE key = 'schema_version';"),
+        (
+            "future",
+            "UPDATE meta SET value = '999' WHERE key = 'schema_version';",
+        ),
         ("missing", "DELETE FROM meta WHERE key = 'schema_version';"),
     ] {
         let d = tempfile::tempdir().unwrap();
         let store = store_with(d.path(), sql);
         refused_unchanged(d.path(), &["--store", &store, "node", "list"], case);
         refused_unchanged(d.path(), &["--store", &store, "init"], case);
-        assert!(!d.path().join(".pim").exists(), "{case}: init wrote local config");
+        assert!(
+            !d.path().join(".pim").exists(),
+            "{case}: init wrote local config"
+        );
     }
 }
 
@@ -108,7 +121,10 @@ fn pre_resolution_with_bad_arguments_does_not_modify_store() {
         let before = tree(d.path());
         let (code, _) = pim(d.path(), &args);
         assert_ne!(code, 0, "{args:?}");
-        assert!(tree(d.path()) == before, "{args:?}: store or config changed");
+        assert!(
+            tree(d.path()) == before,
+            "{args:?}: store or config changed"
+        );
     }
 }
 
@@ -116,6 +132,9 @@ fn pre_resolution_with_bad_arguments_does_not_modify_store() {
 fn valid_existing_store_still_works() {
     let d = tempfile::tempdir().unwrap();
     let store = store_with(d.path(), "SELECT 1;");
-    assert_eq!(pim(d.path(), &["--store", &store, "node", "list"]), (0, None));
+    assert_eq!(
+        pim(d.path(), &["--store", &store, "node", "list"]),
+        (0, None)
+    );
     assert_eq!(pim(d.path(), &["--store", &store, "init"]), (0, None));
 }

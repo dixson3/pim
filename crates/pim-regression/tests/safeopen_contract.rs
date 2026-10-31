@@ -46,17 +46,28 @@ fn records() -> &'static Vec<CellRecord> {
 }
 
 fn rec(id: &str) -> CellRecord {
-    records().iter().find(|r| r.cell_id == id).unwrap_or_else(|| panic!("no record {id}")).clone()
+    records()
+        .iter()
+        .find(|r| r.cell_id == id)
+        .unwrap_or_else(|| panic!("no record {id}"))
+        .clone()
 }
 
 fn oracle_assertion(id: &str) -> Value {
     let fam = id.split('.').next().unwrap();
     let text = std::fs::read_to_string(
-        Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../tests/regression/oracles/{fam}.json")),
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join(format!("../../tests/regression/oracles/{fam}.json")),
     )
     .unwrap();
     let o: Value = serde_json::from_str(&text).unwrap();
-    o["assertions"].as_array().unwrap().iter().find(|a| a["id"] == id).unwrap().clone()
+    o["assertions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|a| a["id"] == id)
+        .unwrap()
+        .clone()
 }
 
 #[test]
@@ -82,13 +93,23 @@ fn safeopen_predicates_are_unchanged_and_d21_refusal_is_explicit() {
 
 #[test]
 fn safeopen_original_expectations_now_judge_unexpected_defect_pass() {
-    if !pim_regression::isolation::reexec_hermetic("safeopen_original_expectations_now_judge_unexpected_defect_pass") {
+    if !pim_regression::isolation::reexec_hermetic(
+        "safeopen_original_expectations_now_judge_unexpected_defect_pass",
+    ) {
         return;
     }
     // The plan-012 expected-defect expectations, reconstructed exactly.
     for (cell, assertion, signature) in [
-        (D17, "D17.refuse-without-mutation", json!({"op": "all", "checks": [{"op": "eq", "path": "refused", "value": true}, {"op": "eq", "path": "target_unchanged", "value": false}]})),
-        (D21, "D21.identity-preserved-or-refused", json!({"op": "all", "checks": [{"op": "eq", "path": "refused", "value": false}, {"op": "eq", "path": "identity_preserved", "value": false}]})),
+        (
+            D17,
+            "D17.refuse-without-mutation",
+            json!({"op": "all", "checks": [{"op": "eq", "path": "refused", "value": true}, {"op": "eq", "path": "target_unchanged", "value": false}]}),
+        ),
+        (
+            D21,
+            "D21.identity-preserved-or-refused",
+            json!({"op": "all", "checks": [{"op": "eq", "path": "refused", "value": false}, {"op": "eq", "path": "identity_preserved", "value": false}]}),
+        ),
     ] {
         let r = rec(cell);
         let obs = &r.evidence["observation"];
@@ -96,15 +117,25 @@ fn safeopen_original_expectations_now_judge_unexpected_defect_pass() {
         old["expect"] = json!("defect");
         old["signature"] = signature;
         let old: Assertion = serde_json::from_value(old).unwrap();
-        assert_eq!(judge(&old, obs), Verdict::UnexpectedDefectPass, "{cell}: old expectation");
+        assert_eq!(
+            judge(&old, obs),
+            Verdict::UnexpectedDefectPass,
+            "{cell}: old expectation"
+        );
         let cur: Assertion = serde_json::from_value(oracle_assertion(assertion)).unwrap();
-        assert_eq!(judge(&cur, obs), Verdict::ShippedPass, "{cell}: current expectation");
+        assert_eq!(
+            judge(&cur, obs),
+            Verdict::ShippedPass,
+            "{cell}: current expectation"
+        );
     }
 }
 
 #[test]
 fn safeopen_cells_measure_repair_and_d22_stays_defective() {
-    if !pim_regression::isolation::reexec_hermetic("safeopen_cells_measure_repair_and_d22_stays_defective") {
+    if !pim_regression::isolation::reexec_hermetic(
+        "safeopen_cells_measure_repair_and_d22_stays_defective",
+    ) {
         return;
     }
     let c = corpus();
@@ -112,33 +143,74 @@ fn safeopen_cells_measure_repair_and_d22_stays_defective() {
         let spec = c.manifest.cells.iter().find(|s| s.id == id).unwrap();
         assert!(spec.mandatory, "{id} is mandatory");
         let r = rec(id);
-        assert_eq!((r.execution_outcome, r.semantic_status, r.expectation_match), (ExecutionOutcome::Evaluated, SemanticStatus::ShippedPass, true), "{id}: {:?}", r.reason);
+        assert_eq!(
+            (r.execution_outcome, r.semantic_status, r.expectation_match),
+            (
+                ExecutionOutcome::Evaluated,
+                SemanticStatus::ShippedPass,
+                true
+            ),
+            "{id}: {:?}",
+            r.reason
+        );
         let o = &r.evidence["observation"];
         assert_eq!(o["refused"], true, "{id}");
-        assert_eq!(o["pre"]["files"], o["post"]["files"], "{id}: refused without mutation");
-        assert!(o["error_code"].is_string(), "{id}: refusal is an observed error, not a setup error");
+        assert_eq!(
+            o["pre"]["files"], o["post"]["files"],
+            "{id}: refused without mutation"
+        );
+        assert!(
+            o["error_code"].is_string(),
+            "{id}: refusal is an observed error, not a setup error"
+        );
     }
-    assert!(!c.manifest.cells.iter().any(|s| s.id == "D18.main/none/library/record"), "D18 not-run record replaced");
-    assert!(c.family("D18").unwrap().historical.is_some(), "D18 keeps its historical provenance");
+    assert!(
+        !c.manifest
+            .cells
+            .iter()
+            .any(|s| s.id == "D18.main/none/library/record"),
+        "D18 not-run record replaced"
+    );
+    assert!(
+        c.family("D18").unwrap().historical.is_some(),
+        "D18 keeps its historical provenance"
+    );
     let d22 = rec(D22);
-    assert_eq!((d22.semantic_status, d22.expectation_match), (SemanticStatus::MeasuredDefect, true));
+    assert_eq!(
+        (d22.semantic_status, d22.expectation_match),
+        (SemanticStatus::MeasuredDefect, true)
+    );
 }
 
 #[test]
 fn safeopen_profiles_keep_full_safety_refusing() {
     let c = corpus();
-    let cells = |n: &str| c.manifest.profiles.iter().find(|p| p.name == n).unwrap().cells.clone();
+    let cells = |n: &str| {
+        c.manifest
+            .profiles
+            .iter()
+            .find(|p| p.name == n)
+            .unwrap()
+            .cells
+            .clone()
+    };
     assert_eq!(cells("current-format-safety"), vec![D17, D18, D21, D22]);
     assert_eq!(cells("safe-opening-identity"), vec![D17, D18, D21]);
 }
 
 #[test]
 fn safeopen_controls_are_retargeted_and_introduce_real_faults() {
-    if !pim_regression::isolation::reexec_hermetic("safeopen_controls_are_retargeted_and_introduce_real_faults") {
+    if !pim_regression::isolation::reexec_hermetic(
+        "safeopen_controls_are_retargeted_and_introduce_real_faults",
+    ) {
         return;
     }
     let got = controls::run(&corpus(), records());
-    let find = |id: &str| got.iter().find(|k| k.id == id).unwrap_or_else(|| panic!("{id}"));
+    let find = |id: &str| {
+        got.iter()
+            .find(|k| k.id == id)
+            .unwrap_or_else(|| panic!("{id}"))
+    };
     for (id, expected) in [
         ("NC-unexpected-defect-pass", "UnexpectedDefectPass"),
         ("NC-defect-signature-changed", "DefectSignatureChanged"),
@@ -150,34 +222,71 @@ fn safeopen_controls_are_retargeted_and_introduce_real_faults() {
         ("NC-d21-refused-after-mutation", "UnexpectedFailure"),
     ] {
         let k = find(id);
-        assert!(k.detected, "{id}: expected {} observed {}", k.expected, k.observed);
+        assert!(
+            k.detected,
+            "{id}: expected {} observed {}",
+            k.expected, k.observed
+        );
         assert_eq!(k.expected, expected, "{id}");
     }
-    assert!(find("NC-unexpected-defect-pass").description.contains("#22"));
-    assert!(find("NC-defect-signature-changed").description.contains("#22"));
+    assert!(
+        find("NC-unexpected-defect-pass")
+            .description
+            .contains("#22")
+    );
+    assert!(
+        find("NC-defect-signature-changed")
+            .description
+            .contains("#22")
+    );
 }
 
 // ---- real report over D17/D18/D21/D22 (+ N1 for record-set controls) ------
 
 fn subset(dir: &Path) -> Corpus {
     let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/regression");
-    let mut m: Value = serde_json::from_str(&std::fs::read_to_string(src.join("manifest.json")).unwrap()).unwrap();
+    let mut m: Value =
+        serde_json::from_str(&std::fs::read_to_string(src.join("manifest.json")).unwrap()).unwrap();
     m["corpus"] = "test-safeopen".into();
     let fams = ["N1", "D17", "D18", "D21", "D22"];
-    m["families"] = m["families"].as_array().unwrap().iter().filter(|f| fams.contains(&f["id"].as_str().unwrap())).cloned().collect();
+    m["families"] = m["families"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|f| fams.contains(&f["id"].as_str().unwrap()))
+        .cloned()
+        .collect();
     m["streams"] = json!([]);
     let keep = ["N1.main/sqlite/library/live", D17, D18, D21, D22];
-    m["cells"] = m["cells"].as_array().unwrap().iter().filter(|c| keep.contains(&c["id"].as_str().unwrap())).cloned().collect();
+    m["cells"] = m["cells"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|c| keep.contains(&c["id"].as_str().unwrap()))
+        .cloned()
+        .collect();
     m["profiles"] = json!([
         {"name": "repaired", "description": "D17/D18/D21", "cells": [D17, D18, D21]},
         {"name": "safety", "description": "D17/D18/D21/D22", "cells": [D17, D18, D21, D22]},
     ]);
-    for rel in ["source-index.json", "fixtures/N1.json", "oracles/N1.json", "oracles/D17.json", "oracles/D18.json", "oracles/D21.json", "oracles/D22.json"] {
+    for rel in [
+        "source-index.json",
+        "fixtures/N1.json",
+        "oracles/N1.json",
+        "oracles/D17.json",
+        "oracles/D18.json",
+        "oracles/D21.json",
+        "oracles/D22.json",
+    ] {
         let to = dir.join(rel);
         std::fs::create_dir_all(to.parent().unwrap()).unwrap();
         std::fs::copy(src.join(rel), to).unwrap();
     }
-    std::fs::write(dir.join("manifest.json"), serde_json::to_string_pretty(&m).unwrap()).unwrap();
+    std::fs::write(
+        dir.join("manifest.json"),
+        serde_json::to_string_pretty(&m).unwrap(),
+    )
+    .unwrap();
     Corpus::load(dir).unwrap()
 }
 
@@ -188,32 +297,69 @@ fn safeopen_real_report_exits_and_forgeries() {
     }
     let d = tempfile::tempdir().unwrap();
     let c = subset(d.path());
-    let r = pim_regression::bootstrap(d.path(), &RunOptions { code_revision: "rev".into(), ..RunOptions::default() }).unwrap();
+    let r = pim_regression::bootstrap(
+        d.path(),
+        &RunOptions {
+            code_revision: "rev".into(),
+            ..RunOptions::default()
+        },
+    )
+    .unwrap();
     assert_eq!(r.bootstrap.exit, 0, "{:?}", r.bootstrap.reasons);
-    assert!(validate_report(&c, &r, false).is_empty(), "{:?}", validate_report(&c, &r, false));
+    assert!(
+        validate_report(&c, &r, false).is_empty(),
+        "{:?}",
+        validate_report(&c, &r, false)
+    );
     // Narrow repaired profile certifies; whole safety refuses for D22 only.
     let v = certify(&c, &r, "repaired", "rev", false);
     assert_eq!(v.exit, 0, "{:?}", v.reasons);
     let v = certify(&c, &r, "safety", "rev", false);
     assert_eq!(v.exit, 1, "{:?}", v.reasons);
-    assert_eq!(v.reasons, vec![format!("{D22}: measured-defect (match=true)")]);
+    assert_eq!(
+        v.reasons,
+        vec![format!("{D22}: measured-defect (match=true)")]
+    );
 
     for (profile, original) in [("repaired", 0), ("safety", 1)] {
         let probes = pim_regression::adversarial::probes(&c, &r, profile, "rev");
         assert_eq!(probes[0].exit, original, "{profile}: original");
         for p in &probes[1..] {
-            assert_eq!(p.exit, p.expected_exit, "{profile}: {}: {:?}", p.name, p.first_reason);
+            assert_eq!(
+                p.exit, p.expected_exit,
+                "{profile}: {}: {:?}",
+                p.name, p.first_reason
+            );
         }
-        let named = |prefix: &str| probes.iter().filter(|p| p.name.starts_with(prefix)).collect::<Vec<_>>();
+        let named = |prefix: &str| {
+            probes
+                .iter()
+                .filter(|p| p.name.starts_with(prefix))
+                .collect::<Vec<_>>()
+        };
         let contra = named("contradiction:");
         let regress = named("regression:");
-        assert_eq!(contra.len(), 4, "{profile}: every repaired-cell contradiction ran");
+        assert_eq!(
+            contra.len(),
+            4,
+            "{profile}: every repaired-cell contradiction ran"
+        );
         assert!(contra.iter().all(|p| p.exit == 2), "{profile}");
-        assert_eq!(regress.len(), 3, "{profile}: every consistent regression ran");
-        assert!(regress.iter().all(|p| p.exit == 1), "{profile}: regressions are nonconformance, not unusable");
+        assert_eq!(
+            regress.len(),
+            3,
+            "{profile}: every consistent regression ran"
+        );
+        assert!(
+            regress.iter().all(|p| p.exit == 1),
+            "{profile}: regressions are nonconformance, not unusable"
+        );
         let noop = probes.iter().filter(|p| p.name.contains("(no-op")).count();
         let forged = probes[1..].iter().filter(|p| p.expected_exit == 2).count();
-        eprintln!("{profile}: real forgeries refused (2) = {forged}, consistent regressions (1) = {}, no-ops = {noop}", regress.len());
+        eprintln!(
+            "{profile}: real forgeries refused (2) = {forged}, consistent regressions (1) = {}, no-ops = {noop}",
+            regress.len()
+        );
         assert!(forged >= 12, "{profile}: {forged}");
     }
 }

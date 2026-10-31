@@ -16,7 +16,8 @@ use pim_regression::loader::Corpus;
 use pim_sqlite::SqliteJournal;
 
 fn stream() -> Vec<Iota> {
-    let c = Corpus::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/regression")).unwrap();
+    let c = Corpus::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/regression"))
+        .unwrap();
     let s = c.streams.values().next().expect("pinned stream");
     assert!(s.spec.families.iter().any(|f| f == "P1") && s.spec.families.iter().any(|f| f == "X1"));
     s.iotas.clone()
@@ -32,13 +33,20 @@ fn per_ns(iotas: &[Iota]) -> BTreeMap<String, usize> {
 
 /// Birth identities recompute; patch targets name existing nodes.
 fn identities_hold(iotas: &[Iota]) {
-    let created: Vec<_> = iotas.iter().filter(|i| i.op.is_create()).map(|i| i.target).collect();
+    let created: Vec<_> = iotas
+        .iter()
+        .filter(|i| i.op.is_create())
+        .map(|i| i.target)
+        .collect();
     for i in iotas {
         match &i.op {
             Op::Create { .. } => assert_eq!(i.derived_node_id(), i.target, "create birth id"),
             Op::EdgeAdd(e) => assert_eq!(i.derived_edge_id(), e.id, "edge birth id"),
             Op::RefAdd(r) => assert_eq!(i.derived_ref_id(), r.id, "ref birth id"),
-            _ => assert!(created.contains(&i.target), "patch target is an existing node"),
+            _ => assert!(
+                created.contains(&i.target),
+                "patch target is an existing node"
+            ),
         }
     }
 }
@@ -49,7 +57,9 @@ fn replica() -> ReplicaId {
 
 #[test]
 fn exact_stream_survives_readmission_snapshot_and_rebuild_on_both_backends() {
-    if !pim_regression::isolation::reexec_hermetic("exact_stream_survives_readmission_snapshot_and_rebuild_on_both_backends") {
+    if !pim_regression::isolation::reexec_hermetic(
+        "exact_stream_survives_readmission_snapshot_and_rebuild_on_both_backends",
+    ) {
         return;
     }
     let iotas = stream();
@@ -71,7 +81,11 @@ fn exact_stream_survives_readmission_snapshot_and_rebuild_on_both_backends() {
         let got = all_iotas(&s).unwrap();
         assert_eq!(got, iotas, "sqlite re-admission {round}: exact iotas");
         assert_eq!(per_ns(&got), namespaces);
-        assert_eq!(s.projection(), &fresh, "sqlite re-admission {round}: projection");
+        assert_eq!(
+            s.projection(),
+            &fresh,
+            "sqlite re-admission {round}: projection"
+        );
         s.rebuild().unwrap();
         assert_eq!(s.projection(), &fresh, "sqlite warm rebuild {round}");
     }
@@ -92,7 +106,11 @@ fn exact_stream_survives_readmission_snapshot_and_rebuild_on_both_backends() {
     let check_git = |label: &str| {
         let mut s = Store::open(GitJournal::open(&repo).unwrap(), replica()).unwrap();
         assert_eq!(all_iotas(&s).unwrap(), iotas, "git {label}: exact iotas");
-        assert_eq!(s.projection(), &fresh, "git {label}: projection equals sqlite");
+        assert_eq!(
+            s.projection(),
+            &fresh,
+            "git {label}: projection equals sqlite"
+        );
         s.rebuild().unwrap();
         assert_eq!(s.projection(), &fresh, "git {label}: warm rebuild");
     };
@@ -110,7 +128,12 @@ fn exact_stream_survives_readmission_snapshot_and_rebuild_on_both_backends() {
 
     // A valid WAL tail after the snapshot is replayed after it, exactly.
     let ns = iotas[0].ns.clone();
-    let last = iotas.iter().filter(|i| i.ns == ns).map(|i| i.lamport).max().unwrap();
+    let last = iotas
+        .iter()
+        .filter(|i| i.ns == ns)
+        .map(|i| i.lamport)
+        .max()
+        .unwrap();
     let tail = Iota {
         lamport: last + 1,
         replica: ReplicaId::new("tail"),
@@ -118,7 +141,9 @@ fn exact_stream_survives_readmission_snapshot_and_rebuild_on_both_backends() {
         ns: ns.clone(),
         target: iotas[0].target,
         by: None,
-        op: Op::Comment { body: "after snapshot".into() },
+        op: Op::Comment {
+            body: "after snapshot".into(),
+        },
     };
     {
         let mut j = GitJournal::open(&repo).unwrap();
@@ -126,6 +151,17 @@ fn exact_stream_survives_readmission_snapshot_and_rebuild_on_both_backends() {
     }
     let j = GitJournal::open(&repo).unwrap();
     let replayed = j.replay(&ns).unwrap();
-    assert_eq!(replayed.last(), Some(&tail), "tail replayed after the snapshot");
-    assert_eq!(&replayed[..replayed.len() - 1], &iotas.iter().filter(|i| i.ns == ns).cloned().collect::<Vec<_>>()[..]);
+    assert_eq!(
+        replayed.last(),
+        Some(&tail),
+        "tail replayed after the snapshot"
+    );
+    assert_eq!(
+        &replayed[..replayed.len() - 1],
+        &iotas
+            .iter()
+            .filter(|i| i.ns == ns)
+            .cloned()
+            .collect::<Vec<_>>()[..]
+    );
 }

@@ -15,7 +15,12 @@ fn snapshot(dir: &Path) -> BTreeMap<String, Vec<u8>> {
         .unwrap()
         .map(|e| e.unwrap())
         .filter(|e| e.file_type().unwrap().is_file())
-        .map(|e| (e.file_name().to_string_lossy().into_owned(), std::fs::read(e.path()).unwrap()))
+        .map(|e| {
+            (
+                e.file_name().to_string_lossy().into_owned(),
+                std::fs::read(e.path()).unwrap(),
+            )
+        })
         .collect()
 }
 
@@ -50,7 +55,10 @@ fn raw(p: &Path, sql: &str) {
     j.connection().execute_batch(sql).unwrap();
     drop(j);
     for s in ["-wal", "-shm", "-journal"] {
-        assert!(!Path::new(&format!("{}{s}", p.display())).exists(), "setup left {s}");
+        assert!(
+            !Path::new(&format!("{}{s}", p.display())).exists(),
+            "setup left {s}"
+        );
     }
 }
 
@@ -61,16 +69,24 @@ fn refused_unchanged(p: &Path, mode: OpenMode, case: &str) {
     let r = open_uri(&uri(p), "r", mode);
     assert!(r.is_err(), "{case}: admitted");
     drop(r);
-    assert!(snapshot(dir) == before, "{case}: refused but changed the directory");
+    assert!(
+        snapshot(dir) == before,
+        "{case}: refused but changed the directory"
+    );
 }
 
 #[test]
 fn existing_never_creates_store_or_parent() {
     let d = tempfile::tempdir().unwrap();
     let p = d.path().join("nested").join("pim.db");
-    let err = open_uri(&uri(&p), "r", OpenMode::Existing).err().expect("absent store");
+    let err = open_uri(&uri(&p), "r", OpenMode::Existing)
+        .err()
+        .expect("absent store");
     assert_eq!(err.code(), "not_found", "{err}");
-    assert!(!d.path().join("nested").exists(), "parent directory created");
+    assert!(
+        !d.path().join("nested").exists(),
+        "parent directory created"
+    );
     let p = d.path().join("pim.db");
     assert!(open_uri(&uri(&p), "r", OpenMode::Existing).is_err());
     assert!(!p.exists(), "store created by Existing");
@@ -98,8 +114,14 @@ fn zero_byte_store_is_refused_by_both_modes() {
 #[test]
 fn unsupported_or_missing_version_is_refused_by_both_modes() {
     for (case, sql) in [
-        ("future version", "UPDATE meta SET value = '999' WHERE key = 'schema_version'"),
-        ("missing version", "DELETE FROM meta WHERE key = 'schema_version'"),
+        (
+            "future version",
+            "UPDATE meta SET value = '999' WHERE key = 'schema_version'",
+        ),
+        (
+            "missing version",
+            "DELETE FROM meta WHERE key = 'schema_version'",
+        ),
     ] {
         for mode in [OpenMode::Existing, OpenMode::Create] {
             let d = tempfile::tempdir().unwrap();

@@ -18,16 +18,25 @@ const H2: &str = "22222222222222222222222222222222222222222222222222222222222222
 /// One valid wire form per Op variant (all thirteen).
 fn variants() -> Vec<(&'static str, Value)> {
     vec![
-        ("create", json!({"op":"create","kind":"issue","props":{"title":"t"}})),
+        (
+            "create",
+            json!({"op":"create","kind":"issue","props":{"title":"t"}}),
+        ),
         ("set", json!({"op":"set","field":"title","value":"x"})),
         ("close", json!({"op":"close","reason":"done"})),
         ("reopen", json!({"op":"reopen"})),
         ("tombstone", json!({"op":"tombstone"})),
-        ("edge_add", json!({"op":"edge_add","id":H1,"from":H1,"to":H2,"type":"blocks"})),
+        (
+            "edge_add",
+            json!({"op":"edge_add","id":H1,"from":H1,"to":H2,"type":"blocks"}),
+        ),
         ("edge_remove", json!({"op":"edge_remove","id":H1})),
         ("label_add", json!({"op":"label_add","label":"l"})),
         ("label_remove", json!({"op":"label_remove","label":"l"})),
-        ("ref_add", json!({"op":"ref_add","id":H1,"kind":"url","target":"https://x"})),
+        (
+            "ref_add",
+            json!({"op":"ref_add","id":H1,"kind":"url","target":"https://x"}),
+        ),
         ("ref_remove", json!({"op":"ref_remove","id":H1})),
         ("comment", json!({"op":"comment","body":"b"})),
         ("gate_resolve", json!({"op":"gate_resolve","by":"alice"})),
@@ -58,17 +67,26 @@ fn unknown_field_is_refused_on_every_op_variant() {
             accepted.push(name);
         }
     }
-    assert!(accepted.is_empty(), "unknown field silently dropped by: {accepted:?}");
+    assert!(
+        accepted.is_empty(),
+        "unknown field silently dropped by: {accepted:?}"
+    );
 }
 
 #[test]
 fn unknown_field_inside_flattened_edge_and_ref_is_refused() {
     let edge = json!({"op":"edge_add","id":H1,"from":H1,"to":H2,"type":"blocks",
                       "props":{"w":1},"weight_v2":3});
-    assert!(serde_json::from_value::<Op>(edge).is_err(), "EdgeAdd extra field dropped");
+    assert!(
+        serde_json::from_value::<Op>(edge).is_err(),
+        "EdgeAdd extra field dropped"
+    );
     let r = json!({"op":"ref_add","id":H1,"kind":{"custom":"jira"},"target":"X-1",
                    "role":"source","checksum":"abc"});
-    assert!(serde_json::from_value::<Op>(r).is_err(), "RefAdd extra field dropped");
+    assert!(
+        serde_json::from_value::<Op>(r).is_err(),
+        "RefAdd extra field dropped"
+    );
     // The standalone shared shapes are closed too.
     assert!(
         serde_json::from_value::<Edge>(json!({"id":H1,"from":H1,"to":H2,"type":"b","x":1}))
@@ -87,10 +105,16 @@ fn iota_json(op: Value) -> Value {
 #[test]
 fn unknown_field_on_iota_envelope_is_refused() {
     let bad = with(iota_json(json!({"op":"reopen"})), "signature", json!("sig"));
-    assert!(serde_json::from_value::<Iota>(bad).is_err(), "Iota envelope extra field dropped");
+    assert!(
+        serde_json::from_value::<Iota>(bad).is_err(),
+        "Iota envelope extra field dropped"
+    );
     // Nested inside the envelope's op as well.
     let bad = iota_json(json!({"op":"comment","body":"b","lang":"en"}));
-    assert!(serde_json::from_value::<Iota>(bad).is_err(), "Iota op extra field dropped");
+    assert!(
+        serde_json::from_value::<Iota>(bad).is_err(),
+        "Iota op extra field dropped"
+    );
 }
 
 #[test]
@@ -109,7 +133,11 @@ fn free_form_payloads_custom_refs_and_defaults_are_preserved() {
     // RefKind::Custom.
     let r = json!({"op":"ref_add","id":H1,"kind":{"custom":"jira"},"target":"X-1","role":"src"});
     match serde_json::from_value::<Op>(r).unwrap() {
-        Op::RefAdd(ExternalRef { kind: RefKind::Custom(c), role, .. }) => {
+        Op::RefAdd(ExternalRef {
+            kind: RefKind::Custom(c),
+            role,
+            ..
+        }) => {
             assert_eq!(c, "jira");
             assert_eq!(role.as_deref(), Some("src"));
         }
@@ -132,7 +160,9 @@ fn free_form_payloads_custom_refs_and_defaults_are_preserved() {
     let upper = json!({"op":"edge_remove","id":H1.to_uppercase()});
     assert_eq!(
         serde_json::from_value::<Op>(upper).unwrap(),
-        Op::EdgeRemove { id: EdgeId::parse(H1).unwrap() }
+        Op::EdgeRemove {
+            id: EdgeId::parse(H1).unwrap()
+        }
     );
 }
 
@@ -216,7 +246,10 @@ fn patch_targets_remain_the_existing_identity() {
     let patch = Iota {
         lamport: 10,
         target: c.target,
-        op: Op::Set { field: "title".into(), value: json!("u") },
+        op: Op::Set {
+            field: "title".into(),
+            value: json!("u"),
+        },
         ..c.clone()
     };
     let back: Iota = serde_json::from_value(serde_json::to_value(&patch).unwrap()).unwrap();
@@ -234,7 +267,9 @@ fn golden_canonical_create_identity_is_unchanged() {
     // silently alter identities. Value computed by the published algorithm.
     let c = create_iota();
     assert_eq!(
-        String::from_utf8(c.canonical_bytes()).unwrap().replace(&c.target.to_hex(), "T"),
+        String::from_utf8(c.canonical_bytes())
+            .unwrap()
+            .replace(&c.target.to_hex(), "T"),
         "{\"by\":\"alice\",\"lamport\":7,\"ns\":\"work\",\"op\":{\"kind\":\"issue\",\"op\":\"create\",\"props\":{\"title\":\"t\"}},\"replica\":\"rep\",\"target\":\"T\"}"
     );
     assert_eq!(c.target.to_hex(), GOLDEN_CREATE_ID);

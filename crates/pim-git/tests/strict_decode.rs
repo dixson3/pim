@@ -24,11 +24,20 @@ fn git(gd: &Path, args: &[&str], stdin: Option<&[u8]>) -> String {
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
         .env("GIT_TERMINAL_PROMPT", "0")
-        .args(["-c", "user.name=injector", "-c", "user.email=injector@invalid"])
+        .args([
+            "-c",
+            "user.name=injector",
+            "-c",
+            "user.email=injector@invalid",
+        ])
         .arg("--git-dir")
         .arg(gd)
         .args(args)
-        .stdin(if stdin.is_some() { Stdio::piped() } else { Stdio::null() })
+        .stdin(if stdin.is_some() {
+            Stdio::piped()
+        } else {
+            Stdio::null()
+        })
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     let mut child = c.spawn().expect("git on PATH");
@@ -37,7 +46,11 @@ fn git(gd: &Path, args: &[&str], stdin: Option<&[u8]>) -> String {
         child.stdin.take().unwrap().write_all(b).unwrap();
     }
     let out = child.wait_with_output().unwrap();
-    assert!(out.status.success(), "setup: git {args:?}: {}", String::from_utf8_lossy(&out.stderr));
+    assert!(
+        out.status.success(),
+        "setup: git {args:?}: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
     String::from_utf8(out.stdout).unwrap().trim().to_string()
 }
 
@@ -57,7 +70,15 @@ fn mktree(gd: &Path, entries: &[(&str, &str, &str)]) -> String {
 }
 
 fn refs(gd: &Path) -> String {
-    git(gd, &["for-each-ref", "--format=%(refname) %(objectname)", "refs/pim/"], None)
+    git(
+        gd,
+        &[
+            "for-each-ref",
+            "--format=%(refname) %(objectname)",
+            "refs/pim/",
+        ],
+        None,
+    )
 }
 
 /// Serialize JSON iota values as a canonical chunk payload (CBOR).
@@ -83,10 +104,20 @@ fn inject_wal(gd: &Path, ns: &str, iotas: &[Value]) {
     let t_mon = mktree(gd, &[("040000", &t_day, "30")]);
     let t_year = mktree(gd, &[("040000", &t_mon, "10")]);
     let t_events = mktree(gd, &[("040000", &t_year, "2026")]);
-    let root = mktree(gd, &[("100644", &meta, "meta.json"), ("040000", &t_events, "events")]);
+    let root = mktree(
+        gd,
+        &[
+            ("100644", &meta, "meta.json"),
+            ("040000", &t_events, "events"),
+        ],
+    );
     let wal = format!("refs/pim/{ns}/wal");
     let parent = git(gd, &["rev-parse", &wal], None);
-    let commit = git(gd, &["commit-tree", &root, "-p", &parent, "-m", "hand-injected"], None);
+    let commit = git(
+        gd,
+        &["commit-tree", &root, "-p", &parent, "-m", "hand-injected"],
+        None,
+    );
     git(gd, &["update-ref", &wal, &commit], None);
 }
 
@@ -100,9 +131,27 @@ fn inject_snapshot(gd: &Path, ns: &str, iotas: &[Value]) {
             .as_bytes(),
     );
     let snap = blob(gd, &cbor(iotas));
-    let root = mktree(gd, &[("100644", &meta, "meta.json"), ("100644", &snap, "snapshot.cbor")]);
-    let commit = git(gd, &["commit-tree", &root, "-m", "hand-injected snapshot"], None);
-    git(gd, &["update-ref", &format!("refs/pim/{ns}/snapshots/99999999999999"), &commit], None);
+    let root = mktree(
+        gd,
+        &[
+            ("100644", &meta, "meta.json"),
+            ("100644", &snap, "snapshot.cbor"),
+        ],
+    );
+    let commit = git(
+        gd,
+        &["commit-tree", &root, "-m", "hand-injected snapshot"],
+        None,
+    );
+    git(
+        gd,
+        &[
+            "update-ref",
+            &format!("refs/pim/{ns}/snapshots/99999999999999"),
+            &commit,
+        ],
+        None,
+    );
 }
 
 fn valid_repo(dir: &Path) -> (std::path::PathBuf, Vec<Iota>) {
@@ -132,7 +181,11 @@ fn next_comment(prev: &Iota) -> Value {
 }
 
 fn set(v: &mut Value, ptr: &str, key: &str, x: Value) {
-    v.pointer_mut(ptr).unwrap().as_object_mut().unwrap().insert(key.into(), x);
+    v.pointer_mut(ptr)
+        .unwrap()
+        .as_object_mut()
+        .unwrap()
+        .insert(key.into(), x);
 }
 
 /// Every consumer path must refuse; refs must be byte-identical afterwards
@@ -142,13 +195,23 @@ fn assert_refused_everywhere(repo: &Path, case: &str) {
     let ns = common::ns();
     let before = refs(repo);
     let j = GitJournal::open(repo).unwrap();
-    assert!(j.replay(&ns).is_err(), "{case}: replay admitted unknown field");
+    assert!(
+        j.replay(&ns).is_err(),
+        "{case}: replay admitted unknown field"
+    );
     assert!(
         Store::open(GitJournal::open(repo).unwrap(), common::replica()).is_err(),
         "{case}: Store::open admitted unknown field"
     );
-    assert!(j.snapshot(&ns).is_err(), "{case}: snapshot re-encoded unknown structure");
-    assert_eq!(refs(repo), before, "{case}: refs changed (lossy snapshot or rewrite)");
+    assert!(
+        j.snapshot(&ns).is_err(),
+        "{case}: snapshot re-encoded unknown structure"
+    );
+    assert_eq!(
+        refs(repo),
+        before,
+        "{case}: refs changed (lossy snapshot or rewrite)"
+    );
 }
 
 #[test]
@@ -174,10 +237,16 @@ fn unknown_field_on_wal_iota_envelope_is_refused() {
 #[test]
 fn unknown_field_in_wal_flattened_edge_and_unit_variant_is_refused() {
     for (case, patch) in [
-        ("edge_add extra", json!({"op":"edge_add","id":"11".repeat(32),"from":"11".repeat(32),
-                                  "to":"22".repeat(32),"type":"b","weight":3})),
-        ("ref_add extra", json!({"op":"ref_add","id":"11".repeat(32),"kind":"url",
-                                 "target":"t","checksum":"x"})),
+        (
+            "edge_add extra",
+            json!({"op":"edge_add","id":"11".repeat(32),"from":"11".repeat(32),
+                                  "to":"22".repeat(32),"type":"b","weight":3}),
+        ),
+        (
+            "ref_add extra",
+            json!({"op":"ref_add","id":"11".repeat(32),"kind":"url",
+                                 "target":"t","checksum":"x"}),
+        ),
         ("reopen extra", json!({"op":"reopen","why":"x"})),
         ("tombstone extra", json!({"op":"tombstone","why":"x"})),
     ] {
@@ -209,9 +278,7 @@ fn unknown_field_in_snapshot_payload_is_refused() {
 
 #[test]
 fn decode_chunk_refuses_unknown_fields_for_every_op_variant() {
-    let base = |op: Value| {
-        json!({"lamport":1,"replica":"r","at":1,"ns":"local","target":"11".repeat(32),"op":op})
-    };
+    let base = |op: Value| json!({"lamport":1,"replica":"r","at":1,"ns":"local","target":"11".repeat(32),"op":op});
     let h = "11".repeat(32);
     let ops = vec![
         json!({"op":"create","kind":"k"}),
@@ -233,15 +300,24 @@ fn decode_chunk_refuses_unknown_fields_for_every_op_variant() {
     for op in ops {
         let name = op["op"].as_str().unwrap().to_string();
         let good = pim_git::encode_chunk_payload(&cbor(&[base(op.clone())]));
-        assert!(pim_git::decode_chunk(&good).is_ok(), "{name}: valid CBOR must decode");
+        assert!(
+            pim_git::decode_chunk(&good).is_ok(),
+            "{name}: valid CBOR must decode"
+        );
         let mut bad_op = op;
-        bad_op.as_object_mut().unwrap().insert("x_future".into(), json!(1));
+        bad_op
+            .as_object_mut()
+            .unwrap()
+            .insert("x_future".into(), json!(1));
         let bad = pim_git::encode_chunk_payload(&cbor(&[base(bad_op)]));
         if pim_git::decode_chunk(&bad).is_ok() {
             dropped.push(name);
         }
     }
-    assert!(dropped.is_empty(), "CBOR unknown field dropped by {dropped:?}");
+    assert!(
+        dropped.is_empty(),
+        "CBOR unknown field dropped by {dropped:?}"
+    );
 }
 
 #[test]
@@ -254,7 +330,11 @@ fn warm_rebuild_failure_keeps_prior_projection() {
     set(&mut bad, "/op", "lang", json!("en"));
     inject_wal(&repo, "local", &[bad]);
     assert!(s.rebuild().is_err(), "rebuild admitted unknown field");
-    assert_eq!(common::normalized_nodes(s.projection()), before, "projection replaced");
+    assert_eq!(
+        common::normalized_nodes(s.projection()),
+        before,
+        "projection replaced"
+    );
 }
 
 #[test]
@@ -265,7 +345,10 @@ fn valid_stream_keeps_exact_identities_through_wal_snapshot_and_reopen() {
     let j = GitJournal::open(&repo).unwrap();
     j.snapshot(&ns).unwrap().expect("snapshot written");
     let after_snap = GitJournal::open(&repo).unwrap().replay(&ns).unwrap();
-    assert_eq!(after_snap, iotas, "exact iotas (ids, actors, ns, replica, lamport, at)");
+    assert_eq!(
+        after_snap, iotas,
+        "exact iotas (ids, actors, ns, replica, lamport, at)"
+    );
     for i in &after_snap {
         if i.op.is_create() {
             assert_eq!(i.derived_node_id(), i.target, "create birth id");
@@ -278,9 +361,16 @@ fn valid_stream_keeps_exact_identities_through_wal_snapshot_and_reopen() {
         }
     }
     // Patch targets are existing identities.
-    let created: Vec<NodeId> = iotas.iter().filter(|i| i.op.is_create()).map(|i| i.target).collect();
+    let created: Vec<NodeId> = iotas
+        .iter()
+        .filter(|i| i.op.is_create())
+        .map(|i| i.target)
+        .collect();
     for i in iotas.iter().filter(|i| !i.op.is_create()) {
-        assert!(created.contains(&i.target), "patch target is a created node");
+        assert!(
+            created.contains(&i.target),
+            "patch target is a created node"
+        );
     }
     let s = Store::open(GitJournal::open(&repo).unwrap(), common::replica()).unwrap();
     let mut mem = Store::new(pim_core::MemoryJournal::new(), common::replica());
