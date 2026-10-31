@@ -79,21 +79,85 @@ const CONTROLS: &[Ctl] = &[
         expected: Verdict::UnexpectedFailure,
         tamper: |o| o["scopes"]["doomed"]["journal_delta"] = json!(1),
     },
+    // Expected-defect classifier controls are owned by #22, the defect that
+    // is still live (plan-013 C7). #17/#21 were repaired, so their old
+    // expected-defect controls could no longer introduce a real fault.
     Ctl {
         id: "NC-unexpected-defect-pass",
-        description: "unexpected defect pass: #21 identity suddenly preserved must trigger review, not closure",
-        cell: "D21.main/sqlite/library/decode",
-        assertion: "D21.identity-preserved-or-refused",
+        description: "unexpected defect pass: #22 suddenly recovering from the WAL must trigger review, not closure",
+        cell: "D22.main/git/library/recovery",
+        assertion: "D22.recover-from-wal",
         expected: Verdict::UnexpectedDefectPass,
-        tamper: |o| o["identity_preserved"] = json!(true),
+        tamper: |o| {
+            o["replay_ok"] = json!(true);
+            o["replay_equals_full_wal"] = json!(true);
+        },
     },
     Ctl {
         id: "NC-defect-signature-changed",
-        description: "#17 no longer refuses: the defect signature changed",
+        description: "#22 replay still fails but the WAL is no longer intact: the defect signature changed",
+        cell: "D22.main/git/library/recovery",
+        assertion: "D22.recover-from-wal",
+        expected: Verdict::DefectSignatureChanged,
+        tamper: |o| o["wal_intact"] = json!(false),
+    },
+    // Repaired-property regressions (plan-013 C7): each re-introduces the
+    // repaired defect into a real observation and must be an unowned
+    // UnexpectedFailure.
+    Ctl {
+        id: "NC-d17-refused-after-mutation",
+        description: "#17 regression: the unsupported store is refused only after it was modified",
         cell: "D17.main/sqlite/library/admission",
         assertion: "D17.refuse-without-mutation",
-        expected: Verdict::DefectSignatureChanged,
+        expected: Verdict::UnexpectedFailure,
+        tamper: |o| o["target_unchanged"] = json!(false),
+    },
+    Ctl {
+        id: "NC-d17-admitted",
+        description: "#17 regression: the unsupported store is opened instead of refused",
+        cell: "D17.main/sqlite/library/admission",
+        assertion: "D17.refuse-without-mutation",
+        expected: Verdict::UnexpectedFailure,
         tamper: |o| o["refused"] = json!(false),
+    },
+    Ctl {
+        id: "NC-d18-stamped-and-adopted",
+        description: "#18 regression: the unversioned store is adopted and silently stamped",
+        cell: "D18.main/sqlite/library/admission",
+        assertion: "D18.refuse-unversioned-without-stamp",
+        expected: Verdict::UnexpectedFailure,
+        tamper: |o| {
+            o["refused"] = json!(false);
+            o["target_unchanged"] = json!(false);
+            o["version_row_absent_after"] = json!(false);
+        },
+    },
+    Ctl {
+        id: "NC-d18-refused-after-mutation",
+        description: "#18 regression: refused, but only after the store was modified",
+        cell: "D18.main/sqlite/library/admission",
+        assertion: "D18.refuse-unversioned-without-stamp",
+        expected: Verdict::UnexpectedFailure,
+        tamper: |o| o["target_unchanged"] = json!(false),
+    },
+    Ctl {
+        id: "NC-d21-accepted-identity-loss",
+        description: "#21 regression: the unknown field is accepted and dropped, changing the identity",
+        cell: "D21.main/sqlite/library/decode",
+        assertion: "D21.identity-preserved-or-refused",
+        expected: Verdict::UnexpectedFailure,
+        tamper: |o| {
+            o["refused"] = json!(false);
+            o["identity_preserved"] = json!(false);
+        },
+    },
+    Ctl {
+        id: "NC-d21-refused-after-mutation",
+        description: "#21 regression: refused, but the store bytes changed first",
+        cell: "D21.main/sqlite/library/decode",
+        assertion: "D21.refused-without-mutation",
+        expected: Verdict::UnexpectedFailure,
+        tamper: |o| o["protected_unchanged"] = json!(false),
     },
     Ctl {
         id: "NC-gap-counted-as-pass",
@@ -239,7 +303,12 @@ pub fn run(corpus: &Corpus, cells: &[CellRecord]) -> Vec<ControlResult> {
             if !before.verdict.is_match() {
                 return Some(format!("baseline already {:?}", before.verdict));
             }
+            let original = obs.clone();
             (k.tamper)(&mut obs);
+            // A tamper that changes nothing is a no-op, never a detection.
+            if obs == original {
+                return Some("no-op tamper (observation unchanged)".into());
+            }
             let after = evaluate(corpus, spec, &obs).into_iter().find(|a| a.id == k.assertion)?;
             Some(format!("{:?}", after.verdict))
         })();

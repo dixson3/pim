@@ -320,7 +320,7 @@
       ],
       "oracle": {
         "path": "oracles/D17.json",
-        "sha256": "52c61a10f1f441ce61b9519ad0b1f747a171eea6ef910d0dfd2f644a930be559"
+        "sha256": "699826f586246922b24248a2ce42cd58e9b85cc07a8c3c057c4623a11610de14"
       },
       "owner": "#17",
       "historical": {
@@ -350,6 +350,10 @@
         "#18",
         "plan-006 cm002_sqlite_version"
       ],
+      "oracle": {
+        "path": "oracles/D18.json",
+        "sha256": "dae5c67910d3eab9e7d47fa1254773c8b72f3b94ff7dec9b24c95a9dc7d669e3"
+      },
       "owner": "#18",
       "historical": {
         "issue": "https://github.com/dixson3/pim/issues/18",
@@ -367,7 +371,7 @@
         ],
         "input_provenance": "hand-built SQLite file with no version row",
         "repair_lane": "safe opening and decoding lane (#17/#18/#21)",
-        "historical_status": "measured-defect (plan-006 probes; not rerun here)"
+        "historical_status": "measured-defect (plan-006); fresh companion in this corpus"
       }
     },
     {
@@ -448,7 +452,7 @@
       ],
       "oracle": {
         "path": "oracles/D21.json",
-        "sha256": "6f6d172cc12213ff151ef20d8b9d892d1a7ee1d5f77bbd77533873b258221597"
+        "sha256": "260b0e0a53e4f5472ed94b54f1af926030a609b30b12a1112481093949ae8829"
       },
       "owner": "#21",
       "historical": {
@@ -1388,6 +1392,16 @@
       "plan": "evaluate"
     },
     {
+      "id": "D18.main/sqlite/library/admission",
+      "family": "D18",
+      "set": "main",
+      "backend": "sqlite",
+      "surface": "library",
+      "stage": "admission",
+      "mandatory": true,
+      "plan": "evaluate"
+    },
+    {
       "id": "D21.main/sqlite/library/decode",
       "family": "D21",
       "set": "main",
@@ -1416,7 +1430,7 @@
       "stage": "record",
       "mandatory": false,
       "plan": "not-run",
-      "reason": "bounded H0 profile: only D17/D21/D22 companions are freshly measured; #14 keeps its plan-006 measurement and owner (H1 stable-edge plan (#28) admissibility/index disposition)",
+      "reason": "bounded H0 profile: only D17/D18/D21/D22 companions are freshly measured; #14 keeps its plan-006 measurement and owner (H1 stable-edge plan (#28) admissibility/index disposition)",
       "historical_status": "historical-measured/current-not-run"
     },
     {
@@ -1428,7 +1442,7 @@
       "stage": "record",
       "mandatory": false,
       "plan": "not-run",
-      "reason": "bounded H0 profile: only D17/D21/D22 companions are freshly measured; #15 keeps its plan-006 measurement and owner (deterministic dependency readiness lane (#15/#16))",
+      "reason": "bounded H0 profile: only D17/D18/D21/D22 companions are freshly measured; #15 keeps its plan-006 measurement and owner (deterministic dependency readiness lane (#15/#16))",
       "historical_status": "historical-measured/current-not-run"
     },
     {
@@ -1440,19 +1454,7 @@
       "stage": "record",
       "mandatory": false,
       "plan": "not-run",
-      "reason": "bounded H0 profile: only D17/D21/D22 companions are freshly measured; #16 keeps its plan-006 measurement and owner (deterministic dependency readiness lane (#15/#16))",
-      "historical_status": "historical-measured/current-not-run"
-    },
-    {
-      "id": "D18.main/none/library/record",
-      "family": "D18",
-      "set": "main",
-      "backend": "none",
-      "surface": "library",
-      "stage": "record",
-      "mandatory": false,
-      "plan": "not-run",
-      "reason": "bounded H0 profile: only D17/D21/D22 companions are freshly measured; #18 keeps its plan-006 measurement and owner (safe opening and decoding lane (#17/#18/#21))",
+      "reason": "bounded H0 profile: only D17/D18/D21/D22 companions are freshly measured; #16 keeps its plan-006 measurement and owner (deterministic dependency readiness lane (#15/#16))",
       "historical_status": "historical-measured/current-not-run"
     },
     {
@@ -1464,7 +1466,7 @@
       "stage": "record",
       "mandatory": false,
       "plan": "not-run",
-      "reason": "bounded H0 profile: only D17/D21/D22 companions are freshly measured; #19 keeps its plan-006 measurement and owner (journal admission, sync and cold recovery lane (#19/#20/#22))",
+      "reason": "bounded H0 profile: only D17/D18/D21/D22 companions are freshly measured; #19 keeps its plan-006 measurement and owner (journal admission, sync and cold recovery lane (#19/#20/#22))",
       "historical_status": "historical-measured/current-not-run"
     },
     {
@@ -1476,7 +1478,7 @@
       "stage": "record",
       "mandatory": false,
       "plan": "not-run",
-      "reason": "bounded H0 profile: only D17/D21/D22 companions are freshly measured; #20 keeps its plan-006 measurement and owner (journal admission, sync and cold recovery lane (#19/#20/#22))",
+      "reason": "bounded H0 profile: only D17/D18/D21/D22 companions are freshly measured; #20 keeps its plan-006 measurement and owner (journal admission, sync and cold recovery lane (#19/#20/#22))",
       "historical_status": "historical-measured/current-not-run"
     },
     {
@@ -1672,12 +1674,12 @@
         "X1.main/git/library/sync:duplicate-exchange",
         "X1.main/git/library/sync:rejected-push-retry",
         "D17.main/sqlite/library/admission",
+        "D18.main/sqlite/library/admission",
         "D21.main/sqlite/library/decode",
         "D22.main/git/library/recovery",
         "D14.main/none/library/record",
         "D15.main/none/library/record",
         "D16.main/none/library/record",
-        "D18.main/none/library/record",
         "D19.main/none/library/record",
         "D20.main/none/library/record",
         "I1.main/sqlite/cli/reopen",
@@ -1694,11 +1696,21 @@
     },
     {
       "name": "current-format-safety",
-      "description": "trusted admission/decode/recovery: certification must REFUSE while #17/#21/#22 remain",
+      "description": "trusted admission/decode/recovery: certification must REFUSE while #22 remains (#17/#18/#21 repaired by plan-013)",
       "cells": [
         "D17.main/sqlite/library/admission",
+        "D18.main/sqlite/library/admission",
         "D21.main/sqlite/library/decode",
         "D22.main/git/library/recovery"
+      ]
+    },
+    {
+      "name": "safe-opening-identity",
+      "description": "narrow repaired profile (plan-013): SQLite safe admission (#17/#18) and unknown-typed-field refusal (#21) only; NOT whole current-format safety",
+      "cells": [
+        "D17.main/sqlite/library/admission",
+        "D18.main/sqlite/library/admission",
+        "D21.main/sqlite/library/decode"
       ]
     },
     {

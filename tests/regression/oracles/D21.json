@@ -32,23 +32,37 @@
           }
         ]
       },
-      "expect": "defect",
-      "owner": "#21",
-      "signature": {
+      "expect": "pass",
+      "owner": "#21"
+    },
+    {
+      "id": "D21.refused-without-mutation",
+      "set": "main",
+      "authority": "accepted",
+      "source": [
+        "accepted P1.4",
+        "accepted P1.5",
+        "#21"
+      ],
+      "description": "CORRECT (plan-013 selected repair): the unknown typed field is refused, and the injected store's bytes are unchanged by the refusal",
+      "at": "final",
+      "check": {
         "op": "all",
         "checks": [
           {
             "op": "eq",
             "path": "refused",
-            "value": false
+            "value": true
           },
           {
             "op": "eq",
-            "path": "identity_preserved",
-            "value": false
+            "path": "protected_unchanged",
+            "value": true
           }
         ]
-      }
+      },
+      "expect": "pass",
+      "owner": "#21"
     }
   ]
 }

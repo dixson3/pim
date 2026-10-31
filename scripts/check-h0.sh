@@ -4,8 +4,11 @@
 #             selectors; the surface_smoke target (real CLI cells,
 #             rust-facade cells, runtime not-run inventory).
 #   all       surfaces + retained backend journal/sync and core/app/formula
-#             selectors + manifest_contract, backend_matrix, report_contract
-#             + the real bootstrap (and a certify run that must REFUSE).
+#             selectors + plan-013 safe-open/strict-decode targets +
+#             manifest_contract, backend_matrix, report_contract,
+#             safeopen_contract + the real bootstrap (a whole-safety certify
+#             run that must REFUSE, and the narrow repaired profile, which
+#             must certify).
 #
 # Owns one temporary root (marked) and removes it on success AND failure.
 # Accepts no store destination: every store lives under that root. Optional
@@ -82,9 +85,10 @@ export PIM_REGRESSION_PIM_BIN="$PIM_BIN" PIM_REGRESSION_FACADE_RECEIPT="$RECEIPT
 run_selector surface_smoke 1 test --locked -p pim-regression --test surface_smoke
 
 if [ "$MODE" = all ]; then
-  run_selector backends 3 test --locked -p pim-sqlite -p pim-git --test journal --test sync
+  run_selector backends 5 test --locked -p pim-sqlite -p pim-git --test journal --test sync --test safe_open --test strict_decode
+  run_selector safeopen 2 test --locked -p pim-cli -p pim-node --test safe_open_cli --test safe_open_facade
   run_selector core 6 test --locked -p pim-core -p pim-app -p pim-formula
-  run_selector harness 3 test --locked -p pim-regression --test manifest_contract --test backend_matrix --test report_contract
+  run_selector harness 4 test --locked -p pim-regression --test manifest_contract --test backend_matrix --test report_contract --test safeopen_contract
 
   REPORT="${H0_REPORT:-$T/bootstrap-report.json}"
   REV="$(git rev-parse HEAD)"
@@ -97,7 +101,8 @@ if [ "$MODE" = all ]; then
   if [ "$rc" -ne 0 ]; then echo "   FAIL bootstrap exit=$rc"; FAIL=1; fi
 
   # Certification of trusted current-format safety must REFUSE (exit 1)
-  # while #17/#21/#22 remain: a pass here would be a false green.
+  # while #22 remains (#17/#18/#21 repaired by plan-013): a pass here would
+  # be a false green.
   crc=0
   "$REG_BIN" certify --corpus tests/regression --report "$REPORT" --profile current-format-safety \
     --code-revision "$REV" | tee "$RECEIPTS/certify-current-format-safety.log" || crc=$?
@@ -112,6 +117,20 @@ if [ "$MODE" = all ]; then
     --code-revision "$REV" --expect-original 1 | tee "$RECEIPTS/adversarial-current-format-safety.log" || arc=$?
   echo "EXIT_CODE=$arc" >>"$RECEIPTS/adversarial-current-format-safety.log"
   if [ "$rc" -eq 0 ] && [ "$arc" -ne 0 ]; then echo "   FAIL adversarial certifier probes exit=$arc"; FAIL=1; fi
+
+  # plan-013: the NARROW repaired profile (#17/#18/#21 only) must certify
+  # (0), and its forgeries must still be refused. This is not whole
+  # current-format safety.
+  src=0
+  "$REG_BIN" certify --corpus tests/regression --report "$REPORT" --profile safe-opening-identity \
+    --code-revision "$REV" | tee "$RECEIPTS/certify-safe-opening-identity.log" || src=$?
+  echo "EXIT_CODE=$src" >>"$RECEIPTS/certify-safe-opening-identity.log"
+  if [ "$rc" -eq 0 ] && [ "$src" -ne 0 ]; then echo "   FAIL certify safe-opening-identity exit=$src (expected 0)"; FAIL=1; fi
+  sarc=0
+  "$REG_BIN" adversarial --corpus tests/regression --report "$REPORT" --profile safe-opening-identity \
+    --code-revision "$REV" --expect-original 0 | tee "$RECEIPTS/adversarial-safe-opening-identity.log" || sarc=$?
+  echo "EXIT_CODE=$sarc" >>"$RECEIPTS/adversarial-safe-opening-identity.log"
+  if [ "$rc" -eq 0 ] && [ "$sarc" -ne 0 ]; then echo "   FAIL adversarial safe-opening-identity probes exit=$sarc"; FAIL=1; fi
 fi
 
 if [ -n "${H0_RECEIPTS:-}" ]; then

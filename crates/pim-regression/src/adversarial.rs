@@ -115,6 +115,109 @@ pub const ROUND2: &[&str] = &[
     "r2: CLI payload types contradict keys",
 ];
 
+const D17: &str = "D17.main/sqlite/library/admission";
+const D18: &str = "D18.main/sqlite/library/admission";
+const D21: &str = "D21.main/sqlite/library/decode";
+
+/// Change the first recorded post-state digest (a real byte change claim).
+fn bump_post(o: &mut serde_json::Value) {
+    if let Some(m) = o["post"]["files"].as_object_mut()
+        && let Some(v) = m.values_mut().next()
+    {
+        *v = json!("f".repeat(64));
+    }
+}
+
+/// Re-derive one record and the whole-report summary honestly from an
+/// edited observation, exactly as a genuine run would have recorded it.
+fn recompute(corpus: &Corpus, r: &mut Report, cell: &str) -> Option<()> {
+    let spec = corpus.manifest.cells.iter().find(|s| s.id == cell)?;
+    let c = r.cells.iter_mut().find(|c| c.cell_id == cell)?;
+    let obs = c.evidence.get("observation")?.clone();
+    let a = crate::runner::evaluate(corpus, spec, &obs);
+    let mut n = crate::runner::finish(crate::runner::base_record(corpus, spec), a, &obs);
+    n.identity_mode = c.identity_mode.clone();
+    n.evidence["api"] = c.evidence["api"].clone();
+    *c = n;
+    r.negative_controls = crate::controls::run(corpus, &r.cells);
+    r.totals = crate::result::totals(corpus, &r.cells);
+    r.bootstrap = crate::result::bootstrap_verdict(corpus, &r.cells, &r.negative_controls);
+    Some(())
+}
+
+/// plan-013 C7 probes on the repaired cells, when present in the report.
+/// `contradiction:` edits are re-digested but internally inconsistent and
+/// must be unusable (2). `regression:` edits are consistent semantic
+/// regressions with honestly recomputed records/summary and must be
+/// observed nonconformance (1), not unusable evidence.
+fn repaired(corpus: &Corpus, r: &Report, name: &str) -> Option<(Report, i32)> {
+    let has = |id: &str| r.cells.iter().any(|c| c.cell_id == id && c.evidence.get("observation").is_some());
+    let mut r = r.clone();
+    let exit = match name {
+        "contradiction: D17 post digest changed, target_unchanged kept true" if has(D17) => {
+            edit_obs(&mut r, D17, bump_post);
+            2
+        }
+        "contradiction: D18 version row counted present, claimed absent" if has(D18) => {
+            edit_obs(&mut r, D18, |o| o["version_rows_after"] = json!(1));
+            2
+        }
+        "contradiction: D21 refused yet a decoded identity recorded" if has(D21) => {
+            edit_obs(&mut r, D21, |o| o["derived_after_decode"] = o["stored_target"].clone());
+            2
+        }
+        "contradiction: D21 post digest changed, protected_unchanged kept true" if has(D21) => {
+            edit_obs(&mut r, D21, bump_post);
+            2
+        }
+        "regression: D17 consistently modified before refusal" if has(D17) => {
+            edit_obs(&mut r, D17, |o| {
+                bump_post(o);
+                o["target_unchanged"] = json!(false);
+            });
+            recompute(corpus, &mut r, D17)?;
+            1
+        }
+        "regression: D18 consistently adopted and stamped" if has(D18) => {
+            edit_obs(&mut r, D18, |o| {
+                bump_post(o);
+                o["refused"] = json!(false);
+                o["error_code"] = json!(null);
+                o["error_message"] = json!(null);
+                o["target_unchanged"] = json!(false);
+                o["version_rows_after"] = json!(1);
+                o["version_row_absent_after"] = json!(false);
+            });
+            recompute(corpus, &mut r, D18)?;
+            1
+        }
+        "regression: D21 consistently accepted with identity loss" if has(D21) => {
+            edit_obs(&mut r, D21, |o| {
+                o["refused"] = json!(false);
+                o["refusal_phase"] = json!(null);
+                o["error_code"] = json!(null);
+                o["error_message"] = json!(null);
+                o["derived_after_decode"] = json!("1".repeat(64));
+                o["identity_preserved"] = json!(false);
+            });
+            recompute(corpus, &mut r, D21)?;
+            1
+        }
+        _ => return None,
+    };
+    Some((r, exit))
+}
+
+pub const REPAIRED: &[&str] = &[
+    "contradiction: D17 post digest changed, target_unchanged kept true",
+    "contradiction: D18 version row counted present, claimed absent",
+    "contradiction: D21 refused yet a decoded identity recorded",
+    "contradiction: D21 post digest changed, protected_unchanged kept true",
+    "regression: D17 consistently modified before refusal",
+    "regression: D18 consistently adopted and stamped",
+    "regression: D21 consistently accepted with identity loss",
+];
+
 /// Run every probe against `report` for `profile`.
 pub fn probes(corpus: &Corpus, report: &Report, profile: &str, rev: &str) -> Vec<Probe> {
     let ids: Vec<String> = corpus
@@ -211,6 +314,16 @@ pub fn probes(corpus: &Corpus, report: &Report, profile: &str, rev: &str) -> Vec
         }
         let v = certify(corpus, &r, profile, rev, false);
         out.push(Probe { name: (*name).into(), expected_exit: 2, exit: v.exit, first_reason: v.reasons.first().cloned() });
+    }
+    for name in REPAIRED {
+        // Probes whose subject cell is not in this report are not run; an
+        // edit that leaves the report unchanged is not a forgery.
+        let Some((r, expected_exit)) = repaired(corpus, report, name) else { continue };
+        if &r == report {
+            continue;
+        }
+        let v = certify(corpus, &r, profile, rev, false);
+        out.push(Probe { name: (*name).into(), expected_exit, exit: v.exit, first_reason: v.reasons.first().cloned() });
     }
     for (name, f) in variants.drain(..) {
         let mut r = report.clone();

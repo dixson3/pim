@@ -101,7 +101,11 @@ for base, label in [(ROUND0, "round 0 (00187a9, first submission)"), (ROUND1, "r
             cmp["families"][k] = fam
     out["comparisons"].append(cmp)
 out["every_old_predicate_accounted_for"] = ok
-out["note"] = ("Only CLI-surface assertions changed. No assertion was removed. Every leaf predicate of every changed old assertion is either present verbatim in the new assertion "
-               "or re-expressed field-by-field with the exact covering predicates listed (mechanically verified). No library, defect or guard oracle, fixture, stream or cell changed.")
+out["note"] = ("No assertion was removed. Every leaf predicate of every changed old assertion is either present verbatim in the new assertion "
+               "or re-expressed field-by-field with the exact covering predicates listed (mechanically verified). Across the plan-012 review rounds only "
+               "CLI-surface assertions changed. plan-013 (#17/#18/#21 repaired) changed defect-oracle EXPECTATIONS only: D17.refuse-without-mutation and "
+               "D21.identity-preserved-or-refused moved from expect=defect (with signature) to expect=pass with their predicates unchanged, after the "
+               "real repair was measured as UnexpectedDefectPass; it added D18.refuse-unversioned-without-stamp and D21.refused-without-mutation. "
+               "D22 and every other library or guard oracle, fixture and stream are unchanged.")
 print(json.dumps(out, indent=1))
 sys.exit(0 if ok else 1)

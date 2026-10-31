@@ -1,5 +1,6 @@
-//! Issue 3.2 / SC4: fresh D17/D21/D22 companions reproduce their owned
-//! defects; every named negative control is detected; the fail-closed
+//! Issue 3.2 / SC4 (plan-012), transitioned by plan-013: fresh D17/D18/D21
+//! companions now measure the repaired behaviour while D22 still reproduces
+//! its owned defect; every named negative control is detected; the fail-closed
 //! certifier rejects omitted, duplicate, stale, empty, unknown, not-run,
 //! tampered and defect-as-pass evidence; and one synthetic valid report
 //! does certify (so an always-failing certifier cannot pass these tests).
@@ -24,7 +25,7 @@ fn records() -> &'static Vec<CellRecord> {
         let s = Scratch::new(None).unwrap();
         let recs = run_cells_where(&c, &s, &RunOptions::default(), |x| {
             x.surface == "library"
-                && (matches!(x.family.as_str(), "D17" | "D21" | "D22" | "D14" | "A9" | "N1" | "F1" | "I2" | "I1" | "P2" | "X1"))
+                && (matches!(x.family.as_str(), "D17" | "D18" | "D21" | "D22" | "D14" | "A9" | "N1" | "F1" | "I2" | "I1" | "P2" | "X1"))
                 && !x.stage.starts_with("sync:")
                 && x.stage != "replay-exact"
         });
@@ -42,25 +43,37 @@ fn report_fresh_defect_companions_reproduce_with_provenance_and_owner() {
     if !pim_regression::isolation::reexec_hermetic("report_fresh_defect_companions_reproduce_with_provenance_and_owner") {
         return;
     }
-    for (id, owner) in [
-        ("D17.main/sqlite/library/admission", "#17"),
-        ("D21.main/sqlite/library/decode", "#21"),
-        ("D22.main/git/library/recovery", "#22"),
+    for (id, owner, status) in [
+        ("D17.main/sqlite/library/admission", "#17", SemanticStatus::ShippedPass),
+        ("D18.main/sqlite/library/admission", "#18", SemanticStatus::ShippedPass),
+        ("D21.main/sqlite/library/decode", "#21", SemanticStatus::ShippedPass),
+        ("D22.main/git/library/recovery", "#22", SemanticStatus::MeasuredDefect),
     ] {
         let r = rec(id);
         assert_eq!(r.execution_outcome, ExecutionOutcome::Evaluated, "{id}: {:?}", r.reason);
-        assert_eq!(r.semantic_status, SemanticStatus::MeasuredDefect, "{id}");
-        assert!(r.expectation_match, "{id}: the recorded defect signature matched");
+        assert_eq!(r.semantic_status, status, "{id}");
+        assert!(r.expectation_match, "{id}: matches its current expectation");
         assert_eq!(r.owners, vec![owner.to_string()]);
         assert_eq!(r.identity_mode, "injected-raw");
         let obs = &r.evidence["observation"];
         assert!(obs["provenance"].as_str().unwrap().starts_with("hand-injected"), "{id}");
         assert!(r.historical.is_some(), "{id} keeps its historical record separately");
     }
+    // Repaired (plan-013): refused, and the protected bytes are unchanged.
     let d17 = rec("D17.main/sqlite/library/admission");
     let o = &d17.evidence["observation"];
     assert_eq!(o["refused"], true);
-    assert_ne!(o["pre"]["files"], o["post"]["files"], "#17: refused but modified");
+    assert_eq!(o["pre"]["files"], o["post"]["files"], "#17: refused without modification");
+    let d18 = rec("D18.main/sqlite/library/admission");
+    let o = &d18.evidence["observation"];
+    assert_eq!((o["refused"].clone(), o["version_row_absent_after"].clone(), o["rows_preserved"].clone()), (true.into(), true.into(), true.into()));
+    assert_eq!(o["pre"]["files"], o["post"]["files"], "#18: refused without stamping");
+    let d21 = rec("D21.main/sqlite/library/decode");
+    let o = &d21.evidence["observation"];
+    assert_eq!(o["refused"], true);
+    assert!(matches!(o["refusal_phase"].as_str(), Some("open" | "replay")));
+    assert_eq!(o["pre"]["files"], o["post"]["files"], "#21: refused without modification");
+    // Still defective (#22): the full safety profile must keep refusing.
     let d22 = rec("D22.main/git/library/recovery");
     assert_eq!(d22.evidence["observation"]["wal_intact"], true);
     assert_eq!(d22.evidence["observation"]["replay_ok"], false);
@@ -91,7 +104,8 @@ fn report_every_named_negative_control_is_detected() {
     for want in [
         "NC-retained-visibility", "NC-blocker-inverted", "NC-parallel-collapsed", "NC-cycle-rejected", "NC-ref-resolved",
         "NC-mutation-despite-refusal", "NC-unexpected-defect-pass", "NC-defect-signature-changed", "NC-gap-counted-as-pass",
-        "NC-omitted-result", "NC-duplicate-result",
+        "NC-d17-refused-after-mutation", "NC-d17-admitted", "NC-d18-stamped-and-adopted", "NC-d18-refused-after-mutation",
+        "NC-d21-accepted-identity-loss", "NC-d21-refused-after-mutation", "NC-omitted-result", "NC-duplicate-result",
     ] {
         assert!(ids.contains(&want), "{want}");
     }
@@ -157,8 +171,9 @@ fn report_bootstrap_verdict_flags_mismatch_missing_and_setup_errors() {
 
 // ---- certification on a complete REAL report (review H1) ------------------
 
-/// A copy of the committed corpus reduced to N1 (seed) and D17 (defect),
-/// so a complete real report needs no CLI binary or facade receipt.
+/// A copy of the committed corpus reduced to N1 (seed), D17 (repaired by
+/// plan-013) and D22 (still defective), so a complete real report needs no
+/// CLI binary or facade receipt and still exercises exits 0, 1 and 2.
 fn subset_corpus(dir: &Path) -> Corpus {
     subset_corpus_with(dir, |_| {})
 }
@@ -170,16 +185,20 @@ fn subset_corpus_with(dir: &Path, edit_n1_oracle: impl FnOnce(&mut serde_json::V
     let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/regression");
     let mut m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(src.join("manifest.json")).unwrap()).unwrap();
     m["corpus"] = "test-subset".into();
-    m["families"] = m["families"].as_array().unwrap().iter().filter(|f| matches!(f["id"].as_str(), Some("N1" | "D17"))).cloned().collect();
+    m["families"] = m["families"].as_array().unwrap().iter().filter(|f| matches!(f["id"].as_str(), Some("N1" | "D17" | "D22"))).cloned().collect();
     m["streams"] = serde_json::json!([]);
-    let keep = ["N1.main/sqlite/library/live", "N1.main/sqlite/library/reopen", "N1.main/sqlite/library/rebuild", "N1.main/git/library/live", "D17.main/sqlite/library/admission"];
+    let keep = [
+        "N1.main/sqlite/library/live", "N1.main/sqlite/library/reopen", "N1.main/sqlite/library/rebuild", "N1.main/git/library/live",
+        "D17.main/sqlite/library/admission", "D22.main/git/library/recovery",
+    ];
     m["cells"] = m["cells"].as_array().unwrap().iter().filter(|c| keep.contains(&c["id"].as_str().unwrap())).cloned().collect();
     m["profiles"] = serde_json::json!([
         {"name": "seed", "description": "N1 cells", "cells": &keep[..4]},
-        {"name": "safety", "description": "D17", "cells": [keep[4]]},
+        {"name": "repaired", "description": "D17 (repaired by plan-013)", "cells": [keep[4]]},
+        {"name": "safety", "description": "D17 + D22 (D22 still defective)", "cells": [keep[4], keep[5]]},
         {"name": "empty", "description": "nothing", "cells": []},
     ]);
-    for rel in ["source-index.json", "fixtures/N1.json", "oracles/N1.json", "oracles/D17.json"] {
+    for rel in ["source-index.json", "fixtures/N1.json", "oracles/N1.json", "oracles/D17.json", "oracles/D22.json"] {
         let to = dir.join(rel);
         std::fs::create_dir_all(to.parent().unwrap()).unwrap();
         std::fs::copy(src.join(rel), to).unwrap();
@@ -221,8 +240,13 @@ fn report_genuine_real_report_validates_and_certifies_its_true_status() {
     // everything would fail here.
     let v = certify(c, r, "seed", "rev", false);
     assert_eq!(v.exit, 0, "{:?}", v.reasons);
-    // The owned defect refuses as observed nonconformance.
-    assert_eq!(certify(c, r, "safety", "rev", false).exit, 1);
+    // The repaired cell certifies on its narrow profile (plan-013) ...
+    assert_eq!(certify(c, r, "repaired", "rev", false).exit, 0, "{:?}", certify(c, r, "repaired", "rev", false).reasons);
+    // ... while the still-owned #22 defect keeps the safety profile at
+    // observed nonconformance (1), never certification.
+    let s = certify(c, r, "safety", "rev", false);
+    assert_eq!(s.exit, 1, "{:?}", s.reasons);
+    assert!(s.reasons.iter().all(|x| x.contains("D22")), "only D22 blocks safety: {:?}", s.reasons);
 }
 
 #[test]
@@ -231,7 +255,7 @@ fn report_every_forgery_of_a_real_report_is_refused() {
         return;
     }
     let (_, c, r) = subset_report();
-    for profile in ["safety", "seed"] {
+    for profile in ["safety", "seed", "repaired"] {
         let probes = pim_regression::adversarial::probes(c, r, profile, "rev");
         assert_eq!(probes[0].exit, if profile == "safety" { 1 } else { 0 }, "{profile}: original");
         assert!(probes.len() >= 15);
