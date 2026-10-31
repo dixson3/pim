@@ -1,0 +1,18 @@
+{
+  "created_at": "2026-10-31T01:25:19.069006Z",
+  "created_by": "James Dixson",
+  "description": "Plan: plan-013-james-dixson-079bc7 | Bundle: docs/plans/plan-013-james-dixson-079bc7 (repo-relative)\n\nRun C8 and all criteria, including full `bash scripts/check-h0.sh all` with owned roots, nonzero test selection, unchanged semantic mapping and D22 safety refusal. Re-run on the exact integration commit before scoped publication; retain `evidence/implementation-validation.json`, command logs, pre/post reports, code/corpus/oracle hashes, control deltas and independent implementation review. Verify all 363 frozen hashes and 16 H0 delivery hashes. Update current docs/regression gap/coverage explanations and mapping script explanation only, never accepted P1–P3 clauses. Write `evidence/overview-impact.md` with sourced updates or precise no-change rationale; diagrams use Archify. Record residual gaps including facade boundary. Direct validated integration/publication follows master handoff, not a new YF landing programme. Reconcile #17/#18/#21 only after their criteria pass; preserve #22/#19/#20 and partial #27/#36/#46. All upstream writes route through installed yf-beads-upstream with scoped preview/readback and preserved issue bodies/mappings. After verified published delivery, apply the standing cleanup policy in references/cleanup-policy.json only to positively owned idle tabs, clean worktrees and local branches whose tips are preserved in published history; stop on dirtiness, activity, unmerged commits or ambiguity, preserving databases/artifacts/backups and unrelated work.",
+  "id": "pim-mol-5u3.3.2",
+  "issue_type": "task",
+  "metadata": {
+    "plan": "plan-013-james-dixson-079bc7",
+    "plan_dir": "docs/plans/plan-013-james-dixson-079bc7",
+    "plan_issue": "3.2"
+  },
+  "owner": "dixson3@gmail.com",
+  "priority": 2,
+  "schema_version": 1,
+  "status": "open",
+  "title": "Issue 3.2: Validate exact integrated production tree, document bounded outcome and reconcile only delivered scope.",
+  "updated_at": "2026-10-31T01:25:19.069006Z"
+}

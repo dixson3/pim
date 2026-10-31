@@ -1,6 +1,8 @@
 # Log
 
 ## 2026-10-30
+- executing: start gate resolved under master-verified standing authorization (references/standing-scope-approval.json); actual gate pim-mol-0sf, wrapper pim-mol-vzv per finalized role receipt
+- intake: epic pim-mol-5u3 poured
 
 - intake: Adjacent reviewed hashes and ready-check passed; normal approved fingerprint stored exactly 9a39f7312e0a5ae88e23aa0a24ac320e22d6976d73e6a57ef83397dd02d18a91, class standard. Coarse tracker #48 mirrored by tracking-only task pim-yck through scoped upstream preview/apply/readback. Fresh resume-scan none, no native execution root/pour. Publication limited to plan-013 bookkeeping and requested H0 cleanup record; master owns fresh Opus launch.
 - approved: Master applied standing operator authorization after exact scope/hash verification; not individual personal review of this plan. Receipt references/standing-scope-approval.json. Intake only, no execution pour.

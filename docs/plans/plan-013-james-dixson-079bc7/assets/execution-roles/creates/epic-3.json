@@ -1,0 +1,13 @@
+{
+  "created_at": "2026-10-31T01:24:33.169596Z",
+  "created_by": "James Dixson",
+  "description": "Plan: plan-013-james-dixson-079bc7 | Bundle: docs/plans/plan-013-james-dixson-079bc7 (repo-relative)",
+  "id": "pim-mol-5u3.3",
+  "issue_type": "epic",
+  "owner": "dixson3@gmail.com",
+  "priority": 2,
+  "schema_version": 1,
+  "status": "open",
+  "title": "Epic: Transition H0 evidence and validate the integrated slice",
+  "updated_at": "2026-10-31T01:24:33.169596Z"
+}

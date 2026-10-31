@@ -1,0 +1,18 @@
+{
+  "created_at": "2026-10-31T01:25:16.904099Z",
+  "created_by": "James Dixson",
+  "description": "Plan: plan-013-james-dixson-079bc7 | Bundle: docs/plans/plan-013-james-dixson-079bc7 (repo-relative)\n\nRetain P1/P2/X1 exact streams and multi-app projections through fresh load, close/reopen, Git snapshot/WAL and supported rebuild. Add scoped app/CLI/facade tests for the repaired boundaries without claiming native runtime coverage not executed. Record test identities/counts and source hashes. Keep #19/#20/#22 and all unrelated owner gaps distinct; do not fix them incidentally.",
+  "id": "pim-mol-5u3.2.2",
+  "issue_type": "task",
+  "metadata": {
+    "plan": "plan-013-james-dixson-079bc7",
+    "plan_dir": "docs/plans/plan-013-james-dixson-079bc7",
+    "plan_issue": "2.2"
+  },
+  "owner": "dixson3@gmail.com",
+  "priority": 2,
+  "schema_version": 1,
+  "status": "open",
+  "title": "Issue 2.2: Prove valid current-format semantic and surface regressions across both backends.",
+  "updated_at": "2026-10-31T01:25:16.904099Z"
+}

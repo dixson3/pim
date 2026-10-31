@@ -1,0 +1,20 @@
+{
+  "created_at": "2026-10-31T01:25:14.813299Z",
+  "created_by": "James Dixson",
+  "description": "Plan: plan-013-james-dixson-079bc7 | Bundle: docs/plans/plan-013-james-dixson-079bc7 (repo-relative)\n\nImplement C1–C3 in `crates/pim-sqlite/src/lib.rs`; keep shape constructors routed to it and use `crates/pim-app/src/store.rs` for genuine Existing/Create propagation. No existing initialization DDL, auto-stamp, missing-table/index repair or destructive cleanup. Exclusive creation must not touch an existing winner; failed Existing creates nothing. Revalidate the precise admitted file/state as required by the resolved concurrency contract. Add application/CLI/legacy and high-level facade tests, including failed init with no config mutation and CLI pre-resolution. Keep public error categories unless a concrete need is reviewed. Valid existing multi-namespace data and clean reopen remain usable. Explicitly test valid current metadata/schema plus an unknown typed Op in DELETE and closed-WAL-header files through real app/backend open, preserving protected bytes/sidecars through destructor. Metadata/schema recognition alone cannot authorize conversion before required shared decode validation across the store's namespaces. This couples issues 1.2 and 2.1; retain the failing combined case until both repairs land.",
+  "id": "pim-mol-5u3.1.2",
+  "issue_type": "task",
+  "metadata": {
+    "disposition": "include",
+    "plan": "plan-013-james-dixson-079bc7",
+    "plan_dir": "docs/plans/plan-013-james-dixson-079bc7",
+    "plan_issue": "1.2",
+    "upstream": "#17,#18"
+  },
+  "owner": "dixson3@gmail.com",
+  "priority": 2,
+  "schema_version": 1,
+  "status": "open",
+  "title": "Issue 1.2: Implement minimal production existing/new admission split and propagate open modes.",
+  "updated_at": "2026-10-31T01:25:14.813299Z"
+}

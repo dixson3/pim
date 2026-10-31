@@ -1,0 +1,20 @@
+{
+  "created_at": "2026-10-31T01:25:15.837895Z",
+  "created_by": "James Dixson",
+  "description": "Plan: plan-013-james-dixson-079bc7 | Bundle: docs/plans/plan-013-james-dixson-079bc7 (repo-relative)\n\nImplement C4–C5 in `crates/pim-core/src/model.rs` and minimal actual consumer changes only if needed. Add `crates/pim-core/tests/strict_decode.rs` and `crates/pim-git/tests/strict_decode.rs`, plus SQLite replay cases in safe_open.rs or its existing journal tests. Cover every Op, unit variants, Iota envelope, flattened Edge/ExternalRef, JSON/CBOR, actual WAL and snapshot decoding, and refusal without input rewrite/lossy snapshot. Test valid Props/Set.value/custom refs/defaults, exact canonical birth IDs/actors/ns/replica/Lamport and unchanged patch targets. Preserve warm rebuild staging on failure. Demonstrate intended red on old source then green on repair. Do not add outer mutation-envelope coercion repair or universal duplicate/hash validators absent master scope amendment. Compare actual native generated schema after shared Edge/ExternalRef changes; if output changes, route the exact narrow schema/model refresh to master before editing generated Python artifacts and run existing test_schema_is_current. If unchanged, preserve comparison evidence. No blind regeneration or stale generated schema; this conditional obligation is not binding API expansion.",
+  "id": "pim-mol-5u3.2.1",
+  "issue_type": "task",
+  "metadata": {
+    "disposition": "include",
+    "plan": "plan-013-james-dixson-079bc7",
+    "plan_dir": "docs/plans/plan-013-james-dixson-079bc7",
+    "plan_issue": "2.1",
+    "upstream": "#21"
+  },
+  "owner": "dixson3@gmail.com",
+  "priority": 2,
+  "schema_version": 1,
+  "status": "open",
+  "title": "Issue 2.1: Reject unknown typed journal fields in the shared production model and real consumers.",
+  "updated_at": "2026-10-31T01:25:15.837895Z"
+}
