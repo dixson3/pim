@@ -1,36 +1,43 @@
-//! Existing-store admission (plan-013 C1–C3, #17/#18).
+//! Existing-store admission (plan-013 C1–C3, #17/#18; ESC-002, ESC-004).
 //!
 //! An existing file is recognised before any writable handle exists:
 //!
-//! 1. sidecar-bearing input (`-wal`, `-shm`, `-journal`) is refused as an
-//!    unsupported admission state — the bundled SQLite cannot read it
-//!    coherently without a write (read-only connections touch SHM and can
-//!    create a WAL; writable ones checkpoint or recover);
-//! 2. the sidecar-free base file is inspected through an `immutable=1`,
-//!    read-only, non-creating connection. With no sidecars present the base
-//!    file is the complete committed state, so `immutable` here cannot
-//!    ignore a committed WAL — a WAL, if one appears, is refused at step 4;
-//! 3. inspection requires exactly one TEXT `schema_version` equal to the
+//! 1. a rollback `-journal` is refused as an unsupported admission state:
+//!    reading it would require hot-journal recovery (a write);
+//! 2. with **no** sidecars the base file is the complete committed state and
+//!    is inspected through an `immutable=1`, read-only, non-creating
+//!    connection (no locks, nothing created);
+//! 3. with `-wal` and/or `-shm` present (and no `-journal`) — a live
+//!    writer, another open handle, or committed-but-unbackfilled WAL — the
+//!    store is inspected ONLY through an ordinary `READ_ONLY`, non-creating
+//!    connection inside one read transaction (the operator-approved tested
+//!    subcase, ESC-004). That connection sees committed WAL content and
+//!    cannot checkpoint, recover into or delete the main database or WAL;
+//!    it may create or update the derived `-shm` index (and, only when no
+//!    WAL existed, an empty `-wal`). `immutable` is never used when a WAL
+//!    may hold committed data;
+//! 4. inspection requires exactly one TEXT `schema_version` equal to the
 //!    supported version, the minimum `meta` / `iota` structures and that
 //!    every stored row decodes with the shared production decoder, across
 //!    all namespaces;
-//! 4. the file identity and the absence of sidecars are re-checked before
-//!    and after the writable open, and the version is re-read through the
-//!    writable handle before any write.
+//! 5. at the writable handoff the file identity is re-checked, a
+//!    `-journal` is re-refused, the sidecar-free path additionally requires
+//!    unchanged size/mtime and still no sidecars, and the version is re-read
+//!    through the writable handle before any write.
 //!
-//! Nothing is created, stamped, converted, indexed or repaired on the
-//! refusal path. Hostile replacement between the checks is out of scope.
+//! Nothing is created (beyond the derived SQLite coordination files of
+//! step 3), stamped, converted, indexed, checkpointed or repaired on the
+//! refusal path. This is not a universal cross-process admission
+//! guarantee: hostile replacement or concurrent schema/version mutation
+//! between inspection and handoff is out of scope.
 
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use pim_core::{Error, Namespace, Result};
-use rusqlite::{Connection, OpenFlags};
+use rusqlite::{Connection, ErrorCode, OpenFlags};
 
 use crate::{RawRow, SCHEMA_VERSION, map_err};
-
-/// Sidecar suffixes that make admission unsupported.
-const SIDECARS: [&str; 3] = ["-wal", "-shm", "-journal"];
 
 fn sidecar(path: &Path, suffix: &str) -> PathBuf {
     let mut s = path.as_os_str().to_owned();
@@ -38,25 +45,22 @@ fn sidecar(path: &Path, suffix: &str) -> PathBuf {
     PathBuf::from(s)
 }
 
-fn present_sidecars(path: &Path) -> Vec<&'static str> {
-    SIDECARS
-        .iter()
-        .copied()
-        .filter(|s| std::fs::symlink_metadata(sidecar(path, s)).is_ok())
-        .collect()
+fn exists(path: &Path, suffix: &str) -> bool {
+    std::fs::symlink_metadata(sidecar(path, suffix)).is_ok()
 }
 
-fn refuse_sidecars(path: &Path) -> Result<()> {
-    let found = present_sidecars(path);
-    if found.is_empty() {
+fn has_wal_state(path: &Path) -> bool {
+    exists(path, "-wal") || exists(path, "-shm")
+}
+
+fn refuse_rollback_journal(path: &Path) -> Result<()> {
+    if !exists(path, "-journal") {
         return Ok(());
     }
     Err(Error::Unsupported(format!(
-        "store {} has SQLite sidecar state ({}): live, unbackfilled or \
-         pending-recovery state cannot be admitted without writing; nothing \
-         was modified. Close other users of the store and retry",
-        path.display(),
-        found.join(", ")
+        "store {} has a rollback journal (-journal): pending recovery cannot be \
+         admitted without writing; nothing was modified",
+        path.display()
     )))
 }
 
@@ -114,9 +118,18 @@ fn changed(path: &Path) -> Error {
     ))
 }
 
+/// Which inspection path established the admission.
+enum Via {
+    /// Sidecar-free base file, immutable inspection.
+    Stable,
+    /// WAL/SHM state, ordinary read-only inspection (ESC-004 subcase).
+    WalReadOnly,
+}
+
 /// What inspection established.
 pub(crate) struct Admitted {
     state: FileState,
+    via: Via,
 }
 
 /// Writable connection that never creates the file.
@@ -129,7 +142,7 @@ pub(crate) fn writable(path: &Path) -> Result<Connection> {
 }
 
 /// `file:` URI for `path` with `immutable=1` (read-only, no locks, no
-/// sidecar creation).
+/// sidecar creation). Only used when no sidecar exists.
 fn immutable_uri(path: &Path) -> Result<String> {
     let abs = std::path::absolute(path)?;
     let s = abs
@@ -155,7 +168,26 @@ fn malformed(path: &Path, what: impl std::fmt::Display) -> Error {
     ))
 }
 
-/// Step 1–3: recognise the sidecar-free base file without writing.
+/// A read-only connection that SQLite says needs a write (recovery,
+/// read-only WAL without a usable index, ...) is an unsupported state.
+fn read_only_error(path: &Path, e: rusqlite::Error) -> Error {
+    match &e {
+        rusqlite::Error::SqliteFailure(f, _)
+            if matches!(
+                f.code,
+                ErrorCode::ReadOnly | ErrorCode::CannotOpen | ErrorCode::DatabaseBusy
+            ) =>
+        {
+            Error::Unsupported(format!(
+                "store {} cannot be read without writing ({e}); nothing was modified",
+                path.display()
+            ))
+        }
+        _ => malformed(path, e),
+    }
+}
+
+/// Steps 1–4: recognise the store without writing it.
 pub(crate) fn inspect(path: &Path) -> Result<Admitted> {
     let meta = match std::fs::metadata(path) {
         Ok(m) => m,
@@ -167,7 +199,7 @@ pub(crate) fn inspect(path: &Path) -> Result<Admitted> {
     if !meta.is_file() {
         return Err(malformed(path, "not a regular file"));
     }
-    refuse_sidecars(path)?;
+    refuse_rollback_journal(path)?;
     if meta.len() == 0 {
         return Err(malformed(
             path,
@@ -175,6 +207,30 @@ pub(crate) fn inspect(path: &Path) -> Result<Admitted> {
         ));
     }
     let before = FileState::from_meta(&meta);
+    if has_wal_state(path) {
+        // ESC-004 subcase: ordinary READ_ONLY, never CREATE, never immutable.
+        {
+            let conn = Connection::open_with_flags(
+                path,
+                OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+            )
+            .map_err(|e| read_only_error(path, e))?;
+            // One consistent snapshot for every check.
+            conn.execute_batch("BEGIN DEFERRED")
+                .map_err(|e| read_only_error(path, e))?;
+            conn.query_row("SELECT count(*) FROM sqlite_schema", [], |_| Ok(()))
+                .map_err(|e| read_only_error(path, e))?;
+            let r = recognise(path, &conn);
+            let _ = conn.execute_batch("COMMIT");
+            r?;
+        }
+        refuse_rollback_journal(path)?;
+        FileState::of_path(path)?.same_file(&before, path)?;
+        return Ok(Admitted {
+            state: before,
+            via: Via::WalReadOnly,
+        });
+    }
     {
         let conn = Connection::open_with_flags(
             immutable_uri(path)?,
@@ -185,19 +241,31 @@ pub(crate) fn inspect(path: &Path) -> Result<Admitted> {
         .map_err(|e| malformed(path, e))?;
         recognise(path, &conn)?;
     }
-    refuse_sidecars(path)?;
+    // Anything appearing meanwhile (a WAL, a journal, a rewrite) refuses:
+    // the immutable view may no longer be the committed state.
+    if exists(path, "-wal") || exists(path, "-shm") || exists(path, "-journal") {
+        return Err(changed(path));
+    }
     if FileState::of_path(path)? != before {
         return Err(changed(path));
     }
-    Ok(Admitted { state: before })
+    Ok(Admitted {
+        state: before,
+        via: Via::Stable,
+    })
 }
 
-/// Step 4: the writable handle is on the inspected, unchanged file and the
-/// version still holds. Runs before any write.
+/// Step 5: the writable handle is on the inspected file and the version
+/// still holds. Runs before any write.
 pub(crate) fn confirm_handoff(path: &Path, admitted: &Admitted, conn: &Connection) -> Result<()> {
-    refuse_sidecars(path)?;
-    if FileState::of_path(path)? != admitted.state {
-        return Err(changed(path));
+    refuse_rollback_journal(path)?;
+    let now = FileState::of_path(path)?;
+    now.same_file(&admitted.state, path)?;
+    if let Via::Stable = admitted.via {
+        // Nothing may have appeared or changed since the immutable view.
+        if has_wal_state(path) || now != admitted.state {
+            return Err(changed(path));
+        }
     }
     let version = read_version(path, conn)?;
     if version != SCHEMA_VERSION.to_string() {

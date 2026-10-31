@@ -500,49 +500,165 @@ fn malformed_required_structures_are_refused_unchanged() {
     }
 }
 
-// --------------------------- C3: sidecar states → unsupported, preserved
+// ------------------- C3 / ESC-004: WAL/SHM subcase and hot rollback journal
+//
+// Operator decision ESC-004 ("Admit tested WAL subcase"): with `-wal` /
+// `-shm` and NO `-journal`, admission validates through an ordinary
+// READ_ONLY non-creating connection. Authoritative bytes — the main DB and
+// any existing WAL — must be byte-identical after a refusal (taken after
+// every handle is dropped). Derived coordination state is NOT hidden: the
+// `-shm` change and any newly created empty `-wal` are classified, asserted
+// against the expected set and printed (run with --nocapture to record).
+// A rollback `-journal` stays refused Unsupported with the whole directory
+// unchanged.
 
-#[test]
-fn live_writer_sidecars_are_refused_as_unsupported() {
-    let d = tempfile::tempdir().unwrap();
-    let p = valid_store(d.path(), Mode::WalClosed);
-    let mut live = SqliteJournal::open(&p).unwrap();
-    live.connection()
-        .pragma_update(None, "wal_autocheckpoint", 0)
-        .unwrap();
-    let ns = Namespace::new("live");
-    let mk = |l| Iota {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Aux {
+    Absent,
+    Unchanged,
+    Created,
+    Modified,
+    Removed,
+}
+
+fn classify(before: Option<&Vec<u8>>, after: Option<&Vec<u8>>) -> Aux {
+    match (before, after) {
+        (None, None) => Aux::Absent,
+        (None, Some(_)) => Aux::Created,
+        (Some(_), None) => Aux::Removed,
+        (Some(x), Some(y)) if x == y => Aux::Unchanged,
+        _ => Aux::Modified,
+    }
+}
+
+/// Recorded derived deltas of one WAL-subcase observation.
+#[derive(Debug)]
+struct Derived {
+    shm: Aux,
+    /// WAL classification; only `Unchanged` (existing WAL) or `Absent` /
+    /// `Created` with zero bytes (no WAL before) are acceptable.
+    wal: Aux,
+}
+
+/// Snapshot `dir`, run `f`, then require byte-identical main DB, identical
+/// existing WAL, no journal/other-file change; classify SHM / new WAL.
+#[track_caller]
+fn authoritative_preserved<T>(path: &Path, case: &str, f: impl FnOnce() -> T) -> (T, Derived) {
+    let dir = path.parent().unwrap();
+    let name = path.file_name().unwrap().to_string_lossy().into_owned();
+    let (wal, shm) = (format!("{name}-wal"), format!("{name}-shm"));
+    let before = snapshot(dir);
+    let out = f();
+    let after = snapshot(dir);
+    assert!(before.get(&name) == after.get(&name), "{case}: main DB bytes changed");
+    let wal_class = classify(before.get(&wal), after.get(&wal));
+    match wal_class {
+        Aux::Unchanged | Aux::Absent => {}
+        Aux::Created => assert!(after[&wal].is_empty(), "{case}: non-empty WAL created"),
+        other => panic!("{case}: existing WAL {other:?} (authoritative bytes changed)"),
+    }
+    let others = |m: &BTreeMap<String, Vec<u8>>| {
+        m.iter()
+            .filter(|(k, _)| **k != name && **k != wal && **k != shm)
+            .map(|(k, v)| (k.clone(), v.clone()))
+            .collect::<BTreeMap<_, _>>()
+    };
+    assert!(others(&before) == others(&after), "{case}: other files (journal?) changed");
+    let derived = Derived {
+        shm: classify(before.get(&shm), after.get(&shm)),
+        wal: wal_class,
+    };
+    eprintln!("ESC-004 derived-state record :: {case} :: {derived:?}");
+    (out, derived)
+}
+
+#[track_caller]
+fn assert_wal_refused(path: &Path, case: &str, expect_shm: &[Aux], expect_wal: Aux) -> Error {
+    let (res, derived) = authoritative_preserved(path, case, || production_open(path));
+    let err = res.expect_err(&format!("{case}: admitted"));
+    assert!(
+        expect_shm.contains(&derived.shm),
+        "{case}: SHM {:?} not in expected {expect_shm:?}",
+        derived.shm
+    );
+    assert_eq!(derived.wal, expect_wal, "{case}: WAL classification");
+    err
+}
+
+fn mk(ns: &Namespace, l: u64, op: Op) -> Iota {
+    Iota {
         lamport: l,
         replica: ReplicaId::new("w"),
         at: 1,
         ns: ns.clone(),
         target: NodeId::ZERO,
         by: None,
-        op: Op::Reopen,
-    };
-    live.append(&ns, &[mk(1)]).unwrap();
-    assert!(sidecars(&p).contains(&"-wal".to_string()), "setup: live WAL");
-    let err = SqliteJournal::open(&p).expect_err("second handle on live WAL state");
-    assert!(matches!(err, Error::Unsupported(_)), "{err:?}");
-    // The live writer is unaffected and its committed data remains.
-    live.append(&ns, &[mk(2)]).unwrap();
-    assert_eq!(live.replay(&ns).unwrap(), vec![mk(1), mk(2)]);
+        op,
+    }
 }
 
-/// Copy a live store's files (db + chosen sidecars) into a fresh directory
-/// while the writer is still open, freezing a committed-but-unbackfilled
-/// WAL state.
-fn frozen_wal_copy(with_shm: bool, backfill: bool) -> (tempfile::TempDir, PathBuf) {
-    let src = tempfile::tempdir().unwrap();
-    let p = valid_store(src.path(), Mode::WalClosed);
+/// A live writer holding committed, unbackfilled WAL content.
+fn live_writer(dir: &Path) -> (PathBuf, SqliteJournal) {
+    let p = valid_store(dir, Mode::WalClosed);
     let live = SqliteJournal::open(&p).unwrap();
     live.connection()
         .pragma_update(None, "wal_autocheckpoint", 0)
         .unwrap();
-    // Committed WAL-only metadata change: an unsupported future version.
-    live.connection()
-        .execute("UPDATE meta SET value = '999' WHERE key = 'schema_version'", [])
-        .unwrap();
+    (p, live)
+}
+
+#[test]
+fn live_writer_second_handle_is_admitted_and_sees_committed_wal() {
+    let d = tempfile::tempdir().unwrap();
+    let (p, mut live) = live_writer(d.path());
+    let ns = Namespace::new("live");
+    live.append(&ns, &[mk(&ns, 1, Op::Reopen)]).unwrap();
+    assert!(sidecars(&p).contains(&"-wal".to_string()), "setup: live WAL");
+    // Admitted through read-only validation; the WAL-only row is visible.
+    let second = SqliteJournal::open(&p).expect("second handle on live WAL state");
+    assert_eq!(second.replay(&ns).unwrap(), vec![mk(&ns, 1, Op::Reopen)]);
+    // Both handles keep working and see each other's commits.
+    live.append(&ns, &[mk(&ns, 2, Op::Reopen)]).unwrap();
+    assert_eq!(second.replay(&ns).unwrap().len(), 2);
+    drop(second);
+    live.append(&ns, &[mk(&ns, 3, Op::Reopen)]).unwrap();
+    drop(live);
+    assert_eq!(nodes_of(&p), reference_nodes(), "original data intact");
+    assert_eq!(SqliteJournal::open(&p).unwrap().replay(&ns).unwrap().len(), 3);
+}
+
+#[test]
+fn live_writer_unknown_field_in_wal_any_namespace_is_refused_preserving_main_and_wal() {
+    for ns in ["local", "zz-other"] {
+        let d = tempfile::tempdir().unwrap();
+        let (p, mut live) = live_writer(d.path());
+        let n = Namespace::new(ns);
+        live.append(&n, &[mk(&n, 900, Op::Comment { body: "b".into() })]).unwrap();
+        live.connection()
+            .execute(
+                "UPDATE iota SET op = json_set(op, '$.x_future', 1) WHERE lamport = 900",
+                [],
+            )
+            .unwrap();
+        // Writer idle while the second handle is attempted.
+        let err = assert_wal_refused(
+            &p,
+            &format!("live WAL unknown field in {ns}"),
+            &[Aux::Unchanged, Aux::Modified],
+            Aux::Unchanged,
+        );
+        assert!(matches!(err, Error::Internal(_)), "{err:?}");
+        drop(live);
+    }
+}
+
+/// Copy a live store's files (db + chosen sidecars) into a fresh directory
+/// while the writer is still open, freezing a committed-but-unbackfilled
+/// WAL state. `sql` runs on the writer before the copy.
+fn frozen_wal_copy(sql: &str, with_shm: bool, backfill: bool) -> (tempfile::TempDir, PathBuf) {
+    let src = tempfile::tempdir().unwrap();
+    let (p, live) = live_writer(src.path());
+    live.connection().execute_batch(sql).unwrap();
     if backfill {
         live.connection()
             .query_row("PRAGMA wal_checkpoint(PASSIVE)", [], |_| Ok(()))
@@ -560,30 +676,78 @@ fn frozen_wal_copy(with_shm: bool, backfill: bool) -> (tempfile::TempDir, PathBu
     (dst, q)
 }
 
+const FUTURE_IN_WAL: &str = "UPDATE meta SET value = '999' WHERE key = 'schema_version';";
+
 #[test]
-fn committed_wal_without_shm_is_unsupported_and_preserved() {
-    let (_d, p) = frozen_wal_copy(false, false);
-    assert_unsupported_preserved(&p, "committed WAL, no SHM");
+fn committed_wal_only_future_version_without_shm_is_refused_preserved() {
+    let (_d, p) = frozen_wal_copy(FUTURE_IN_WAL, false, false);
+    let err = assert_wal_refused(&p, "committed WAL v999, no SHM", &[Aux::Created], Aux::Unchanged);
+    // The WAL was read: the base file alone still says version 1.
+    assert!(err.to_string().contains("999"), "WAL content not seen: {err}");
 }
 
 #[test]
-fn committed_wal_with_shm_is_unsupported_and_preserved() {
-    let (_d, p) = frozen_wal_copy(true, false);
-    assert_unsupported_preserved(&p, "committed WAL + SHM");
+fn committed_wal_only_future_version_with_shm_is_refused_preserved() {
+    let (_d, p) = frozen_wal_copy(FUTURE_IN_WAL, true, false);
+    let err = assert_wal_refused(
+        &p,
+        "committed WAL v999 + SHM",
+        &[Aux::Unchanged, Aux::Modified],
+        Aux::Unchanged,
+    );
+    assert!(err.to_string().contains("999"), "WAL content not seen: {err}");
 }
 
 #[test]
-fn backfilled_wal_is_unsupported_and_preserved() {
-    let (_d, p) = frozen_wal_copy(true, true);
-    assert_unsupported_preserved(&p, "backfilled WAL");
+fn backfilled_wal_future_version_is_refused_preserved() {
+    let (_d, p) = frozen_wal_copy(FUTURE_IN_WAL, true, true);
+    assert_wal_refused(&p, "backfilled WAL v999", &[Aux::Unchanged, Aux::Modified], Aux::Unchanged);
 }
 
 #[test]
-fn leftover_shm_only_is_unsupported_and_preserved() {
+fn committed_wal_only_metadata_removal_is_refused_not_restamped() {
+    let (_d, p) = frozen_wal_copy(
+        "DELETE FROM meta WHERE key = 'schema_version';",
+        false,
+        false,
+    );
+    assert_wal_refused(&p, "committed WAL drops version", &[Aux::Created], Aux::Unchanged);
+}
+
+#[test]
+fn committed_valid_wal_only_rows_are_admitted_and_visible() {
+    // Not a base-file-only shortcut: rows that exist only in the WAL must be
+    // read during admission and present afterwards.
+    let (_d, p) = frozen_wal_copy(
+        "INSERT INTO iota (ns, lamport, replica, at, target, by, op) VALUES
+           ('walonly', 1, 'w', 1, '0000000000000000000000000000000000000000000000000000000000000000',
+            NULL, '{\"op\":\"reopen\"}');",
+        false,
+        false,
+    );
+    let j = SqliteJournal::open(&p).unwrap();
+    assert_eq!(j.replay(&Namespace::new("walonly")).unwrap().len(), 1);
+    drop(j);
+    assert_eq!(nodes_of(&p), reference_nodes());
+}
+
+#[test]
+fn leftover_shm_only_valid_store_is_admitted() {
     let d = tempfile::tempdir().unwrap();
     let p = valid_store(d.path(), Mode::WalClosed);
     std::fs::write(format!("{}-shm", p.display()), vec![0u8; 32768]).unwrap();
-    assert_unsupported_preserved(&p, "SHM only");
+    assert_eq!(nodes_of(&p), reference_nodes());
+}
+
+#[test]
+fn leftover_shm_only_invalid_store_is_refused_preserving_main() {
+    let d = tempfile::tempdir().unwrap();
+    let p = valid_store(d.path(), Mode::WalClosed);
+    mutate(&p, Mode::WalClosed, FUTURE_IN_WAL);
+    std::fs::write(format!("{}-shm", p.display()), vec![0u8; 32768]).unwrap();
+    // No WAL existed: the read-only connection may create an EMPTY one
+    // (derived; recorded). Main bytes are asserted unchanged.
+    assert_wal_refused(&p, "SHM only, v999", &[Aux::Unchanged, Aux::Modified], Aux::Created);
 }
 
 #[test]

@@ -154,26 +154,29 @@ impl SqliteJournal {
     /// Admit an existing store at `path` without creating, initialising,
     /// stamping, converting or repairing anything.
     ///
-    /// Admission is refused, leaving the database and every sidecar byte-
-    /// for-byte as found, when:
+    /// Refused, leaving the main database and any existing WAL / rollback
+    /// journal byte-for-byte as found:
     ///
-    /// * the path does not exist ([`Error::NotFound`]) — nothing is created;
-    /// * a `-wal`, `-shm` or `-journal` sidecar is present: live, committed-
-    ///   but-unbackfilled or pending-recovery state cannot be recognised
-    ///   without a write with the bundled SQLite, so it is reported as an
-    ///   unsupported admission state ([`Error::Unsupported`]), not as
-    ///   corruption;
+    /// * the path does not exist ([`Error::NotFound`]) \u{2014} nothing is created;
+    /// * a rollback `-journal` is present: pending recovery cannot be read
+    ///   without a write, so it is an unsupported admission state
+    ///   ([`Error::Unsupported`]), not corruption;
     /// * the file is empty, not SQLite, lacks or has a malformed/ambiguous
     ///   `schema_version`, lacks the required `meta` / `iota` structures, or
-    ///   holds a journal row the shared production decoder refuses
-    ///   ([`Error::Internal`]);
+    ///   holds a journal row (in any namespace) the shared production decoder
+    ///   refuses ([`Error::Internal`]);
     /// * the file visibly changed between inspection and the writable
     ///   handoff ([`Error::Unsupported`]).
     ///
-    /// Inspection uses a no-create, no-write connection on the sidecar-free
-    /// base file. Only after every check passes is a writable handle opened
-    /// and WAL mode enabled. Hostile concurrent replacement between the
-    /// checks and the handoff is not detected in general.
+    /// A sidecar-free file is inspected through an immutable, no-create
+    /// connection. A store with `-wal` / `-shm` (another open handle, a live
+    /// writer or committed unbackfilled WAL) is inspected only through an
+    /// ordinary read-only, no-create connection that sees committed WAL
+    /// content; it may create or update the derived `-shm` index (and an
+    /// empty `-wal` when none existed) but never writes the main database or
+    /// an existing WAL. Only after every check passes is a writable handle
+    /// opened and WAL mode enabled. Hostile concurrent replacement between
+    /// the checks and the handoff is not detected in general.
     pub fn open_existing(path: impl AsRef<Path>) -> Result<Self> {
         let path = path.as_ref();
         let admitted = admission::inspect(path)?;
