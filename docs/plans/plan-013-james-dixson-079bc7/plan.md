@@ -1,19 +1,22 @@
 ---
 type: Plan
 okf_spec: OKF-PLAN
-description: Repair SQLite existing-store admission and typed journal decode loss
-  for
+description: 'Repair SQLite existing-store admission and typed journal decode loss for #17/#18/#21, with real H0 regressions and unchanged remaining defect boundaries.'
 id: plan-013-james-dixson-079bc7
 author: james-dixson
 created: '2026-10-30'
-status: ready-for-approval
+status: approved
+deliverable_class: standard
+fingerprint: 9a39f7312e0a5ae88e23aa0a24ac320e22d6976d73e6a57ef83397dd02d18a91
 ---
 # Plan: Production safe opening and identity/decode fixes for #17, #18 and #21
 
 **ID:** plan-013-james-dixson-079bc7
 **Author:** james-dixson
 **Created:** 2026-10-30
-**Status:** ready-for-approval
+**Status:** approved
+**Deliverable-class:** standard
+**Fingerprint:** 9a39f7312e0a5ae88e23aa0a24ac320e22d6976d73e6a57ef83397dd02d18a91
 
 ## Objective
 
@@ -34,6 +37,7 @@ Plan-010 is ordering context only; plan-012 H0 implementation is reused, not rep
 | #17 | SQLite mutates before version refusal | include | Existing admission before writable setup, with actual target preservation evidence | 1.2, 3.2 |
 | #18 | SQLite silently stamps absent version | include | Refuse ambiguous existing data, initialize only proven new stores | 1.2, 3.2 |
 | #21 | Unknown fields drop on decode and change identity | include | Closed typed journal shapes, not universal malformed-input certification | 2.1, 3.2 |
+| #48 | plan-013-james-dixson-079bc7 execution tracking | tracker | https://github.com/dixson3/pim/issues/48; ordinary mirror pim-yck, not execution root | Future native execution root |
 
 Full current bodies and empty comment lists are retained in references; all three are open. Preserve upstream bodies/mappings. Other owners remain explicit in [triage](upstream-triage.md); do not close broad #27/#36 or #19/#20/#22 through this slice. New execution tasks replace no original tombstones; one coarse tracker is created only at authorized intake through the installed upstream workflow.
 

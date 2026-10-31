@@ -1,0 +1,67 @@
+{
+  "ready": true,
+  "reasons": [],
+  "verdict": "APPROVE",
+  "review_pass": 3,
+  "malformed_review": null,
+  "audit_status": "pass",
+  "stale_approved": false,
+  "criteria": {
+    "rows": [
+      {
+        "id": "SC1",
+        "command": "test -f crates/pim-sqlite/tests/safe_open.rs && cargo test --locked -p pim-sqlite --test safe_open",
+        "expected_exit": "0",
+        "actual_exit": 1,
+        "holds_now": false,
+        "status": "ran"
+      },
+      {
+        "id": "SC2",
+        "command": "test -f crates/pim-core/tests/strict_decode.rs && cargo test --locked -p pim-core --test strict_decode",
+        "expected_exit": "0",
+        "actual_exit": 1,
+        "holds_now": false,
+        "status": "ran"
+      },
+      {
+        "id": "SC3",
+        "command": "test -f crates/pim-git/tests/strict_decode.rs && cargo test --locked -p pim-git --test strict_decode",
+        "expected_exit": "0",
+        "actual_exit": 1,
+        "holds_now": false,
+        "status": "ran"
+      },
+      {
+        "id": "SC4",
+        "command": "test -f crates/pim-regression/tests/safeopen_contract.rs && cargo test --locked -p pim-regression --test safeopen_contract --test manifest_contract --test backend_matrix --test report_contract",
+        "expected_exit": "0",
+        "actual_exit": 1,
+        "holds_now": false,
+        "status": "ran"
+      },
+      {
+        "id": "SC5",
+        "command": "test -f docs/plans/plan-013-james-dixson-079bc7/evidence/implementation-validation.json && bash scripts/check-h0.sh all",
+        "expected_exit": "0",
+        "actual_exit": 1,
+        "holds_now": false,
+        "status": "ran"
+      },
+      {
+        "id": "SC6",
+        "status": "manual"
+      }
+    ],
+    "failures": [],
+    "checked": 6,
+    "preamble_present": false
+  },
+  "gate_consistency": {
+    "verdict": "INCONCLUSIVE",
+    "exit": 2,
+    "findings": [],
+    "gates": 2,
+    "reason": "2 gate(s) declared but none has an issue-kind Blocks set (0/2 evaluable) \u2014 the engine could judge nothing"
+  }
+}

@@ -5,6 +5,8 @@ description: READY_FOR_STANDING_AUTHORIZATION with exact plan/contract hashes an
 ---
 # READY_FOR_STANDING_AUTHORIZATION
 
+> Historical pre-intake readiness snapshot. Master subsequently verified this exact scope under standing authorization and directed intake; current approved fingerprint, tracker and fresh-execution state are in [intake-handoff.md](intake-handoff.md). The pre-intake absence of approval fingerprint recorded below is historical, not current state.
+
 ## Exact content for master verification
 
 | Artifact | SHA-256 / content fingerprint |

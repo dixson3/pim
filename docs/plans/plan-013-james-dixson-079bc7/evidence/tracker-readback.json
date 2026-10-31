@@ -1,0 +1,14 @@
+{
+  "issue": 48,
+  "url": "https://github.com/dixson3/pim/issues/48",
+  "mirror_bead": "pim-yck",
+  "body_equal_to_bead_description": true,
+  "body_sha256": "337ff17fce94dba0333783d68b72cf9a02eeec983746721f748d306367ef9ca3",
+  "state": "OPEN",
+  "native_execution_root": false,
+  "preview_applied_and_structurally_verified": true,
+  "dropped_nonexistent_labels": [
+    "type::task",
+    "priority::medium"
+  ]
+}

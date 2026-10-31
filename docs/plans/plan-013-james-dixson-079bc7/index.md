@@ -39,3 +39,8 @@ This plan folder is **portable** — a cold reader understands its purpose, envi
 - [readiness-handoff.md](readiness-handoff.md) - READY_FOR_STANDING_AUTHORIZATION with exact plan/contract hashes and three independent reviews; master scope verification precedes intake and fresh execution.
 - [evidence/review-formatting-correction.json](evidence/review-formatting-correction.json)
 - [evidence/markdown-lint.json](evidence/markdown-lint.json)
+- [evidence/intake-ready-check.json](evidence/intake-ready-check.json)
+- [intake-authority.md](intake-authority.md) - Master applied actual standing operator consent to the exact reviewed scope; intake is authorized without planner execution or a fabricated personal plan review.
+- [evidence/tracker-mapping.json](evidence/tracker-mapping.json)
+- [evidence/tracker-readback.json](evidence/tracker-readback.json)
+- [intake-handoff.md](intake-handoff.md) - Authorized intake completed with fresh approved fingerprint and coarse tracker 48; no execution root exists and master owns the fresh Opus launch.
