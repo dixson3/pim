@@ -60,10 +60,10 @@ Capability certification is a separate fail-closed operation over an explicit re
 
 | Contract clause | Current implementation (measured or corroborated) | Owner of the later fix |
 | :-- | :-- | :-- |
-| P1.1 new versus existing input | `SqliteJournal::open` creates or opens with no existing-only mode; `open_uri` distinguishes `Existing` only by path existence | safe-open lane (#17/#18) |
-| P1.2 refusal before promotion | SQLite switches to WAL mode and creates tables before the version check (#17); an unversioned file is stamped (#18); Git sync promotes refs before chunk validation (#19/#20) | #17, #18, #19, #20 |
-| P1.4 identity preserved | Unknown op fields are dropped on decode and the re-encoded iota can hash differently (#21) | #21 |
-| P1.5 refusal before mutation | Not provided by current backends. Fresh D17 companion measures it | #17 (safe-open lane) |
+| P1.1 new versus existing input | **Implemented by plan-013 (SQLite):** `SqliteJournal::create_new` acquires an absent path exclusively; `open_existing` never creates; `open_uri` `Existing` uses it (no exists-then-create race) and `Create` never adopts an existing empty or schema-empty file | done for SQLite (#17/#18) |
+| P1.2 refusal before promotion | **SQLite implemented by plan-013:** version, minimum structure and every stored row (all namespaces, shared decoder) are validated read-only before any writable setup; no DDL, stamping or index creation on existing input. **Still open:** Git sync promotes refs before chunk validation (#19/#20) | #19, #20 |
+| P1.4 identity preserved | **Implemented by plan-013:** `Iota`, all 13 `Op` variants, `Edge` and `ExternalRef` refuse unknown typed fields on JSON (SQLite) and CBOR (Git WAL and snapshot) decode. Not included: outer facade mutation-envelope coercion (#47), raw duplicate-key and universal birth-hash validation | #47 (facade boundary) |
+| P1.5 refusal before mutation | **SQLite implemented by plan-013:** refused existing input keeps its main database and any WAL / rollback journal byte-identical; WAL/SHM state is validated only through a read-only connection (derived SHM changes recorded), a rollback journal is refused unsupported; symlinked paths are resolved first (sidecars live next to the target), and a new store is never created over orphan sidecars. Measured by H0 D17/D18/D21. No universal cross-process admission claim; unix only verified | — (bounded; #22 recovery separate) |
 | P1.6 confined fixture paths | **Implemented here** in the `pim-regression` loader only: owned roots, no destination argument, traversal/symlink refusal | this plan (harness only) |
 | P2 cold recovery | A corrupt current-version Git snapshot is fatal despite an intact WAL (#22) | #22 (admission/sync/recovery lane) |
 | P2 identity under merge/replay | Same-ID EdgeAdd replay leaves a stale index (#14); merged cycles are mishandled (#15/#16) | #28/H1 (#14); readiness lane (#15/#16) |
@@ -72,6 +72,12 @@ Capability certification is a separate fail-closed operation over an explicit re
 While these gaps remain open, no trusted import, sync or recovery claim is made. The fixture loader's strict
 refusal is the only admission behavior this plan implements. Backend safety defects are measured and deferred,
 not fixed. No production format version, migration or fallback is introduced.
+
+**Update (plan-013, bounded repair).** #17, #18 and #21 are repaired as recorded in the rows above, with no
+format version, migration, recovery or fallback. The accepted P1–P3 text above is unchanged. #19, #20 and #22
+remain open, so whole current-format safety is still not certified: H0 `current-format-safety` refuses (exit 1)
+on D22, while the narrow `safe-opening-identity` profile (D17/D18/D21 only) certifies. Evidence:
+`docs/plans/plan-013-james-dixson-079bc7/evidence/`.
 
 ## Exclusions and retention
 

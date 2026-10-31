@@ -299,6 +299,30 @@ fn defect(spec: &CellSpec, obs: &Value) -> R {
                 return err(spec, "target_unchanged contradicts the pre/post file digests");
             }
         }
+        "D18" => {
+            let refused = typed(spec, obs, "refused", "boolean")?.as_bool().unwrap();
+            let pre = typed(spec, get(spec, obs, "pre")?, "files", "object")?;
+            let post = typed(spec, get(spec, obs, "post")?, "files", "object")?;
+            if typed(spec, obs, "target_unchanged", "boolean")? != &Value::Bool(pre == post) {
+                return err(spec, "target_unchanged contradicts the pre/post file digests");
+            }
+            let rb = typed(spec, obs, "rows_before", "number")?;
+            let ra = typed(spec, obs, "rows_after", "number")?;
+            if typed(spec, obs, "rows_preserved", "boolean")? != &Value::Bool(rb == ra) {
+                return err(spec, "rows_preserved contradicts the row counts");
+            }
+            let va = typed(spec, obs, "version_rows_after", "number")?;
+            if typed(spec, obs, "version_row_absent_after", "boolean")? != &Value::Bool(va.as_i64() == Some(0)) {
+                return err(spec, "version_row_absent_after contradicts the version row count");
+            }
+            // An unchanged file cannot have gained a version row.
+            if pre == post && va.as_i64() != Some(0) {
+                return err(spec, "version row present although the file is unchanged");
+            }
+            if refused != !get(spec, obs, "error_code")?.is_null() {
+                return err(spec, "refusal contradicts the error code");
+            }
+        }
         "D21" => {
             let refused = typed(spec, obs, "refused", "boolean")?.as_bool().unwrap();
             let st = get(spec, obs, "stored_target")?;
@@ -311,6 +335,20 @@ fn defect(spec: &CellSpec, obs: &Value) -> R {
             }
             if typed(spec, obs, "identity_preserved", "boolean")? != &Value::Bool(derived == st) {
                 return err(spec, "identity_preserved contradicts the ids");
+            }
+            // plan-013: refusal phase and protected bytes.
+            match get(spec, obs, "refusal_phase")? {
+                Value::Null if !refused => {}
+                Value::String(p) if refused && matches!(p.as_str(), "open" | "replay") => {}
+                _ => return err(spec, "refusal_phase contradicts the refusal"),
+            }
+            if refused != !get(spec, obs, "error_code")?.is_null() {
+                return err(spec, "refusal contradicts the error code");
+            }
+            let pre = typed(spec, get(spec, obs, "pre")?, "files", "object")?;
+            let post = typed(spec, get(spec, obs, "post")?, "files", "object")?;
+            if typed(spec, obs, "protected_unchanged", "boolean")? != &Value::Bool(pre == post) {
+                return err(spec, "protected_unchanged contradicts the pre/post file digests");
             }
         }
         "D22" => {

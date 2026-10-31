@@ -45,6 +45,9 @@ pub enum RefKind {
 /// core: nothing here dereferences `target`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+// Closed journal shape (#21): an unrecognised field is refused, never
+// silently dropped, because it may carry identity-bearing data.
+#[serde(deny_unknown_fields)]
 pub struct ExternalRef {
     /// sha256 of the canonical add iota (see [`Iota`]).
     pub id: RefId,
@@ -60,6 +63,8 @@ pub struct ExternalRef {
 /// A first-class directed edge between two nodes.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+// Closed journal shape (#21); free-form data belongs in `props`.
+#[serde(deny_unknown_fields)]
 pub struct Edge {
     /// sha256 of the canonical add iota (see [`Iota`]).
     pub id: EdgeId,
@@ -97,7 +102,10 @@ pub struct Comment {
 /// label / remove variants carry their single value as a named field
 /// (`{"op":"label_add","label":"x"}`, `{"op":"edge_remove","id":".."}`).
 /// `EdgeAdd` / `RefAdd` flatten the edge / ref fields next to the tag.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+///
+/// Decoding is closed (#21): an unrecognised field on any variant is an
+/// error (see the manual `Deserialize` impl). The wire form is unchanged.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(tag = "op", rename_all = "snake_case")]
 pub enum Op {
@@ -163,6 +171,78 @@ pub enum Op {
     },
 }
 
+/// Decode-only mirror of [`Op`] with closed shapes (#21). Unit variants are
+/// empty struct variants so `deny_unknown_fields` applies to them;
+/// `EdgeAdd` / `RefAdd` rely on the closed [`Edge`] / [`ExternalRef`].
+/// `props` and `Set.value` stay arbitrary JSON.
+#[derive(Deserialize)]
+#[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
+enum OpWire {
+    Create {
+        kind: String,
+        #[serde(default)]
+        props: Props,
+    },
+    Set {
+        field: String,
+        value: serde_json::Value,
+    },
+    Close {
+        #[serde(default)]
+        reason: Option<String>,
+    },
+    Reopen {},
+    Tombstone {},
+    EdgeAdd(Edge),
+    EdgeRemove {
+        id: EdgeId,
+    },
+    LabelAdd {
+        label: String,
+    },
+    LabelRemove {
+        label: String,
+    },
+    RefAdd(ExternalRef),
+    RefRemove {
+        id: RefId,
+    },
+    Comment {
+        body: String,
+    },
+    GateResolve {
+        by: ActorId,
+    },
+}
+
+impl<'de> Deserialize<'de> for Op {
+    /// Closed decode through [`OpWire`]: serde's internally tagged unit
+    /// variants would otherwise ignore extra fields.
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        OpWire::deserialize(d).map(Op::from)
+    }
+}
+
+impl From<OpWire> for Op {
+    fn from(w: OpWire) -> Self {
+        match w {
+            OpWire::Create { kind, props } => Op::Create { kind, props },
+            OpWire::Set { field, value } => Op::Set { field, value },
+            OpWire::Close { reason } => Op::Close { reason },
+            OpWire::Reopen {} => Op::Reopen,
+            OpWire::Tombstone {} => Op::Tombstone,
+            OpWire::EdgeAdd(e) => Op::EdgeAdd(e),
+            OpWire::EdgeRemove { id } => Op::EdgeRemove { id },
+            OpWire::LabelAdd { label } => Op::LabelAdd { label },
+            OpWire::LabelRemove { label } => Op::LabelRemove { label },
+            OpWire::RefAdd(r) => Op::RefAdd(r),
+            OpWire::RefRemove { id } => Op::RefRemove { id },
+            OpWire::Comment { body } => Op::Comment { body },
+            OpWire::GateResolve { by } => Op::GateResolve { by },
+        }
+    }
+}
+
 impl Op {
     /// True for [`Op::Create`].
     pub fn is_create(&self) -> bool {
@@ -195,6 +275,8 @@ impl Op {
 /// and [`Iota::content_id`].
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+// Closed journal envelope (#21).
+#[serde(deny_unknown_fields)]
 pub struct Iota {
     /// Lamport counter of the producing replica.
     pub lamport: u64,

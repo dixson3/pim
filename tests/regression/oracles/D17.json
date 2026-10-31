@@ -32,23 +32,8 @@
           }
         ]
       },
-      "expect": "defect",
-      "owner": "#17",
-      "signature": {
-        "op": "all",
-        "checks": [
-          {
-            "op": "eq",
-            "path": "refused",
-            "value": true
-          },
-          {
-            "op": "eq",
-            "path": "target_unchanged",
-            "value": false
-          }
-        ]
-      }
+      "expect": "pass",
+      "owner": "#17"
     }
   ]
 }

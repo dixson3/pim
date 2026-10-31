@@ -2,33 +2,35 @@
 
 **Bootstrap is not certification.** This page summarizes what the H0 bootstrap measured. A
 `shipped-pass` cell means that an actual observation matched its oracle in this finite profile. It does not
-certify a capability. Certification is the separate `pim-regression certify --profile` operation, and every
-capability profile listed below refuses today.
+certify a capability. Certification is the separate `pim-regression certify --profile` operation. Whole
+current-format safety and accepted deletion semantics refuse today; only the narrow plan-013
+`safe-opening-identity` profile (SQLite safe admission and unknown-field refusal) certifies.
 
 Produced from a `pim-regression bootstrap` report by `tests/regression/gen-coverage.py`. The committed
-machine-readable reports and command receipts are in the plan bundle:
-`docs/plans/plan-012-james-dixson-d1af33/evidence/`.
+machine-readable reports and command receipts are in the plan bundles:
+`docs/plans/plan-012-james-dixson-d1af33/evidence/` (H0 delivery) and
+`docs/plans/plan-013-james-dixson-079bc7/evidence/` (safe-opening transition).
 
 ## Totals
 
 Bootstrap exit **0**: the profile is complete, every mandatory cell was evaluated, every cell
-matched its expectation, and 21/21 runtime negative controls detected their violation.
+matched its expectation, and 27/27 runtime negative controls detected their violation.
 
 | Semantic status | Cells |
 | :-- | --: |
-| `shipped-pass` | 87 |
-| `measured-defect` | 3 |
+| `shipped-pass` | 90 |
+| `measured-defect` | 1 |
 | `accepted-unimplemented` | 3 |
 | `unsupported` | 2 |
-| `not-run` | 8 |
+| `not-run` | 7 |
 
 | Execution outcome | Cells |
 | :-- | --: |
-| `evaluated` | 92 |
+| `evaluated` | 93 |
 | `setup-error` | 0 |
-| `not-run` | 11 |
+| `not-run` | 10 |
 
-Required denominators: **103** enumerated cells; **92/92** mandatory cells
+Required denominators: **103** enumerated cells; **93/93** mandatory cells
 evaluated; **0** expectation mismatches. The 48-cell seed floor (8 cases × 2 backends ×
 live/reopen/rebuild) is part of the mandatory set.
 
@@ -48,13 +50,13 @@ live/reopen/rebuild) is part of the mandatory set.
 | X2 | calibration | 5 | shipped-pass 4, unsupported 1 | — |
 | A8 | accepted target guard | 5 | accepted-unimplemented 1, shipped-pass 4 | — |
 | A9 | accepted target guard | 6 | accepted-unimplemented 2, shipped-pass 4 | — |
-| D17 | defect record | 1 | measured-defect 1 | #17 |
-| D21 | defect record | 1 | measured-defect 1 | #21 |
+| D17 | defect record | 1 | shipped-pass 1 | #17 |
+| D18 | defect record | 1 | shipped-pass 1 | #18 |
+| D21 | defect record | 1 | shipped-pass 1 | #21 |
 | D22 | defect record | 1 | measured-defect 1 | #22 |
 | D14 | defect record | 1 | not-run 1 | #14 |
 | D15 | defect record | 1 | not-run 1 | #15 |
 | D16 | defect record | 1 | not-run 1 | #16 |
-| D18 | defect record | 1 | not-run 1 | #18 |
 | D19 | defect record | 1 | not-run 1 | #19 |
 | D20 | defect record | 1 | not-run 1 | #20 |
 | RF | surface inventory | 4 | not-run 2, shipped-pass 2 | — |
@@ -81,15 +83,15 @@ live/reopen/rebuild) is part of the mandatory set.
 - **CLI.** I1, G1 and P1 on both backends, using the built `pim` executable in fresh scrubbed processes.
 - **rust-facade.** These are the existing `pim-node` Rust tests. On SQLite they include the older SQLite-only
   `Facade`; the Git scope is `verbs_roundtrip_git`. **This is not Node or Python runtime evidence.**
-- **Not run in this profile.** Node addon and Python runtime cells. D14, D15, D16, D18, D19 and D20 keep their
+- **Not run in this profile.** Node addon and Python runtime cells. D14, D15, D16, D19 and D20 keep their
   plan-006 historical measurement and owner, and were not re-measured.
 
 ## Capability gaps and blocking owners
 
 | Capability | H0 evidence | Blocking owners |
 | :-- | :-- | :-- |
-| Trusted admission of existing SQLite input | D17 measured (refused, but the file was modified first); D18 historical | #17, #18 |
-| Lossless decode / identity preservation | D21 measured (unknown field dropped, so the id differs) | #21 |
+| Trusted admission of existing SQLite input | **Repaired (plan-013):** D17 and D18 shipped-pass (refused, files unchanged, no stamp). Bounded: no universal cross-process admission claim | — (#17, #18 repaired) |
+| Lossless decode / identity preservation | **Repaired (plan-013):** D21 shipped-pass (unknown typed field refused at open, files unchanged). Outer facade envelope coercion excluded | — (#21 repaired); #47 facade boundary |
 | Cold recovery from a corrupt snapshot | D22 measured (fatal although the WAL is intact) | #22 |
 | Journal admission and sync promotion | D19, D20 historical (not re-measured) | #19, #20 |
 | Stable edge identity under replay | D14 historical | #14 / #28 |
@@ -100,6 +102,7 @@ live/reopen/rebuild) is part of the mandatory set.
 | Cross-app links | X2 refusal calibration only; target unsupported | — (not accepted) |
 | Native Node/Python runtime parity | not run | #10, #11, #12 |
 
-Certification profiles in the manifest: `current-format-safety` (D17/D21/D22) and `accepted-deletion-semantics`
-(A9 target) **refuse**. No profile certifies a capability, and this report does not close #27 or #36. The
-prerequisites of #40 are not waived.
+Certification profiles in the manifest: `current-format-safety` (D17/D18/D21/D22) and `accepted-deletion-semantics`
+(A9 target) **refuse**: D22 (#22) is still a measured defect. The narrow `safe-opening-identity` profile
+(D17/D18/D21 only, plan-013) certifies; it is **not** whole current-format safety. This report does not close
+#27 or #36, and the prerequisites of #40 are not waived.

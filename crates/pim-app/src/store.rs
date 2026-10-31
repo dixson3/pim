@@ -428,15 +428,23 @@ pub fn open_uri(uri: &StoreUri, replica: &str, mode: OpenMode) -> Result<Opened>
     let replica = ReplicaId::new(replica);
     match uri {
         StoreUri::Sqlite(path) => {
-            if !path.exists() {
-                if mode == OpenMode::Existing {
-                    return Err(Error::NotFound(format!("store {uri}")));
+            // No exists()-then-create race: Existing never creates anything
+            // (not even a parent directory), and Create acquires a new file
+            // exclusively or admits an existing one without initialising,
+            // stamping or repairing it (plan-013, #17/#18).
+            let journal = match mode {
+                OpenMode::Existing => SqliteJournal::open_existing(path).map_err(|e| match e {
+                    Error::NotFound(_) => Error::NotFound(format!("store {uri}")),
+                    e => e,
+                })?,
+                OpenMode::Create => {
+                    if let Some(parent) = path.parent() {
+                        std::fs::create_dir_all(parent)?;
+                    }
+                    SqliteJournal::open(path)?
                 }
-                if let Some(parent) = path.parent() {
-                    std::fs::create_dir_all(parent)?;
-                }
-            }
-            Ok(Opened::Sqlite(fold(SqliteJournal::open(path)?, replica)?))
+            };
+            Ok(Opened::Sqlite(fold(journal, replica)?))
         }
         StoreUri::Git(path) => {
             if !path.exists() {

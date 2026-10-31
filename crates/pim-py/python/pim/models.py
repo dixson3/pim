@@ -145,6 +145,7 @@ class Edge(BaseModel):
     """
 
     model_config = ConfigDict(
+        extra='forbid',
         populate_by_name=True,
     )
     from_: NodeId = Field(..., alias='from')
@@ -176,6 +177,7 @@ class ExternalRef(BaseModel):
     """
 
     model_config = ConfigDict(
+        extra='forbid',
         populate_by_name=True,
     )
     id: RefId

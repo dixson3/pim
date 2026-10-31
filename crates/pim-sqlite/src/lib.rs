@@ -55,8 +55,9 @@ use std::path::Path;
 
 use pim_core::ids::{ActorId, Namespace, NodeId, ReplicaId};
 use pim_core::{Error, Iota, Journal, Op, Result};
-use rusqlite::{Connection, ErrorCode, OpenFlags, OptionalExtension, params};
+use rusqlite::{Connection, ErrorCode, OptionalExtension, params};
 
+mod admission;
 mod shape;
 
 pub use shape::{PROJECT_DB, SqliteTenant};
@@ -89,25 +90,124 @@ pub struct SqliteJournal {
 }
 
 impl SqliteJournal {
-    /// Open (or create) a journal at `path`. File databases use WAL journal
+    /// Open the journal at `path`: an absent path is created exclusively by
+    /// this call ([`SqliteJournal::create_new`]); an existing file is
+    /// admitted only as a recognised current store
+    /// ([`SqliteJournal::open_existing`]). An existing file is never
+    /// initialised, stamped or repaired. File databases use WAL journal
     /// mode and `foreign_keys=ON`.
     pub fn open(path: impl AsRef<Path>) -> Result<Self> {
-        let flags = OpenFlags::SQLITE_OPEN_READ_WRITE
-            | OpenFlags::SQLITE_OPEN_CREATE
-            | OpenFlags::SQLITE_OPEN_NO_MUTEX;
-        let conn = Connection::open_with_flags(path, flags).map_err(map_err)?;
+        let path = path.as_ref();
+        match Self::create_exclusive(path)? {
+            Some(created) => Ok(created),
+            None => Self::open_existing(path),
+        }
+    }
+
+    /// Create and initialise a new store at `path`, which must not exist.
+    /// The path is acquired atomically (exclusive create), so a file that
+    /// already exists — even an empty one, even one created concurrently —
+    /// is never adopted, truncated or stamped: that is [`Error::Conflict`].
+    /// The parent directory is not created. Orphan `-wal` / `-shm` /
+    /// `-journal` files at an absent path are refused ([`Error::Unsupported`])
+    /// rather than deleted by SQLite.
+    pub fn create_new(path: impl AsRef<Path>) -> Result<Self> {
+        let path = path.as_ref();
+        Self::create_exclusive(path)?.ok_or_else(|| {
+            Error::Conflict(format!(
+                "store {} already exists; it is not created again",
+                path.display()
+            ))
+        })
+    }
+
+    /// Exclusive creation; `Ok(None)` when the path already exists.
+    fn create_exclusive(path: &Path) -> Result<Option<Self>> {
+        if std::fs::symlink_metadata(path).is_ok() {
+            return Ok(None);
+        }
+        // Where SQLite will keep the file and its sidecars.
+        let resolved = admission::resolve_new(path)?;
+        let path = resolved.as_path();
+        admission::refuse_orphan_sidecars(path)?;
+        let file = match std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(path)
+        {
+            Ok(f) => f,
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => return Ok(None),
+            Err(e) => return Err(e.into()),
+        };
+        let owned = admission::FileState::of_handle(&file)?;
+        drop(file);
+        let result = (|| {
+            let conn = admission::writable(path)?;
+            // The path must still be the file this call created.
+            admission::FileState::of_path(path)?.same_file(&owned, path)?;
+            conn.pragma_update(None, "journal_mode", "WAL")
+                .map_err(map_err)?;
+            Self::init_new(conn)
+        })();
+        if result.is_err() {
+            // Remove only the file this call created, never a replacement.
+            if admission::FileState::of_path(path)
+                .is_ok_and(|now| now.same_file(&owned, path).is_ok())
+            {
+                let _ = std::fs::remove_file(path);
+            }
+        }
+        result.map(Some)
+    }
+
+    /// Admit an existing store at `path` without creating, initialising,
+    /// stamping, converting or repairing anything.
+    ///
+    /// Refused, leaving the main database and any existing WAL / rollback
+    /// journal byte-for-byte as found:
+    ///
+    /// * the path does not exist ([`Error::NotFound`]) — nothing is created;
+    /// * a rollback `-journal` is present: pending recovery cannot be read
+    ///   without a write, so it is an unsupported admission state
+    ///   ([`Error::Unsupported`]), not corruption;
+    /// * the file is empty, not SQLite, lacks or has a malformed/ambiguous
+    ///   `schema_version`, lacks the required `meta` / `iota` structures, or
+    ///   holds a journal row (in any namespace) the shared production decoder
+    ///   refuses ([`Error::Internal`]);
+    /// * the file visibly changed between inspection and the writable
+    ///   handoff ([`Error::Unsupported`]).
+    ///
+    /// A sidecar-free file is inspected through an immutable, no-create
+    /// connection. A store with `-wal` / `-shm` (another open handle, a live
+    /// writer or committed unbackfilled WAL) is inspected only through an
+    /// ordinary read-only, no-create connection that sees committed WAL
+    /// content; it may create or update the derived `-shm` index (and an
+    /// empty `-wal` when none existed) but never writes the main database or
+    /// an existing WAL. Only after every check passes is a writable handle
+    /// opened and WAL mode enabled. Hostile concurrent replacement between
+    /// the checks and the handoff is not detected in general.
+    pub fn open_existing(path: impl AsRef<Path>) -> Result<Self> {
+        // One resolved path for every check and both connections.
+        let resolved = admission::resolve_existing(path.as_ref())?;
+        let path = resolved.as_path();
+        let admitted = admission::inspect(path)?;
+        let conn = admission::writable(path)?;
+        admission::confirm_handoff(path, &admitted, &conn)?;
+        conn.pragma_update(None, "foreign_keys", "ON")
+            .map_err(map_err)?;
         conn.pragma_update(None, "journal_mode", "WAL")
             .map_err(map_err)?;
-        Self::init(conn)
+        Ok(SqliteJournal { conn })
     }
 
     /// Open a fresh in-memory journal. Contents are lost on drop.
     pub fn in_memory() -> Result<Self> {
         let conn = Connection::open_in_memory().map_err(map_err)?;
-        Self::init(conn)
+        Self::init_new(conn)
     }
 
-    fn init(conn: Connection) -> Result<Self> {
+    /// Initialise a store this process owns (new file or memory).
+    fn init_new(conn: Connection) -> Result<Self> {
         conn.pragma_update(None, "foreign_keys", "ON")
             .map_err(map_err)?;
         conn.execute_batch(SCHEMA_SQL).map_err(map_err)?;
@@ -220,34 +320,11 @@ impl Journal for SqliteJournal {
             )
             .map_err(map_err)?;
         let rows = stmt
-            .query_map(params![ns.as_str()], |r| {
-                Ok((
-                    r.get::<_, i64>(0)?,
-                    r.get::<_, String>(1)?,
-                    r.get::<_, i64>(2)?,
-                    r.get::<_, String>(3)?,
-                    r.get::<_, Option<String>>(4)?,
-                    r.get::<_, String>(5)?,
-                ))
-            })
+            .query_map(params![ns.as_str()], RawRow::read)
             .map_err(map_err)?;
         let mut out = Vec::new();
         for row in rows {
-            let (lamport, replica, at, target, by, op) = row.map_err(map_err)?;
-            let lamport = u64::try_from(lamport)
-                .map_err(|_| Error::Internal(format!("negative lamport {lamport}")))?;
-            let target = NodeId::parse(&target)?;
-            let op: Op = serde_json::from_str(&op)
-                .map_err(|e| Error::Internal(format!("deserialize op: {e}")))?;
-            out.push(Iota {
-                lamport,
-                replica: ReplicaId::new(replica),
-                at,
-                ns: ns.clone(),
-                target,
-                by: by.map(ActorId::new),
-                op,
-            });
+            out.push(row.map_err(map_err)?.decode(ns.clone())?);
         }
         Ok(out)
     }
@@ -265,6 +342,43 @@ impl Journal for SqliteJournal {
             out.push(Namespace::new(row.map_err(map_err)?));
         }
         Ok(out)
+    }
+}
+
+/// One stored row before decoding: `(lamport, replica, at, target, by, op)`.
+pub(crate) struct RawRow(i64, String, i64, String, Option<String>, String);
+
+impl RawRow {
+    /// Read the six columns starting at index 0.
+    pub(crate) fn read(r: &rusqlite::Row<'_>) -> rusqlite::Result<Self> {
+        Ok(RawRow(
+            r.get(0)?,
+            r.get(1)?,
+            r.get(2)?,
+            r.get(3)?,
+            r.get(4)?,
+            r.get(5)?,
+        ))
+    }
+
+    /// The shared production decode of a stored row (used by replay AND by
+    /// existing-store admission, so both apply the same closed shapes).
+    pub(crate) fn decode(self, ns: Namespace) -> Result<Iota> {
+        let RawRow(lamport, replica, at, target, by, op) = self;
+        let lamport = u64::try_from(lamport)
+            .map_err(|_| Error::Internal(format!("negative lamport {lamport}")))?;
+        let target = NodeId::parse(&target)?;
+        let op: Op = serde_json::from_str(&op)
+            .map_err(|e| Error::Internal(format!("deserialize op: {e}")))?;
+        Ok(Iota {
+            lamport,
+            replica: ReplicaId::new(replica),
+            at,
+            ns,
+            target,
+            by: by.map(ActorId::new),
+            op,
+        })
     }
 }
 

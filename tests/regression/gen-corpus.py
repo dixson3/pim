@@ -468,17 +468,29 @@ for n, t in DEFECT_TITLES.items():
         "historical_probes": d["historical_probes"],
         "input_provenance": d["input_provenance"],
         "repair_lane": d["repair_lane"],
-        "historical_status": "measured-defect (plan-006 probes; not rerun here)" if n not in (17, 21, 22) else "measured-defect (plan-006); fresh companion in this corpus",
+        "historical_status": "measured-defect (plan-006 probes; not rerun here)" if n not in (17, 18, 21, 22) else "measured-defect (plan-006); fresh companion in this corpus",
     }
     family(f"D{n}", "defect", t, [f"#{n}"] + [f"plan-006 {p['fn']}" for p in d["historical_probes"]], owner=f"#{n}", historical=hist)
 
+# plan-013 (#17/#18/#21 repaired): the semantic predicates are UNCHANGED; only
+# the current expectation moves from defect to pass, after the real repair was
+# measured as UnexpectedDefectPass under the old expectation (plan-013
+# evidence/h0-transition). Historical plan-006/012 records stay frozen.
 FAMILIES["D17"]["oracle"] = oracle("D17", [
     A("D17.refuse-without-mutation", "CORRECT: an unsupported schema_version is refused before the file is modified", all_(eq("refused", True), eq("target_unchanged", True)), ACC,
-      ["accepted P1.5", "#17"], expect="defect", owner="#17", signature=all_(eq("refused", True), eq("target_unchanged", False))),
+      ["accepted P1.5", "#17"], owner="#17"),
+])
+FAMILIES["D18"]["oracle"] = oracle("D18", [
+    A("D18.refuse-unversioned-without-stamp", "CORRECT: a valid-writer store whose schema_version was removed is refused unchanged, never stamped or adopted, and keeps its rows",
+      all_(eq("refused", True), eq("target_unchanged", True), eq("version_row_absent_after", True), eq("rows_preserved", True)), ACC,
+      ["accepted P1.1", "accepted P1.2", "#18"], owner="#18"),
 ])
 FAMILIES["D21"]["oracle"] = oracle("D21", [
     A("D21.identity-preserved-or-refused", "CORRECT: an iota carrying an unknown field is refused or keeps its identity", any_(eq("refused", True), eq("identity_preserved", True)), ACC,
-      ["accepted P1.4", "#21"], expect="defect", owner="#21", signature=all_(eq("refused", False), eq("identity_preserved", False))),
+      ["accepted P1.4", "#21"], owner="#21"),
+    A("D21.refused-without-mutation", "CORRECT (plan-013 selected repair): the unknown typed field is refused, and the injected store's bytes are unchanged by the refusal",
+      all_(eq("refused", True), eq("protected_unchanged", True)), ACC,
+      ["accepted P1.4", "accepted P1.5", "#21"], owner="#21"),
 ])
 FAMILIES["D22"]["oracle"] = oracle("D22", [
     A("D22.recover-from-wal", "CORRECT: a corrupt current-version snapshot falls back to the intact WAL", all_(eq("replay_ok", True), eq("replay_equals_full_wal", True)), ACC,
@@ -556,11 +568,12 @@ for fam in ["P2", "X1"]:
     for s in ["a-then-b", "b-then-a", "duplicate-exchange", "rejected-push-retry"]:
         cell(fam, "git", "library", f"sync:{s}")
 cell("D17", "sqlite", "library", "admission")
+cell("D18", "sqlite", "library", "admission")
 cell("D21", "sqlite", "library", "decode")
 cell("D22", "git", "library", "recovery")
-for n in [14, 15, 16, 18, 19, 20]:
+for n in [14, 15, 16, 19, 20]:
     cell(f"D{n}", "none", "library", "record", mandatory=False, plan="not-run",
-         reason=f"bounded H0 profile: only D17/D21/D22 companions are freshly measured; #{n} keeps its plan-006 measurement and owner ({DEF[n]['repair_lane']})",
+         reason=f"bounded H0 profile: only D17/D18/D21/D22 companions are freshly measured; #{n} keeps its plan-006 measurement and owner ({DEF[n]['repair_lane']})",
          historical_status="historical-measured/current-not-run")
 # Surfaces (Issue 4.1).
 for fam in ["I1", "G1", "P1"]:
@@ -591,8 +604,10 @@ if (ROOT / "streams/pxx-valid.jsonl").exists():
 ids = [c["id"] for c in cells]
 profiles = [
     {"name": "h0-bootstrap", "description": "every enumerated cell (bootstrap completeness profile)", "cells": ids},
-    {"name": "current-format-safety", "description": "trusted admission/decode/recovery: certification must REFUSE while #17/#21/#22 remain",
-     "cells": ["D17.main/sqlite/library/admission", "D21.main/sqlite/library/decode", "D22.main/git/library/recovery"]},
+    {"name": "current-format-safety", "description": "trusted admission/decode/recovery: certification must REFUSE while #22 remains (#17/#18/#21 repaired by plan-013)",
+     "cells": ["D17.main/sqlite/library/admission", "D18.main/sqlite/library/admission", "D21.main/sqlite/library/decode", "D22.main/git/library/recovery"]},
+    {"name": "safe-opening-identity", "description": "narrow repaired profile (plan-013): SQLite safe admission (#17/#18) and unknown-typed-field refusal (#21) only; NOT whole current-format safety",
+     "cells": ["D17.main/sqlite/library/admission", "D18.main/sqlite/library/admission", "D21.main/sqlite/library/decode"]},
     {"name": "accepted-deletion-semantics", "description": "accepted tombstone-is-not-completion target: certification must REFUSE (accepted-unimplemented)",
      "cells": ["A9.target/sqlite/library/live", "A9.target/git/library/live"]},
 ]
