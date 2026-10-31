@@ -1,0 +1,27 @@
+$ pytest crates/pim-py/tests -v  # rev c64d9ad918f34dc88d0c5b1f6fcb336658624e2d
+============================= test session starts ==============================
+platform darwin -- Python 3.14.8, pytest-9.2.0, pluggy-1.7.0 -- /Users/james/.cache/uv/builds-v0/.tmpTMo028/bin/python
+rootdir: /Users/james/workspace/dixson3/pim/.worktrees/plan-013-james-dixson-079bc7/crates/pim-py
+configfile: pyproject.toml
+collecting ... collected 17 items
+
+crates/pim-py/tests/test_roundtrip.py::test_roundtrip PASSED             [  5%]
+crates/pim-py/tests/test_roundtrip.py::test_edge_and_query PASSED        [ 11%]
+crates/pim-py/tests/test_roundtrip.py::test_errors_are_atomic PASSED     [ 17%]
+crates/pim-py/tests/test_roundtrip.py::test_schema_is_current PASSED     [ 23%]
+crates/pim-py/tests/test_strict_models.py::test_edge_valid_shapes_and_free_props PASSED [ 29%]
+crates/pim-py/tests/test_strict_models.py::test_edge_unknown_field_is_refused PASSED [ 35%]
+crates/pim-py/tests/test_strict_models.py::test_external_ref_valid_shapes_custom_kind_and_default_role PASSED [ 41%]
+crates/pim-py/tests/test_strict_models.py::test_external_ref_unknown_field_is_refused PASSED [ 47%]
+crates/pim-py/tests/test_verbs.py::test_verbs_roundtrip_sqlite PASSED    [ 52%]
+crates/pim-py/tests/test_verbs.py::test_verbs_roundtrip_git PASSED       [ 58%]
+crates/pim-py/tests/test_verbs.py::test_verbs_list_matches_methods PASSED [ 64%]
+crates/pim-py/tests/test_verbs.py::test_init_and_app_verbs PASSED        [ 70%]
+crates/pim-py/tests/test_verbs.py::test_app_verbs_create_claim_ready_close[sqlite] PASSED [ 76%]
+crates/pim-py/tests/test_verbs.py::test_app_verbs_create_claim_ready_close[git] PASSED [ 82%]
+crates/pim-py/tests/test_verbs.py::test_builtin_gate_resolve_run PASSED  [ 88%]
+crates/pim-py/tests/test_verbs.py::test_builtin_enablement PASSED        [ 94%]
+crates/pim-py/tests/test_verbs.py::test_errors PASSED                    [100%]
+
+============================== 17 passed in 0.79s ==============================
+EXIT_CODE=0
