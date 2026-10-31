@@ -15,8 +15,8 @@ existing tests only. Every probe in this plan runs on scratch stores the runner 
 | Surface | Version marker | Where it is checked | Current behavior on mismatch |
 | :-- | :-- | :-- | :-- |
 | Envelope / on-disk schema | `pim_core::SCHEMA_VERSION = 1` | `pim-core/src/lib.rs` | Envelopes carry `schema_version: 1`. No reader negotiates. |
-| SQLite journal | `meta` row `schema_version = "1"` | `pim-sqlite/src/lib.rs::SqliteJournal::init` | Refuses another value with `Error::Internal`. **Before** that check, `open` switches to `journal_mode=WAL` and runs `CREATE TABLE IF NOT EXISTS` (#17). If the row is missing, the file is stamped version 1 (#18). |
-| SQLite op payload | JSON text of `Op` (serde, `"op"`-tagged) | `SqliteJournal::replay` | Unknown variants fail decoding (#19). Unknown **fields** are silently dropped, so the re-encoded iota can hash differently (#21). |
+| SQLite journal | `meta` row `schema_version = "1"` (exactly one TEXT row) | `pim-sqlite/src/admission.rs` (existing files); `SqliteJournal::create_new` (new files only) | plan-013: an existing file is refused, unchanged, unless it has exactly one TEXT `"1"` version row, the minimum `meta`/`iota` structure and only decodable rows; nothing is created, stamped or converted first. Refusals are `Error::Internal` (unrecognised data) or `Error::Unsupported` (rollback journal, state changed during admission). Before plan-013: WAL conversion and DDL ran before the check (#17), and a missing row was stamped (#18). |
+| SQLite op payload | JSON text of `Op` (serde, `"op"`-tagged) | shared `RawRow::decode` (admission and `replay`) | Unknown variants and (since plan-013) unknown typed **fields** are refused. Before plan-013 unknown fields were silently dropped, so the re-encoded iota could hash differently (#21). |
 | Git WAL commit | `meta.json` `{format:"pim-wal", version:1, ns, count, chunk}` | `pim-git/src/lib.rs::read_wal_meta` | Refuses another format or version as `Error::Wal`. Sync fast-forward/create promotes refs **before** chunk validation (#19/#20). |
 | Git chunk | magic `GRITECNK`, LE u16 version `1`, codec `cbor-v1`, canonical-CBOR payload. The file name is the BLAKE2b-256 of the payload | `decode_chunk` / `chunk_payload` | A bad magic, version or codec is refused. |
 | Git snapshot | `refs/pim/<ns>/snapshots/<unix_ms>`; `meta.json` `{format:"pim-snapshot", version:1, wal_head, count}` plus `snapshot.cbor` | `replay_unsorted` | A newer format or version is **skipped**, as is a `wal_head` outside the chain. A current-version snapshot whose payload fails to decode is **fatal**, even though the WAL is intact (#22). |
@@ -66,14 +66,16 @@ that ordinary writers produce it.
 | D15 | #15 | `baseline.rs::lc045` | merge of valid replicas | historical-measured / current-not-run | readiness (#15/#16) |
 | D16 | #16 | `baseline.rs::ei017` | merge of valid replicas | historical-measured / current-not-run | readiness (#15/#16) |
 | D17 | #17 | `compatibility.rs::cm002_sqlite_version` | hand-injected version row | **fresh companion** | safe open (#17/#18/#21) |
-| D18 | #18 | `compatibility.rs::cm002_sqlite_version` | hand-built unversioned file | historical-measured / current-not-run | safe open |
+| D18 | #18 | `compatibility.rs::cm002_sqlite_version` | hand-built unversioned file (H0: valid writer, then version row removed) | **fresh companion** (plan-013) | safe open |
 | D19 | #19 | `cm003_sqlite_unknown_op`, `cm003_git_unknown`, `cm005_git_sync` | hand-injected undecodable data | historical-measured / current-not-run | admission/sync/recovery (#19/#20/#22) |
 | D20 | #20 | `cm005_git_sync` | hand-injected newer WAL meta | historical-measured / current-not-run | admission/sync/recovery |
 | D21 | #21 | `cm003_sqlite_unknown_field` | hand-injected unknown field | **fresh companion** | safe open |
 | D22 | #22 | `cm004_git_versions` | hand-injected corrupt current snapshot | **fresh companion** | admission/sync/recovery |
 
 The current source corroborates each failure path, as listed in the "on mismatch" column above. Corroboration
-is not reproduction. Only D17, D21 and D22 are freshly measured in this plan.
+is not reproduction. Only D17, D21 and D22 are freshly measured in this plan. plan-013 added the live D18
+companion and repaired #17, #18 and #21. D17, D18 and D21 now measure shipped-pass refusal without mutation;
+D22 remains a measured defect.
 
 ## Frozen evidence
 
