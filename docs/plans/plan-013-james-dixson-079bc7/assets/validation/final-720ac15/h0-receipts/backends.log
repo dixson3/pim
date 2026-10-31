@@ -1,0 +1,92 @@
+$ cargo test --locked -p pim-sqlite -p pim-git --test journal --test sync --test safe_open --test strict_decode
+   Compiling pim-sqlite v0.1.0 (/Users/james/workspace/dixson3/pim/.worktrees/plan-013-james-dixson-079bc7/crates/pim-sqlite)
+   Compiling pim-git v0.1.0 (/Users/james/workspace/dixson3/pim/.worktrees/plan-013-james-dixson-079bc7/crates/pim-git)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.42s
+     Running tests/journal.rs (/tmp/pim-p013-final/debug/deps/journal-c31ba543b018fa9f)
+
+running 5 tests
+test open_rejects_non_repo ... ok
+test namespaces_are_isolated_and_validated ... ok
+test rebuild_equivalence_memory_vs_git_bare ... ok
+test snapshot_replay_equivalence ... ok
+test object_layout_matches_grite_wal ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+     Running tests/strict_decode.rs (/tmp/pim-p013-final/debug/deps/strict_decode-2515c295d0f96542)
+
+running 7 tests
+test decode_chunk_refuses_unknown_fields_for_every_op_variant ... ok
+test valid_stream_keeps_exact_identities_through_wal_snapshot_and_reopen ... ok
+test unknown_field_in_snapshot_payload_is_refused ... ok
+test warm_rebuild_failure_keeps_prior_projection ... ok
+test unknown_field_in_wal_op_is_refused_without_lossy_snapshot ... ok
+test unknown_field_on_wal_iota_envelope_is_refused ... ok
+test unknown_field_in_wal_flattened_edge_and_unit_variant_is_refused ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.03s
+
+     Running tests/sync.rs (/tmp/pim-p013-final/debug/deps/sync-d7a3f2278a5ae223)
+
+running 2 tests
+test sync_converges_after_rejected_push_and_dedupes_by_event_id ... ok
+test sync_converges ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.02s
+
+     Running tests/journal.rs (/tmp/pim-p013-final/debug/deps/journal-458396c97e8f522f)
+
+running 6 tests
+test replay_orders_by_lamport_then_replica ... ok
+test append_is_transactional_on_duplicate_key ... ok
+test namespaces_are_separated ... ok
+test file_db_uses_wal_and_persists_schema_version ... ok
+test rebuild_equivalence_exact_from_copied_iotas ... ok
+test rebuild_equivalence_memory_vs_sqlite_file ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/safe_open.rs (/tmp/pim-p013-final/debug/deps/safe_open-8fa3738a22f532a3)
+
+running 37 tests
+test absent_parent_is_not_created_by_open ... ok
+test absent_main_with_orphan_sidecars_is_not_created_and_sidecars_are_kept ... ok
+test absent_path_is_created_and_reopens ... ok
+test foreign_populated_database_is_refused ... ok
+test committed_wal_only_metadata_removal_is_refused_not_restamped ... ok
+test backfilled_wal_future_version_is_refused_preserved ... ok
+test committed_wal_only_future_version_without_shm_is_refused_preserved ... ok
+test committed_wal_only_future_version_with_shm_is_refused_preserved ... ok
+test clean_valid_wal_store_reopens_without_authoritative_change ... ok
+test d18_valid_writer_then_metadata_removal_is_refused_without_restamp ... ok
+test committed_valid_wal_only_rows_are_admitted_and_visible ... ok
+test hot_rollback_journal_is_unsupported_and_preserved ... ok
+test duplicate_version_rows_are_refused ... ok
+test leftover_shm_only_invalid_store_is_refused_preserving_main ... ok
+test memory_is_supported ... ok
+test metadata_only_store_without_journal_is_refused ... ok
+test clean_valid_delete_store_is_admitted_with_data_intact ... ok
+test non_sqlite_bytes_are_refused ... ok
+test schema_empty_sqlite_file_is_refused ... ok
+test harmless_extra_table_and_column_are_admitted ... ok
+test leftover_shm_only_valid_store_is_admitted ... ok
+test live_writer_second_handle_is_admitted_and_sees_committed_wal ... ok
+test symlinked_path_with_future_version_only_in_wal_is_refused_preserving_target ... ok
+test symlinked_path_with_hot_rollback_journal_is_unsupported_and_preserved ... ok
+test symlinked_path_with_unknown_field_in_committed_wal_is_refused_preserving_target ... ok
+test live_writer_unknown_field_in_wal_any_namespace_is_refused_preserving_main_and_wal ... ok
+test missing_meta_table_is_refused ... ok
+test missing_performance_index_is_admitted_and_not_recreated ... ok
+test zero_byte_existing_file_is_refused_not_adopted ... ok
+test unknown_field_in_second_namespace_is_refused ... ok
+test symlinked_valid_store_is_admitted_and_writes_reach_the_target ... ok
+test valid_multi_namespace_store_reopens ... ok
+test virtual_table_named_iota_is_refused ... ok
+test unknown_op_variant_is_refused_before_any_mutation ... ok
+test unknown_typed_op_field_is_refused_through_real_open_without_mutation ... ok
+test malformed_required_structures_are_refused_unchanged ... ok
+test malformed_and_unsupported_version_values_are_refused_unchanged ... ok
+
+test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+
+EXIT_CODE=0

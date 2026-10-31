@@ -1,0 +1,65 @@
+$ cargo clippy --locked --workspace --all-targets  # rev 720ac15d198ddb49db21ee8c1ef477b6a48af009
+    Checking pim-sqlite v0.1.0 (/Users/james/workspace/dixson3/pim/.worktrees/plan-013-james-dixson-079bc7/crates/pim-sqlite)
+    Checking pim-core v0.1.0 (/Users/james/workspace/dixson3/pim/.worktrees/plan-013-james-dixson-079bc7/crates/pim-core)
+    Checking pim-app v0.1.0 (/Users/james/workspace/dixson3/pim/.worktrees/plan-013-james-dixson-079bc7/crates/pim-app)
+    Checking pim-git v0.1.0 (/Users/james/workspace/dixson3/pim/.worktrees/plan-013-james-dixson-079bc7/crates/pim-git)
+    Checking pim-regression v0.1.0 (/Users/james/workspace/dixson3/pim/.worktrees/plan-013-james-dixson-079bc7/crates/pim-regression)
+    Checking pim-node v0.1.0 (/Users/james/workspace/dixson3/pim/.worktrees/plan-013-james-dixson-079bc7/crates/pim-node)
+    Checking pim-cli v0.1.0 (/Users/james/workspace/dixson3/pim/.worktrees/plan-013-james-dixson-079bc7/crates/pim-cli)
+    Checking pim-py v0.1.0 (/Users/james/workspace/dixson3/pim/.worktrees/plan-013-james-dixson-079bc7/crates/pim-py)
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> crates/pim-regression/src/adversarial.rs:230:23
+    |
+230 |     let mut variants: Vec<(&str, Box<dyn Fn(&mut Report)>)> = vec![
+    |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#type_complexity
+    = note: `#[warn(clippy::type_complexity)]` on by default
+
+warning: `pim-regression` (lib test) generated 1 warning (1 duplicate)
+warning: `pim-regression` (lib) generated 1 warning
+warning: very complex type used. Consider factoring parts into `type` definitions
+  --> crates/pim-regression/tests/manifest_contract.rs:94:16
+   |
+94 |     let cases: Vec<(&str, Box<dyn Fn(&mut Value, &mut Value, &mut Value)>)> = vec![
+   |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#type_complexity
+   = note: `#[warn(clippy::type_complexity)]` on by default
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> crates/pim-regression/tests/manifest_contract.rs:125:16
+    |
+125 |     let cases: Vec<Box<dyn Fn(&mut Value, &mut Value, &mut Value)>> = vec![
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#type_complexity
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> crates/pim-regression/tests/manifest_contract.rs:143:19
+    |
+143 |     let dangling: Vec<Box<dyn Fn(&mut Value, &mut Value, &mut Value)>> = vec![
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#type_complexity
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> crates/pim-regression/tests/manifest_contract.rs:153:20
+    |
+153 |     let malformed: Vec<Box<dyn Fn(&mut Value, &mut Value, &mut Value)>> = vec![
+    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#type_complexity
+
+warning: called `.err().expect()` on a `Result` value
+   --> crates/pim-regression/tests/manifest_contract.rs:564:57
+    |
+564 |     let e = bootstrap(d.path(), &RunOptions::default()).err().expect("bootstrap refuses unconfined");
+    |                                                         ^^^^^^^^^^^^ help: try: `expect_err`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#err_expect
+    = note: `#[warn(clippy::err_expect)]` on by default
+
+warning: `pim-regression` (test "manifest_contract") generated 5 warnings (run `cargo clippy --fix --test "manifest_contract" -p pim-regression -- ` to apply 1 suggestion)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.44s
+EXIT_CODE=0

@@ -79,3 +79,32 @@ The assertions therefore detect both forbidden shortcuts.
 - An integer storage class for `schema_version` is not producible under TEXT affinity, so it is covered only through the loose-schema cases.
 - Refusals keep existing error categories: `Internal` for unrecognised data, `Unsupported` for sidecar or changed state, `NotFound` for absent stores.
 - CLI app-verb pre-resolution on a refused store surfaces `invalid_args: unknown command` rather than the refusal message. It is non-mutating (tested) and is disclosed, not changed.
+
+## Addendum: independent review fix (after issue 1.2 closed)
+
+Implementation review round 1 (`reviews/implementation-review-1.md`, at `4ce6d53`) found a **blocker**. With a symlinked store path, the sidecar checks looked next to the link, while SQLite keeps its sidecars next to the target. Admission then took the immutable path and ignored committed WAL. A later refusal changed the main DB and deleted the WAL, and a hot journal was recovered and admitted. The claims above about preserving bytes on refusal were therefore **false for symlinked paths** until the fix below.
+
+The fix is commit `51b5876` (execute):
+
+- `open_existing` resolves the path once (`canonicalize`) and uses the resolved file for every sidecar check, the inspection connection, the writable connection and the handoff check.
+- `create_new` / `open` on an absent path refuse as `Unsupported` when an orphan `-wal`, `-shm` or `-journal` exists. Previously SQLite deleted them when it created the new empty file; that was pre-existing behaviour, reported as MINOR.
+- An existing zero-byte file is now `Unsupported` (ambiguous, possibly being created concurrently) rather than `Internal`.
+- A virtual table named `iota` is refused explicitly.
+
+Six new `safe_open` tests were added; `safe_open` is now **37/37**. Correction to the commit message: **4 were red before the fix** (three symlink refusals and the orphan sidecars). The other **2 are guards that already passed**: the positive symlinked-store control and the virtual-table refusal, which the affinity check already caught (`assets/validation/review-fix/safe_open-red-before-fix.log`).
+
+Effectiveness mutants on the fixed code (`review-fix/mutant-m*.log`):
+
+| Mutant | Failing tests |
+| :-- | :-- |
+| M1: immutable used on WAL state | 6 |
+| M2: writable inspection | 7 |
+| M3: no symlink resolution | 3, exactly the symlink refusals |
+
+Commit `4a10eb9` only runs rustfmt over the new plan-013 test files; the reviewer verified it is byte-identical to rustfmt output. Review round 2 (`reviews/implementation-review-2.md`, at `4a10eb9`) gave **APPROVE_WITH_NITS**, re-running its own counterexamples A, A3, B and C plus new edge-case probes: a dangling symlink, a symlinked parent, a relative path, and a directory given as the store.
+
+Remaining disclosed limits:
+
+- Only unix is verified. On Windows, `canonicalize` returns `\\?\` paths; this is untested.
+- A collision with a half-initialised concurrent creator still reports `Internal`.
+- A refusal can leave a new empty `-wal` in the SHM-only case; this is recorded.
