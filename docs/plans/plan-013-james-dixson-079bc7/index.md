@@ -32,3 +32,4 @@ This plan folder is **portable** — a cold reader understands its purpose, envi
 - [evidence/planning-checks.md](evidence/planning-checks.md) - Planning checks pass structurally; gate consistency is explicitly INCONCLUSIVE for start/reconcile-only gates and conformance-shape warnings are disclosed.
 - [plan-retrospective.md](plan-retrospective.md) - Stops and deviations recorded during execution (`## RE-NNN` entries). PRESENCE-OPTIONAL — absent from most bundles, and its absence is never an audit finding (REQ-PORT-ACT-RETROSPECTIVE).
 - [reviews/pass-1.md](reviews/pass-1.md) - Independent reading APPROVE with two nonblocking clarifications for cross-phase decode refusal and conditional generated-schema consistency.
+- [reviews/pass-2.md](reviews/pass-2.md) - Independent second reading APPROVE; prior cross-phase and schema-consistency clarifications hold, with no new revision concerns.
