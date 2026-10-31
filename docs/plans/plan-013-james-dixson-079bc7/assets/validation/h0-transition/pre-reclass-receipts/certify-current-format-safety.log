@@ -1,0 +1,6 @@
+certify exit=1
+  - bootstrap measured a mismatch: ["D17.main/sqlite/library/admission: D17.refuse-without-mutation=UnexpectedDefectPass", "D21.main/sqlite/library/decode: D21.identity-preserved-or-refused=UnexpectedDefectPass", "negative control NC-unexpected-defect-pass not detected (expected UnexpectedDefectPass, got baseline already UnexpectedDefectPass)", "negative control NC-defect-signature-changed not detected (expected DefectSignatureChanged, got baseline already UnexpectedDefectPass)"]
+  - D17.main/sqlite/library/admission: shipped-pass (match=false)
+  - D21.main/sqlite/library/decode: shipped-pass (match=false)
+  - D22.main/git/library/recovery: measured-defect (match=true)
+EXIT_CODE=1

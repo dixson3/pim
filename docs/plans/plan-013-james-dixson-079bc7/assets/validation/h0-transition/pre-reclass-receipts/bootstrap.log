@@ -1,0 +1,6 @@
+bootstrap exit=1 cells=103 mandatory=92/92 mismatches=2 semantic={"accepted-unimplemented": 3, "measured-defect": 1, "not-run": 8, "shipped-pass": 89, "unsupported": 2} execution={"evaluated": 92, "not-run": 11, "setup-error": 0}
+  - D17.main/sqlite/library/admission: D17.refuse-without-mutation=UnexpectedDefectPass
+  - D21.main/sqlite/library/decode: D21.identity-preserved-or-refused=UnexpectedDefectPass
+  - negative control NC-unexpected-defect-pass not detected (expected UnexpectedDefectPass, got baseline already UnexpectedDefectPass)
+  - negative control NC-defect-signature-changed not detected (expected DefectSignatureChanged, got baseline already UnexpectedDefectPass)
+EXIT_CODE=1
