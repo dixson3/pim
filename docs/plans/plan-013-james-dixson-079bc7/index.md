@@ -33,3 +33,7 @@ This plan folder is **portable** — a cold reader understands its purpose, envi
 - [plan-retrospective.md](plan-retrospective.md) - Stops and deviations recorded during execution (`## RE-NNN` entries). PRESENCE-OPTIONAL — absent from most bundles, and its absence is never an audit finding (REQ-PORT-ACT-RETROSPECTIVE).
 - [reviews/pass-1.md](reviews/pass-1.md) - Independent reading APPROVE with two nonblocking clarifications for cross-phase decode refusal and conditional generated-schema consistency.
 - [reviews/pass-2.md](reviews/pass-2.md) - Independent second reading APPROVE; prior cross-phase and schema-consistency clarifications hold, with no new revision concerns.
+- [reviews/pass-3.md](reviews/pass-3.md) - Independent execution-mode APPROVE with zero blocking measured findings, exact contract pin verified, future criteria correctly not yet dischargeable and checker limitations disclosed.
+- [evidence/ready-audit.json](evidence/ready-audit.json)
+- [evidence/ready-check.json](evidence/ready-check.json)
+- [readiness-handoff.md](readiness-handoff.md) - READY_FOR_STANDING_AUTHORIZATION with exact plan/contract hashes and three independent reviews; master scope verification precedes intake and fresh execution.
