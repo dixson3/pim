@@ -27,3 +27,6 @@ This plan folder is **portable** — a cold reader understands its purpose, envi
 - [findings/exp-003-h0.md](findings/exp-003-h0.md) - H0 reclassification needs live D18, non-no-op repaired-property controls and D22-owned defect controls; whole safety certification must remain refused.
 - [references/](references/)
 - [scope-answers.md](scope-answers.md) - Repair only
+- [evidence/planning-preservation.json](evidence/planning-preservation.json)
+- [reviews/conformance.md](reviews/conformance.md) - Independent conformance PASS after explicitly declaring the automatic Reconcile Gate resolver; no product implementation certification.
+- [evidence/planning-checks.md](evidence/planning-checks.md) - Planning checks pass structurally; gate consistency is explicitly INCONCLUSIVE for start/reconcile-only gates and conformance-shape warnings are disclosed.

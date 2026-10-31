@@ -6,14 +6,14 @@ description: Repair SQLite existing-store admission and typed journal decode los
 id: plan-013-james-dixson-079bc7
 author: james-dixson
 created: '2026-10-30'
-status: drafting
+status: review
 ---
 # Plan: Production safe opening and identity/decode fixes for #17, #18 and #21
 
 **ID:** plan-013-james-dixson-079bc7
 **Author:** james-dixson
 **Created:** 2026-10-30
-**Status:** drafting
+**Status:** review
 
 ## Objective
 
@@ -97,6 +97,7 @@ Standing authorization is recorded, not inferred from a test. Master verifies ex
 
 ### Reconcile Gate
 - Type: auto (all execution beads closed)
+- Approvers: automatic coordinator after verifying all execution beads closed; no human approver required
 - Blocks: reconcile step
 
 No artificial capability gate requiring evidence produced by its own blocked task. Actual failures or new scope go to master; tool-only failures are reported honestly without shared tooling repair.

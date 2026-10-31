@@ -1,0 +1,16 @@
+{
+  "kind": "planning-only-preservation",
+  "baseline": "0c3b247b3e226b390711001abeecd7bacf95406d",
+  "observed_primary_commit": "efbae54",
+  "frozen_source_manifest": "docs/plans/plan-012-james-dixson-d1af33/references/frozen-source-hashes.json",
+  "frozen_files_checked": 363,
+  "frozen_mismatches": [],
+  "prior_delivery_manifest": "docs/plans/plan-012-james-dixson-d1af33/assets/fixtures/direct-delivery-5f8da18/SHA256SUMS.json",
+  "prior_delivery_files_checked": 16,
+  "prior_delivery_mismatches": [],
+  "production_diff_command": "git diff 0c3b247 --name-only -- crates tests/regression scripts Cargo.toml Cargo.lock",
+  "production_diff_exit": 0,
+  "production_changed_paths": [],
+  "method": "Primary recomputed SHA-256 of every manifest-listed file using Node crypto, then ran scoped git diff. Empty mismatches observed. No implementation certification implied.",
+  "administrative_exception": "Master-requested plan-012 evidence/resource-cleanup.json archive and log note only, outside frozen source and prior delivery manifests. No H0 implementation/receipt rewrite."
+}
