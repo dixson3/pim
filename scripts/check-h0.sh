@@ -88,7 +88,7 @@ if [ "$MODE" = all ]; then
   run_selector backends 5 test --locked -p pim-sqlite -p pim-git --test journal --test sync --test safe_open --test strict_decode
   run_selector safeopen 2 test --locked -p pim-cli -p pim-node --test safe_open_cli --test safe_open_facade
   run_selector core 6 test --locked -p pim-core -p pim-app -p pim-formula
-  run_selector harness 4 test --locked -p pim-regression --test manifest_contract --test backend_matrix --test report_contract --test safeopen_contract
+  run_selector harness 5 test --locked -p pim-regression --test manifest_contract --test backend_matrix --test report_contract --test safeopen_contract --test exact_stream_persistence
 
   REPORT="${H0_REPORT:-$T/bootstrap-report.json}"
   REV="$(git rev-parse HEAD)"
