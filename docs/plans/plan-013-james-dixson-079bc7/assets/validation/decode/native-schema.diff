@@ -1,0 +1,18 @@
+--- crates/pim-py/schema/pim-model.schema.json	2026-10-30 18:25:48
++++ /tmp/p013-native-schema.json	2026-10-30 18:41:51
+@@ -40,6 +40,7 @@
+       "type": "object"
+     },
+     "Edge": {
++      "additionalProperties": false,
+       "description": "A first-class directed edge between two nodes.",
+       "properties": {
+         "from": {
+@@ -78,6 +79,7 @@
+       "type": "string"
+     },
+     "ExternalRef": {
++      "additionalProperties": false,
+       "description": "A pointer from a node to something outside the graph. It is opaque to\ncore: nothing here dereferences `target`.",
+       "properties": {
+         "id": {
