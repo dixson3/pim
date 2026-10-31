@@ -1,0 +1,82 @@
+   Compiling pim-core v0.1.0 (/private/tmp/pim-p013-red12/crates/pim-core)
+   Compiling pim-sqlite v0.1.0 (/private/tmp/pim-p013-red12/crates/pim-sqlite)
+   Compiling pim-git v0.1.0 (/private/tmp/pim-p013-red12/crates/pim-git)
+   Compiling pim-formula v0.1.0 (/private/tmp/pim-p013-red12/crates/pim-formula)
+   Compiling pim-app v0.1.0 (/private/tmp/pim-p013-red12/crates/pim-app)
+   Compiling pim-cli v0.1.0 (/private/tmp/pim-p013-red12/crates/pim-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.43s
+     Running tests/safe_open_app.rs (/tmp/pim-p013-target/debug/deps/safe_open_app-c5dc50889312a4e2)
+
+running 6 tests
+test existing_never_creates_store_or_parent ... ok
+test zero_byte_store_is_refused_by_both_modes ... FAILED
+test create_makes_new_store_and_existing_reopens_it ... ok
+test unsupported_or_missing_version_is_refused_by_both_modes ... FAILED
+test valid_current_unknown_typed_op_is_refused_in_both_journal_modes ... FAILED
+test valid_multi_namespace_store_is_admitted_with_data ... ok
+
+failures:
+
+---- zero_byte_store_is_refused_by_both_modes stdout ----
+
+thread 'zero_byte_store_is_refused_by_both_modes' (18937442) panicked at crates/pim-app/tests/safe_open_app.rs:94:9:
+zero-byte Existing: admitted
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- unsupported_or_missing_version_is_refused_by_both_modes stdout ----
+
+thread 'unsupported_or_missing_version_is_refused_by_both_modes' (18937439) panicked at crates/pim-app/tests/safe_open_app.rs:108:13:
+future version Existing: refused but changed the directory
+
+---- valid_current_unknown_typed_op_is_refused_in_both_journal_modes stdout ----
+
+thread 'valid_current_unknown_typed_op_is_refused_in_both_journal_modes' (18937440) panicked at crates/pim-app/tests/safe_open_app.rs:125:9:
+unknown field DELETE: refused but changed the directory
+
+
+failures:
+    unsupported_or_missing_version_is_refused_by_both_modes
+    valid_current_unknown_typed_op_is_refused_in_both_journal_modes
+    zero_byte_store_is_refused_by_both_modes
+
+test result: FAILED. 3 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+error: test failed, to rerun pass `-p pim-app --test safe_open_app`
+     Running tests/safe_open_cli.rs (/tmp/pim-p013-target/debug/deps/safe_open_cli-fc3f9b1e2fbe8026)
+
+running 4 tests
+test zero_byte_store_is_refused_by_list_and_init ... FAILED
+test future_and_missing_version_are_refused_without_config_or_stamp ... FAILED
+test pre_resolution_with_bad_arguments_does_not_modify_store ... FAILED
+test valid_existing_store_still_works ... ok
+
+failures:
+
+---- zero_byte_store_is_refused_by_list_and_init stdout ----
+
+thread 'zero_byte_store_is_refused_by_list_and_init' (18937447) panicked at crates/pim-cli/tests/safe_open_cli.rs:79:5:
+node list: exit 2 with Some("invalid_args"), not a store refusal
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- future_and_missing_version_are_refused_without_config_or_stamp stdout ----
+
+thread 'future_and_missing_version_are_refused_without_config_or_stamp' (18937444) panicked at crates/pim-cli/tests/safe_open_cli.rs:92:9:
+future: refused (exit 1) but files changed
+
+---- pre_resolution_with_bad_arguments_does_not_modify_store stdout ----
+
+thread 'pre_resolution_with_bad_arguments_does_not_modify_store' (18937445) panicked at crates/pim-cli/tests/safe_open_cli.rs:111:9:
+["--store", "sqlite:/var/folders/xc/y6k9w0m55k37b1571xch_2cw0000gn/T/.tmpbfqdSa/s.db", "no-such-app-verb"]: store or config changed
+
+
+failures:
+    future_and_missing_version_are_refused_without_config_or_stamp
+    pre_resolution_with_bad_arguments_does_not_modify_store
+    zero_byte_store_is_refused_by_list_and_init
+
+test result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.64s
+
+error: test failed, to rerun pass `-p pim-cli --test safe_open_cli`
+error: 2 targets failed:
+    `-p pim-app --test safe_open_app`
+    `-p pim-cli --test safe_open_cli`
