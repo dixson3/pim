@@ -1,0 +1,3 @@
+✓ Burned wisp: 1 issues deleted
+  Ephemeral: pim-wisp-ayt
+  No digest created.
