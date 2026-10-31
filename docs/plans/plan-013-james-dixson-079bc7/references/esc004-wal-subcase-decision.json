@@ -1,0 +1,14 @@
+{
+  "at": "2026-10-31T02:06:32.227154+00:00",
+  "planId": "plan-013-james-dixson-079bc7",
+  "escalation": "ESC-004",
+  "exactAnswer": "Admit tested WAL subcase (Recommended)",
+  "scope": "WAL/SHM present with NO rollback journal may be admitted only through the tested ordinary READ_ONLY non-creating validation path that preserves authoritative main DB and WAL bytes; derived SHM changes are recorded, not hidden. Hot rollback journals remain refused Unsupported. Existing concurrent shape tests remain unchanged.",
+  "required": [
+    "safe_open tests assert main/WAL preservation and record SHM deltas separately",
+    "Valid metadata/schema still required; unknown typed Ops still refuse across namespaces before mutation",
+    "Close/destructor and writable-handoff checks retained",
+    "No immutable-ignores-WAL shortcut, checkpoint/recovery/copy or universal concurrency claim"
+  ],
+  "alternativeRejected": "Make concurrent handles unsupported"
+}

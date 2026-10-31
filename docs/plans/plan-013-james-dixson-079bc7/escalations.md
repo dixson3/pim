@@ -88,10 +88,10 @@ warning, which would train a reader to ignore it.
 | `detected_by` | self-report |
 | `evidence` | assets/validation/admission/pim-sqlite-conservative.log at a155f05: safe_open 27/27, journal 6/6, shapes 0/2 with Unsupported(sidecar state -wal, -shm). exp-001b-bundled: RO read of committed WAL preserves main+WAL and creates/modifies SHM, hot journal gives SQLITE_READONLY_ROLLBACK with files preserved. |
 | `asked_of` |  |
-| `state` | raised |
-| `answer` |  |
+| `state` | resolved |
+| `answer` | Admit tested WAL subcase (Recommended) |
 | `raised_when` | 2026-10-30 |
-| `resolved_when` |  |
+| `resolved_when` | 2026-10-30 |
 | `no_answer_taken` | no |
 | `push_batch` |  |
 
