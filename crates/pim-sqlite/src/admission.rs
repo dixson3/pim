@@ -25,6 +25,10 @@
 //!    unchanged size/mtime and still no sidecars, and the version is re-read
 //!    through the writable handle before any write.
 //!
+//! The given path is resolved first (symlinks followed): SQLite keeps its
+//! sidecars next to the symlink target, so checking next to the link would
+//! wrongly take step 2 while a committed WAL exists (plan-013 review fix).
+//!
 //! Nothing is created (beyond the derived SQLite coordination files of
 //! step 3), stamped, converted, indexed, checkpointed or repaired on the
 //! refusal path. This is not a universal cross-process admission
@@ -38,6 +42,48 @@ use pim_core::{Error, Namespace, Result};
 use rusqlite::{Connection, ErrorCode, OpenFlags};
 
 use crate::{RawRow, SCHEMA_VERSION, map_err};
+
+/// The file SQLite will actually use for an existing `path`: symlinks are
+/// resolved, because SQLite keeps `-wal` / `-shm` / `-journal` next to the
+/// symlink TARGET. Every check, the inspection connection and the writable
+/// handle all use this one resolved path.
+pub(crate) fn resolve_existing(path: &Path) -> Result<PathBuf> {
+    std::fs::canonicalize(path).map_err(|e| match e.kind() {
+        std::io::ErrorKind::NotFound => Error::NotFound(format!("store {}", path.display())),
+        _ => e.into(),
+    })
+}
+
+/// The resolved location for a NEW file at `path` (absent): the canonical
+/// parent directory joined with the file name.
+pub(crate) fn resolve_new(path: &Path) -> Result<PathBuf> {
+    let name = path.file_name().ok_or_else(|| {
+        Error::InvalidArgs(format!("store path {} has no file name", path.display()))
+    })?;
+    let parent = match path.parent() {
+        Some(p) if !p.as_os_str().is_empty() => p,
+        _ => Path::new("."),
+    };
+    Ok(std::fs::canonicalize(parent)?.join(name))
+}
+
+/// A new store is never created over orphan sidecars: SQLite would delete a
+/// leftover `-wal` / `-journal` (possibly holding committed data) when it
+/// first opens the new empty file.
+pub(crate) fn refuse_orphan_sidecars(resolved: &Path) -> Result<()> {
+    let found: Vec<&str> = ["-wal", "-shm", "-journal"]
+        .into_iter()
+        .filter(|s| exists(resolved, s))
+        .collect();
+    if found.is_empty() {
+        return Ok(());
+    }
+    Err(Error::Unsupported(format!(
+        "store {} does not exist but SQLite sidecar files do ({}); not creating over them, nothing was modified",
+        resolved.display(),
+        found.join(", ")
+    )))
+}
 
 fn sidecar(path: &Path, suffix: &str) -> PathBuf {
     let mut s = path.as_os_str().to_owned();
@@ -103,11 +149,7 @@ impl FileState {
         let same = self.dev == other.dev && self.ino == other.ino;
         #[cfg(not(unix))]
         let same = true;
-        if same {
-            Ok(())
-        } else {
-            Err(changed(path))
-        }
+        if same { Ok(()) } else { Err(changed(path)) }
     }
 }
 
@@ -201,10 +243,13 @@ pub(crate) fn inspect(path: &Path) -> Result<Admitted> {
     }
     refuse_rollback_journal(path)?;
     if meta.len() == 0 {
-        return Err(malformed(
-            path,
-            "empty file: ambiguous, not proof of an authorised new store",
-        ));
+        // Ambiguous, not corrupt: possibly a store another process is
+        // creating right now. Never adopted.
+        return Err(Error::Unsupported(format!(
+            "store {} is an empty file: ambiguous (not proof of an authorised new store, \
+             possibly being created concurrently); not adopted, nothing was modified",
+            path.display()
+        )));
     }
     let before = FileState::from_meta(&meta);
     if has_wal_state(path) {
@@ -295,11 +340,11 @@ struct Column {
 }
 
 fn columns(path: &Path, conn: &Connection, table: &str) -> Result<Vec<Column>> {
-    let kind: Option<String> = conn
+    let kind: Option<(String, Option<String>)> = conn
         .query_row(
-            "SELECT type FROM sqlite_schema WHERE name = ?1 AND type IN ('table','view')",
+            "SELECT type, sql FROM sqlite_schema WHERE name = ?1 AND type IN ('table','view')",
             [table],
-            |r| r.get(0),
+            |r| Ok((r.get(0)?, r.get(1)?)),
         )
         .map(Some)
         .or_else(|e| match e {
@@ -307,9 +352,21 @@ fn columns(path: &Path, conn: &Connection, table: &str) -> Result<Vec<Column>> {
             e => Err(e),
         })
         .map_err(|e| malformed(path, e))?;
-    match kind.as_deref() {
-        Some("table") => {}
-        Some(k) => return Err(malformed(path, format!("`{table}` is a {k}, not a table"))),
+    match kind {
+        Some((k, sql)) if k == "table" => {
+            let virt = sql.is_some_and(|q| {
+                q.trim_start()
+                    .to_ascii_uppercase()
+                    .starts_with("CREATE VIRTUAL")
+            });
+            if virt {
+                return Err(malformed(
+                    path,
+                    format!("`{table}` is a virtual table, not an ordinary table"),
+                ));
+            }
+        }
+        Some((k, _)) => return Err(malformed(path, format!("`{table}` is a {k}, not a table"))),
         None => return Err(malformed(path, format!("missing required table `{table}`"))),
     }
     let mut stmt = conn
@@ -347,10 +404,16 @@ fn check_table(path: &Path, conn: &Connection, table: &str, want: &[Want]) -> Re
             ));
         }
         if notnull.is_some_and(|nn| c.notnull != nn) {
-            return Err(malformed(path, format!("`{table}.{name}` nullability differs")));
+            return Err(malformed(
+                path,
+                format!("`{table}.{name}` nullability differs"),
+            ));
         }
         if c.pk != *pk {
-            return Err(malformed(path, format!("`{table}` primary key differs at `{name}`")));
+            return Err(malformed(
+                path,
+                format!("`{table}` primary key differs at `{name}`"),
+            ));
         }
     }
     for c in &cols {
@@ -359,13 +422,19 @@ fn check_table(path: &Path, conn: &Connection, table: &str, want: &[Want]) -> Re
             continue;
         }
         if c.pk != 0 {
-            return Err(malformed(path, format!("`{table}` primary key has extra column `{}`", c.name)));
+            return Err(malformed(
+                path,
+                format!("`{table}` primary key has extra column `{}`", c.name),
+            ));
         }
         // Extra columns are harmless unless they break named-column inserts.
         if c.notnull && !c.default {
             return Err(malformed(
                 path,
-                format!("extra column `{table}.{}` is NOT NULL without a default", c.name),
+                format!(
+                    "extra column `{table}.{}` is NOT NULL without a default",
+                    c.name
+                ),
             ));
         }
     }
@@ -384,8 +453,14 @@ fn read_version(path: &Path, conn: &Connection) -> Result<String> {
     match rows.as_slice() {
         [] => Err(malformed(path, "missing schema_version")),
         [(rusqlite::types::Value::Text(v), t)] if t == "text" => Ok(v.clone()),
-        [(_, t)] => Err(malformed(path, format!("schema_version stored as {t}, not text"))),
-        _ => Err(malformed(path, format!("{} schema_version rows", rows.len()))),
+        [(_, t)] => Err(malformed(
+            path,
+            format!("schema_version stored as {t}, not text"),
+        )),
+        _ => Err(malformed(
+            path,
+            format!("{} schema_version rows", rows.len()),
+        )),
     }
 }
 

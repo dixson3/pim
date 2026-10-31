@@ -82,7 +82,11 @@ fn set_mode(path: &Path, mode: Mode) {
         .unwrap();
     assert_eq!(got.to_ascii_uppercase(), m, "setup: journal_mode");
     drop(c);
-    assert!(sidecars(path).is_empty(), "setup left sidecars: {:?}", sidecars(path));
+    assert!(
+        sidecars(path).is_empty(),
+        "setup left sidecars: {:?}",
+        sidecars(path)
+    );
 }
 
 /// A valid current store written by the real production writer.
@@ -132,7 +136,10 @@ fn assert_refused_preserved(path: &Path, case: &str) -> Error {
         describe(&after),
         "{case}: refused ({err}) but directory membership/sizes changed"
     );
-    assert!(before == after, "{case}: refused ({err}) but protected bytes changed");
+    assert!(
+        before == after,
+        "{case}: refused ({err}) but protected bytes changed"
+    );
     err
 }
 
@@ -200,8 +207,16 @@ fn clean_valid_wal_store_reopens_without_authoritative_change() {
     let p = valid_store(d.path(), Mode::WalClosed);
     let main_before = std::fs::read(&p).unwrap();
     assert_eq!(nodes_of(&p), reference_nodes());
-    assert_eq!(std::fs::read(&p).unwrap(), main_before, "main DB changed by a read-only use");
-    assert!(sidecars(&p).is_empty(), "clean reopen left sidecars {:?}", sidecars(&p));
+    assert_eq!(
+        std::fs::read(&p).unwrap(),
+        main_before,
+        "main DB changed by a read-only use"
+    );
+    assert!(
+        sidecars(&p).is_empty(),
+        "clean reopen left sidecars {:?}",
+        sidecars(&p)
+    );
     // Still writable after admission.
     let mut s = Store::open(SqliteJournal::open(&p).unwrap(), common::replica()).unwrap();
     s.apply(
@@ -230,17 +245,23 @@ fn valid_multi_namespace_store_reopens() {
         ns: Namespace::new(ns),
         target: NodeId::ZERO,
         by: None,
-        op: Op::Comment { body: format!("{ns}-{l}") },
+        op: Op::Comment {
+            body: format!("{ns}-{l}"),
+        },
     };
     {
         let mut j = SqliteJournal::open(&p).unwrap();
-        j.append(&Namespace::new("a"), &[mk("a", 1), mk("a", 2)]).unwrap();
+        j.append(&Namespace::new("a"), &[mk("a", 1), mk("a", 2)])
+            .unwrap();
         j.append(&Namespace::new("b"), &[mk("b", 1)]).unwrap();
     }
     for mode in [Mode::Delete, Mode::WalClosed] {
         set_mode(&p, mode);
         let j = SqliteJournal::open(&p).unwrap();
-        assert_eq!(j.replay(&Namespace::new("a")).unwrap(), vec![mk("a", 1), mk("a", 2)]);
+        assert_eq!(
+            j.replay(&Namespace::new("a")).unwrap(),
+            vec![mk("a", 1), mk("a", 2)]
+        );
         assert_eq!(j.replay(&Namespace::new("b")).unwrap(), vec![mk("b", 1)]);
     }
 }
@@ -387,8 +408,14 @@ fn loose_meta(rows: &str) -> String {
 #[test]
 fn duplicate_version_rows_are_refused() {
     for (case, rows) in [
-        ("equal duplicates", "('schema_version','1'),('schema_version','1')"),
-        ("conflicting 1 then 999", "('schema_version','1'),('schema_version','999')"),
+        (
+            "equal duplicates",
+            "('schema_version','1'),('schema_version','1')",
+        ),
+        (
+            "conflicting 1 then 999",
+            "('schema_version','1'),('schema_version','999')",
+        ),
     ] {
         let d = tempfile::tempdir().unwrap();
         let p = valid_store(d.path(), Mode::Delete);
@@ -431,13 +458,17 @@ fn malformed_and_unsupported_version_values_are_refused_unchanged() {
 
 // --------------------------------- C2: minimum required journal structure
 
-const IOTA_COPY: &str = "INSERT INTO iota_new SELECT ns, lamport, replica, at, target, by, op FROM iota;
+const IOTA_COPY: &str =
+    "INSERT INTO iota_new SELECT ns, lamport, replica, at, target, by, op FROM iota;
      DROP TABLE iota; ALTER TABLE iota_new RENAME TO iota;";
 
 #[test]
 fn malformed_required_structures_are_refused_unchanged() {
     let cases: Vec<(&str, String)> = vec![
-        ("renamed journal", "ALTER TABLE iota RENAME TO iota_old;".into()),
+        (
+            "renamed journal",
+            "ALTER TABLE iota RENAME TO iota_old;".into(),
+        ),
         (
             "missing by column",
             "CREATE TABLE iota_new (ns TEXT NOT NULL, lamport INTEGER NOT NULL,
@@ -550,7 +581,10 @@ fn authoritative_preserved<T>(path: &Path, case: &str, f: impl FnOnce() -> T) ->
     let before = snapshot(dir);
     let out = f();
     let after = snapshot(dir);
-    assert!(before.get(&name) == after.get(&name), "{case}: main DB bytes changed");
+    assert!(
+        before.get(&name) == after.get(&name),
+        "{case}: main DB bytes changed"
+    );
     let wal_class = classify(before.get(&wal), after.get(&wal));
     match wal_class {
         Aux::Unchanged | Aux::Absent => {}
@@ -563,7 +597,10 @@ fn authoritative_preserved<T>(path: &Path, case: &str, f: impl FnOnce() -> T) ->
             .map(|(k, v)| (k.clone(), v.clone()))
             .collect::<BTreeMap<_, _>>()
     };
-    assert!(others(&before) == others(&after), "{case}: other files (journal?) changed");
+    assert!(
+        others(&before) == others(&after),
+        "{case}: other files (journal?) changed"
+    );
     let derived = Derived {
         shm: classify(before.get(&shm), after.get(&shm)),
         wal: wal_class,
@@ -613,7 +650,10 @@ fn live_writer_second_handle_is_admitted_and_sees_committed_wal() {
     let (p, mut live) = live_writer(d.path());
     let ns = Namespace::new("live");
     live.append(&ns, &[mk(&ns, 1, Op::Reopen)]).unwrap();
-    assert!(sidecars(&p).contains(&"-wal".to_string()), "setup: live WAL");
+    assert!(
+        sidecars(&p).contains(&"-wal".to_string()),
+        "setup: live WAL"
+    );
     // Admitted through read-only validation; the WAL-only row is visible.
     let second = SqliteJournal::open(&p).expect("second handle on live WAL state");
     assert_eq!(second.replay(&ns).unwrap(), vec![mk(&ns, 1, Op::Reopen)]);
@@ -624,7 +664,10 @@ fn live_writer_second_handle_is_admitted_and_sees_committed_wal() {
     live.append(&ns, &[mk(&ns, 3, Op::Reopen)]).unwrap();
     drop(live);
     assert_eq!(nodes_of(&p), reference_nodes(), "original data intact");
-    assert_eq!(SqliteJournal::open(&p).unwrap().replay(&ns).unwrap().len(), 3);
+    assert_eq!(
+        SqliteJournal::open(&p).unwrap().replay(&ns).unwrap().len(),
+        3
+    );
 }
 
 #[test]
@@ -633,7 +676,8 @@ fn live_writer_unknown_field_in_wal_any_namespace_is_refused_preserving_main_and
         let d = tempfile::tempdir().unwrap();
         let (p, mut live) = live_writer(d.path());
         let n = Namespace::new(ns);
-        live.append(&n, &[mk(&n, 900, Op::Comment { body: "b".into() })]).unwrap();
+        live.append(&n, &[mk(&n, 900, Op::Comment { body: "b".into() })])
+            .unwrap();
         live.connection()
             .execute(
                 "UPDATE iota SET op = json_set(op, '$.x_future', 1) WHERE lamport = 900",
@@ -667,12 +711,26 @@ fn frozen_wal_copy(sql: &str, with_shm: bool, backfill: bool) -> (tempfile::Temp
     let dst = tempfile::tempdir().unwrap();
     let q = dst.path().join("pim.db");
     std::fs::copy(&p, &q).unwrap();
-    std::fs::copy(format!("{}-wal", p.display()), format!("{}-wal", q.display())).unwrap();
+    std::fs::copy(
+        format!("{}-wal", p.display()),
+        format!("{}-wal", q.display()),
+    )
+    .unwrap();
     if with_shm {
-        std::fs::copy(format!("{}-shm", p.display()), format!("{}-shm", q.display())).unwrap();
+        std::fs::copy(
+            format!("{}-shm", p.display()),
+            format!("{}-shm", q.display()),
+        )
+        .unwrap();
     }
     drop(live);
-    assert!(std::fs::metadata(format!("{}-wal", q.display())).unwrap().len() > 0, "setup");
+    assert!(
+        std::fs::metadata(format!("{}-wal", q.display()))
+            .unwrap()
+            .len()
+            > 0,
+        "setup"
+    );
     (dst, q)
 }
 
@@ -681,9 +739,17 @@ const FUTURE_IN_WAL: &str = "UPDATE meta SET value = '999' WHERE key = 'schema_v
 #[test]
 fn committed_wal_only_future_version_without_shm_is_refused_preserved() {
     let (_d, p) = frozen_wal_copy(FUTURE_IN_WAL, false, false);
-    let err = assert_wal_refused(&p, "committed WAL v999, no SHM", &[Aux::Created], Aux::Unchanged);
+    let err = assert_wal_refused(
+        &p,
+        "committed WAL v999, no SHM",
+        &[Aux::Created],
+        Aux::Unchanged,
+    );
     // The WAL was read: the base file alone still says version 1.
-    assert!(err.to_string().contains("999"), "WAL content not seen: {err}");
+    assert!(
+        err.to_string().contains("999"),
+        "WAL content not seen: {err}"
+    );
 }
 
 #[test]
@@ -695,13 +761,21 @@ fn committed_wal_only_future_version_with_shm_is_refused_preserved() {
         &[Aux::Unchanged, Aux::Modified],
         Aux::Unchanged,
     );
-    assert!(err.to_string().contains("999"), "WAL content not seen: {err}");
+    assert!(
+        err.to_string().contains("999"),
+        "WAL content not seen: {err}"
+    );
 }
 
 #[test]
 fn backfilled_wal_future_version_is_refused_preserved() {
     let (_d, p) = frozen_wal_copy(FUTURE_IN_WAL, true, true);
-    assert_wal_refused(&p, "backfilled WAL v999", &[Aux::Unchanged, Aux::Modified], Aux::Unchanged);
+    assert_wal_refused(
+        &p,
+        "backfilled WAL v999",
+        &[Aux::Unchanged, Aux::Modified],
+        Aux::Unchanged,
+    );
 }
 
 #[test]
@@ -711,7 +785,12 @@ fn committed_wal_only_metadata_removal_is_refused_not_restamped() {
         false,
         false,
     );
-    assert_wal_refused(&p, "committed WAL drops version", &[Aux::Created], Aux::Unchanged);
+    assert_wal_refused(
+        &p,
+        "committed WAL drops version",
+        &[Aux::Created],
+        Aux::Unchanged,
+    );
 }
 
 #[test]
@@ -747,7 +826,12 @@ fn leftover_shm_only_invalid_store_is_refused_preserving_main() {
     std::fs::write(format!("{}-shm", p.display()), vec![0u8; 32768]).unwrap();
     // No WAL existed: the read-only connection may create an EMPTY one
     // (derived; recorded). Main bytes are asserted unchanged.
-    assert_wal_refused(&p, "SHM only, v999", &[Aux::Unchanged, Aux::Modified], Aux::Created);
+    assert_wal_refused(
+        &p,
+        "SHM only, v999",
+        &[Aux::Unchanged, Aux::Modified],
+        Aux::Created,
+    );
 }
 
 #[test]
@@ -758,15 +842,22 @@ fn hot_rollback_journal_is_unsupported_and_preserved() {
     c.execute_batch("PRAGMA cache_size = 1; BEGIN; CREATE TABLE ballast(b BLOB);")
         .unwrap();
     for _ in 0..64 {
-        c.execute("INSERT INTO ballast VALUES (zeroblob(4096))", []).unwrap();
+        c.execute("INSERT INTO ballast VALUES (zeroblob(4096))", [])
+            .unwrap();
     }
-    c.execute("UPDATE meta SET value = '999' WHERE key = 'schema_version'", [])
-        .unwrap();
+    c.execute(
+        "UPDATE meta SET value = '999' WHERE key = 'schema_version'",
+        [],
+    )
+    .unwrap();
     let dst = tempfile::tempdir().unwrap();
     let q = dst.path().join("pim.db");
     std::fs::copy(&p, &q).unwrap();
-    std::fs::copy(format!("{}-journal", p.display()), format!("{}-journal", q.display()))
-        .expect("setup: hot journal must exist while the transaction is open");
+    std::fs::copy(
+        format!("{}-journal", p.display()),
+        format!("{}-journal", q.display()),
+    )
+    .expect("setup: hot journal must exist while the transaction is open");
     c.execute_batch("ROLLBACK").unwrap();
     drop(c);
     assert_unsupported_preserved(&q, "hot rollback journal");
@@ -837,4 +928,141 @@ fn unknown_field_in_second_namespace_is_refused() {
         "UPDATE iota SET op = json_set(op, '$.x_future', 1) WHERE ns = 'zz-other';",
     );
     assert_refused_preserved(&p, "unknown field in non-default namespace");
+}
+
+// ---------------- review fix: symlinked paths and orphan sidecars (C1/C3)
+//
+// SQLite keeps sidecars next to the symlink TARGET. Admission must look
+// there too: a symlinked path must never take the immutable (WAL-ignoring)
+// path, never let a refusal checkpoint/delete the target's WAL, and never
+// recover a hot journal.
+
+#[cfg(unix)]
+fn symlinked(target: &Path) -> PathBuf {
+    let link = target.parent().unwrap().join("link.db");
+    std::os::unix::fs::symlink(target, &link).unwrap();
+    link
+}
+
+#[cfg(unix)]
+#[test]
+fn symlinked_path_with_unknown_field_in_committed_wal_is_refused_preserving_target() {
+    let (d, p) = frozen_wal_copy(
+        "UPDATE iota SET op = json_set(op, '$.x_future', 1) WHERE rowid = (SELECT MIN(rowid) FROM iota);",
+        false,
+        false,
+    );
+    let link = symlinked(&p);
+    let (res, derived) =
+        authoritative_preserved(&p, "symlink + WAL unknown field", || production_open(&link));
+    assert!(res.is_err(), "admitted through a symlink");
+    assert_eq!(derived.wal, Aux::Unchanged, "target WAL must be preserved");
+    drop(d);
+}
+
+#[cfg(unix)]
+#[test]
+fn symlinked_path_with_future_version_only_in_wal_is_refused_preserving_target() {
+    let (d, p) = frozen_wal_copy(FUTURE_IN_WAL, false, false);
+    let link = symlinked(&p);
+    let (res, derived) =
+        authoritative_preserved(&p, "symlink + WAL v999", || production_open(&link));
+    let err = res.expect_err("admitted through a symlink");
+    assert!(
+        err.to_string().contains("999"),
+        "WAL content not seen through the symlink: {err}"
+    );
+    assert_eq!(derived.wal, Aux::Unchanged);
+    drop(d);
+}
+
+#[cfg(unix)]
+#[test]
+fn symlinked_path_with_hot_rollback_journal_is_unsupported_and_preserved() {
+    let src = tempfile::tempdir().unwrap();
+    let p = valid_store(src.path(), Mode::Delete);
+    let c = raw(&p);
+    c.execute_batch("PRAGMA cache_size = 1; BEGIN; CREATE TABLE ballast(b BLOB);")
+        .unwrap();
+    for _ in 0..64 {
+        c.execute("INSERT INTO ballast VALUES (zeroblob(4096))", [])
+            .unwrap();
+    }
+    let dst = tempfile::tempdir().unwrap();
+    let q = dst.path().join("pim.db");
+    std::fs::copy(&p, &q).unwrap();
+    std::fs::copy(
+        format!("{}-journal", p.display()),
+        format!("{}-journal", q.display()),
+    )
+    .expect("setup: hot journal");
+    c.execute_batch("ROLLBACK").unwrap();
+    drop(c);
+    let link = symlinked(&q);
+    let before = snapshot(dst.path());
+    let err = production_open(&link).expect_err("hot journal admitted through a symlink");
+    assert!(matches!(err, Error::Unsupported(_)), "{err:?}");
+    assert!(
+        snapshot(dst.path()) == before,
+        "symlink + hot journal: directory changed"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn symlinked_valid_store_is_admitted_and_writes_reach_the_target() {
+    let d = tempfile::tempdir().unwrap();
+    let p = valid_store(d.path(), Mode::WalClosed);
+    let link = symlinked(&p);
+    assert_eq!(nodes_of(&link), reference_nodes());
+    let ns = Namespace::new("via-link");
+    {
+        let mut j = SqliteJournal::open(&link).unwrap();
+        j.append(&ns, &[mk(&ns, 1, Op::Reopen)]).unwrap();
+    }
+    assert!(
+        std::fs::symlink_metadata(&link)
+            .unwrap()
+            .file_type()
+            .is_symlink(),
+        "link kept"
+    );
+    assert_eq!(
+        SqliteJournal::open(&p).unwrap().replay(&ns).unwrap().len(),
+        1
+    );
+}
+
+#[test]
+fn absent_main_with_orphan_sidecars_is_not_created_and_sidecars_are_kept() {
+    for suffix in ["-wal", "-journal", "-shm"] {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("x.db");
+        std::fs::write(format!("{}{suffix}", p.display()), vec![7u8; 4096]).unwrap();
+        let before = snapshot(d.path());
+        let err = SqliteJournal::open(&p).expect_err("created over an orphan sidecar");
+        assert!(matches!(err, Error::Unsupported(_)), "{suffix}: {err:?}");
+        assert!(
+            snapshot(d.path()) == before,
+            "{suffix}: sidecar removed or main created"
+        );
+        assert!(
+            SqliteJournal::create_new(&p).is_err(),
+            "{suffix}: create_new"
+        );
+        assert!(snapshot(d.path()) == before);
+    }
+}
+
+#[test]
+fn virtual_table_named_iota_is_refused() {
+    let d = tempfile::tempdir().unwrap();
+    let p = valid_store(d.path(), Mode::Delete);
+    // An rtree virtual table cannot impersonate the journal.
+    mutate(
+        &p,
+        Mode::Delete,
+        "ALTER TABLE iota RENAME TO iota_old; CREATE VIRTUAL TABLE iota USING rtree(id, a, b);",
+    );
+    assert_refused_preserved(&p, "virtual iota");
 }

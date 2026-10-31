@@ -108,7 +108,9 @@ impl SqliteJournal {
     /// The path is acquired atomically (exclusive create), so a file that
     /// already exists — even an empty one, even one created concurrently —
     /// is never adopted, truncated or stamped: that is [`Error::Conflict`].
-    /// The parent directory is not created.
+    /// The parent directory is not created. Orphan `-wal` / `-shm` /
+    /// `-journal` files at an absent path are refused ([`Error::Unsupported`])
+    /// rather than deleted by SQLite.
     pub fn create_new(path: impl AsRef<Path>) -> Result<Self> {
         let path = path.as_ref();
         Self::create_exclusive(path)?.ok_or_else(|| {
@@ -121,6 +123,13 @@ impl SqliteJournal {
 
     /// Exclusive creation; `Ok(None)` when the path already exists.
     fn create_exclusive(path: &Path) -> Result<Option<Self>> {
+        if std::fs::symlink_metadata(path).is_ok() {
+            return Ok(None);
+        }
+        // Where SQLite will keep the file and its sidecars.
+        let resolved = admission::resolve_new(path)?;
+        let path = resolved.as_path();
+        admission::refuse_orphan_sidecars(path)?;
         let file = match std::fs::OpenOptions::new()
             .write(true)
             .create_new(true)
@@ -178,7 +187,9 @@ impl SqliteJournal {
     /// opened and WAL mode enabled. Hostile concurrent replacement between
     /// the checks and the handoff is not detected in general.
     pub fn open_existing(path: impl AsRef<Path>) -> Result<Self> {
-        let path = path.as_ref();
+        // One resolved path for every check and both connections.
+        let resolved = admission::resolve_existing(path.as_ref())?;
+        let path = resolved.as_path();
         let admitted = admission::inspect(path)?;
         let conn = admission::writable(path)?;
         admission::confirm_handoff(path, &admitted, &conn)?;
