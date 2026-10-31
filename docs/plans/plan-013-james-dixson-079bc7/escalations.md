@@ -77,3 +77,21 @@ warning, which would train a reader to ignore it.
 | `no_answer_taken` | no |
 | `push_batch` |  |
 
+## ESC-004
+
+| Field | Value |
+| :-- | :-- |
+| `question` | C3 conservative sidecar refusal (implemented, a155f05) makes a second SqliteJournal handle on a LIVE store refuse Unsupported. That breaks the Issue 2.3 central/project-local shape tests (crates/pim-sqlite/tests/shapes.rs, concurrent per-tenant connections on one DB): 2 tests fail. Which admission boundary applies? |
+| `alternatives` | A: Keep conservative refusal exactly as the accepted ESC-002 default, amend shapes.rs to hold tenant handles sequentially or share one connection, and document that concurrent multi-handle use of one SQLite store is unsupported; B: Add a tested supported subcase per C3 — WAL/SHM present but NO -journal is validated through an ordinary READ_ONLY non-create connection (exp-001b: preserves main DB and WAL bytes and sees committed WAL, SHM is derived and modified, reported not hidden), while -journal (hot rollback) stays refused Unsupported. safe_open sidecar tests then assert authoritative main/WAL preservation and separately record SHM deltas, shapes.rs unchanged |
+| `recommended` | B: Add a tested supported subcase per C3 — WAL/SHM present but NO -journal is validated through an ordinary READ_ONLY non-create connection (exp-001b: preserves main DB and WAL bytes and sees committed WAL, SHM is derived and modified, reported not hidden), while -journal (hot rollback) stays refused Unsupported. safe_open sidecar tests then assert authoritative main/WAL preservation and separately record SHM deltas, shapes.rs unchanged |
+| `on_no_answer` | Keep conservative refusal (A production behaviour) but do NOT edit shapes.rs: the two failures stay visible and disclosed at review handoff, 1.2 stays open, 2.2/3.1 not started on it |
+| `detected_by` | self-report |
+| `evidence` | assets/validation/admission/pim-sqlite-conservative.log at a155f05: safe_open 27/27, journal 6/6, shapes 0/2 with Unsupported(sidecar state -wal, -shm). exp-001b-bundled: RO read of committed WAL preserves main+WAL and creates/modifies SHM, hot journal gives SQLITE_READONLY_ROLLBACK with files preserved. |
+| `asked_of` |  |
+| `state` | raised |
+| `answer` |  |
+| `raised_when` | 2026-10-30 |
+| `resolved_when` |  |
+| `no_answer_taken` | no |
+| `push_batch` |  |
+

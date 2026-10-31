@@ -1,0 +1,5 @@
+certify exit=1
+  - D17.main/sqlite/library/admission: measured-defect (match=true)
+  - D21.main/sqlite/library/decode: measured-defect (match=true)
+  - D22.main/git/library/recovery: measured-defect (match=true)
+EXIT_CODE=1

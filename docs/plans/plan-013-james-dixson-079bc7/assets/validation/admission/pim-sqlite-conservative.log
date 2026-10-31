@@ -1,0 +1,93 @@
+$ cargo test --locked -p pim-sqlite  # rev a155f05e5f236dbe6dfa11cd86938e2a4220e3df
+   Compiling pim-sqlite v0.1.0 (/Users/james/workspace/dixson3/pim/.worktrees/plan-013-james-dixson-079bc7/crates/pim-sqlite)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.81s
+     Running unittests src/lib.rs (/tmp/pim-p013-target/debug/deps/pim_sqlite-3f5c569d088a00bd)
+
+running 3 tests
+test tests::namespace_mismatch_is_rejected ... ok
+test tests::duplicate_key_is_conflict ... ok
+test tests::roundtrip_in_memory ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/journal.rs (/tmp/pim-p013-target/debug/deps/journal-200f9baf5ef931a8)
+
+running 6 tests
+test append_is_transactional_on_duplicate_key ... ok
+test replay_orders_by_lamport_then_replica ... ok
+test namespaces_are_separated ... ok
+test file_db_uses_wal_and_persists_schema_version ... ok
+test rebuild_equivalence_exact_from_copied_iotas ... ok
+test rebuild_equivalence_memory_vs_sqlite_file ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/safe_open.rs (/tmp/pim-p013-target/debug/deps/safe_open-39561e8ec0330dda)
+
+running 27 tests
+test absent_parent_is_not_created_by_open ... ok
+test foreign_populated_database_is_refused ... ok
+test absent_path_is_created_and_reopens ... ok
+test committed_wal_without_shm_is_unsupported_and_preserved ... ok
+test committed_wal_with_shm_is_unsupported_and_preserved ... ok
+test backfilled_wal_is_unsupported_and_preserved ... ok
+test leftover_shm_only_is_unsupported_and_preserved ... ok
+test hot_rollback_journal_is_unsupported_and_preserved ... ok
+test memory_is_supported ... ok
+test metadata_only_store_without_journal_is_refused ... ok
+test clean_valid_wal_store_reopens_without_authoritative_change ... ok
+test non_sqlite_bytes_are_refused ... ok
+test live_writer_sidecars_are_refused_as_unsupported ... ok
+test d18_valid_writer_then_metadata_removal_is_refused_without_restamp ... ok
+test schema_empty_sqlite_file_is_refused ... ok
+test harmless_extra_table_and_column_are_admitted ... ok
+test duplicate_version_rows_are_refused ... ok
+test zero_byte_existing_file_is_refused_not_adopted ... ok
+test clean_valid_delete_store_is_admitted_with_data_intact ... ok
+test valid_multi_namespace_store_reopens ... ok
+test missing_performance_index_is_admitted_and_not_recreated ... ok
+test unknown_field_in_second_namespace_is_refused ... ok
+test missing_meta_table_is_refused ... ok
+test unknown_typed_op_field_is_refused_through_real_open_without_mutation ... ok
+test unknown_op_variant_is_refused_before_any_mutation ... ok
+test malformed_required_structures_are_refused_unchanged ... ok
+test malformed_and_unsupported_version_values_are_refused_unchanged ... ok
+
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+
+     Running tests/shapes.rs (/tmp/pim-p013-target/debug/deps/shapes-f08b244b9f3942ab)
+
+running 2 tests
+test namespace_isolation_project_local_db ... FAILED
+test namespace_isolation_central_db ... FAILED
+
+failures:
+
+---- namespace_isolation_project_local_db stdout ----
+
+thread 'namespace_isolation_project_local_db' (18927581) panicked at crates/pim-sqlite/tests/shapes.rs:132:14:
+called `Result::unwrap()` on an `Err` value: Unsupported("store /var/folders/xc/y6k9w0m55k37b1571xch_2cw0000gn/T/.tmpf725UK/project/.pim/pim.db has SQLite sidecar state (-wal, -shm): live, unbackfilled or pending-recovery state cannot be admitted without writing; nothing was modified. Close other users of the store and retry")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- namespace_isolation_central_db stdout ----
+
+thread 'namespace_isolation_central_db' (18927580) panicked at crates/pim-sqlite/tests/shapes.rs:85:57:
+called `Result::unwrap()` on an `Err` value: Unsupported("store /var/folders/xc/y6k9w0m55k37b1571xch_2cw0000gn/T/.tmp8MAL0g/central.sqlite has SQLite sidecar state (-wal, -shm): live, unbackfilled or pending-recovery state cannot be admitted without writing; nothing was modified. Close other users of the store and retry")
+
+
+failures:
+    namespace_isolation_central_db
+    namespace_isolation_project_local_db
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p pim-sqlite --test shapes`
+   Doc-tests pim_sqlite
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: 1 target failed:
+    `-p pim-sqlite --test shapes`
+EXIT_CODE=101

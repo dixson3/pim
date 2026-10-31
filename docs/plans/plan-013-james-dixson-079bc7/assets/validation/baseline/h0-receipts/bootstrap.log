@@ -1,0 +1,2 @@
+bootstrap exit=0 cells=103 mandatory=92/92 mismatches=0 semantic={"accepted-unimplemented": 3, "measured-defect": 3, "not-run": 8, "shipped-pass": 87, "unsupported": 2} execution={"evaluated": 92, "not-run": 11, "setup-error": 0}
+EXIT_CODE=0

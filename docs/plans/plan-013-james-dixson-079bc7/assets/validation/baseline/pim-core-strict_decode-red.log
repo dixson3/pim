@@ -1,0 +1,42 @@
+$ cargo test --locked -p pim-core --test strict_decode  # rev 98ed1fe85ffbb3e11630e971d3f7ef7c543621cf
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.10s
+     Running tests/strict_decode.rs (/tmp/pim-p013-target/debug/deps/strict_decode-4beaeb23ef279bf5)
+
+running 8 tests
+test golden_canonical_create_identity_is_unchanged ... ok
+test patch_targets_remain_the_existing_identity ... ok
+test every_valid_variant_decodes_and_roundtrips ... ok
+test free_form_payloads_custom_refs_and_defaults_are_preserved ... ok
+test unknown_field_on_iota_envelope_is_refused ... FAILED
+test unknown_field_inside_flattened_edge_and_ref_is_refused ... FAILED
+test unknown_field_is_refused_on_every_op_variant ... FAILED
+test birth_identities_and_provenance_survive_json_roundtrip ... ok
+
+failures:
+
+---- unknown_field_on_iota_envelope_is_refused stdout ----
+
+thread 'unknown_field_on_iota_envelope_is_refused' (18878302) panicked at crates/pim-core/tests/strict_decode.rs:90:5:
+Iota envelope extra field dropped
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- unknown_field_inside_flattened_edge_and_ref_is_refused stdout ----
+
+thread 'unknown_field_inside_flattened_edge_and_ref_is_refused' (18878300) panicked at crates/pim-core/tests/strict_decode.rs:68:5:
+EdgeAdd extra field dropped
+
+---- unknown_field_is_refused_on_every_op_variant stdout ----
+
+thread 'unknown_field_is_refused_on_every_op_variant' (18878301) panicked at crates/pim-core/tests/strict_decode.rs:61:5:
+unknown field silently dropped by: ["create", "set", "close", "reopen", "tombstone", "edge_add", "edge_remove", "label_add", "label_remove", "ref_add", "ref_remove", "comment", "gate_resolve"]
+
+
+failures:
+    unknown_field_inside_flattened_edge_and_ref_is_refused
+    unknown_field_is_refused_on_every_op_variant
+    unknown_field_on_iota_envelope_is_refused
+
+test result: FAILED. 5 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p pim-core --test strict_decode`
+EXIT_CODE=101

@@ -1,0 +1,1085 @@
+   Compiling memchr v2.8.3
+   Compiling syn v3.0.9
+   Compiling syn v2.0.119
+   Compiling heck v0.5.0
+   Compiling utf8parse v0.2.2
+   Compiling colorchoice v1.0.5
+   Compiling anstyle v1.0.14
+   Compiling anstyle-query v1.1.5
+   Compiling unicode-width v0.2.2
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling anstyle-parse v1.0.0
+   Compiling bytecount v0.6.9
+   Compiling strsim v0.11.1
+   Compiling clap_lex v1.1.1
+   Compiling napi-build v2.6.0
+   Compiling futures-sink v0.3.34
+   Compiling anstream v1.0.0
+   Compiling papergrid v0.18.0
+   Compiling testing_table v0.3.0
+   Compiling futures-core v0.3.34
+   Compiling pin-project-lite v0.2.17
+   Compiling bstr v1.13.1
+   Compiling serde_json v1.0.154
+   Compiling futures-channel v0.3.34
+   Compiling futures-task v0.3.34
+   Compiling clap_builder v4.6.7
+   Compiling slab v0.4.12
+   Compiling futures-io v0.3.34
+   Compiling napi-sys v3.4.1
+   Compiling unicode-segmentation v1.13.3
+   Compiling napi v3.15.0
+   Compiling libloading v0.9.0
+   Compiling gix-error v0.5.1
+   Compiling gix-imara-diff v0.3.1
+   Compiling semver v1.0.28
+   Compiling convert_case v0.12.0
+   Compiling ctor v1.0.13
+   Compiling gix-utils v0.5.1
+   Compiling gix-validate v0.13.0
+   Compiling gix-date v0.18.0
+   Compiling gix-chunk v0.10.0
+   Compiling gix-path v0.14.0
+   Compiling gix-quote v0.10.0
+   Compiling gix-hash v0.28.0
+   Compiling gix-packetline v0.24.0
+   Compiling gix-fs v0.24.0
+   Compiling gix-command v0.12.0
+   Compiling gix-actor v0.44.0
+   Compiling gix-hashtable v0.18.0
+   Compiling gix-commitgraph v0.41.0
+   Compiling gix-config-value v0.21.0
+   Compiling gix-tempfile v26.0.0
+   Compiling gix-glob v0.29.0
+   Compiling gix-bitmap v0.6.0
+   Compiling gix-url v0.40.0
+   Compiling gix-object v0.66.0
+   Compiling gix-lock v26.0.0
+   Compiling gix-attributes v0.37.0
+   Compiling gix-ignore v0.24.0
+   Compiling gix-zlib v0.3.0
+   Compiling gix-prompt v0.19.0
+   Compiling gix-shallow v0.15.0
+   Compiling gix-transport v0.61.0
+   Compiling gix-refspec v0.47.0
+   Compiling gix-credentials v0.42.0
+   Compiling gix-pathspec v0.22.0
+   Compiling gix-mailmap v0.36.0
+   Compiling pim-node v0.1.0 (/Users/james/workspace/dixson3/pim/.worktrees/plan-013-james-dixson-079bc7/crates/pim-node)
+   Compiling serde_derive_internals v0.30.0
+   Compiling napi-derive-backend v6.1.6
+   Compiling gix-revwalk v0.37.0
+   Compiling gix-filter v0.36.0
+   Compiling gix-ref v0.69.0
+   Compiling gix-traverse v0.63.0
+   Compiling gix-revision v0.51.0
+   Compiling gix-index v0.57.0
+   Compiling gix-worktree-stream v0.38.0
+   Compiling gix-pack v0.76.0
+   Compiling gix-discover v0.57.0
+   Compiling gix-config v0.62.0
+   Compiling gix-archive v0.38.0
+   Compiling zerocopy-derive v0.8.63
+   Compiling gix-macros v0.2.0
+   Compiling serde_derive v1.0.229
+   Compiling ref-cast-impl v1.0.27
+   Compiling schemars_derive v1.2.3
+   Compiling thiserror-impl v2.0.21
+   Compiling ref-cast v1.0.27
+   Compiling gix-worktree v0.58.0
+   Compiling gix-odb v0.86.0
+   Compiling gix-diff v0.69.0
+   Compiling gix-dir v0.31.0
+   Compiling gix-worktree-state v0.36.0
+   Compiling gix-submodule v0.36.0
+   Compiling thiserror v2.0.21
+   Compiling zerocopy v0.8.63
+   Compiling gix-protocol v0.67.0
+   Compiling gix-negotiate v0.37.0
+   Compiling gix-note v0.3.0
+   Compiling clap_derive v4.6.7
+   Compiling gix-merge v0.22.0
+   Compiling gix-blame v0.19.0
+   Compiling gix-status v0.36.0
+   Compiling tabled_derive v0.12.0
+   Compiling futures-macro v0.3.34
+   Compiling nohash-hasher v0.2.0
+   Compiling rustc-hash v2.1.3
+   Compiling napi-derive v3.6.13
+   Compiling gix v0.89.0
+   Compiling serde v1.0.229
+   Compiling futures-util v0.3.34
+   Compiling tabled v0.22.0
+   Compiling clap v4.6.7
+   Compiling schemars v1.2.3
+   Compiling pim-core v0.1.0 (/Users/james/workspace/dixson3/pim/.worktrees/plan-013-james-dixson-079bc7/crates/pim-core)
+   Compiling futures-executor v0.3.34
+   Compiling futures v0.3.34
+   Compiling half v2.7.1
+   Compiling serde_cbor_2 v0.13.0
+   Compiling pim-git v0.1.0 (/Users/james/workspace/dixson3/pim/.worktrees/plan-013-james-dixson-079bc7/crates/pim-git)
+   Compiling pim-sqlite v0.1.0 (/Users/james/workspace/dixson3/pim/.worktrees/plan-013-james-dixson-079bc7/crates/pim-sqlite)
+   Compiling pim-formula v0.1.0 (/Users/james/workspace/dixson3/pim/.worktrees/plan-013-james-dixson-079bc7/crates/pim-formula)
+   Compiling pim-app v0.1.0 (/Users/james/workspace/dixson3/pim/.worktrees/plan-013-james-dixson-079bc7/crates/pim-app)
+   Compiling pim-regression v0.1.0 (/Users/james/workspace/dixson3/pim/.worktrees/plan-013-james-dixson-079bc7/crates/pim-regression)
+   Compiling pim-cli v0.1.0 (/Users/james/workspace/dixson3/pim/.worktrees/plan-013-james-dixson-079bc7/crates/pim-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 21.13s
+     Running unittests src/lib.rs (/tmp/pim-p013-target/debug/deps/pim_app-aa4477f0da20c7b1)
+
+running 44 tests
+test args::verb_args::argnames_serde_defaults_and_unknown_keys ... ok
+test args::tests::collect_args_bad_enum ... ok
+test args::tests::collect_args_switch_present ... ok
+test args::tests::collect_args_switch_invalid ... ok
+test args::tests::collect_args_missing_required ... ok
+test args::tests::collect_args_switch_absent ... ok
+test args::tests::collect_args_unknown_key ... ok
+test args::tests::collect_args_default_fill ... ok
+test builtins::tests::registry_argdefs_well_formed ... ok
+test builtins::tests::registry_defaults_checked_and_applied ... ok
+test config::tests::config_write_requires_config_spec ... ok
+test builtins::tests::registry_ids_unique ... ok
+test args::verb_args::argnames_match_clap ... ok
+test config::tests::config_spec_parses_and_import_dedups_by_hash ... ok
+test config::tests::resolve_ns_find_spec_by_name_and_hash_prefix ... ok
+test config::tests::resolve_ns_bound ... ok
+test config::tests::resolve_ns_mismatched_app_is_conflict ... ok
+test config::tests::resolve_ns_missing_default_is_invalid_args ... ok
+test config::tests::resolve_ns_order_flag_then_local_config_then_settings ... ok
+test config::tests::resolve_ns_refuses_unsupported_codec ... ok
+test config::tests::resolve_ns_duplicate_bindings_merge_deterministically ... ok
+test config::tests::resolve_ns_unbound_is_generic_mode ... ok
+test config::tests::resolve_ns_rebind_closes_old_binding ... ok
+test config::tests::resolve_ns_rejects_reserved_config_namespace ... ok
+test envelope::tests::error_codes_map_to_exit_codes ... ok
+test envelope::tests::core_errors_round_trip_through_envelope ... ok
+test envelope::tests::error_envelope_shape ... ok
+test envelope::tests::success_envelope_serializes_with_ok_true ... ok
+test store::tests::discovery_falls_back_to_sqlite_outside_git ... ok
+test args::verb_args::conflicts_rechecked ... ok
+test init::tests::init_embedded_specs_match_repository_apps ... ok
+test store::tests::discovery_local_config_rejects_unknown_keys ... ok
+test store::tests::discovery_flag_wins_over_local_config_and_git ... ok
+test store::tests::discovery_uri_parses_both_schemes_relative_and_absolute ... ok
+test store::tests::discovery_local_config_resolves_relative_to_project_root ... ok
+test store::tests::discovery_git_repo_enclosing_cwd ... ok
+test builtins::tests::builtin_envelope_gate_show ... ok
+test builtins::tests::builtin_envelope_readiness ... ok
+test store::tests::discovery_missing_store_is_not_found_unless_create ... ok
+test context::tests::context_rebinds_on_same_handle ... ok
+test builtins::tests::builtin_dispatch_by_id_and_name ... ok
+test builtins::tests::builtin_envelope_gate_resolve ... ok
+test store::tests::discovery_with_store_writes_and_reopens_on_both_backends ... ok
+test config::tests::resolve_ns_config_fold_cost_is_small ... ok
+
+test result: ok. 44 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests/short_node_ids.rs (/tmp/pim-p013-target/debug/deps/short_node_ids-b6d9fe8c69b67d8a)
+
+running 9 tests
+test neighboring_prefixes_extend_independently_up_to_full_hex_and_preview_ids ... ok
+test shortest_prefixes_include_closed_nodes_but_not_tombstones_or_other_namespaces ... ok
+test resolver_minimum_ambiguity_case_and_namespace ... ok
+test node_filtered_list_show_update_and_deleted_output_preserve_full_json ... ok
+test dag_labels_comments_and_refs_render_collision_safe_endpoints ... ok
+test create_builds_display_index_after_the_new_node_exists ... ok
+test formula_full_id_attachment_preserves_cross_namespace_behavior ... ok
+test formula_preview_and_pour_render_ids_and_accept_extended_attach_prefix ... ok
+test app_commands_readiness_and_gates_share_the_namespace_index ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running unittests src/main.rs (/tmp/pim-p013-target/debug/deps/pim-c1279fc26c5a4866)
+
+running 7 tests
+test appcli::tests::dynamic_help_prescan_finds_globals_anywhere ... ok
+test appcli::tests::argdef_roundtrip_registry_flags_parse ... ok
+test tests::generic_verbs_match_clap ... ok
+test appcli::tests::argdef_roundtrip_readiness ... ok
+test appcli::tests::argdef_roundtrip_gate_show ... ok
+test appcli::tests::argdef_roundtrip_defaults ... ok
+test appcli::tests::argdef_roundtrip_gate_resolve ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/app_cli.rs (/tmp/pim-p013-target/debug/deps/app_cli-dca254a23168a646)
+
+running 4 tests
+test app_errors_unknown_app_reserved_namespace_and_bad_spec ... ok
+test app_namespace_create_default_and_list ... ok
+test app_bind_unbind_roundtrip ... ok
+test app_roundtrip_import_export_byte_exact_on_both_backends ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.73s
+
+     Running tests/appcmd_cli.rs (/tmp/pim-p013-target/debug/deps/appcmd_cli-e5b00571c1685079)
+
+running 4 tests
+test dynamic_help_outside_any_store_falls_back_to_static_tree ... ok
+test dynamic_help_lists_app_commands_only_when_bound ... ok
+test dynamic_help_global_flag_after_the_verb ... ok
+test appcmd_create_update_list_expand_templates ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running tests/builtin_dispatch.rs (/tmp/pim-p013-target/debug/deps/builtin_dispatch-402f65db6c7a1fed)
+
+running 4 tests
+test builtin_dispatch_import_rejects_bad_rows ... ok
+test builtin_dispatch_readiness_under_spec_name ... ok
+test builtin_dispatch_help_shows_app_description ... ok
+test builtin_dispatch_defaults_applied ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/cli.rs (/tmp/pim-p013-target/debug/deps/cli-cbecd7ccbd7d80d4)
+
+running 4 tests
+test human_status_is_not_json ... ok
+test json_status_emits_success_envelope ... ok
+test unknown_subcommand_exits_2 ... ok
+test unknown_subcommand_with_json_emits_error_envelope ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/convenience_cli.rs (/tmp/pim-p013-target/debug/deps/convenience_cli-af7cbf3b18aab3e9)
+
+running 6 tests
+test convenience_builtin_guidance_exposes_none ... ok
+test convenience_builtin_provenance_pending ... ok
+test convenience_builtin_issue_ready_resolve_gate ... ok
+test convenience_provenance_claim_cite_support_refute ... ok
+test convenience_issue_create_claim_close_reopen ... ok
+test convenience_guidance_remember_recall_retire_with_supersession ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running tests/dag_cli.rs (/tmp/pim-p013-target/debug/deps/dag_cli-00a0011370e7e95e)
+
+running 5 tests
+test edge_help_prints_direction_rule ... ok
+test edge_type_and_kinds_checked_against_bound_spec ... ok
+test edge_cross_namespace_is_permitted ... ok
+test label_comment_round_trip_through_rebuild ... ok
+test edge_add_list_rm_and_cycle_rejected ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running tests/formula_pour.rs (/tmp/pim-p013-target/debug/deps/formula_pour-2589c516318586ca)
+
+running 3 tests
+test formula_pour_bound_namespace_validates_and_raw_bypasses ... ok
+test formula_pour_bound_namespace_stamps_nodes ... ok
+test cli_formula_pour_emits_bd_compatible_json ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/gate_cli.rs (/tmp/pim-p013-target/debug/deps/gate_cli-452e769373af991d)
+
+running 3 tests
+test gate_cli_plain_resolve_runs_passing_command ... ok
+test gate_cli_missing_store_and_node ... ok
+test gate_cli_failing_command_stays_open_then_human_closes ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/init_cli.rs (/tmp/pim-p013-target/debug/deps/init_cli-1f88a4779a637185)
+
+running 4 tests
+test init_without_app_and_with_spec_file ... ok
+test init_creates_and_binds ... ok
+test init_is_idempotent_and_force_rebinds ... ok
+test init_in_git_repo_uses_project_local_git_store ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/node_cli.rs (/tmp/pim-p013-target/debug/deps/node_cli-91c75ffcb439e35d)
+
+running 9 tests
+test node_sqlite_unbound_create ... ok
+test node_sqlite_bind_refuses_foreign_stamps_without_force ... ok
+test appspec_reject_missing_prop_unknown_kind_and_illegal_transition ... ok
+test node_git_unbound_create ... ok
+test node_sqlite_update_close_reopen_rm ... ok
+test node_sqlite_bound_create_and_show ... ok
+test node_raw_bypasses_validation_and_marks_actor ... ok
+test node_git_bound_create_and_show ... ok
+test node_git_list_filters_and_order ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+
+     Running tests/prime.rs (/tmp/pim-p013-target/debug/deps/prime-307c6e11c552545a)
+
+running 4 tests
+test prime_without_store_reports_contract ... ok
+test prime_summarizes_existing_store ... ok
+test prime_lists_builtins ... ok
+test prime_lists_resolution_order_and_app_verbs_when_bound ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/ready.rs (/tmp/pim-p013-target/debug/deps/ready-90a7332a5ab4598a)
+
+running 5 tests
+test generic_ready_removed_from_help ... ok
+test generic_ready_removed_app_without_builtin ... ok
+test readiness_cli_json_lists_ready_and_blocked ... ok
+test generic_ready_removed_unbound_namespace ... ok
+test readiness_cli_human_and_errors ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/ref_cmd.rs (/tmp/pim-p013-target/debug/deps/ref_cmd-732356491211aabd)
+
+running 3 tests
+test external_ref_cli_sqlite_survives_rebuild ... ok
+test external_ref_cli_git_survives_rebuild_and_snapshot ... ok
+test external_ref_cli_git_project_local_survives_sync ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.71s
+
+     Running unittests src/lib.rs (/tmp/pim-p013-target/debug/deps/pim_core-f406b7f23cae26fd)
+
+running 55 tests
+test appspec::commands::tests::commands_templates_parse ... ok
+test appspec::commands::tests::commands_spec_without_commands_still_parses ... ok
+test appspec::commands::tests::builtin_spec_rejects_unknown ... ok
+test appspec::tests::appspec_rule_ids_are_stable ... ok
+test appspec::commands::tests::builtin_spec_rejects_generic_name ... ok
+test appspec::tests::appspec_transition_rules ... ok
+test appspec::tests::appspec_structural_self_check ... ok
+test error::tests::codes_are_stable ... ok
+test appspec::commands::tests::builtin_spec_parses_with_defaults ... ok
+test appspec::tests::appspec_parses_example ... ok
+test gate::tests::composition_parse_and_holds ... ok
+test gate::tests::gate_kind_roundtrip ... ok
+test appspec::commands::tests::builtin_spec_rejected_shapes ... ok
+test ids::tests::hex_roundtrip_and_short ... ok
+test ids::tests::parse_rejects_bad_input ... ok
+test ids::tests::zero_placeholder ... ok
+test ids::tests::serde_as_hex_string ... ok
+test ids::tests::string_ids ... ok
+test gate::tests::spec_json_shape ... ok
+test journal::tests::replay_is_ordered_by_stamp ... ok
+test journal::tests::namespaces_and_unknown_replay ... ok
+test merge::tests::close_reopen_and_comments ... ok
+test merge::tests::labels_union_and_remove_by_stamp ... ok
+test merge::tests::merge_table_defaults_to_lww ... ok
+test merge::tests::lww_lower_lamport_does_not_overwrite ... ok
+test merge::tests::edges_index_and_cycle_check ... ok
+test merge::tests::skeleton_nodes_are_hidden_until_created ... ok
+test merge::tests::union_and_max_policies ... ok
+test model::tests::canonical_form_is_sorted_and_excludes_at ... ok
+test appspec::commands::tests::commands_rejected_shapes_are_invalid_args ... ok
+test model::tests::iota_serde_roundtrip ... ok
+test model::tests::op_serde_tagging ... ok
+test model::tests::edge_and_ref_ids_zero_embedded_id ... ok
+test model::tests::node_id_ignores_target_but_depends_on_content ... ok
+test store::tests::apply_creates_and_reports ... ok
+test store::tests::blocking_cycle_rejected_transactionally ... ok
+test store::tests::longer_blocking_cycle_rejected ... ok
+test store::tests::namespaces_partition_nodes ... ok
+test appspec::commands::tests::commands_parse_in_all_three_shipped_specs ... ok
+test store::tests::ref_remove_and_edge_ids_are_derived ... ok
+test store::tests::mixed_stream_projection_is_correct ... ok
+test store::tests::cold_rebuild_matches_live_projection ... ok
+test store::tests::non_blocking_edge_types_allow_cycles ... ok
+test trigger::tests::trigger_error_is_recorded_and_apply_still_commits ... ok
+test trigger::tests::trigger_can_remove_itself_and_register_others ... ok
+test store::tests::validation_errors ... ok
+test schema_tests::model_types_have_json_schemas ... ok
+test trigger::tests::trigger_not_fired_on_failed_apply_or_rebuild ... ok
+test store::tests::tombstone_rejects_further_ops ... ok
+test trigger::tests::trigger_on_close_fires_once_per_transition ... ok
+test trigger::tests::trigger_event_limit_bounds_fan_out ... ok
+test store::tests::shuffled_fold_order_converges ... ok
+test trigger::tests::trigger_writes_are_queued_not_recursive ... ok
+test trigger::tests::trigger_on_gate_resolved_via_gate_resolve ... ok
+test trigger::tests::trigger_runaway_chain_is_bounded_by_depth ... ok
+
+test result: ok. 55 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/appspec.rs (/tmp/pim-p013-target/debug/deps/appspec-5e0d90a806282e44)
+
+running 7 tests
+test appspec_with_appspec_replaces_blocking_edge_types ... ok
+test appspec_absent_store_accepts_everything ... ok
+test appspec_rebuild_preserves_injected_status ... ok
+test appspec_create_injects_initial_status ... ok
+test appspec_illegal_transition_via_set_and_close ... ok
+test appspec_batch_is_transactional ... ok
+test appspec_mutation_rules_table ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/appspec_apps.rs (/tmp/pim-p013-target/debug/deps/appspec_apps-9719c34e8e521e88)
+
+running 8 tests
+test appspec_guidance_app_loads ... ok
+test appspec_provenance_app_loads ... ok
+test appspec_issue_app_loads ... ok
+test appspec_guidance_app_inexpressible_rules_are_accepted ... ok
+test appspec_provenance_app_inexpressible_rules_are_accepted ... ok
+test appspec_guidance_app_mutation_table ... ok
+test appspec_provenance_app_mutation_table ... ok
+test appspec_issue_app_mutation_table ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/gate.rs (/tmp/pim-p013-target/debug/deps/gate-0672ed57b479d1c9)
+
+running 19 tests
+test gate_command_cannot_be_resolved_by_hand ... ok
+test gate_human_pass_closes_and_records_resolver ... ok
+test gate_command_exit_zero_closes ... ok
+test gate_composition_any ... ok
+test gate_external_reports_pass_and_fail ... ok
+test gate_human_rejection_stays_open ... ok
+test gate_human_approver_is_enforced ... ok
+test gate_composition_n_of_m ... ok
+test gate_composition_all ... ok
+test gate_spec_from_formula_parts ... ok
+test gate_failing_command_never_auto_closes ... ok
+test gate_spec_validation ... ok
+test gate_mixed_kinds_any_with_failing_command ... ok
+test gate_satisfied_readiness_contract ... ok
+test gate_mixed_kinds_all_requires_every_kind ... ok
+test gate_unknown_node_and_condition ... ok
+test gate_timer_until_and_after ... ok
+test gate_under_appspec_without_closed_status_marks_resolved ... ok
+test gate_shell_runner_judges_by_exit_code ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/readiness.rs (/tmp/pim-p013-target/debug/deps/readiness-574862c25e3d836a)
+
+running 10 tests
+test readiness_status_gating_is_separate_from_blocking ... ok
+test readiness_survives_post_merge_parent_cycle ... ok
+test readiness_ignores_other_namespaces_and_tombstones ... ok
+test readiness_custom_gate_predicate ... ok
+test readiness_gate_resolve_unblocks_without_close ... ok
+test readiness_uses_gate_module_state ... ok
+test readiness_parent_propagation_is_transitive_and_explained ... ok
+test readiness_spec_self_check ... ok
+test readiness_is_derived_from_the_appspec ... ok
+test readiness_beads_parity_issue_app ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/strict_decode.rs (/tmp/pim-p013-target/debug/deps/strict_decode-26f6edfd365ef184)
+
+running 8 tests
+test unknown_field_on_iota_envelope_is_refused ... ok
+test unknown_field_is_refused_on_every_op_variant ... ok
+test golden_canonical_create_identity_is_unchanged ... ok
+test every_valid_variant_decodes_and_roundtrips ... ok
+test unknown_field_inside_flattened_edge_and_ref_is_refused ... ok
+test patch_targets_remain_the_existing_identity ... ok
+test free_form_payloads_custom_refs_and_defaults_are_preserved ... ok
+test birth_identities_and_provenance_survive_json_roundtrip ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (/tmp/pim-p013-target/debug/deps/pim_formula-c043f75b10b1051c)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/parser.rs (/tmp/pim-p013-target/debug/deps/parser-7ef1935ccb9b1a08)
+
+running 21 tests
+test condition_forms ... ok
+test hydrate_errors_on_missing_required_enum_violation_and_unexpected ... ok
+test hydrate_substitutes_and_applies_defaults ... ok
+test hydrate_loop_range_binds_var_and_rewires_external_needs ... ok
+test flatten_is_pour_ready ... ok
+test hydrate_condition_true_keeps_step_and_dropped_needs_are_removed ... ok
+test hydrate_loop_count_three_yields_chained_steps ... ok
+test malformed_toml_is_a_parse_error ... ok
+test loop_range_accepts_pair_and_dotted_string ... ok
+test validate_cycle ... ok
+test validate_duplicate_step_id_including_nested ... ok
+test unknown_keys_warn_but_do_not_fail ... ok
+test validate_loop_count_and_range_both_set ... ok
+test validate_unknown_need ... ok
+test validate_gate_type ... ok
+test validate_undeclared_var_in_title_labels_metadata_description ... ok
+test find_searches_paths_in_order ... ok
+test minimal_formula_round_trips_through_toml ... ok
+test installed_plan_investigate_formula_parses_and_validates ... ok
+test installed_plan_execute_formula_parses_and_validates ... ok
+test yf_research_formula_parses_validates_and_hydrates ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/pour.rs (/tmp/pim-p013-target/debug/deps/pour-dacc389d793cca15)
+
+running 13 tests
+test pour_is_one_transaction_and_rolls_back_on_error ... ok
+test pour_expands_loops ... ok
+test pour_gate_step_emits_sibling_gate_and_blocks_edge ... ok
+test pour_json_keys_compatible_with_bd_mol_pour ... ok
+test pour_attach_to_hangs_root_under_existing_node ... ok
+test pour_dry_run_plan_writes_nothing_and_predicts_ids ... ok
+test pour_creates_nodes_and_bd_shaped_id_mapping ... ok
+test pour_records_actor_on_every_iota ... ok
+test pour_rewires_needs_and_parents_through_id_mapping ... ok
+test pour_single_apply_batch_rebuilds_identically ... ok
+test pour_real_world_fixtures ... ok
+test pour_twice_creates_fresh_disjoint_subgraphs ... ok
+test pour_substitutes_vars_and_drops_false_conditions ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/trigger_loop.rs (/tmp/pim-p013-target/debug/deps/trigger_loop-e3ddc99acdfc8d59)
+
+running 5 tests
+test pour_gate_nodes_carry_gate_definition ... ok
+test pour_gate_definition_for_each_kind ... ok
+test loop_terminates_when_trigger_drives_every_iteration ... ok
+test loop_terminates_after_count_iterations_via_gate_trigger ... ok
+test loop_terminates_even_without_a_count_via_depth_guard ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/trigger_sync.rs (/tmp/pim-p013-target/debug/deps/trigger_sync-1e3539c5353d325e)
+
+running 2 tests
+test trigger_concurrent_close_on_two_clones_duplicates_iteration ... ok
+test trigger_does_not_fire_on_remote_close_arriving_via_sync ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.87s
+
+     Running unittests src/lib.rs (/tmp/pim-p013-target/debug/deps/pim_git-20d8ee127a5cf679)
+
+running 3 tests
+test tests::civil_dates ... ok
+test tests::namespace_validation ... ok
+test tests::chunk_header_roundtrip ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/bench.rs (/tmp/pim-p013-target/debug/deps/bench-9191575681d23554)
+
+running 1 test
+test bench_storage_backends ... ignored, benchmark; run with --release -- --ignored --nocapture
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/journal.rs (/tmp/pim-p013-target/debug/deps/journal-fb9f3020e970db6c)
+
+running 5 tests
+test open_rejects_non_repo ... ok
+test namespaces_are_isolated_and_validated ... ok
+test rebuild_equivalence_memory_vs_git_bare ... ok
+test snapshot_replay_equivalence ... ok
+test object_layout_matches_grite_wal ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+     Running tests/shapes.rs (/tmp/pim-p013-target/debug/deps/shapes-ad8455063b67085f)
+
+running 3 tests
+test shapes_reject_the_wrong_repository_kind ... ok
+test namespace_isolation_central_bare_repo ... ok
+test namespace_isolation_project_local_repo ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+     Running tests/strict_decode.rs (/tmp/pim-p013-target/debug/deps/strict_decode-4f2f10a01f44f3f2)
+
+running 7 tests
+test decode_chunk_refuses_unknown_fields_for_every_op_variant ... ok
+test valid_stream_keeps_exact_identities_through_wal_snapshot_and_reopen ... ok
+test unknown_field_in_snapshot_payload_is_refused ... ok
+test warm_rebuild_failure_keeps_prior_projection ... ok
+test unknown_field_in_wal_op_is_refused_without_lossy_snapshot ... ok
+test unknown_field_on_wal_iota_envelope_is_refused ... ok
+test unknown_field_in_wal_flattened_edge_and_unit_variant_is_refused ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.05s
+
+     Running tests/sync.rs (/tmp/pim-p013-target/debug/deps/sync-6dc6c68de6dd6675)
+
+running 2 tests
+test sync_converges_after_rejected_push_and_dedupes_by_event_id ... ok
+test sync_converges ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.02s
+
+     Running unittests src/lib.rs (/tmp/pim-p013-target/debug/deps/pim_node-8cd16c9ce5df9f23)
+
+running 4 tests
+test facade::verbs::tests::pim_is_send ... ok
+test facade::verbs::tests::coerce_args_strings_and_bools ... ok
+test facade::verbs::tests::no_args_rejects_keys ... ok
+test facade::verbs::tests::open_opts_reject_unknown ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/app_verbs.rs (/tmp/pim-p013-target/debug/deps/app_verbs-4c2b01fe70a6559d)
+
+running 5 tests
+test app_verbs_builtin_enablement ... ok
+test app_verbs_init_then_run_on_same_handle ... ok
+test app_verbs_bind_then_run_on_same_handle ... ok
+test app_verbs_gate_resolve_run_switch ... ok
+test app_verbs_create_claim_ready_close ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/roundtrip.rs (/tmp/pim-p013-target/debug/deps/roundtrip-88ff468f5a787157)
+
+running 2 tests
+test roundtrip_edge_and_bad_input ... ok
+test roundtrip ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/verbs_roundtrip.rs (/tmp/pim-p013-target/debug/deps/verbs_roundtrip-009a707799d72cb1)
+
+running 4 tests
+test verbs_roundtrip_error_codes ... ok
+test verbs_roundtrip_sqlite ... ok
+test verbs_roundtrip_init_and_app ... ok
+test verbs_roundtrip_git ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running unittests src/lib.rs (/tmp/pim-p013-target/debug/deps/pim_regression-d4e6002fe50d740b)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/pim-regression.rs (/tmp/pim-p013-target/debug/deps/pim_regression-1b4f90ce7ccfc697)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/backend_matrix.rs (/tmp/pim-p013-target/debug/deps/backend_matrix-60ea2d73bdc69294)
+
+running 3 tests
+test backend_matrix_git_snapshot_plus_tail_differs_from_full_wal_storage ... ok
+test backend_matrix_reopen_restores_effective_spec_and_still_refuses_invalid_writes ... ok
+test backend_matrix_every_mandatory_backend_cell_runs_and_matches ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.59s
+
+     Running tests/manifest_contract.rs (/tmp/pim-p013-target/debug/deps/manifest_contract-a233ab2d230c7ab3)
+
+running 16 tests
+test isolation_child_unconfined ... ok
+test isolation_child_hermetic ... ok
+test manifest_refusal_creates_no_store_or_scratch ... ok
+test manifest_rejects_duplicate_keys_ids_labels_and_cells ... ok
+test manifest_rejects_stale_pins_and_unsafe_paths ... ok
+test manifest_reopen_cell_cannot_pass_with_zero_assertions ... ok
+test manifest_valid_corpus_is_admitted ... ok
+test manifest_rejects_unknown_fields_and_versions ... ok
+test manifest_committed_corpus_meets_the_finite_floor ... ok
+test manifest_rejects_dangling_and_malformed_references ... ok
+test manifest_scratch_is_removed_on_success_and_on_setup_failure ... ok
+test manifest_rejects_repinned_malformed_streams_before_any_store ... ok
+test manifest_cli_refuses_store_destinations_and_unknown_options ... ok
+test manifest_ambient_git_overrides_are_refused_and_write_nothing_outside ... ok
+test manifest_gitconfig_hook_probe_is_live_when_unconfined ... ok
+test manifest_gitconfig_hooks_never_fire_on_any_entrypoint ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.55s
+
+     Running tests/report_contract.rs (/tmp/pim-p013-target/debug/deps/report_contract-fcd8b378000afa62)
+
+running 10 tests
+test report_record_set_controls_need_the_specific_introduced_diagnostic ... ok
+test report_certify_refuses_unusable_selection_and_identity ... ok
+test report_genuine_real_report_validates_and_certifies_its_true_status ... ok
+test report_complete_genuine_nonconformance_is_exit_1_not_2 ... ok
+test report_round2_residual_counterexamples_are_unusable ... ok
+test report_every_forgery_of_a_real_report_is_refused ... ok
+test report_fresh_defect_companions_reproduce_with_provenance_and_owner ... FAILED
+test report_unrun_defects_are_explicit_not_run_records ... ok
+test report_bootstrap_verdict_flags_mismatch_missing_and_setup_errors ... FAILED
+test report_every_named_negative_control_is_detected ... FAILED
+
+failures:
+
+---- report_fresh_defect_companions_reproduce_with_provenance_and_owner stdout ----
+
+thread 'report_fresh_defect_companions_reproduce_with_provenance_and_owner' (18907626) panicked at crates/pim-regression/src/isolation.rs:102:5:
+hermetic child for report_fresh_defect_companions_reproduce_with_provenance_and_owner failed:
+
+running 1 test
+test report_fresh_defect_companions_reproduce_with_provenance_and_owner ... FAILED
+
+failures:
+
+failures:
+    report_fresh_defect_companions_reproduce_with_provenance_and_owner
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 9 filtered out; finished in 2.10s
+
+
+thread 'report_fresh_defect_companions_reproduce_with_provenance_and_owner' (18907651) panicked at crates/pim-regression/tests/report_contract.rs:52:9:
+assertion `left == right` failed: D21.main/sqlite/library/decode
+  left: ShippedPass
+ right: MeasuredDefect
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- report_bootstrap_verdict_flags_mismatch_missing_and_setup_errors stdout ----
+
+thread 'report_bootstrap_verdict_flags_mismatch_missing_and_setup_errors' (18907621) panicked at crates/pim-regression/src/isolation.rs:102:5:
+hermetic child for report_bootstrap_verdict_flags_mismatch_missing_and_setup_errors failed:
+
+running 1 test
+test report_bootstrap_verdict_flags_mismatch_missing_and_setup_errors ... FAILED
+
+failures:
+
+failures:
+    report_bootstrap_verdict_flags_mismatch_missing_and_setup_errors
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 9 filtered out; finished in 2.18s
+
+
+thread 'report_bootstrap_verdict_flags_mismatch_missing_and_setup_errors' (18907647) panicked at crates/pim-regression/tests/report_contract.rs:134:5:
+assertion `left == right` failed: ["D21.main/sqlite/library/decode: D21.identity-preserved-or-refused=UnexpectedDefectPass"]
+  left: 1
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+---- report_every_named_negative_control_is_detected stdout ----
+
+thread 'report_every_named_negative_control_is_detected' (18907625) panicked at crates/pim-regression/src/isolation.rs:102:5:
+hermetic child for report_every_named_negative_control_is_detected failed:
+
+running 1 test
+test report_every_named_negative_control_is_detected ... FAILED
+
+failures:
+
+failures:
+    report_every_named_negative_control_is_detected
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 9 filtered out; finished in 2.18s
+
+
+thread 'report_every_named_negative_control_is_detected' (18907644) panicked at crates/pim-regression/tests/report_contract.rs:99:9:
+NC-unexpected-defect-pass expected UnexpectedDefectPass observed baseline already UnexpectedDefectPass
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+
+failures:
+    report_bootstrap_verdict_flags_mismatch_missing_and_setup_errors
+    report_every_named_negative_control_is_detected
+    report_fresh_defect_companions_reproduce_with_provenance_and_owner
+
+test result: FAILED. 7 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.19s
+
+error: test failed, to rerun pass `-p pim-regression --test report_contract`
+     Running tests/surface_smoke.rs (/tmp/pim-p013-target/debug/deps/surface_smoke-0d018b8f3849ae37)
+
+running 5 tests
+test surface_payload_validation_matrix ... ok
+test surface_cli_cells_assert_semantics_after_reopen_on_both_backends ... FAILED
+test surface_rust_facade_cells_are_labelled_and_runtime_cells_not_run ... FAILED
+test surface_check_script_rejects_unknown_modes ... ok
+test surface_cli_missing_binary_is_infrastructure_failure ... ok
+
+failures:
+
+---- surface_cli_cells_assert_semantics_after_reopen_on_both_backends stdout ----
+
+thread 'surface_cli_cells_assert_semantics_after_reopen_on_both_backends' (18908219) panicked at crates/pim-regression/src/isolation.rs:102:5:
+hermetic child for surface_cli_cells_assert_semantics_after_reopen_on_both_backends failed:
+
+running 1 test
+test surface_cli_cells_assert_semantics_after_reopen_on_both_backends ... FAILED
+
+failures:
+
+failures:
+    surface_cli_cells_assert_semantics_after_reopen_on_both_backends
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s
+
+
+thread 'surface_cli_cells_assert_semantics_after_reopen_on_both_backends' (18908235) panicked at crates/pim-regression/tests/surface_smoke.rs:20:53:
+PIM_REGRESSION_PIM_BIN is required (run scripts/check-h0.sh surfaces)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- surface_rust_facade_cells_are_labelled_and_runtime_cells_not_run stdout ----
+
+thread 'surface_rust_facade_cells_are_labelled_and_runtime_cells_not_run' (18908222) panicked at crates/pim-regression/src/isolation.rs:102:5:
+hermetic child for surface_rust_facade_cells_are_labelled_and_runtime_cells_not_run failed:
+
+running 1 test
+test surface_rust_facade_cells_are_labelled_and_runtime_cells_not_run ... FAILED
+
+failures:
+
+failures:
+    surface_rust_facade_cells_are_labelled_and_runtime_cells_not_run
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s
+
+
+thread 'surface_rust_facade_cells_are_labelled_and_runtime_cells_not_run' (18908237) panicked at crates/pim-regression/tests/surface_smoke.rs:20:53:
+PIM_REGRESSION_FACADE_RECEIPT is required (run scripts/check-h0.sh surfaces)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+
+failures:
+    surface_cli_cells_assert_semantics_after_reopen_on_both_backends
+    surface_rust_facade_cells_are_labelled_and_runtime_cells_not_run
+
+test result: FAILED. 3 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+error: test failed, to rerun pass `-p pim-regression --test surface_smoke`
+     Running unittests src/lib.rs (/tmp/pim-p013-target/debug/deps/pim_sqlite-e459435f19d66752)
+
+running 3 tests
+test tests::namespace_mismatch_is_rejected ... ok
+test tests::duplicate_key_is_conflict ... ok
+test tests::roundtrip_in_memory ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/journal.rs (/tmp/pim-p013-target/debug/deps/journal-3dea372f1c697e21)
+
+running 6 tests
+test namespaces_are_separated ... ok
+test replay_orders_by_lamport_then_replica ... ok
+test append_is_transactional_on_duplicate_key ... ok
+test file_db_uses_wal_and_persists_schema_version ... ok
+test rebuild_equivalence_exact_from_copied_iotas ... ok
+test rebuild_equivalence_memory_vs_sqlite_file ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/safe_open.rs (/tmp/pim-p013-target/debug/deps/safe_open-8d0c205a67993df8)
+
+running 27 tests
+test absent_parent_is_not_created_by_open ... ok
+test foreign_populated_database_is_refused ... FAILED
+test absent_path_is_created_and_reopens ... ok
+test backfilled_wal_is_unsupported_and_preserved ... FAILED
+test committed_wal_with_shm_is_unsupported_and_preserved ... FAILED
+test committed_wal_without_shm_is_unsupported_and_preserved ... FAILED
+test duplicate_version_rows_are_refused ... FAILED
+test d18_valid_writer_then_metadata_removal_is_refused_without_restamp ... FAILED
+test leftover_shm_only_is_unsupported_and_preserved ... FAILED
+test memory_is_supported ... ok
+test clean_valid_wal_store_reopens_without_authoritative_change ... ok
+test hot_rollback_journal_is_unsupported_and_preserved ... FAILED
+test metadata_only_store_without_journal_is_refused ... FAILED
+test non_sqlite_bytes_are_refused ... ok
+test live_writer_sidecars_are_refused_as_unsupported ... FAILED
+test harmless_extra_table_and_column_are_admitted ... ok
+test schema_empty_sqlite_file_is_refused ... FAILED
+test malformed_and_unsupported_version_values_are_refused_unchanged ... FAILED
+test clean_valid_delete_store_is_admitted_with_data_intact ... ok
+test malformed_required_structures_are_refused_unchanged ... FAILED
+test zero_byte_existing_file_is_refused_not_adopted ... FAILED
+test missing_meta_table_is_refused ... FAILED
+test unknown_op_variant_is_refused_before_any_mutation ... FAILED
+test valid_multi_namespace_store_reopens ... ok
+test unknown_typed_op_field_is_refused_through_real_open_without_mutation ... FAILED
+test unknown_field_in_second_namespace_is_refused ... FAILED
+test missing_performance_index_is_admitted_and_not_recreated ... FAILED
+
+failures:
+
+---- foreign_populated_database_is_refused stdout ----
+
+thread 'foreign_populated_database_is_refused' (18908292) panicked at crates/pim-sqlite/tests/safe_open.rs:331:5:
+foreign: existing input was ADMITTED; before=[("pim.db", 8192)] after=[("pim.db", 28672)]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- backfilled_wal_is_unsupported_and_preserved stdout ----
+
+thread 'backfilled_wal_is_unsupported_and_preserved' (18908285) panicked at crates/pim-sqlite/tests/safe_open.rs:578:5:
+assertion `left == right` failed: backfilled WAL: refused (internal error: unsupported schema_version 999 (expected 1)) but directory membership/sizes changed
+  left: [("pim.db", 32768), ("pim.db-shm", 32768), ("pim.db-wal", 4152)]
+ right: [("pim.db", 32768)]
+
+---- committed_wal_with_shm_is_unsupported_and_preserved stdout ----
+
+thread 'committed_wal_with_shm_is_unsupported_and_preserved' (18908288) panicked at crates/pim-sqlite/tests/safe_open.rs:572:5:
+assertion `left == right` failed: committed WAL + SHM: refused (internal error: unsupported schema_version 999 (expected 1)) but directory membership/sizes changed
+  left: [("pim.db", 32768), ("pim.db-shm", 32768), ("pim.db-wal", 4152)]
+ right: [("pim.db", 32768)]
+
+---- committed_wal_without_shm_is_unsupported_and_preserved stdout ----
+
+thread 'committed_wal_without_shm_is_unsupported_and_preserved' (18908289) panicked at crates/pim-sqlite/tests/safe_open.rs:566:5:
+assertion `left == right` failed: committed WAL, no SHM: refused (internal error: unsupported schema_version 999 (expected 1)) but directory membership/sizes changed
+  left: [("pim.db", 32768), ("pim.db-wal", 4152)]
+ right: [("pim.db", 32768)]
+
+---- duplicate_version_rows_are_refused stdout ----
+
+thread 'duplicate_version_rows_are_refused' (18908291) panicked at crates/pim-sqlite/tests/safe_open.rs:396:9:
+equal duplicates: existing input was ADMITTED; before=[("pim.db", 32768)] after=[("pim.db", 32768)]
+
+---- d18_valid_writer_then_metadata_removal_is_refused_without_restamp stdout ----
+
+thread 'd18_valid_writer_then_metadata_removal_is_refused_without_restamp' (18908290) panicked at crates/pim-sqlite/tests/safe_open.rs:350:9:
+D18 missing version row Delete: existing input was ADMITTED; before=[("pim.db", 32768)] after=[("pim.db", 32768)]
+
+---- leftover_shm_only_is_unsupported_and_preserved stdout ----
+
+thread 'leftover_shm_only_is_unsupported_and_preserved' (18908295) panicked at crates/pim-sqlite/tests/safe_open.rs:586:5:
+SHM only: existing input was ADMITTED; before=[("pim.db", 32768), ("pim.db-shm", 32768)] after=[("pim.db", 32768)]
+
+---- hot_rollback_journal_is_unsupported_and_preserved stdout ----
+
+thread 'hot_rollback_journal_is_unsupported_and_preserved' (18908294) panicked at crates/pim-sqlite/tests/safe_open.rs:608:5:
+hot rollback journal: existing input was ADMITTED; before=[("pim.db", 331776), ("pim.db-journal", 9736)] after=[("pim.db", 32768)]
+
+---- metadata_only_store_without_journal_is_refused stdout ----
+
+thread 'metadata_only_store_without_journal_is_refused' (18908300) panicked at crates/pim-sqlite/tests/safe_open.rs:376:5:
+meta-only: existing input was ADMITTED; before=[("pim.db", 12288)] after=[("pim.db", 24576)]
+
+---- live_writer_sidecars_are_refused_as_unsupported stdout ----
+
+thread 'live_writer_sidecars_are_refused_as_unsupported' (18908296) panicked at crates/pim-sqlite/tests/safe_open.rs:525:39:
+second handle on live WAL state: SqliteJournal { conn: Connection { path: Some("/private/var/folders/xc/y6k9w0m55k37b1571xch_2cw0000gn/T/.tmp2HGsTr/pim.db") } }
+
+---- schema_empty_sqlite_file_is_refused stdout ----
+
+thread 'schema_empty_sqlite_file_is_refused' (18908304) panicked at crates/pim-sqlite/tests/safe_open.rs:319:5:
+schema-empty sqlite: existing input was ADMITTED; before=[("pim.db", 8192)] after=[("pim.db", 24576)]
+
+---- malformed_and_unsupported_version_values_are_refused_unchanged stdout ----
+
+thread 'malformed_and_unsupported_version_values_are_refused_unchanged' (18908297) panicked at crates/pim-sqlite/tests/safe_open.rs:427:13:
+version NULL Delete: refused (internal error: Invalid column type Null at index: 0, name: value) but protected bytes changed
+
+---- malformed_required_structures_are_refused_unchanged stdout ----
+
+thread 'malformed_required_structures_are_refused_unchanged' (18908298) panicked at crates/pim-sqlite/tests/safe_open.rs:498:13:
+renamed journal Delete: existing input was ADMITTED; before=[("pim.db", 32768)] after=[("pim.db", 40960)]
+
+---- zero_byte_existing_file_is_refused_not_adopted stdout ----
+
+thread 'zero_byte_existing_file_is_refused_not_adopted' (18908309) panicked at crates/pim-sqlite/tests/safe_open.rs:306:5:
+zero-byte: existing input was ADMITTED; before=[("pim.db", 0)] after=[("pim.db", 24576)]
+
+---- missing_meta_table_is_refused stdout ----
+
+thread 'missing_meta_table_is_refused' (18908301) panicked at crates/pim-sqlite/tests/safe_open.rs:360:9:
+missing meta Delete: existing input was ADMITTED; before=[("pim.db", 32768)] after=[("pim.db", 32768)]
+
+---- unknown_op_variant_is_refused_before_any_mutation stdout ----
+
+thread 'unknown_op_variant_is_refused_before_any_mutation' (18908306) panicked at crates/pim-sqlite/tests/safe_open.rs:631:9:
+unknown op variant Delete: refused (internal error: deserialize op: unknown variant `teleport`, expected one of `create`, `set`, `close`, `reopen`, `tombstone`, `edge_add`, `edge_remove`, `label_add`, `label_remove`, `ref_add`, `ref_remove`, `comment`, `gate_resolve` at line 1 column 16) but protected bytes changed
+
+---- unknown_typed_op_field_is_refused_through_real_open_without_mutation stdout ----
+
+thread 'unknown_typed_op_field_is_refused_through_real_open_without_mutation' (18908307) panicked at crates/pim-sqlite/tests/safe_open.rs:644:9:
+unknown typed field Delete: refused (internal error: deserialize op: unknown field `x_future`, expected `kind` or `props`) but protected bytes changed
+
+---- unknown_field_in_second_namespace_is_refused stdout ----
+
+thread 'unknown_field_in_second_namespace_is_refused' (18908305) panicked at crates/pim-sqlite/tests/safe_open.rs:675:5:
+unknown field in non-default namespace: refused (internal error: deserialize op: unknown field `x_future`, expected `body`) but protected bytes changed
+
+---- missing_performance_index_is_admitted_and_not_recreated stdout ----
+
+thread 'missing_performance_index_is_admitted_and_not_recreated' (18908302) panicked at crates/pim-sqlite/tests/safe_open.rs:294:5:
+assertion `left == right` failed: existing admission must not create the index
+  left: 1
+ right: 0
+
+
+failures:
+    backfilled_wal_is_unsupported_and_preserved
+    committed_wal_with_shm_is_unsupported_and_preserved
+    committed_wal_without_shm_is_unsupported_and_preserved
+    d18_valid_writer_then_metadata_removal_is_refused_without_restamp
+    duplicate_version_rows_are_refused
+    foreign_populated_database_is_refused
+    hot_rollback_journal_is_unsupported_and_preserved
+    leftover_shm_only_is_unsupported_and_preserved
+    live_writer_sidecars_are_refused_as_unsupported
+    malformed_and_unsupported_version_values_are_refused_unchanged
+    malformed_required_structures_are_refused_unchanged
+    metadata_only_store_without_journal_is_refused
+    missing_meta_table_is_refused
+    missing_performance_index_is_admitted_and_not_recreated
+    schema_empty_sqlite_file_is_refused
+    unknown_field_in_second_namespace_is_refused
+    unknown_op_variant_is_refused_before_any_mutation
+    unknown_typed_op_field_is_refused_through_real_open_without_mutation
+    zero_byte_existing_file_is_refused_not_adopted
+
+test result: FAILED. 8 passed; 19 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+error: test failed, to rerun pass `-p pim-sqlite --test safe_open`
+     Running tests/shapes.rs (/tmp/pim-p013-target/debug/deps/shapes-fee589e27d25325a)
+
+running 2 tests
+test namespace_isolation_project_local_db ... ok
+test namespace_isolation_central_db ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Doc-tests pim_app
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pim_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pim_formula
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pim_git
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pim_node
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pim_regression
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pim_sqlite
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: 3 targets failed:
+    `-p pim-regression --test report_contract`
+    `-p pim-regression --test surface_smoke`
+    `-p pim-sqlite --test safe_open`
