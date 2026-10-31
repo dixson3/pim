@@ -1,0 +1,18 @@
+{
+  "check-all.stdout": "4b7ffee58546bda31f3b99392cbbf51b059ea1433c2a6f806948253a108de2a4",
+  "bootstrap-report.json": "fbf1233ae65383054f8d408d254faf4ee69420fb56b29a48e9780fe52212ec19",
+  "merge-preview.txt": "122de99955ca14590b617be0a09b4a4584e8f8ce62516a91a57f809eb55a4160",
+  "authorization-and-preflight.json": "63a839d3cef6352e51bf54c19de9d12bb61615a551e5a525789f80c83a6a5bd2",
+  "merge.txt": "54e9016ae26817a58d462ee9612fbe7aeb931e57f423973da10ff0f07805c059",
+  "validation-summary.json": "00289bb44b1958da3677acc797e211c46ad90f39ca1eb97ce8bd391d47bde8e6",
+  "receipts/core.log": "77ade0042c110abf5ef2298adca367d05000a9207ad3f71faa21d661ae6c2df9",
+  "receipts/backends.log": "79c91bd9e75a69dc008d3e4d32f12e661800922e4a37c40e25853a70c915ab85",
+  "receipts/facade.log": "59c989d56984bb55b2893ffb3cebc1e9491637f4323b4b7d4546cdace3b51593",
+  "receipts/surface_smoke.log": "7c429cb501d07a96528347314678ad337fcf898317ccffc139ead92722246cac",
+  "receipts/cli.log": "a73a025534545dc453df30a1bc52b89bda8e6ee38e9facd7212a3e2f68689c69",
+  "receipts/bootstrap.log": "7cb4e127be8a46d1dbfdf3a90f36bcef758d5b5ed986bf22b840d4daeef17512",
+  "receipts/adversarial-current-format-safety.log": "69d0c68bf0dbb132a03f172125bb08951897d5967edf54b5d55a438d1c0ffc99",
+  "receipts/harness.log": "3b1e5121c8f94440d2eceb4e231f51f2bb80cfdc135b6cec23327b2a00401913",
+  "receipts/certify-current-format-safety.log": "2a20f2aae588ba43f6b011e44e4c24a1ed2b63d4034fa97bf9ffb16430dabd3d",
+  "receipts/build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

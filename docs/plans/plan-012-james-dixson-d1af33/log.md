@@ -1,5 +1,8 @@
 # Log
 
+## 2026-10-31
+- validated: Operator-approved direct PIM delivery: reviewed H0 code merged at 5f8da18; exact merged-commit all gate passed (103 cells, 92 mandatory, 28 adversarial refusals), 363 frozen files unchanged. Known safety defects still refuse certification; formal YF checks not claimed passed. Remaining YF work deferred; subsequent bounded PIM plans have standing operator authorization within the agreed order. See evidence/direct-delivery.md.
+
 ## 2026-10-29
 - executing: Authorized three-file byte/mode-preserving capture relocation verified; portability audit pass; H1–H6 code verification unchanged; independent fidelity blocker remains
 - executing: H0_REPAIRS_VERIFIED_TOOLING_BLOCKER_REMAINS: personal review b1c6096, exact H4 and prior H1/H2 controls pass; required pour fidelity still fails 3-vs-4 gate count; no landing or tooling activation

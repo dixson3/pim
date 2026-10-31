@@ -8,6 +8,8 @@ okf_version: 0.2
 
 This plan folder is **portable** — a cold reader understands its purpose, environment, reviewer history, and upstream context from the files below alone, without the drafting conversation.
 
+**Latest delivery:** the operator approved direct integration/validation/publication of H0 and continuation through the agreed PIM ordering. See [direct delivery evidence](evidence/direct-delivery.md). The merged implementation gate passed; known production defects remain explicit. Formal YF process checks are separately deferred, not reported passed or allowed to block unrelated PIM progress.
+
 Current raw-capture lookup: [authorized relocation and reproduction guidance](evidence/packaging-relocation/relocation.md), [exact old/new hash-and-mode mapping](evidence/packaging-relocation/mapping.json). The captured [Git config](assets/fixtures/round-3-raw-captures/h2-gitconfig-hooks/gitconfig), [pre-push hook](assets/fixtures/round-3-raw-captures/h2-gitconfig-hooks/pre-push) and [CLI proxy](assets/fixtures/round-3-raw-captures/h4-null-payload-proxy/pim-proxy) retain their original bytes; earlier command evidence and red audit records remain historical, not rewritten. H1–H6 code verification is separate from packaging and the still-blocked fidelity check.
 
 - [plan.md](plan.md) - The plan of record — status, objective, motivation, approach, epics, gates, risks, success criteria. Read first for why this plan exists and how it executes.

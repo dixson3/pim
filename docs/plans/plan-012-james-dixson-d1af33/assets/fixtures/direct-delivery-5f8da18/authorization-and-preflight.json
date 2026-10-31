@@ -1,0 +1,13 @@
+{
+  "at": "2026-10-31T00:06:31.111488+00:00",
+  "exactOperatorAnswer": "approved",
+  "approvedContext": "Return to PIM: integrate and validate H0 directly, then commit/push verified result; remaining YF process defects deferred, not reported passed; each subsequent plan separately approved",
+  "sourceCommit": "b1c6096de6411b254a6da10e35eb512f98bb9120",
+  "primaryBefore": "157bc8c443dee78d9dfea223b58eb66feefc45cc",
+  "remoteBefore": "5145a63ea3999f41e9c441c55b6227aa1d24d8ec",
+  "predictedMergedTree": "85dc989ada206cd67991acec61231fd2eebc0fa1",
+  "frozenFilesVerified": 363,
+  "formalYfChecksClaimedPassed": false,
+  "livePimReceiptAuthorizedOrWritten": false,
+  "localMergeCommit": "5f8da180d88c996ee57ecdb7f4222b5de33d6762"
+}
