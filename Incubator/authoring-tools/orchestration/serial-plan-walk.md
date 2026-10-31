@@ -6,9 +6,9 @@ Operator authorization: 2026-10-29 UTC. This is orchestration/tooling guidance, 
 
 Process the reviewed worklist **one plan at a time**. Keep this master session as the operator interface and preserve its focus.
 
-1. Start a fresh Herdr **planning tab**, running Pi with exact model `cpa/gpt-6-astra`.
+1. Start a fresh Herdr **planning tab**, running Pi with exact model `cpa/claude-fable-5-1` (operator direction 2026-10-31; earlier planning tabs through plan-013 used `cpa/gpt-6-astra`).
 2. Invoke the installed `yf-plan` workflow on a bounded item. Complete scoping, investigation, conformance, independent adversarial review and mechanical readiness checks. Commit plan bookkeeping as it changes.
-3. Escalate questions and the verified ready plan to the master. **The operator approves each plan here.** The initial automation request is not approval of future plan content or future ADR decisions.
+3. Escalate questions and the verified ready plan to the master. **The operator approves each plan here**, unless the operator has recorded standing authorization for bounded plans within the agreed ordering; the master then verifies exact scope before intake without a routine questionnaire. Standing authorization is not individual review of future plan content or acceptance of new ADR decisions, which still escalate.
 4. Only after that approval and a fresh approved fingerprint, start a fresh **execution tab** using `cpa/claude-opus-5-5`. Route execution questions to its planning tab; unresolved questions route onward to the master/operator.
 5. After execution, inspect actual changes and evidence. Prepare and validate the landing decision. Run apply only in a new **plain Herdr terminal with no agent**, never as a direct command inside a subordinate agent process.
 6. Verify landing, merge/publication receipts and upstream reconciliation. Prune only that plan's positively identified clean/merged worktrees and branches; close its execution and landing tabs. Preserve plan evidence and unrelated user state.
