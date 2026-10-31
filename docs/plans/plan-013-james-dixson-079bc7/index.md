@@ -30,3 +30,5 @@ This plan folder is **portable** — a cold reader understands its purpose, envi
 - [evidence/planning-preservation.json](evidence/planning-preservation.json)
 - [reviews/conformance.md](reviews/conformance.md) - Independent conformance PASS after explicitly declaring the automatic Reconcile Gate resolver; no product implementation certification.
 - [evidence/planning-checks.md](evidence/planning-checks.md) - Planning checks pass structurally; gate consistency is explicitly INCONCLUSIVE for start/reconcile-only gates and conformance-shape warnings are disclosed.
+- [plan-retrospective.md](plan-retrospective.md) - Stops and deviations recorded during execution (`## RE-NNN` entries). PRESENCE-OPTIONAL — absent from most bundles, and its absence is never an audit finding (REQ-PORT-ACT-RETROSPECTIVE).
+- [reviews/pass-1.md](reviews/pass-1.md) - Independent reading APPROVE with two nonblocking clarifications for cross-phase decode refusal and conditional generated-schema consistency.
