@@ -166,7 +166,7 @@ fn birth_identities_and_provenance_survive_json_roundtrip() {
         lamport: 8,
         op: Op::EdgeAdd(Edge {
             id: EdgeId::ZERO,
-            from: c.target.clone(),
+            from: c.target,
             to: NodeId::parse(H2).unwrap(),
             ty: "blocks".into(),
             props: Default::default(),
@@ -175,7 +175,7 @@ fn birth_identities_and_provenance_survive_json_roundtrip() {
     };
     let eid = e.derived_edge_id();
     if let Op::EdgeAdd(edge) = &mut e.op {
-        edge.id = eid.clone();
+        edge.id = eid;
     }
     let e2: Iota = serde_json::from_value(serde_json::to_value(&e).unwrap()).unwrap();
     assert_eq!(e2, e);
@@ -193,7 +193,7 @@ fn birth_identities_and_provenance_survive_json_roundtrip() {
     };
     let rid = r.derived_ref_id();
     if let Op::RefAdd(x) = &mut r.op {
-        x.id = rid.clone();
+        x.id = rid;
     }
     let r2: Iota = serde_json::from_value(serde_json::to_value(&r).unwrap()).unwrap();
     assert_eq!(r2.derived_ref_id(), rid, "ref birth id");
@@ -215,7 +215,7 @@ fn patch_targets_remain_the_existing_identity() {
     let c = create_iota();
     let patch = Iota {
         lamport: 10,
-        target: c.target.clone(),
+        target: c.target,
         op: Op::Set { field: "title".into(), value: json!("u") },
         ..c.clone()
     };

@@ -125,7 +125,7 @@ fn next_comment(prev: &Iota) -> Value {
         replica: ReplicaId::new("injector"),
         at: prev.at,
         ns: prev.ns.clone(),
-        target: prev.target.clone(),
+        target: prev.target,
         by: None,
         op: Op::Comment { body: "c".into() },
     })
@@ -278,7 +278,7 @@ fn valid_stream_keeps_exact_identities_through_wal_snapshot_and_reopen() {
         }
     }
     // Patch targets are existing identities.
-    let created: Vec<NodeId> = iotas.iter().filter(|i| i.op.is_create()).map(|i| i.target.clone()).collect();
+    let created: Vec<NodeId> = iotas.iter().filter(|i| i.op.is_create()).map(|i| i.target).collect();
     for i in iotas.iter().filter(|i| !i.op.is_create()) {
         assert!(created.contains(&i.target), "patch target is a created node");
     }
