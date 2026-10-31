@@ -157,7 +157,7 @@ impl SqliteJournal {
     /// Refused, leaving the main database and any existing WAL / rollback
     /// journal byte-for-byte as found:
     ///
-    /// * the path does not exist ([`Error::NotFound`]) \u{2014} nothing is created;
+    /// * the path does not exist ([`Error::NotFound`]) — nothing is created;
     /// * a rollback `-journal` is present: pending recovery cannot be read
     ///   without a write, so it is an unsupported admission state
     ///   ([`Error::Unsupported`]), not corruption;
