@@ -1,0 +1,6 @@
+$ cargo clippy --locked -p pim-core -p pim-git --all-targets -- -D warnings  # rev 5067a162c4da68d7c1edf2594138ff4c769c9d47
+    Checking pim-core v0.1.0 (/Users/james/workspace/dixson3/pim/.worktrees/plan-013-james-dixson-079bc7/crates/pim-core)
+    Checking pim-sqlite v0.1.0 (/Users/james/workspace/dixson3/pim/.worktrees/plan-013-james-dixson-079bc7/crates/pim-sqlite)
+    Checking pim-git v0.1.0 (/Users/james/workspace/dixson3/pim/.worktrees/plan-013-james-dixson-079bc7/crates/pim-git)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.92s
+EXIT_CODE=0

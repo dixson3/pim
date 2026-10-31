@@ -1,0 +1,20 @@
+diff --git a/crates/pim-py/python/pim/models.py b/crates/pim-py/python/pim/models.py
+index cf153fb..3d51855 100644
+--- a/crates/pim-py/python/pim/models.py
++++ b/crates/pim-py/python/pim/models.py
+@@ -145,6 +145,7 @@ class Edge(BaseModel):
+     """
+ 
+     model_config = ConfigDict(
++        extra='forbid',
+         populate_by_name=True,
+     )
+     from_: NodeId = Field(..., alias='from')
+@@ -176,6 +177,7 @@ class ExternalRef(BaseModel):
+     """
+ 
+     model_config = ConfigDict(
++        extra='forbid',
+         populate_by_name=True,
+     )
+     id: RefId

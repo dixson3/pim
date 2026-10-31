@@ -1,0 +1,28 @@
+{
+  "at": "2026-10-31T01:44:52.493098+00:00",
+  "planId": "plan-013-james-dixson-079bc7",
+  "authority": "Master confirms planned conditional generated-artifact fidelity under approved C4 and standing operator scope; not a new individual operator answer",
+  "executeCommitReviewed": "56675b8e82c4fae21b26f18a3b2e01ee097976a2",
+  "diffHashes": {
+    "assets/validation/decode/native-schema.diff": "5e47910524eb78367b6113ebc1aadd619e19506249ae3329e07d911bed872b52",
+    "assets/validation/decode/generated-models.diff": "6f234fd4300f7f6d6817a0bc8f05273c7e13d75859f294d2615e229cdd1ed027"
+  },
+  "authorizedFiles": [
+    "crates/pim-py/schema/pim-model.schema.json",
+    "crates/pim-py/python/pim/models.py"
+  ],
+  "authorizedDelta": "Only additionalProperties:false for Edge/ExternalRef and corresponding extra=forbid in those two model_config blocks, four additions total",
+  "method": "Execute-checkout crates/pim-py/scripts/gen_models.py via uv; pinned datamodel-code-generator0.86.0",
+  "required": [
+    "Exact post-generation diff comparison",
+    "test_schema_is_current",
+    "Scoped valid and unknown-extra-field model tests; free nested props/custom refs stay valid",
+    "Stop on any additional delta"
+  ],
+  "excluded": [
+    "#47 facade coercion",
+    "Binding API expansion",
+    "Primary source generated-file changes",
+    "Unrelated regeneration"
+  ]
+}

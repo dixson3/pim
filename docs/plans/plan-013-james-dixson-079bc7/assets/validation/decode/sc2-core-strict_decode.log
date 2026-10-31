@@ -1,0 +1,18 @@
+$ cargo test --locked -p pim-core --test strict_decode  # rev 5067a162c4da68d7c1edf2594138ff4c769c9d47
+   Compiling pim-core v0.1.0 (/Users/james/workspace/dixson3/pim/.worktrees/plan-013-james-dixson-079bc7/crates/pim-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.61s
+     Running tests/strict_decode.rs (/tmp/pim-p013-target/debug/deps/strict_decode-4beaeb23ef279bf5)
+
+running 8 tests
+test unknown_field_inside_flattened_edge_and_ref_is_refused ... ok
+test golden_canonical_create_identity_is_unchanged ... ok
+test patch_targets_remain_the_existing_identity ... ok
+test unknown_field_on_iota_envelope_is_refused ... ok
+test every_valid_variant_decodes_and_roundtrips ... ok
+test free_form_payloads_custom_refs_and_defaults_are_preserved ... ok
+test unknown_field_is_refused_on_every_op_variant ... ok
+test birth_identities_and_provenance_survive_json_roundtrip ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+EXIT_CODE=0

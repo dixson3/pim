@@ -1,0 +1,67 @@
+$ cargo test --locked -p pim-git  # rev 5067a162c4da68d7c1edf2594138ff4c769c9d47
+   Compiling pim-git v0.1.0 (/Users/james/workspace/dixson3/pim/.worktrees/plan-013-james-dixson-079bc7/crates/pim-git)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.27s
+     Running unittests src/lib.rs (/tmp/pim-p013-target/debug/deps/pim_git-40cd95f1a9003190)
+
+running 3 tests
+test tests::civil_dates ... ok
+test tests::chunk_header_roundtrip ... ok
+test tests::namespace_validation ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/bench.rs (/tmp/pim-p013-target/debug/deps/bench-4aef64c5719f5a47)
+
+running 1 test
+test bench_storage_backends ... ignored, benchmark; run with --release -- --ignored --nocapture
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/journal.rs (/tmp/pim-p013-target/debug/deps/journal-c31ba543b018fa9f)
+
+running 5 tests
+test open_rejects_non_repo ... ok
+test namespaces_are_isolated_and_validated ... ok
+test rebuild_equivalence_memory_vs_git_bare ... ok
+test snapshot_replay_equivalence ... ok
+test object_layout_matches_grite_wal ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+     Running tests/shapes.rs (/tmp/pim-p013-target/debug/deps/shapes-7b6873326a1ce425)
+
+running 3 tests
+test shapes_reject_the_wrong_repository_kind ... ok
+test namespace_isolation_central_bare_repo ... ok
+test namespace_isolation_project_local_repo ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+     Running tests/strict_decode.rs (/tmp/pim-p013-target/debug/deps/strict_decode-2515c295d0f96542)
+
+running 7 tests
+test decode_chunk_refuses_unknown_fields_for_every_op_variant ... ok
+test valid_stream_keeps_exact_identities_through_wal_snapshot_and_reopen ... ok
+test unknown_field_in_snapshot_payload_is_refused ... ok
+test warm_rebuild_failure_keeps_prior_projection ... ok
+test unknown_field_in_wal_op_is_refused_without_lossy_snapshot ... ok
+test unknown_field_on_wal_iota_envelope_is_refused ... ok
+test unknown_field_in_wal_flattened_edge_and_unit_variant_is_refused ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.99s
+
+     Running tests/sync.rs (/tmp/pim-p013-target/debug/deps/sync-d7a3f2278a5ae223)
+
+running 2 tests
+test sync_converges_after_rejected_push_and_dedupes_by_event_id ... ok
+test sync_converges ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.00s
+
+   Doc-tests pim_git
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+EXIT_CODE=0
