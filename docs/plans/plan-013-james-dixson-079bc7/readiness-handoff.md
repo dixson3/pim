@@ -12,7 +12,7 @@ description: READY_FOR_STANDING_AUTHORIZATION with exact plan/contract hashes an
 | Plan content fingerprint (computed, not yet stored as approval) | `9a39f7312e0a5ae88e23aa0a24ac320e22d6976d73e6a57ef83397dd02d18a91` |
 | `plan.md` full bytes at ready-for-approval | `ff38092e9e7c76432408c492556359cf51327584e0ed795cacc00e2fc72fde5e` |
 | `design/repair-contract.md` | `13e2ceec5acdc284fde26fa4ef07e933e024d086d5637d9279a793c89087322c` |
-| `reviews/pass-1.md` | `99a6ee1a9d6f58a4edd4795c53ed863487b6ab35c1b983965427f25235c01d0e` |
+| `reviews/pass-1.md` (authorized formatting-only correction) | `7d769184c801faacbf72c4b680df744162e7838a56d5def9323b7aa943ae6280` |
 | `reviews/pass-2.md` | `a82c352ec77c8274a201432f2d02340c7f3e816a502b332c7af6967d38465fe4` |
 | `reviews/pass-3.md` | `aab11fc39ea70a1b9a802586f4e4432f0135d6ec79c4f7ed9f7fd480ffa4f6a1` |
 
@@ -49,7 +49,7 @@ Retained app test `discovery_with_store_writes_and_reopens_on_both_backends` ope
 - Final installed ready-check: exit 0, `ready=true`, `reasons=[]`, latest verdict APPROVE/pass 3, audit pass. Raw receipts: [ready-check](evidence/ready-check.json), [audit](evidence/ready-audit.json).
 - SC1–SC5 currently exit 1 because their declared future artifacts do not exist. Guards short-circuit before build/test. They are **not yet discharged**, not semantic baseline failure or production success. SC6 remains future manual evidence review.
 - Gate-consistency is **INCONCLUSIVE, exit 2**: start/reconcile-only gates have no evaluable issue-kind Blocks sets. There are no contradictory findings; it is not represented as a mechanical PASS.
-- Audit reports only conformance-template and pass-1 section-order warnings; no fail findings. Repo-specific YF amendment/coverage scripts are absent, not imported. Zero-file directory lint output was explicitly rejected as validation evidence. Final full Markdown lint found ML005 at pass-1.md:150: primary's resolution-command regex contains an unescaped table pipe. The report is already frozen, so it has not been silently edited. Master permission is requested for a one-character presentation-only escape, retaining original bytes/hash and re-running checks. READY notification is held until this is resolved; installed ready-check itself is green.
+- Audit reports only conformance-template and pass-1 section-order warnings; no fail findings. Repo-specific YF amendment/coverage scripts are absent, not imported. Zero-file directory lint output was explicitly rejected as validation evidence. Final full Markdown lint caught a literal table pipe in primary's pass-1 resolution command. Master explicitly authorized exactly one nonsemantic escape under standing authorization, not a new individual operator answer. Original frozen bytes/hash remain at `assets/review-correction/pass-1.original`; the current report path changed by exactly one backslash. [Correction receipt](evidence/review-formatting-correction.json) records exact diff/new hash and byte-identical rendered commands with matching exit-0 results. Verdicts/findings/resolution semantics and plan/contract hashes are unchanged. Full lint/audit/ready are rerun after the correction; no new review cycle was authorized or needed.
 - Primary independently verified 363/363 frozen hashes, 16/16 prior H0 receipt hashes and no production source/corpus/script diff from publication. See [preservation receipt](evidence/planning-preservation.json).
 
 ## Master action and prospective execution

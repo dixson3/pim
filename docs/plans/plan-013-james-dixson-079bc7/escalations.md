@@ -70,10 +70,10 @@ warning, which would train a reader to ignore it.
 | `detected_by` | mechanical-check |
 | `evidence` | Full markdown_lint.py exit 1: ML005 reviews/pass-1.md line150 has6cells expected5 because regex alternation pipe inside code span is not table-escaped. Last red-team APPROVE and installed ready-check green. Old report SHA99a6ee1a9d6f58a4edd4795c53ed863487b6ab35c1b983965427f25235c01d0e. |
 | `asked_of` |  |
-| `state` | raised |
-| `answer` |  |
+| `state` | resolved |
+| `answer` | Master applies standing authorization to exactly one non-semantic Markdown pipe escape, not a new individual operator answer. Authority receipt references/formatting-correction-authority.json. Original archive SHA99a6ee1a9d6f58a4edd4795c53ed863487b6ab35c1b983965427f25235c01d0e reverified before edit. Exactly one backslash added; current path SHA7d769184c801faacbf72c4b680df744162e7838a56d5def9323b7aa943ae6280. Rendered commands byte-identical, both exit0 with equal matched records; plan/contract hashes unchanged. Exact diff in evidence/review-formatting-correction.json; no verdict/finding/resolution semantics changed, no new review cycle. |
 | `raised_when` | 2026-10-30 |
-| `resolved_when` |  |
+| `resolved_when` | 2026-10-30 |
 | `no_answer_taken` | no |
 | `push_batch` |  |
 

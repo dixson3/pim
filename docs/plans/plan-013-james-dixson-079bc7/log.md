@@ -1,5 +1,8 @@
 # Log
 
+## 2026-10-31
+- validated: Master-authorized nonsemantic correction of exactly one Markdown escape in pass-1 resolution table; original frozen bytes preserved and reverified under assets/review-correction, exact diff/new hash in evidence/review-formatting-correction.json. Rendered command semantics unchanged; plan/contract unchanged. This applies standing authorization, not a new individual operator answer or review cycle. Final lint/audit/ready rerun required before handoff.
+
 ## 2026-10-30
 - ready-for-approval: READY_FOR_STANDING_AUTHORIZATION preparation: independent pass-3 execution APPROVE and ready-check true/audit pass; master exact-scope verification pending, no intake or execution
 - review-pass: pass-3 APPROVE (execution), zero measured blocking findings, prior resolutions and exact contract pin verified; future SC1–SC5 correctly not yet dischargeable. Gate-consistency INCONCLUSIVE and report-only format warnings disclosed. Independent dispatch f7c49ffc; no production implementation.

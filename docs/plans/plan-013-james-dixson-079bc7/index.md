@@ -37,3 +37,5 @@ This plan folder is **portable** — a cold reader understands its purpose, envi
 - [evidence/ready-audit.json](evidence/ready-audit.json)
 - [evidence/ready-check.json](evidence/ready-check.json)
 - [readiness-handoff.md](readiness-handoff.md) - READY_FOR_STANDING_AUTHORIZATION with exact plan/contract hashes and three independent reviews; master scope verification precedes intake and fresh execution.
+- [evidence/review-formatting-correction.json](evidence/review-formatting-correction.json)
+- [evidence/markdown-lint.json](evidence/markdown-lint.json)

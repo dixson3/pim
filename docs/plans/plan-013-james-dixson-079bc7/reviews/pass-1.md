@@ -147,7 +147,7 @@ Actual preservation failures must block affected delivery. Tooling workarounds m
 
 | Concern | Severity | Resolution | Actor | Status |
 | :-- | :-- | :-- | :-- | :-- |
-| C1 | medium | Added exact valid-metadata/unknown-Op DELETE and closed-WAL-header preservation case to C5 and issue 1.2, with store-wide shared decode and destructor requirements. Verify: `rg -n 'Explicit cross-phase case|Metadata/schema recognition alone' docs/plans/plan-013-james-dixson-079bc7/design/repair-contract.md docs/plans/plan-013-james-dixson-079bc7/plan.md` → exit 0. | main-session | resolved |
+| C1 | medium | Added exact valid-metadata/unknown-Op DELETE and closed-WAL-header preservation case to C5 and issue 1.2, with store-wide shared decode and destructor requirements. Verify: `rg -n 'Explicit cross-phase case\|Metadata/schema recognition alone' docs/plans/plan-013-james-dixson-079bc7/design/repair-contract.md docs/plans/plan-013-james-dixson-079bc7/plan.md` → exit 0. | main-session | resolved |
 | C2 | low-medium | Added actual generated-schema impact comparison, existing test_schema_is_current and conditional master confirmation before any required Python artifact refresh, with no expansion/unchanged-output alternative. Verify: `rg -n 'test_schema_is_current' docs/plans/plan-013-james-dixson-079bc7/design/repair-contract.md docs/plans/plan-013-james-dixson-079bc7/plan.md` → exit 0. | main-session | resolved |
 
 ## Presentation provenance
