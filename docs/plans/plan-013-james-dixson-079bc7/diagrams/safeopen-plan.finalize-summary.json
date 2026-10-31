@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/james/workspace/dixson3/pim/docs/plans/plan-013-james-dixson-079bc7/diagrams/safeopen-plan.json",
+    "sha256": "11ee9f927a823e1730f27d20bd6ce7bf28c442a0d30facd32d87d64f708db1da",
+    "bytes": 1854
+  },
+  "artifact": {
+    "path": "/Users/james/workspace/dixson3/pim/docs/plans/plan-013-james-dixson-079bc7/diagrams/safeopen-plan.html",
+    "sha256": "8b9503774723eedf1a15ee57afd49f3d5c26d6a5750b6db70ecf8802b73ce823",
+    "bytes": 815132
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/james/workspace/dixson3/pim/docs/plans/plan-013-james-dixson-079bc7/diagrams/safeopen-plan.finalize.json",
+    "summaryReceipt": "/Users/james/workspace/dixson3/pim/docs/plans/plan-013-james-dixson-079bc7/diagrams/safeopen-plan.finalize-summary.json",
+    "browserCheckReceipt": "/Users/james/workspace/dixson3/pim/docs/plans/plan-013-james-dixson-079bc7/diagrams/safeopen-plan.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.2.0",
+    "availableVersion": "3.2.0",
+    "releaseNotes": null,
+    "checkedAt": "2026-10-31T00:31:31.983Z",
+    "source": "network",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 1901,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

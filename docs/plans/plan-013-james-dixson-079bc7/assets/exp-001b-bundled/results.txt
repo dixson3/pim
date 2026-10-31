@@ -1,0 +1,35 @@
+bundled sqlite=3.53.2
+wal rw=false pre_shm=false result=Ok("999")
+wal rw=false pre_shm=false during db=Some(16384)->Some(16384)/equal:true wal=Some(4152)->Some(4152)/equal:true shm=None->Some(32768)/equal:false journal=None->None/equal:true
+wal rw=false pre_shm=false close=Ok(())
+wal rw=false pre_shm=false after db=Some(16384)->Some(16384)/equal:true wal=Some(4152)->Some(4152)/equal:true shm=None->Some(32768)/equal:false journal=None->None/equal:true
+wal rw=false pre_shm=true result=Ok("999")
+wal rw=false pre_shm=true during db=Some(16384)->Some(16384)/equal:true wal=Some(4152)->Some(4152)/equal:true shm=Some(32768)->Some(32768)/equal:false journal=None->None/equal:true
+wal rw=false pre_shm=true close=Ok(())
+wal rw=false pre_shm=true after db=Some(16384)->Some(16384)/equal:true wal=Some(4152)->Some(4152)/equal:true shm=Some(32768)->Some(32768)/equal:false journal=None->None/equal:true
+wal rw=true pre_shm=false result=Ok("999")
+wal rw=true pre_shm=false during db=Some(16384)->Some(16384)/equal:true wal=Some(4152)->Some(4152)/equal:true shm=None->Some(32768)/equal:false journal=None->None/equal:true
+wal rw=true pre_shm=false close=Ok(())
+wal rw=true pre_shm=false after db=Some(16384)->Some(16384)/equal:false wal=Some(4152)->None/equal:false shm=None->None/equal:true journal=None->None/equal:true
+wal rw=true pre_shm=true result=Ok("999")
+wal rw=true pre_shm=true during db=Some(16384)->Some(16384)/equal:true wal=Some(4152)->Some(4152)/equal:true shm=Some(32768)->Some(32768)/equal:false journal=None->None/equal:true
+wal rw=true pre_shm=true close=Ok(())
+wal rw=true pre_shm=true after db=Some(16384)->Some(16384)/equal:false wal=Some(4152)->None/equal:false shm=Some(32768)->None/equal:false journal=None->None/equal:true
+clean-wal RO result=Ok("999")
+clean-wal RO during db=Some(16384)->Some(16384)/equal:true wal=None->Some(0)/equal:false shm=None->Some(32768)/equal:false journal=None->None/equal:true
+clean-wal RO close=Ok(())
+clean-wal RO after db=Some(16384)->Some(16384)/equal:true wal=None->Some(0)/equal:false shm=None->Some(32768)/equal:false journal=None->None/equal:true
+live RO result=Ok("999")
+live after_RO_read db=Some(16384)->Some(16384)/equal:true wal=Some(4152)->Some(4152)/equal:true shm=Some(32768)->Some(32768)/equal:false journal=None->None/equal:true
+live after_writer_drop db=Some(16384)->Some(16384)/equal:true wal=Some(4152)->Some(4152)/equal:true shm=Some(32768)->Some(32768)/equal:false journal=None->None/equal:true
+live after_RO_drop db=Some(16384)->Some(16384)/equal:true wal=Some(4152)->Some(4152)/equal:true shm=Some(32768)->Some(32768)/equal:true journal=None->None/equal:true
+hot writer_status=exit status: 0
+hot journal_header=Some([217, 213, 5, 249, 32, 161, 99, 215, 0, 0, 0, 1, 68, 32, 220, 145, 0, 0, 0, 4, 0, 0, 2, 0, 0, 0, 16, 0])
+hot RO result=Err(SqliteFailure(Error { code: ReadOnly, extended_code: 776 }, Some("attempt to write a readonly database")))
+hot RO during db=Some(204800)->Some(204800)/equal:true wal=None->None/equal:true shm=None->None/equal:true journal=Some(13840)->Some(13840)/equal:true
+hot RO close=Ok(())
+hot RO after db=Some(204800)->Some(204800)/equal:true wal=None->None/equal:true shm=None->None/equal:true journal=Some(13840)->Some(13840)/equal:true
+hot RW control result=Ok("1")
+hot RW control during db=Some(204800)->Some(16384)/equal:false wal=None->None/equal:true shm=None->None/equal:true journal=Some(13840)->None/equal:false
+hot RW control close=Ok(())
+hot RW control after db=Some(204800)->Some(16384)/equal:false wal=None->None/equal:true shm=None->None/equal:true journal=Some(13840)->None/equal:false

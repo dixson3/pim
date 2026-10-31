@@ -1,0 +1,61 @@
+---
+type: Escalation
+okf_spec: OKF-PLAN
+description: Open questions raised to the upstream controller during execution, with
+  alternatives, a recommended default, and what happens if no answer arrives.
+---
+# Escalations
+
+Questions this plan raised to its upstream controller, newest last. Each `## ESC-NNN` section
+is one entry; `ESC-NNN` ids are append-only and are never reused or renumbered.
+
+**The architecture is WRITE-THEN-NOTIFY, never ask-and-await.** The herdr channel has no
+answer-return primitive, so the escalation IS this artifact and any push is merely a
+notification about it. That is why `on_no_answer` is required on every entry: an escalation
+that omits its own default pretends to a round-trip the transport cannot deliver.
+
+`recommended` is stored SEPARATELY from `answer`, and the separation is the point. The
+dominant operator input across the corpus is a choice among stated alternatives, and a schema
+that records only the resolution destroys the default it was chosen against.
+
+An escalation whose recommended default was taken **without an answer arriving** is
+`resolved`, not `raised` — with `answer` recording the default that was taken. Leaving it
+`raised` would make every fire-and-forget escalation trip the close-time open-escalation
+warning, which would train a reader to ignore it.
+
+## ESC-001
+
+| Field | Value |
+| :-- | :-- |
+| `question` | For bounded #21 unknown journal-field decoding, keep adjacent low-level facade outer-envelope coercion outside this plan, or include that extra repair? |
+| `alternatives` | Keep outer facade coercion outside, document limitation for later tracking; Include outer facade coercion refusal in this plan |
+| `recommended` | Keep outer facade coercion outside, document limitation for later tracking |
+| `on_no_answer` | Continue drafting only the assigned typed-journal #21 repair, make no universal lossless-input claim, await master scope verification before intake |
+| `detected_by` | self-report |
+| `evidence` | Investigator 51e23209: parse_mutation accepts by:42 and target:42 as absent and ignores outer unknown key. See findings/exp-002-wire.md and retained external probe. Universal duplicate-key and known-field birth-hash validation exceed reported defect. |
+| `asked_of` |  |
+| `state` | raised |
+| `answer` |  |
+| `raised_when` | 2026-10-30 |
+| `resolved_when` |  |
+| `no_answer_taken` | no |
+| `push_batch` |  |
+
+## ESC-002
+
+| Field | Value |
+| :-- | :-- |
+| `question` | May this bounded safe-opening slice conservatively refuse SQLite states with live WAL/SHM or pending recovery journals when no no-write coherent admission can be proven, rather than invent recovery/copy/locking machinery? |
+| `alternatives` | Permit explicit conservative refusal, retain valid clean-store operation and leave recovery out; Require admitting live sidecar states, investigate a broader safe admission protocol before readiness |
+| `recommended` | Permit explicit conservative refusal, retain valid clean-store operation and leave recovery out |
+| `on_no_answer` | Continue source and bundled-rusqlite investigation, leave this admission boundary unresolved and do not assert readiness |
+| `detected_by` | self-report |
+| `evidence` | EXP-001 Python SQLite probe: read-only sees committed WAL version 999 but creates SHM, immutable sees stale base version 1 without writes. Existing zero-byte/empty/metadata-only files currently adopted. findings/exp-001-sqlite.md and assets/exp-001-sqlite/readonly-results.jsonl. |
+| `asked_of` |  |
+| `state` | raised |
+| `answer` |  |
+| `raised_when` | 2026-10-30 |
+| `resolved_when` |  |
+| `no_answer_taken` | no |
+| `push_batch` |  |
+

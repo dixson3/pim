@@ -10,8 +10,7 @@ records the machine and date of capture._
 
 ## Project environment
 
-Describe the project this plan belongs to: what it does, what stack it uses,
-any non-obvious setup. A cold reader should not need to infer this from code.
+PIM is a Rust workspace providing shared agent-memory nodes, edges, append-only iotas and app-owned rules, with SQLite/Git backends, CLI and native bindings. This plan repairs bounded production admission/identity defects, using the already-delivered H0 real-backend corpus. It does not implement accepted future lifecycle or workflow designs.
 
 ## Tool inventory
 
@@ -34,19 +33,16 @@ any non-obvious setup. A cold reader should not need to infer this from code.
 ## Operator identity
 
 - Git user: `james-dixson`
-- Attribution: fill in role, contact, and authority scope before intake.
+- Attribution: James Dixson (dixson3), MIT. Standing authorization is captured in `references/standing-authorization.json`; master must verify this bounded plan's exact scope before intake. It is not a personal review of future content.
 
 ## Runtime assumptions
 
-List the assumptions this plan makes about the environment it will execute in
-(OS, shell, network access, credentials, side-effect permissions). A cold
-reader on a different machine should be able to decide whether the plan is
-safe to run as-is.
+Planning host is macOS ARM64 with bash, Rust/Cargo, SQLite via Rust bindings, git, uv and authenticated gh. Use owned disposable stores/HOME and separate Cargo targets for experiments. Never use real beads or operator stores as test data. Python runs through uv. Baseline is published main `0c3b247b3e226b390711001abeecd7bacf95406d`; later primary commits are plan bookkeeping. Primary owns beads and plan files; source inspection uses `.worktrees/plan-013-james-dixson-079bc7-development`. No shared tooling modifications, global installs, permission broadening, migration or data deletion. Preflights returned ok with accepted embedded-Dolt warning; do not migrate its engine. Network is needed only for scoped upstream reads/writes and dependency availability, not for fixture semantics.
 
 ## Adjacent-concept glossary
 
-_Optional._ Terms, acronyms, or project-specific jargon the plan uses.
+H0 = delivered reloadable regression foundation; measured-defect = observed incorrect production behavior, not a correctness pass; accepted-unimplemented = accepted direction not provided by current code. Current-format refusal is separate from migration/interoperability. Birth identity hashes a creation record; patch identity refers to an existing object's target, not necessarily that patch's hash.
 
 ## Additional context
 
-_Optional._ Anything else a cold reader needs that does not fit above.
+The plan is planning-only until exact master handoff. No execution epic/native-origin stamp exists yet. Future first execution retains complete native pour output and origin stamp under installed yf-plan, not backfilled H0 receipts. Relevant PIM tests and direct integrated-state validation remain mandatory even when formal YF landing bookkeeping is unavailable.

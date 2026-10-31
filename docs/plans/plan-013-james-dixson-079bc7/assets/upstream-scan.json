@@ -1,0 +1,29 @@
+[
+  {
+    "body": "Plan: plan-006-james-dixson-f3ddb6 | Bundle: docs/plans/plan-006-james-dixson-f3ddb6 (repo-relative)\nDiscovered by plan-006 Issue 4.1 compatibility baseline probes (design-only plan: recorded, NOT fixed). Reproducer: docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/compatibility.rs; evidence: docs/plans/plan-006-james-dixson-f3ddb6/evidence/compatibility-baseline.md (Follow-up section).\n\nSQLite open switches to WAL mode and creates tables before schema-version check, so a newer-version DB is modified before refusal (CM-09/S-CM-002)",
+    "comments": [],
+    "labels": [],
+    "number": 17,
+    "state": "OPEN",
+    "title": "plan-006 follow-up F4: SQLite open switches to WAL mode and creates tables before schema-version check, so a newer-version DB is modified before refusal (CM-09/S-CM-002)",
+    "url": "https://github.com/dixson3/pim/issues/17"
+  },
+  {
+    "body": "Plan: plan-006-james-dixson-f3ddb6 | Bundle: docs/plans/plan-006-james-dixson-f3ddb6 (repo-relative)\nDiscovered by plan-006 Issue 4.1 compatibility baseline probes (design-only plan: recorded, NOT fixed). Reproducer: docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/compatibility.rs; evidence: docs/plans/plan-006-james-dixson-f3ddb6/evidence/compatibility-baseline.md (Follow-up section).\n\nSQLite DB with no version row is silently stamped as version 1",
+    "comments": [],
+    "labels": [],
+    "number": 18,
+    "state": "OPEN",
+    "title": "plan-006 follow-up F5: SQLite DB with no version row is silently stamped as version 1",
+    "url": "https://github.com/dixson3/pim/issues/18"
+  },
+  {
+    "body": "Plan: plan-006-james-dixson-f3ddb6 | Bundle: docs/plans/plan-006-james-dixson-f3ddb6 (repo-relative)\nDiscovered by plan-006 Issue 4.1 compatibility baseline probes (design-only plan: recorded, NOT fixed). Reproducer: docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/compatibility.rs; evidence: docs/plans/plan-006-james-dixson-f3ddb6/evidence/compatibility-baseline.md (Follow-up section).\n\nUnknown fields are silently dropped on decode, so a re-encoded create may no longer hash to its own id",
+    "comments": [],
+    "labels": [],
+    "number": 21,
+    "state": "OPEN",
+    "title": "plan-006 follow-up F7: Unknown fields are silently dropped on decode, so a re-encoded create may no longer hash to its own id",
+    "url": "https://github.com/dixson3/pim/issues/21"
+  }
+]

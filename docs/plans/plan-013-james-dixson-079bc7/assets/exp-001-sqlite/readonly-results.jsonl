@@ -1,0 +1,2 @@
+{"mode": "ro", "read_version": "999", "during_added": ["p.db-shm"], "post_equal": false}
+{"mode": "immutable", "read_version": "1", "during_added": [], "post_equal": true}

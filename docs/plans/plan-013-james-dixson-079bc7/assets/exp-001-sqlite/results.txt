@@ -1,0 +1,28 @@
+absent: OK version=Ok(1) fold=Ok(0); files_equal=false mode_byte=Some(2)
+zero-byte: OK version=Ok(1) fold=Ok(0); files_equal=false mode_byte=Some(2)
+empty-sqlite: OK version=Ok(1) fold=Ok(0); files_equal=false mode_byte=Some(2)
+foreign: OK version=Ok(1) fold=Ok(0); files_equal=false mode_byte=Some(2)
+meta-only: OK version=Ok(1) fold=Ok(0); files_equal=false mode_byte=Some(2)
+missing-row: OK version=Ok(1) fold=Ok(0); files_equal=false mode_byte=Some(2)
+missing-meta: OK version=Ok(1) fold=Ok(0); files_equal=false mode_byte=Some(2)
+future-delete: ERR internal_error internal error: unsupported schema_version 999 (expected 1); files_equal=false mode_byte=Some(2)
+future-renamed: ERR internal_error internal error: unsupported schema_version 2 (expected 1); files_equal=false mode_byte=Some(2)
+old-delete: ERR internal_error internal error: unsupported schema_version 0 (expected 1); files_equal=false mode_byte=Some(2)
+empty-version: ERR internal_error internal error: unsupported schema_version  (expected 1); files_equal=false mode_byte=Some(2)
+padded-version: ERR internal_error internal error: unsupported schema_version 01 (expected 1); files_equal=false mode_byte=Some(2)
+null-version: ERR internal_error internal error: Invalid column type Null at index: 0, name: value; files_equal=false mode_byte=Some(2)
+blob-version: ERR internal_error internal error: Invalid column type Blob at index: 0, name: value; files_equal=false mode_byte=Some(2)
+current-delete: OK version=Ok(1) fold=Ok(0); files_equal=false mode_byte=Some(2)
+current-wal: OK version=Ok(1) fold=Ok(0); files_equal=true mode_byte=Some(2)
+current-missing-iota: OK version=Ok(1) fold=Ok(0); files_equal=false mode_byte=Some(2)
+bad-iota: ERR internal_error internal error: no such column: ns in 
+CREATE INDEX IF NOT EXISTS iota_ns_target ON iota (ns, target);
+CREATE TABLE IF NOT EXISTS meta (
+    key   TEXT PRIMARY KEY,
+    value TEXT
+);
+ at offset 52; files_equal=true mode_byte=Some(2)
+wrong-meta: ERR internal_error internal error: no such column: value in SELECT value FROM meta WHERE key = 'schema_version' at offset 7; files_equal=false mode_byte=Some(2)
+duplicate-meta: OK version=Ok(1) fold=Ok(0); files_equal=false mode_byte=Some(2)
+integer-version: ERR internal_error internal error: Invalid column type Integer at index: 0, name: value; files_equal=false mode_byte=Some(2)
+garbage: ERR internal_error internal error: file is not a database; files_equal=true mode_byte=Some(97)

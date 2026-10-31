@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "66c8207d-d8bb-4203-9f0c-592f5ef1a379",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "/Users/james/workspace/dixson3/pim/docs/plans/plan-013-james-dixson-079bc7/diagrams/safeopen-plan.json",
+  "output": "/Users/james/workspace/dixson3/pim/docs/plans/plan-013-james-dixson-079bc7/diagrams/safeopen-plan.html",
+  "specification": {
+    "sha256": "11ee9f927a823e1730f27d20bd6ce7bf28c442a0d30facd32d87d64f708db1da",
+    "bytes": 1854
+  },
+  "artifact": {
+    "sha256": "8b9503774723eedf1a15ee57afd49f3d5c26d6a5750b6db70ecf8802b73ce823",
+    "bytes": 815132
+  }
+}

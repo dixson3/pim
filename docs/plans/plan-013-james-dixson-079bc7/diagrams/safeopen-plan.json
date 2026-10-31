@@ -1,0 +1,26 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {"title": "Proposed bounded repair and proof", "locale": "en", "quality_profile": "showcase", "output": "docs/plans/plan-013-james-dixson-079bc7/diagrams/safeopen-plan.html"},
+  "lanes": [{"id":"repair","label":"Production repair"},{"id":"proof","label":"Evidence and delivery"}],
+  "nodes": [
+    {"id":"baseline","lane":"repair","col":0,"type":"database","label":"Pin defects","sublabel":"Owned fixtures only"},
+    {"id":"sqlite","lane":"repair","col":1,"type":"security","label":"SQLite admission","sublabel":"No ambiguous adoption"},
+    {"id":"wire","lane":"repair","col":2,"type":"security","label":"Typed decoding","sublabel":"Refuse unknown fields"},
+    {"id":"harness","lane":"proof","col":2,"type":"backend","label":"Update H0","sublabel":"Keep semantic oracles"},
+    {"id":"verify","lane":"proof","col":3,"type":"backend","label":"Validate repairs","sublabel":"Real cores and controls"},
+    {"id":"deliver","lane":"proof","col":4,"type":"external","label":"Scoped delivery","sublabel":"After master handoff"}
+  ],
+  "edges": [
+    {"from":"baseline","to":"sqlite","label":"Reproduce"},
+    {"from":"sqlite","to":"wire","label":"Repair slice"},
+    {"from":"wire","to":"harness","label":"Observed changes"},
+    {"from":"harness","to":"verify","label":"Before / after"},
+    {"from":"verify","to":"deliver","label":"Relevant tests pass"}
+  ],
+  "mainPath":["baseline","sqlite","wire","harness","verify","deliver"],
+  "cards":[
+    {"dot":"rose","title":"Refusal is not migration","items":["Preserve invalid input rather than erase or reinterpret it","No journal recovery, sync, lifecycle or edge redesign"]},
+    {"dot":"amber","title":"Bounded evidence","items":["D22 and other unfixed owners remain explicit defects","Historical frozen evidence is never rewritten"]}
+  ]
+}
