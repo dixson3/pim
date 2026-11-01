@@ -219,6 +219,9 @@ pub const REPAIRED: &[&str] = &[
 ];
 
 /// Run every probe against `report` for `profile`.
+/// A labelled in-memory tamper applied to a copy of the report before re-certification.
+type Variant<'a> = (&'a str, Box<dyn Fn(&mut Report) + 'a>);
+
 pub fn probes(corpus: &Corpus, report: &Report, profile: &str, rev: &str) -> Vec<Probe> {
     let ids: Vec<String> = corpus
         .manifest
@@ -227,7 +230,7 @@ pub fn probes(corpus: &Corpus, report: &Report, profile: &str, rev: &str) -> Vec
         .find(|p| p.name == profile)
         .map(|p| p.cells.clone())
         .unwrap_or_default();
-    let mut variants: Vec<(&str, Box<dyn Fn(&mut Report)>)> = vec![
+    let mut variants: Vec<Variant<'_>> = vec![
         ("reviewer-1: empty assertion sets relabelled shipped-pass", Box::new(|r: &mut Report| {
             for c in r.cells.iter_mut().filter(|c| ids.contains(&c.cell_id)) {
                 c.assertions.clear();

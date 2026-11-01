@@ -9,6 +9,9 @@ use pim_regression::loader::{Corpus, sha256_hex};
 use pim_regression::{RunOptions, bootstrap};
 use serde_json::{Value, json};
 
+/// A mutation applied to (manifest, oracle, fixture) JSON copies before re-loading.
+type Tamper = Box<dyn Fn(&mut Value, &mut Value, &mut Value)>;
+
 fn fixture() -> Value {
     json!({
         "schema": "pim-regression-fixture/v1",
@@ -91,7 +94,7 @@ fn manifest_valid_corpus_is_admitted() {
 
 #[test]
 fn manifest_rejects_unknown_fields_and_versions() {
-    let cases: Vec<(&str, Box<dyn Fn(&mut Value, &mut Value, &mut Value)>)> = vec![
+    let cases: Vec<(&str, Tamper)> = vec![
         ("fixture field", Box::new(|f, _, _| f["surprise"] = json!(1))),
         ("step field", Box::new(|f, _, _| f["steps"][0]["surprise"] = json!(1))),
         ("oracle field", Box::new(|_, o, _| o["assertions"][0]["surprise"] = json!(1))),
@@ -122,7 +125,7 @@ fn manifest_rejects_duplicate_keys_ids_labels_and_cells() {
     std::fs::write(&p, text).unwrap();
     assert_eq!(kind_of(d.path()), "malformed", "duplicate JSON key");
 
-    let cases: Vec<Box<dyn Fn(&mut Value, &mut Value, &mut Value)>> = vec![
+    let cases: Vec<Tamper> = vec![
         Box::new(|f, _, _| f["steps"][1]["id"] = json!("a")),
         Box::new(|f, _, _| f["steps"][1]["label"] = json!("a")),
         Box::new(|_, _, c| {
@@ -140,7 +143,7 @@ fn manifest_rejects_duplicate_keys_ids_labels_and_cells() {
 
 #[test]
 fn manifest_rejects_dangling_and_malformed_references() {
-    let dangling: Vec<Box<dyn Fn(&mut Value, &mut Value, &mut Value)>> = vec![
+    let dangling: Vec<Tamper> = vec![
         Box::new(|f, _, _| f["steps"][2]["args"]["to"] = json!("$nobody")),
         Box::new(|f, _, _| f["steps"][2]["ns"] = json!("elsewhere")),
         Box::new(|_, _, c| c[0]["family"] = json!("T9")),
@@ -150,7 +153,7 @@ fn manifest_rejects_dangling_and_malformed_references() {
         corpus(d.path(), |f, o, c| edit(f, o, c));
         assert_eq!(kind_of(d.path()), "dangling");
     }
-    let malformed: Vec<Box<dyn Fn(&mut Value, &mut Value, &mut Value)>> = vec![
+    let malformed: Vec<Tamper> = vec![
         Box::new(|f, _, _| f["namespaces"][0]["app"] = json!("ontology")),
         Box::new(|f, _, _| f["namespaces"][0]["name"] = json!("_config")),
         Box::new(|_, _, c| {
@@ -561,7 +564,7 @@ fn isolation_child_unconfined() {
     }
     let d = tempfile::tempdir().unwrap();
     corpus(d.path(), |_, _, _| {});
-    let e = bootstrap(d.path(), &RunOptions::default()).err().expect("bootstrap refuses unconfined");
+    let e = bootstrap(d.path(), &RunOptions::default()).expect_err("bootstrap refuses unconfined");
     assert!(e.contains("unconfined"), "{e}");
 }
 
