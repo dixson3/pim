@@ -6,7 +6,7 @@ description: 'Repair SQLite existing-store admission and typed journal decode lo
 id: plan-013-james-dixson-079bc7
 author: james-dixson
 created: '2026-10-30'
-status: executing
+status: delivered
 deliverable_class: standard
 fingerprint: 9a39f7312e0a5ae88e23aa0a24ac320e22d6976d73e6a57ef83397dd02d18a91
 epic: pim-mol-5u3

@@ -1,6 +1,7 @@
 # Log
 
 ## 2026-10-31
+- delivered: Master direct integration — merge 0ccd963 + clippy hygiene ba2d6a0 published to main/origin; exact-commit validation (check-h0 all exit 0, pim-py 17/17, clippy -D warnings clean; env-gated surface_smoke bare-cargo failures disclosed) in evidence/direct-delivery.md; 3.2 and epic 3 closed; #17/#18/#21/#48 updated via upstream skill (prior bodies preserved, issues left OPEN for operator closure). No formal land --apply.
 - validated: Parent independent completion review APPROVE for execute 720ac15 (reviews/completion-review.md): SC1–SC4 rerun green, check-h0 all exit 0 (93/93 mandatory, D22 sole measured defect), current-format-safety still refuses exit 1, narrow profile exit 0, 363/16 integrity, P1–P3 byte-identical, out-of-repo refusal probes reproduced. Two low notes (N1 red-baseline form, N2 unlabelled adversarial skip path). Integration/publication/reconcile remain master-owned; 3.2, epic 3, reconcile gate/step and root stay open.
 
 ## 2026-10-30
