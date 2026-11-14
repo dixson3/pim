@@ -22,3 +22,6 @@
 
 # Generated local review UI and visual artifacts
 /.archify/
+
+# Obsidian vault workspace state (local editor config)
+.obsidian/
