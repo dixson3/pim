@@ -58,7 +58,31 @@
       "diagram":"desired-process", "diagramTitle":"Illustrative process, issue work and evidence interaction", "diagramText":"Read the arrows as intended interactions, not accepted PIM relationship types. The example uses existing issue and provenance concepts while leaving process orchestration explicitly proposed."
     },
     {
-      "id":"sources", "tab":"6 · Decisions & sources", "title":"Status, glossary and evidence",
+      "id":"beads-use-case", "tab":"6 · Beads work-alike", "title":"Beads: track work and claim it safely",
+      "intro":"Proposed AppSpec qualification: issue vocabulary, dependency readiness, availability, atomic claims and CLI compatibility. The chapter includes a diagram and identifies the conformance obligations against gastownhall/beads.",
+      "chapter":"appspec-use-cases/index.html#beads-work-alike",
+      "blocks":[]
+    },
+    {
+      "id":"process-use-case", "tab":"7 · Process executor", "title":"BPMN: distinguish ready work from execution",
+      "intro":"Proposed P0 profile: separate definitions, runs, activations, occurrences and attempts; advance atomically; hand effects to a host through durable intents and receipts. This is not a BPMN conformance claim.",
+      "chapter":"appspec-use-cases/index.html#bpmn-process-executor",
+      "blocks":[]
+    },
+    {
+      "id":"knowledge-use-case", "tab":"8 · Knowledge", "title":"Ontology: preserve assertions, mappings and evidence",
+      "intro":"Proposed AppSpec qualification: asserted and inferred knowledge remain distinct, mapping does not silently merge identities, and contrary evidence can challenge an earlier decision. The chapter includes a proposed YAML sketch.",
+      "chapter":"appspec-use-cases/index.html#ontology-mapper-knowledge-tracker",
+      "blocks":[]
+    },
+    {
+      "id":"guidance-use-case", "tab":"9 · Guidance", "title":"Guidance: select applicable rules and explain conflicts",
+      "intro":"Proposed AppSpec qualification: explicit context, authority, scope and validity determine applicable guidance. Decisions pin exact revisions; relevance alone grants no execution permission. The chapter includes a proposed YAML sketch.",
+      "chapter":"appspec-use-cases/index.html#guidance-system",
+      "blocks":[]
+    },
+    {
+      "id":"sources", "tab":"10 · Decisions & sources", "title":"Status, glossary and evidence",
       "intro":"The implementation snapshot is fixed at 7fc06d3. Current operator requirements are separately hash-pinned, not implementation evidence from that commit. The source excerpts below travel with this page; optional repository and issue links need a network connection. Issue #42 owns the maintained overview; #37 owns the future BPMN/formalism study. These links identify work scopes, not completed capabilities.",
       "blocks":[
         {"title":"Current development policy","status":"context","text":"During architecture hydration, backward compatibility and forward migrations are not required. Reloadable regression datasets should preserve ADR semantics, rather than forcing a permanent compatibility chain. Real beads and existing datastores must remain untouched. This is the operator's policy for current development, not a claim that historical migration recommendations were already implemented or rewritten. Each ADR or hydration milestone must trigger an overview impact check: update the explanation or record why no change is needed.","sources":["operator-direction","edge-accepted"]},

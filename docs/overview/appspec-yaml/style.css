@@ -1,0 +1,19 @@
+:root { color-scheme: light; }
+html, body { background: #f6f8fb; color: #24324a; }
+body { max-width: 1040px; margin: 0 auto; padding: 3rem 2rem 5rem; font-family: system-ui, -apple-system, sans-serif; line-height: 1.7; }
+h1, h2, h3 { color: #17375e; line-height: 1.25; }
+h1 { font-size: 2.35rem; }
+h2 { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid #d4deeb; }
+a { color: #175ca0; }
+p, li { max-width: 88ch; }
+#TOC { padding: 1.1rem 1.7rem; background: #eaf0f8; border-radius: 8px; }
+pre { background: #fff; border: 1px solid #d4deeb; border-radius: 6px; padding: 1rem; overflow-x: auto; line-height: 1.5; }
+code { font-size: 0.88em; }
+table { width: 100%; border-collapse: collapse; margin: 1.5rem 0; font-size: .94rem; }
+th, td { text-align: left; vertical-align: top; padding: .7rem; border-bottom: 1px solid #d4deeb; }
+th { background: #eaf0f8; }
+img { display: block; box-sizing: border-box; max-width: 100%; height: auto; margin: 1.5rem auto; padding: 1.2rem; background: white; border: 1px solid #d4deeb; border-radius: 8px; }
+figure { margin: 1.5rem 0; }
+figcaption { font-size: .9rem; color: #52657c; text-align: center; }
+@media (max-width: 650px) { body { padding: 1.25rem; } h1 { font-size: 1.8rem; } table { display: block; overflow-x: auto; } }
+@media print { html, body { background: white; } body { max-width: none; padding: 0; } h2, h3 { break-after: avoid; } img, tr { break-inside: avoid; } }

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A design review of journal-backed AppSpecs for work tracking, process execution, knowledge and guidance.">
+<title>$pagetitle$</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script src="reader.js" defer></script>
+</head>
+<body>
+<div id="reading-progress" aria-hidden="true"></div>
+<div class="site-bar"><a href="../index.html">PIM / Architecture notes</a><span>Design series · AppSpec</span></div>
+<header class="article-header">
+<p class="eyebrow">Architecture / Design proposal</p>
+<h1>$title$</h1>
+<p class="dek">One journal, four applications. Examining what belongs in admission, queries, rules and commands—and what reliable execution still needs.</p>
+<div class="byline"><span>By $for(author)$$author$$sep$, $endfor$</span><time datetime="$date$">$date$</time><span id="reading-time">Long-form design review</span></div>
+</header>
+<div class="reading-layout">
+<main><article id="article">$body$</article></main>
+<aside class="reading-nav" aria-label="Article navigation">
+<h2>In this article</h2>
+<nav id="TOC" aria-label="Table of contents">$table-of-contents$</nav>
+<p class="nav-note">Proposal, not implementation.<br>Diagrams are embedded SVGs. Select “Expand diagram” to inspect their details.</p>
+</aside>
+</div>
+<footer class="article-footer"><a href="../index.html">Back to the PIM overview</a> · <a href="index.md">Markdown source</a> · <a href="validation.md">Validation notes</a><br>James Dixson · Architecture proposals remain subject to ADR review.</footer>
+</body>
+</html>

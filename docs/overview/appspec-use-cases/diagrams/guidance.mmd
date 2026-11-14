@@ -1,0 +1,17 @@
+flowchart TB
+  G["Journaled guidance revisions<br/>scope · authority · priority · source"] --> C["Candidates at pinned frontier"]
+  CTX["Explicit context<br/>actor · repo · action · as_of"] --> C
+  C --> P["Declared precedence policy<br/>authority before allowed specificity"]
+  P --> S["Selected revisions + explanations"]
+  P --> X["Incomparable rules → conflict<br/>no silent newest-wins"]
+  S --> Q["Pure applicability query"]
+  S --> D["Record decision command"]
+  X --> D
+  D --> J[("Journal decision<br/>context + time + policy + revisions")]
+  J --> E["Host enforcement adapter<br/>check permission and freshness"]
+  E --> A["Authorized action through command/admission"]
+  NEW["Replacement command"] --> AT["Atomic publish + supersede old revision"]
+  AT --> G
+  J --> HIST["Historic decision remains pinned<br/>future guidance cannot rewrite it"]
+  classDef caution fill:#fff3d6,color:#49300b,stroke:#9a6a17;
+  class X,E caution;

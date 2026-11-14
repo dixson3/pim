@@ -115,8 +115,9 @@ def run():
                 page = context.new_page()
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 page.goto((DOCS / "index.html").as_uri(), wait_until="load")
-                check(page.locator('[role="tab"]').count() == 6, f"{label}: six semantic tabs")
-                for key in ["start", "records", "lifecycle", "definitions", "example", "sources"]:
+                section_ids = [s["id"] for s in json.loads((DOCS / "content.json").read_text())["sections"]]
+                check(page.locator('[role="tab"]').count() == len(section_ids), f"{label}: all semantic tabs")
+                for key in section_ids:
                     page.locator(f"#tab-{key}").click()
                     check(selected(page) == key, f"{label}: click selects {key}")
                     check(page.locator('main > section:visible').count() == 1, f"{label}: exactly one panel visible")
@@ -155,7 +156,7 @@ def run():
             context.on("request", lambda r: requests.append(r.url))
             page = context.new_page()
             page.goto((DOCS / "index.html").as_uri())
-            check(page.locator("main > section:visible").count() == 6, "no-JS: all six sections visible")
+            check(page.locator("main > section:visible").count() == len(section_ids), "no-JS: all sections visible")
             check(page.locator("[role=tab]").count() == 0, "no-JS: links retain native anchor semantics")
             page.locator("#tab-lifecycle").click()
             check(page.url.endswith("#lifecycle"), "no-JS: section anchor navigation")

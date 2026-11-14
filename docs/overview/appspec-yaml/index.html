@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc 3.13" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <meta name="author" content="James Dixson" />
+  <title>AppSpec v2: YAML apps, core operations, and a beads clone</title>
+  <style>
+
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+  <style type="text/css">:root { color-scheme: light; }
+html, body { background: #f6f8fb; color: #24324a; }
+body { max-width: 1040px; margin: 0 auto; padding: 3rem 2rem 5rem; font-family: system-ui, -apple-system, sans-serif; line-height: 1.7; }
+h1, h2, h3 { color: #17375e; line-height: 1.25; }
+h1 { font-size: 2.35rem; }
+h2 { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid #d4deeb; }
+a { color: #175ca0; }
+p, li { max-width: 88ch; }
+#TOC { padding: 1.1rem 1.7rem; background: #eaf0f8; border-radius: 8px; }
+pre { background: #fff; border: 1px solid #d4deeb; border-radius: 6px; padding: 1rem; overflow-x: auto; line-height: 1.5; }
+code { font-size: 0.88em; }
+table { width: 100%; border-collapse: collapse; margin: 1.5rem 0; font-size: .94rem; }
+th, td { text-align: left; vertical-align: top; padding: .7rem; border-bottom: 1px solid #d4deeb; }
+th { background: #eaf0f8; }
+img { display: block; box-sizing: border-box; max-width: 100%; height: auto; margin: 1.5rem auto; padding: 1.2rem; background: white; border: 1px solid #d4deeb; border-radius: 8px; }
+figure { margin: 1.5rem 0; }
+figcaption { font-size: .9rem; color: #52657c; text-align: center; }
+@media (max-width: 650px) { body { padding: 1.25rem; } h1 { font-size: 1.8rem; } table { display: block; overflow-x: auto; } }
+@media print { html, body { background: white; } body { max-width: none; padding: 0; } h2, h3 { break-after: avoid; } img, tr { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">AppSpec v2: YAML apps, core operations, and a beads
+clone</h1>
+<p class="author">James Dixson</p>
+</header>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#appspec-v2-yaml-apps-core-operations-and-a-beads-clone" id="toc-appspec-v2-yaml-apps-core-operations-and-a-beads-clone">AppSpec
+v2: YAML apps, core operations, and a beads clone</a>
+<ul>
+<li><a href="#1-the-generic-app-schema" id="toc-1-the-generic-app-schema">1. The generic app schema</a></li>
+<li><a href="#2-the-core-execution-model" id="toc-2-the-core-execution-model">2. The core execution model</a></li>
+<li><a href="#3-the-app-definition-is-itself-a-graph" id="toc-3-the-app-definition-is-itself-a-graph">3. The app definition is
+itself a graph</a></li>
+<li><a href="#4-worked-example-the-beads-clone" id="toc-4-worked-example-the-beads-clone">4. Worked example: the beads
+clone</a></li>
+<li><a href="#5-what-remains-to-specify" id="toc-5-what-remains-to-specify">5. What remains to specify</a></li>
+<li><a href="#6-sources-and-editable-diagrams" id="toc-6-sources-and-editable-diagrams">6. Sources and editable
+diagrams</a></li>
+<li><a href="#appendix-a-complete-proposed-beads-yaml" id="toc-appendix-a-complete-proposed-beads-yaml">Appendix A. Complete
+proposed beads YAML</a></li>
+<li><a href="#appendix-b-complete-proposed-meta-app-yaml" id="toc-appendix-b-complete-proposed-meta-app-yaml">Appendix B. Complete
+proposed meta-app YAML</a></li>
+</ul></li>
+</ul>
+</nav>
+<h1 id="appspec-v2-yaml-apps-core-operations-and-a-beads-clone">AppSpec
+v2: YAML apps, core operations, and a beads clone</h1>
+<p>An app describes the records a user works with, the changes allowed
+to those records, the questions the system can answer, and the commands
+exposed to users. In the proposed AppSpec v2 design, YAML expresses that
+definition. PIM imports the definition as a graph, records changes in
+its journal, and derives readable views from that journal.</p>
+<p><strong>Status: proposed, not an implemented YAML contract.</strong>
+This guide explains <a href="https://github.com/dixson3/pim/issues/50">issue #50</a> and its <a href="../../proposals/appspec-as-graph-journal-write-view-read.md">AppSpec-as-graph
+proposal</a>. The proposal awaits the ADR process. Its rule language,
+canonical graph hashing, and several helpers remain design work. The
+examples below are explanatory source material, not files that the
+current CLI can load. Reviewed against the repository on 2026-11-07.</p>
+<p>The current <a href="../../../crates/pim-core/src/appspec.rs">Rust
+AppSpec</a> loads TOML with top-level <code>app</code>,
+<code>kinds</code>, <code>label_sets</code>, <code>edge_types</code>,
+<code>transitions</code>, <code>readiness</code>, and
+<code>commands</code>. The proposed YAML reorganizes this into
+<code>app</code> identity plus four sections: <code>admission</code>,
+<code>views</code>, <code>commands</code>, and <code>surface</code>.
+YAML and TOML are intended to be interchangeable serializations of the
+same definition graph.</p>
+<h2 id="1-the-generic-app-schema">1. The generic app schema</h2>
+<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHN0eWxlPSdmb250LXNpemU6aW5pdGlhbDsnIGNsYXNzPSJwaWtjaHIiIHZpZXdCb3g9IjAgMCA3ODEuOTIgNTA4LjMyIiBkYXRhLXBpa2Noci1kYXRlPSIyMDI2MDQwMzEwMjk1NiI+CjxwYXRoIGQ9Ik0yLjE2LDk1Ljc2TDMyNi4xNiw5NS43NkwzMjYuMTYsMi4xNkwyLjE2LDIuMTZaIiAgc3R5bGU9ImZpbGw6cmdiKDI0MCwyNDUsMjUyKTtzdHJva2Utd2lkdGg6Mi4xNjtzdHJva2U6cmdiKDM2LDUwLDc0KTsiIC8+Cjx0ZXh0IHg9IjE2NC4xNiIgeT0iMzguODgiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9InJnYigzNiw1MCw3NCkiIGRvbWluYW50LWJhc2VsaW5lPSJjZW50cmFsIj5BcHBTcGVjwqBkb2N1bWVudDwvdGV4dD4KPHRleHQgeD0iMTY0LjE2IiB5PSI1OS4wNCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiKDM2LDUwLDc0KSIgZG9taW5hbnQtYmFzZWxpbmU9ImNlbnRyYWwiPmFwcDrCoG5hbWXCoC/CoHZlcnNpb27CoC/CoHNjaGVtYTwvdGV4dD4KPHBhdGggZD0iTTQ1NS43Niw5NS43Nkw3NzkuNzYsOTUuNzZMNzc5Ljc2LDIuMTZMNDU1Ljc2LDIuMTZaIiAgc3R5bGU9ImZpbGw6cmdiKDI0MCwyNDUsMjUyKTtzdHJva2Utd2lkdGg6Mi4xNjtzdHJva2U6cmdiKDM2LDUwLDc0KTsiIC8+Cjx0ZXh0IHg9IjYxNy43NiIgeT0iMzguODgiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9InJnYigzNiw1MCw3NCkiIGRvbWluYW50LWJhc2VsaW5lPSJjZW50cmFsIj5hZG1pc3Npb248L3RleHQ+Cjx0ZXh0IHg9IjYxNy43NiIgeT0iNTkuMDQiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9InJnYigzNiw1MCw3NCkiIGRvbWluYW50LWJhc2VsaW5lPSJjZW50cmFsIj53cml0ZcKgY29uc3RyYWludHM8L3RleHQ+CjxwYXRoIGQ9Ik00NTUuNzYsMjMyLjU2TDc3OS43NiwyMzIuNTZMNzc5Ljc2LDEzOC45Nkw0NTUuNzYsMTM4Ljk2WiIgIHN0eWxlPSJmaWxsOnJnYigyNDAsMjQ1LDI1Mik7c3Ryb2tlLXdpZHRoOjIuMTY7c3Ryb2tlOnJnYigzNiw1MCw3NCk7IiAvPgo8dGV4dCB4PSI2MTcuNzYiIHk9IjE3NS42OCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiKDM2LDUwLDc0KSIgZG9taW5hbnQtYmFzZWxpbmU9ImNlbnRyYWwiPnZpZXdzPC90ZXh0Pgo8dGV4dCB4PSI2MTcuNzYiIHk9IjE5NS44NCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiKDM2LDUwLDc0KSIgZG9taW5hbnQtYmFzZWxpbmU9ImNlbnRyYWwiPnJ1bGVzwqAvwqBuYW1lZMKgcXVlcmllczwvdGV4dD4KPHBhdGggZD0iTTQ1NS43NiwzNjkuMzZMNzc5Ljc2LDM2OS4zNkw3NzkuNzYsMjc1Ljc2TDQ1NS43NiwyNzUuNzZaIiAgc3R5bGU9ImZpbGw6cmdiKDI0MCwyNDUsMjUyKTtzdHJva2Utd2lkdGg6Mi4xNjtzdHJva2U6cmdiKDM2LDUwLDc0KTsiIC8+Cjx0ZXh0IHg9IjYxNy43NiIgeT0iMzEyLjQ4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSJyZ2IoMzYsNTAsNzQpIiBkb21pbmFudC1iYXNlbGluZT0iY2VudHJhbCI+Y29tbWFuZHM8L3RleHQ+Cjx0ZXh0IHg9IjYxNy43NiIgeT0iMzMyLjY0IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSJyZ2IoMzYsNTAsNzQpIiBkb21pbmFudC1iYXNlbGluZT0iY2VudHJhbCI+YXJndW1lbnRzwqAvwqBlbWl0wqBvcsKgcXVlcnk8L3RleHQ+CjxwYXRoIGQ9Ik00NTUuNzYsNTA2LjE2TDc3OS43Niw1MDYuMTZMNzc5Ljc2LDQxMi41Nkw0NTUuNzYsNDEyLjU2WiIgIHN0eWxlPSJmaWxsOnJnYigyNDAsMjQ1LDI1Mik7c3Ryb2tlLXdpZHRoOjIuMTY7c3Ryb2tlOnJnYigzNiw1MCw3NCk7IiAvPgo8dGV4dCB4PSI2MTcuNzYiIHk9IjQ0OS4yOCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiKDM2LDUwLDc0KSIgZG9taW5hbnQtYmFzZWxpbmU9ImNlbnRyYWwiPnN1cmZhY2U8L3RleHQ+Cjx0ZXh0IHg9IjYxNy43NiIgeT0iNDY5LjQ0IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSJyZ2IoMzYsNTAsNzQpIiBkb21pbmFudC1iYXNlbGluZT0iY2VudHJhbCI+Q0xJwqAvwqBJRHPCoC/CoEpTT048L3RleHQ+CjxwYXRoIGQ9Ik0zMjYuMTYsNDguOTZMMzgzLjc2LDQ4Ljk2IiAgc3R5bGU9ImZpbGw6bm9uZTtzdHJva2Utd2lkdGg6Mi4xNjtzdHJva2U6cmdiKDM2LDUwLDc0KTsiIC8+CjxwYXRoIGQ9Ik0zODMuNzYsNDguOTZMMzgzLjc2LDQ1OS4zNiIgIHN0eWxlPSJmaWxsOm5vbmU7c3Ryb2tlLXdpZHRoOjIuMTY7c3Ryb2tlOnJnYigzNiw1MCw3NCk7IiAvPgo8cG9seWdvbiBwb2ludHM9IjQ1NS43Niw0OC45NiA0NDQuMjQsNTMuMjggNDQ0LjI0LDQ0LjY0IiBzdHlsZT0iZmlsbDpyZ2IoMzYsNTAsNzQpIi8+CjxwYXRoIGQ9Ik0zODMuNzYsNDguOTZMNDUwLDQ4Ljk2IiAgc3R5bGU9ImZpbGw6bm9uZTtzdHJva2Utd2lkdGg6Mi4xNjtzdHJva2U6cmdiKDM2LDUwLDc0KTsiIC8+Cjxwb2x5Z29uIHBvaW50cz0iNDU1Ljc2LDE4NS43NiA0NDQuMjQsMTkwLjA4IDQ0NC4yNCwxODEuNDQiIHN0eWxlPSJmaWxsOnJnYigzNiw1MCw3NCkiLz4KPHBhdGggZD0iTTM4My43NiwxODUuNzZMNDUwLDE4NS43NiIgIHN0eWxlPSJmaWxsOm5vbmU7c3Ryb2tlLXdpZHRoOjIuMTY7c3Ryb2tlOnJnYigzNiw1MCw3NCk7IiAvPgo8cG9seWdvbiBwb2ludHM9IjQ1NS43NiwzMjIuNTYgNDQ0LjI0LDMyNi44OCA0NDQuMjQsMzE4LjI0IiBzdHlsZT0iZmlsbDpyZ2IoMzYsNTAsNzQpIi8+CjxwYXRoIGQ9Ik0zODMuNzYsMzIyLjU2TDQ1MCwzMjIuNTYiICBzdHlsZT0iZmlsbDpub25lO3N0cm9rZS13aWR0aDoyLjE2O3N0cm9rZTpyZ2IoMzYsNTAsNzQpOyIgLz4KPHBvbHlnb24gcG9pbnRzPSI0NTUuNzYsNDU5LjM2IDQ0NC4yNCw0NjMuNjggNDQ0LjI0LDQ1NS4wNCIgc3R5bGU9ImZpbGw6cmdiKDM2LDUwLDc0KSIvPgo8cGF0aCBkPSJNMzgzLjc2LDQ1OS4zNkw0NTAsNDU5LjM2IiAgc3R5bGU9ImZpbGw6bm9uZTtzdHJva2Utd2lkdGg6Mi4xNjtzdHJva2U6cmdiKDM2LDUwLDc0KTsiIC8+Cjwvc3ZnPgoK" title="Figure 1. Ownership of the proposed app definition." alt="An AppSpec document contains app identity and four peer sections: admission, views, commands, and surface." /></p>
+<p>The following is a structural outline. Empty collections show where
+definitions go; they do not establish defaults or optionality. Issue #50
+does not yet define a machine-enforceable JSON Schema, complete types,
+or all required fields.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">app</span><span class="kw">:</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">name</span><span class="kw">:</span><span class="at"> example</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">version</span><span class="kw">:</span><span class="at"> </span><span class="dv">1</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">schema</span><span class="kw">:</span><span class="at"> _schema@1</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">admission</span><span class="kw">:</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">kinds</span><span class="kw">:</span><span class="at"> </span><span class="kw">[]</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">label_sets</span><span class="kw">:</span><span class="at"> </span><span class="kw">[]</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">edge_types</span><span class="kw">:</span><span class="at"> </span><span class="kw">[]</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">transitions</span><span class="kw">:</span><span class="at"> </span><span class="kw">[]</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">invariants</span><span class="kw">:</span><span class="at"> </span><span class="kw">[]</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="fu">views</span><span class="kw">:</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">rules</span><span class="kw">:</span><span class="at"> </span><span class="kw">[]</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">queries</span><span class="kw">:</span><span class="at"> </span><span class="kw">{}</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="fu">commands</span><span class="kw">:</span><span class="at"> </span><span class="kw">[]</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="fu">surface</span><span class="kw">:</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">binary</span><span class="kw">:</span><span class="at"> example</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">ids</span><span class="kw">:</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">scheme</span><span class="kw">:</span><span class="fu"> </span><span class="at">short-hash</span><span class="kw">,</span><span class="at"> </span><span class="fu">prefix</span><span class="kw">:</span><span class="fu"> </span><span class="at">example</span><span class="kw">,</span><span class="at"> </span><span class="fu">resolve</span><span class="kw">:</span><span class="fu"> </span><span class="at">short_id </span><span class="kw">}</span></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">json</span><span class="kw">:</span><span class="at"> </span><span class="kw">{}</span></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">unsupported</span><span class="kw">:</span><span class="at"> </span><span class="kw">[]</span></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">conformance</span><span class="kw">:</span><span class="at"> tests/example-conformance/</span></span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Section</th>
+<th style="text-align: left;">Shape in the proposal</th>
+<th style="text-align: left;">Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>app</code></td>
+<td style="text-align: left;">Mapping: <code>name</code>,
+<code>version</code>, <code>schema</code></td>
+<td style="text-align: left;">Identify the app and the meta-app
+describing its definition.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>admission</code></td>
+<td style="text-align: left;">Mapping of declaration lists</td>
+<td style="text-align: left;">Check proposed writes against kinds,
+labels, edges, transitions, and invariants.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>views</code></td>
+<td style="text-align: left;">Rule list and named query mapping</td>
+<td style="text-align: left;">Derive facts and query results from
+journal state.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>commands</code></td>
+<td style="text-align: left;">List of named command mappings</td>
+<td style="text-align: left;">Bind arguments, read views, and emit
+changes or select a query.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>surface</code></td>
+<td style="text-align: left;">Adapter mapping</td>
+<td style="text-align: left;">Define command-line identity, user-facing
+IDs, output shape, and compatibility limits.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="admission-what-may-be-written">Admission: what may be
+written</h3>
+<p><code>kinds</code> declare record categories. A kind can name
+required properties, permitted statuses, and its initial status.
+<code>label_sets</code> constrain labels such as type or priority,
+including exclusivity and applicable kinds. <code>edge_types</code>
+constrain directed relationships by source kind, destination kind, and
+any required edge properties. <code>transitions</code> declare permitted
+status changes. <code>invariants</code> name refusal conditions,
+optionally scoped to commands with <code>on</code>.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Declaration</th>
+<th style="text-align: left;">Fields illustrated by the proposal</th>
+<th style="text-align: left;">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Kind</td>
+<td style="text-align: left;"><code>name</code>,
+<code>required_props</code>, <code>statuses</code>,
+<code>initial_status</code></td>
+<td style="text-align: left;">Record shape and lifecycle
+vocabulary.</td>
+</tr>
+<tr>
+<td style="text-align: left;">Label set</td>
+<td style="text-align: left;"><code>name</code>, <code>values</code>,
+<code>exclusive</code>, <code>applies_to</code></td>
+<td style="text-align: left;">Allowed labels and where they apply.</td>
+</tr>
+<tr>
+<td style="text-align: left;">Edge type</td>
+<td style="text-align: left;"><code>name</code>, <code>from</code>,
+<code>to</code>, <code>required_props</code></td>
+<td style="text-align: left;">Relationship shape; required properties
+are discussed in the section mapping.</td>
+</tr>
+<tr>
+<td style="text-align: left;">Transition</td>
+<td style="text-align: left;"><code>kind</code>, <code>from</code>,
+<code>to</code></td>
+<td style="text-align: left;">Allowed destination statuses for a given
+source status.</td>
+</tr>
+<tr>
+<td style="text-align: left;">Invariant</td>
+<td style="text-align: left;"><code>id</code>, <code>on</code>,
+<code>refuse</code>, <code>message</code></td>
+<td style="text-align: left;">Refusal predicate and user-facing
+explanation.</td>
+</tr>
+</tbody>
+</table>
+<p>The proposed beads YAML also carries <code>blocking</code> and
+<code>readiness</code> on edge declarations. Those fields describe
+read-side behavior, even though the declarations sit under
+<code>admission</code>. The explicit view rules express that behavior.
+Resolving redundancy and precedence between metadata and rules remains
+part of the contract work.</p>
+<p>Admission checks a proposed operation against the view at the current
+head. Validation and append must be serialized per store so another
+writer cannot change the checked state between those steps. A refusal
+appends nothing; admission does not silently repair invalid input.</p>
+<h3 id="views-what-can-be-read">Views: what can be read</h3>
+<p>The engine exposes base relations for nodes, properties, labels,
+edges, external references, operation times, and actors:</p>
+<pre class="text"><code>node(id, kind, status)       prop(id, key, value)
+label(id, set, value)        edge(eid, type, from, to)
+ref(id, kind, target)        op_at(id, at)
+actor_of(id, by)</code></pre>
+<p><code>views.rules</code> contains Datalog-style strings. Read
+<code>head :- body</code> as “the head is true when the body is true.”
+Uppercase identifiers such as <code>N</code> and <code>D</code> are
+variables; <code>_</code> ignores a value; <code>not</code> expresses
+negation. These are proposed conventions, not a finalized parser
+grammar.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">views</span><span class="kw">:</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">rules</span><span class="kw">:</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- </span><span class="st">&quot;done(N) :- node(N, _, S), S in [closed]&quot;</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- </span><span class="st">&quot;ready(N) :- actionable(N), not blocked(N)&quot;</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">queries</span><span class="kw">:</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">ready</span><span class="kw">:</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">select</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="ch">N</span><span class="kw">]</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">where</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">&quot;ready(N)&quot;</span><span class="kw">]</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">order</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">&quot;label(N, priority, _) asc&quot;</span><span class="kw">]</span></span></code></pre></div>
+<p>This excerpt assumes other rules define <code>actionable</code> and
+<code>blocked</code>. Named queries supply <code>select</code>,
+<code>where</code>, and optionally <code>order</code>. The full proposal
+also uses recursion, <code>scc</code>, <code>latest</code>, and
+<code>max</code>; evaluator semantics for these are explicitly
+unresolved.</p>
+<p>Merged history may contain cycles or ambiguous bindings that local
+admission would reject. Views must still build and report those
+violations. They must not make merged history unreadable by rejecting
+it.</p>
+<h3 id="commands-arguments-to-changes-or-answers">Commands: arguments to
+changes or answers</h3>
+<p>A command has a <code>name</code>, optional <code>args</code>,
+optional named <code>invariants</code>, and either an <code>emit</code>
+sequence or a <code>query</code> name. Argument declarations illustrate
+<code>positional</code>, <code>flag</code>, <code>required</code>,
+<code>choices</code>, <code>default</code>, <code>node</code>, and
+<code>repeat</code>. The proposal does not yet define their full typing
+and validation rules.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">commands</span><span class="kw">:</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="fu">name</span><span class="kw">:</span><span class="at"> close</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">args</span><span class="kw">:</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">id</span><span class="kw">,</span><span class="at"> </span><span class="fu">positional</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="kw">,</span><span class="at"> </span><span class="fu">node</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">reason</span><span class="kw">,</span><span class="at"> </span><span class="fu">flag</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">force</span><span class="kw">,</span><span class="at"> </span><span class="fu">flag</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">invariants</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">close-blocked-needs-force</span><span class="kw">]</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">emit</span><span class="kw">:</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">- </span><span class="fu">close</span><span class="kw">:</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">target</span><span class="kw">:</span><span class="fu"> </span><span class="at">$id</span><span class="kw">,</span><span class="at"> </span><span class="fu">reason</span><span class="kw">:</span><span class="fu"> </span><span class="at">$reason </span><span class="kw">}</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">ready</span><span class="kw">,</span><span class="at"> </span><span class="fu">query</span><span class="kw">:</span><span class="fu"> </span><span class="at">ready </span><span class="kw">}</span></span></code></pre></div>
+<p><code>$id</code> and <code>$reason</code> denote argument
+substitution in the sketch. A <code>when</code> field on an emitted
+action conditionally includes that action. <code>@alloc_short_id</code>
+denotes a proposed allocation helper. Neither placeholder syntax nor
+absent-argument behavior should be treated as a stable executable
+contract yet.</p>
+<h3 id="surface-user-facing-compatibility">Surface: user-facing
+compatibility</h3>
+<p><code>surface.binary</code> selects the command-line identity.
+<code>ids</code> describes display and resolution of external IDs.
+<code>json</code> maps internal data into consumer-facing output fields.
+<code>unsupported</code> names verbs the adapter will reject;
+<code>conformance</code> identifies the proposed comparison suite.</p>
+<p>The surface owns no authoritative state. It parses arguments and
+shapes results. Lifecycle checks, ID allocation facts, and dependency
+semantics must remain journal-backed and reproducible from views. A
+derived index may accelerate reads, but it must be rebuildable.</p>
+<h2 id="2-the-core-execution-model">2. The core execution model</h2>
+<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHN0eWxlPSdmb250LXNpemU6aW5pdGlhbDsnIGNsYXNzPSJwaWtjaHIiIHZpZXdCb3g9IjAgMCA5NDcuNTIgMzAzLjg0IiBkYXRhLXBpa2Noci1kYXRlPSIyMDI2MDQwMzEwMjk1NiI+CjxwYXRoIGQ9Ik0yLjE2LDk1Ljc2TDIzOS43Niw5NS43NkwyMzkuNzYsMi4xNkwyLjE2LDIuMTZaIiAgc3R5bGU9ImZpbGw6cmdiKDI0MCwyNDUsMjUyKTtzdHJva2Utd2lkdGg6Mi4xNjtzdHJva2U6cmdiKDM2LDUwLDc0KTsiIC8+Cjx0ZXh0IHg9IjEyMC45NiIgeT0iMzguODgiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9InJnYigzNiw1MCw3NCkiIGRvbWluYW50LWJhc2VsaW5lPSJjZW50cmFsIj5zdXJmYWNlPC90ZXh0Pgo8dGV4dCB4PSIxMjAuOTYiIHk9IjU5LjA0IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSJyZ2IoMzYsNTAsNzQpIiBkb21pbmFudC1iYXNlbGluZT0iY2VudHJhbCI+cGFyc2XCoGFyZ3VtZW50czwvdGV4dD4KPHBvbHlnb24gcG9pbnRzPSIyOTAuMTYsNDguOTYgMjc4LjY0LDUzLjI4IDI3OC42NCw0NC42NCIgc3R5bGU9ImZpbGw6cmdiKDM2LDUwLDc0KSIvPgo8cGF0aCBkPSJNMjM5Ljc2LDQ4Ljk2TDI4NC40LDQ4Ljk2IiAgc3R5bGU9ImZpbGw6bm9uZTtzdHJva2Utd2lkdGg6Mi4xNjtzdHJva2U6cmdiKDM2LDUwLDc0KTsiIC8+CjxwYXRoIGQ9Ik0yOTAuMTYsOTUuNzZMNTI3Ljc2LDk1Ljc2TDUyNy43NiwyLjE2TDI5MC4xNiwyLjE2WiIgIHN0eWxlPSJmaWxsOnJnYigyNDAsMjQ1LDI1Mik7c3Ryb2tlLXdpZHRoOjIuMTY7c3Ryb2tlOnJnYigzNiw1MCw3NCk7IiAvPgo8dGV4dCB4PSI0MDguOTYiIHk9IjM4Ljg4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSJyZ2IoMzYsNTAsNzQpIiBkb21pbmFudC1iYXNlbGluZT0iY2VudHJhbCI+Y29tbWFuZDwvdGV4dD4KPHRleHQgeD0iNDA4Ljk2IiB5PSI1OS4wNCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiKDM2LDUwLDc0KSIgZG9taW5hbnQtYmFzZWxpbmU9ImNlbnRyYWwiPnJlYWTCoGhlYWTCoHZpZXc8L3RleHQ+Cjxwb2x5Z29uIHBvaW50cz0iNTc4LjE2LDQ4Ljk2IDU2Ni42NCw1My4yOCA1NjYuNjQsNDQuNjQiIHN0eWxlPSJmaWxsOnJnYigzNiw1MCw3NCkiLz4KPHBhdGggZD0iTTUyNy43Niw0OC45Nkw1NzIuNCw0OC45NiIgIHN0eWxlPSJmaWxsOm5vbmU7c3Ryb2tlLXdpZHRoOjIuMTY7c3Ryb2tlOnJnYigzNiw1MCw3NCk7IiAvPgo8cGF0aCBkPSJNNTc4LjE2LDk1Ljc2TDgxNS43Niw5NS43Nkw4MTUuNzYsMi4xNkw1NzguMTYsMi4xNloiICBzdHlsZT0iZmlsbDpyZ2IoMjQwLDI0NSwyNTIpO3N0cm9rZS13aWR0aDoyLjE2O3N0cm9rZTpyZ2IoMzYsNTAsNzQpOyIgLz4KPHRleHQgeD0iNjk2Ljk2IiB5PSIzOC44OCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiKDM2LDUwLDc0KSIgZG9taW5hbnQtYmFzZWxpbmU9ImNlbnRyYWwiPmFkbWlzc2lvbjwvdGV4dD4KPHRleHQgeD0iNjk2Ljk2IiB5PSI1OS4wNCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiKDM2LDUwLDc0KSIgZG9taW5hbnQtYmFzZWxpbmU9ImNlbnRyYWwiPmNoZWNrwqBwcm9wb3NlZMKgb3BzPC90ZXh0Pgo8cG9seWdvbiBwb2ludHM9IjgxNS43NiwxMjAuOTYgODExLjQ0LDEwOS40NCA4MjAuMDgsMTA5LjQ0IiBzdHlsZT0iZmlsbDpyZ2IoMzYsNTAsNzQpIi8+CjxwYXRoIGQ9Ik04MTUuNzYsNDguOTZMODE1Ljc2LDExNS4yIiAgc3R5bGU9ImZpbGw6bm9uZTtzdHJva2Utd2lkdGg6Mi4xNjtzdHJva2U6cmdiKDM2LDUwLDc0KTsiIC8+CjxwYXRoIGQ9Ik02ODYuMTYsMTMxLjc2TDY4Ni4xNiwyMTguMTZBMTI5LjYgMTAuOCAwIDAgMCA5NDUuMzYgMjE4LjE2TDk0NS4zNiwxMzEuNzZBMTI5LjYgMTAuOCAwIDAgMCA2ODYuMTYgMTMxLjc2QTEyOS42IDEwLjggMCAwIDAgOTQ1LjM2IDEzMS43NiIgIHN0eWxlPSJmaWxsOnJnYigyNDAsMjQ1LDI1Mik7c3Ryb2tlLXdpZHRoOjIuMTY7c3Ryb2tlOnJnYigzNiw1MCw3NCk7IiAvPgo8dGV4dCB4PSI4MTUuNzYiIHk9IjE3Mi45OCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiKDM2LDUwLDc0KSIgZG9taW5hbnQtYmFzZWxpbmU9ImNlbnRyYWwiPmpvdXJuYWw8L3RleHQ+Cjx0ZXh0IHg9IjgxNS43NiIgeT0iMTkzLjE0IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSJyZ2IoMzYsNTAsNzQpIiBkb21pbmFudC1iYXNlbGluZT0iY2VudHJhbCI+YXBwZW5kwqBhY2NlcHRlZMKgb3BzPC90ZXh0Pgo8cG9seWdvbiBwb2ludHM9IjYzNS43NiwxNzQuOTYgNjQ3LjI4LDE3MC42NCA2NDcuMjgsMTc5LjI4IiBzdHlsZT0iZmlsbDpyZ2IoMzYsNTAsNzQpIi8+CjxwYXRoIGQ9Ik02ODYuMTYsMTc0Ljk2TDY0MS41MiwxNzQuOTYiICBzdHlsZT0iZmlsbDpub25lO3N0cm9rZS13aWR0aDoyLjE2O3N0cm9rZTpyZ2IoMzYsNTAsNzQpOyIgLz4KPHBhdGggZD0iTTM5OC4xNiwyMjEuNzZMNjM1Ljc2LDIyMS43Nkw2MzUuNzYsMTI4LjE2TDM5OC4xNiwxMjguMTZaIiAgc3R5bGU9ImZpbGw6cmdiKDI0MCwyNDUsMjUyKTtzdHJva2Utd2lkdGg6Mi4xNjtzdHJva2U6cmdiKDM2LDUwLDc0KTsiIC8+Cjx0ZXh0IHg9IjUxNi45NiIgeT0iMTY0Ljg4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSJyZ2IoMzYsNTAsNzQpIiBkb21pbmFudC1iYXNlbGluZT0iY2VudHJhbCI+dmlld3M8L3RleHQ+Cjx0ZXh0IHg9IjUxNi45NiIgeT0iMTg1LjA0IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSJyZ2IoMzYsNTAsNzQpIiBkb21pbmFudC1iYXNlbGluZT0iY2VudHJhbCI+Zm9sZMKgam91cm5hbDwvdGV4dD4KPHBvbHlnb24gcG9pbnRzPSIzNDcuNzYsMTc0Ljk2IDM1OS4yOCwxNzAuNjQgMzU5LjI4LDE3OS4yOCIgc3R5bGU9ImZpbGw6cmdiKDM2LDUwLDc0KSIvPgo8cGF0aCBkPSJNMzk4LjE2LDE3NC45NkwzNTMuNTIsMTc0Ljk2IiAgc3R5bGU9ImZpbGw6bm9uZTtzdHJva2Utd2lkdGg6Mi4xNjtzdHJva2U6cmdiKDM2LDUwLDc0KTsiIC8+CjxwYXRoIGQ9Ik0xMTAuMTYsMjIxLjc2TDM0Ny43NiwyMjEuNzZMMzQ3Ljc2LDEyOC4xNkwxMTAuMTYsMTI4LjE2WiIgIHN0eWxlPSJmaWxsOnJnYigyNDAsMjQ1LDI1Mik7c3Ryb2tlLXdpZHRoOjIuMTY7c3Ryb2tlOnJnYigzNiw1MCw3NCk7IiAvPgo8dGV4dCB4PSIyMjguOTYiIHk9IjE2NC44OCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiKDM2LDUwLDc0KSIgZG9taW5hbnQtYmFzZWxpbmU9ImNlbnRyYWwiPnN1cmZhY2U8L3RleHQ+Cjx0ZXh0IHg9IjIyOC45NiIgeT0iMTg1LjA0IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSJyZ2IoMzYsNTAsNzQpIiBkb21pbmFudC1iYXNlbGluZT0iY2VudHJhbCI+c2hhcGXCoHJlc3BvbnNlPC90ZXh0Pgo8dGV4dCB4PSI1MTYuOTYiIHk9IjI4Ni41NiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiKDM2LDUwLDc0KSIgZG9taW5hbnQtYmFzZWxpbmU9ImNlbnRyYWwiPlJlamVjdGVkwqB3cml0ZXPCoGRvwqBub3TCoGFwcGVuZC48L3RleHQ+Cjwvc3ZnPgoK" title="Figure 2. A successful write and its derived read result." alt="Arguments pass from the surface to a command and admission; accepted operations enter the journal, which supplies views and shaped responses." /></p>
+<p>A write follows this sequence:</p>
+<ol type="1">
+<li>The surface parses a verb and arguments and resolves user-facing
+references.</li>
+<li>The command reads the current view and expands its operation
+templates.</li>
+<li>Admission checks the proposed changes, including command-specific
+invariants.</li>
+<li>Accepted operations append to the journal under the same store
+serialization boundary as validation.</li>
+<li>Views fold journal data into readable facts; the surface formats the
+result.</li>
+</ol>
+<p>A read-only command such as <code>ready</code> selects its named view
+query and returns a shaped result without appending operations. The
+diagram shows the successful write path; refusal ends before append.
+Exact atomicity of a multi-operation command is still a contract to
+specify.</p>
+<h3 id="actual-journal-operations-versus-command-helpers">Actual journal
+operations versus command helpers</h3>
+<p>The current <a href="../../../crates/pim-core/src/model.rs">core
+<code>Op</code> enum</a> defines the following journal vocabulary.
+Operation names below use their snake-case wire spelling. Target
+identity and provenance belong to the surrounding operation envelope; a
+template&#39;s <code>target</code> is not necessarily a field inside the
+core operation itself.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Actual core operation</th>
+<th style="text-align: left;">Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>create</code></td>
+<td style="text-align: left;">Create a node with a kind and initial
+properties.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>set</code></td>
+<td style="text-align: left;">Set one property, using the field&#39;s merge
+policy.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>close</code>,
+<code>reopen</code></td>
+<td style="text-align: left;">Set closed/open lifecycle state.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>tombstone</code></td>
+<td style="text-align: left;">Mark a node deleted; further operations
+are rejected.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>edge_add</code>,
+<code>edge_remove</code></td>
+<td style="text-align: left;">Add or remove an outgoing typed edge.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>label_add</code>,
+<code>label_remove</code></td>
+<td style="text-align: left;">Add or remove a label.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>ref_add</code>,
+<code>ref_remove</code></td>
+<td style="text-align: left;">Attach or detach an external
+reference.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>comment</code></td>
+<td style="text-align: left;">Append a comment.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>gate_resolve</code></td>
+<td style="text-align: left;">Record gate resolution and its actor.</td>
+</tr>
+</tbody>
+</table>
+<p>The YAML examples are command templates, not serialized journal
+entries. In particular, the proposed <code>set: {props: {...}}</code>
+shorthand must expand into one or more core
+<code>Set {field, value}</code> operations. Likewise, a template list of
+labels must expand into individual label operations. The compiler must
+supply targets, identifiers, timestamps, and provenance as required by
+the actual envelope.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Helper in the proposal</th>
+<th style="text-align: left;">Intended role</th>
+<th style="text-align: left;">Status relative to core
+<code>Op</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>compile_document</code></td>
+<td style="text-align: left;">Turn an app definition into content-keyed
+configuration nodes and edges.</td>
+<td style="text-align: left;">Proposed compiler primitive; not an
+<code>Op</code> variant.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>formula_pour</code></td>
+<td style="text-align: left;">Instantiate a formula&#39;s graph as journal
+changes.</td>
+<td style="text-align: left;">Higher-level expansion; not an
+<code>Op</code> variant.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>close_open_bindings</code></td>
+<td style="text-align: left;">Close existing active bindings before a
+replacement is created.</td>
+<td style="text-align: left;">Proposed compound helper; not an
+<code>Op</code> variant.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>@alloc_short_id</code></td>
+<td style="text-align: left;">Allocate and record a beads-compatible
+external ID.</td>
+<td style="text-align: left;">Proposed allocator; collision and
+dotted-ID semantics remain open.</td>
+</tr>
+</tbody>
+</table>
+<p>The proposal calls <code>compile_document</code> the additional
+engine primitive. That statement does not define the expansion semantics
+of the other helpers; they still need a concrete contract. None licenses
+a write path that bypasses the journal.</p>
+<h2 id="3-the-app-definition-is-itself-a-graph">3. The app definition is
+itself a graph</h2>
+<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHN0eWxlPSdmb250LXNpemU6aW5pdGlhbDsnIGNsYXNzPSJwaWtjaHIiIHZpZXdCb3g9IjAgMCAxMDE5LjUyIDM3Mi4yNCIgZGF0YS1waWtjaHItZGF0ZT0iMjAyNjA0MDMxMDI5NTYiPgo8cGF0aCBkPSJNMi4xNiw4OC41NkwyMzIuNTYsODguNTZMMjMyLjU2LDIuMTZMMi4xNiwyLjE2WiIgIHN0eWxlPSJmaWxsOnJnYigyNDAsMjQ1LDI1Mik7c3Ryb2tlLXdpZHRoOjIuMTY7c3Ryb2tlOnJnYigzNiw1MCw3NCk7IiAvPgo8dGV4dCB4PSIxMTcuMzYiIHk9IjM1LjI4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSJyZ2IoMzYsNTAsNzQpIiBkb21pbmFudC1iYXNlbGluZT0iY2VudHJhbCI+YmluZGluZzwvdGV4dD4KPHRleHQgeD0iMTE3LjM2IiB5PSI1NS40NCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiKDM2LDUwLDc0KSIgZG9taW5hbnQtYmFzZWxpbmU9ImNlbnRyYWwiPm5hbWVzcGFjZcKgL8KgYWN0aXZlPC90ZXh0Pgo8cGF0aCBkPSJNMzc2LjU2LDg4LjU2TDYwNi45Niw4OC41Nkw2MDYuOTYsMi4xNkwzNzYuNTYsMi4xNloiICBzdHlsZT0iZmlsbDpyZ2IoMjQwLDI0NSwyNTIpO3N0cm9rZS13aWR0aDoyLjE2O3N0cm9rZTpyZ2IoMzYsNTAsNzQpOyIgLz4KPHRleHQgeD0iNDkxLjc2IiB5PSIzNS4yOCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiKDM2LDUwLDc0KSIgZG9taW5hbnQtYmFzZWxpbmU9ImNlbnRyYWwiPmFwcDwvdGV4dD4KPHRleHQgeD0iNDkxLjc2IiB5PSI1NS40NCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiKDM2LDUwLDc0KSIgZG9taW5hbnQtYmFzZWxpbmU9ImNlbnRyYWwiPm5hbWXCoC/CoHZlcnNpb27CoC/CoGhhc2g8L3RleHQ+CjxwYXRoIGQ9Ik03ODYuOTYsODguNTZMMTAxNy4zNiw4OC41NkwxMDE3LjM2LDIuMTZMNzg2Ljk2LDIuMTZaIiAgc3R5bGU9ImZpbGw6cmdiKDI0MCwyNDUsMjUyKTtzdHJva2Utd2lkdGg6Mi4xNjtzdHJva2U6cmdiKDM2LDUwLDc0KTsiIC8+Cjx0ZXh0IHg9IjkwMi4xNiIgeT0iMzUuMjgiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9InJnYigzNiw1MCw3NCkiIGRvbWluYW50LWJhc2VsaW5lPSJjZW50cmFsIj5fc2NoZW1hQDE8L3RleHQ+Cjx0ZXh0IHg9IjkwMi4xNiIgeT0iNTUuNDQiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9InJnYigzNiw1MCw3NCkiIGRvbWluYW50LWJhc2VsaW5lPSJjZW50cmFsIj5tZXRhLWFwcDwvdGV4dD4KPHBvbHlnb24gcG9pbnRzPSIzNzYuNTYsNDUuMzYgMzY1LjA0LDQ5LjY4IDM2NS4wNCw0MS4wNCIgc3R5bGU9ImZpbGw6cmdiKDM2LDUwLDc0KSIvPgo8cGF0aCBkPSJNMjMyLjU2LDQ1LjM2TDM3MC44LDQ1LjM2IiAgc3R5bGU9ImZpbGw6bm9uZTtzdHJva2Utd2lkdGg6Mi4xNjtzdHJva2U6cmdiKDM2LDUwLDc0KTsiIC8+Cjx0ZXh0IHg9IjMwNC41NiIgeT0iMzMuNjYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9InJnYigzNiw1MCw3NCkiIGRvbWluYW50LWJhc2VsaW5lPSJjZW50cmFsIj5iaW5kczwvdGV4dD4KPHBvbHlnb24gcG9pbnRzPSI3ODYuOTYsNDUuMzYgNzc1LjQ0LDQ5LjY4IDc3NS40NCw0MS4wNCIgc3R5bGU9ImZpbGw6cmdiKDM2LDUwLDc0KSIvPgo8cGF0aCBkPSJNNjA2Ljk2LDQ1LjM2TDc4MS4yLDQ1LjM2IiAgc3R5bGU9ImZpbGw6bm9uZTtzdHJva2Utd2lkdGg6Mi4xNjtzdHJva2U6cmdiKDM2LDUwLDc0KTsiIC8+Cjx0ZXh0IHg9IjY5Ni45NiIgeT0iMzMuNjYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9InJnYigzNiw1MCw3NCkiIGRvbWluYW50LWJhc2VsaW5lPSJjZW50cmFsIj5jb25mb3Jtc190bzwvdGV4dD4KPHBhdGggZD0iTTM3Ni41NiwyOTAuMTZMNjA2Ljk2LDI5MC4xNkw2MDYuOTYsMjAzLjc2TDM3Ni41NiwyMDMuNzZaIiAgc3R5bGU9ImZpbGw6cmdiKDI0MCwyNDUsMjUyKTtzdHJva2Utd2lkdGg6Mi4xNjtzdHJva2U6cmdiKDM2LDUwLDc0KTsiIC8+Cjx0ZXh0IHg9IjQ5MS43NiIgeT0iMjM2Ljg4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSJyZ2IoMzYsNTAsNzQpIiBkb21pbmFudC1iYXNlbGluZT0iY2VudHJhbCI+Y29tbWFuZDwvdGV4dD4KPHRleHQgeD0iNDkxLjc2IiB5PSIyNTcuMDQiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9InJnYigzNiw1MCw3NCkiIGRvbWluYW50LWJhc2VsaW5lPSJjZW50cmFsIj5uYW1lPC90ZXh0Pgo8cGF0aCBkPSJNNzg2Ljk2LDI5MC4xNkwxMDE3LjM2LDI5MC4xNkwxMDE3LjM2LDIwMy43Nkw3ODYuOTYsMjAzLjc2WiIgIHN0eWxlPSJmaWxsOnJnYigyNDAsMjQ1LDI1Mik7c3Ryb2tlLXdpZHRoOjIuMTY7c3Ryb2tlOnJnYigzNiw1MCw3NCk7IiAvPgo8dGV4dCB4PSI5MDIuMTYiIHk9IjIzNi44OCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiKDM2LDUwLDc0KSIgZG9taW5hbnQtYmFzZWxpbmU9ImNlbnRyYWwiPnRlbXBsYXRlPC90ZXh0Pgo8dGV4dCB4PSI5MDIuMTYiIHk9IjI1Ny4wNCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiKDM2LDUwLDc0KSIgZG9taW5hbnQtYmFzZWxpbmU9ImNlbnRyYWwiPm9wPC90ZXh0Pgo8cGF0aCBkPSJNMi4xNiwyOTAuMTZMMjMyLjU2LDI5MC4xNkwyMzIuNTYsMjAzLjc2TDIuMTYsMjAzLjc2WiIgIHN0eWxlPSJmaWxsOnJnYigyNDAsMjQ1LDI1Mik7c3Ryb2tlLXdpZHRoOjIuMTY7c3Ryb2tlOnJnYigzNiw1MCw3NCk7IiAvPgo8dGV4dCB4PSIxMTcuMzYiIHk9IjIzNi44OCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiKDM2LDUwLDc0KSIgZG9taW5hbnQtYmFzZWxpbmU9ImNlbnRyYWwiPnF1ZXJ5PC90ZXh0Pgo8dGV4dCB4PSIxMTcuMzYiIHk9IjI1Ny4wNCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiKDM2LDUwLDc0KSIgZG9taW5hbnQtYmFzZWxpbmU9ImNlbnRyYWwiPnNlbGVjdMKgL8Kgd2hlcmU8L3RleHQ+Cjxwb2x5Z29uIHBvaW50cz0iNDkxLjc2LDIwMy43NiA0ODcuNDQsMTkyLjI0IDQ5Ni4wOCwxOTIuMjQiIHN0eWxlPSJmaWxsOnJnYigzNiw1MCw3NCkiLz4KPHBhdGggZD0iTTQ5MS43Niw4OC41Nkw0OTEuNzYsMTk4IiAgc3R5bGU9ImZpbGw6bm9uZTtzdHJva2Utd2lkdGg6Mi4xNjtzdHJva2U6cmdiKDM2LDUwLDc0KTsiIC8+Cjx0ZXh0IHg9IjQ5MS43NiIgeT0iMTQ2LjE2IiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZpbGw9InJnYigzNiw1MCw3NCkiIGRvbWluYW50LWJhc2VsaW5lPSJjZW50cmFsIj5kZWNsYXJlczwvdGV4dD4KPHBvbHlnb24gcG9pbnRzPSI3ODYuOTYsMjQ2Ljk2IDc3NS40NCwyNTEuMjggNzc1LjQ0LDI0Mi42NCIgc3R5bGU9ImZpbGw6cmdiKDM2LDUwLDc0KSIvPgo8cGF0aCBkPSJNNjA2Ljk2LDI0Ni45Nkw3ODEuMiwyNDYuOTYiICBzdHlsZT0iZmlsbDpub25lO3N0cm9rZS13aWR0aDoyLjE2O3N0cm9rZTpyZ2IoMzYsNTAsNzQpOyIgLz4KPHRleHQgeD0iNjk2Ljk2IiB5PSIyMzUuMjYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9InJnYigzNiw1MCw3NCkiIGRvbWluYW50LWJhc2VsaW5lPSJjZW50cmFsIj5lbWl0czwvdGV4dD4KPHBvbHlnb24gcG9pbnRzPSIyMzIuNTYsMjQ2Ljk2IDI0NC4wOCwyNDIuNjQgMjQ0LjA4LDI1MS4yOCIgc3R5bGU9ImZpbGw6cmdiKDM2LDUwLDc0KSIvPgo8cGF0aCBkPSJNMzc2LjU2LDI0Ni45NkwyMzguMzIsMjQ2Ljk2IiAgc3R5bGU9ImZpbGw6bm9uZTtzdHJva2Utd2lkdGg6Mi4xNjtzdHJva2U6cmdiKDM2LDUwLDc0KTsiIC8+Cjx0ZXh0IHg9IjMwNC41NiIgeT0iMjM1LjI2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSJyZ2IoMzYsNTAsNzQpIiBkb21pbmFudC1iYXNlbGluZT0iY2VudHJhbCI+YW5zd2VyczwvdGV4dD4KPHRleHQgeD0iNDkxLjc2IiB5PSIzNTQuOTYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9InJnYigzNiw1MCw3NCkiIGRvbWluYW50LWJhc2VsaW5lPSJjZW50cmFsIj5BwqBjb21tYW5kwqBlbWl0c8Kgd3JpdGVzwqBvcsKgYW5zd2Vyc8KgYcKgcXVlcnkuPC90ZXh0Pgo8L3N2Zz4KCg==" title="Figure 3. Representative relationships in the proposed configuration graph." alt="A namespace binding points to an app that conforms to the schema meta-app. The app declares commands, which emit templates or answer queries." /></p>
+<p>The proposal imports app definitions into the <code>_config</code>
+namespace as content-keyed subgraphs. Each declared kind, rule, command,
+and other item becomes a node. Typed edges preserve the relationships
+between those declarations. The diagram is a representative subset; an
+individual command emits changes or answers a query, rather than
+necessarily doing both.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Meta-app node kinds</th>
+<th style="text-align: left;">Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>app</code>, <code>kind</code>,
+<code>label_set</code>, <code>edge_type</code></td>
+<td style="text-align: left;">Describe app identity and domain
+vocabulary.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>transition</code>,
+<code>invariant</code></td>
+<td style="text-align: left;">Describe permitted changes and refusal
+rules.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>rule</code>, <code>query</code></td>
+<td style="text-align: left;">Describe derived facts and read
+interfaces.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>command</code>, <code>arg</code>,
+<code>template</code>, <code>surface</code></td>
+<td style="text-align: left;">Describe commands and their user-facing
+adapter.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>binding</code>,
+<code>namespace</code>, <code>settings</code></td>
+<td style="text-align: left;">Describe configuration and namespace
+selection.</td>
+</tr>
+</tbody>
+</table>
+<p>The proposed relationships include <code>declares</code>,
+<code>from_kind</code>, <code>to_kind</code>, <code>applies_to</code>,
+<code>has_arg</code>, <code>emits</code>, <code>answers</code>,
+<code>uses</code>, <code>conforms_to</code>, and <code>binds</code>.
+<code>_schema@1</code> is the meta-app declaring this vocabulary. It
+describes itself using the same model; the bootstrap and validation
+details still need specification.</p>
+<p><code>app_hash</code> is intended to identify a canonical subgraph,
+with a separate byte hash retained as evidence of the imported document.
+The canonicalization algorithm is not specified yet. An app version
+produces a new subgraph; a binding chooses the active app for a
+namespace. Existing records retain their app stamp, so a
+<code>stale_stamp</code> view can identify records associated with a
+different definition from the current binding.</p>
+<p>This guide does not change the accepted architecture or the existing
+overview&#39;s implementation status. The main overview remains unchanged
+because this document explains an unaccepted proposal, not an
+implementation milestone.</p>
+<h2 id="4-worked-example-the-beads-clone">4. Worked example: the beads
+clone</h2>
+<p>The proposal&#39;s first surface is a <code>bd</code>-compatible adapter.
+<a href="https://github.com/dixson3/pim/issues/29">Issue #29</a> owns
+consumer behavior and the conformance suite; <a href="https://github.com/dixson3/pim/issues/30">issue #30</a> owns the
+emulator implementation. The example here describes the proposed
+implementation, not a completed drop-in replacement.</p>
+<h3 id="records-and-labels">Records and labels</h3>
+<p>The sample defines four kinds: <code>issue</code>, <code>epic</code>,
+<code>molecule</code>, and <code>gate</code>. Issues require a title and
+use <code>open</code>, <code>in_progress</code>, <code>blocked</code>,
+<code>deferred</code>, or <code>closed</code>. Molecules additionally
+require <code>formula</code>; gates require <code>await_type</code>. The
+sample specifies <code>initial_status: open</code> for issues; it does
+not explicitly give initial statuses for every other kind.</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">app</span><span class="kw">:</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">beads</span><span class="kw">,</span><span class="at"> </span><span class="fu">version</span><span class="kw">:</span><span class="fu"> </span><span class="dv">1</span><span class="kw">,</span><span class="at"> </span><span class="fu">schema</span><span class="kw">:</span><span class="fu"> </span><span class="at">_schema@1 </span><span class="kw">}</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="fu">admission</span><span class="kw">:</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">kinds</span><span class="kw">:</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- </span><span class="fu">name</span><span class="kw">:</span><span class="at"> issue</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">required_props</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">title</span><span class="kw">]</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">statuses</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">open</span><span class="kw">,</span><span class="at"> in_progress</span><span class="kw">,</span><span class="at"> blocked</span><span class="kw">,</span><span class="at"> deferred</span><span class="kw">,</span><span class="at"> closed</span><span class="kw">]</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">initial_status</span><span class="kw">:</span><span class="at"> open</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">epic</span><span class="kw">,</span><span class="at"> </span><span class="fu">required_props</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">title</span><span class="kw">],</span><span class="at"> </span><span class="fu">statuses</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">open</span><span class="kw">,</span><span class="at"> closed</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">molecule</span><span class="kw">,</span><span class="at"> </span><span class="fu">required_props</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">title</span><span class="kw">,</span><span class="at"> formula</span><span class="kw">],</span><span class="at"> </span><span class="fu">statuses</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">open</span><span class="kw">,</span><span class="at"> closed</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">gate</span><span class="kw">,</span><span class="at"> </span><span class="fu">required_props</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">title</span><span class="kw">,</span><span class="at"> await_type</span><span class="kw">],</span><span class="at"> </span><span class="fu">statuses</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">open</span><span class="kw">,</span><span class="at"> closed</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">label_sets</span><span class="kw">:</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">type</span><span class="kw">,</span><span class="at"> </span><span class="fu">values</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">task</span><span class="kw">,</span><span class="at"> bug</span><span class="kw">,</span><span class="at"> feature</span><span class="kw">,</span><span class="at"> chore</span><span class="kw">],</span><span class="at"> </span><span class="fu">exclusive</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="kw">,</span><span class="at"> </span><span class="fu">applies_to</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">issue</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">priority</span><span class="kw">,</span><span class="at"> </span><span class="fu">values</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">p0</span><span class="kw">,</span><span class="at"> p1</span><span class="kw">,</span><span class="at"> p2</span><span class="kw">,</span><span class="at"> p3</span><span class="kw">,</span><span class="at"> p4</span><span class="kw">],</span><span class="at"> </span><span class="fu">exclusive</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="at"> </span><span class="kw">}</span></span></code></pre></div>
+<p>This is an excerpt. The complete proposed document appears in the
+appendix. Exclusivity expresses the label constraint; exact cardinality
+and label replacement behavior need to be specified before enforcing
+compatibility with real <code>bd</code>.</p>
+<h3 id="directed-dependencies-and-readiness">Directed dependencies and
+readiness</h3>
+<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHN0eWxlPSdmb250LXNpemU6aW5pdGlhbDsnIGNsYXNzPSJwaWtjaHIiIHZpZXdCb3g9IjAgMCA3MTUuOTY4IDQyMi42NCIgZGF0YS1waWtjaHItZGF0ZT0iMjAyNjA0MDMxMDI5NTYiPgo8cGF0aCBkPSJNMTUuNDA4LDk1Ljc2TDI3NC42MDgsOTUuNzZMMjc0LjYwOCwyLjE2TDE1LjQwOCwyLjE2WiIgIHN0eWxlPSJmaWxsOnJnYigyNDAsMjQ1LDI1Mik7c3Ryb2tlLXdpZHRoOjIuMTY7c3Ryb2tlOnJnYigzNiw1MCw3NCk7IiAvPgo8dGV4dCB4PSIxNDUuMDA4IiB5PSIzOC44OCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiKDM2LDUwLDc0KSIgZG9taW5hbnQtYmFzZWxpbmU9ImNlbnRyYWwiPkE6wqBwYWNrYWdlwqByZWxlYXNlPC90ZXh0Pgo8dGV4dCB4PSIxNDUuMDA4IiB5PSI1OS4wNCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiKDM2LDUwLDc0KSIgZG9taW5hbnQtYmFzZWxpbmU9ImNlbnRyYWwiPm9wZW47wqBibG9ja2VkPC90ZXh0Pgo8cGF0aCBkPSJNNDU0LjYwOCw5NS43Nkw3MTMuODA4LDk1Ljc2TDcxMy44MDgsMi4xNkw0NTQuNjA4LDIuMTZaIiAgc3R5bGU9ImZpbGw6cmdiKDI0MCwyNDUsMjUyKTtzdHJva2Utd2lkdGg6Mi4xNjtzdHJva2U6cmdiKDM2LDUwLDc0KTsiIC8+Cjx0ZXh0IHg9IjU4NC4yMDgiIHk9IjM4Ljg4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSJyZ2IoMzYsNTAsNzQpIiBkb21pbmFudC1iYXNlbGluZT0iY2VudHJhbCI+QjrCoGZpeMKgdGVzdHM8L3RleHQ+Cjx0ZXh0IHg9IjU4NC4yMDgiIHk9IjU5LjA0IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSJyZ2IoMzYsNTAsNzQpIiBkb21pbmFudC1iYXNlbGluZT0iY2VudHJhbCI+b3BlbjvCoHJlYWR5PC90ZXh0Pgo8cG9seWdvbiBwb2ludHM9IjQ1NC42MDgsNDguOTYgNDQzLjA4OCw1My4yOCA0NDMuMDg4LDQ0LjY0IiBzdHlsZT0iZmlsbDpyZ2IoMzYsNTAsNzQpIi8+CjxwYXRoIGQ9Ik0yNzQuNjA4LDQ4Ljk2TDQ0OC44NDgsNDguOTYiICBzdHlsZT0iZmlsbDpub25lO3N0cm9rZS13aWR0aDoyLjE2O3N0cm9rZTpyZ2IoMzYsNTAsNzQpOyIgLz4KPHRleHQgeD0iMzY0LjYwOCIgeT0iMzcuMjYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9InJnYigzNiw1MCw3NCkiIGRvbWluYW50LWJhc2VsaW5lPSJjZW50cmFsIj5ibG9ja3M8L3RleHQ+Cjx0ZXh0IHg9IjM2NC42MDgiIHk9IjYwLjY2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSJyZ2IoMzYsNTAsNzQpIiBkb21pbmFudC1iYXNlbGluZT0iY2VudHJhbCI+QcKgZGVwZW5kc8Kgb27CoEI8L3RleHQ+CjxwYXRoIGQ9Ik00NTQuNjA4LDM0Ny43Nkw3MTMuODA4LDM0Ny43Nkw3MTMuODA4LDI1NC4xNkw0NTQuNjA4LDI1NC4xNloiICBzdHlsZT0iZmlsbDpyZ2IoMjQwLDI0NSwyNTIpO3N0cm9rZS13aWR0aDoyLjE2O3N0cm9rZTpyZ2IoMzYsNTAsNzQpOyIgLz4KPHRleHQgeD0iNTg0LjIwOCIgeT0iMjkwLjg4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSJyZ2IoMzYsNTAsNzQpIiBkb21pbmFudC1iYXNlbGluZT0iY2VudHJhbCI+UDrCoHJlbGVhc2XCoGVwaWM8L3RleHQ+Cjx0ZXh0IHg9IjU4NC4yMDgiIHk9IjMxMS4wNCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiKDM2LDUwLDc0KSIgZG9taW5hbnQtYmFzZWxpbmU9ImNlbnRyYWwiPm9wZW48L3RleHQ+Cjxwb2x5Z29uIHBvaW50cz0iNTg0LjIwOCwyNTQuMTYgNTc5Ljg4OCwyNDIuNjQgNTg4LjUyOCwyNDIuNjQiIHN0eWxlPSJmaWxsOnJnYigzNiw1MCw3NCkiLz4KPHBhdGggZD0iTTU4NC4yMDgsOTUuNzZMNTg0LjIwOCwyNDguNCIgIHN0eWxlPSJmaWxsOm5vbmU7c3Ryb2tlLXdpZHRoOjIuMTY7c3Ryb2tlOnJnYigzNiw1MCw3NCk7IiAvPgo8dGV4dCB4PSI1ODQuMjA4IiB5PSIxNzQuOTYiIHRleHQtYW5jaG9yPSJzdGFydCIgZmlsbD0icmdiKDM2LDUwLDc0KSIgZG9taW5hbnQtYmFzZWxpbmU9ImNlbnRyYWwiPnBhcmVudC1jaGlsZDwvdGV4dD4KPHBhdGggZD0iTTE1LjQwOCwzNDcuNzZMMjc0LjYwOCwzNDcuNzZMMjc0LjYwOCwyNTQuMTZMMTUuNDA4LDI1NC4xNloiICBzdHlsZT0iZmlsbDpyZ2IoMjMyLDI0NSwyMzcpO3N0cm9rZS13aWR0aDoyLjE2O3N0cm9rZTpyZ2IoMzYsNTAsNzQpOyIgLz4KPHRleHQgeD0iMTQ1LjAwOCIgeT0iMjkwLjg4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSJyZ2IoMzYsNTAsNzQpIiBkb21pbmFudC1iYXNlbGluZT0iY2VudHJhbCI+QWZ0ZXLCoELCoGNsb3NlczwvdGV4dD4KPHRleHQgeD0iMTQ1LjAwOCIgeT0iMzExLjA0IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSJyZ2IoMzYsNTAsNzQpIiBkb21pbmFudC1iYXNlbGluZT0iY2VudHJhbCI+QcKgY2FuwqBiZWNvbWXCoHJlYWR5PC90ZXh0Pgo8dGV4dCB4PSIxNDUuMDA4IiB5PSI0MDUuMzYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9InJnYigzNiw1MCw3NCkiIGRvbWluYW50LWJhc2VsaW5lPSJjZW50cmFsIj5Bc3N1bWVzwqBBwqBoYXPCoG5vwqBvdGhlcsKgYmxvY2tlci48L3RleHQ+Cjwvc3ZnPgoK" title="Figure 4. Edge direction matters: dependent to dependency, child to parent." alt="Issue A depends on B through a blocks edge. B is a child of release epic P. Closing B can make A ready if no other blocker remains." /></p>
+<p>In the proposed rule, <code>edge(_, blocks, N, D)</code> means
+<strong>N depends on D</strong>. The edge name can be misleading in
+ordinary English: <code>A → B</code> says that B blocks A.
+<code>parent-child</code> points from child to parent.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Edge</th>
+<th style="text-align: left;">Source → destination</th>
+<th style="text-align: left;">Read-side behavior in the sample</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>blocks</code></td>
+<td style="text-align: left;">Dependent → dependency</td>
+<td style="text-align: left;">Dependent is blocked while dependency is
+neither done nor a satisfied gate.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>parent-child</code></td>
+<td style="text-align: left;">Child → parent</td>
+<td style="text-align: left;">Child inherits the parent&#39;s derived
+blocked state.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>waits-for</code></td>
+<td style="text-align: left;">Waiting node → parent container</td>
+<td style="text-align: left;">Waiting node is blocked while a child of
+that container is not done.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>discovered-from</code></td>
+<td style="text-align: left;">New issue → source issue or epic</td>
+<td style="text-align: left;">Provenance relationship; no blocking rule
+in this sample.</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceCode" id="cb6"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">views</span><span class="kw">:</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">rules</span><span class="kw">:</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- </span><span class="st">&quot;done(N) :- node(N, _, S), S in [closed]&quot;</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- </span><span class="st">&quot;actionable(N) :- node(N, K, S), S in [open], not K in [gate, molecule]&quot;</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- </span><span class="st">&quot;blocked(N) :- edge(_, blocks, N, D), not done(D), not gate_satisfied(D)&quot;</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- </span><span class="st">&quot;blocked(N) :- edge(_, parent-child, N, P), blocked(P)&quot;</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- </span><span class="st">&quot;blocked(N) :- edge(_, waits-for, N, P), edge(_, parent-child, C, P), not done(C)&quot;</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- </span><span class="st">&quot;ready(N) :- actionable(N), not blocked(N)&quot;</span></span></code></pre></div>
+<p>Readiness is derived, not a stored status. The sample&#39;s
+<code>actionable</code> rule excludes gates and molecules and includes
+only status <code>open</code>; an issue in <code>in_progress</code> is
+therefore not in this particular ready set. An open epic is not excluded
+by that rule. The stored status <code>blocked</code> and the derived
+predicate <code>blocked(N)</code> are distinct: the shown predicate is
+derived from relationships, not directly from that status.</p>
+<p>For the diagram, assume A and B are open issues, P has no blocking
+dependencies, and B has no other blockers. B is ready; A is blocked by
+B. Closing B removes that reason for blocking A. A becomes ready only if
+every other readiness condition holds.</p>
+<h3 id="commands-and-output">Commands and output</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Proposed <code>bd</code> verb</th>
+<th style="text-align: left;">Definition behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>create</code></td>
+<td style="text-align: left;">Create an issue, allocate its short ID,
+add type/priority labels, and optionally attach a parent.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>update</code></td>
+<td style="text-align: left;">Set provided fields and optionally attach
+a GitHub reference.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>close</code></td>
+<td style="text-align: left;">Check the blocked-close invariant, then
+emit <code>close</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>dep add</code></td>
+<td style="text-align: left;">Check the cycle invariant, then add the
+selected edge type.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>mol pour</code></td>
+<td style="text-align: left;">Expand a formula with supplied
+variables.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>gate resolve</code></td>
+<td style="text-align: left;">Record the gate&#39;s resolver.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>ready</code>, <code>show</code>,
+<code>list</code></td>
+<td style="text-align: left;">Run named queries and shape output.</td>
+</tr>
+</tbody>
+</table>
+<p>A proposed create template illustrates how one user action expands
+into several changes:</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">emit</span><span class="kw">:</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="fu">create</span><span class="kw">:</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">kind</span><span class="kw">:</span><span class="at"> issue</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">props</span><span class="kw">:</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">title</span><span class="kw">:</span><span class="at"> $title</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">description</span><span class="kw">:</span><span class="at"> $description</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">bd_id</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;@alloc_short_id&quot;</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="fu">label_add</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">&quot;type:$type&quot;</span><span class="kw">,</span><span class="at"> </span><span class="st">&quot;priority:$priority&quot;</span><span class="kw">]</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="fu">edge_add</span><span class="kw">:</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">when</span><span class="kw">:</span><span class="fu"> </span><span class="at">$parent</span><span class="kw">,</span><span class="at"> </span><span class="fu">type</span><span class="kw">:</span><span class="fu"> </span><span class="at">parent-child</span><span class="kw">,</span><span class="at"> </span><span class="fu">to</span><span class="kw">:</span><span class="fu"> </span><span class="at">$parent </span><span class="kw">}</span></span></code></pre></div>
+<p>The omitted target on later actions implies the newly created issue
+in the sketch. The compiler must define that targeting rule explicitly.
+Labels, parent linkage, and external IDs are recorded facts, so they
+survive view rebuilding.</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">surface</span><span class="kw">:</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">binary</span><span class="kw">:</span><span class="at"> bd</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">ids</span><span class="kw">:</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">scheme</span><span class="kw">:</span><span class="fu"> </span><span class="at">short-hash</span><span class="kw">,</span><span class="at"> </span><span class="fu">prefix</span><span class="kw">:</span><span class="fu"> </span><span class="at">pim</span><span class="kw">,</span><span class="at"> </span><span class="fu">resolve</span><span class="kw">:</span><span class="fu"> </span><span class="at">short_id </span><span class="kw">}</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">json</span><span class="kw">:</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">issue</span><span class="kw">:</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">id</span><span class="kw">:</span><span class="at"> bd_id</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">title</span><span class="kw">:</span><span class="at"> title</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">status</span><span class="kw">:</span><span class="at"> status</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">issue_type</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;label(type)&quot;</span></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">priority</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;label(priority)&quot;</span></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">external_ref</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;ref(github)&quot;</span></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">updated_at</span><span class="kw">:</span><span class="at"> updated_at</span></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">unsupported</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">dolt</span><span class="kw">,</span><span class="at"> migrate</span><span class="kw">,</span><span class="at"> vc</span><span class="kw">]</span></span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">conformance</span><span class="kw">:</span><span class="at"> tests/beads-conformance/</span></span></code></pre></div>
+<p>This mapping gives consumers the intended field names. It does not
+yet guarantee byte-for-byte or type-compatible output: for example,
+<code>p2</code> labels may need conversion to the priority
+representation expected by real <code>bd</code>. Error shape, exit
+codes, ordering, argument defaults, and unsupported verbs also belong in
+the conformance suite.</p>
+<h2 id="5-what-remains-to-specify">5. What remains to specify</h2>
+<p>The source is an architectural sketch. These gaps matter when turning
+its YAML into an executable schema:</p>
+<ul>
+<li><strong>Grammar and types:</strong> define required fields,
+unknown-key rejection, argument types, substitution, optional values,
+helper expansion, and command atomicity.</li>
+<li><strong>Rule semantics:</strong> define recursion, stratified
+negation, aggregation, optional query parameters, ordering, and the
+exact relation exposed by each journal operation.</li>
+<li><strong>Missing predicates and commands:</strong> the sample
+references <code>gate_satisfied</code> without defining it and declares
+a claim invariant without a <code>claim</code> command.
+<code>assignee</code>, <code>arg</code>, and actor/target bindings
+require a contract.</li>
+<li><strong>Cycle coverage:</strong>
+<code>scc(blocks, M), size(M) &gt; 1</code> omits single-node self-loops
+and does not establish a policy for cycles involving other blocking edge
+types.</li>
+<li><strong>Lifecycle completeness:</strong> only issue transitions are
+listed. Other kinds&#39; transitions and defaults need a decision. The
+proposal&#39;s molecule <code>closable</code> query checks children; it is
+not a complete admission policy.</li>
+<li><strong>Binding and hashing:</strong> define canonical graph
+identity, concurrent active binding resolution, <code>_schema</code>
+bootstrap, and the relationship between <code>active</code>, node
+status, and <code>latest</code>.</li>
+<li><strong>Beads compatibility:</strong> define collision-safe
+short/dotted IDs, numeric priority conversion, claim behavior,
+formula/gate semantics, and comparisons against real
+<code>bd</code>.</li>
+</ul>
+<p>These are limitations of the proposal, not additional accepted
+requirements introduced by this guide.</p>
+<h2 id="6-sources-and-editable-diagrams">6. Sources and editable
+diagrams</h2>
+<ul>
+<li><a href="https://github.com/dixson3/pim/issues/50">Issue #50:
+AppSpec v2 proposal</a>.</li>
+<li><a href="../../proposals/appspec-as-graph-journal-write-view-read.md">Full
+source proposal</a>, including the beads and meta-app YAML
+sketches.</li>
+<li><a href="https://github.com/dixson3/pim/issues/29">Issue #29:
+consumer contract and conformance</a> and <a href="https://github.com/dixson3/pim/issues/30">issue #30: beads
+emulator</a>.</li>
+<li>Current <a href="../../../crates/pim-core/src/appspec.rs">AppSpec
+model and loader</a> and <a href="../../../crates/pim-core/src/model.rs">core operation
+model</a>.</li>
+<li>Editable Pikchr: <a href="diagrams/sections.pikchr">sections</a>, <a href="diagrams/flow.pikchr">execution flow</a>, <a href="diagrams/config-graph.pikchr">configuration graph</a>, and <a href="diagrams/beads.pikchr">beads dependencies</a>.</li>
+</ul>
+<p>The HTML version embeds styles and diagrams for offline reading.
+Relative source links are useful inside the repository; they require the
+corresponding repository files when following them.</p>
+<h2 id="appendix-a-complete-proposed-beads-yaml">Appendix A. Complete
+proposed beads YAML</h2>
+<p>The following is reproduced from the source proposal without semantic
+changes. It is a design example, not a validated runnable configuration.
+See the limitations above before implementing it.</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">app</span><span class="kw">:</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">name</span><span class="kw">:</span><span class="at"> beads</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">version</span><span class="kw">:</span><span class="at"> </span><span class="dv">1</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">schema</span><span class="kw">:</span><span class="at"> _schema@1</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="fu">admission</span><span class="kw">:</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">kinds</span><span class="kw">:</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">issue</span><span class="kw">,</span><span class="at">    </span><span class="fu">required_props</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">title</span><span class="kw">],</span><span class="at"> </span><span class="fu">statuses</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">open</span><span class="kw">,</span><span class="at"> in_progress</span><span class="kw">,</span><span class="at"> blocked</span><span class="kw">,</span><span class="at"> deferred</span><span class="kw">,</span><span class="at"> closed</span><span class="kw">],</span><span class="at"> </span><span class="fu">initial_status</span><span class="kw">:</span><span class="fu"> </span><span class="at">open </span><span class="kw">}</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">epic</span><span class="kw">,</span><span class="at">     </span><span class="fu">required_props</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">title</span><span class="kw">],</span><span class="at"> </span><span class="fu">statuses</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">open</span><span class="kw">,</span><span class="at"> closed</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">molecule</span><span class="kw">,</span><span class="at"> </span><span class="fu">required_props</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">title</span><span class="kw">,</span><span class="at"> formula</span><span class="kw">],</span><span class="at"> </span><span class="fu">statuses</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">open</span><span class="kw">,</span><span class="at"> closed</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">gate</span><span class="kw">,</span><span class="at">     </span><span class="fu">required_props</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">title</span><span class="kw">,</span><span class="at"> await_type</span><span class="kw">],</span><span class="at"> </span><span class="fu">statuses</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">open</span><span class="kw">,</span><span class="at"> closed</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">label_sets</span><span class="kw">:</span></span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">type</span><span class="kw">,</span><span class="at">     </span><span class="fu">values</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">task</span><span class="kw">,</span><span class="at"> bug</span><span class="kw">,</span><span class="at"> feature</span><span class="kw">,</span><span class="at"> chore</span><span class="kw">],</span><span class="at"> </span><span class="fu">exclusive</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="kw">,</span><span class="at"> </span><span class="fu">applies_to</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">issue</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">priority</span><span class="kw">,</span><span class="at"> </span><span class="fu">values</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">p0</span><span class="kw">,</span><span class="at"> p1</span><span class="kw">,</span><span class="at"> p2</span><span class="kw">,</span><span class="at"> p3</span><span class="kw">,</span><span class="at"> p4</span><span class="kw">],</span><span class="at">       </span><span class="fu">exclusive</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">edge_types</span><span class="kw">:</span></span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">blocks</span><span class="kw">,</span><span class="at">          </span><span class="fu">from</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">issue</span><span class="kw">,</span><span class="at"> epic</span><span class="kw">,</span><span class="at"> molecule</span><span class="kw">,</span><span class="at"> gate</span><span class="kw">],</span><span class="at"> </span><span class="fu">to</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">issue</span><span class="kw">,</span><span class="at"> epic</span><span class="kw">,</span><span class="at"> molecule</span><span class="kw">,</span><span class="at"> gate</span><span class="kw">],</span><span class="at"> </span><span class="fu">blocking</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="kw">,</span><span class="at"> </span><span class="fu">readiness</span><span class="kw">:</span><span class="fu"> </span><span class="at">dependency </span><span class="kw">}</span></span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">parent-child</span><span class="kw">,</span><span class="at">    </span><span class="fu">from</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">issue</span><span class="kw">,</span><span class="at"> epic</span><span class="kw">,</span><span class="at"> gate</span><span class="kw">],</span><span class="at">          </span><span class="fu">to</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">epic</span><span class="kw">,</span><span class="at"> molecule</span><span class="kw">],</span><span class="at">               </span><span class="fu">blocking</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="kw">,</span><span class="at"> </span><span class="fu">readiness</span><span class="kw">:</span><span class="fu"> </span><span class="at">parent </span><span class="kw">}</span></span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">waits-for</span><span class="kw">,</span><span class="at">       </span><span class="fu">from</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">issue</span><span class="kw">,</span><span class="at"> gate</span><span class="kw">],</span><span class="at">                </span><span class="fu">to</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">epic</span><span class="kw">,</span><span class="at"> molecule</span><span class="kw">],</span><span class="at">               </span><span class="fu">blocking</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="kw">,</span><span class="at"> </span><span class="fu">readiness</span><span class="kw">:</span><span class="fu"> </span><span class="at">children </span><span class="kw">}</span></span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">discovered-from</span><span class="kw">,</span><span class="at"> </span><span class="fu">from</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">issue</span><span class="kw">],</span><span class="at">                      </span><span class="fu">to</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">issue</span><span class="kw">,</span><span class="at"> epic</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">transitions</span><span class="kw">:</span></span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">kind</span><span class="kw">:</span><span class="fu"> </span><span class="at">issue</span><span class="kw">,</span><span class="at"> </span><span class="fu">from</span><span class="kw">:</span><span class="fu"> </span><span class="at">open</span><span class="kw">,</span><span class="at">        </span><span class="fu">to</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">in_progress</span><span class="kw">,</span><span class="at"> blocked</span><span class="kw">,</span><span class="at"> deferred</span><span class="kw">,</span><span class="at"> closed</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">kind</span><span class="kw">:</span><span class="fu"> </span><span class="at">issue</span><span class="kw">,</span><span class="at"> </span><span class="fu">from</span><span class="kw">:</span><span class="fu"> </span><span class="at">in_progress</span><span class="kw">,</span><span class="at"> </span><span class="fu">to</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">open</span><span class="kw">,</span><span class="at"> blocked</span><span class="kw">,</span><span class="at"> closed</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">kind</span><span class="kw">:</span><span class="fu"> </span><span class="at">issue</span><span class="kw">,</span><span class="at"> </span><span class="fu">from</span><span class="kw">:</span><span class="fu"> </span><span class="at">blocked</span><span class="kw">,</span><span class="at">     </span><span class="fu">to</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">open</span><span class="kw">,</span><span class="at"> in_progress</span><span class="kw">,</span><span class="at"> closed</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb9-24"><a href="#cb9-24" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">kind</span><span class="kw">:</span><span class="fu"> </span><span class="at">issue</span><span class="kw">,</span><span class="at"> </span><span class="fu">from</span><span class="kw">:</span><span class="fu"> </span><span class="at">deferred</span><span class="kw">,</span><span class="at">    </span><span class="fu">to</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">open</span><span class="kw">,</span><span class="at"> closed</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb9-25"><a href="#cb9-25" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">kind</span><span class="kw">:</span><span class="fu"> </span><span class="at">issue</span><span class="kw">,</span><span class="at"> </span><span class="fu">from</span><span class="kw">:</span><span class="fu"> </span><span class="at">closed</span><span class="kw">,</span><span class="at">      </span><span class="fu">to</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">open</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb9-26"><a href="#cb9-26" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">invariants</span><span class="kw">:</span></span>
+<span id="cb9-27"><a href="#cb9-27" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">id</span><span class="kw">:</span><span class="fu"> </span><span class="at">no-blocking-cycle</span><span class="kw">,</span><span class="at">        </span><span class="fu">refuse</span><span class="kw">:</span><span class="fu"> </span><span class="st">&quot;cycle(_)&quot;</span><span class="kw">,</span><span class="at">                                  </span><span class="fu">message</span><span class="kw">:</span><span class="fu"> </span><span class="st">&quot;dependency cycle&quot;</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb9-28"><a href="#cb9-28" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">id</span><span class="kw">:</span><span class="fu"> </span><span class="at">close-blocked-needs-force</span><span class="kw">,</span><span class="at"> </span><span class="fu">on</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">close</span><span class="kw">],</span><span class="at"> </span><span class="fu">refuse</span><span class="kw">:</span><span class="fu"> </span><span class="st">&quot;blocked(target) and not arg(force)&quot;</span><span class="kw">,</span><span class="at"> </span><span class="fu">message</span><span class="kw">:</span><span class="fu"> </span><span class="st">&quot;cannot close blocked issue (use --force)&quot;</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb9-29"><a href="#cb9-29" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">id</span><span class="kw">:</span><span class="fu"> </span><span class="at">single-open-claim</span><span class="kw">,</span><span class="at">        </span><span class="fu">on</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">claim</span><span class="kw">],</span><span class="at"> </span><span class="fu">refuse</span><span class="kw">:</span><span class="fu"> </span><span class="st">&quot;assignee(target, other) and other != actor&quot;</span><span class="kw">,</span><span class="at"> </span><span class="fu">message</span><span class="kw">:</span><span class="fu"> </span><span class="st">&quot;already claimed&quot;</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb9-30"><a href="#cb9-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-31"><a href="#cb9-31" aria-hidden="true" tabindex="-1"></a><span class="fu">views</span><span class="kw">:</span></span>
+<span id="cb9-32"><a href="#cb9-32" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="co"># Engine base relations: node(id, kind, status), prop(id, key, value), label(id, set, value),</span></span>
+<span id="cb9-33"><a href="#cb9-33" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="co"># edge(eid, type, from, to), ref(id, kind, target), op_at(id, at), actor_of(id, by)</span></span>
+<span id="cb9-34"><a href="#cb9-34" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">rules</span><span class="kw">:</span></span>
+<span id="cb9-35"><a href="#cb9-35" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- </span><span class="st">&quot;done(N)        :- node(N, _, S), S in [closed]&quot;</span></span>
+<span id="cb9-36"><a href="#cb9-36" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- </span><span class="st">&quot;actionable(N)  :- node(N, K, S), S in [open], not K in [gate, molecule]&quot;</span></span>
+<span id="cb9-37"><a href="#cb9-37" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- </span><span class="st">&quot;blocked(N)     :- edge(_, blocks, N, D), not done(D), not gate_satisfied(D)&quot;</span></span>
+<span id="cb9-38"><a href="#cb9-38" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- </span><span class="st">&quot;blocked(N)     :- edge(_, parent-child, N, P), blocked(P)&quot;</span></span>
+<span id="cb9-39"><a href="#cb9-39" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- </span><span class="st">&quot;blocked(N)     :- edge(_, waits-for, N, P), edge(_, parent-child, C, P), not done(C)&quot;</span></span>
+<span id="cb9-40"><a href="#cb9-40" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- </span><span class="st">&quot;ready(N)       :- actionable(N), not blocked(N)&quot;</span></span>
+<span id="cb9-41"><a href="#cb9-41" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- </span><span class="st">&quot;cycle(M)       :- scc(blocks, M), size(M) &gt; 1&quot;</span></span>
+<span id="cb9-42"><a href="#cb9-42" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- </span><span class="st">&quot;short_id(N, S) :- prop(N, bd_id, S)&quot;</span></span>
+<span id="cb9-43"><a href="#cb9-43" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- </span><span class="st">&quot;updated_at(N, T) :- max(op_at(N, T))&quot;</span></span>
+<span id="cb9-44"><a href="#cb9-44" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">queries</span><span class="kw">:</span></span>
+<span id="cb9-45"><a href="#cb9-45" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">ready</span><span class="kw">:</span><span class="at">    </span><span class="kw">{</span><span class="at"> </span><span class="fu">select</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="ch">N</span><span class="kw">],</span><span class="at"> </span><span class="fu">where</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="st">&quot;ready(N)&quot;</span><span class="kw">],</span><span class="at"> </span><span class="fu">order</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="st">&quot;label(N, priority, _) asc&quot;</span><span class="kw">,</span><span class="at"> </span><span class="st">&quot;updated_at(N, _) asc&quot;</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb9-46"><a href="#cb9-46" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">show</span><span class="kw">:</span><span class="at">     </span><span class="kw">{</span><span class="at"> </span><span class="fu">select</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="ch">N</span><span class="kw">,</span><span class="at"> kind</span><span class="kw">,</span><span class="at"> status</span><span class="kw">,</span><span class="at"> props</span><span class="kw">,</span><span class="at"> labels</span><span class="kw">,</span><span class="at"> edges</span><span class="kw">,</span><span class="at"> refs</span><span class="kw">,</span><span class="at"> </span><span class="st">&quot;blocked(N)&quot;</span><span class="kw">],</span><span class="at"> </span><span class="fu">where</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="st">&quot;short_id(N, $id)&quot;</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb9-47"><a href="#cb9-47" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">list</span><span class="kw">:</span><span class="at">     </span><span class="kw">{</span><span class="at"> </span><span class="fu">select</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="ch">N</span><span class="kw">,</span><span class="at"> kind</span><span class="kw">,</span><span class="at"> status</span><span class="kw">,</span><span class="at"> title</span><span class="kw">],</span><span class="at"> </span><span class="fu">where</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="st">&quot;node(N, $kind?, $status?)&quot;</span><span class="kw">,</span><span class="at"> </span><span class="st">&quot;edge(_, parent-child, N, $parent?)&quot;</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb9-48"><a href="#cb9-48" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">cycles</span><span class="kw">:</span><span class="at">   </span><span class="kw">{</span><span class="at"> </span><span class="fu">select</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">M</span><span class="kw">],</span><span class="at"> </span><span class="fu">where</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="st">&quot;cycle(M)&quot;</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb9-49"><a href="#cb9-49" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">closable</span><span class="kw">:</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">select</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="ch">N</span><span class="kw">],</span><span class="at"> </span><span class="fu">where</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="st">&quot;node(N, molecule, open)&quot;</span><span class="kw">,</span><span class="at"> </span><span class="st">&quot;not (edge(_, parent-child, C, N), not done(C))&quot;</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb9-50"><a href="#cb9-50" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-51"><a href="#cb9-51" aria-hidden="true" tabindex="-1"></a><span class="fu">commands</span><span class="kw">:</span></span>
+<span id="cb9-52"><a href="#cb9-52" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="fu">name</span><span class="kw">:</span><span class="at"> create</span></span>
+<span id="cb9-53"><a href="#cb9-53" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">args</span><span class="kw">:</span></span>
+<span id="cb9-54"><a href="#cb9-54" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">title</span><span class="kw">,</span><span class="at"> </span><span class="fu">positional</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="kw">,</span><span class="at"> </span><span class="fu">required</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb9-55"><a href="#cb9-55" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">type</span><span class="kw">,</span><span class="at"> </span><span class="fu">flag</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="kw">,</span><span class="at"> </span><span class="fu">choices</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">task</span><span class="kw">,</span><span class="at"> bug</span><span class="kw">,</span><span class="at"> feature</span><span class="kw">,</span><span class="at"> chore</span><span class="kw">],</span><span class="at"> </span><span class="fu">default</span><span class="kw">:</span><span class="fu"> </span><span class="at">task </span><span class="kw">}</span></span>
+<span id="cb9-56"><a href="#cb9-56" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">priority</span><span class="kw">,</span><span class="at"> </span><span class="fu">flag</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="kw">,</span><span class="at"> </span><span class="fu">default</span><span class="kw">:</span><span class="fu"> </span><span class="at">p2 </span><span class="kw">}</span></span>
+<span id="cb9-57"><a href="#cb9-57" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">parent</span><span class="kw">,</span><span class="at"> </span><span class="fu">flag</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="kw">,</span><span class="at"> </span><span class="fu">node</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb9-58"><a href="#cb9-58" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">description</span><span class="kw">,</span><span class="at"> </span><span class="fu">flag</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb9-59"><a href="#cb9-59" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">emit</span><span class="kw">:</span></span>
+<span id="cb9-60"><a href="#cb9-60" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">- </span><span class="fu">create</span><span class="kw">:</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">kind</span><span class="kw">:</span><span class="fu"> </span><span class="at">issue</span><span class="kw">,</span><span class="at"> </span><span class="fu">props</span><span class="kw">:</span><span class="fu"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">title</span><span class="kw">:</span><span class="fu"> </span><span class="at">$title</span><span class="kw">,</span><span class="at"> </span><span class="fu">description</span><span class="kw">:</span><span class="fu"> </span><span class="at">$description</span><span class="kw">,</span><span class="at"> </span><span class="fu">bd_id</span><span class="kw">:</span><span class="fu"> </span><span class="st">&quot;@alloc_short_id&quot;</span><span class="at"> </span><span class="kw">}</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb9-61"><a href="#cb9-61" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">- </span><span class="fu">label_add</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">&quot;type:$type&quot;</span><span class="kw">,</span><span class="at"> </span><span class="st">&quot;priority:$priority&quot;</span><span class="kw">]</span></span>
+<span id="cb9-62"><a href="#cb9-62" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">- </span><span class="fu">edge_add</span><span class="kw">:</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">when</span><span class="kw">:</span><span class="fu"> </span><span class="at">$parent</span><span class="kw">,</span><span class="at"> </span><span class="fu">type</span><span class="kw">:</span><span class="fu"> </span><span class="at">parent-child</span><span class="kw">,</span><span class="at"> </span><span class="fu">to</span><span class="kw">:</span><span class="fu"> </span><span class="at">$parent </span><span class="kw">}</span></span>
+<span id="cb9-63"><a href="#cb9-63" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="fu">name</span><span class="kw">:</span><span class="at"> update</span></span>
+<span id="cb9-64"><a href="#cb9-64" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">args</span><span class="kw">:</span><span class="at"> </span><span class="kw">[{</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">id</span><span class="kw">,</span><span class="at"> </span><span class="fu">positional</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="kw">,</span><span class="at"> </span><span class="fu">node</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="at"> </span><span class="kw">},</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">status</span><span class="kw">,</span><span class="at"> </span><span class="fu">flag</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="at"> </span><span class="kw">},</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">description</span><span class="kw">,</span><span class="at"> </span><span class="fu">flag</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="at"> </span><span class="kw">},</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">external-ref</span><span class="kw">,</span><span class="at"> </span><span class="fu">flag</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="at"> </span><span class="kw">}]</span></span>
+<span id="cb9-65"><a href="#cb9-65" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">emit</span><span class="kw">:</span></span>
+<span id="cb9-66"><a href="#cb9-66" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">- </span><span class="fu">set</span><span class="kw">:</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">target</span><span class="kw">:</span><span class="fu"> </span><span class="at">$id</span><span class="kw">,</span><span class="at"> </span><span class="fu">props</span><span class="kw">:</span><span class="fu"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">status</span><span class="kw">:</span><span class="fu"> </span><span class="at">$status</span><span class="kw">,</span><span class="at"> </span><span class="fu">description</span><span class="kw">:</span><span class="fu"> </span><span class="at">$description </span><span class="kw">}</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb9-67"><a href="#cb9-67" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">- </span><span class="fu">ref_add</span><span class="kw">:</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">when</span><span class="kw">:</span><span class="fu"> </span><span class="at">$external-ref</span><span class="kw">,</span><span class="at"> </span><span class="fu">target</span><span class="kw">:</span><span class="fu"> </span><span class="at">$id</span><span class="kw">,</span><span class="at"> </span><span class="fu">kind</span><span class="kw">:</span><span class="fu"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">custom</span><span class="kw">:</span><span class="fu"> </span><span class="at">github </span><span class="kw">},</span><span class="at"> </span><span class="fu">value</span><span class="kw">:</span><span class="fu"> </span><span class="at">$external-ref </span><span class="kw">}</span></span>
+<span id="cb9-68"><a href="#cb9-68" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="fu">name</span><span class="kw">:</span><span class="at"> close</span></span>
+<span id="cb9-69"><a href="#cb9-69" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">args</span><span class="kw">:</span><span class="at"> </span><span class="kw">[{</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">id</span><span class="kw">,</span><span class="at"> </span><span class="fu">positional</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="kw">,</span><span class="at"> </span><span class="fu">node</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="at"> </span><span class="kw">},</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">reason</span><span class="kw">,</span><span class="at"> </span><span class="fu">flag</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="at"> </span><span class="kw">},</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">force</span><span class="kw">,</span><span class="at"> </span><span class="fu">flag</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="at"> </span><span class="kw">}]</span></span>
+<span id="cb9-70"><a href="#cb9-70" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">invariants</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">close-blocked-needs-force</span><span class="kw">]</span></span>
+<span id="cb9-71"><a href="#cb9-71" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">emit</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">close</span><span class="kw">:</span><span class="fu"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">target</span><span class="kw">:</span><span class="fu"> </span><span class="at">$id</span><span class="kw">,</span><span class="at"> </span><span class="fu">reason</span><span class="kw">:</span><span class="fu"> </span><span class="at">$reason </span><span class="kw">}</span><span class="at"> </span><span class="kw">}</span><span class="at"> </span><span class="kw">]</span></span>
+<span id="cb9-72"><a href="#cb9-72" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="fu">name</span><span class="kw">:</span><span class="at"> dep add</span></span>
+<span id="cb9-73"><a href="#cb9-73" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">args</span><span class="kw">:</span><span class="at"> </span><span class="kw">[{</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">from</span><span class="kw">,</span><span class="at"> </span><span class="fu">positional</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="kw">,</span><span class="at"> </span><span class="fu">node</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="at"> </span><span class="kw">},</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">to</span><span class="kw">,</span><span class="at"> </span><span class="fu">positional</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="kw">,</span><span class="at"> </span><span class="fu">node</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="at"> </span><span class="kw">},</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">type</span><span class="kw">,</span><span class="at"> </span><span class="fu">flag</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="kw">,</span><span class="at"> </span><span class="fu">default</span><span class="kw">:</span><span class="fu"> </span><span class="at">blocks </span><span class="kw">}]</span></span>
+<span id="cb9-74"><a href="#cb9-74" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">invariants</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">no-blocking-cycle</span><span class="kw">]</span></span>
+<span id="cb9-75"><a href="#cb9-75" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">emit</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">edge_add</span><span class="kw">:</span><span class="fu"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">type</span><span class="kw">:</span><span class="fu"> </span><span class="at">$type</span><span class="kw">,</span><span class="at"> </span><span class="fu">from</span><span class="kw">:</span><span class="fu"> </span><span class="at">$from</span><span class="kw">,</span><span class="at"> </span><span class="fu">to</span><span class="kw">:</span><span class="fu"> </span><span class="at">$to </span><span class="kw">}</span><span class="at"> </span><span class="kw">}</span><span class="at"> </span><span class="kw">]</span></span>
+<span id="cb9-76"><a href="#cb9-76" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="fu">name</span><span class="kw">:</span><span class="at"> mol pour</span></span>
+<span id="cb9-77"><a href="#cb9-77" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">args</span><span class="kw">:</span><span class="at"> </span><span class="kw">[{</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">formula</span><span class="kw">,</span><span class="at"> </span><span class="fu">positional</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="at"> </span><span class="kw">},</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">var</span><span class="kw">,</span><span class="at"> </span><span class="fu">flag</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="kw">,</span><span class="at"> </span><span class="fu">repeat</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="at"> </span><span class="kw">}]</span></span>
+<span id="cb9-78"><a href="#cb9-78" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">emit</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">formula_pour</span><span class="kw">:</span><span class="fu"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">formula</span><span class="kw">:</span><span class="fu"> </span><span class="at">$formula</span><span class="kw">,</span><span class="at"> </span><span class="fu">vars</span><span class="kw">:</span><span class="fu"> </span><span class="at">$var </span><span class="kw">}</span><span class="at"> </span><span class="kw">}</span><span class="at"> </span><span class="kw">]</span></span>
+<span id="cb9-79"><a href="#cb9-79" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="fu">name</span><span class="kw">:</span><span class="at"> gate resolve</span></span>
+<span id="cb9-80"><a href="#cb9-80" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">args</span><span class="kw">:</span><span class="at"> </span><span class="kw">[{</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">id</span><span class="kw">,</span><span class="at"> </span><span class="fu">positional</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="kw">,</span><span class="at"> </span><span class="fu">node</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="at"> </span><span class="kw">},</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">by</span><span class="kw">,</span><span class="at"> </span><span class="fu">flag</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="at"> </span><span class="kw">}]</span></span>
+<span id="cb9-81"><a href="#cb9-81" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">emit</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">gate_resolve</span><span class="kw">:</span><span class="fu"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">target</span><span class="kw">:</span><span class="fu"> </span><span class="at">$id</span><span class="kw">,</span><span class="at"> </span><span class="fu">by</span><span class="kw">:</span><span class="fu"> </span><span class="at">$by </span><span class="kw">}</span><span class="at"> </span><span class="kw">}</span><span class="at"> </span><span class="kw">]</span></span>
+<span id="cb9-82"><a href="#cb9-82" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">ready</span><span class="kw">,</span><span class="at"> </span><span class="fu">query</span><span class="kw">:</span><span class="fu"> </span><span class="at">ready </span><span class="kw">}</span></span>
+<span id="cb9-83"><a href="#cb9-83" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">show</span><span class="kw">,</span><span class="at">  </span><span class="fu">query</span><span class="kw">:</span><span class="fu"> </span><span class="at">show</span><span class="kw">,</span><span class="at"> </span><span class="fu">args</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[{</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">id</span><span class="kw">,</span><span class="at"> </span><span class="fu">positional</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="at"> </span><span class="kw">}]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb9-84"><a href="#cb9-84" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">list</span><span class="kw">,</span><span class="at">  </span><span class="fu">query</span><span class="kw">:</span><span class="fu"> </span><span class="at">list</span><span class="kw">,</span><span class="at"> </span><span class="fu">args</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[{</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">parent</span><span class="kw">,</span><span class="at"> </span><span class="fu">flag</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="at"> </span><span class="kw">},</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">status</span><span class="kw">,</span><span class="at"> </span><span class="fu">flag</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="at"> </span><span class="kw">},</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">all</span><span class="kw">,</span><span class="at"> </span><span class="fu">flag</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="at"> </span><span class="kw">}]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb9-85"><a href="#cb9-85" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-86"><a href="#cb9-86" aria-hidden="true" tabindex="-1"></a><span class="fu">surface</span><span class="kw">:</span></span>
+<span id="cb9-87"><a href="#cb9-87" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">binary</span><span class="kw">:</span><span class="at"> bd</span></span>
+<span id="cb9-88"><a href="#cb9-88" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">ids</span><span class="kw">:</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">scheme</span><span class="kw">:</span><span class="fu"> </span><span class="at">short-hash</span><span class="kw">,</span><span class="at"> </span><span class="fu">prefix</span><span class="kw">:</span><span class="fu"> </span><span class="at">pim</span><span class="kw">,</span><span class="at"> </span><span class="fu">resolve</span><span class="kw">:</span><span class="fu"> </span><span class="at">short_id </span><span class="kw">}</span></span>
+<span id="cb9-89"><a href="#cb9-89" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">json</span><span class="kw">:</span></span>
+<span id="cb9-90"><a href="#cb9-90" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">issue</span><span class="kw">:</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">id</span><span class="kw">:</span><span class="fu"> </span><span class="at">bd_id</span><span class="kw">,</span><span class="at"> </span><span class="fu">title</span><span class="kw">:</span><span class="fu"> </span><span class="at">title</span><span class="kw">,</span><span class="at"> </span><span class="fu">status</span><span class="kw">:</span><span class="fu"> </span><span class="at">status</span><span class="kw">,</span><span class="at"> </span><span class="fu">issue_type</span><span class="kw">:</span><span class="fu"> </span><span class="st">&quot;label(type)&quot;</span><span class="kw">,</span><span class="at"> </span><span class="fu">priority</span><span class="kw">:</span><span class="fu"> </span><span class="st">&quot;label(priority)&quot;</span><span class="kw">,</span><span class="at"> </span><span class="fu">external_ref</span><span class="kw">:</span><span class="fu"> </span><span class="st">&quot;ref(github)&quot;</span><span class="kw">,</span><span class="at"> </span><span class="fu">updated_at</span><span class="kw">:</span><span class="fu"> </span><span class="at">updated_at </span><span class="kw">}</span></span>
+<span id="cb9-91"><a href="#cb9-91" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">unsupported</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">dolt</span><span class="kw">,</span><span class="at"> migrate</span><span class="kw">,</span><span class="at"> vc</span><span class="kw">]</span></span>
+<span id="cb9-92"><a href="#cb9-92" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">conformance</span><span class="kw">:</span><span class="at"> tests/beads-conformance/</span></span></code></pre></div>
+<h2 id="appendix-b-complete-proposed-meta-app-yaml">Appendix B. Complete
+proposed meta-app YAML</h2>
+<p>This is the proposal&#39;s self-describing <code>_schema</code> example.
+Its omission of <code>surface</code> does not by itself establish an
+optional-field rule for the final schema.</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">app</span><span class="kw">:</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">_schema</span><span class="kw">,</span><span class="at"> </span><span class="fu">version</span><span class="kw">:</span><span class="fu"> </span><span class="dv">1</span><span class="kw">,</span><span class="at"> </span><span class="fu">schema</span><span class="kw">:</span><span class="fu"> </span><span class="at">_schema@1 </span><span class="kw">}</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="fu">admission</span><span class="kw">:</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">kinds</span><span class="kw">:</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">app</span><span class="kw">,</span><span class="at">        </span><span class="fu">required_props</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">name</span><span class="kw">,</span><span class="at"> version</span><span class="kw">,</span><span class="at"> hash</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">kind</span><span class="kw">,</span><span class="at">       </span><span class="fu">required_props</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">name</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">label_set</span><span class="kw">,</span><span class="at">  </span><span class="fu">required_props</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">name</span><span class="kw">,</span><span class="at"> values</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">edge_type</span><span class="kw">,</span><span class="at">  </span><span class="fu">required_props</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">name</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">transition</span><span class="kw">,</span><span class="at"> </span><span class="fu">required_props</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">from</span><span class="kw">,</span><span class="at"> to</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">invariant</span><span class="kw">,</span><span class="at">  </span><span class="fu">required_props</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">id</span><span class="kw">,</span><span class="at"> refuse</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">rule</span><span class="kw">,</span><span class="at">       </span><span class="fu">required_props</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">head</span><span class="kw">,</span><span class="at"> body</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">query</span><span class="kw">,</span><span class="at">      </span><span class="fu">required_props</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">name</span><span class="kw">,</span><span class="at"> select</span><span class="kw">,</span><span class="at"> where</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">command</span><span class="kw">,</span><span class="at">    </span><span class="fu">required_props</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">name</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">arg</span><span class="kw">,</span><span class="at">        </span><span class="fu">required_props</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">name</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">template</span><span class="kw">,</span><span class="at">   </span><span class="fu">required_props</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">op</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">surface</span><span class="kw">,</span><span class="at">    </span><span class="fu">required_props</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">binary</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">binding</span><span class="kw">,</span><span class="at">    </span><span class="fu">required_props</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">namespace</span><span class="kw">,</span><span class="at"> active</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">namespace</span><span class="kw">,</span><span class="at">  </span><span class="fu">required_props</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">name</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">settings</span><span class="kw">,</span><span class="at">   </span><span class="fu">required_props</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">codec</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">edge_types</span><span class="kw">:</span></span>
+<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">declares</span><span class="kw">,</span><span class="at">   </span><span class="fu">from</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">app</span><span class="kw">],</span><span class="at"> </span><span class="fu">to</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">kind</span><span class="kw">,</span><span class="at"> label_set</span><span class="kw">,</span><span class="at"> edge_type</span><span class="kw">,</span><span class="at"> transition</span><span class="kw">,</span><span class="at"> invariant</span><span class="kw">,</span><span class="at"> rule</span><span class="kw">,</span><span class="at"> query</span><span class="kw">,</span><span class="at"> command</span><span class="kw">,</span><span class="at"> surface</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb10-22"><a href="#cb10-22" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">from_kind</span><span class="kw">,</span><span class="at">  </span><span class="fu">from</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">edge_type</span><span class="kw">,</span><span class="at"> transition</span><span class="kw">],</span><span class="at"> </span><span class="fu">to</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">kind</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb10-23"><a href="#cb10-23" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">to_kind</span><span class="kw">,</span><span class="at">    </span><span class="fu">from</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">edge_type</span><span class="kw">,</span><span class="at"> transition</span><span class="kw">],</span><span class="at"> </span><span class="fu">to</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">kind</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb10-24"><a href="#cb10-24" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">applies_to</span><span class="kw">,</span><span class="at"> </span><span class="fu">from</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">label_set</span><span class="kw">,</span><span class="at"> invariant</span><span class="kw">],</span><span class="at"> </span><span class="fu">to</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">kind</span><span class="kw">,</span><span class="at"> command</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb10-25"><a href="#cb10-25" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">has_arg</span><span class="kw">,</span><span class="at">    </span><span class="fu">from</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">command</span><span class="kw">],</span><span class="at"> </span><span class="fu">to</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">arg</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb10-26"><a href="#cb10-26" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">emits</span><span class="kw">,</span><span class="at">      </span><span class="fu">from</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">command</span><span class="kw">],</span><span class="at"> </span><span class="fu">to</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">template</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb10-27"><a href="#cb10-27" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">answers</span><span class="kw">,</span><span class="at">    </span><span class="fu">from</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">command</span><span class="kw">],</span><span class="at"> </span><span class="fu">to</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">query</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb10-28"><a href="#cb10-28" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">uses</span><span class="kw">,</span><span class="at">       </span><span class="fu">from</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">query</span><span class="kw">,</span><span class="at"> invariant</span><span class="kw">],</span><span class="at"> </span><span class="fu">to</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">rule</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb10-29"><a href="#cb10-29" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">conforms_to</span><span class="kw">,</span><span class="at"> </span><span class="fu">from</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">app</span><span class="kw">],</span><span class="at"> </span><span class="fu">to</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">app</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb10-30"><a href="#cb10-30" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">binds</span><span class="kw">,</span><span class="at">      </span><span class="fu">from</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">binding</span><span class="kw">],</span><span class="at"> </span><span class="fu">to</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">app</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb10-31"><a href="#cb10-31" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">invariants</span><span class="kw">:</span></span>
+<span id="cb10-32"><a href="#cb10-32" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- {</span><span class="at"> </span><span class="fu">id</span><span class="kw">:</span><span class="fu"> </span><span class="at">one-active-binding</span><span class="kw">,</span><span class="at"> </span><span class="fu">refuse</span><span class="kw">:</span><span class="fu"> </span><span class="st">&quot;binding(ns, A), binding(ns, B), A != B, both active&quot;</span><span class="kw">,</span><span class="at"> </span><span class="fu">message</span><span class="kw">:</span><span class="fu"> </span><span class="st">&quot;ambiguous binding&quot;</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb10-33"><a href="#cb10-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-34"><a href="#cb10-34" aria-hidden="true" tabindex="-1"></a><span class="fu">views</span><span class="kw">:</span></span>
+<span id="cb10-35"><a href="#cb10-35" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">rules</span><span class="kw">:</span></span>
+<span id="cb10-36"><a href="#cb10-36" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- </span><span class="st">&quot;active_binding(NS, APP) :- node(B, binding, open), prop(B, namespace, NS), edge(_, binds, B, APP), latest(B)&quot;</span></span>
+<span id="cb10-37"><a href="#cb10-37" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- </span><span class="st">&quot;app_of(N, APP)          :- prop(N, app_hash, H), prop(APP, hash, H)&quot;</span></span>
+<span id="cb10-38"><a href="#cb10-38" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- </span><span class="st">&quot;stale_stamp(N)          :- app_of(N, APP), active_binding(ns_of(N), CUR), APP != CUR&quot;</span></span>
+<span id="cb10-39"><a href="#cb10-39" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">queries</span><span class="kw">:</span></span>
+<span id="cb10-40"><a href="#cb10-40" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">bound</span><span class="kw">:</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">select</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="at">APP</span><span class="kw">],</span><span class="at"> </span><span class="fu">where</span><span class="kw">:</span><span class="fu"> </span><span class="kw">[</span><span class="st">&quot;active_binding($ns, APP)&quot;</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb10-41"><a href="#cb10-41" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-42"><a href="#cb10-42" aria-hidden="true" tabindex="-1"></a><span class="fu">commands</span><span class="kw">:</span></span>
+<span id="cb10-43"><a href="#cb10-43" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="fu">name</span><span class="kw">:</span><span class="at"> app import</span></span>
+<span id="cb10-44"><a href="#cb10-44" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">args</span><span class="kw">:</span><span class="at"> </span><span class="kw">[{</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">file</span><span class="kw">,</span><span class="at"> </span><span class="fu">positional</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="at"> </span><span class="kw">}]</span></span>
+<span id="cb10-45"><a href="#cb10-45" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">emit</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">compile_document</span><span class="kw">:</span><span class="fu"> </span><span class="at">$file </span><span class="kw">}</span><span class="at"> </span><span class="kw">]</span></span>
+<span id="cb10-46"><a href="#cb10-46" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="fu">name</span><span class="kw">:</span><span class="at"> app bind</span></span>
+<span id="cb10-47"><a href="#cb10-47" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">args</span><span class="kw">:</span><span class="at"> </span><span class="kw">[{</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">namespace</span><span class="kw">,</span><span class="at"> </span><span class="fu">positional</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="at"> </span><span class="kw">},</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="fu"> </span><span class="at">app</span><span class="kw">,</span><span class="at"> </span><span class="fu">positional</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="kw">,</span><span class="at"> </span><span class="fu">node</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="at"> </span><span class="kw">}]</span></span>
+<span id="cb10-48"><a href="#cb10-48" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">emit</span><span class="kw">:</span></span>
+<span id="cb10-49"><a href="#cb10-49" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">- {</span><span class="at"> </span><span class="fu">close_open_bindings</span><span class="kw">:</span><span class="fu"> </span><span class="at">$namespace </span><span class="kw">}</span></span>
+<span id="cb10-50"><a href="#cb10-50" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">- {</span><span class="at"> </span><span class="fu">create</span><span class="kw">:</span><span class="fu"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">kind</span><span class="kw">:</span><span class="fu"> </span><span class="at">binding</span><span class="kw">,</span><span class="at"> </span><span class="fu">props</span><span class="kw">:</span><span class="fu"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">namespace</span><span class="kw">:</span><span class="fu"> </span><span class="at">$namespace</span><span class="kw">,</span><span class="at"> </span><span class="fu">active</span><span class="kw">:</span><span class="fu"> </span><span class="ch">true</span><span class="at"> </span><span class="kw">}</span><span class="at"> </span><span class="kw">}</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb10-51"><a href="#cb10-51" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">- {</span><span class="at"> </span><span class="fu">edge_add</span><span class="kw">:</span><span class="fu"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">type</span><span class="kw">:</span><span class="fu"> </span><span class="at">binds</span><span class="kw">,</span><span class="at"> </span><span class="fu">to</span><span class="kw">:</span><span class="fu"> </span><span class="at">$app </span><span class="kw">}</span><span class="at"> </span><span class="kw">}</span></span></code></pre></div>
+</body>
+</html>

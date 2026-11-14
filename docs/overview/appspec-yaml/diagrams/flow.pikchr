@@ -1,0 +1,19 @@
+# Successful command path; admission and append share a store serialization boundary.
+fontscale = 1
+boxwid = 1.65in
+boxht = 0.65in
+linewid = 0.35in
+color = 0x24324a
+fill = 0xf0f5fc
+S: box "surface" "parse arguments"
+arrow right
+C: box "command" "read head view"
+arrow right
+A: box "admission" "check proposed ops"
+arrow down 0.5in
+J: cylinder "journal" "append accepted ops" width 1.8in height 0.75in
+arrow from J.w left 0.35in
+V: box "views" "fold journal"
+arrow left 0.35in
+R: box "surface" "shape response"
+text "Rejected writes do not append." at 0.45in below V.s

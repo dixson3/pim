@@ -1,0 +1,18 @@
+# Representative edges in the proposed configuration subgraph.
+fontscale = 1
+boxwid = 1.6in
+boxht = 0.6in
+color = 0x24324a
+fill = 0xf0f5fc
+B: box "binding" "namespace / active"
+A: box "app" "name / version / hash" with .w at 1.0in right of B.e
+M: box "_schema@1" "meta-app" with .w at 1.25in right of A.e
+arrow from B.e to A.w "binds" above
+arrow from A.e to M.w "conforms_to" above
+C: box "command" "name" with .n at 0.8in below A.s
+T: box "template" "op" with .w at 1.25in right of C.e
+Q: box "query" "select / where" with .e at 1.0in left of C.w
+arrow from A.s to C.n "declares" ljust
+arrow from C.e to T.w "emits" above
+arrow from C.w to Q.e "answers" above
+text "A command emits writes or answers a query." at 0.45in below C.s

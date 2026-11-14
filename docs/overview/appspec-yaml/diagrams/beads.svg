@@ -1,0 +1,23 @@
+<svg xmlns='http://www.w3.org/2000/svg' style='font-size:initial;' class="pikchr" viewBox="0 0 715.968 422.64" data-pikchr-date="20260403102956">
+<path d="M15.408,95.76L274.608,95.76L274.608,2.16L15.408,2.16Z"  style="fill:rgb(240,245,252);stroke-width:2.16;stroke:rgb(36,50,74);" />
+<text x="145.008" y="38.88" text-anchor="middle" fill="rgb(36,50,74)" dominant-baseline="central">A: package release</text>
+<text x="145.008" y="59.04" text-anchor="middle" fill="rgb(36,50,74)" dominant-baseline="central">open; blocked</text>
+<path d="M454.608,95.76L713.808,95.76L713.808,2.16L454.608,2.16Z"  style="fill:rgb(240,245,252);stroke-width:2.16;stroke:rgb(36,50,74);" />
+<text x="584.208" y="38.88" text-anchor="middle" fill="rgb(36,50,74)" dominant-baseline="central">B: fix tests</text>
+<text x="584.208" y="59.04" text-anchor="middle" fill="rgb(36,50,74)" dominant-baseline="central">open; ready</text>
+<polygon points="454.608,48.96 443.088,53.28 443.088,44.64" style="fill:rgb(36,50,74)"/>
+<path d="M274.608,48.96L448.848,48.96"  style="fill:none;stroke-width:2.16;stroke:rgb(36,50,74);" />
+<text x="364.608" y="37.26" text-anchor="middle" fill="rgb(36,50,74)" dominant-baseline="central">blocks</text>
+<text x="364.608" y="60.66" text-anchor="middle" fill="rgb(36,50,74)" dominant-baseline="central">A depends on B</text>
+<path d="M454.608,347.76L713.808,347.76L713.808,254.16L454.608,254.16Z"  style="fill:rgb(240,245,252);stroke-width:2.16;stroke:rgb(36,50,74);" />
+<text x="584.208" y="290.88" text-anchor="middle" fill="rgb(36,50,74)" dominant-baseline="central">P: release epic</text>
+<text x="584.208" y="311.04" text-anchor="middle" fill="rgb(36,50,74)" dominant-baseline="central">open</text>
+<polygon points="584.208,254.16 579.888,242.64 588.528,242.64" style="fill:rgb(36,50,74)"/>
+<path d="M584.208,95.76L584.208,248.4"  style="fill:none;stroke-width:2.16;stroke:rgb(36,50,74);" />
+<text x="584.208" y="174.96" text-anchor="start" fill="rgb(36,50,74)" dominant-baseline="central">parent-child</text>
+<path d="M15.408,347.76L274.608,347.76L274.608,254.16L15.408,254.16Z"  style="fill:rgb(232,245,237);stroke-width:2.16;stroke:rgb(36,50,74);" />
+<text x="145.008" y="290.88" text-anchor="middle" fill="rgb(36,50,74)" dominant-baseline="central">After B closes</text>
+<text x="145.008" y="311.04" text-anchor="middle" fill="rgb(36,50,74)" dominant-baseline="central">A can become ready</text>
+<text x="145.008" y="405.36" text-anchor="middle" fill="rgb(36,50,74)" dominant-baseline="central">Assumes A has no other blocker.</text>
+</svg>
+

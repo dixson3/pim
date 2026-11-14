@@ -208,6 +208,34 @@ Sources: [operator-scope](index.html#src-operator-scope), [lifecycle-decisions](
 
 Read the arrows as intended interactions, not accepted PIM relationship types. The example uses existing issue and provenance concepts while leaving process orchestration explicitly proposed.
 
+## Beads: track work and claim it safely
+
+Proposed AppSpec qualification: issue vocabulary, dependency readiness, availability, atomic claims and CLI compatibility. The chapter includes a diagram and identifies the conformance obligations against gastownhall/beads.
+
+**Design proposal · not implemented.** [Read the full chapter, AppSpec qualification and diagram](appspec-use-cases/index.html#beads-work-alike).
+
+
+## BPMN: distinguish ready work from execution
+
+Proposed P0 profile: separate definitions, runs, activations, occurrences and attempts; advance atomically; hand effects to a host through durable intents and receipts. This is not a BPMN conformance claim.
+
+**Design proposal · not implemented.** [Read the full chapter, AppSpec qualification and diagram](appspec-use-cases/index.html#bpmn-process-executor).
+
+
+## Ontology: preserve assertions, mappings and evidence
+
+Proposed AppSpec qualification: asserted and inferred knowledge remain distinct, mapping does not silently merge identities, and contrary evidence can challenge an earlier decision. The chapter includes a proposed YAML sketch.
+
+**Design proposal · not implemented.** [Read the full chapter, AppSpec qualification and diagram](appspec-use-cases/index.html#ontology-mapper-knowledge-tracker).
+
+
+## Guidance: select applicable rules and explain conflicts
+
+Proposed AppSpec qualification: explicit context, authority, scope and validity determine applicable guidance. Decisions pin exact revisions; relevance alone grants no execution permission. The chapter includes a proposed YAML sketch.
+
+**Design proposal · not implemented.** [Read the full chapter, AppSpec qualification and diagram](appspec-use-cases/index.html#guidance-system).
+
+
 ## Status, glossary and evidence
 
 The implementation snapshot is fixed at 7fc06d3. Current operator requirements are separately hash-pinned, not implementation evidence from that commit. The source excerpts below travel with this page; optional repository and issue links need a network connection. Issue #42 owns the maintained overview; #37 owns the future BPMN/formalism study. These links identify work scopes, not completed capabilities.
