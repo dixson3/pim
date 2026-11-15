@@ -6,6 +6,10 @@ You are the **P3 implementation worker**, launched through acpx by the Opus plan
 
 - P1: `crates/pim-document/**`, root `Cargo.toml` and `Cargo.lock`.
 - P2: the `pim-app` document glue and in-memory dispatch. See `evidence/P2.md` for the exact files and API.
+  - Dispatch goes through `Instance::dispatch`/`dispatch_as`/`run_command`/`run_builtin`; there is no raw `context()`.
+  - `instantiate_into` takes `&mut Option<Instance>`.
+  - `AliasMap::diagnostics()` reports ambiguous and malformed carriers.
+  - Also fix the "a edge" message typo in `document.rs`.
 - Untracked `.pi/` is unrelated; leave it alone.
 
 Build on this tree and do not rewrite earlier phases. Fix a defect from P1 or P2 minimally, and only if it blocks P3; report any such fix separately.

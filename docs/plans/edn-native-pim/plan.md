@@ -1,6 +1,6 @@
 ---
 type: Plan
-status: in-progress (P0–P1 complete; P2 executing)
+status: in-progress (P0–P2 complete; P3 executing)
 created: 2026-11-15
 author: James Dixson
 epic: pim-pan
@@ -12,7 +12,7 @@ baseline: 46dddcc
 
 ## Resume here
 
-**Status (2026-11-15):** P0 / pim-pan.1 is **complete**: [contracts.md](contracts.md), [parser-selection.md](parser-selection.md), [fixture-matrix.md](fixture-matrix.md), [fixtures/](fixtures/), [probes/](probes/); verified in [evidence/P0.md](evidence/P0.md). No production source has changed. **P1 / pim-pan.2 is complete** (reader, CST, compiler and diagnostics in an uncommitted `crates/pim-document`; 73 tests; independently reviewed; [evidence/P1.md](evidence/P1.md)). **P2 / pim-pan.3 is in progress** under the operator's continuation authority ([handoffs/continue-through-P8.md](handoffs/continue-through-P8.md)), executed by a fresh Opus acpx worker using [handoffs/P2-worker.md](handoffs/P2-worker.md). Production source and tests accumulate uncommitted in the working tree for operator review. Only plan bookkeeping is committed. Open decisions B-1–B-10 (contracts.md §B) affect P4–P8 only; B-10 (serde_json float decode drift) is a newly measured, pre-existing current-format risk for the operator / #27 owner.
+**Status (2026-11-15):** P0 / pim-pan.1 is **complete**: [contracts.md](contracts.md), [parser-selection.md](parser-selection.md), [fixture-matrix.md](fixture-matrix.md), [fixtures/](fixtures/), [probes/](probes/); verified in [evidence/P0.md](evidence/P0.md). No production source has changed. **P1 / pim-pan.2 is complete** (reader, CST, compiler and diagnostics in an uncommitted `crates/pim-document`; 73 tests; independently reviewed; [evidence/P1.md](evidence/P1.md)). **P2 / pim-pan.3 is complete** (in-memory `instantiate` in `pim-app::document`, `Opened::Memory`; 222 tests; reviewed; [evidence/P2.md](evidence/P2.md)). **P3 / pim-pan.4 is in progress** under the operator's continuation authority ([handoffs/continue-through-P8.md](handoffs/continue-through-P8.md)), using [handoffs/P3-worker.md](handoffs/P3-worker.md). Production source and tests accumulate uncommitted in the working tree for operator review. Only plan bookkeeping is committed. Open decisions B-1–B-10 (contracts.md §B) affect P4–P8 only; B-10 (serde_json float decode drift) is a newly measured, pre-existing current-format risk for the operator / #27 owner.
 
 Original context: the operator requested this plan after choosing **Lispy EDN declarations** as PIM's native textual representation, with execution through fresh acpx sessions. [log.md](log.md) holds continuation evidence.
 

@@ -72,3 +72,16 @@
 - Residual: a valid 16 MiB document can peak at about 1–2 GB of memory (linear); recorded for P8 hardening.
 - Overview: no change. P1 is an internal library that is not wired into the CLI or runtime. Details: [evidence/P1.md](evidence/P1.md).
 - `pim-pan.2` closed and `pim-pan.3` (P2) claimed. The worker prompt is [handoffs/P2-worker.md](handoffs/P2-worker.md).
+
+## 2026-11-15 — P2 complete (pim-pan.3 closed); P3 started
+
+- P2 worker `pim-edn-P2-opus-worker-1` (Opus 5.5) implemented in-memory `instantiate` in `pim-app::document`, plus `Opened::Memory`.
+- Fresh reviewer `pim-edn-P2-opus-reviewer-1` accepted P2 with 0 blocker/major findings. Its four requested fixes were applied by the same worker:
+  - narrow dispatch replaces `context()`;
+  - nodes and edges share one alias space;
+  - `instantiate_into` takes an `Option` slot;
+  - malformed carriers are reported.
+- Controller validation: clippy and fmt clean; `cargo test -p pim-document -p pim-app -p pim-cli` passed 222. Every `ready-P2` row is covered. Details: [evidence/P2.md](evidence/P2.md).
+- Source remains uncommitted, now including `pim-app` changes.
+- Overview: no change (no CLI or binding surface yet).
+- Closed `pim-pan.3` and claimed `pim-pan.4`. The P3 handoff is [handoffs/P3-worker.md](handoffs/P3-worker.md).
