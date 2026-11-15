@@ -19,3 +19,10 @@
 - Created fresh Claude controller `pim-edn-plan-controller`, acpx record `3137c65e-d0f7-4ca4-889f-71557d647e80`. The adapter rejected literal `opus-5-5`; session metadata verifies native model ID `opus` has display name `Opus 5.5`. All prompts explicitly select that ID; no model fallback is authorized.
 - Persisted `controller-prompt.md` and updated the plan's execution protocol. Current phase authorization remains P0 only. Runtime logs/status live under `/tmp/pim-edn-controller-3137c65e/`; planned asynchronous checks are approximately every two minutes while active.
 - Controller owns subsequent plan/bead updates and verified P0 completion. Worker scope is contract/parser/fixture artifacts; it returns evidence to the controller. No P1 launch or push is authorized by this orchestration change.
+
+## 2026-11-15 — P0 execution started under Opus controller
+
+- Controller `pim-edn-plan-controller` (acpx record `3137c65e-d0f7-4ca4-889f-71557d647e80`, Claude adapter, model `opus` = Opus 5.5) began P0 at 10:15 PST. Checkout: `main` at `0344f23`, clean; no P0 artifacts existed from the cancelled direct session.
+- Epic `pim-pan` set `in_progress`; `pim-pan.1` remains `in_progress` until the controller verifies acceptance.
+- Worker: fresh acpx Claude session `pim-edn-P0-opus-worker-1`, `--model opus`, prompt [handoffs/P0-worker.md](handoffs/P0-worker.md). Scope: `contracts.md`, parser-selection evidence/probes, fixture/acceptance matrix and illustrative fixtures under this plan directory. Worker does not touch beads, plan.md, log.md or `evidence/P0.md`, and does not commit.
+- Supervision: controller waits synchronously on each worker turn, reviews actual files, sends corrections to the same session, and writes evidence/bookkeeping. Runtime status: `/tmp/pim-edn-controller-3137c65e/progress.json` (disposable). Default acpx permission policy unchanged.
