@@ -1,0 +1,6 @@
+;; N-02 bad_arity: depends-on takes ALIAS DEPENDENT PREREQUISITE [PROPS].
+(pim {:format :pim/document :version 1 :role :definition}
+  (namespace p {:app issue}
+    (issue research {:title "Research"})
+    (issue decide {:title "Decide"})
+    (depends-on decision-input decide)))

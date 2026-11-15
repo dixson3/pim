@@ -1,0 +1,4 @@
+;; N-08 unknown_role: roles are :definition, :app-definition, :instance.
+(pim {:format :pim/document :version 1 :role :template}
+  (namespace p {:app issue}
+    (issue research {:title "Research"})))

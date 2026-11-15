@@ -1,0 +1,4 @@
+;; N-33 app_locator_unsupported: a document cannot name a path/URL to fetch an app from.
+(pim {:format :pim/document :version 1 :role :definition}
+  (namespace p {:app "https://example.invalid/apps/issue.toml"}
+    (issue research {:title "Research"})))

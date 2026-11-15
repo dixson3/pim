@@ -1,0 +1,4 @@
+;; N-13 unsupported_construct (character): use a string.
+(pim {:format :pim/document :version 1 :role :definition}
+  (namespace p {:app issue}
+    (issue research {:title "Research" :grade \a})))

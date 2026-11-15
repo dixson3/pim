@@ -1,0 +1,4 @@
+;; N-11 unsupported_construct (set): property values map to JSON; sets have no JSON form.
+(pim {:format :pim/document :version 1 :role :definition}
+  (namespace p {:app issue}
+    (issue research {:title "Research" :tags #{"a" "b"}})))

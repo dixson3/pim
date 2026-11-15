@@ -1,0 +1,51 @@
+;; P0 sketch S-02 (P3/P4): instance document (role :instance) for F-01 after
+;; instantiate + claim(research). SKETCH: ids/digests/at are placeholders; the
+;; real expected file is generated and pinned by the P3 test. The replica value is
+;; the placeholder form of C4.7 (`pim-doc-<uuid-v4>`). Per-event :digest = sha256 of
+;; Iota::canonical_bytes(), which EXCLUDES `at`; `at` is covered only by the (end ...)
+;; trailer digest over full iotas (contracts.md C11.1, C11.3). Settled by P0
+;; (contracts.md C5, C7, C11): one file; journal sections are the only authority;
+;; event payloads use the canonical JSON wire field names as EDN string keys;
+;; every event carries a digest; the (end ...) trailer detects truncation. There is
+;; no projection, alias table or JSON sidecar to keep in sync.
+(pim {:format :pim/document :version 1 :role :instance}
+  (instance {:id "6f1c2b9e-0000-4000-8000-000000000001"
+             :definition {:semantic_sha256 "<sha256 of F-01 semantic form>"
+                          :source_sha256 "<sha256 of F-01 bytes>"
+                          :source "issue-plan.edn"}
+             :frontier "<sha256 of {ns: [count, max lamport, replica]}>"})
+
+  ;; _config closure: the imported AppSpec and its binding (pim-app config.rs).
+  (journal "_config"
+    (event {"lamport" 1 "replica" "pim-doc-<uuid-v4>" "at" 1763200000000 "ns" "_config"
+            "target" "<node id>" "by" "planner"
+            "op" {"op" "create" "kind" "appspec"
+                  "props" {"name" "issue" "version" 1
+                           "hash" "6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5"
+                           "toml" "<exact apps/issue.toml text>"}}}
+           {:digest "<sha256 of Iota::canonical_bytes(); at excluded>"})
+    (event {"lamport" 2 "replica" "pim-doc-<uuid-v4>" "at" 1763200000000 "ns" "_config"
+            "target" "<node id>" "by" "planner"
+            "op" {"op" "create" "kind" "binding"
+                  "props" {"namespace" "storage-plan" "appspec" "<appspec node id>" "active" true}}}
+           {:digest "<sha256>"}))
+
+  (journal "storage-plan"
+    (event {"lamport" 3 "replica" "pim-doc-<uuid-v4>" "at" 1763200000001 "ns" "storage-plan"
+            "target" "<choose-engine id>" "by" "planner"
+            "op" {"op" "create" "kind" "epic"
+                  "props" {"title" "Choose a storage engine" "status" "open"
+                           "app" "issue"
+                           "app_hash" "6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5"}}}
+           {:digest "<sha256>"})
+    ;; ... remaining 12 instantiate events (creates, labels incl. pim-alias:*, edges) ...
+    (event {"lamport" 16 "replica" "pim-doc-<uuid-v4>" "at" 1763200100000 "ns" "storage-plan"
+            "target" "<research id>" "by" "worker"
+            "op" {"op" "set" "field" "status" "value" "in_progress"}}
+           {:digest "<sha256>"})
+    (event {"lamport" 17 "replica" "pim-doc-<uuid-v4>" "at" 1763200100000 "ns" "storage-plan"
+            "target" "<research id>" "by" "worker"
+            "op" {"op" "set" "field" "assignee" "value" "worker"}}
+           {:digest "<sha256>"}))
+
+  (end {:events 17 :digest "<sha256 over canonical JSON of every full iota, at included, in order>"}))

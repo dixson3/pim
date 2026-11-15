@@ -26,3 +26,21 @@
 - Epic `pim-pan` set `in_progress`; `pim-pan.1` remains `in_progress` until the controller verifies acceptance.
 - Worker: fresh acpx Claude session `pim-edn-P0-opus-worker-1`, `--model opus`, prompt [handoffs/P0-worker.md](handoffs/P0-worker.md). Scope: `contracts.md`, parser-selection evidence/probes, fixture/acceptance matrix and illustrative fixtures under this plan directory. Worker does not touch beads, plan.md, log.md or `evidence/P0.md`, and does not commit.
 - Supervision: controller waits synchronously on each worker turn, reviews actual files, sends corrections to the same session, and writes evidence/bookkeeping. Runtime status: `/tmp/pim-edn-controller-3137c65e/progress.json` (disposable). Default acpx permission policy unchanged.
+
+## 2026-11-15 — P0 complete (pim-pan.1 closed)
+
+- The worker `pim-edn-P0-opus-worker-1` (Opus 5.5, model verified before each prompt) ran three synchronously supervised turns: deliverables, correction 1 (process-app sketch and oracle, number round-trip, label-set collision, consistency) and correction 2 (total restore check order). Each turn exited 0. There were no permission denials and no nested agents.
+- Deliverables: `contracts.md`, `parser-selection.md`, `fixture-matrix.md`, `fixtures/` (4 valid, 3 sketch, 39 invalid), `probes/` (standalone; outside the workspace).
+- Controller re-ran the crate check, the issue and process oracles and the number probe; outputs were byte-identical. Anchors matched the matrix 38/38, and the link/whitespace/fence/ID checks found 0 problems. Details: [evidence/P0.md](evidence/P0.md).
+- Decisions:
+  - Parser: an own iterative reader in a new `crates/pim-document`, with `edn-format` as a dev-only oracle.
+  - Envelope: `(pim {:format :pim/document :version 1 :role …})`, with no tags.
+  - Aliases are persisted as `pim-alias:` labels and the `pim-alias` edge prop.
+  - Each writer session gets a fresh replica.
+  - App resolution uses a closed catalog with an optional hash pin.
+  - An instance is one `.edn` journal export, with per-event digests and a trailer.
+  - Concurrency is a file lock plus a frontier check.
+  - AppSpec v2 (#50) is not adopted, and the process execution profile stays a proposal (B-5/B-6).
+- New measured risk B-10: the workspace `serde_json` lacks `float_roundtrip`, causing 1-ULP float drift on default-parser decode. It is pre-existing; the decider is the operator / #27 owner.
+- Overview: no change. P0 is a contract milestone with no ADR acceptance or user-visible implementation; the rationale is in the evidence.
+- Next bead: `pim-pan.2` (P1). It is not launched; it awaits operator direction.

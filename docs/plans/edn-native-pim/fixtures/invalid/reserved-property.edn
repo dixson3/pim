@@ -1,0 +1,4 @@
+;; N-26 reserved_property: app, app_hash and pim-alias are written by the loader only.
+(pim {:format :pim/document :version 1 :role :definition}
+  (namespace p {:app issue}
+    (issue research {:title "Research" :app_hash "0000"})))

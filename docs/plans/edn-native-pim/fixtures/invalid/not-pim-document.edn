@@ -1,0 +1,3 @@
+;; N-21 not_pim_document: valid EDN, but the top-level form is not (pim HEADER ...).
+{:format :pim/document :version 1 :role :definition
+ :namespace {:name "p" :app "issue" :nodes [{:alias "research" :kind "task"}]}}

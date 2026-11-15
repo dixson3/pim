@@ -1,0 +1,13 @@
+[package]
+name = "pim-edn-issue-plan-oracle"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "MIT"
+
+# Standalone disposable probe; never a member of the repository workspace.
+[workspace]
+
+[dependencies]
+pim-core = { path = "../../../../../crates/pim-core" }
+serde_json = "1"

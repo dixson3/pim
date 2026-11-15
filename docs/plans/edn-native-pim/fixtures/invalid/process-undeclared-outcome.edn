@@ -1,0 +1,9 @@
+;; N-38 invalid_process (undeclared_outcome): gateway flows must use declared outcomes.
+(pim {:format :pim/document :version 1 :role :definition}
+  (namespace pp {:app process}
+    (process route {:title "Route"}
+      (start begin)
+      (exclusive-gateway pick {:title "Pick" :outcomes [:left :right]})
+      (end done)
+      (sequence-flow f1 begin pick)
+      (sequence-flow f2 pick done {:outcome :middle}))))

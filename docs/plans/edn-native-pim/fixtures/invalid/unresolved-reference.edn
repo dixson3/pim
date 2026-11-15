@@ -1,0 +1,6 @@
+;; N-04 unresolved_reference: `reserach` is not declared (forward refs are fine; typos are not).
+(pim {:format :pim/document :version 1 :role :definition}
+  (namespace p {:app issue}
+    (depends-on decision-input decide reserach)
+    (issue research {:title "Research"})
+    (issue decide {:title "Decide"})))

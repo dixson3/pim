@@ -1,6 +1,6 @@
 ---
 type: Plan
-status: planned
+status: in-progress (P0 complete; P1 next)
 created: 2026-11-15
 author: James Dixson
 epic: pim-pan
@@ -12,7 +12,9 @@ baseline: 46dddcc
 
 ## Resume here
 
-The operator requested this plan after choosing **Lispy EDN declarations** as PIM's native textual representation. The immediate request is to persist the plan, compact context, and execute later through fresh acpx sessions. No implementation has started. Start with **P0 / pim-pan.1**; use [session-prompt.md](session-prompt.md) as the first-session handoff and [log.md](log.md) for continuation evidence.
+**Status (2026-11-15):** P0 / pim-pan.1 is **complete**: [contracts.md](contracts.md), [parser-selection.md](parser-selection.md), [fixture-matrix.md](fixture-matrix.md), [fixtures/](fixtures/), [probes/](probes/); verified in [evidence/P0.md](evidence/P0.md). No production source has changed. **Next: P1 / pim-pan.2** (`crates/pim-document` reader, compiler and diagnostics). Launch it only on operator authorization, with a fresh Opus acpx worker and a phase-specific prompt; evidence/P0.md has the P1 handoff. Open decisions B-1–B-10 (contracts.md §B) affect P4–P8 only; B-10 (serde_json float decode drift) is a newly measured, pre-existing current-format risk for the operator / #27 owner.
+
+Original context: the operator requested this plan after choosing **Lispy EDN declarations** as PIM's native textual representation, with execution through fresh acpx sessions. [log.md](log.md) holds continuation evidence.
 
 This is a standalone execution plan, not a generated or formally approved yf-plan artifact. The installed and repository yf-plan skill/manager could not be located during planning. Do not fabricate its approval, pour, or landing receipts. Beads is the work/status authority; this document defines scope and acceptance, not a second checkbox worklist. The local epic is `pim-pan`, with phase children listed below. No upstream issue was created in this planning turn; retain one coarse upstream tracker when execution intake establishes it, and link related existing issues without treating them as this plan's implementation authority.
 

@@ -1,0 +1,4 @@
+;; N-10 unknown_header_key: the v1 header is closed.
+(pim {:format :pim/document :version 1 :role :definition :schema "issue@1"}
+  (namespace p {:app issue}
+    (issue research {:title "Research"})))
