@@ -1,6 +1,6 @@
 ---
 type: Plan
-status: in-progress (P0 complete; P1 next)
+status: in-progress (P0 complete; P1 executing)
 created: 2026-11-15
 author: James Dixson
 epic: pim-pan
@@ -12,7 +12,7 @@ baseline: 46dddcc
 
 ## Resume here
 
-**Status (2026-11-15):** P0 / pim-pan.1 is **complete**: [contracts.md](contracts.md), [parser-selection.md](parser-selection.md), [fixture-matrix.md](fixture-matrix.md), [fixtures/](fixtures/), [probes/](probes/); verified in [evidence/P0.md](evidence/P0.md). No production source has changed. **Next: P1 / pim-pan.2** (`crates/pim-document` reader, compiler and diagnostics). Launch it only on operator authorization, with a fresh Opus acpx worker and a phase-specific prompt; evidence/P0.md has the P1 handoff. Open decisions B-1–B-10 (contracts.md §B) affect P4–P8 only; B-10 (serde_json float decode drift) is a newly measured, pre-existing current-format risk for the operator / #27 owner.
+**Status (2026-11-15):** P0 / pim-pan.1 is **complete**: [contracts.md](contracts.md), [parser-selection.md](parser-selection.md), [fixture-matrix.md](fixture-matrix.md), [fixtures/](fixtures/), [probes/](probes/); verified in [evidence/P0.md](evidence/P0.md). No production source has changed. **P1 / pim-pan.2 is in progress** (operator authorized "continue with P1 and work until complete"; `crates/pim-document` reader, compiler and diagnostics). It is executed by the fresh Opus acpx worker `pim-edn-P1-opus-worker-1` using [handoffs/P1-worker.md](handoffs/P1-worker.md), with a read-only Opus reviewer afterwards. Source and test changes stay uncommitted for operator review; only plan bookkeeping is committed. P2 is not authorized. Open decisions B-1–B-10 (contracts.md §B) affect P4–P8 only; B-10 (serde_json float decode drift) is a newly measured, pre-existing current-format risk for the operator / #27 owner.
 
 Original context: the operator requested this plan after choosing **Lispy EDN declarations** as PIM's native textual representation, with execution through fresh acpx sessions. [log.md](log.md) holds continuation evidence.
 

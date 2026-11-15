@@ -44,3 +44,11 @@
 - New measured risk B-10: the workspace `serde_json` lacks `float_roundtrip`, causing 1-ULP float drift on default-parser decode. It is pre-existing; the decider is the operator / #27 owner.
 - Overview: no change. P0 is a contract milestone with no ADR acceptance or user-visible implementation; the rationale is in the evidence.
 - Next bead: `pim-pan.2` (P1). It is not launched; it awaits operator direction.
+
+## 2026-11-15 — P1 execution started (pim-pan.2 in progress)
+
+- The operator authorized "continue with P1 and work until complete" (handoffs/P1-controller.md, commit `d60bacc`). The scope is P1 only; P2 is not authorized.
+- `pim-pan.2` was claimed (`in_progress`). Baseline: `main` at `d60bacc`, tracked tree clean, unrelated untracked `.pi/`.
+- Implementation worker: fresh acpx Claude session `pim-edn-P1-opus-worker-1`, `--model opus` (verified to be Opus 5.5 before the first prompt), with prompt [handoffs/P1-worker.md](handoffs/P1-worker.md). The worker owns only `crates/pim-document/**`, the root `Cargo.toml` members line and `Cargo.lock`. It does not commit or touch bookkeeping.
+- Review: a fresh read-only Opus acpx reviewer reads the finished diff. Corrections go back to the same implementation worker.
+- Source and test changes are left unstaged for operator review; the controller commits only plan bookkeeping. Runtime status lives in `/tmp/pim-edn-controller-3137c65e/P1/progress.json`.
