@@ -24,24 +24,16 @@ Build on this tree and do not rewrite earlier phases. Fix a defect from P1–P3 
     - shared stamp with different content → `restore_conflict`;
     - otherwise non-empty → `destination_not_empty`;
     - on any error, the destination is unchanged.
-  - **K-10**, **K-11**, **K-15**, and **B-1** / **B-10**, as decided below.
+  - **K-10**, **K-11**, **K-15**, and **B-10**, as decided below (B-1 is resolved).
 - `fixture-matrix.md`: every `ready-P4` row. That is F-01 P4, O-10 to O-18, and G-18 for its P4 part.
 - `crates/pim-sqlite/src/lib.rs`: schema, `Journal` impl, `open_existing` / `create_new` safe-open rules, and the strict decode at `:371`. `crates/pim-git/` sync/replay. `docs/regression/current-format-contract.md` and `coverage.md`. `scripts/check-h0.sh`, which owns a disposable temp root and accepts no store destination.
 
 ## Controller decisions for P4 (ordinary choices within accepted architecture; recorded in the plan log)
 
-- **B-1, durable instance metadata.**
-  - **Do not** add a new `_config` kind, change the built-in config spec, or add SQLite tables or columns.
-  - Store the instance metadata as **optional props on the existing `_config` `binding` node** written at instantiate time:
-    - `document_instance_id`
-    - `document_definition_id`
-    - `document_semantic_sha256`
-    - `document_source_sha256`
-    - `document_source`
-  - The built-in `binding` kind already admits extra props, and existing folds ignore them.
-  - Instance export reads the header metadata from these props, so a SQLite-frozen instance re-exports the same header without a sidecar.
-  - This changes the `_config` binding iota content of new instances. Update the P2/P3 tests and the S-02 golden file **deliberately**, and explain each change.
-  - If you find that existing code rejects or misreads extra binding props, **stop and report**. Do not change `config_spec`.
+- **B-1 is already resolved, in P3.** Instance metadata and definition lineage are journal props on the `_config` `binding` node (contracts.md "Amendments recorded during execution"). Verbatim restore therefore carries them into SQLite automatically.
+  - Prove that a SQLite-frozen instance re-exports the identical header.
+  - Do not add a `_config` kind, change `config_spec`, or add SQLite tables or columns.
+  - C11.3 step 7 is extended as recorded in that amendment. Restore uses the same order, plus step 10.
 - **B-10, float decode drift.** First **measure**:
   - Write a test that freezes an instance containing hard floats (the K-15 examples, e.g. `1.0715660391465826e-75`, plus G-18-style seeded values) to SQLite, reopens it, and compares canonical bytes, digests and ids.
   - If drift reproduces through `SqliteJournal` decode (`serde_json::from_str`, `lib.rs:371`), fix it by enabling serde_json's `float_roundtrip` feature in the workspace dependency. This is a decode-accuracy defect fix: no stored bytes change.
@@ -107,5 +99,5 @@ Build on this tree and do not rewrite earlier phases. Fix a defect from P1–P3 
 2. API and CLI summary for P5.
 3. Commands, exit statuses and counts, including `check-h0.sh` if run.
 4. Coverage table of the `ready-P4` rows.
-5. B-1 and B-10 outcomes (measured drift before and after; golden changes).
+5. B-10 outcome (drift measured before and after), and evidence that the header metadata round-trips through SQLite.
 6. Interpretations, residual gaps and P5 notes.

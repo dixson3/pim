@@ -535,3 +535,34 @@ EDN profile and lowering (C1, §L) have no blocked item. B-1 through B-10 affect
 - **P7** (`pim-pan.8`): §M parity table, B-7, and Momotron changes in Momotron's own checkout.
 - **P8** (`pim-pan.9`): C13 dispositions, the overview update (implemented, accepted or
   proposed), and B-9.
+
+## Amendments recorded during execution (controller, 2026-11-15)
+
+These are ordinary scoped decisions made within accepted architecture. No ADR is changed by them.
+
+- **B-1 resolved (P3).** Definition lineage and instance metadata are stored in the journal as optional props on the existing `_config` `binding` node:
+  - `document_instance_id`, `document_definition_id`, `document_semantic_sha256`, `document_source_sha256` and `document_source`;
+  - `document_definition`, the last-applied §L.5 semantic form.
+
+  They are written at instantiate (`config::bind_with`), and every `update` sets them in the same file commit. The built-in `config_spec` and its kinds are unchanged; `binding` already admits extra props, and `fold` ignores them. The instance header `:id` and `:definition` are a **view** of these props. Because the props live in the journal, they survive SQLite freezing without a sidecar or a schema change.
+- **C8.2 / C5.4 `update` is a three-way diff** against `document_definition`:
+  - author unchanged → no write;
+  - author changed and live value equals the old authored value → write;
+  - author changed and live value differs from both → `revision_conflict` (alias and prop named).
+
+  Labels and effective status follow the same rule.
+- **C11.3 step 7 (extended).** In order: the trailer digest, then the header `:frontier` against the recomputed revision, then the header `:id`/`:definition` against the journal lineage record. Each failure is `digest_mismatch`. A journal without a lineage record on the active binding is `incomplete_closure` (step 9). P4 restore uses this same order.
+- **§D surface mapping (as implemented in `pim_app::document::surface`; shared by the CLI and later bindings):**
+
+  | Document code | Envelope code |
+  | :-- | :-- |
+  | syntax, profile, envelope, vocabulary, app (except `app_unresolved`), restore-integrity, `lineage_mismatch` | `invalid_args` |
+  | `app_unresolved` | `not_found` |
+  | `unsupported_*`, `*_unsupported`, `nonrepresentable_value` | `unsupported` |
+  | `appspec_violation` | `appspec_violation` |
+  | `conflict`, `revision_conflict`, `restore_conflict`, `destination_not_empty`, `stale_document` | `conflict` |
+  | `lock_unavailable` | `db_busy` |
+
+  `details` carries `document_code`, `rule` (when present) and `diagnostics`.
+- **Additional codes used:** `invalid_event_order` (C11.3 step 5).
+- **Instance paths are canonicalized before locking**, so symlinks share one lock (C10.1). Writes happen only when the frontier or the journal-derived header changed (C8.6).

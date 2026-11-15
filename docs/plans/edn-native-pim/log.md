@@ -85,3 +85,20 @@
 - Source remains uncommitted, now including `pim-app` changes.
 - Overview: no change (no CLI or binding surface yet).
 - Closed `pim-pan.3` and claimed `pim-pan.4`. The P3 handoff is [handoffs/P3-worker.md](handoffs/P3-worker.md).
+
+## 2026-11-15 — P3 complete (pim-pan.4 closed); P4 started
+
+- The P3 worker `pim-edn-P3-opus-worker-1` delivered:
+  - instance documents (export, strict resume, `export_definition`);
+  - document-mode operations under an exclusive lock with atomic replace;
+  - `update` and source `edit`;
+  - the `pim doc` CLI.
+- Reviewer `pim-edn-P3-opus-reviewer-1` found one major issue (F1: `update` reverted runtime props) and three minor ones. All were fixed. The re-check verdict was "accept P3".
+- Controller validation: 251 tests passed; clippy and fmt clean; a hands-on CLI walk passed. Details are in [evidence/P3.md](evidence/P3.md).
+- **Controller decision (B-1):** lineage and instance metadata are stored in the journal as optional props on the `_config` `binding` node. There is no new kind and no spec or schema change, so no ADR is changed. Further amendments recorded in contracts.md:
+  - three-way `update`;
+  - C11.3 step 7 extension;
+  - the §D mapping table.
+- **Overview:** deferred to P8. The overview's statuses are tied to a committed baseline, and this source is uncommitted pending operator review.
+- Both reviewer acpx wrappers exited with status 5 after `[done] end_turn`. The outputs were complete and no denials appear in the logs.
+- `pim-pan.4` closed; `pim-pan.5` (P4) claimed.
