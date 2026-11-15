@@ -2,21 +2,25 @@
 type: Decision request
 plan: docs/plans/edn-native-pim/plan.md
 phase: P6 (pim-pan.7), with consequences for P7 (pim-pan.8) and P8 (pim-pan.9)
-status: awaiting operator decision
+status: accepted — ship process AppSpec and bounded execution (1=yes, 2=A)
 created: 2026-11-15
 author: James Dixson
 ---
 
-# Operator decision needed before P6: process execution profile (B-5, B-6)
+# P6 decision: ship the process AppSpec and bounded execution (B-5, B-6)
 
-## Summary
+## Operator decision — 2026-11-15
+
+The operator selected **“Bounded execution (Recommended)”** in the interactive coordinator's structured decision question. This accepts Decision 1 = yes and Decision 2 = A below for this plan's scoped P6 slice. Ship the process AppSpec and implement acyclic task/exclusive-gateway execution in `pim-app`, with separate run/occurrence/attempt identities and journaled durable resume. Continue P6, P7 and P8 automatically under the existing authorization. Unsupported constructs remain explicitly refused. This does not close or settle all work in #25, #37, #38 or #40.
+
+## Decision context
 
 P0–P5 and P7a are complete, independently reviewed and validated. The source is uncommitted, left for operator review. Two of the remaining phases introduce **new process semantics** that neither the plan nor any accepted contract has settled:
 
 - **P6** needs B-5 and B-6.
 - **P7's process parity** inherits them.
 
-The standing continuation authority does not cover picking those semantics. These decisions are therefore grouped here. Every other open item was resolved by ordinary choices; see "Already resolved by the controller" at the end.
+Before the decision above, the standing continuation authority did not cover picking those semantics. The operator has now accepted the grouped recommendation. Every other open item was resolved by ordinary choices; see "Already resolved by the controller" at the end.
 
 ## Evidence
 
