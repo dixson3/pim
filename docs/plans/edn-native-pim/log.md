@@ -61,3 +61,14 @@
   - The P1 worker's native session `c5c51091-c370-4c74-bdb7-7f0f2fd7b2cf` was resumed under name `pim-edn-P1-opus-worker-1` with new record `49c0b79a-8d59-4727-babb-3cd0574a956d`. Its model was verified as `opus` = Opus 5.5.
   - The resume prompt is [handoffs/P1-worker-resume.md](handoffs/P1-worker-resume.md). Its scope is P1 only, completed over the existing draft without a restart.
 - Production source stays uncommitted. Runtime logs: `/tmp/pim-edn-controller-3137c65e/resume/`.
+
+## 2026-11-15 — P1 complete (pim-pan.2 closed); P2 started
+
+- The resumed worker finished the P1 draft (56 tests). Fresh reviewer `pim-edn-P1-opus-reviewer-1` (Opus 5.5) reported 0 blocker/major, 7 minor and 3 nits. The same worker fixed all of them (73 tests), and the reviewer's re-check verdict was "accept P1".
+- Controller validation on the final tree:
+  - `cargo fmt -p pim-document --check`, `cargo clippy --workspace --all-targets -D warnings`, `cargo test -p pim-document` (73 passed) and `cargo build --workspace` all exited 0.
+  - `cargo fmt --all --check` fails only on pre-existing `pim-regression` drift.
+- Source is uncommitted: `Cargo.toml`, `Cargo.lock` and untracked `crates/pim-document/`.
+- Residual: a valid 16 MiB document can peak at about 1–2 GB of memory (linear); recorded for P8 hardening.
+- Overview: no change. P1 is an internal library that is not wired into the CLI or runtime. Details: [evidence/P1.md](evidence/P1.md).
+- `pim-pan.2` closed and `pim-pan.3` (P2) claimed. The worker prompt is [handoffs/P2-worker.md](handoffs/P2-worker.md).
