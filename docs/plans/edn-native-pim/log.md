@@ -52,3 +52,12 @@
 - Implementation worker: fresh acpx Claude session `pim-edn-P1-opus-worker-1`, `--model opus` (verified to be Opus 5.5 before the first prompt), with prompt [handoffs/P1-worker.md](handoffs/P1-worker.md). The worker owns only `crates/pim-document/**`, the root `Cargo.toml` members line and `Cargo.lock`. It does not commit or touch bookkeeping.
 - Review: a fresh read-only Opus acpx reviewer reads the finished diff. Corrections go back to the same implementation worker.
 - Source and test changes are left unstaged for operator review; the controller commits only plan bookkeeping. Runtime status lives in `/tmp/pim-edn-controller-3137c65e/P1/progress.json`.
+
+## 2026-11-15 — Operator pause, then resume with continuation authority
+
+- The operator paused all execution during P1 turn 1. That turn ended `cancelled`; it was not delivered. The partial P1 draft was preserved: root `Cargo.toml` change plus untracked `crates/pim-document/` with six modules and copied fixtures, but no lib root, lowering or tests yet.
+- The operator then authorized automatic continuation through P8 ([handoffs/continue-through-P8.md](handoffs/continue-through-P8.md)) and resumed work.
+  - The controller continues as native session `f6dbba74-…` with new acpx record `32a4fd57-3b77-4e28-bcad-16b87f1608de`; the old record `3137c65e-…` is closed.
+  - The P1 worker's native session `c5c51091-c370-4c74-bdb7-7f0f2fd7b2cf` was resumed under name `pim-edn-P1-opus-worker-1` with new record `49c0b79a-8d59-4727-babb-3cd0574a956d`. Its model was verified as `opus` = Opus 5.5.
+  - The resume prompt is [handoffs/P1-worker-resume.md](handoffs/P1-worker-resume.md). Its scope is P1 only, completed over the existing draft without a restart.
+- Production source stays uncommitted. Runtime logs: `/tmp/pim-edn-controller-3137c65e/resume/`.
