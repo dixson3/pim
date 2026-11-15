@@ -1,6 +1,6 @@
 ---
 type: Plan
-status: in-progress (P0–P4 complete; P5 executing)
+status: in-progress (P0–P5 complete; P7a executing; P6 awaits operator decision)
 created: 2026-11-15
 author: James Dixson
 epic: pim-pan
@@ -12,7 +12,10 @@ baseline: 46dddcc
 
 ## Resume here
 
-**Status (2026-11-15):** P0 / pim-pan.1 is **complete**: [contracts.md](contracts.md), [parser-selection.md](parser-selection.md), [fixture-matrix.md](fixture-matrix.md), [fixtures/](fixtures/), [probes/](probes/); verified in [evidence/P0.md](evidence/P0.md). No production source has changed. **P1 / pim-pan.2 is complete** (reader, CST, compiler and diagnostics in an uncommitted `crates/pim-document`; 73 tests; independently reviewed; [evidence/P1.md](evidence/P1.md)). **P2 / pim-pan.3 is complete** (in-memory `instantiate` in `pim-app::document`, `Opened::Memory`; 222 tests; reviewed; [evidence/P2.md](evidence/P2.md)). **P3 / pim-pan.4 is complete**: the first useful milestone. It adds instance `.edn` documents, document-mode operations with locking, a three-way `update`, source `edit` and the `pim doc` CLI; 251 tests; reviewed ([evidence/P3.md](evidence/P3.md)). B-1 was resolved by storing lineage in the journal on the `_config` binding node (see contracts.md amendments). **P4 / pim-pan.5 is complete**: verbatim SQLite freeze/restore, a write transaction, `pim doc freeze|restore|--frozen`, and Git parity. 461 tests; H0 `all` passes; reviewed ([evidence/P4.md](evidence/P4.md)). B-10 was fixed with serde_json `float_roundtrip`. **P5 / pim-pan.6 is in progress**, using [handoffs/P5-worker.md](handoffs/P5-worker.md). Production source and tests accumulate uncommitted in the working tree for operator review. Only plan bookkeeping is committed. Open decisions B-1–B-10 (contracts.md §B) affect P4–P8 only; B-10 (serde_json float decode drift) is a newly measured, pre-existing current-format risk for the operator / #27 owner.
+**Status (2026-11-15):** P0 / pim-pan.1 is **complete**: [contracts.md](contracts.md), [parser-selection.md](parser-selection.md), [fixture-matrix.md](fixture-matrix.md), [fixtures/](fixtures/), [probes/](probes/); verified in [evidence/P0.md](evidence/P0.md). No production source has changed. **P1 / pim-pan.2 is complete** (reader, CST, compiler and diagnostics in an uncommitted `crates/pim-document`; 73 tests; independently reviewed; [evidence/P1.md](evidence/P1.md)). **P2 / pim-pan.3 is complete** (in-memory `instantiate` in `pim-app::document`, `Opened::Memory`; 222 tests; reviewed; [evidence/P2.md](evidence/P2.md)). **P3 / pim-pan.4 is complete**: the first useful milestone. It adds instance `.edn` documents, document-mode operations with locking, a three-way `update`, source `edit` and the `pim doc` CLI; 251 tests; reviewed ([evidence/P3.md](evidence/P3.md)). B-1 was resolved by storing lineage in the journal on the `_config` binding node (see contracts.md amendments). **P4 / pim-pan.5 is complete**: verbatim SQLite freeze/restore, a write transaction, `pim doc freeze|restore|--frozen`, and Git parity. 461 tests; H0 `all` passes; reviewed ([evidence/P4.md](evidence/P4.md)). B-10 was fixed with serde_json `float_roundtrip`. **P5 / pim-pan.6 is complete**: EDN `:app-definition` compiles to canonical AppSpec TOML (B-4 Option A; B-3 option (c)); 493 tests; reviewed ([evidence/P5.md](evidence/P5.md)). **P6 / pim-pan.7 needs an operator decision** (B-5 execution profile, B-6 process AppSpec). No profile is accepted: #25, #37, #38 and #40 are open. Meanwhile the controller split out **P7a / pim-pan.10** (Node/Python binding exposure of the document API), which is independent of that decision; it uses [handoffs/P7a-bindings-worker.md](handoffs/P7a-bindings-worker.md) and blocks P7/P8. Production source and tests accumulate uncommitted in the working tree for operator review. Only plan bookkeeping is committed. Decision state (contracts.md §B and its Amendments):
+
+- **Resolved by the controller** as ordinary choices: B-1 (lineage stored in the journal), B-3 (option c), B-4 (Option A) and B-10 (`float_roundtrip` defect fix; the #27 owner should be informed).
+- **Still open:** B-2 (depends on #28), B-5 and B-6 (operator: process profile, gating P6), B-7, B-8 and B-9.
 
 Original context: the operator requested this plan after choosing **Lispy EDN declarations** as PIM's native textual representation, with execution through fresh acpx sessions. [log.md](log.md) holds continuation evidence.
 
@@ -133,7 +136,8 @@ Record answers in `contracts.md`, with accepted/proposed status and source refer
 | P5 | pim-pan.6 | P2 | App-definition representation and vocabulary resolution |
 | P6 | pim-pan.7 | P3, P5 | Bounded process execution profile |
 | P7 | pim-pan.8 | P4, P6 | Momotron adapter and behavioral parity |
-| P8 | pim-pan.9 | P4, P5, P7 | Integration qualification, documentation and format transition |
+| P8 | pim-pan.9 | P4, P5, P7, P7a | Integration qualification, documentation and format transition |
+| P7a | pim-pan.10 | P5 (blocks P7, P8) | Split by controller: document API through Node/Python bindings |
 
 Recommended first execution order is P0 → P1 → P2 → P3 → P4 → P5 → P6 → P7 → P8. The graph permits P5 earlier, but avoid concurrent writers to core/appspec files. Split a phase into additional beads when evidence requires it; record the dependency change here and in the log. Do not create duplicate owners for existing architecture investigations.
 

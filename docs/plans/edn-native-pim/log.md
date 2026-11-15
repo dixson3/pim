@@ -119,3 +119,18 @@
   - See [evidence/P4.md](evidence/P4.md).
 - **Overview:** deferred to P8, because the source is uncommitted.
 - `pim-pan.5` closed and `pim-pan.6` (P5) claimed.
+
+## 2026-11-15 — P5 complete (pim-pan.6 closed); P7a split out and started; P6 needs an operator decision
+
+**P5 delivered.** Worker `pim-edn-P5-opus-worker-1` delivered EDN `:app-definition` documents. They compile to canonical AppSpec TOML and are validated, imported, bound and pinned through the existing paths.
+
+- **Review:** reviewer `pim-edn-P5-opus-reviewer-1` accepted the work with no blocker or major findings. The worker applied six fixes: the hashed TOML stdout, stored-source reporting, located spec errors, and the field path moved out of `alias`, among others.
+- **Validation:** the controller ran 493 tests, plus clippy and fmt, all clean. Details are in [evidence/P5.md](evidence/P5.md).
+- **Decisions (ordinary, no ADR change):**
+  - B-4 resolved as Option A.
+  - B-3 resolved as option (c). `(form …)` is refused because it is still only proposed.
+  - AppSpec v2 is not adopted.
+
+**P6 is blocked on an operator decision.** P6 (`pim-pan.7`) needs B-5 (an accepted bounded execution profile) and B-6 (a shipped `process` AppSpec). The process-semantics owners #25, #37, #38 and #40 are all open, and #40 explicitly requires an accepted profile before execution. Proceeding would choose new process semantics that the plan has not settled. A grouped decision brief will be prepared after the independent work finishes.
+
+**P7a split out.** The controller created `pim-pan.10` (P7a). It exposes the document API through the Node and Python bindings and is independent of B-5/B-6. It depends on P5 and blocks P7 and P8. The worker prompt is [handoffs/P7a-bindings-worker.md](handoffs/P7a-bindings-worker.md).
