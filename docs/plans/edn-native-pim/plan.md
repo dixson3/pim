@@ -211,20 +211,21 @@ Acceptance: one fresh-session walkthrough can author, validate, instantiate, ope
 
 ## Session execution and evidence protocol
 
-Use one fresh acpx session for one bounded phase (or an explicitly split child bead). Carry context through repository artifacts, not conversation memory. The coordinator owns task selection and plan bookkeeping; workers must not race it on plan files or beads. Use isolated worktrees for concurrent implementation. Verify actual diffs and tests after a worker returns.
+Use one fresh acpx worker session for one bounded phase (or an explicitly split child bead). Carry context through repository artifacts, not conversation memory. The operator requires an **Opus 5.5 plan-controller launched through acpx**, which launches **Opus 5.5 workers through acpx** and actively supervises their turns synchronously. The interactive coordinator checks the controller asynchronously. The controller owns task selection and plan bookkeeping; workers must not race it on plan files or beads. Use isolated worktrees for concurrent implementation. Verify actual diffs and tests after a worker returns.
 
 For every phase, record the baseline/revision, bead, worktree, files changed, decisions, actual test commands/results, residual gaps and next bead in `evidence/Pn.md` and a concise log entry. Commit plan/log/evidence bookkeeping as it changes. Do not turn this instruction into automatic source-code merge or push authority. When a worker cannot write primary-side bookkeeping, return the exact update for the coordinator to commit before the next session.
 
-P0 initial launch, after the operator resumes execution:
+P0 controller launch (the named controller session was freshly created on 2026-11-15):
 
 ```sh
-acpx --cwd /Users/james/workspace/dixson3/pim codex exec \
-  --file /Users/james/workspace/dixson3/pim/docs/plans/edn-native-pim/session-prompt.md
+acpx --cwd /Users/james/workspace/dixson3/pim --model opus claude prompt \
+  --session pim-edn-plan-controller \
+  --file /Users/james/workspace/dixson3/pim/docs/plans/edn-native-pim/controller-prompt.md
 ```
 
-`exec` creates a fresh temporary ACP session. `codex` is an example adapter, not a mandated model; choose the operator's requested installed adapter/model. Existing acpx permission policy applies. Do not add `--approve-all` merely to suppress a policy failure; report the concrete denied operation to the coordinator. The command above has not been run by this planning session.
+The adapter advertises `opus` as **Opus 5.5**. Verify that mapping and selected model in session metadata before prompting the controller or a worker; no fallback to Astra/Codex or another model. The literal `opus-5-5` is not an accepted adapter ID. For a future controller, create a fresh named session with `--model opus claude sessions new --name <name>` before prompting it. [controller-prompt.md](controller-prompt.md) defines ownership and synchronous worker supervision; [session-prompt.md](session-prompt.md) supplies the substantive P0 worker brief. The interactive coordinator starts the controller detached and checks progress asynchronously. Existing permission policy applies; do not add `--approve-all` merely to suppress a policy failure.
 
-For later phases, prepare a phase-specific prompt with the current bead, dependencies, contracts, evidence and authorized scope. Do not reuse the P0 prompt unchanged. If a phase spans multiple turns, use a named persistent session deliberately; a new phase should still receive a self-contained handoff. Keep execution logs outside tracked source unless they are selected evidence; avoid secrets in artifacts.
+For later phases, prepare a phase-specific worker prompt with the current bead, dependencies, contracts, evidence and authorized scope. Do not reuse the P0 prompt unchanged. If a phase spans multiple turns, use that worker's named persistent session deliberately; a new phase receives a fresh session and self-contained handoff. Keep execution logs outside tracked source unless they are selected evidence; avoid secrets in artifacts.
 
 ## Completion boundary
 

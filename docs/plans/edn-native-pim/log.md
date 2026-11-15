@@ -11,3 +11,11 @@
 - Overview disposition: no change to `docs/overview/` in this planning turn. No ADR decision/amendment or implementation milestone occurred; the plan explicitly schedules overview disposition at those milestones and distinguishes proposed from implemented capabilities.
 - Validation: local Markdown links, code fences and whitespace checks passed for all three files; `bd dep cycles` found no cycles. Independent focused plan/handoff review reported no material issues. Production tests were not run because this turn changes planning documents only.
 - Next action after compaction: read `plan.md`, query `bd show pim-pan.1 --json`, and launch `session-prompt.md` through the operator-selected acpx adapter for P0 only.
+
+## 2026-11-15 — Operator-directed Opus controller hierarchy
+
+- The operator stopped the initial direct Codex/acpx launch. P0 remains `in_progress`; no P0 artifacts or commits were present afterward. Do not resume that cancelled session.
+- New execution requirement: interactive coordinator launches an Opus 5.5 plan-controller through acpx; the controller launches Opus 5.5 workers through acpx, actively supervising them synchronously; the interactive coordinator checks the controller asynchronously.
+- Created fresh Claude controller `pim-edn-plan-controller`, acpx record `3137c65e-d0f7-4ca4-889f-71557d647e80`. The adapter rejected literal `opus-5-5`; session metadata verifies native model ID `opus` has display name `Opus 5.5`. All prompts explicitly select that ID; no model fallback is authorized.
+- Persisted `controller-prompt.md` and updated the plan's execution protocol. Current phase authorization remains P0 only. Runtime logs/status live under `/tmp/pim-edn-controller-3137c65e/`; planned asynchronous checks are approximately every two minutes while active.
+- Controller owns subsequent plan/bead updates and verified P0 completion. Worker scope is contract/parser/fixture artifacts; it returns evidence to the controller. No P1 launch or push is authorized by this orchestration change.
