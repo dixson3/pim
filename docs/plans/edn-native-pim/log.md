@@ -102,3 +102,20 @@
 - **Overview:** deferred to P8. The overview's statuses are tied to a committed baseline, and this source is uncommitted pending operator review.
 - Both reviewer acpx wrappers exited with status 5 after `[done] end_turn`. The outputs were complete and no denials appear in the logs.
 - `pim-pan.4` closed; `pim-pan.5` (P4) claimed.
+
+## 2026-11-15 — P4 complete (pim-pan.5 closed); P5 started
+
+- The P4 worker `pim-edn-P4-opus-worker-1` delivered:
+  - a verbatim SQLite `restore` and `write_transaction` (`BEGIN IMMEDIATE`);
+  - frozen-instance glue;
+  - the `pim doc freeze|restore|--frozen` commands;
+  - a Git parity check.
+- The worker's first turn ended without a report while `check-h0.sh all` was still running. The controller waited on that existing process, which exited 0, then asked the same session for its report.
+- **B-10 measured and fixed:** SQLite decode drift on 3,166 of 10,200 iotas (200 ids), down to 0 after enabling serde_json `float_roundtrip`. This was a controller decision, treated as a defect fix: no stored bytes or formats changed. The #27 owner should be informed.
+- **Review:** reviewer `pim-edn-P4-opus-reviewer-1` found no blocker or major issues. Three minor fixes were applied: the restore race now returns `already_restored`, publishing uses an atomic no-clobber hard link, and the retry predicate is exact.
+- **Controller validation:**
+  - 461 tests pass and clippy is clean.
+  - `scripts/check-h0.sh all` on the final tree: PASS (mandatory 93/93, mismatches 0, only the pre-existing D22 measured defect, adversarial PASS).
+  - See [evidence/P4.md](evidence/P4.md).
+- **Overview:** deferred to P8, because the source is uncommitted.
+- `pim-pan.5` closed and `pim-pan.6` (P5) claimed.
