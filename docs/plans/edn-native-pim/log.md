@@ -134,3 +134,20 @@
 **P6 is blocked on an operator decision.** P6 (`pim-pan.7`) needs B-5 (an accepted bounded execution profile) and B-6 (a shipped `process` AppSpec). The process-semantics owners #25, #37, #38 and #40 are all open, and #40 explicitly requires an accepted profile before execution. Proceeding would choose new process semantics that the plan has not settled. A grouped decision brief will be prepared after the independent work finishes.
 
 **P7a split out.** The controller created `pim-pan.10` (P7a). It exposes the document API through the Node and Python bindings and is independent of B-5/B-6. It depends on P5 and blocks P7 and P8. The worker prompt is [handoffs/P7a-bindings-worker.md](handoffs/P7a-bindings-worker.md).
+
+## 2026-11-15 — P7a complete (pim-pan.10 closed); paused for operator decision on P6
+
+- **P7a delivered.** Worker `pim-edn-P7a-opus-worker-1` exposed the document API through Node (napi) and Python (pyo3). Both use a strict, binding-neutral `doc(op, args, opts)` that reuses the CLI's own clap and `doccmd::run` path.
+- **Review.** Reviewer `pim-edn-P7a-opus-reviewer-1` found one major issue: Node `opts` silently dropped unknown keys. That issue and six others were fixed.
+- **Controller validation:**
+  - 523 Rust tests passed;
+  - 30 Python tests passed;
+  - `doc-parity.sh` PASS (14 steps);
+  - `binding-parity.sh` PASS;
+  - clippy clean.
+
+  Details are in [evidence/P7a.md](evidence/P7a.md).
+- **P6 is blocked on an operator decision.** P6 (`pim-pan.7`) needs B-5 (the process execution profile) and B-6 (shipping the process AppSpec). Those are new process semantics not settled by the plan or by any accepted contract, and #25, #37, #38 and #40 are all still open.
+  - The grouped brief, with a recommendation, alternatives and consequences, is in [decisions-P6.md](decisions-P6.md).
+  - P7 and P8 depend on P6 and its outcome.
+  - No further phase is launched until the operator decides.
