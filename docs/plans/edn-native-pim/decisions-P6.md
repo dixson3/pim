@@ -11,7 +11,7 @@ author: James Dixson
 
 ## Summary
 
-P0–P5 are complete, independently reviewed and validated. The source is uncommitted, left for operator review, and P7a is in progress. Two of the remaining phases introduce **new process semantics** that neither the plan nor any accepted contract has settled:
+P0–P5 and P7a are complete, independently reviewed and validated. The source is uncommitted, left for operator review. Two of the remaining phases introduce **new process semantics** that neither the plan nor any accepted contract has settled:
 
 - **P6** needs B-5 and B-6.
 - **P7's process parity** inherits them.
