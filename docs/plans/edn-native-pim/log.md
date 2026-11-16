@@ -221,3 +221,22 @@
 - `pim-pan.9` and the epic `pim-pan` are reopened for this one correction. No other phase is redone.
 - The work goes to a fresh Opus worker using [handoffs/P8-canonical-worker.md](handoffs/P8-canonical-worker.md), followed by an independent scoped reviewer.
 - Runtime files are in `/tmp/pim-edn-controller-3137c65e/P8-canonical/`.
+
+## 2026-11-15 — C8.6 delivered; P8 and epic re-closed
+
+- **Delivered:** `pim doc format DEF [--out F]` across library, CLI, facade, Node and Python.
+- **Implementation and review:**
+  - Worker: `pim-edn-P8c-opus-worker-1`.
+  - Scoped reviewer: `pim-edn-P8c-opus-reviewer-1`. It accepted with minor findings; all five were fixed, and the re-check accepted with nothing new.
+- **Controller verification** on the corrected tree:
+  - 628 workspace tests;
+  - 33 Python tests;
+  - doc-parity: 44 steps;
+  - binding-parity;
+  - `check-h0` all: PASS;
+  - Momotron PIM-backed tests: 58 on the rebuilt wheel.
+  - `fmt --all` still fails only on the existing `pim-regression` drift.
+- **Docs:** updated, including `limits.md`, where C8.6 moved to "Resolved".
+- **Contracts:** contracts.md records C8.6 as delivered.
+- **Overview:** re-pinned after review (two excerpt ranges extended to sentence boundaries; README drift hash refreshed). Check: PASS.
+- **Beads:** `pim-pan.9` and `pim-pan` re-closed. Details are in [evidence/P8.md](evidence/P8.md).

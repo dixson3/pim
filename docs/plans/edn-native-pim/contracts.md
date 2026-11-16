@@ -585,3 +585,8 @@ These are ordinary scoped decisions made within accepted architecture. No ADR is
   - New AppSpec guard rule `run_state_protected`.
   - Runs pin `definition_sha256` and occurrence start-time snapshots (see [evidence/P6.md](evidence/P6.md)).
 - **P8 reconciliation (2026-11-15):** the P6 rule list also includes `missing_executor` and `undeclared_default` (implemented). C8.6 explicit canonical *definition* export (`format` / `export --canonical`) is **not implemented**: only instance `export` and `export --definition` (a snapshot) exist. It is recorded in `docs/pim-edn/limits.md` as accepted-unimplemented. C4.7 per-session replicas apply to `pim doc` writer sessions. Generic `pim run` on a store uses the store handle's configured replica, as other generic verbs do (documented limit).
+- **C8.6 delivered (2026-11-15, P8 correction).** The earlier reconciliation recorded explicit canonical definition export as accepted but not implemented. It is now implemented as `pim doc format DEF [--out F]`:
+  - library `pim_document::format_definition` / `print_definition`;
+  - shared facade `doc("format")`, plus Node and Python `doc_format`.
+
+  Output follows §L.3 order, two-space indentation, one declaration per line and C1.8 values. Forms are always generic, except the bound app's scope form. The output is recompiled before it is returned: semantic hash, `:id` and `:doc` must match, otherwise `nonrepresentable_value` and no output. No-op read/write and localized `edit` remain byte-preserving. `export --canonical` was not added; `format` is the C8.6 operation.
