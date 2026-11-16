@@ -1,0 +1,4 @@
+;; N-35 app_required: v1 documents never use generic (unbound, unvalidated) mode.
+(pim {:format :pim/document :version 1 :role :definition}
+  (namespace p {}
+    (node research :task {:title "Research"})))

@@ -265,7 +265,7 @@ pub fn create_node<J: Journal>(
             .map(|l| with_by(Mutation::on(id, Op::LabelAdd { label: l.clone() }), &by)),
     );
     muts.extend(extra(id)?);
-    let report = store.apply(ns, muts)?;
+    let report = crate::process::guarded_apply(store, ns, muts)?;
     if report.created.first() != Some(&id) {
         return Err(Error::Internal("created id differs from prediction".into()));
     }
@@ -527,13 +527,13 @@ pub fn run_in(command: &NodeCommand, cx: &mut Context) -> Result<(Value, String)
                     ));
                 }
                 let muts = ops.into_iter().map(|op| with_by(Mutation::on(id, op), &by)).collect();
-                s.apply(&ns, muts)?;
+                crate::process::guarded_apply(s, &ns,muts)?;
                 Ok(done(s, u, &get(s, &id)?, "updated"))
             }
             NodeCommand::Close(CloseArgs { id, reason, by }) => {
                 let id = find_node(s, &ns, id)?;
                 let by = by_of(u, by.as_deref());
-                s.apply(&ns, vec![with_by(Mutation::on(id, Op::Close { reason: reason.clone() }), &by)])?;
+                crate::process::guarded_apply(s, &ns,vec![with_by(Mutation::on(id, Op::Close { reason: reason.clone() }), &by)])?;
                 Ok(done(s, u, &get(s, &id)?, "closed"))
             }
             NodeCommand::Reopen(ReopenArgs { id, by }) => {
@@ -556,7 +556,7 @@ pub fn run_in(command: &NodeCommand, cx: &mut Context) -> Result<(Value, String)
                     ));
                 }
                 muts.push(with_by(Mutation::on(id, Op::Reopen), &by));
-                s.apply(&ns, muts)?;
+                crate::process::guarded_apply(s, &ns,muts)?;
                 Ok(done(s, u, &get(s, &id)?, "reopened"))
             }
             NodeCommand::Rm(RmArgs { id, yes, by }) => {
@@ -568,7 +568,7 @@ pub fn run_in(command: &NodeCommand, cx: &mut Context) -> Result<(Value, String)
                     )));
                 }
                 let by = by_of(u, by.as_deref());
-                s.apply(&ns, vec![with_by(Mutation::on(id, Op::Tombstone), &by)])?;
+                crate::process::guarded_apply(s, &ns,vec![with_by(Mutation::on(id, Op::Tombstone), &by)])?;
                 Ok(done(s, u, &get(s, &id)?, "deleted"))
             }
             NodeCommand::List(a) => {

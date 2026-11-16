@@ -1,0 +1,53 @@
+;; P0 sketch S-01 (P5): the shipped issue AppSpec (apps/issue.toml) as an EDN
+;; app-definition document. SKETCH ONLY: P5 owns the final vocabulary. Settled by P0:
+;; role :app-definition; keys spelled exactly as AppSpec TOML keys (1:1 mapping, no case
+;; conversion); symbols are references to declarations in this document; the compiled
+;; result is the existing AppSpec (contracts.md C6/P5 Option A). The (form ...)
+;; declarations are PROPOSED (blocked decision B-3) and are not part of AppSpec today.
+(pim {:format :pim/document :version 1 :role :app-definition}
+  (app issue {:version 1}
+    (kind task {:required_props ["title"]
+                :statuses [:open :in_progress :blocked :deferred :closed]
+                :initial_status :open})
+    (kind epic {:required_props ["title"]
+                :statuses [:open :in_progress :blocked :deferred :closed]
+                :initial_status :open})
+    (kind gate {:required_props ["title"] :statuses [:open :closed] :initial_status :open})
+
+    (label-set priority {:values [:p0 :p1 :p2 :p3 :p4] :exclusive true})
+    (label-set await {:values [:human :timer :command :external :auto]
+                      :exclusive true :applies_to [gate]})
+
+    (edge-type blocks {:blocking true :readiness :dependency})
+    (edge-type parent-child {:blocking true :readiness :parent
+                             :from [task epic gate] :to [epic task]})
+    (edge-type waits-for {:blocking true :readiness :children})
+    (edge-type discovered-from {})
+    (edge-type related {})
+
+    (readiness {:actionable_statuses [:open] :done_statuses [:closed]
+                :gate_kinds [gate] :exclude_kinds [gate]})
+
+    ;; One form per [[transitions]] row; same-status moves stay implicitly allowed.
+    (transition task {:from :open :to [:in_progress :blocked :deferred :closed]})
+    (transition task {:from :in_progress :to [:open :blocked :deferred :closed]})
+    (transition task {:from :blocked :to [:open :in_progress :closed]})
+    (transition task {:from :deferred :to [:open :closed]})
+    (transition task {:from :closed :to [:open]})
+    ;; ... epic and gate rows exactly as apps/issue.toml ...
+
+    (command claim {:description "claim a task: in_progress and assigned to you"
+                    :args [{:name "id" :positional true :required true :node true}]
+                    :update {:target "{id}"
+                             :set {:status "in_progress" :assignee "{actor}"}
+                             :refuse_if {:assignee_set_to_other true}}})
+    (command ready {:description "tasks with nothing blocking them (--explain: and what blocks the rest)"
+                    :builtin "readiness"})
+    ;; ... create/close/reopen/resolve/gate exactly as apps/issue.toml ...
+
+    ;; PROPOSED (B-3): authoring vocabulary. Affects lowering only, never validation.
+    (form issue {:node-kind task})
+    (form depends-on {:edge-type blocks :args [:dependent :prerequisite]
+                      :from :dependent :to :prerequisite})
+    (form contains {:edge-type parent-child :args [:container :member]
+                    :from :member :to :container})))

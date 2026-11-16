@@ -444,9 +444,14 @@ mod tests {
                     continue;
                 }
                 let mut argv = vec!["x".to_string()];
-                if b.id() != "readiness" {
-                    argv.push("abc".into());
-                }
+                // One value per positional (readiness has none, the gate
+                // builtins one, `process` two: OP and TARGET).
+                argv.extend(
+                    b.args()
+                        .iter()
+                        .filter(|a| !a.long)
+                        .map(|_| "abc".to_string()),
+                );
                 argv.push(format!("--{}", d.name));
                 if !d.switch {
                     argv.push("v".into());

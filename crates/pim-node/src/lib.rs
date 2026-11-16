@@ -12,6 +12,17 @@
 //! pim.nodeShow({ id: node.id });
 //! ```
 //!
+//! PIM EDN documents (plan edn-native-pim P7a), store-free, the mirror of
+//! `pim --json doc`:
+//!
+//! ```js
+//! const { doc } = require("./pim.node");
+//! doc("instantiate", { definition: "plan.edn", out: "run.edn" }, { actor: "me" });
+//! doc("ready", { file: "run.edn" });                  // {ready: [...], frontier}
+//! doc("claim", { file: "run.edn", alias: "research" });
+//! doc("ready", { file: "run.db", frozen: true });     // a frozen store
+//! ```
+//!
 //! The original low-level API over `pim-core` + `pim-sqlite` is kept:
 //!
 //! ```js
@@ -37,6 +48,6 @@ pub mod facade;
 mod binding;
 
 #[cfg(feature = "napi")]
-pub use binding::{OpenOptions, Pim, PimStore};
+pub use binding::{OpenOptions, Pim, PimStore, doc};
 
 pub use facade::Facade;

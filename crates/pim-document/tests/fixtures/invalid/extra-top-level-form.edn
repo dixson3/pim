@@ -1,0 +1,6 @@
+;; N-22 extra_top_level_form: exactly one (pim ...) form per file.
+(pim {:format :pim/document :version 1 :role :definition}
+  (namespace p {:app issue}
+    (issue research {:title "Research"})))
+(pim {:format :pim/document :version 1 :role :definition}
+  (namespace q {:app issue}))

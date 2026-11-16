@@ -1,0 +1,18 @@
+(pim {:format :pim/document :version 1 :role :definition :id "awk" :doc "awkward \"values\"\n\ttab"}
+  (namespace awk.ns-1 {:app issue :app_hash "6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5"}
+    (node alpha :task {:status "open" :title "Alpha"})
+    (node gamma :task)
+    (node zed :epic {"" {} "1x" true "a/b" nil :b [1 -0.0 1.0 1e+300 5e-324 -9223372036854775808 9223372036854775807 0.1 -1.5e-7 1000000000000000.0 1e+16] :min_sources 3 :nested {:k {"x y" [{:z nil}]}} "with space" 1 :é "ünïcödé \u0001 \\ \""})
+    (label alpha "a")
+    (label alpha "b")
+    (label zed "z-last")
+    (edge c.1 :parent-child zed alpha {:nested {:deeper [[] {} [1 [2 [3]]]]}})
+    (edge e.loop :related alpha alpha)
+    (edge z_a :blocks zed alpha)
+    (ref alpha :path "docs/x.md")
+    (ref alpha :url "https://example.com/a?b=c")
+    (ref alpha :url "https://example.com/a?b=c" {:role "spec"})
+    (ref zed :blob "sha256:00")
+    (ref zed :commit "abc123")
+    (ref zed :node "other/ns")
+    (ref zed {:custom "ticket"} "T-1" {:role "tracker"})))

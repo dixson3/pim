@@ -59,6 +59,40 @@ impl Context {
         })
     }
 
+    /// Wrap a private in-memory store (plan P2): the same verb, command and
+    /// builtin dispatch as an opened SQLite/Git store, over
+    /// [`Opened::Memory`]. Nothing is discovered or read from disk: the
+    /// locator's `store` is ignored, `cwd` is only what gate commands see,
+    /// and the replica is the store's own.
+    pub fn in_memory(
+        store: pim_core::Store<pim_core::MemoryJournal>,
+        locator: &StoreLocator,
+        cwd: &Path,
+    ) -> Result<Context> {
+        let replica = store.clock().replica().to_string();
+        let handle = StoreHandle {
+            uri: store::StoreUri::Memory,
+            source: store::StoreSource::Memory,
+            replica,
+            local: None,
+            opened: Opened::Memory(store),
+        };
+        let view = with_store!(&handle.opened, s => config::fold(s))?;
+        Ok(Context {
+            locator: StoreLocator {
+                store: None,
+                ..locator.clone()
+            },
+            cwd: cwd.to_path_buf(),
+            actor: locator.actor.clone(),
+            raw: locator.raw,
+            store_uri: handle.uri.to_string(),
+            handle,
+            view,
+            resolved: None,
+        })
+    }
+
     /// Re-fold `_config`.
     pub fn refresh(&mut self) -> Result<()> {
         self.view = with_store!(&self.handle.opened, s => config::fold(s))?;

@@ -3,7 +3,7 @@
 use clap::error::ErrorKind;
 use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
 use pim_app::envelope::Envelope;
-use pim_app::{app, appcmd, builtins, dag, formula, init, node, prime, ref_cmd, store};
+use pim_app::{app, appcmd, builtins, dag, doccmd, formula, init, node, prime, ref_cmd, store};
 use pim_core::SCHEMA_VERSION;
 use serde::Serialize;
 use serde_json::Map;
@@ -59,6 +59,10 @@ enum Command {
     Formula(formula::FormulaArgs),
     /// External references on a node: add, list, rm.
     Ref(ref_cmd::RefArgs),
+    /// PIM EDN documents: validate, instantiate, show, ready, claim, close, reopen, set,
+    /// update, edit, freeze, restore, app-compile, app-export, run-start, run-ready, run-show,
+    /// run-claim, run-complete, run-fail, export, format.
+    Doc(doccmd::DocArgs),
 }
 
 #[derive(Debug, Serialize)]
@@ -71,6 +75,8 @@ struct StatusData {
 struct Outcome {
     envelope: Envelope,
     human: String,
+    /// A line for stderr in human mode only (never in `--json`).
+    note: Option<String>,
 }
 
 fn run(command: &Command, global: &store::GlobalArgs) -> pim_core::Result<Outcome> {
@@ -81,6 +87,7 @@ fn run(command: &Command, global: &store::GlobalArgs) -> pim_core::Result<Outcom
                 schema_version: SCHEMA_VERSION,
             };
             Ok(Outcome {
+                note: None,
                 human: format!("pim {VERSION} (schema_version {SCHEMA_VERSION})"),
                 envelope: Envelope::success(data),
             })
@@ -88,6 +95,7 @@ fn run(command: &Command, global: &store::GlobalArgs) -> pim_core::Result<Outcom
         Command::Init(args) => {
             let (data, human) = init::run(args, global, &cwd()?)?;
             Ok(Outcome {
+                note: None,
                 human,
                 envelope: Envelope::success(data),
             })
@@ -95,6 +103,7 @@ fn run(command: &Command, global: &store::GlobalArgs) -> pim_core::Result<Outcom
         Command::Node(args) => {
             let (data, human) = node::run(args, global, &cwd()?)?;
             Ok(Outcome {
+                note: None,
                 human,
                 envelope: Envelope::success(data),
             })
@@ -102,6 +111,7 @@ fn run(command: &Command, global: &store::GlobalArgs) -> pim_core::Result<Outcom
         Command::Edge(args) => {
             let (data, human) = dag::run_edge(args, global, &cwd()?)?;
             Ok(Outcome {
+                note: None,
                 human,
                 envelope: Envelope::success(data),
             })
@@ -109,6 +119,7 @@ fn run(command: &Command, global: &store::GlobalArgs) -> pim_core::Result<Outcom
         Command::Label(args) => {
             let (data, human) = dag::run_label(args, global, &cwd()?)?;
             Ok(Outcome {
+                note: None,
                 human,
                 envelope: Envelope::success(data),
             })
@@ -116,6 +127,7 @@ fn run(command: &Command, global: &store::GlobalArgs) -> pim_core::Result<Outcom
         Command::Comment(args) => {
             let (data, human) = dag::run_comment(args, global, &cwd()?)?;
             Ok(Outcome {
+                note: None,
                 human,
                 envelope: Envelope::success(data),
             })
@@ -123,6 +135,7 @@ fn run(command: &Command, global: &store::GlobalArgs) -> pim_core::Result<Outcom
         Command::App(args) => {
             let (data, human) = app::run(args, global, &cwd()?)?;
             Ok(Outcome {
+                note: None,
                 human,
                 envelope: Envelope::success(data),
             })
@@ -130,6 +143,7 @@ fn run(command: &Command, global: &store::GlobalArgs) -> pim_core::Result<Outcom
         Command::Namespace(args) => {
             let (data, human) = app::run_namespace(args, global, &cwd()?)?;
             Ok(Outcome {
+                note: None,
                 human,
                 envelope: Envelope::success(data),
             })
@@ -137,6 +151,7 @@ fn run(command: &Command, global: &store::GlobalArgs) -> pim_core::Result<Outcom
         Command::Prime(args) => {
             let (data, human) = prime::run(args, global, &cwd()?, VERSION)?;
             Ok(Outcome {
+                note: None,
                 human,
                 envelope: Envelope::success(data),
             })
@@ -144,6 +159,7 @@ fn run(command: &Command, global: &store::GlobalArgs) -> pim_core::Result<Outcom
         Command::Formula(args) => {
             let (data, human) = formula::run(args, global, &cwd()?)?;
             Ok(Outcome {
+                note: None,
                 human,
                 envelope: Envelope::success(data),
             })
@@ -151,8 +167,32 @@ fn run(command: &Command, global: &store::GlobalArgs) -> pim_core::Result<Outcom
         Command::Ref(args) => {
             let (data, human) = ref_cmd::run(args, global, &cwd()?)?;
             Ok(Outcome {
+                note: None,
                 human,
                 envelope: Envelope::success(data),
+            })
+        }
+        Command::Doc(args) => {
+            let result = doccmd::run(args, global, &cwd()?);
+            Ok(match result {
+                Ok((data, human)) => Outcome {
+                    // `app-compile`: stdout is exactly the canonical TOML, so
+                    // the hash line goes to stderr.
+                    note: match &args.command {
+                        doccmd::DocCommand::AppCompile { .. } => {
+                            data["app_hash"].as_str().map(|h| format!("# app_hash {h}"))
+                        }
+                        _ => None,
+                    },
+                    human,
+                    envelope: Envelope::success(data),
+                },
+                // The shared section D mapping (pim_app::document::surface).
+                Err(err) => Outcome {
+                    note: None,
+                    human: err.to_string(),
+                    envelope: pim_app::document::surface::error_envelope(&err),
+                },
             })
         }
     }
@@ -192,6 +232,9 @@ fn emit(outcome: Outcome, json: bool) -> ExitCode {
     if json {
         println!("{}", outcome.envelope.to_json());
     } else if outcome.envelope.is_ok() {
+        if let Some(note) = &outcome.note {
+            eprintln!("{note}");
+        }
         println!("{}", outcome.human);
     } else {
         let code = outcome.envelope.code().unwrap_or("internal_error");
@@ -203,10 +246,12 @@ fn emit(outcome: Outcome, json: bool) -> ExitCode {
 fn outcome_of(result: pim_core::Result<(serde_json::Value, String)>) -> Outcome {
     match result {
         Ok((data, human)) => Outcome {
+            note: None,
             human,
             envelope: Envelope::success(data),
         },
         Err(err) => Outcome {
+            note: None,
             human: err.to_string(),
             envelope: Envelope::from_error(&err),
         },
@@ -288,6 +333,7 @@ fn main() -> ExitCode {
     let outcome = match run(&cli.command, &cli.global) {
         Ok(outcome) => outcome,
         Err(err) => Outcome {
+            note: None,
             human: err.to_string(),
             envelope: Envelope::from_error(&err),
         },

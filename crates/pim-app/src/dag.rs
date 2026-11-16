@@ -236,7 +236,7 @@ pub fn run_edge_in(command: &EdgeCommand, cx: &mut Context) -> Result<(Value, St
                 }
                 let mut m = Mutation::edge_add(from, to, ty.clone(), p);
                 m.by = by_of(u, by.as_deref());
-                s.apply(&ns, vec![m])?;
+                crate::process::guarded_apply(s, &ns, vec![m])?;
                 let node = get(s, &from)?;
                 let edge = node
                     .edges_out
@@ -260,7 +260,7 @@ pub fn run_edge_in(command: &EdgeCommand, cx: &mut Context) -> Result<(Value, St
                 let id = find_edge(&get(s, &from)?, edge)?;
                 let mut m = Mutation::on(from, Op::EdgeRemove { id });
                 m.by = by_of(u, by.as_deref());
-                s.apply(&ns, vec![m])?;
+                crate::process::guarded_apply(s, &ns, vec![m])?;
                 let mut out = u.head();
                 out.insert("removed".into(), json!(id.to_hex()));
                 out.insert("from".into(), json!(from.to_hex()));
@@ -318,7 +318,7 @@ pub fn run_label_in(command: &LabelCommand, cx: &mut Context) -> Result<(Value, 
         let id = find_node(s, &ns, id)?;
         let mut m = Mutation::on(id, op);
         m.by = by_of(u, by.as_deref());
-        s.apply(&ns, vec![m])?;
+        crate::process::guarded_apply(s, &ns, vec![m])?;
         Ok(node_out(s, u, &get(s, &id)?, verb))
     })
 }
@@ -341,7 +341,7 @@ pub fn run_comment_in(args: &CommentArgs, cx: &mut Context) -> Result<(Value, St
         let id = find_node(s, &ns, &args.id)?;
         let mut m = Mutation::on(id, Op::Comment { body: args.text.clone() });
         m.by = by_of(u, args.by.as_deref());
-        s.apply(&ns, vec![m])?;
+        crate::process::guarded_apply(s, &ns, vec![m])?;
         Ok(node_out(s, u, &get(s, &id)?, "commented on"))
     })
 }

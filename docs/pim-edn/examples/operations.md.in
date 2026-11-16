@@ -1,0 +1,222 @@
+# PIM EDN commands and bindings
+
+This page covers the `pim doc` command set, the process app's `pim run` verb and the Node and
+Python document API. Everything here is **implemented** in the reviewed working tree on
+baseline `d60bacc`, which is not yet committed. The [language reference](reference.md) covers
+the document format.
+
+## How these examples were produced
+
+Every command and output below is real. They are pasted verbatim from
+[examples/walkthrough.out](examples/walkthrough.out) and
+[examples/bindings.out](examples/bindings.out). Those transcripts were produced by
+[examples/walkthrough.sh](examples/walkthrough.sh) and
+[examples/bindings.sh](examples/bindings.sh), which you can re-run from the repository root:
+
+```sh
+cargo build -p pim-cli
+docs/pim-edn/examples/walkthrough.sh          # CLI, in a fresh temporary directory (needs jq)
+docs/pim-edn/examples/bindings.sh             # Node and Python (build the bindings first)
+```
+
+Redirect each script's output to its `.out` file, then
+`uv run --no-project docs/pim-edn/examples/render_operations.py` regenerates this page from
+[examples/operations.md.in](examples/operations.md.in).
+
+The script runs every command as `pim --replica r-docs ...` with `PIM_ACTOR=alice`. The pinned
+replica makes the ids reproducible. Without it, each writer session gets a fresh
+`pim-doc-<uuid>` replica, and the ids differ from run to run. Revisions (frontiers),
+timestamps and digests also change on every run, because they cover event times. `[exit N]` is
+the process exit status. The two example definitions are
+[examples/storage-plan.edn](examples/storage-plan.edn), an issue plan, and
+[examples/review-process.edn](examples/review-process.edn), a process.
+
+## The `pim doc` command set
+
+`pim doc` operates on document **files**, not on a store. The global `--store`, `--namespace`,
+`--app` and `--raw` options are refused. `--json` returns the usual envelope, whose `data` is
+also what the bindings return. `--app-file PATH` (repeatable) adds an app document, TOML or EDN,
+to the app catalog. `--frozen` makes the INSTANCE argument a frozen SQLite store instead of a
+file.
+
+| Command | Role it reads | Writes | Purpose |
+| :-- | :-- | :-- | :-- |
+| `validate FILE` | any | nothing | document, compile and process-rule validation. AppSpec prop rules (for example `missing_required_prop`) are enforced only at `instantiate`/`update`. An instance gets every integrity and closure check |
+| `instantiate DEF OUT [--instance-id ID] [--by A]` | `:definition` | new file OUT (refused if it exists) | create a new instance |
+| `show INST [ALIAS]` | `:instance` | nothing | instance summary, or one node by alias |
+| `ready INST` | `:instance` | nothing | the bound app's readiness builtin (issue app) |
+| `claim`, `close [--reason R]`, `reopen` `INST ALIAS` | `:instance` | the instance | the bound app's commands of those names |
+| `set INST ALIAS [--set K=EDN] [--set-str K=TEXT] [--unset K] [--add-label L] [--rm-label L]` | `:instance` | the instance | one atomic batch of prop and label changes |
+| `update INST DEF2` | `:instance` + `:definition` | the instance | apply a new revision of the definition (additive, three-way) |
+| `edit DEF ALIAS [--set ...] [--set-str ...] [--unset K] [--expected-sha256 H]` | `:definition` | the definition file | localized source patch; every other byte kept |
+| `format DEF [--out F]` | `:definition` | stdout, or new file F (refused if it exists) | canonical layout of a definition (C8.6); the source file is never changed |
+| `export INST [--definition] [--out F]` | `:instance` | stdout or new file F | canonical instance document, or a reusable definition snapshot |
+| `freeze INST DB` | `:instance` | SQLite DB (new, or an empty store) | verbatim copy of the journal; INST is not changed |
+| `restore INST DB` | `:instance` | SQLite DB | verbatim restore with full checks (see [roles-and-persistence.md](roles-and-persistence.md)) |
+| `app-compile APP.edn` | `:app-definition` | nothing | canonical AppSpec TOML on stdout, `# app_hash H` on stderr |
+| `app-export APP.toml [--out F]` | AppSpec TOML | stdout or new file F | canonical EDN app-definition |
+| `run-start INST PROCESS` | `:instance` (process app) | the instance | start a run; see [process runs](#process-runs) |
+| `run-ready`, `run-show` `INST RUN` | `:instance` | nothing | actionable occurrences / full run state |
+| `run-claim INST OCC` | `:instance` | the instance | open a new attempt on an actionable occurrence |
+| `run-complete INST OCC [--outputs JSON] [--result JSON] [--attempt ID]` | `:instance` | the instance | accept the running attempt |
+| `run-fail INST OCC [--reason R] [--attempt ID]` | `:instance` | the instance | fail it; retry within `rework.max_cycles`, else blocked |
+
+Every writing operation on an instance takes `--by ACTOR` (default `$PIM_ACTOR`, then `$USER`,
+then `$USERNAME`),
+`--expected-frontier REV` and `--lock-timeout-ms MS` (default 10000). Writes take an exclusive
+lock on the sibling file `INST.lock` (for example `plan.edn.lock`) and re-read the file under
+the lock. They write nothing when they fail, and
+they write nothing when nothing changed. `--expected-frontier` refuses with `conflict`
+(`revision_conflict`) unless the file is still at the revision you read. Use it whenever a
+write depends on an earlier read. `--frozen` applies to `show`, `ready`, `claim`, `close`,
+`reopen`, `set`, `update`, `export` and every `run-*` subcommand.
+
+## Issue plan walkthrough
+
+Validate, instantiate, then work the plan through the issue app. Under the issue app an epic
+with no blockers is itself "ready", and `decide` is not ready until `research` closes:
+
+@@0-6@@
+A second claimer is refused by the issue app's own `claim` rule (`assignee_set_to_other`), so
+two stale claimers cannot both succeed. Props and labels change as one batch, and a node can be
+read by alias:
+
+@@7-9@@
+`export --definition` writes a reusable `:definition` snapshot. It has no history and no ids,
+and it uses only generic forms. Instantiating it creates a *new* instance:
+
+@@10@@
+## Errors
+
+Errors carry the exact location. The human form shows the first diagnostic, and `--json`
+carries all of them with `document_code`:
+
+@@11-17@@
+The `app_ambiguous` refusal is expected. The embedded TOML `issue` app is always in the
+catalog, so a second `issue` app passed with `--app-file` needs an `:app_hash` pin in the
+namespace header. The last refusal shows that a definition is never "re-imported" into an
+instance: `instantiate` accepts only `:definition` documents.
+
+## Editing a definition and updating an instance
+
+`edit` patches only the bytes of the changed value. It re-parses the file and checks that the
+semantic change is exactly the intended one before writing. `update` then applies the new
+revision to the instance, as a three-way diff against the definition it last applied, so runtime
+changes such as `owner` and `area:storage` are kept:
+
+@@18@@
+```text
+$ diff storage-plan.edn plan-v2.edn
+@@DIFF@@
+```
+
+@@19-20@@
+## Canonical format
+
+`format` prints a definition in canonical layout: generic forms, canonical declaration order,
+sorted keys, one declaration per line. Comments and the original layout are dropped. Before it
+returns anything, PIM recompiles the output and checks that the semantic hash, `:id` and `:doc`
+are unchanged. `--out` writes a new file only; an existing path is refused and left untouched.
+The source file is never modified:
+
+@@56-58@@
+The script then checks that the stdout form and the `--out` file are byte-identical
+(`cmp` exit 0) and that both end in exactly one newline.
+
+## Freeze, continue frozen, restore
+
+`freeze` copies the instance's journal verbatim into SQLite. The SQLite store is then the
+instance's authority, and `--frozen` operates on it. `restore` runs every integrity check,
+writes all namespaces in one transaction, and treats an identical store as `already_restored`.
+A different non-empty store is refused, and nothing changes:
+
+@@21-27@@
+## App definitions
+
+`app-compile` compiles an EDN app-definition to canonical AppSpec TOML. The output below is
+abbreviated after the `[app]` table; the full TOML is in the transcript. The `# app_hash` line
+goes to stderr, and stdout is exactly the hashed TOML. `app-export` goes the
+other way:
+
+@@28:6@@
+@@29@@
+The first lines of the exported `issue-exported.app.edn`:
+
+```clojure
+@@HEAD@@
+```
+
+## Process runs
+
+A process instance has no dependency readiness (`ready` is refused). Runs use **process
+activation** instead: `run-start` creates the run and one occurrence per element; `run-ready`
+lists the actionable ones. `RUN:ELEMENT-ALIAS` names an occurrence by its run id and the
+element's qualified alias. `run-start --json` returns the run id as `data.result.run`; the
+script reads it back from `doc show --json`:
+
+@@30-33@@
+@@RUN@@
+@@34-42@@
+A failed attempt is kept, and the retry is a new attempt. `critique` reported
+`outputs.route = "accept"`. The gateway `review/ok` is an occurrence that the executor claims
+and completes with no outputs, and PIM picks the route from its predecessor. Here the run
+continues in a frozen SQLite store; `publish` is not actionable until the gateway has routed,
+and the unselected `refine` is skipped:
+
+@@43-50@@
+### `pim run` on a generic store
+
+On a store opened with `--store`/`--namespace`, the process app adds the `run` verb:
+`pim run start|ready|show|claim|complete|fail TARGET`, with the same semantics as `doc run-*`.
+Writes need SQLite: each one runs in a single `BEGIN IMMEDIATE` transaction, so concurrent
+writers serialize, and the loser is refused with `conflict`. On a Git store, runs are read-only
+(`unsupported`). A second run of the same definition has its own identity and shares no
+occurrences with the first:
+
+@@51-54@@
+`pim run` only appears when the namespace is bound to the `process` app. Elsewhere it is
+`invalid_args: unknown command "run"`.
+
+Constructs outside the bounded profile are refused by name, never ignored:
+
+@@55@@
+## Node and Python
+
+Both bindings expose the same operations through one entry point, with no store handle and no
+subprocess:
+
+- Node: `doc(op, args?, opts?)`.
+- Python: `pim.doc(op, args=None, *, actor=None, replica=None, cwd=None)`, plus wrappers
+  `pim.doc_validate`, `pim.doc_instantiate`, ..., `pim.doc_run_complete`.
+
+`op` is the `pim doc` subcommand name. Args keys are the CLI names (`"instance-id"`,
+`"set-str": [...]`, `frozen: true`); Python keyword wrappers take `instance_id=`. The result is
+the `data` object of `pim --json doc <op>`. The JSON args are parsed by the CLI's own argument
+definition and run through the same code path, so behaviour matches the CLI by construction.
+`scripts/doc-parity.sh` checks this across 37 steps. Documents are always **paths**: a relative
+path resolves against the `cwd` option. Unknown keys are refused, never dropped.
+
+Errors: Node throws an `Error` whose message is `[code] message`, with `code`, `details`
+(`document_code`, `rule`, `diagnostics`) and `exitCode`. Python raises `pim.PimError`, with
+`code`, `details` and `exit_code`. Branch on `code`, never on message text.
+
+[examples/bindings.mjs](examples/bindings.mjs):
+
+```js
+@@NODESRC@@
+```
+
+[examples/bindings.py](examples/bindings.py), routing the gateway to `refine` this time:
+
+```python
+@@PYSRC@@
+```
+
+Output ([examples/bindings.out](examples/bindings.out)):
+
+```text
+@@BINDOUT@@
+```
+
+The complete key tables for every operation are in `crates/pim-node/README.md` and
+`crates/pim-py/README.md`.

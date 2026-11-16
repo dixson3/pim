@@ -15,6 +15,10 @@
 //! struct deserialized by [`args::from_value`], an app command by name with
 //! [`appcmd::run_command`], or a builtin by registry id with
 //! [`builtins::run_builtin`].
+//!
+//! Process activation for the shipped `process` app ([`process`], behind
+//! the `process` builtin) is a separate algorithm from AppSpec dependency
+//! readiness ([`builtins::readiness`]).
 
 pub mod app;
 pub mod appcmd;
@@ -23,11 +27,14 @@ pub mod builtins;
 pub mod config;
 pub mod context;
 pub mod dag;
+pub mod doccmd;
+pub mod document;
 pub mod envelope;
 pub mod formula;
 pub mod init;
 pub mod node;
 pub mod prime;
+pub mod process;
 pub mod ref_cmd;
 pub mod store;
 

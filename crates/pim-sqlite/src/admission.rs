@@ -153,11 +153,27 @@ impl FileState {
     }
 }
 
+/// Text that marks the admission-race refusal ([`changed`]).
+const CHANGED_DURING_ADMISSION: &str = "changed during admission";
+
 fn changed(path: &Path) -> Error {
     Error::Unsupported(format!(
-        "store {} changed during admission; refused without modification",
+        "store {} {CHANGED_DURING_ADMISSION}; refused without modification",
         path.display()
     ))
+}
+
+/// True exactly for the transient refusal [`changed`] raises for the
+/// store at `resolved` (the path admission inspected): another handle
+/// opened or wrote it between inspection and handoff. Nothing was
+/// modified; a later attempt inspects the new state from scratch. The whole
+/// message is compared, so a path that merely contains the phrase never
+/// matches another refusal.
+pub(crate) fn is_admission_race(e: &Error, resolved: &Path) -> bool {
+    match (e, changed(resolved)) {
+        (Error::Unsupported(m), Error::Unsupported(want)) => *m == want,
+        _ => false,
+    }
 }
 
 /// Which inspection path established the admission.

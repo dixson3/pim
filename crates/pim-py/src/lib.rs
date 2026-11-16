@@ -14,7 +14,11 @@
 //!   `git:` stores, each returning the CLI's `--json` `data` as JSON text.
 //! * [`Store`] — the original low-level API over `pim_node::Facade`.
 //!
-//! Errors are raised as the Python package's `pim.PimError(code, message)`
+//! Plus the module function [`doc`]: PIM EDN document operations over
+//! `pim_node::facade::doc` (no store handle), errors raised as
+//! `PimError(code, message, details, exit_code)`.
+//!
+//! Errors are raised as the Python package's `pim.PimError(code, message, details, exit_code)`
 //! (registered at import via `_set_error_type`); `Store` keeps raising
 //! `ValueError` for `invalid_args` / `app_spec_violation`.
 
@@ -22,7 +26,7 @@ use std::sync::Mutex;
 
 use pim_core::{Edge, ExternalRef, Node};
 use pim_node::Facade;
-use pim_node::facade::{OpenOpts, Pim as FacadePim, VERBS, coerce_args};
+use pim_node::facade::{DOC_OPS, DocError, OpenOpts, Pim as FacadePim, VERBS, coerce_args};
 use pyo3::create_exception;
 use pyo3::exceptions::{PyException, PyValueError};
 use pyo3::prelude::*;
@@ -37,7 +41,7 @@ create_exception!(
     "A pim error; the message starts with a stable code, e.g. `[conflict] ...`."
 );
 
-/// The Python-level `pim.PimError(code, message)` class, once registered.
+/// The Python-level `pim.PimError(code, message, details, exit_code)` class, once registered.
 static ERROR_TYPE: PyOnceLock<Py<PyType>> = PyOnceLock::new();
 
 /// Register the exception class pim errors are raised as; it is called
@@ -48,17 +52,42 @@ fn _set_error_type(py: Python<'_>, cls: Bound<'_, PyType>) -> PyResult<()> {
     Ok(())
 }
 
-/// A pim error as the registered `PimError(code, message)`.
-fn pim_err(code: &str, message: String) -> PyErr {
+/// A pim error as the registered `PimError(code, message, None, exit_code)`.
+fn pim_err(code: &str, message: String, exit_code: i32) -> PyErr {
     Python::attach(|py| match ERROR_TYPE.get(py) {
-        Some(ty) => PyErr::from_type(ty.bind(py).clone(), (code.to_owned(), message)),
+        Some(ty) => PyErr::from_type(
+            ty.bind(py).clone(),
+            (code.to_owned(), message, py.None(), exit_code),
+        ),
         None => PimError::new_err(format!("[{code}] {message}")),
     })
 }
 
-/// `pim_core::Error` -> `PimError(code, message)`.
+/// A document error as `PimError(code, message, details, exit_code)`
+/// (`details` = the CLI envelope's `details` as a dict, `exit_code` = the
+/// CLI's process exit code).
+fn doc_err(e: DocError) -> PyErr {
+    Python::attach(|py| {
+        let Some(ty) = ERROR_TYPE.get(py) else {
+            return PimError::new_err(e.to_string());
+        };
+        let details = Value::Object(e.details).to_string();
+        match py
+            .import("json")
+            .and_then(|json| json.call_method1("loads", (details,)))
+        {
+            Ok(d) => PyErr::from_type(
+                ty.bind(py).clone(),
+                (e.code, e.message, d.unbind(), e.exit_code),
+            ),
+            Err(err) => err,
+        }
+    })
+}
+
+/// `pim_core::Error` -> `PimError(code, message, None, exit_code)`.
 fn to_pim_err(e: pim_core::Error) -> PyErr {
-    pim_err(e.code(), e.to_string())
+    pim_err(e.code(), e.to_string(), e.exit_code())
 }
 
 /// The low-level `Store` mapping: argument errors stay `ValueError`.
@@ -76,7 +105,7 @@ fn parse_arg(json: Option<&str>, what: &str) -> PyResult<Value> {
     match json {
         None => Ok(Value::Null),
         Some(j) => {
-            serde_json::from_str(j).map_err(|e| pim_err("invalid_args", format!("{what}: {e}")))
+            serde_json::from_str(j).map_err(|e| pim_err("invalid_args", format!("{what}: {e}"), 2))
         }
     }
 }
@@ -104,7 +133,7 @@ impl Store {
         let mut guard = self
             .inner
             .lock()
-            .map_err(|_| pim_err("internal_error", "store mutex poisoned".into()))?;
+            .map_err(|_| pim_err("internal_error", "store mutex poisoned".into(), 1))?;
         f(&mut guard).map_err(to_py)
     }
 }
@@ -128,6 +157,8 @@ impl Store {
     }
 
     /// Apply a JSON array of mutations atomically; returns the report JSON.
+    /// This low-level facade is an unvalidated raw path (as with #47):
+    /// process run state written through it is not guarded.
     #[pyo3(signature = (mutations_json, namespace=None))]
     fn apply(&self, mutations_json: &str, namespace: Option<&str>) -> PyResult<String> {
         let muts = parse(mutations_json, "mutations")?;
@@ -181,7 +212,7 @@ impl Pim {
         });
         res.map_err(|e| match e {
             Some(e) => to_pim_err(e),
-            None => pim_err("internal_error", "pim handle mutex poisoned".into()),
+            None => pim_err("internal_error", "pim handle mutex poisoned".into(), 1),
         })
     }
 }
@@ -267,6 +298,26 @@ impl Pim {
     }
 }
 
+/// Run PIM EDN document operation `op` (`pim doc <op>`, one of `DOC_OPS`)
+/// with its strict JSON argument object; returns the CLI's `--json` `data`
+/// as JSON text. `opts_json` is `{actor?, replica?, cwd?}`. Errors raise
+/// `PimError(code, message, details, exit_code)`. Document arguments are paths; no
+/// store handle is involved.
+#[pyfunction]
+#[pyo3(signature = (op, args_json=None, opts_json=None))]
+fn doc(
+    py: Python<'_>,
+    op: String,
+    args_json: Option<&str>,
+    opts_json: Option<&str>,
+) -> PyResult<String> {
+    let args = parse_arg(args_json, "document arguments")?;
+    let opts = parse_arg(opts_json, "document options")?;
+    py.detach(|| pim_node::facade::doc_value(&op, args, opts))
+        .map(|v| v.to_string())
+        .map_err(doc_err)
+}
+
 /// JSON Schema (draft 2020-12, from pim-core's `schemars` derive) with one
 /// `$defs` entry per model type: `Node`, `Edge`, `ExternalRef` and the types
 /// they reference. This is the input of `scripts/gen_models.py`.
@@ -302,7 +353,9 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<Pim>()?;
     m.add_function(wrap_pyfunction!(model_json_schema, m)?)?;
     m.add_function(wrap_pyfunction!(_set_error_type, m)?)?;
+    m.add_function(wrap_pyfunction!(doc, m)?)?;
     m.add("VERBS", VERBS.to_vec())?;
+    m.add("DOC_OPS", DOC_OPS.to_vec())?;
     m.add("PimError", m.py().get_type::<PimError>())?;
     m.add("SCHEMA_VERSION", pim_core::SCHEMA_VERSION)?;
     Ok(())

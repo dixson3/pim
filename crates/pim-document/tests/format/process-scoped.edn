@@ -1,0 +1,14 @@
+;; C8.6 format fixture: a process scope with labels, refs and edges written
+;; both inside the scope and at namespace level.
+(pim {:format :pim/document :version 1 :role :definition}
+  (namespace scoped {:app process}
+    (label p/b "outside-label")
+    (ref p/s :url "https://example.com/start")
+    (process p {:title "P"}
+      (end e)
+      (task b {:title "B" :executor {:kind :agent :role "r"}})
+      (start s)
+      (label b "inside-label")
+      (ref b :path "b.md" {:role "doc"})
+      (sequence-flow f2 b e)
+      (sequence-flow f1 s b))))

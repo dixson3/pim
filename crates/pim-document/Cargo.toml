@@ -1,0 +1,23 @@
+[package]
+name = "pim-document"
+description = "pim: PIM EDN document reader, source model and declaration compiler"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+pim-core = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+hex = { workspace = true }
+# Only to compute the ADR 0012 app hash (blake2b-256 of the app document
+# bytes) identically to pim-app's `config::spec_hash`.
+blake2 = { workspace = true }
+# Only to inspect `CommandSpec::defaults` values (`toml::Value`) on app-definition export.
+toml = { workspace = true }
+
+[dev-dependencies]
+# Differential EDN oracle (parser-selection.md); tests only, never shipped.
+edn-format = "=3.3.0"

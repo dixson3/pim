@@ -1,0 +1,12 @@
+(pim {:format :pim/document :version 1 :role :definition}
+  (namespace scoped {:app process}
+    (process p {:title "P"}
+      (node b :task {:executor {:kind "agent" :role "r"} :title "B"})
+      (node e :end-event)
+      (node s :start-event)
+      (label b "inside-label")
+      (label b "outside-label")
+      (edge f1 :sequence-flow s b)
+      (edge f2 :sequence-flow b e)
+      (ref b :path "b.md" {:role "doc"})
+      (ref s :url "https://example.com/start"))))

@@ -10,6 +10,15 @@ CLI's `--json` envelope carries; errors raise `PimError(code, message)`:
     pim.run("claim", {"id": node["id"]}, by="alice")
     pim.builtin("readiness", {"explain": True})
 
+PIM EDN documents (store-free; the mirror of `pim --json doc`). Document
+arguments are paths; errors carry the CLI envelope's `details`:
+
+    from pim import doc, doc_claim, doc_ready
+    doc("instantiate", {"definition": "plan.edn", "out": "run.edn"}, actor="me")
+    doc_ready("run.edn")                    # {"ready": [...], "frontier": ...}
+    doc_claim("run.edn", "research", by="alice")
+    doc_ready("run.db", frozen=True)        # a frozen SQLite store
+
 The original low-level API:
 
     from pim import Store
@@ -38,6 +47,7 @@ from ._native import SCHEMA_VERSION, model_json_schema
 from .models import Edge, ExternalRef, Node
 
 __all__ = [
+    "DOC_OPS",
     "SCHEMA_VERSION",
     "VERBS",
     "ApplyReport",
@@ -47,29 +57,68 @@ __all__ = [
     "Pim",
     "PimError",
     "Store",
+    "doc",
+    "doc_app_compile",
+    "doc_app_export",
+    "doc_claim",
+    "doc_close",
+    "doc_edit",
+    "doc_export",
+    "doc_format",
+    "doc_freeze",
+    "doc_instantiate",
+    "doc_ready",
+    "doc_reopen",
+    "doc_restore",
+    "doc_run_claim",
+    "doc_run_complete",
+    "doc_run_fail",
+    "doc_run_ready",
+    "doc_run_show",
+    "doc_run_start",
+    "doc_set",
+    "doc_show",
+    "doc_update",
+    "doc_validate",
     "model_json_schema",
 ]
 
 #: The generic verbs, by their snake_case `Pim` method name.
 VERBS: tuple[str, ...] = tuple(_native.VERBS)
 
+#: The document operations, by their `pim doc` subcommand name.
+DOC_OPS: tuple[str, ...] = tuple(_native.DOC_OPS)
+
 
 class PimError(Exception):
     """A pim error with a stable `code` (`not_found`, `invalid_args`, ...).
 
-    `str(err)` is `[code] message`, the CLI's error line.
+    `str(err)` is `[code] message`, the CLI's error line. `details` is the
+    CLI envelope's `details` (document errors: `document_code`, `rule`,
+    `diagnostics`); empty for other errors. `exit_code` is the CLI's process
+    exit code for the error (2 invalid_args, 3 not_found, 4 conflict, ...).
     """
 
     code: str
     message: str
+    details: dict[str, Any]
+    exit_code: int
 
-    def __init__(self, code: str, message: str) -> None:
+    def __init__(
+        self,
+        code: str,
+        message: str,
+        details: dict[str, Any] | None = None,
+        exit_code: int = 1,
+    ) -> None:
         super().__init__(f"[{code}] {message}")
         self.code = code
         self.message = message
+        self.details = dict(details or {})
+        self.exit_code = exit_code
 
     def __reduce__(self) -> tuple[Any, ...]:
-        return (type(self), (self.code, self.message))
+        return (type(self), (self.code, self.message, self.details, self.exit_code))
 
 
 _native._set_error_type(PimError)
@@ -207,6 +256,202 @@ class Pim:
 
     def namespace_list(self) -> dict[str, Any]:
         return self.verb("namespace_list")
+
+# ---- PIM EDN documents ------------------------------------------------------
+
+#: A document operation's argument object: positionals by name (`file`,
+#: `definition`, `out`, `alias`, `db`), options by CLI long name
+#: (`instance-id`, `expected-frontier`, ...), switches as bools (`frozen`),
+#: repeatable options as lists (`set`, `set-str`, `unset`, `add-label`,
+#: `rm-label`, `app-file`). Unknown keys raise `PimError("invalid_args", ...)`.
+DocArgs = Mapping[str, Any]
+
+
+def doc(
+    op: str,
+    args: DocArgs | None = None,
+    /,
+    *,
+    actor: str | None = None,
+    replica: str | None = None,
+    cwd: str | os.PathLike[str] | None = None,
+    **kwargs: Any,
+) -> dict[str, Any]:
+    """Run document operation `op` (one of `DOC_OPS`); returns the CLI's `--json` `data`.
+
+    `actor` / `replica` are the CLI's `$PIM_ACTOR` / `--replica`; `cwd` is the
+    base for relative paths. Keyword arguments are merged into `args` with
+    `_` -> `-` (`instance_id=` -> `"instance-id"`); a key given both ways
+    raises `PimError("invalid_args", ...)`; `os.PathLike` values
+    (and lists of them) are converted to strings. Document arguments are
+    paths, never content. Failures raise `PimError(code, message, details, exit_code)`.
+    """
+    base = dict(args or {})
+    extra = {k.replace("_", "-"): v for k, v in kwargs.items()}
+    clash = sorted(set(base) & set(extra))
+    if clash:
+        raise PimError(
+            "invalid_args",
+            f"invalid arguments: {', '.join(map(repr, clash))} given both in args and as a keyword",
+            None,
+            2,
+        )
+    merged = {k: _fspath(v) for k, v in {**base, **extra}.items()}
+    opts: dict[str, Any] = {}
+    if actor is not None:
+        opts["actor"] = actor
+    if replica is not None:
+        opts["replica"] = replica
+    if cwd is not None:
+        opts["cwd"] = os.fspath(cwd)
+    return json.loads(_native.doc(op, json.dumps(merged), json.dumps(opts)))
+
+
+def _fspath(v: Any) -> Any:
+    if isinstance(v, os.PathLike):
+        return os.fspath(v)
+    if isinstance(v, (list, tuple)):
+        return [_fspath(x) for x in v]
+    return v
+
+
+def doc_validate(file: str | os.PathLike[str], **kwargs: Any) -> dict[str, Any]:
+    """`pim doc validate FILE`."""
+    return doc("validate", file=file, **kwargs)
+
+
+def doc_instantiate(
+    definition: str | os.PathLike[str], out: str | os.PathLike[str], **kwargs: Any
+) -> dict[str, Any]:
+    """`pim doc instantiate DEFINITION OUT [--instance-id] [--by]`."""
+    return doc("instantiate", definition=definition, out=out, **kwargs)
+
+
+def doc_show(file: str | os.PathLike[str], alias: str | None = None, **kwargs: Any) -> dict[str, Any]:
+    """`pim doc show INSTANCE [ALIAS]` (`frozen=True`: INSTANCE is a frozen store)."""
+    return doc("show", file=file, alias=alias, **kwargs)
+
+
+def doc_ready(file: str | os.PathLike[str], **kwargs: Any) -> dict[str, Any]:
+    """`pim doc ready INSTANCE`."""
+    return doc("ready", file=file, **kwargs)
+
+
+def doc_claim(file: str | os.PathLike[str], alias: str, **kwargs: Any) -> dict[str, Any]:
+    """`pim doc claim INSTANCE ALIAS [--by] [--expected-frontier] [--lock-timeout-ms]`."""
+    return doc("claim", file=file, alias=alias, **kwargs)
+
+
+def doc_close(file: str | os.PathLike[str], alias: str, **kwargs: Any) -> dict[str, Any]:
+    """`pim doc close INSTANCE ALIAS [--reason] ...`."""
+    return doc("close", file=file, alias=alias, **kwargs)
+
+
+def doc_reopen(file: str | os.PathLike[str], alias: str, **kwargs: Any) -> dict[str, Any]:
+    """`pim doc reopen INSTANCE ALIAS ...`."""
+    return doc("reopen", file=file, alias=alias, **kwargs)
+
+
+def doc_set(file: str | os.PathLike[str], alias: str, **kwargs: Any) -> dict[str, Any]:
+    """`pim doc set INSTANCE ALIAS [--set K=EDN] [--set-str K=TEXT] [--unset K] [--add-label] [--rm-label] ...`."""
+    return doc("set", file=file, alias=alias, **kwargs)
+
+
+def doc_update(
+    file: str | os.PathLike[str], definition: str | os.PathLike[str], **kwargs: Any
+) -> dict[str, Any]:
+    """`pim doc update INSTANCE DEFINITION ...`."""
+    return doc("update", file=file, definition=definition, **kwargs)
+
+
+def doc_edit(file: str | os.PathLike[str], alias: str, **kwargs: Any) -> dict[str, Any]:
+    """`pim doc edit DEFINITION ALIAS [--set] [--set-str] [--unset] [--expected-sha256] [--lock-timeout-ms]`."""
+    return doc("edit", file=file, alias=alias, **kwargs)
+
+
+def doc_export(file: str | os.PathLike[str], **kwargs: Any) -> dict[str, Any]:
+    """`pim doc export INSTANCE [--definition] [--out FILE]`."""
+    return doc("export", file=file, **kwargs)
+
+
+def doc_freeze(file: str | os.PathLike[str], db: str | os.PathLike[str], **kwargs: Any) -> dict[str, Any]:
+    """`pim doc freeze INSTANCE DB [--lock-timeout-ms]`."""
+    return doc("freeze", file=file, db=db, **kwargs)
+
+
+def doc_format(file: str | os.PathLike[str], **kwargs: Any) -> dict[str, Any]:
+    """`pim doc format DEFINITION [--out FILE]`: the canonical definition (C8.6).
+
+    Returns `{"role": "definition", "text": ...}`, or `{"role", "file"}` with
+    `out=` (a new file only; an existing path raises `destination_not_empty`).
+    """
+    return doc("format", file=file, **kwargs)
+
+
+def doc_restore(file: str | os.PathLike[str], db: str | os.PathLike[str], **kwargs: Any) -> dict[str, Any]:
+    """`pim doc restore INSTANCE DB`."""
+    return doc("restore", file=file, db=db, **kwargs)
+
+
+def doc_app_compile(file: str | os.PathLike[str], **kwargs: Any) -> dict[str, Any]:
+    """`pim doc app-compile APP.edn`."""
+    return doc("app-compile", file=file, **kwargs)
+
+
+def doc_app_export(file: str | os.PathLike[str], **kwargs: Any) -> dict[str, Any]:
+    """`pim doc app-export APP.toml [--out FILE]`."""
+    return doc("app-export", file=file, **kwargs)
+
+
+# Process runs (P6): process activation on an instance of a `process`
+# definition. `run-ready` is activation, never dependency readiness
+# (`doc_ready`, which the process app does not enable). Mutating wrappers
+# take `by`, `expected_frontier`, `lock_timeout_ms` and `frozen`.
+
+
+def doc_run_start(file: str | os.PathLike[str], process: str, **kwargs: Any) -> dict[str, Any]:
+    """`pim doc run-start INSTANCE PROCESS`: a new run; `result` has its id and actionable set."""
+    return doc("run-start", file=file, process=process, **kwargs)
+
+
+def doc_run_ready(file: str | os.PathLike[str], run: str, **kwargs: Any) -> dict[str, Any]:
+    """`pim doc run-ready INSTANCE RUN`: the run's actionable occurrences."""
+    return doc("run-ready", file=file, run=run, **kwargs)
+
+
+def doc_run_show(file: str | os.PathLike[str], run: str, **kwargs: Any) -> dict[str, Any]:
+    """`pim doc run-show INSTANCE RUN`: occurrence states, attempts and selections."""
+    return doc("run-show", file=file, run=run, **kwargs)
+
+
+def doc_run_claim(file: str | os.PathLike[str], occurrence: str, **kwargs: Any) -> dict[str, Any]:
+    """`pim doc run-claim INSTANCE OCCURRENCE` (an id, or `RUN:ELEMENT-ALIAS`): a new attempt."""
+    return doc("run-claim", file=file, occurrence=occurrence, **kwargs)
+
+
+def doc_run_complete(
+    file: str | os.PathLike[str],
+    occurrence: str,
+    outputs: Mapping[str, Any] | None = None,
+    result: Any = None,
+    **kwargs: Any,
+) -> dict[str, Any]:
+    """`pim doc run-complete INSTANCE OCCURRENCE [--outputs JSON] [--result JSON] [--attempt ID]`.
+
+    `outputs` (a mapping; `route` drives a downstream gateway) and `result`
+    (any JSON value) are serialized to JSON; `None` means absent.
+    """
+    if outputs is not None:
+        kwargs["outputs"] = json.dumps(dict(outputs))
+    if result is not None:
+        kwargs["result"] = json.dumps(result)
+    return doc("run-complete", file=file, occurrence=occurrence, **kwargs)
+
+
+def doc_run_fail(file: str | os.PathLike[str], occurrence: str, **kwargs: Any) -> dict[str, Any]:
+    """`pim doc run-fail INSTANCE OCCURRENCE [--reason TEXT] [--attempt ID]`: retry or block."""
+    return doc("run-fail", file=file, occurrence=occurrence, **kwargs)
+
 
 _NODES = TypeAdapter(list[Node])
 

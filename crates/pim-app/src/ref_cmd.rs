@@ -140,7 +140,7 @@ fn execute<J: Journal>(
             let before = refs_of(store, &node)?;
             let mut m = Mutation::ref_add(node, parse_kind(&a.kind)?, &a.target, a.role.clone());
             m.by = Some(ActorId::new(actor_for(a.by.as_deref(), actor, raw)));
-            store.apply(&ns, vec![m])?;
+            crate::process::guarded_apply(store, &ns, vec![m])?;
             added = refs_of(store, &node)?
                 .into_iter()
                 .find(|r| !before.iter().any(|b| b.id == r.id));
@@ -149,7 +149,7 @@ fn execute<J: Journal>(
             let id = find_ref(&refs_of(store, &node)?, &a.reference)?;
             let mut m = Mutation::on(node, Op::RefRemove { id });
             m.by = Some(ActorId::new(actor_for(a.by.as_deref(), actor, raw)));
-            store.apply(&ns, vec![m])?;
+            crate::process::guarded_apply(store, &ns, vec![m])?;
             removed = Some(id);
         }
     }

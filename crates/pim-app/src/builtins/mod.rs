@@ -31,6 +31,7 @@ use crate::context::Context;
 
 pub mod gate_resolve;
 pub mod gate_show;
+pub mod process;
 pub mod readiness;
 
 /// One built-in verb.
@@ -84,6 +85,7 @@ static REGISTRY: &[&dyn Builtin] = &[
     &readiness::Readiness,
     &gate_resolve::GateResolve,
     &gate_show::GateShow,
+    &process::Process,
 ];
 
 /// Every builtin.
@@ -184,6 +186,7 @@ pub const GENERIC_VERBS: &[&str] = &[
     "prime",
     "formula",
     "ref",
+    "doc",
     "help",
 ];
 
@@ -219,7 +222,7 @@ mod tests {
         let ids = ids();
         let set: BTreeSet<&str> = ids.iter().copied().collect();
         assert_eq!(set.len(), ids.len(), "{ids:?}");
-        assert_eq!(ids, ["readiness", "gate.resolve", "gate.show"]);
+        assert_eq!(ids, ["readiness", "gate.resolve", "gate.show", "process"]);
         for id in &ids {
             assert_eq!(lookup(id).unwrap().id(), *id);
         }

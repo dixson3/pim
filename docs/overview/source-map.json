@@ -2,10 +2,10 @@
   "repository":"https://github.com/dixson3/pim",
   "revision":"7fc06d32c869c70aad6bf4614c501b2595d503c5",
   "sources":[
-    {"id":"readme","path":"README.md","ranges":[[1,35],[73,86]]},
+    {"id":"readme","path":"README.md","ranges":[[1,35],[73,86]],"drift":{"sha256":"48b0297a8f6fb0c5b336927e833f0cb1b873bfcd8134521e05c71cb9fa0ad22f","note":"Changed in the uncommitted working tree to mention PIM EDN documents and the process app."}},
     {"id":"core","path":"crates/pim-core/src/lib.rs","ranges":[[1,24]]},
-    {"id":"app-layer","path":"crates/pim-app/src/lib.rs","ranges":[[1,17]]},
-    {"id":"model","path":"crates/pim-core/src/model.rs","ranges":[[24,83],[104,171],[174,216],[335,379]]},
+    {"id":"app-layer","path":"crates/pim-app/src/lib.rs","ranges":[[1,17]],"drift":{"sha256":"72f1325e2da9e6f37561ca3d7142c7c1290e14a32379d1f47ff9736b43230d0d","note":"The uncommitted working tree adds the doccmd, document and process modules and a doc comment on process activation."}},
+    {"id":"model","path":"crates/pim-core/src/model.rs","ranges":[[24,83],[104,171],[174,216],[335,379]],"drift":{"sha256":"13951d3b125b2ecb0b278d04071c9a2308d0ce651b47855af99ae6dfa6121fa7","note":"plan-013 (#21, committed) made journal decoding closed and typed; the wire form and the cited model are unchanged."}},
     {"id":"appspec","path":"crates/pim-core/src/appspec.rs","ranges":[[1,68]]},
     {"id":"issue","path":"apps/issue.toml","ranges":[[1,82]]},
     {"id":"provenance","path":"apps/provenance.toml","ranges":[[1,107]]},
@@ -17,6 +17,17 @@
     {"id":"lifecycle-decisions","path":"docs/plans/plan-008-james-dixson-c340b7/design/operator-decisions.md","ranges":[[1,117]]},
     {"id":"deletion-decisions","path":"docs/plans/plan-009-james-dixson-5e14fc/design/operator-decisions.md","ranges":[[1,88]]},
     {"id":"operator-direction","path":"docs/plans/plan-010-james-dixson-be6339/references/operator-direction.md","origin":"operator-instruction","ranges":[[1,47]]},
-    {"id":"operator-scope","path":"docs/overview/operator-scope.md","origin":"operator-instruction","ranges":[[1,15]]}
+    {"id":"operator-scope","path":"docs/overview/operator-scope.md","origin":"operator-instruction","ranges":[[1,15]]},
+    {"id":"edn-docs","path":"docs/pim-edn/README.md","origin":"working-tree","note":"Uncommitted, reviewed working tree on baseline d60bacc (plan edn-native-pim, P1–P8); pending operator review.","ranges":[[1,30]]},
+    {"id":"edn-language","path":"crates/pim-document/src/lib.rs","origin":"working-tree","note":"Uncommitted, reviewed working tree on baseline d60bacc (plan edn-native-pim, P1–P8); pending operator review.","ranges":[[1,29]]},
+    {"id":"edn-runtime","path":"crates/pim-app/src/document.rs","origin":"working-tree","note":"Uncommitted, reviewed working tree on baseline d60bacc (plan edn-native-pim, P1–P8); pending operator review.","ranges":[[1,34]]},
+    {"id":"edn-commands","path":"crates/pim-app/src/doccmd.rs","origin":"working-tree","note":"Uncommitted, reviewed working tree on baseline d60bacc (plan edn-native-pim, P1–P8); pending operator review.","ranges":[[1,56]]},
+    {"id":"edn-frozen","path":"crates/pim-app/src/document/frozen.rs","origin":"working-tree","note":"Uncommitted, reviewed working tree on baseline d60bacc (plan edn-native-pim, P1–P8); pending operator review.","ranges":[[1,41]]},
+    {"id":"process-app","path":"apps/process.toml","origin":"working-tree","note":"Uncommitted, reviewed working tree on baseline d60bacc (plan edn-native-pim, P1–P8); pending operator review.","ranges":[[1,30]]},
+    {"id":"process-activation","path":"crates/pim-app/src/process.rs","origin":"working-tree","note":"Uncommitted, reviewed working tree on baseline d60bacc (plan edn-native-pim, P1–P8); pending operator review.","ranges":[[1,68]]},
+    {"id":"edn-decisions","path":"docs/plans/edn-native-pim/decisions-P6.md","origin":"working-tree","note":"Plan record committed after the overview baseline (plan edn-native-pim); pinned to its current bytes.","ranges":[[12,14],[111,121]]},
+    {"id":"edn-contracts","path":"docs/plans/edn-native-pim/contracts.md","origin":"working-tree","note":"Plan record committed after the overview baseline (plan edn-native-pim); pinned to its current bytes.","ranges":[[254,280]]},
+    {"id":"edn-limits-p4","path":"docs/plans/edn-native-pim/evidence/P4.md","origin":"working-tree","note":"Plan record committed after the overview baseline (plan edn-native-pim); pinned to its current bytes.","ranges":[[93,98]]},
+    {"id":"edn-limits-p6","path":"docs/plans/edn-native-pim/evidence/P6.md","origin":"working-tree","note":"Plan record committed after the overview baseline (plan edn-native-pim); pinned to its current bytes.","ranges":[[135,142]]}
   ]
 }

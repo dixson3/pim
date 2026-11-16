@@ -1,0 +1,80 @@
+;; S-01 completed (P5): the shipped issue AppSpec (apps/issue.toml) as an EDN
+;; app-definition document. Compiles (Option A, contracts.md C6.7) to canonical
+;; AppSpec TOML whose AppSpec equals AppSpec::from_toml(apps/issue.toml); its
+;; app_hash is blake2b-256 of that generated TOML, so it differs from the
+;; shipped hash by design. The sketch's (form ...) declarations are PROPOSED
+;; (B-3) and therefore absent: the built-in `issue` alias table still applies.
+(pim {:format :pim/document :version 1 :role :app-definition
+      :id "app/issue" :doc "issue app (S-01 completed)"}
+  (app issue {:version 1}
+    (kind task {:required_props ["title"]
+                :statuses [:open :in_progress :blocked :deferred :closed]
+                :initial_status :open})
+    (kind epic {:required_props ["title"]
+                :statuses [:open :in_progress :blocked :deferred :closed]
+                :initial_status :open})
+    ;; A gate is a sibling issue a step waits on; resolved by GateResolve or closing.
+    (kind gate {:required_props ["title"] :statuses [:open :closed] :initial_status :open})
+
+    (label-set priority {:values [:p0 :p1 :p2 :p3 :p4] :exclusive true})
+    (label-set await {:values [:human :timer :command :external :auto]
+                      :exclusive true :applies_to [gate]})
+
+    (edge-type blocks {:blocking true :readiness :dependency})
+    (edge-type parent-child {:blocking true :readiness :parent
+                             :from [task epic gate] :to [epic task]})
+    (edge-type waits-for {:blocking true :readiness :children})
+    (edge-type discovered-from)
+    (edge-type related)
+
+    (readiness {:actionable_statuses [:open] :done_statuses [:closed]
+                :gate_kinds [gate] :exclude_kinds [gate]})
+
+    ;; One form per [[transitions]] row; same-status moves stay implicitly allowed.
+    (transition task {:from :open :to [:in_progress :blocked :deferred :closed]})
+    (transition task {:from :in_progress :to [:open :blocked :deferred :closed]})
+    (transition task {:from :blocked :to [:open :in_progress :closed]})
+    (transition task {:from :deferred :to [:open :closed]})
+    (transition task {:from :closed :to [:open]})
+    (transition epic {:from :open :to [:in_progress :blocked :deferred :closed]})
+    (transition epic {:from :in_progress :to [:open :blocked :deferred :closed]})
+    (transition epic {:from :blocked :to [:open :in_progress :closed]})
+    (transition epic {:from :deferred :to [:open :closed]})
+    (transition epic {:from :closed :to [:open]})
+    (transition gate {:from :open :to [:closed]})
+    (transition gate {:from :closed :to [:open]})
+
+    ;; App commands: data only (templates support {arg}, {actor}, {now}).
+    (command create {:description "create a task (or epic)"
+                     :args [{:name "title" :positional true :required true}
+                            {:name "kind" :flag true :default "task" :enum ["task" "epic"]}
+                            {:name "priority" :flag true :enum ["p0" "p1" "p2" "p3" "p4"]}
+                            {:name "parent" :flag true :node true
+                             :help "parent epic or task (parent-child edge)"}
+                            {:name "needs" :flag true :node true
+                             :help "a node this one depends on (blocks edge)"}]
+                     :create {:kind "{kind}"
+                              :props {:title "{title}"}
+                              :labels ["priority:{priority}"]
+                              :edges [{:when "parent" :to "{parent}" :type "parent-child"}
+                                      {:when "needs" :to "{needs}" :type "blocks"}]}})
+    (command claim {:description "claim a task: in_progress and assigned to you"
+                    :args [{:name "id" :positional true :required true :node true}]
+                    :update {:target "{id}"
+                             :set {:status "in_progress" :assignee "{actor}"}
+                             :refuse_if {:assignee_set_to_other true}}})
+    (command close {:description "close a task"
+                    :args [{:name "id" :positional true :required true :node true}
+                           {:name "reason" :flag true}]
+                    :update {:target "{id}" :set {:status "closed"} :reason "{reason}"}})
+    (command reopen {:description "reopen a closed task"
+                     :args [{:name "id" :positional true :required true :node true}]
+                     :update {:target "{id}" :set {:status "open"}}})
+
+    ;; Built-in verbs: enabled and named here; arguments are fixed per builtin.
+    (command ready {:description "tasks with nothing blocking them (--explain: and what blocks the rest)"
+                    :builtin "readiness"})
+    (command resolve {:description "resolve (or --run) a gate's conditions; closes it when satisfied"
+                      :builtin "gate.resolve"})
+    (command gate {:description "show a gate's evaluated state"
+                   :builtin "gate.show"})))

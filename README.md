@@ -5,11 +5,12 @@ content-addressed nodes and first-class typed edges, with labels, props and exte
 references (URL, path, commit and so on).
 
 Behaviour is supplied by declarative **memory apps** (AppSpec TOML). The repository ships
-three:
+four:
 
 - issue/epic tracking in the style of beads;
 - rules and guidance;
-- provenance facts with confidence.
+- provenance facts with confidence;
+- acyclic process definitions with bounded runs (exclusive gateways only; no BPMN conformance).
 
 DAG templates (**formulas**) and **gates** are poured into the same store. The source of truth
 is an append-only journal of operations, stored in **sqlite** or in **git objects** under
@@ -24,14 +25,15 @@ follow-on objective are in [docs/architecture.md](docs/architecture.md).
 | Path | What |
 | :-- | :-- |
 | `crates/pim-core` | model, ids, journal trait, merge, transactional `Store`, AppSpec validator, readiness, gates, triggers. Has no front-end dependencies |
-| `crates/pim-cli` | the `pim` binary: global `--store`/`--namespace`/`--app`; `init`, `app`, `namespace`; generic `node`, `edge`, `label`, `comment`, `formula pour`, `ref` (verbs on the DAG's shape); plus the bound app's verbs from its `[[commands]]` — templates, and builtins the spec enables such as issue `ready`/`resolve`/`gate` and provenance `pending` ([ADR 0012](docs/adr/0012-cli-surface-and-journal-bindings.md), Amendment 1). Every command emits a `--json` envelope |
+| `crates/pim-cli` | the `pim` binary: global `--store`/`--namespace`/`--app`; `init`, `app`, `namespace`; generic `node`, `edge`, `label`, `comment`, `formula pour`, `ref` (verbs on the DAG's shape); plus the bound app's verbs from its `[[commands]]` — templates, and builtins the spec enables such as issue `ready`/`resolve`/`gate` and provenance `pending`, and the process app's `run` ([ADR 0012](docs/adr/0012-cli-surface-and-journal-bindings.md), Amendment 1); `doc` for PIM EDN documents. Every command emits a `--json` envelope |
+| `crates/pim-document` | the PIM EDN document language: reader, lossless source model, declaration and app-definition compiler, diagnostics ([docs/pim-edn/](docs/pim-edn/reference.md)) |
 | `crates/pim-sqlite` | `SqliteJournal`, the sqlite backend (rusqlite, bundled) |
 | `crates/pim-git` | `GitJournal`, the git backend (gix, grite WAL format), with push-rebase sync |
 | `crates/pim-formula` | formula TOML parser, hydrator and pour |
 | `crates/pim-node` | Node binding (napi-rs 3) |
 | `crates/pim-py` | Python binding (pyo3 + maturin, generated pydantic models) |
 | `crates/pim-linkprobe`, `crates/pim-rules-probe` | experiment probes, kept outside the workspace |
-| `apps/` | AppSpecs: `issue.toml`, `guidance.toml`, `provenance.toml` |
+| `apps/` | AppSpecs: `issue.toml`, `guidance.toml`, `provenance.toml`, `process.toml` |
 | `skills/` | the `pim` harness skill and `install.sh` |
 | `examples/pi-durable-ext` | pi-durable extension exposing a `pim_query` tool |
 | `scripts/harness-smoke.sh` | envelope smoke test |
@@ -88,6 +90,20 @@ pim --json ready                                  # builtin `readiness`, enabled
 pim --json node list --open                       # generic verbs work on any namespace
 pim --json app import apps/guidance.toml && pim --json app bind rules guidance  # a second app
 pim --json --namespace rules remember "Run tests first" --scope repo
+```
+
+PIM EDN documents are Lispy, declarative `.edn` files: a definition is instantiated into a
+self-contained instance file that the `pim doc` commands operate on, freeze into SQLite and
+restore. See [docs/pim-edn/](docs/pim-edn/operations.md) for the language, commands, the
+process profile and limits.
+
+```bash
+pim --json doc validate plan.edn                  # exact file:line:col diagnostics
+pim --json doc instantiate plan.edn run.edn       # a new instance (the full journal) in one file
+pim --json doc ready run.edn                      # the issue app's readiness, in the document
+pim --json doc claim run.edn research             # by alias, under a file lock
+pim --json doc freeze run.edn run.db              # verbatim into SQLite; then `doc --frozen ...`
+pim --json doc format plan.edn                    # canonical layout of a definition (explicit only)
 ```
 
 The operator verified the skill in claude-code, codex and pi. All three returned the

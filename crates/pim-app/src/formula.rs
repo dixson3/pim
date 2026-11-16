@@ -82,7 +82,7 @@ fn pour_stamped<J: Journal>(
     if let Some(r) = stamp {
         muts.extend(config::stamp_sets(&expected, r, opts.by.clone()));
     }
-    let report = store.apply(ns, muts)?;
+    let report = crate::process::guarded_apply(store, ns, muts)?;
     if report.created != expected {
         return Err(Error::Internal(
             "store assigned ids differ from the planned id_mapping".into(),

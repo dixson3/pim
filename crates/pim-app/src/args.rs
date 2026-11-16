@@ -464,7 +464,9 @@ mod verb_args {
         let expected: BTreeSet<&str> = crate::builtins::GENERIC_VERBS
             .iter()
             .copied()
-            .filter(|v| !matches!(*v, "status" | "help"))
+            // `doc` (PIM EDN documents, plan edn-native-pim P3) is CLI-only:
+            // it has no JSON-args binding surface yet (P8 gap).
+            .filter(|v| !matches!(*v, "status" | "help" | "doc"))
             .collect();
         assert_eq!(names, expected);
         for (path, cmd) in &leaves {

@@ -4,7 +4,9 @@ Python binding for pim: pyo3 0.30 + maturin, with pydantic v2 models generated f
 `schemars` JSON schema. Plan-001 Issue 6.3 (`Store`, over `pim-core` + `pim-sqlite`); plan-005
 Epic 3 (`Pim`, over `pim-app`, `sqlite:` and `git:` stores).
 
-The low-level API (kept for compatibility):
+The low-level API (kept for compatibility). It is an unvalidated raw path (as with #47): it bypasses
+the app layer, so process run state (runs, occurrences, attempts and their links) written through it
+is not guarded.
 
 ```python
 from pim import Store
@@ -50,9 +52,82 @@ call; errors raise `pim.PimError(code, message)`.
 
 Full method/flag table: `skills/pim/SKILL.md`, "Bindings".
 
+## `doc`: PIM EDN documents (plan edn-native-pim P7a)
+
+```python
+import pim
+o = {"actor": "me", "replica": "r1"}                   # also cwd=; all optional
+pim.doc_instantiate("plan.edn", "run.edn", instance_id="i1", **o)
+pim.doc_ready("run.edn")                               # {"ready": [...], "frontier": ...}
+pim.doc_claim("run.edn", "research", **o)
+pim.doc_set("run.edn", "decide", set_str=["owner=me"], **o)
+pim.doc_freeze("run.edn", "run.db")
+pim.doc_ready("run.db", frozen=True)                   # a frozen store
+pim.doc("show", {"file": "run.edn", "alias": "decide"})  # the generic form
+```
+
+`pim.doc(op, args=None, /, *, actor=None, replica=None, cwd=None, **kwargs)` is a module function
+(no store handle), with one wrapper per operation: `doc_validate`, `doc_instantiate`,
+`doc_show`, `doc_ready`, `doc_claim`, `doc_close`, `doc_reopen`, `doc_set`, `doc_update`,
+`doc_edit`, `doc_export`, `doc_format`, `doc_freeze`, `doc_restore`, `doc_app_compile`, `doc_app_export`, and
+the process-run wrappers `doc_run_start`, `doc_run_ready`, `doc_run_show`, `doc_run_claim`,
+`doc_run_complete` (`outputs=` mapping, `result=` any JSON value) and `doc_run_fail`.
+Each returns the `data` dict that `pim --json doc <op>` prints, as a plain dict; no pydantic
+model is generated for document shapes. Keyword arguments are merged into the arguments with `_` changed to `-` (a key given both ways is
+`invalid_args`),
+and `os.PathLike` values become strings. A failure raises `PimError(code, message, details, exit_code)`,
+where `details` is the CLI envelope's `details` (`document_code`, `rule`, `diagnostics`). For
+other errors `details` is `{}`.
+
+| Operation | Positionals (keys) | Options (keys) |
+| :-- | :-- | :-- |
+| `validate` | `file` | |
+| `instantiate` | `definition`, `out` | `instance-id`, `by` |
+| `show` | `file`, `alias`? | `frozen` |
+| `ready` | `file` | `frozen` |
+| `claim`, `reopen` | `file`, `alias` | `by`, `expected-frontier`, `lock-timeout-ms`, `frozen` |
+| `close` | `file`, `alias` | `reason`, `by`, `expected-frontier`, `lock-timeout-ms`, `frozen` |
+| `set` | `file`, `alias` | `set[]`, `set-str[]`, `unset[]`, `add-label[]`, `rm-label[]`, `by`, `expected-frontier`, `lock-timeout-ms`, `frozen` |
+| `update` | `file`, `definition` | `by`, `expected-frontier`, `lock-timeout-ms`, `frozen` |
+| `edit` | `file`, `alias` | `set[]`, `set-str[]`, `unset[]`, `expected-sha256`, `lock-timeout-ms` |
+| `export` | `file` | `definition` (bool), `out`, `frozen` |
+| `format` | `file` | `out` |
+| `freeze` | `file`, `db` | `lock-timeout-ms` |
+| `restore` | `file`, `db` | |
+| `app-compile` | `file` | |
+| `app-export` | `file` | `out` |
+| `run-start` | `file`, `process` | `by`, `expected-frontier`, `lock-timeout-ms`, `frozen` |
+| `run-ready`, `run-show` | `file`, `run` | `frozen` |
+| `run-claim` | `file`, `occurrence` | `by`, `expected-frontier`, `lock-timeout-ms`, `frozen` |
+| `run-complete` | `file`, `occurrence` | `outputs`, `result`, `attempt`, `by`, `expected-frontier`, `lock-timeout-ms`, `frozen` |
+| `run-fail` | `file`, `occurrence` | `reason`, `attempt`, `by`, `expected-frontier`, `lock-timeout-ms`, `frozen` |
+
+Every operation also takes `app-file[]` (the CLI's global `--app-file`). `[]` marks a repeatable
+option (a list); `frozen` and `definition` on `export` are bools; `lock-timeout-ms` is
+a non-negative integer (or its string); everything else is a string; `null` = absent. Unknown keys
+are `invalid_args` (never dropped), and so is `frozen` on an operation without a frozen form, as in
+the CLI. **Paths, not bytes:** every document argument is a filesystem path, exactly where the CLI
+reads or writes a file; a relative path resolves against the `cwd` option, else the process's
+working directory, and returned paths come back as written (relative stays relative, as the CLI run
+from `cwd` prints them). Options: `actor` (the CLI's `$PIM_ACTOR`), `replica` (`--replica`), `cwd`;
+unknown option keys are `invalid_args`. Errors raised by clap itself (e.g. a non-numeric
+`lock-timeout-ms`) keep clap's message, naming the argument, minus the usage lines. Their code and
+exit code match the CLI, but the wording is not byte-identical.
+The JSON args are parsed by the CLI's own clap definition and run through `doccmd::run`
+(`src/facade/doc.rs`), so `data` and errors are the CLI's by construction; nothing launches a
+process. Parity: `scripts/doc-parity.sh`.
+
+**Process runs** (P6; an instance of a definition under the shipped `process` app): `run-start`
+takes a process alias; `run-ready` / `run-show` a run id (or unique prefix); `run-claim`,
+`run-complete` and `run-fail` an occurrence id or `RUN:ELEMENT-ALIAS`. `outputs` (a JSON object;
+`route` drives a downstream exclusive gateway) and `result` take JSON text as a string, or any
+other JSON value, which is serialized. `run-ready` is process activation, never dependency
+readiness (`ready`, which the `process` app does not enable). PIM records what the caller
+reports; nothing runs an agent, command or check.
+
 ## Errors
 
-Errors: `pim.PimError` has `.code` / `.message` and `str()` = `[<code>] message` (codes =
+Errors: `pim.PimError` has `.code` / `.message` / `.details` (document errors; else `{}`) / `.exit_code` (the CLI's exit code) and `str()` = `[<code>] message` (codes =
 pim-core `Error::code`); the low-level `Store` raises `ValueError("[invalid_args] ...")` for bad
 input / app-spec violations, `pim.PimError` otherwise.
 

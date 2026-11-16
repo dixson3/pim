@@ -1,0 +1,25 @@
+;; C8.6 format fixture: labels, refs, awkward keys, nested values and exact
+;; numbers, written in shorthand forms and a scrambled order.
+(pim {:doc "awkward \"values\"\n\ttab" :role :definition :version 1 :format :pim/document :id "awk"}
+  (namespace awk.ns-1 {:app_hash "6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5" :app "issue"}
+    (label zed "z-last") (label alpha "b") (label alpha "a")
+    (ref zed {:custom "ticket"} "T-1" {:role "tracker"})
+    (ref alpha :url "https://example.com/a?b=c")
+    (ref alpha :path "docs/x.md")
+    (ref alpha :url "https://example.com/a?b=c" {:role "spec"})
+    (ref zed :commit "abc123")
+    (ref zed :blob "sha256:00") (ref zed :node "other/ns")
+    (depends-on z_a zed alpha)
+    (contains c.1 alpha zed {:nested {:deeper [[] {} [1 [2 [3]]]]}})
+    (epic zed
+      {"with space" 1
+       "" {}
+       "1x" true
+       "a/b" nil
+       :b [1 -0.0 1.0 1e300 5e-324 -9223372036854775808 9223372036854775807 0.1 -1.5e-7 1000000000000000.0 1e16]
+       "é" "ünïcödé \u0001 \\ \""
+       :min_sources 3
+       :nested {:k {"x y" [{:z nil}]}}})
+    (issue alpha {:title "Alpha" :status :open})
+    (edge e.loop :related alpha alpha)
+    (node gamma "task")))

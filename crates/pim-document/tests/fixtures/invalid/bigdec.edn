@@ -1,0 +1,4 @@
+;; N-19 unsupported_construct (bigdec): M/N suffixed numbers have no exact JSON mapping in v1.
+(pim {:format :pim/document :version 1 :role :definition}
+  (namespace p {:app issue}
+    (issue research {:title "Research" :estimate 1.5M})))

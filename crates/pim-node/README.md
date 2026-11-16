@@ -38,7 +38,74 @@ Every method returns the `data` object `pim --json` prints for the same call, an
 
 Full method/flag table: `skills/pim/SKILL.md`, "Bindings".
 
+## `doc`: PIM EDN documents (plan edn-native-pim P7a)
+
+```js
+const { doc } = require("./pim.node");
+const opts = { actor: "me", replica: "r1", cwd: "/work" };       // all optional
+doc("instantiate", { definition: "plan.edn", out: "run.edn", "instance-id": "i1" }, opts);
+doc("ready", { file: "run.edn" }, opts);                         // {ready: [...], frontier}
+doc("claim", { file: "run.edn", alias: "research" }, opts);
+doc("set", { file: "run.edn", alias: "decide", "set-str": ["owner=me"] }, opts);
+doc("freeze", { file: "run.edn", db: "run.db" }, opts);
+doc("ready", { file: "run.db", frozen: true }, opts);            // a frozen store
+```
+
+`doc(op, args?, opts?)` is a module function (no store handle) and returns the `data` object that
+`pim --json doc <op>` prints. A failure throws an `Error` whose message is `[code] message`. The
+error also carries `code` (the envelope code), `details` (the CLI envelope's `details`:
+`document_code`, `rule`, `diagnostics`) and `exitCode`.
+
+| Operation | Positionals (keys) | Options (keys) |
+| :-- | :-- | :-- |
+| `validate` | `file` | |
+| `instantiate` | `definition`, `out` | `instance-id`, `by` |
+| `show` | `file`, `alias`? | `frozen` |
+| `ready` | `file` | `frozen` |
+| `claim`, `reopen` | `file`, `alias` | `by`, `expected-frontier`, `lock-timeout-ms`, `frozen` |
+| `close` | `file`, `alias` | `reason`, `by`, `expected-frontier`, `lock-timeout-ms`, `frozen` |
+| `set` | `file`, `alias` | `set[]`, `set-str[]`, `unset[]`, `add-label[]`, `rm-label[]`, `by`, `expected-frontier`, `lock-timeout-ms`, `frozen` |
+| `update` | `file`, `definition` | `by`, `expected-frontier`, `lock-timeout-ms`, `frozen` |
+| `edit` | `file`, `alias` | `set[]`, `set-str[]`, `unset[]`, `expected-sha256`, `lock-timeout-ms` |
+| `export` | `file` | `definition` (bool), `out`, `frozen` |
+| `format` | `file` | `out` |
+| `freeze` | `file`, `db` | `lock-timeout-ms` |
+| `restore` | `file`, `db` | |
+| `app-compile` | `file` | |
+| `app-export` | `file` | `out` |
+| `run-start` | `file`, `process` | `by`, `expected-frontier`, `lock-timeout-ms`, `frozen` |
+| `run-ready`, `run-show` | `file`, `run` | `frozen` |
+| `run-claim` | `file`, `occurrence` | `by`, `expected-frontier`, `lock-timeout-ms`, `frozen` |
+| `run-complete` | `file`, `occurrence` | `outputs`, `result`, `attempt`, `by`, `expected-frontier`, `lock-timeout-ms`, `frozen` |
+| `run-fail` | `file`, `occurrence` | `reason`, `attempt`, `by`, `expected-frontier`, `lock-timeout-ms`, `frozen` |
+
+Every operation also takes `app-file[]` (the CLI's global `--app-file`). `[]` marks a repeatable
+option (a JSON array); `frozen` and `definition` on `export` are booleans; `lock-timeout-ms` is
+a non-negative integer (or its string); everything else is a string; `null` = absent. Unknown keys
+are `invalid_args` (never dropped), and so is `frozen` on an operation without a frozen form, as in
+the CLI. **Paths, not bytes:** every document argument is a filesystem path, exactly where the CLI
+reads or writes a file; a relative path resolves against the `cwd` option, else the process's
+working directory, and returned paths come back as written (relative stays relative, as the CLI run
+from `cwd` prints them). Options: `actor` (the CLI's `$PIM_ACTOR`), `replica` (`--replica`), `cwd`;
+unknown option keys are `invalid_args`. Errors raised by clap itself (e.g. a non-numeric
+`lock-timeout-ms`) keep clap's message, naming the argument, minus the usage lines. Their code and
+exit code match the CLI, but the wording is not byte-identical.
+The JSON args are parsed by the CLI's own clap definition and run through `doccmd::run`
+(`src/facade/doc.rs`), so `data` and errors are the CLI's by construction; nothing launches a
+process. Parity: `scripts/doc-parity.sh`.
+
+**Process runs** (P6; an instance of a definition under the shipped `process` app): `run-start`
+takes a process alias; `run-ready` / `run-show` a run id (or unique prefix); `run-claim`,
+`run-complete` and `run-fail` an occurrence id or `RUN:ELEMENT-ALIAS`. `outputs` (a JSON object;
+`route` drives a downstream exclusive gateway) and `result` take JSON text as a string, or any
+other JSON value, which is serialized. `run-ready` is process activation, never dependency
+readiness (`ready`, which the `process` app does not enable). PIM records what the caller
+reports; nothing runs an agent, command or check.
+
 ## `PimStore`: the low-level API (kept for compatibility)
+
+The low-level API is an unvalidated raw path (as with #47): it bypasses the app layer, so
+process run state (runs, occurrences, attempts and their links) written through it is not guarded.
 
 ```js
 const { PimStore } = require("@dixson3/pim-node"); // or require("./pim.node")

@@ -1,4 +1,4 @@
-//! `pim init [--app issue|guidance|provenance|<file>] [--namespace NS]`:
+//! `pim init [--app issue|guidance|provenance|process|<file>] [--namespace NS]`:
 //! create the store if absent, write `.pim/pim.toml`, import the spec, create
 //! and bind the namespace, and make it the default. Idempotent; `--force`
 //! rebinds a namespace bound to a different spec.
@@ -27,6 +27,7 @@ pub const SHIPPED: &[(&str, &str)] = &[
         "provenance",
         include_str!("../../pim-cli/apps/provenance.toml"),
     ),
+    ("process", include_str!("../../pim-cli/apps/process.toml")),
 ];
 
 /// The text of a shipped spec.
@@ -58,7 +59,7 @@ fn spec_text(app: &str, cwd: &Path) -> Result<String> {
         return Ok(std::fs::read_to_string(path)?);
     }
     Err(Error::InvalidArgs(format!(
-        "--app {app:?} is neither a shipped app (issue, guidance, provenance) nor a file"
+        "--app {app:?} is neither a shipped app (issue, guidance, provenance, process) nor a file"
     )))
 }
 
@@ -133,7 +134,8 @@ fn init_with(
 
     // Local config: where the store was resolved determines the root and URI.
     let local_written = match ctx.handle.source {
-        StoreSource::LocalConfig => None,
+        // A private memory store has no project root and no URI to record.
+        StoreSource::LocalConfig | StoreSource::Memory => None,
         StoreSource::Flag => Some(write_local_config(
             cwd,
             ctx.locator.store.as_deref().unwrap_or_default(),

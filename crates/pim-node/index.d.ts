@@ -77,7 +77,7 @@ export declare class Pim {
    * `defaults` apply); a builtin the app does not enable throws
    * `[invalid_args]`, as the CLI does.
    */
-  builtin(id: 'readiness' | 'gate.resolve' | 'gate.show', args?: Record<string, string | boolean>): any
+  builtin(id: 'readiness' | 'gate.resolve' | 'gate.show' | 'process', args?: Record<string, string | boolean>): any
 }
 
 /** A pim store backed by SQLite (`pim-sqlite`). */
@@ -98,6 +98,22 @@ export declare class PimStore {
   /** Query nodes: `{kind?, status?, label?, ids?, limit?}` -> Node[]. */
   query(query?: any | undefined | null, namespace?: string | undefined | null): any
 }
+
+/**
+ * Run PIM EDN document operation `op` (`pim doc <op>`: `validate`,
+ * `instantiate`, `show`, `ready`, `claim`, `close`, `reopen`, `set`,
+ * `update`, `edit`, `export`, `format`, `freeze`, `restore`, `app-compile`,
+ * `app-export`, and the process-run operations `run-start`, `run-ready`,
+ * `run-show`, `run-claim`, `run-complete`, `run-fail`) and return the
+ * `data` the CLI's `--json` would print.
+ * `args` is strict: positionals by name (`file`, `definition`, `out`,
+ * `alias`, `db`, `process`, `run`, `occurrence`), options by CLI long
+ * name (`outputs` / `result` also take any JSON value), switches as booleans
+ * (`frozen`), repeatable options as arrays; unknown keys throw
+ * `[invalid_args]`. Document arguments are paths. `opts` is
+ * `{actor?, replica?, cwd?}`; unknown option keys throw `[invalid_args]`.
+ */
+export declare function doc(op: 'validate' | 'instantiate' | 'show' | 'ready' | 'claim' | 'close' | 'reopen' | 'set' | 'update' | 'edit' | 'export' | 'format' | 'freeze' | 'restore' | 'app-compile' | 'app-export' | 'run-start' | 'run-ready' | 'run-show' | 'run-claim' | 'run-complete' | 'run-fail', args?: Record<string, unknown>, opts?: { actor?: string, replica?: string, cwd?: string }): any
 
 /** Options for [`Pim::open`]. */
 export interface OpenOptions {

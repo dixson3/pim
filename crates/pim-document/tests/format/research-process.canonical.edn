@@ -1,0 +1,21 @@
+(pim {:format :pim/document :version 1 :role :definition :id "research"}
+  (namespace research-process {:app process}
+    (process research {:description "Retrieve sources, assess and triangulate them, synthesize, critique, optionally refine, and package a cited report. Inserted into a plan as a `process` step; never run standalone." :kind "general" :outputs ["report"] :parameters {:min_sources {:default 3 :description "Minimum independent sources to cite." :type "integer"} :question {:description "The research question." :required true :type "string"}} :title "Research" :version "1.0.0"}
+      (node assess :task {:executor {:kind "agent" :role "agents/assessor.md"} :outputs ["assessed-sources"] :title "Assess and triangulate sources"})
+      (node critique :task {:description "Set outputs.route to \"accept\" or \"refine\"." :executor {:kind "agent" :role "agents/critic.md"} :title "Critique the synthesis"})
+      (node end :end-event)
+      (node package :task {:checks [{:argv ["{python}" "{process}/scripts/check_citations.py" "{artifacts}" "{param:min_sources}"] :name "citations"}] :executor {:kind "agent" :role "agents/packager.md"} :outputs ["report"] :title "Package the cited report"})
+      (node refine :task {:executor {:kind "agent" :role "agents/refiner.md"} :rework {:max_cycles 2} :title "Refine the draft"})
+      (node retrieve :task {:executor {:kind "agent" :role "agents/retriever.md"} :outputs ["sources"] :rework {:max_cycles 2} :title "Retrieve sources"})
+      (node start :start-event)
+      (node sufficient :exclusive-gateway {:default "refine" :outcomes ["accept" "refine"] :title "Sufficient?"})
+      (node synthesize :task {:executor {:kind "agent" :role "agents/synthesizer.md"} :outputs ["draft"] :title "Synthesize findings"})
+      (edge f1 :sequence-flow start retrieve)
+      (edge f2 :sequence-flow retrieve assess)
+      (edge f3 :sequence-flow assess synthesize)
+      (edge f4 :sequence-flow synthesize critique)
+      (edge f5 :sequence-flow critique sufficient)
+      (edge f6 :sequence-flow sufficient package {:outcome "accept"})
+      (edge f7 :sequence-flow sufficient refine {:outcome "refine"})
+      (edge f8 :sequence-flow refine package)
+      (edge f9 :sequence-flow package end))))

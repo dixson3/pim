@@ -1,0 +1,4 @@
+;; N-34 invalid_alias: aliases match ^[A-Za-z][A-Za-z0-9_.-]{0,63}$ and contain no '/'.
+(pim {:format :pim/document :version 1 :role :definition}
+  (namespace p {:app issue}
+    (issue plan/research {:title "Research"})))

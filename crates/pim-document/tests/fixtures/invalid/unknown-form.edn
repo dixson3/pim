@@ -1,0 +1,5 @@
+;; N-01 unknown_form: `story` is not a generic form, an issue-app kind/edge form or alias.
+(pim {:format :pim/document :version 1 :role :definition}
+  (namespace p {:app issue}
+    (issue research {:title "Research"})
+    (story onboarding {:title "Not an issue-app form"})))

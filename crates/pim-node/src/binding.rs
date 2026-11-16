@@ -3,12 +3,18 @@
 //!
 //! Both are thin: every method forwards to [`crate::facade`] and maps a
 //! `pim_core::Error` to a JS `Error` whose message is `[code] message`.
+//!
+//! [`doc`] (a module function, no store) runs a PIM EDN document operation
+//! through [`crate::facade::doc`]. Its errors are JS `Error`s whose message
+//! is `[code] message`, with `code` (the envelope code), `details` (the
+//! CLI envelope's `details`) and `exitCode` set on them.
 
+use napi::Env;
 use napi::bindgen_prelude::{Error, Result, Status};
 use napi_derive::napi;
 use serde_json::Value;
 
-use crate::facade::{self, Facade, OpenOpts};
+use crate::facade::{self, DocError, Facade, OpenOpts};
 
 fn to_napi(e: pim_core::Error) -> Error {
     let status = match e {
@@ -276,7 +282,7 @@ impl Pim {
     /// `defaults` apply); a builtin the app does not enable throws
     /// `[invalid_args]`, as the CLI does.
     #[napi(
-        ts_args_type = "id: 'readiness' | 'gate.resolve' | 'gate.show', args?: Record<string, string | boolean>"
+        ts_args_type = "id: 'readiness' | 'gate.resolve' | 'gate.show' | 'process', args?: Record<string, string | boolean>"
     )]
     pub fn builtin(&mut self, id: String, args: Option<Value>) -> Result<Value> {
         let args = facade::coerce_args(args.unwrap_or(Value::Null)).map_err(to_napi)?;
@@ -293,4 +299,46 @@ impl Pim {
     pub fn facade(&mut self) -> &mut facade::Pim {
         &mut self.inner
     }
+}
+
+/// Throw `e` as a JS `Error` (`[code] message`) carrying `code`, `details`
+/// and `exitCode`.
+fn throw_doc(env: &Env, e: DocError) -> Error {
+    let msg = e.to_string();
+    let built = (|| -> Result<()> {
+        let mut obj = env.create_error(Error::new(Status::GenericFailure, msg.clone()))?;
+        obj.set("code", e.code.as_str())?;
+        obj.set("details", Value::Object(e.details.clone()))?;
+        obj.set("exitCode", e.exit_code)?;
+        env.throw(obj)
+    })();
+    match built {
+        Ok(()) => Error::new(Status::PendingException, msg),
+        Err(_) => Error::new(Status::GenericFailure, msg),
+    }
+}
+
+/// Run PIM EDN document operation `op` (`pim doc <op>`: `validate`,
+/// `instantiate`, `show`, `ready`, `claim`, `close`, `reopen`, `set`,
+/// `update`, `edit`, `export`, `format`, `freeze`, `restore`, `app-compile`,
+/// `app-export`, and the process-run operations `run-start`, `run-ready`,
+/// `run-show`, `run-claim`, `run-complete`, `run-fail`) and return the
+/// `data` the CLI's `--json` would print.
+/// `args` is strict: positionals by name (`file`, `definition`, `out`,
+/// `alias`, `db`, `process`, `run`, `occurrence`), options by CLI long
+/// name (`outputs` / `result` also take any JSON value), switches as booleans
+/// (`frozen`), repeatable options as arrays; unknown keys throw
+/// `[invalid_args]`. Document arguments are paths. `opts` is
+/// `{actor?, replica?, cwd?}`; unknown option keys throw `[invalid_args]`.
+#[napi(
+    ts_args_type = "op: 'validate' | 'instantiate' | 'show' | 'ready' | 'claim' | 'close' | 'reopen' | 'set' | 'update' | 'edit' | 'export' | 'format' | 'freeze' | 'restore' | 'app-compile' | 'app-export' | 'run-start' | 'run-ready' | 'run-show' | 'run-claim' | 'run-complete' | 'run-fail', args?: Record<string, unknown>, opts?: { actor?: string, replica?: string, cwd?: string }",
+    ts_return_type = "any"
+)]
+pub fn doc(env: Env, op: String, args: Option<Value>, opts: Option<Value>) -> Result<Value> {
+    facade::doc_value(
+        &op,
+        args.unwrap_or(Value::Null),
+        opts.unwrap_or(Value::Null),
+    )
+    .map_err(|e| throw_doc(&env, e))
 }

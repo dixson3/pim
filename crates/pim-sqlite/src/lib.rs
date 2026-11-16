@@ -50,6 +50,20 @@
 //! `append` runs in one transaction: a batch that fails part-way (for
 //! example because it duplicates an existing `(ns, lamport, replica)` key)
 //! leaves the table unchanged.
+//!
+//! # Write transactions and verbatim restore
+//!
+//! Two additive APIs (plan edn-native-pim P4; contracts.md C9.6, C10.5,
+//! C11.2, C11.5) leave the schema and every existing path unchanged:
+//!
+//! * [`SqliteJournal::write_transaction`] runs a closure inside one
+//!   `BEGIN IMMEDIATE` transaction with a [`WriteTx`] journal view, so a
+//!   caller's catch-up replay → validate → append is serialized against
+//!   every other handle on the same file and commits all-or-nothing.
+//! * [`SqliteJournal::restore`] appends an already validated, ordered iota
+//!   set for one or more namespaces **verbatim** (never re-stamped) in one
+//!   such transaction, after comparing it with the destination
+//!   ([`RestoreOutcome`]). Only an empty destination is written.
 
 use std::path::Path;
 
@@ -58,8 +72,10 @@ use pim_core::{Error, Iota, Journal, Op, Result};
 use rusqlite::{Connection, ErrorCode, OptionalExtension, params};
 
 mod admission;
+mod restore;
 mod shape;
 
+pub use restore::{RestoreOutcome, RestoreSection, WriteTx};
 pub use shape::{PROJECT_DB, SqliteTenant};
 
 /// Schema version written to `meta.schema_version` on first open.
@@ -200,6 +216,36 @@ impl SqliteJournal {
         Ok(SqliteJournal { conn })
     }
 
+    /// [`SqliteJournal::open_existing`], retried while it is refused **only**
+    /// because another handle opened or wrote the store during admission
+    /// (the "changed during admission" refusal, which modifies nothing), for
+    /// at most `wait`. Every attempt applies the full admission rules from
+    /// scratch; every other refusal is returned at once. For writers that
+    /// expect other handles on the same file (C10.5).
+    pub fn open_existing_waiting(
+        path: impl AsRef<Path>,
+        wait: std::time::Duration,
+    ) -> Result<Self> {
+        let path = path.as_ref();
+        let deadline = std::time::Instant::now() + wait;
+        let mut pause = std::time::Duration::from_millis(2);
+        loop {
+            // The same resolution `open_existing` performs, so the refusal
+            // can be matched exactly against this store's own message.
+            let resolved = admission::resolve_existing(path)?;
+            match Self::open_existing(path) {
+                Err(e)
+                    if admission::is_admission_race(&e, &resolved)
+                        && std::time::Instant::now() < deadline =>
+                {
+                    std::thread::sleep(pause);
+                    pause = (pause * 2).min(std::time::Duration::from_millis(50));
+                }
+                other => return other,
+            }
+        }
+    }
+
     /// Open a fresh in-memory journal. Contents are lost on drop.
     pub fn in_memory() -> Result<Self> {
         let conn = Connection::open_in_memory().map_err(map_err)?;
@@ -277,72 +323,85 @@ impl Journal for SqliteJournal {
             return Ok(());
         }
         let tx = self.conn.transaction().map_err(map_err)?;
-        {
-            let mut stmt = tx
-                .prepare_cached(
-                    "INSERT INTO iota (ns, lamport, replica, at, target, by, op)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-                )
-                .map_err(map_err)?;
-            for iota in iotas {
-                if &iota.ns != ns {
-                    return Err(Error::InvalidArgs(format!(
-                        "iota namespace {} does not match journal namespace {ns}",
-                        iota.ns
-                    )));
-                }
-                let lamport = i64::try_from(iota.lamport).map_err(|_| {
-                    Error::InvalidArgs(format!("lamport {} exceeds i64", iota.lamport))
-                })?;
-                let op = serde_json::to_string(&iota.op)
-                    .map_err(|e| Error::Internal(format!("serialize op: {e}")))?;
-                stmt.execute(params![
-                    ns.as_str(),
-                    lamport,
-                    iota.replica.as_str(),
-                    iota.at,
-                    iota.target.to_hex(),
-                    iota.by.as_ref().map(ActorId::as_str),
-                    op,
-                ])
-                .map_err(map_err)?;
-            }
-        }
+        insert_rows(&tx, ns, iotas)?;
         tx.commit().map_err(map_err)
     }
 
     fn replay(&self, ns: &Namespace) -> Result<Vec<Iota>> {
-        let mut stmt = self
-            .conn
-            .prepare_cached(
-                "SELECT lamport, replica, at, target, by, op FROM iota
-                 WHERE ns = ?1 ORDER BY lamport, replica",
-            )
-            .map_err(map_err)?;
-        let rows = stmt
-            .query_map(params![ns.as_str()], RawRow::read)
-            .map_err(map_err)?;
-        let mut out = Vec::new();
-        for row in rows {
-            out.push(row.map_err(map_err)?.decode(ns.clone())?);
-        }
-        Ok(out)
+        replay_rows(&self.conn, ns)
     }
 
     fn namespaces(&self) -> Result<Vec<Namespace>> {
-        let mut stmt = self
-            .conn
-            .prepare_cached("SELECT DISTINCT ns FROM iota ORDER BY ns")
-            .map_err(map_err)?;
-        let rows = stmt
-            .query_map([], |r| r.get::<_, String>(0))
-            .map_err(map_err)?;
-        let mut out = Vec::new();
-        for row in rows {
-            out.push(Namespace::new(row.map_err(map_err)?));
-        }
-        Ok(out)
+        namespace_rows(&self.conn)
     }
+}
+
+/// Insert `iotas` (all of namespace `ns`) on `conn`, inside a transaction
+/// or savepoint the caller owns.
+fn insert_rows(conn: &Connection, ns: &Namespace, iotas: &[Iota]) -> Result<()> {
+    let mut stmt = conn
+        .prepare_cached(
+            "INSERT INTO iota (ns, lamport, replica, at, target, by, op)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        )
+        .map_err(map_err)?;
+    for iota in iotas {
+        if &iota.ns != ns {
+            return Err(Error::InvalidArgs(format!(
+                "iota namespace {} does not match journal namespace {ns}",
+                iota.ns
+            )));
+        }
+        let lamport = i64::try_from(iota.lamport)
+            .map_err(|_| Error::InvalidArgs(format!("lamport {} exceeds i64", iota.lamport)))?;
+        let op = serde_json::to_string(&iota.op)
+            .map_err(|e| Error::Internal(format!("serialize op: {e}")))?;
+        stmt.execute(params![
+            ns.as_str(),
+            lamport,
+            iota.replica.as_str(),
+            iota.at,
+            iota.target.to_hex(),
+            iota.by.as_ref().map(ActorId::as_str),
+            op,
+        ])
+        .map_err(map_err)?;
+    }
+    Ok(())
+}
+
+/// Every iota of `ns` on `conn`, in `(lamport, replica)` order, through the
+/// shared production decoder.
+fn replay_rows(conn: &Connection, ns: &Namespace) -> Result<Vec<Iota>> {
+    let mut stmt = conn
+        .prepare_cached(
+            "SELECT lamport, replica, at, target, by, op FROM iota
+             WHERE ns = ?1 ORDER BY lamport, replica",
+        )
+        .map_err(map_err)?;
+    let rows = stmt
+        .query_map(params![ns.as_str()], RawRow::read)
+        .map_err(map_err)?;
+    let mut out = Vec::new();
+    for row in rows {
+        out.push(row.map_err(map_err)?.decode(ns.clone())?);
+    }
+    Ok(out)
+}
+
+/// The namespaces holding at least one iota on `conn`, sorted.
+fn namespace_rows(conn: &Connection) -> Result<Vec<Namespace>> {
+    let mut stmt = conn
+        .prepare_cached("SELECT DISTINCT ns FROM iota ORDER BY ns")
+        .map_err(map_err)?;
+    let rows = stmt
+        .query_map([], |r| r.get::<_, String>(0))
+        .map_err(map_err)?;
+    let mut out = Vec::new();
+    for row in rows {
+        out.push(Namespace::new(row.map_err(map_err)?));
+    }
+    Ok(out)
 }
 
 /// One stored row before decoding: `(lamport, replica, at, target, by, op)`.

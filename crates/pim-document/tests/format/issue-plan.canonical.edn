@@ -1,0 +1,11 @@
+(pim {:format :pim/document :version 1 :role :definition :id "example-research-plan"}
+  (namespace storage-plan {:app issue}
+    (node choose-engine :epic {:criteria [{:id "c1" :text "Decision cites the research report" :verified_by ["decide"]}] :objective "Pick a storage engine for the event log, with cited evidence." :review_process "planning-review" :title "Choose a storage engine"})
+    (node decide :task {:checks [{:argv ["test" "-s" "{artifacts}/decision.md"]}] :description "Write a decision record grounded in the research report." :executor {:kind "agent" :role "worker"} :status "open" :title "Write the decision record"})
+    (node e1 :epic {:title "Decide"})
+    (node research :task {:params {:min_sources 3 :question "Which embedded storage engines suit an append-heavy event log?"} :process "research" :status "open" :title "Research candidate engines"})
+    (label decide "priority:p1")
+    (edge decision-input :blocks decide research {:reason "Decision must cite the research"})
+    (edge membership-decide :parent-child decide e1)
+    (edge membership-e1 :parent-child e1 choose-engine)
+    (edge membership-research :parent-child research e1)))

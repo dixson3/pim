@@ -1,0 +1,4 @@
+;; N-14 symbol_in_value: symbols are declaration names/references only; values are data.
+(pim {:format :pim/document :version 1 :role :definition}
+  (namespace p {:app issue}
+    (issue research {:title "Research" :owner alice})))

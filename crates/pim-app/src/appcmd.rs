@@ -358,7 +358,7 @@ pub fn run(
             if muts.is_empty() {
                 return Err(Error::InvalidArgs(format!("{}: nothing to do", spec_cmd.name)));
             }
-            s.apply(&ns, muts)?;
+            crate::process::guarded_apply(s, &ns, muts)?;
             let node = get(s, &id)?;
             head.insert("node".into(), crate::node::node_json(&node));
             let human = format!("{}: {}", spec_cmd.name, crate::node::render_node(&node, &NodeIds::new(s)));

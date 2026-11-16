@@ -19,7 +19,9 @@ use std::path::{Path, PathBuf};
 
 use clap::Args;
 use pim_core::ids::SHORT_HEX_LEN;
-use pim_core::{AppSpec, Error, Journal, Namespace, NodeId, ReplicaId, Result, Store};
+use pim_core::{
+    AppSpec, Error, Journal, MemoryJournal, Namespace, NodeId, ReplicaId, Result, Store,
+};
 use pim_git::GitJournal;
 use pim_sqlite::SqliteJournal;
 use serde::Deserialize;
@@ -185,6 +187,11 @@ pub enum StoreUri {
     Sqlite(PathBuf),
     /// Git repository: bare (central) or a path inside a working tree.
     Git(PathBuf),
+    /// A private in-memory store (EDN document instances, plan P2). It has
+    /// no location: [`StoreUri::parse`] never yields it and [`open_uri`]
+    /// refuses it; it is only constructed around an existing
+    /// `Store<MemoryJournal>` ([`crate::Context::in_memory`]).
+    Memory,
 }
 
 impl StoreUri {
@@ -206,25 +213,30 @@ impl StoreUri {
         }
     }
 
-    /// Backend name: `sqlite` or `git`.
+    /// Backend name: `sqlite`, `git` or `memory`.
     pub fn backend(&self) -> &'static str {
         match self {
             StoreUri::Sqlite(_) => "sqlite",
             StoreUri::Git(_) => "git",
+            StoreUri::Memory => "memory",
         }
     }
 
-    /// The path part.
+    /// The path part (empty for [`StoreUri::Memory`], which has none).
     pub fn path(&self) -> &Path {
         match self {
             StoreUri::Sqlite(p) | StoreUri::Git(p) => p,
+            StoreUri::Memory => Path::new(""),
         }
     }
 }
 
 impl std::fmt::Display for StoreUri {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}:{}", self.backend(), self.path().display())
+        match self {
+            StoreUri::Memory => f.write_str("memory:"),
+            _ => write!(f, "{}:{}", self.backend(), self.path().display()),
+        }
     }
 }
 
@@ -296,6 +308,8 @@ pub enum StoreSource {
     DiscoveredGit,
     /// `<cwd>/.pim/pim.db`.
     DefaultSqlite,
+    /// A private in-memory store handed in by the caller (no discovery).
+    Memory,
 }
 
 /// Resolve the store URI (without opening it).
@@ -336,6 +350,9 @@ pub enum Opened {
     Sqlite(Store<SqliteJournal>),
     /// Git-backed.
     Git(Store<GitJournal>),
+    /// In-memory (a private `Store<MemoryJournal>`, e.g. an instantiated EDN
+    /// document, plan P2). Runs the same app dispatch as the durable backends.
+    Memory(Store<MemoryJournal>),
 }
 
 /// Run `$body` with `$s` bound to the `&mut Store<_>` inside an [`Opened`].
@@ -345,12 +362,14 @@ macro_rules! with_store {
         match $opened {
             $crate::store::Opened::Sqlite($s) => (|| -> $ret { $body })(),
             $crate::store::Opened::Git($s) => (|| -> $ret { $body })(),
+            $crate::store::Opened::Memory($s) => (|| -> $ret { $body })(),
         }
     };
     ($opened:expr, $s:ident => $body:expr) => {
         match $opened {
             $crate::store::Opened::Sqlite($s) => $body,
             $crate::store::Opened::Git($s) => $body,
+            $crate::store::Opened::Memory($s) => $body,
         }
     };
 }
@@ -369,6 +388,7 @@ impl Opened {
         match self {
             Opened::Sqlite(s) => s.set_appspec(spec),
             Opened::Git(s) => s.set_appspec(spec),
+            Opened::Memory(s) => s.set_appspec(spec),
         }
     }
 
@@ -377,6 +397,7 @@ impl Opened {
         match self {
             Opened::Sqlite(_) => "sqlite",
             Opened::Git(_) => "git",
+            Opened::Memory(_) => "memory",
         }
     }
 }
@@ -456,6 +477,9 @@ pub fn open_uri(uri: &StoreUri, replica: &str, mode: OpenMode) -> Result<Opened>
             let journal = GitJournal::open(path).or_else(|_| GitJournal::project_local(path))?;
             Ok(Opened::Git(fold(journal, replica)?))
         }
+        StoreUri::Memory => Err(Error::Unsupported(
+            "a memory store has no location to open; instantiate a document instead".into(),
+        )),
     }
 }
 

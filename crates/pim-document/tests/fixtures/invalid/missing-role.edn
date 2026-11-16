@@ -1,0 +1,4 @@
+;; N-09 missing_header_key (:role): a role is never inferred from content or extension.
+(pim {:format :pim/document :version 1}
+  (namespace p {:app issue}
+    (issue research {:title "Research"})))

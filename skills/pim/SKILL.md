@@ -5,7 +5,8 @@ description: >-
   like remember/claim) through its `--json` envelope. TRIGGER when: /pim; the user asks to
   record, query or prime agent memory with pim; listing ready work from a pim store; creating,
   claiming or closing pim tasks; remembering or recalling pim rules; pouring a pim formula;
-  resolving a pim gate; attaching an external ref to a pim node. SKIP for: beads (`bd`) issue
+  resolving a pim gate; attaching an external ref to a pim node; validating or operating PIM EDN
+  documents (`pim doc`) and process runs (`pim run`). SKIP for: beads (`bd`) issue
   tracking (`beads`); editing pim's own Rust source.
 user-invocable: true
 skill-group: pim
@@ -96,11 +97,34 @@ that does not enable the builtin, the verb does not exist (`invalid_args`). Ship
 | issue | `create TITLE [--kind task\|epic] [--priority pN] [--parent ID] [--needs ID]`, `claim ID`, `close ID [--reason R]`, `reopen ID`; builtins `ready [--explain]` (readiness), `resolve GATE [--run] [--condition C] [--reject] [--by A]` (gate.resolve), `gate GATE` (gate.show) |
 | guidance | `remember TEXT --scope S [--kind rule\|guidance] [--strength must\|should\|may] [--supersedes ID]`, `recall [--scope S] [--kind K]`, `retire ID [--reason R]`; no builtins |
 | provenance | `claim-fact STATEMENT [--source ID]`, `cite CLAIM SOURCE`, `support CLAIM SUMMARY [--confidence C]`, `refute CLAIM SUMMARY`; builtin `pending` (readiness, explain on: claims awaiting review and the open evidence holding the rest) |
+| process | builtin `run OP TARGET` (process): `run start PROCESS`, `run ready\|show RUN`, `run claim OCC`, `run complete OCC [--outputs JSON] [--result JSON] [--attempt ID]`, `run fail OCC [--reason R] [--attempt ID]`; OCC is an occurrence id or `RUN:ELEMENT-ALIAS`. Process activation, not dependency readiness (no `ready`). Writes need a SQLite store; Git is read-only for runs |
 
 `claim` refuses a task assigned to someone else (`conflict`); `remember --supersedes` requires the
 same kind and moves the old node to `superseded`.
 
 Run `pim <command> --help` for flags; do not guess them.
+
+## PIM EDN documents (`pim doc`)
+
+`pim doc` works on `.edn` / `.pim` files, not on a store: `--store`, `--namespace`, `--app` and
+`--raw` are refused. A `:definition` document is authored intent; `instantiate` turns it into an
+`:instance` file (the full journal), which the other subcommands operate on under a file lock.
+
+| Command | Use |
+|:--|:--|
+| `pim --json doc validate FILE` | any role; exact `file:line:col` diagnostics in `error.details.diagnostics` |
+| `pim --json doc instantiate DEF.edn OUT.edn [--instance-id ID]` | new instance file (refused if OUT exists) |
+| `pim --json doc show\|ready INST.edn` / `claim\|close\|reopen INST.edn ALIAS` | issue-app operations by alias |
+| `pim --json doc set INST.edn ALIAS [--set k=EDN] [--set-str k=T] [--unset k] [--add-label L]` | one atomic batch |
+| `pim --json doc update INST.edn DEF2.edn` / `doc edit DEF.edn ALIAS --set-str k=T` | apply a new definition revision / patch a definition in place |
+| `pim --json doc export INST.edn [--definition] [--out F]` | instance or definition snapshot |
+| `pim --json doc format DEF.edn [--out F]` | canonical layout of a definition (drops comments; source unchanged; `--out` must be new) |
+| `pim --json doc freeze INST.edn DB` / `doc restore INST.edn DB` | SQLite; then `doc --frozen <op> DB ...` |
+| `pim --json doc run-start\|run-ready\|run-show\|run-claim\|run-complete\|run-fail ...` | process runs in a document (as `run` above) |
+| `pim --json doc app-compile APP.edn` / `doc app-export APP.toml` | EDN app-definition ⇄ canonical AppSpec TOML |
+
+Pass `--expected-frontier REV` (the `frontier` of your last read) on writes that depend on that
+read; a stale one is `conflict`. Reference: `docs/pim-edn/` in the pim repo.
 
 ## Bindings
 
@@ -149,6 +173,12 @@ Two boolean encodings: generic-verb args take **JSON booleans** (`{"open": true}
 `builtin` args are a string map, so switches are `"true"` / `"false"` (the bindings coerce
 `true` / `false`; other value types are `invalid_args`); absent = false unless the row's
 `defaults` pin it.
+
+Documents: Node `doc(op, args?, opts?)` (a module function, no store handle) and Python
+`pim.doc(op, args=None, *, actor, replica, cwd)` plus `pim.doc_<op>` wrappers (`doc_run_start`,
+...) run every `pim doc` subcommand: `op` is the subcommand name, args keys are its CLI names
+(`instance-id`, `frozen: true`), documents are paths, and the result is the `--json` `data`.
+Errors carry `code`, `details` and the exit code.
 
 CLI-only (no binding method): `sync` (`GitJournal::sync` shells out to `git`; not yet a
 `pim` subcommand either), `formula pour`, `prime`, `status`, `app import` / `app export` (file I/O stays in the

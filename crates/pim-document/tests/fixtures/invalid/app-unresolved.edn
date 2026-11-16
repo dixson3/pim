@@ -1,0 +1,4 @@
+;; N-31 app_unresolved: `nosuch` is not in the caller-supplied app catalog; nothing is fetched.
+(pim {:format :pim/document :version 1 :role :definition}
+  (namespace p {:app nosuch}
+    (node research :task {:title "Research"})))

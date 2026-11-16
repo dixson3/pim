@@ -1,0 +1,4 @@
+;; N-18 integer_out_of_range: unsuffixed integers must fit i64; never wrap or widen.
+(pim {:format :pim/document :version 1 :role :definition}
+  (namespace p {:app issue}
+    (issue research {:title "Research" :budget 9223372036854775808})))

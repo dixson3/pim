@@ -7,6 +7,7 @@ members = [
     "crates/pim-sqlite",
     "crates/pim-git",
     "crates/pim-formula",
+    "crates/pim-document",
     "crates/pim-node",
     "crates/pim-py",
     "crates/pim-regression",
@@ -22,7 +23,7 @@ repository = "https://github.com/dixson3/pim"
 
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+serde_json = { version = "1", features = ["float_roundtrip"] }
 thiserror = "2"
 clap = { version = "4", features = ["derive"] }
 sha2 = "0.10"

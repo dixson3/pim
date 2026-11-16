@@ -1,0 +1,4 @@
+;; N-29 appspec_violation [missing_required_prop]: issue-app tasks require title.
+(pim {:format :pim/document :version 1 :role :definition}
+  (namespace p {:app issue}
+    (issue research {:status :open})))

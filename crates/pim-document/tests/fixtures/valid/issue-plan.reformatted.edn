@@ -1,0 +1,22 @@
+;; P0 fixture F-03: F-01 reordered, re-indented, commented and with a discard.
+;; Same semantic hash as F-01; different source hash.
+(pim {:role :definition, :version 1, :format :pim/document, :id "example-research-plan"}
+ (namespace storage-plan {:app issue}
+  (depends-on decision-input decide research {:reason "Decision must cite the research"})
+  (contains membership-decide e1 decide) (contains membership-research e1 research)
+  (contains membership-e1 choose-engine e1)
+  #_(issue scratch {:title "discarded: not a declaration"})
+  (label decide "priority:p1")
+  (issue decide {:checks [{:argv ["test" "-s" "{artifacts}/decision.md"]}]
+                 :executor {:role "worker" :kind :agent}
+                 :description "Write a decision record grounded in the research report."
+                 :status :open
+                 :title "Write the decision record"})
+  (issue research {:params {:min_sources 3
+                            :question "Which embedded storage engines suit an append-heavy event log?"}
+                   :process "research" :status :open :title "Research candidate engines"})
+  (epic e1 {:title "Decide"})   ; trailing comment
+  (epic choose-engine {:criteria [{:verified_by ["decide"] :text "Decision cites the research report" :id "c1"}]
+                       :review_process "planning-review"
+                       :objective "Pick a storage engine for the event log, with cited evidence."
+                       :title "Choose a storage engine"})))

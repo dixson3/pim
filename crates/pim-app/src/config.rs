@@ -114,6 +114,10 @@ pub struct SpecEntry {
     pub toml: String,
     /// Import time (replica-local).
     pub created_at: i64,
+    /// sha256 of the EDN `:app-definition` this document was compiled from
+    /// (optional `edn_source_sha256` prop, plan edn-native-pim P5 Option A).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub edn_source_sha256: Option<String>,
 }
 
 impl SpecEntry {
@@ -219,6 +223,7 @@ pub fn fold<J: Journal>(store: &Store<J>) -> Result<ConfigView> {
                     hash,
                     toml,
                     created_at: n.created_at,
+                    edn_source_sha256: prop_str(n, PROP_EDN_SOURCE_SHA256),
                 });
             }
             KIND_BINDING => {
@@ -500,6 +505,10 @@ pub struct Imported {
     pub created: bool,
 }
 
+/// Optional `appspec` prop: sha256 of the EDN `:app-definition` the
+/// imported TOML was compiled from (P5 Option A; contracts.md B-4 (a)).
+pub const PROP_EDN_SOURCE_SHA256: &str = "edn_source_sha256";
+
 /// Import a spec document (content-hash dedup). Validates it first.
 pub fn import_spec<J: Journal>(
     store: &mut Store<J>,
@@ -507,6 +516,27 @@ pub fn import_spec<J: Journal>(
     name: Option<&str>,
     by: Option<&str>,
 ) -> Result<Imported> {
+    import_spec_with(store, text, name, Props::new(), by)
+}
+
+/// [`import_spec`] with `extra` optional props on a newly created `appspec`
+/// node (only [`PROP_EDN_SOURCE_SHA256`] is admitted). Dedup is still by the
+/// document hash, so **the first source wins**: when the document is
+/// already imported (as TOML, or from another EDN source with the same
+/// canonical TOML), nothing is written, `extra` is not added and the
+/// existing node keeps whatever `edn_source_sha256` it has (possibly none).
+pub fn import_spec_with<J: Journal>(
+    store: &mut Store<J>,
+    text: &str,
+    name: Option<&str>,
+    extra: Props,
+    by: Option<&str>,
+) -> Result<Imported> {
+    if let Some(k) = extra.keys().find(|k| k.as_str() != PROP_EDN_SOURCE_SHA256) {
+        return Err(Error::InvalidArgs(format!(
+            "appspec prop {k:?} is not an optional import prop"
+        )));
+    }
     let view = fold(store)?;
     let spec = AppSpec::from_toml(text)?;
     crate::builtins::check_spec(&spec, crate::builtins::GENERIC_VERBS)?;
@@ -532,6 +562,9 @@ pub fn import_spec<J: Journal>(
             ("hash", json!(hash)),
         ]),
     );
+    if let Op::Create { props, .. } = &mut m.op {
+        props.extend(extra);
+    }
     m.by = by.map(pim_core::ActorId::new);
     let node = write(store, vec![m])?[0];
     Ok(Imported {
@@ -570,6 +603,28 @@ pub fn bind<J: Journal>(
     appspec: NodeId,
     by: Option<&str>,
 ) -> Result<NodeId> {
+    bind_with(store, ns, appspec, Props::new(), by)
+}
+
+/// [`bind`] with `extra` props on the new binding node (for example the
+/// lineage of an EDN document instance, plan edn-native-pim P3). The
+/// built-in `binding` kind only requires `namespace`, `appspec` and
+/// `active`; `extra` must not name them.
+pub fn bind_with<J: Journal>(
+    store: &mut Store<J>,
+    ns: &str,
+    appspec: NodeId,
+    extra: Props,
+    by: Option<&str>,
+) -> Result<NodeId> {
+    if let Some(k) = extra
+        .keys()
+        .find(|k| matches!(k.as_str(), "namespace" | "appspec" | "active"))
+    {
+        return Err(Error::InvalidArgs(format!(
+            "binding prop {k:?} is set by bind itself"
+        )));
+    }
     let view = fold(store)?;
     let mut muts: Vec<Mutation> = view
         .active_bindings(ns)
@@ -584,6 +639,9 @@ pub fn bind<J: Journal>(
             ("active", json!(true)),
         ]),
     );
+    if let Op::Create { props, .. } = &mut create.op {
+        props.extend(extra);
+    }
     create.by = by.map(pim_core::ActorId::new);
     muts.push(create);
     let created = write(store, muts)?;

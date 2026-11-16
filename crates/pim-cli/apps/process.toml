@@ -1,0 +1,148 @@
+# process: acyclic process definitions and their bounded runs, as a pim
+# memory app (docs/plans/edn-native-pim contracts.md C12; operator decision
+# decisions-P6.md, Decision 1 = yes, Decision 2 = A, for that plan's bounded
+# slice only). No BPMN conformance is claimed.
+#
+# Definition kinds (from the P0 sketch S-03): process, start-event,
+# end-event, task, exclusive-gateway. Their statuses are definition-element
+# lifecycle statuses (open/closed), never run state.
+#
+# Run kinds (C12 identity): a `process-run` is one run of a process
+# (`instance-of` run -> process); an `occurrence` is one element in one run
+# (`occurrence-of` occurrence -> element, `in-run` occurrence -> run; at
+# most one per element per run, since flows are acyclic); an `attempt` is
+# one try at an occurrence (`attempt-of` attempt -> occurrence). A retry is
+# a new attempt and never overwrites an earlier one. Run nodes are written
+# only by the `process` builtin, and they carry no aliases.
+#
+# Every edge type is NON-blocking with no readiness role: flows and run
+# links are not dependencies, so AppSpec dependency readiness and the
+# blocking-cycle check never see them. This app enables no `readiness`
+# builtin (there is no `ready` verb); process activation is the separate
+# `run` verb (builtin `process`), which decides which occurrences are
+# actionable and records results reported by an external executor. Nothing
+# here runs an agent, a command or a check.
+#
+# Definition rules core cannot express (one start and one end, reachability,
+# acyclic flows, declared gateway outcomes, no ambiguous joins) are checked
+# by the document compiler and again when a run starts (C12 profile
+# validation, `invalid_process`).
+#
+# MIT, James Dixson.
+
+[app]
+name = "process"
+version = 1
+
+[[kinds]]
+name = "process"
+required_props = ["title"]
+statuses = ["open", "closed"]
+initial_status = "open"
+
+[[kinds]]
+name = "start-event"
+statuses = ["open", "closed"]
+initial_status = "open"
+
+[[kinds]]
+name = "end-event"
+statuses = ["open", "closed"]
+initial_status = "open"
+
+[[kinds]]
+name = "task"
+required_props = ["executor"]
+statuses = ["open", "closed"]
+initial_status = "open"
+
+[[kinds]]
+name = "exclusive-gateway"
+required_props = ["outcomes"]
+statuses = ["open", "closed"]
+initial_status = "open"
+
+[[kinds]]
+name = "process-run"
+required_props = ["process"]
+statuses = ["running", "completed"]
+initial_status = "running"
+
+[[kinds]]
+name = "occurrence"
+required_props = ["element"]
+statuses = ["pending", "running", "succeeded", "failed", "skipped", "blocked"]
+initial_status = "pending"
+
+[[kinds]]
+name = "attempt"
+required_props = ["n"]
+statuses = ["running", "succeeded", "failed"]
+initial_status = "running"
+
+[[edge_types]]
+name = "sequence-flow"
+blocking = false
+from = ["start-event", "task", "exclusive-gateway"]
+to = ["task", "exclusive-gateway", "end-event"]
+
+[[edge_types]]
+name = "element-of"
+blocking = false
+from = ["start-event", "end-event", "task", "exclusive-gateway"]
+to = ["process"]
+
+[[edge_types]]
+name = "instance-of"
+blocking = false
+from = ["process-run"]
+to = ["process"]
+
+[[edge_types]]
+name = "occurrence-of"
+blocking = false
+from = ["occurrence"]
+to = ["start-event", "end-event", "task", "exclusive-gateway"]
+
+[[edge_types]]
+name = "in-run"
+blocking = false
+from = ["occurrence"]
+to = ["process-run"]
+
+[[edge_types]]
+name = "attempt-of"
+blocking = false
+from = ["attempt"]
+to = ["occurrence"]
+
+# Run state machines. Terminal states (succeeded, failed, skipped, blocked;
+# a completed run; a decided attempt) have no outgoing row, so core refuses
+# any later move out of them.
+[[transitions]]
+kind = "process-run"
+from = "running"
+to = ["completed"]
+
+[[transitions]]
+kind = "occurrence"
+from = "pending"
+to = ["running", "succeeded", "skipped"]
+
+[[transitions]]
+kind = "occurrence"
+from = "running"
+to = ["succeeded", "failed", "pending", "blocked"]
+
+[[transitions]]
+kind = "attempt"
+from = "running"
+to = ["succeeded", "failed"]
+
+# Process activation (builtin `process`): `run OP TARGET`, with OP one of
+# start (TARGET = process), ready / show (TARGET = run), claim / complete /
+# fail (TARGET = occurrence, or RUN:ELEMENT-ALIAS).
+[[commands]]
+name = "run"
+description = "process runs: start, ready, claim, complete, fail, show"
+builtin = "process"

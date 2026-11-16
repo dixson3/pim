@@ -15,12 +15,16 @@ pim-core = { path = "../pim-core" }
 pim-formula = { path = "../pim-formula" }
 pim-sqlite = { path = "../pim-sqlite" }
 pim-git = { path = "../pim-git" }
+pim-document = { path = "../pim-document" }
 clap = { workspace = true, features = ["string"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
 toml = { workspace = true }
 blake2 = { workspace = true }
 tabled = "0.22.0"
+# OS randomness for the `pim-doc-<uuid-v4>` writer-session replica id
+# (contracts.md C4.7). Already in the tree via gix; no new crate.
+getrandom = "0.4"
 
 [dev-dependencies]
 tempfile = { workspace = true }

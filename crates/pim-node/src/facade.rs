@@ -5,6 +5,9 @@
 //! * [`Pim`] (in `verbs`) — the envelope mirror over `pim-app`: generic
 //!   verbs, app commands and builtins against `sqlite:` or `git:` stores,
 //!   each returning the CLI's `--json` `data` value.
+//! * [`doc`] (in `doc`) — PIM EDN document operations, the mirror of
+//!   `pim --json doc ...`: strict JSON arguments, the CLI's `data`, and the
+//!   CLI's error envelope body ([`DocError`]). Store-free (files only).
 //! * [`Facade`] — the original low-level API over `Store<SqliteJournal>`
 //!   (kept for compatibility; described below).
 //!
@@ -27,8 +30,10 @@ use pim_core::{Error, Mutation, Namespace, Node, NodeId, Op, ReplicaId, Result, 
 use pim_sqlite::SqliteJournal;
 use serde_json::{Map, Value, json};
 
+mod doc;
 mod verbs;
 
+pub use doc::{DOC_OPS, DocError, DocOpts, doc, doc_value, parse_args};
 pub use verbs::{OpenOpts, Pim, VERBS, coerce_args};
 
 /// A SQLite-backed pim store plus a default namespace.
@@ -63,6 +68,10 @@ impl Facade {
     }
 
     /// Apply a JSON array of mutations atomically. Returns the apply report.
+    ///
+    /// This low-level facade is an unvalidated raw path (as with #47): it
+    /// bypasses the app layer, so process run state (runs, occurrences,
+    /// attempts and their links) written through it is not guarded.
     pub fn apply(&mut self, mutations: &Value, ns: Option<&str>) -> Result<Value> {
         let items = mutations
             .as_array()
