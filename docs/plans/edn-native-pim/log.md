@@ -214,3 +214,10 @@
   - inform the #27 owner of the B-10 `float_roundtrip` change;
   - update Momotron's README, SPEC and requirements docs;
   - decide on the generated overview receipts.
+
+## 2026-11-15 — P8 reopened: implement accepted C8.6 canonical definition export
+
+- The coordinator and operator pointed out that C8.6, the explicit canonical export (`format` / `export --canonical`), is accepted in the contract but was never implemented. Recording it as a residual limit does not complete it.
+- `pim-pan.9` and the epic `pim-pan` are reopened for this one correction. No other phase is redone.
+- The work goes to a fresh Opus worker using [handoffs/P8-canonical-worker.md](handoffs/P8-canonical-worker.md), followed by an independent scoped reviewer.
+- Runtime files are in `/tmp/pim-edn-controller-3137c65e/P8-canonical/`.
