@@ -190,3 +190,27 @@
 - **Review.** The reviewer `pim-edn-P7-opus-reviewer-1` ran four rounds, finding majors in the first three: multi-worker run duplication, attempt overwrite, crashed-assignee recovery, claimant identity, and a gateway crash window. All were fixed. The final re-check found no blocker or major issues.
 - **Final verification.** 452 tests pass; the 58 PIM-backed tests pass in required mode; ruff is clean. Details: [evidence/P7.md](evidence/P7.md).
 - **Bookkeeping.** `pim-pan.8` is closed and `pim-pan.9` (P8) is claimed.
+
+## 2026-11-15 — P8 complete (pim-pan.9 closed); plan and epic complete
+
+- **Docs.** P8 docs worker `pim-edn-P8-opus-worker-1` wrote:
+  - `docs/pim-edn/` (reference, operations with real outputs, process profile, roles and persistence, format transition, limits);
+  - updates to `README.md` and `SKILL.md`;
+  - overview tab "10 · PIM EDN (working tree)". It is labelled "Implemented in reviewed working tree · not yet committed (baseline d60bacc)" and never "Shipped".
+- **Controller reconciliation.** The controller reconciled contracts.md with the P8 discrepancies (C13 dispositions, C12 placement, extra rules, unimplemented C8.6 canonical export). It then re-pinned the overview once, after fixing a cited range that had shifted by one line.
+- **Final qualification (controller):**
+  - clippy clean and build passes;
+  - 610 workspace tests passed (excluding `pim-regression`, which `check-h0` covers);
+  - `check-h0.sh all` PASS;
+  - 32 Python tests passed;
+  - doc-parity (37 steps) and binding-parity (15 steps) both PASS;
+  - Momotron worktree: 452 passed, plus 58 PIM-backed tests in required mode, ruff clean;
+  - overview check PASS.
+  - The only failing check is `cargo fmt --all`, on pre-existing `pim-regression` drift.
+- **Final review.** Integrated reviewer `pim-edn-P8-opus-reviewer-1` found **P8 acceptance met**, with no blocker or major issues. Its three documentation fixes were applied.
+- **Closure.** `pim-pan.9` and the epic `pim-pan` are closed. Details are in [evidence/P8.md](evidence/P8.md).
+- **Pending operator action:**
+  - review and commit the uncommitted PIM source, and the Momotron worktree branch `pim-edn-p7` (it applies cleanly to Momotron `main` `4b62f96`);
+  - inform the #27 owner of the B-10 `float_roundtrip` change;
+  - update Momotron's README, SPEC and requirements docs;
+  - decide on the generated overview receipts.
