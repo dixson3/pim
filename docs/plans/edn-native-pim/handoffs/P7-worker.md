@@ -108,3 +108,25 @@ Run everything in the **foreground**. Never end your turn while a command you st
 4. Commands, with exit statuses and counts.
 5. Parity and resume evidence.
 6. Interpretations and residual gaps, plus notes for P8.
+
+## Appendix: how Momotron should drive a PIM run (from the P6 worker; verify against the code)
+
+1. Create the instance and start the run:
+
+   ```python
+   pim.doc_instantiate(definition, inst)
+   run = pim.doc_run_start(inst, "<process-alias>")["result"]["run"]
+   ```
+
+2. Loop on `r = pim.doc_run_ready(inst, run)` until `r["completed"]` is true or `r["actionable"]` is empty.
+3. Handle each entry `a` in `r["actionable"]`:
+   1. Claim it: `c = pim.doc_run_claim(inst, a["occurrence"], by=worker)["result"]`.
+   2. If `a["kind"] == "exclusive-gateway"`, complete it with no outputs: `pim.doc_run_complete(inst, a["occurrence"], attempt=c["attempt"])`.
+   3. Otherwise run the executor described by `a["executor"]` with Momotron's machinery, then run the checks in `a["checks"]`.
+   4. If the executor and checks pass, call `pim.doc_run_complete(..., attempt=c["attempt"], outputs={..., "route": ...}, result={...})`.
+   5. If they fail, call `pim.doc_run_fail(..., attempt=c["attempt"], reason=...)`.
+4. Use `expected_frontier=` for optimistic concurrency. Use `frozen=True` with a SQLite store.
+5. Treat `PimError.code == "conflict"` (exit 4) as "someone else won the race".
+6. Momotron must handle these itself, because PIM does not:
+   - run parameters and `{param:…}` substitution;
+   - human gates and subprocess expansion, which are outside the bounded profile and must be recorded as gaps.
