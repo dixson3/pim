@@ -12,7 +12,7 @@ These pages use three status labels:
 
 | Label | Meaning |
 | :-- | :-- |
-| **Implemented** | present in the reviewed working tree on baseline `d60bacc`. Each phase was independently reviewed and its tests pass, but the source is **not yet committed**. It is not "shipped" in the sense the overview uses for committed source |
+| **Implemented** | committed locally in PIM `189d39f` and Momotron `296cc44` (branch `pim-edn-p7`). Each phase was independently reviewed and tested. Momotron has not been merged to its main branch, and neither commit has been pushed |
 | **Accepted, not implemented** | decided, with no code yet |
 | **Proposed** | not decided |
 

@@ -993,11 +993,11 @@
     "file:///Users/james/workspace/dixson3/pim/docs/overview/overview.js"
   ],
   "artifacts": {
-    "content.json": "34f7d654e4bcdd327fd849ff2f8d7bcd27b92082616eddee8ae6e526dc979ffd",
-    "sources.json": "b5a23b701b9d442c379564356dabf1a8fad6a6a4269665d095118848eac25c9e",
+    "content.json": "95b88eeae4bff3fd0caf7dddbed7e8e2b84315c9938207f1eb2a1647639a3e76",
+    "sources.json": "928ea13f5570aef22f8f3c6553b30fe7ac40a6e7adfe1dd6ee6844689ddad68d",
     "overview.css": "36e02470b330cd54e6db4762b523bcfe61a86c2e12a3586af8f7460940df6147",
-    "overview.md": "6c1f8de963693636a12b2af8666b9db113c81c9817ade7a38d37439fc118bf16",
-    "index.html": "bb5267f255aa7e66b8b0a424b37d7053f0dd8043e54f507d38f0c673c8ea4e35",
+    "overview.md": "7e2ec981f9f8526e11b14a9f1aed171451e3040aff1f42dd070a3a3325f02640",
+    "index.html": "860e4358bd8c42858bceb757e5005070b05c23290d855b89be3a09c26ac47917",
     "overview.js": "3981215c5966cb9d88036a922338f1378990cfd901a0f87dc4ddaf37a4cd1965",
     "source-map.json": "00fe3e668a958541796c9457a539ac4d81741e9d4b0793d5d7c1cb9ad4ae08e1",
     "operator-scope.md": "4fd16411885b684dab1a0a46c46b78ab9bd884203386efb46acb0f1bcfddedcb",

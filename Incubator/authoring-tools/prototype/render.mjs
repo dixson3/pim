@@ -50,7 +50,7 @@ for (const s of sources) {
 }
 const sourceIds = new Set(sources.map(s => s.id));
 if (sourceIds.size !== sources.length) throw new Error('Duplicate source ids');
-const labels = {shipped:`Shipped · ${data.baseline.slice(0,7)}`, ...(workingTree ? {'working-tree':`Implemented in reviewed working tree · not yet committed (baseline ${workingTree.baseline.slice(0,7)})`} : {}), accepted:'Accepted · not implemented', proposed:'Proposed / unresolved', context:'Scope / reading guide'};
+const labels = {shipped:`Shipped · ${data.baseline.slice(0,7)}`, ...(workingTree ? {'working-tree':`Implemented · reviewed source (baseline ${workingTree.baseline.slice(0,7)})`} : {}), accepted:'Accepted · not implemented', proposed:'Proposed / unresolved', context:'Scope / reading guide'};
 const seen = new Set();
 let claimCount = 0;
 for (const section of data.sections) {

@@ -2,7 +2,7 @@
 
 Shared memory for agents: what exists, what has been decided, and what still needs design.
 
-Source baseline: `7fc06d32c869c70aad6bf4614c501b2595d503c5`. No live store connection. Tab 10 describes PIM EDN documents and bounded process runs as implemented in a reviewed working tree on d60bacc that is not yet committed; it is not part of the shipped baseline.
+Source baseline: `7fc06d32c869c70aad6bf4614c501b2595d503c5`. No live store connection. Tab 10 describes reviewed PIM EDN documents and bounded process runs, now committed locally in PIM 189d39f and Momotron 296cc44 (branch pim-edn-p7). These changes are later than this overview's pinned shipped baseline; neither commit has been pushed, and Momotron has not been merged to main.
 
 ## A memory system, not just a task list
 
@@ -242,7 +242,7 @@ PIM can now read and write its graphs as declarative EDN documents, operate on t
 
 ### Write plans as declarations, not data dumps
 
-**Implemented in reviewed working tree · not yet committed (baseline d60bacc)**
+**Implemented · reviewed source (baseline d60bacc)**
 
 A PIM EDN document is a Lispy text file such as (issue research {...}) and (depends-on decide research). It is data: nothing in it is evaluated, and loading it never runs a command, reads another file or touches the network. A definition names one namespace and the app that gives it meaning, which is resolved only from the shipped apps or app files you pass explicitly. Errors point at the exact file, line and column. Formatting, comments and the choice of convenience versus generic forms do not change a definition's meaning hash.
 
@@ -250,7 +250,7 @@ Sources: [edn-language](index.html#src-edn-language), [edn-docs](index.html#src-
 
 ### One file holds a running instance
 
-**Implemented in reviewed working tree · not yet committed (baseline d60bacc)**
+**Implemented · reviewed source (baseline d60bacc)**
 
 Instantiating a definition creates a new instance file that carries its own app and its complete journal: every recorded change, verbatim, with digests. Each operation (ready, claim, close, set, update) re-reads the file under a lock, applies the change through the app's own rules, and replaces the file only on success. A revision value lets a caller refuse to act on a stale read, so two stale claimers cannot both succeed. A definition file changes only through an explicit, byte-preserving edit.
 
@@ -258,7 +258,7 @@ Sources: [edn-runtime](index.html#src-edn-runtime), [edn-commands](index.html#sr
 
 ### Freeze into SQLite and continue
 
-**Implemented in reviewed working tree · not yet committed (baseline d60bacc)**
+**Implemented · reviewed source (baseline d60bacc)**
 
 Freezing copies an instance's journal into SQLite exactly: the same records, ids, actors and times, nothing re-created. After that, the database is the instance's authority and the same operations continue against it inside a serializing write transaction. Restore checks a document completely before touching the destination, refuses conflicts and different existing data without changing anything, and treats an identical store as already restored. The command line, Node and Python share one code path.
 
@@ -266,7 +266,7 @@ Sources: [edn-frozen](index.html#src-edn-frozen), [edn-commands](index.html#src-
 
 ### A bounded process app, kept apart from readiness
 
-**Implemented in reviewed working tree · not yet committed (baseline d60bacc)**
+**Implemented · reviewed source (baseline d60bacc)**
 
 A fourth shipped app, process, stores process definitions (start, tasks, exclusive gateways, end) and runs them. Each run gets its own occurrence of every step, and each try is a separate attempt, so retries and parallel runs never overwrite each other. A gateway takes the route a previous step reported, else its default. Which steps are actionable is decided by process activation, a separate algorithm from dependency readiness. Runs are pinned to the definition they started with. PIM only records results; an external executor such as Momotron runs the work. This is the slice the operator accepted for this plan only; the broader process vocabulary on tab 4 is still a proposal.
 
@@ -274,7 +274,7 @@ Sources: [process-app](index.html#src-process-app), [process-activation](index.h
 
 ### What the process profile refuses
 
-**Implemented in reviewed working tree · not yet committed (baseline d60bacc)**
+**Implemented · reviewed source (baseline d60bacc)**
 
 Only acyclic flows with exclusive gateways are supported. Parallel and inclusive gateways, loops, timers, messages, sub-processes, approval gates, data objects and collaboration constructs are refused by name, never silently dropped. A loop in the flow is refused, while a failed task may be retried within a declared bound. Full BPMN conformance is not claimed.
 
@@ -282,9 +282,9 @@ Sources: [edn-contracts](index.html#src-edn-contracts), [process-activation](ind
 
 ### Formats: EDN added, TOML and YAML retained
 
-**Implemented in reviewed working tree · not yet committed (baseline d60bacc)**
+**Implemented · reviewed source (baseline d60bacc)**
 
-EDN app definitions compile to the existing AppSpec TOML, which is still the stored and hashed form. No TOML or YAML entry point is removed by this plan; removal would need a separate operator decision. Momotron gains an optional PIM backend in an uncommitted worktree, and its YAML path remains the default.
+EDN app definitions compile to the existing AppSpec TOML, which is still the stored and hashed form. No TOML or YAML entry point is removed by this plan; removal would need a separate operator decision. Momotron gains an optional PIM backend committed on branch pim-edn-p7 (296cc44), and its YAML path remains the default.
 
 Sources: [edn-contracts](index.html#src-edn-contracts), [edn-decisions](index.html#src-edn-decisions).
 
@@ -300,7 +300,7 @@ Sources: [edn-limits-p6](index.html#src-edn-limits-p6), [edn-limits-p4](index.ht
 
 **Scope / reading guide**
 
-The product documentation in docs/pim-edn covers the language reference, commands with tested examples, the process profile, document roles and persistence, the format transition and every recorded limit. It uses the same three-way distinction between implemented in the working tree, accepted and proposed. Plan contracts and evidence remain the authority; neither this tab nor those pages are ADRs.
+The product documentation in docs/pim-edn covers the language reference, commands with tested examples, the process profile, document roles and persistence, the format transition and every recorded limit. It distinguishes reviewed implementation, accepted-unimplemented behavior and proposals. Plan contracts and evidence remain the authority; neither this tab nor those pages are ADRs.
 
 Sources: [edn-docs](index.html#src-edn-docs), [edn-contracts](index.html#src-edn-contracts).
 
