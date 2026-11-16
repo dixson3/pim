@@ -192,7 +192,7 @@ the source files cited in §M were read.
 
 ## C12. Process scope
 
-**Definition lowering (P0-decided, conditional on B-6 accepting a `process` app).** The planned
+**Definition lowering (P0-decided; B-6 accepted by the operator 2026-11-15: the `process` app ships).** The planned
 app `process` is fully written as the **proposed** sketch
 [fixtures/sketch/process-app.sketch.toml](fixtures/sketch/process-app.sketch.toml) (S-03,
 blake2b-256 `5d7efede743c92a5ff5bf12b70f62c23675df0190b3e059bf8a25024105203a7`; parsed by real
@@ -231,7 +231,7 @@ is `ambiguous_join`; a task needs an `:executor`. The diagnostic code is `invali
 `rule` detail. Like the `same_kind` runner check (ADR 0007 audit), generic writes can bypass these
 rules. They are not global core invariants.
 
-**Execution: blocked (B-5).** The following is a *proposal* derived from Momotron's actual behavior
+**Execution: accepted for this plan's bounded P6 slice (B-5 = Decision 2 option A, operator 2026-11-15; see [decisions-P6.md](decisions-P6.md)).** It does not close #25/#37/#38/#40, and they may supersede it. The bounded profile below is derived from Momotron's actual behavior
 (§M), not an accepted contract:
 
 - Identity. A run is a node of kind `process-run` with an `instance-of` edge to the
@@ -504,8 +504,8 @@ separately approved change (B-4 option c).
 | B-2 | *(dependency, not a new decision)* Edge payload updates need #28/H1 delivered. Until then edits are refused (C4.6). | — | #28 owner | in-run edge prop edits (P3/P6) |
 | B-3 | Where do authoring vocabulary aliases (`issue`, `depends-on`, `contains`) live for apps other than the built-in issue table? (a) a new AppSpec `[[forms]]` section (AppSpec format change; ADR 0003/0012 amendment); (b) a separate vocabulary document pinned by hash next to the app; (c) built-in tables only. | (a), as data affecting lowering only | operator | P5 vocabulary for non-shipped apps |
 | B-4 | How is an EDN app-definition stored and hashed? (a) compile to canonical TOML and import that (no ADR change; `app_hash` = blake2b of the generated TOML; EDN source hash kept as an extra prop); (b) store the EDN bytes as the spec document, changing ADR 0012's `toml` prop and hash basis; (c) a #50 subgraph. | (a) for this plan; (c) only through #50 | operator | P5 beyond Option A |
-| B-5 | Accept a bounded process **execution** profile: the run/occurrence/attempt representation, activation and skip semantics, gateway routing authority, rework as attempts, and where activation lives (pim-core function like readiness, or an app-layer module) under ADR 0007/0011. The C12 proposal is one candidate. | the C12 proposal, after #37/#25 input | operator via #38/#40 (with #25) | P6, P7 process parity |
-| B-6 | Accept and ship a `process` AppSpec (kinds `process`, `start-event`, `end-event`, `task`, `exclusive-gateway`; non-blocking `sequence-flow` and `element-of`). | as C12 | operator (#38) | P5/P6 loading of F-04 |
+| B-5 | Accept a bounded process **execution** profile: the run/occurrence/attempt representation, activation and skip semantics, gateway routing authority, rework as attempts, and where activation lives (pim-core function like readiness, or an app-layer module) under ADR 0007/0011. The C12 proposal is one candidate. | the C12 proposal, after #37/#25 input | operator via #38/#40 (with #25) | **resolved 2026-11-15 (operator: decisions-P6.md, 1=yes / 2=A)**; P6 slice only |
+| B-6 | Accept and ship a `process` AppSpec (kinds `process`, `start-event`, `end-event`, `task`, `exclusive-gateway`; non-blocking `sequence-flow` and `element-of`). | as C12 | operator (#38) | **resolved 2026-11-15 (operator: decisions-P6.md, 1=yes / 2=A)**; P6 slice only |
 | B-7 | P7 semantic ownership path: the native binding (`pim-py` `Pim`) or a JSON CLI adapter. | native binding, after #47 is resolved or avoided | P7 session plus operator | P7 |
 | B-8 | Whether to protect the alias carriers (`pim-alias:` labels, `pim-alias` edge prop) from generic writes, the way `app`/`app_hash` are protected. This is an ADR 0012-style amendment. | defer; detect with `ambiguous_alias` | operator | none (hardening) |
 | B-9 | Approval to remove TOML/YAML authoring entry points after parity (C13). | per P8 evidence | operator | P8 |
@@ -566,3 +566,14 @@ These are ordinary scoped decisions made within accepted architecture. No ADR is
   `details` carries `document_code`, `rule` (when present) and `diagnostics`.
 - **Additional codes used:** `invalid_event_order` (C11.3 step 5).
 - **Instance paths are canonicalized before locking**, so symlinks share one lock (C10.1). Writes happen only when the frontier or the journal-derived header changed (C8.6).
+
+- **B-5 and B-6 accepted by the operator (2026-11-15) for this plan's bounded slice** ([decisions-P6.md](decisions-P6.md)).
+  - **Process app:** a shipped `process` AppSpec with the S-03 kinds and non-blocking flows.
+  - **Run identity and state:**
+    - run, occurrence and attempt nodes and edges, as in C12;
+    - Momotron-derived activation and skip, with gateway routing by `outputs.route`, then `default`, then fail;
+    - rework creates a new attempt, bounded by `rework.max_cycles`.
+  - **Scope:** acyclic graphs with exclusive gateways only. Everything else is `unsupported_bpmn_construct`.
+  - **Implementation:** activation is a `pim-app` application-layer module plus a `process` builtin, and advancement is journaled.
+  - **Momotron** remains the external executor.
+  - **ADR disposition:** no `pim-core` change and no new rule evaluator, so the change is compatible with ADR 0005/0007/0011 and no amendment is needed. ADR 0003 open kinds and ADR 0012 shipped apps cover the new app. #25, #37, #38 and #40 remain open investigations; this slice is a concrete input to them, not their conclusion.

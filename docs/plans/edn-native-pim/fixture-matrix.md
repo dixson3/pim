@@ -104,10 +104,10 @@ ids and a different replica gives different ids.
 | :-- | :-- | :-- | :-- | :-- |
 | P1 | C1, C2, §G | parse (syntax + envelope only) | Accepted. Role `:definition`, one namespace `research-process`, app `process`. | ready-P1 |
 | P1/P2 | C6.3 | resolve with the issue-only catalog | `app_unresolved` [`process`] @ 8:37. Nothing applied. | ready-P1 |
-| P5/P6 | C12 | resolve and instantiate with the catalog = issue + S-03 (`process-app.sketch.toml`, blake2b-256 `5d7efede743c92a5ff5bf12b70f62c23675df0190b3e059bf8a25024105203a7`) | Resolved graph below: **10 nodes, 18 edges** (9 `sequence-flow` + 9 `element-of`) and 10 alias labels, giving **exactly 38 user-namespace iotas** in the measured order below. No diagnostics, no `conflict`. Every create gets the injected `status`=`"open"`. | proposed (B-6) |
-| P6 | C12 | definition validation | Passes every C12 rule: 1 start, 1 end, all reachable, gateway flows labelled `accept`/`refine` ⊆ `outcomes`, `default`=`refine`, acyclic, no ambiguous join. | proposed (B-6) |
-| P6 | C12 | ready set of the definition itself | Not applicable: a definition is not a run. S-03 enables no `readiness` builtin, so `ready` on this namespace is `invalid_args` ("no such verb"). Measured for information only: the unexposed core `readiness()` function reports all 10 nodes ready, because there are no blocking edges and the default `actionable_statuses` is `["open"]`. This must never be presented as process activation. | proposed (B-6) |
-| P6 | C12 | runs (traces T1–T6 below) | As listed. | proposed (B-5) |
+| P5/P6 | C12 | resolve and instantiate with the catalog = issue + S-03 (`process-app.sketch.toml`, blake2b-256 `5d7efede743c92a5ff5bf12b70f62c23675df0190b3e059bf8a25024105203a7`) | Resolved graph below: **10 nodes, 18 edges** (9 `sequence-flow` + 9 `element-of`) and 10 alias labels, giving **exactly 38 user-namespace iotas** in the measured order below. No diagnostics, no `conflict`. Every create gets the injected `status`=`"open"`. | ready-P6 (B-6 accepted) |
+| P6 | C12 | definition validation | Passes every C12 rule: 1 start, 1 end, all reachable, gateway flows labelled `accept`/`refine` ⊆ `outcomes`, `default`=`refine`, acyclic, no ambiguous join. | ready-P6 (B-6 accepted) |
+| P6 | C12 | ready set of the definition itself | Not applicable: a definition is not a run. S-03 enables no `readiness` builtin, so `ready` on this namespace is `invalid_args` ("no such verb"). Measured for information only: the unexposed core `readiness()` function reports all 10 nodes ready, because there are no blocking edges and the default `actionable_statuses` is `["open"]`. This must never be presented as process activation. | ready-P6 (B-6 accepted) |
+| P6 | C12 | runs (traces T1–T6 below) | As listed. | ready-P6 (B-5 accepted) |
 
 **Expected node lowering (F-04).** Qualified alias `research/<element>`. Every node also gets
 `app`, `app_hash` and the initial `status`. Keys keep Momotron's spelling (C1.7).
@@ -178,7 +178,7 @@ create has `status="open"`. Core-layer behaviour of the profile's negative shape
 | ID | Fixture | Phase | Contract | Expected | Status |
 | :-- | :-- | :-- | :-- | :-- | :-- |
 | S-01 | `fixtures/sketch/app-definition-issue.sketch.edn` | P5 | C5.1, C6.7, B-3/B-4 | Valid EDN with role `:app-definition`. Under Option A the completed document must compile to an AppSpec **semantically equal** to `AppSpec::from_toml(apps/issue.toml)`: same kinds, label sets, edge types, readiness, transitions and commands. Its `app_hash` is blake2b of the generated TOML, so it differs from the shipped hash. The `(form ...)` declarations are proposed (B-3). | sketch |
-| S-03 | `fixtures/sketch/process-app.sketch.toml` | P5/P6 | C12, B-6 | **Proposed** `process` AppSpec. Parsed by `AppSpec::from_toml` without error (measured). blake2b-256 `5d7efede743c92a5ff5bf12b70f62c23675df0190b3e059bf8a25024105203a7`. Must not be copied to `apps/` before B-6. | proposed (B-6) |
+| S-03 | `fixtures/sketch/process-app.sketch.toml` | P5/P6 | C12, B-6 | **Proposed** `process` AppSpec. Parsed by `AppSpec::from_toml` without error (measured). blake2b-256 `5d7efede743c92a5ff5bf12b70f62c23675df0190b3e059bf8a25024105203a7`. Must not be copied to `apps/` before B-6. | ready-P6 (B-6 accepted) |
 | S-02 | `fixtures/sketch/instance-issue-plan.sketch.edn` | P3/P4 | C7.2, C11.1, C10.2 | Structure only: header, `_config` and user `journal` sections, per-event digest, `end` trailer. P3 generates and pins the real file from F-01 after claiming `research` (17 events in the sketch's accounting: 2 shown for `_config` + 13 instantiate + 2 claim Sets; the real `_config` count is whatever `import_spec`/`bind` write). | sketch |
 
 ## Negative fixtures (`fixtures/invalid/`)
@@ -223,9 +223,9 @@ must leave a fresh store's journal empty (zero partial writes).
 | N-33 | `app-locator.edn` | P1 | C6.2 | `app_locator_unsupported` @ 3:22. No file or network access. | ready-P1 |
 | N-34 | `invalid-alias.edn` | P1 | §G | `invalid_alias` [`plan/research`] @ 4:12 | ready-P1 |
 | N-35 | `missing-app.edn` | P1 | C6.1 | `app_required` @ 3:16 | ready-P1 |
-| N-36 | `process-cycle.edn` | P6 | C12 | With S-03: `invalid_process` [`process_cycle_unsupported`] at the cycle-closing flow `(sequence-flow f3` @ 12:7, from **profile validation before apply**. Core alone would accept this cycle (measured, F-04 oracle), so a P6 that skips profile validation fails this row. Before B-6: `app_unresolved`. | proposed (B-6) |
-| N-37 | `process-parallel.edn` | P6 | C12 | With S-03 (the vocabulary lists `parallel-gateway` as known-unsupported; S-03 has no such kind): `unsupported_bpmn_construct` [`parallel-gateway`] @ 7:8. Before B-6: `app_unresolved`. | proposed (B-6) |
-| N-38 | `process-undeclared-outcome.edn` | P6 | C12 | With S-03 (profile validation; core does not check outcome labels): `invalid_process` [`undeclared_outcome` `middle`] @ 9:45. Before B-6: `app_unresolved`. | proposed (B-6) |
+| N-36 | `process-cycle.edn` | P6 | C12 | With S-03: `invalid_process` [`process_cycle_unsupported`] at the cycle-closing flow `(sequence-flow f3` @ 12:7, from **profile validation before apply**. Core alone would accept this cycle (measured, F-04 oracle), so a P6 that skips profile validation fails this row. Before B-6: `app_unresolved`. | ready-P6 (B-6 accepted) |
+| N-37 | `process-parallel.edn` | P6 | C12 | With S-03 (the vocabulary lists `parallel-gateway` as known-unsupported; S-03 has no such kind): `unsupported_bpmn_construct` [`parallel-gateway`] @ 7:8. Before B-6: `app_unresolved`. | ready-P6 (B-6 accepted) |
+| N-38 | `process-undeclared-outcome.edn` | P6 | C12 | With S-03 (profile validation; core does not check outcome labels): `invalid_process` [`undeclared_outcome` `middle`] @ 9:45. Before B-6: `app_unresolved`. | ready-P6 (B-6 accepted) |
 | N-39 | `instance-role-to-instantiate.edn` | P2 | C5.3 | `instantiate`: `role_mismatch` [`:instance`] @ 3:46, checked before the body | ready-P2 |
 
 ## Generated cases (built in tests, not committed files)

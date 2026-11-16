@@ -151,3 +151,14 @@
   - The grouped brief, with a recommendation, alternatives and consequences, is in [decisions-P6.md](decisions-P6.md).
   - P7 and P8 depend on P6 and its outcome.
   - No further phase is launched until the operator decides.
+
+## 2026-11-15 — Operator accepted bounded process execution; P6 started
+
+- The operator selected **"Bounded execution (Recommended)"**: Decision 1 = yes (ship the `process` AppSpec) and Decision 2 = A (a bounded, acyclic, exclusive-gateway execution profile in `pim-app`, journaled, with separate run, occurrence and attempt identities and durable resume). The operator also authorized automatic continuation through P7 and P8. This invocation's runtime logs are in `/tmp/pim-edn-controller-3137c65e/approved-P6/` and `/P6/`.
+- Contract records updated:
+  - C12 execution is now accepted for this slice.
+  - B-5 and B-6 are marked resolved.
+  - The F-04 and T1–T6 matrix rows are `ready-P6`.
+  - The ADR disposition records no `pim-core` change and no rule evaluator, so ADR 0005/0007/0011 are compatible without amendment.
+  - #25, #37, #38 and #40 remain open investigations.
+- `pim-pan.7` claimed. The worker prompt is [handoffs/P6-worker.md](handoffs/P6-worker.md).
