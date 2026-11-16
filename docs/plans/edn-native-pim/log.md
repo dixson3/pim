@@ -162,3 +162,18 @@
   - The ADR disposition records no `pim-core` change and no rule evaluator, so ADR 0005/0007/0011 are compatible without amendment.
   - #25, #37, #38 and #40 remain open investigations.
 - `pim-pan.7` claimed. The worker prompt is [handoffs/P6-worker.md](handoffs/P6-worker.md).
+
+## 2026-11-15 — P6 complete (pim-pan.7 closed); P7 started
+
+- **Delivered.** Worker `pim-edn-P6-opus-worker-1` delivered the shipped `process` app and the bounded execution profile.
+- **Review.** Reviewer `pim-edn-P6-opus-reviewer-1` first returned **not accepted**, with four majors:
+  - gateway→gateway routing;
+  - runs reading the live definition;
+  - double claims on a generic SQLite store;
+  - run nodes left unguarded.
+
+  All were fixed across three correction turns, and the re-check accepted.
+- **Controller correction.** My correction-2 prompt claimed "566 pass" when my run had shown one failure. That failure was a flaky new test caused by an existing open-admission race; it was re-verified clean with `--no-fail-fast`.
+- **Final validation:** 569 Rust tests, 32 Python tests, and doc-parity (37 steps). Details are in [evidence/P6.md](evidence/P6.md).
+- **Bookkeeping.** contracts.md amendments record the new code, the rules, and the guard rule.
+- **Next.** `pim-pan.7` is closed and `pim-pan.8` (P7) is claimed. The handoff is [handoffs/P7-worker.md](handoffs/P7-worker.md). Momotron's primary checkout holds someone else's uncommitted work, so P7 uses an isolated worktree branch `pim-edn-p7` at `fdd1768`, with changes left uncommitted.

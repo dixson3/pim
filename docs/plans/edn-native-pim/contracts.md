@@ -577,3 +577,11 @@ These are ordinary scoped decisions made within accepted architecture. No ADR is
   - **Implementation:** activation is a `pim-app` application-layer module plus a `process` builtin, and advancement is journaled.
   - **Momotron** remains the external executor.
   - **ADR disposition:** no `pim-core` change and no new rule evaluator, so the change is compatible with ADR 0005/0007/0011 and no amendment is needed. ADR 0003 open kinds and ADR 0012 shipped apps cover the new app. #25, #37, #38 and #40 remain open investigations; this slice is a concrete input to them, not their conclusion.
+- **P6 additions (2026-11-15):**
+  - New §D code `process_definition_changed` (envelope `conflict`).
+  - New `invalid_process` rules:
+    - `invalid_rework`, `invalid_outcomes`, `duplicate_outcome`, `missing_outcome`, `unexpected_outcome`, `element_outside_process`, `cross_process_flow` and `run_state_in_definition`;
+    - spellings for C12 checks that were stated but unnamed: `start_event_count`, `end_event_count`, `flow_into_start`, `flow_out_of_end`, `unreachable_element` and `cannot_reach_end`.
+  - New unsupported rule `implicit_parallel_split`.
+  - New AppSpec guard rule `run_state_protected`.
+  - Runs pin `definition_sha256` and occurrence start-time snapshots (see [evidence/P6.md](evidence/P6.md)).
