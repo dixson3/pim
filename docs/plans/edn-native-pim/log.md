@@ -240,3 +240,16 @@
 - **Contracts:** contracts.md records C8.6 as delivered.
 - **Overview:** re-pinned after review (two excerpt ranges extended to sentence boundaries; README drift hash refreshed). Check: PASS.
 - **Beads:** `pim-pan.9` and `pim-pan` re-closed. Details are in [evidence/P8.md](evidence/P8.md).
+
+## 2026-11-16 — pim-68y: bundled EDN AppSpecs as defaults (closed)
+
+- **Scope.** This is an operator-authorized follow-up. The original epic stays closed.
+  - All five built-in apps (issue, guidance, provenance, process and `_config`) are now bundled as EDN app definitions in `apps/*.app.edn`.
+  - They compile once into canonical AppSpec TOML, which is what is stored and hashed. The persistence model is unchanged.
+  - The TOML files moved to `apps/compat/` as labelled compatibility and regression fixtures.
+- **Hashes.** The new shipped hashes are the hashes of the compiled TOML, so they differ from the old raw-TOML hashes.
+  - Old stores and instances keep their stored bytes and are never rebound.
+  - The fresh-init regression oracles were re-pinned under a narrowly scoped, checked rule.
+- **Review.** The reviewer approved with one major finding: a refused `init` was importing the spec. That is fixed with `precheck_bind`, and the re-check approved.
+- **Qualification.** All checks pass: 639 Rust and 33 Python tests, both parity scripts, H0 `all`, oracle mapping, the overview check, and the 58 PIM-backed Momotron tests.
+- **Records.** Details are in [followups/edn-defaults/evidence.md](followups/edn-defaults/evidence.md). Source and docs remain uncommitted for review.
