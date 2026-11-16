@@ -248,9 +248,8 @@ rules. They are not global core invariants.
   source succeeded and, for a gateway source, its outcome equals the selection. Start and end
   events auto-succeed when ready. Routing comes from the predecessor's `outputs.route`, else the
   gateway's `:default`, else the route fails.
-- Activation is a separate algorithm from AppSpec dependency readiness (plan.md). Where it lives
-  (a pim-core function, like readiness, or an app-layer module) needs disposition against
-  ADR 0007/0011 under #38/#40.
+- Activation is a separate algorithm from AppSpec dependency readiness (plan.md). Where it lives was settled for this slice by the operator's decision (decisions-P6.md): a `pim-app`
+  application-layer module with journaled advancement; #38/#40 may revisit.
 
 **Unsupported register (v1 profile; every item gets `unsupported_bpmn_construct` naming the
 construct, never `unknown_form` and never a silent drop):** parallel gateway and AND-join;
@@ -272,7 +271,7 @@ diagnostics.
 | Format / entry point | Today | Disposition in this plan | Status |
 | :-- | :-- | :-- | :-- |
 | PIM EDN (`.edn` default; `.pim` optional alias) | none | Target native authoring and interchange format. Path loading accepts only `.edn` and `.pim` (`unsupported_extension` otherwise). In-memory and string APIs take no extension. **The extension never selects or overrides semantics**; `:format`/`:version`/`:role` do. | P0-decided |
-| AppSpec TOML: `apps/*.toml`, `AppSpec::from_toml` (`appspec.rs:371`), `pim app import`, `pim init --app`, embedded copies, `_config` `toml` prop | authoritative app format | **Retain**. EDN app-definitions compile to it (C6.7 Option A). Replacing TOML as the stored form needs B-4. Remove TOML authoring entry points only after P5 parity plus operator approval (P8). | P0-decided / blocked (B-4) |
+| AppSpec TOML: `apps/*.toml`, `AppSpec::from_toml` (`appspec.rs:371`), `pim app import`, `pim init --app`, embedded copies, `_config` `toml` prop | authoritative app format | **Retain** (B-9 resolved 2026-11-15: no removal in this plan). EDN app-definitions compile to it (C6.7 Option A; B-4 resolved). | accepted for this plan |
 | Formula TOML (`crates/pim-formula/src/parse.rs`, `formula pour`; beads compatibility) | beads-subset formulas (ADR 0008) | **Retain, out of scope.** EDN does not replace formulas in this plan. | P0-decided |
 | `.pim/pim.toml` (local store selection) | local-only config (ADR 0012) | **Retain.** It is not a graph document. | P0-decided |
 | Momotron YAML plans, processes and config (`momotron_lib/yamlio.py`, `schema.py`) | Momotron's authoring format | P7 adds EDN input. The two cited YAML files stay as regression evidence. YAML removal needs P7 parity plus operator approval. | P0-decided |
@@ -585,3 +584,4 @@ These are ordinary scoped decisions made within accepted architecture. No ADR is
   - New unsupported rule `implicit_parallel_split`.
   - New AppSpec guard rule `run_state_protected`.
   - Runs pin `definition_sha256` and occurrence start-time snapshots (see [evidence/P6.md](evidence/P6.md)).
+- **P8 reconciliation (2026-11-15):** the P6 rule list also includes `missing_executor` and `undeclared_default` (implemented). C8.6 explicit canonical *definition* export (`format` / `export --canonical`) is **not implemented**: only instance `export` and `export --definition` (a snapshot) exist. It is recorded in `docs/pim-edn/limits.md` as accepted-unimplemented. C4.7 per-session replicas apply to `pim doc` writer sessions. Generic `pim run` on a store uses the store handle's configured replica, as other generic verbs do (documented limit).
