@@ -177,3 +177,16 @@
 - **Final validation:** 569 Rust tests, 32 Python tests, and doc-parity (37 steps). Details are in [evidence/P6.md](evidence/P6.md).
 - **Bookkeeping.** contracts.md amendments record the new code, the rules, and the guard rule.
 - **Next.** `pim-pan.7` is closed and `pim-pan.8` (P7) is claimed. The handoff is [handoffs/P7-worker.md](handoffs/P7-worker.md). Momotron's primary checkout holds someone else's uncommitted work, so P7 uses an isolated worktree branch `pim-edn-p7` at `fdd1768`, with changes left uncommitted.
+
+## 2026-11-15 — P7 complete (pim-pan.8 closed); P8 started
+
+- **Isolation.** Momotron work ran in the isolated worktree `momotron-pim-edn-p7` (branch `pim-edn-p7`, at `fdd1768`) and is uncommitted. The primary Momotron checkout was never touched.
+  - The operator committed their own pending Momotron work (`82a788a`, `4b62f96`) during P7.
+  - The P7 patch applies cleanly to `4b62f96`, with no file overlap.
+  - On a scratch rebase, the only failure was the pre-existing `test_handoff`.
+- **Delivered.** An optional PIM backend: `momotron pim …` over `pim.doc_*`, with EDN fixtures, a converter, gap reporting, and parity, resume and provenance tests.
+  - B-7 resolved as the native binding.
+  - B-9 resolved as retain: YAML stays the default.
+- **Review.** The reviewer `pim-edn-P7-opus-reviewer-1` ran four rounds, finding majors in the first three: multi-worker run duplication, attempt overwrite, crashed-assignee recovery, claimant identity, and a gateway crash window. All were fixed. The final re-check found no blocker or major issues.
+- **Final verification.** 452 tests pass; the 58 PIM-backed tests pass in required mode; ruff is clean. Details: [evidence/P7.md](evidence/P7.md).
+- **Bookkeeping.** `pim-pan.8` is closed and `pim-pan.9` (P8) is claimed.
