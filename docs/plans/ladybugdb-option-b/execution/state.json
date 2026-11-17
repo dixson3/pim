@@ -448,7 +448,26 @@
    "adapter": "acpx",
    "claimant": "run:acpx",
    "claimed_at": "2026-11-17T22:31:45.260434Z",
-   "decision": null,
+   "decision": {
+    "at": "2026-11-17T22:43:02.700766Z",
+    "controller": "agent-controller",
+    "decision": "accept",
+    "effect": "succeeded",
+    "evidence": [
+     "artifacts/receipts/check-owner-clients-and-worktrees.log: test result: ok. 15 passed; 0 failed",
+     "artifacts/receipts/check-engine-crash-recovery.log: test result: ok. 6 passed; 0 failed",
+     "artifacts/receipts/stability-repeats.log: owner_contract 15/15 and recovery_contract 6/6 on runs 2-3; no leftover pim-owner processes",
+     "artifacts/receipts/summary.txt: every receipt exit=0 except workspace-tests exit=101",
+     "artifacts/receipts/workspace-tests.log: the only failures are pim-regression surface_smoke cells that panic at surface_smoke.rs:21 because a PIM_REGRESSION_* env var is missing (the triaged baseline precondition)",
+     "artifacts/receipts/check-h0-all.log: 'check-h0 all: PASS' exit=0",
+     "artifacts/receipts/clippy.log and fmt-check.log exit=0",
+     "artifacts/owner-runtime.patch sha256 6fb6563b...c72488 matches owner-runtime.patch.sha256",
+     "/Users/james/workspace/dixson3/pim-ladybugdb-option-b/crates/pim-owner/{src/*.rs,tests/owner_contract.rs} exist; owner_contract runs real git worktree and owner subprocess commands",
+     "artifacts/owner-protocol.md, artifacts/worktree-routing.md and artifacts/lifecycle-evidence.json present for the declared outputs"
+    ],
+    "reason": "Worker result status is succeeded. Both acceptance checks assigned to the node pass with receipts. owner-clients-and-worktrees (cargo test --locked -p pim-owner --test owner_contract) passed 15/15, and engine-crash-recovery (cargo test --locked -p pim-ladybug --test recovery_contract) passed 6/6. Each was repeated three times with no leaked owner processes. All three declared outputs are present and backed by evidence. owner-protocol: the new pim-owner crate exists in the isolated checkout, and the protocol doc is in the artifacts. lifecycle-evidence: lifecycle-evidence.json and the receipts. worktree-routing: the doc, plus locate.rs and the named owner_contract tests. The owner_contract tests cover the contract cases: real subprocesses, real linked worktrees, aliases/copies/moves, independent stores, wrong/stale/live/impostor endpoints, startup races, lost acknowledgements and owner death, and live or unresponsive owners that are reported, not killed. The only failures in the broader workspace run are 2 surface_smoke cells. They panic on missing PIM_REGRESSION_* environment inputs, a precondition the baseline already triaged, and check-h0 all passes. Clippy -D warnings and fmt --check are clean. The patch sha256 matches. Nothing was committed, and the documented residual risks are within scope.",
+    "revision": 89
+   },
    "id": "product:owner-runtime#2",
    "n": 2,
    "node": "owner-runtime",
@@ -531,9 +550,9 @@
     },
     "session": "momo-ladybugdb-option-b-owner-runtime-80583af58a16fe98cb89"
    },
-   "result": null,
+   "result": "execution/blobs/results/2ad75b1089b04eba45cc2d9add47aad229ef4e7dfecdd08041dac7d95b538dbc.json",
    "run": "product",
-   "state": "running"
+   "state": "decided"
   },
   "product:semantic-parity#1": {
    "adapter": "acpx",
@@ -913,6 +932,26 @@
    ],
    "reason": "Worker status is succeeded. Both required acceptance checks have exit-0 receipts from the bound isolated repo (/Users/james/workspace/dixson3/pim-ladybugdb-option-b): journal-graph-atomicity (cargo test --locked -p pim-ladybug --test atomic_store) passed 14/14, and current-format-refusals (cargo test --locked -p pim-ladybug --test format_admission) passed 12/12. Those counts match the #[test] counts in the two target files. No pim-ladybug, pim-core or Cargo manifest/lock file changed after the check receipts were written, so the receipts reflect the submitted code. The controller packet's checks array is empty, so check status rests on these receipts; the runner must confirm its own check results before enforcing. All three declared outputs are present and credible. native-store: crates/pim-ladybug has schema, codec, repo, envelope, store and error modules; persistent and in-memory construction; one native transaction per command covering events, clocks, graph, commit record and request receipt; import without re-stamping; verified rebuild; consistent export. The only Rust Projection is a transient one inside fold_all, used by verify and rebuild. physical-schema: physical-schema.md documents the tables, keys, indexes, publication boundary and supported-format policy, sourced from schema.rs, store.rs and envelope.rs. safe-open-evidence: safe-open-evidence.json records 24 refusal cases, each checked twice against a byte snapshot, plus positive controls. The 14-file patch matches its sha256 and reverse-applies cleanly. Supporting receipts also pass: native_artifact 11/11, pim-core, check-h0 all, clippy -D warnings and fmt. In the workspace run, the only failures are the 4 surface_smoke harness-precondition failures already triaged in the baseline. Residual risks are disclosed and fall to later nodes (routing, owner-runtime, Linux build, performance). Nothing was committed.",
    "revision": 65
+  },
+  "product:owner-runtime#2": {
+   "at": "2026-11-17T22:43:02.700766Z",
+   "controller": "agent-controller",
+   "decision": "accept",
+   "effect": "succeeded",
+   "evidence": [
+    "artifacts/receipts/check-owner-clients-and-worktrees.log: test result: ok. 15 passed; 0 failed",
+    "artifacts/receipts/check-engine-crash-recovery.log: test result: ok. 6 passed; 0 failed",
+    "artifacts/receipts/stability-repeats.log: owner_contract 15/15 and recovery_contract 6/6 on runs 2-3; no leftover pim-owner processes",
+    "artifacts/receipts/summary.txt: every receipt exit=0 except workspace-tests exit=101",
+    "artifacts/receipts/workspace-tests.log: the only failures are pim-regression surface_smoke cells that panic at surface_smoke.rs:21 because a PIM_REGRESSION_* env var is missing (the triaged baseline precondition)",
+    "artifacts/receipts/check-h0-all.log: 'check-h0 all: PASS' exit=0",
+    "artifacts/receipts/clippy.log and fmt-check.log exit=0",
+    "artifacts/owner-runtime.patch sha256 6fb6563b...c72488 matches owner-runtime.patch.sha256",
+    "/Users/james/workspace/dixson3/pim-ladybugdb-option-b/crates/pim-owner/{src/*.rs,tests/owner_contract.rs} exist; owner_contract runs real git worktree and owner subprocess commands",
+    "artifacts/owner-protocol.md, artifacts/worktree-routing.md and artifacts/lifecycle-evidence.json present for the declared outputs"
+   ],
+   "reason": "Worker result status is succeeded. Both acceptance checks assigned to the node pass with receipts. owner-clients-and-worktrees (cargo test --locked -p pim-owner --test owner_contract) passed 15/15, and engine-crash-recovery (cargo test --locked -p pim-ladybug --test recovery_contract) passed 6/6. Each was repeated three times with no leaked owner processes. All three declared outputs are present and backed by evidence. owner-protocol: the new pim-owner crate exists in the isolated checkout, and the protocol doc is in the artifacts. lifecycle-evidence: lifecycle-evidence.json and the receipts. worktree-routing: the doc, plus locate.rs and the named owner_contract tests. The owner_contract tests cover the contract cases: real subprocesses, real linked worktrees, aliases/copies/moves, independent stores, wrong/stale/live/impostor endpoints, startup races, lost acknowledgements and owner death, and live or unresponsive owners that are reported, not killed. The only failures in the broader workspace run are 2 surface_smoke cells. They panic on missing PIM_REGRESSION_* environment inputs, a precondition the baseline already triaged, and check-h0 all passes. Clippy -D warnings and fmt --check are clean. The patch sha256 matches. Nothing was committed, and the documented residual risks are within scope.",
+   "revision": 89
   },
   "product:semantic-parity#1": {
    "at": "2026-11-17T07:10:48.677182Z",
@@ -1316,6 +1355,21 @@
    "at": "2026-11-17T22:31:45.324246Z",
    "event": "claim",
    "revision": 83
+  },
+  {
+   "at": "2026-11-17T22:42:01.975380Z",
+   "event": "bindings recorded: ['repo', 'source']",
+   "revision": 87
+  },
+  {
+   "at": "2026-11-17T22:42:02.050354Z",
+   "event": "resume reconciliation",
+   "revision": 88
+  },
+  {
+   "at": "2026-11-17T22:43:02.700882Z",
+   "event": "decision for product:owner-runtime#2",
+   "revision": 89
   }
  ],
  "identity": {
@@ -1458,11 +1512,20 @@
    },
    "host": "d3-mbp-m5.local",
    "kind": "bindings"
+  },
+  {
+   "at": "2026-11-17T22:42:01.974946Z",
+   "bindings": {
+    "repo": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b",
+    "source": "/Users/james/workspace/dixson3/pim"
+   },
+   "host": "d3-mbp-m5.local",
+   "kind": "bindings"
   }
  ],
  "plan_id": "ladybugdb-option-b",
  "planning": null,
- "revision": 86,
+ "revision": 89,
  "runs": {
   "product": {
    "created_at": "2026-11-17T05:25:50.639522Z",
@@ -1517,7 +1580,7 @@
       "product:owner-runtime#2"
      ],
      "cycles": 0,
-     "state": "running"
+     "state": "succeeded"
     },
     "semantic-parity": {
      "attempts": [
