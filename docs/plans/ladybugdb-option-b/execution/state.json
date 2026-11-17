@@ -347,7 +347,25 @@
    "adapter": "acpx",
    "claimant": "run:acpx",
    "claimed_at": "2026-11-17T06:45:03.217013Z",
-   "decision": null,
+   "decision": {
+    "at": "2026-11-17T07:10:48.677182Z",
+    "controller": "agent-controller",
+    "decision": "accept",
+    "effect": "succeeded",
+    "evidence": [
+     "result.json status=succeeded; outputs native-parity-report and multi-app-oracles present",
+     "artifacts/receipts/check-full-native-semantic-parity.log: 5 passed; 0 failed; exit=0",
+     "artifacts/receipts/check-complete-core-oracle.log: all pim-core test binaries ok; exit=0",
+     "artifacts/receipts/check-h0-all.log: adversarial PASS; check-h0 all: PASS; exit=0",
+     "artifacts/receipts/parity-summaries.log: LADYBUG_PARITY_FIXTURES 12 families, 83 comparisons, 88 assertions; MULTI_REPLICA 62 events/2 replicas; PROCESS 86 events/2 runs; READ_SWEEP and PROCESS_READ_SWEEP counts",
+     "artifacts/receipts/workspace-tests.log: only surface_smoke failures, citing PIM_REGRESSION_PIM_BIN/FACADE_RECEIPT required (the baseline-triaged precondition)",
+     "shasum -a 256 artifacts/semantic-parity.patch == 077559295912465daf07ee93d49899a73d2c40ffabcfbdc908db45f9b6506cff (matches the .sha256 file)",
+     "repo crates/pim-regression/src/ladybug.rs (31 KB) and tests/ladybug_parity.rs (48 KB, 5 #[test]) exist; all 12 patched files mtime <= 23:02:30, before the 23:03 check receipts; no crates/Cargo file is newer than the receipts",
+     "controller-packet checks array is empty (same as prior accepted product attempts); acceptance relies on worker receipts pending runner validation"
+    ],
+    "reason": "Worker status is succeeded. Both required acceptance checks have exit-0 receipts from the bound isolated repo: full-native-semantic-parity (cargo test --locked -p pim-regression --test ladybug_parity) passed 5/5, matching the 5 #[test] functions in the target file; complete-core-oracle (cargo test --locked -p pim-core) passed. The controller packet's checks array is empty, so check status rests on these receipts; the runner must confirm its own check results before enforcing. None of the 12 patched files, and no file under crates/ or the Cargo manifests, changed after the receipts were written. Both declared outputs are present and credible. native-parity-report: loader module crates/pim-regression/src/ladybug.rs and test target tests/ladybug_parity.rs exist; the patch sha256 matches its recorded digest. multi-app-oracles: parity summaries cover all 12 historical fixture families across issue/guidance/provenance/unbound/cross-namespace (83 per-command comparisons, 88 assertions judged with native == reference verdicts); a two-replica 62-event merged history (floats/extremes, lifecycle, merged blocks + parent-child cycle, concurrent pins/lineage); and process+issue runs (86 events). The tests also cover cold shuffled/duplicate rebuild versus incremental state and read-failure sweeps across every app read path. Mutation checks show the tests catch defects. check-h0 all PASS. The 4 workspace failures are the known surface_smoke PIM_REGRESSION_* precondition, the same failure triaged at baseline. The worker reports the historical corpus is byte-identical to source and nothing was committed. Residual risks (scenario writes go through the SQLite reference with native import; Linux x86_64 not run; no 10k Ladybug performance yet) are disclosed and belong to later nodes.",
+    "revision": 73
+   },
    "id": "product:semantic-parity#1",
    "n": 1,
    "node": "semantic-parity",
@@ -430,9 +448,9 @@
     },
     "session": "momo-ladybugdb-option-b-semantic-parity-7b69bded42b3fa92a58a"
    },
-   "result": null,
+   "result": "execution/blobs/results/0b20e14aea12de14c21a8ff2755397920c5d6a3f998bf077172717f7cdc757d9.json",
    "run": "product",
-   "state": "running"
+   "state": "decided"
   },
   "review-1:review/conformance#1": {
    "adapter": "internal",
@@ -703,6 +721,25 @@
    ],
    "reason": "Worker status is succeeded. Both required acceptance checks have exit-0 receipts from the bound isolated repo (/Users/james/workspace/dixson3/pim-ladybugdb-option-b): journal-graph-atomicity (cargo test --locked -p pim-ladybug --test atomic_store) passed 14/14, and current-format-refusals (cargo test --locked -p pim-ladybug --test format_admission) passed 12/12. Those counts match the #[test] counts in the two target files. No pim-ladybug, pim-core or Cargo manifest/lock file changed after the check receipts were written, so the receipts reflect the submitted code. The controller packet's checks array is empty, so check status rests on these receipts; the runner must confirm its own check results before enforcing. All three declared outputs are present and credible. native-store: crates/pim-ladybug has schema, codec, repo, envelope, store and error modules; persistent and in-memory construction; one native transaction per command covering events, clocks, graph, commit record and request receipt; import without re-stamping; verified rebuild; consistent export. The only Rust Projection is a transient one inside fold_all, used by verify and rebuild. physical-schema: physical-schema.md documents the tables, keys, indexes, publication boundary and supported-format policy, sourced from schema.rs, store.rs and envelope.rs. safe-open-evidence: safe-open-evidence.json records 24 refusal cases, each checked twice against a byte snapshot, plus positive controls. The 14-file patch matches its sha256 and reverse-applies cleanly. Supporting receipts also pass: native_artifact 11/11, pim-core, check-h0 all, clippy -D warnings and fmt. In the workspace run, the only failures are the 4 surface_smoke harness-precondition failures already triaged in the baseline. Residual risks are disclosed and fall to later nodes (routing, owner-runtime, Linux build, performance). Nothing was committed.",
    "revision": 65
+  },
+  "product:semantic-parity#1": {
+   "at": "2026-11-17T07:10:48.677182Z",
+   "controller": "agent-controller",
+   "decision": "accept",
+   "effect": "succeeded",
+   "evidence": [
+    "result.json status=succeeded; outputs native-parity-report and multi-app-oracles present",
+    "artifacts/receipts/check-full-native-semantic-parity.log: 5 passed; 0 failed; exit=0",
+    "artifacts/receipts/check-complete-core-oracle.log: all pim-core test binaries ok; exit=0",
+    "artifacts/receipts/check-h0-all.log: adversarial PASS; check-h0 all: PASS; exit=0",
+    "artifacts/receipts/parity-summaries.log: LADYBUG_PARITY_FIXTURES 12 families, 83 comparisons, 88 assertions; MULTI_REPLICA 62 events/2 replicas; PROCESS 86 events/2 runs; READ_SWEEP and PROCESS_READ_SWEEP counts",
+    "artifacts/receipts/workspace-tests.log: only surface_smoke failures, citing PIM_REGRESSION_PIM_BIN/FACADE_RECEIPT required (the baseline-triaged precondition)",
+    "shasum -a 256 artifacts/semantic-parity.patch == 077559295912465daf07ee93d49899a73d2c40ffabcfbdc908db45f9b6506cff (matches the .sha256 file)",
+    "repo crates/pim-regression/src/ladybug.rs (31 KB) and tests/ladybug_parity.rs (48 KB, 5 #[test]) exist; all 12 patched files mtime <= 23:02:30, before the 23:03 check receipts; no crates/Cargo file is newer than the receipts",
+    "controller-packet checks array is empty (same as prior accepted product attempts); acceptance relies on worker receipts pending runner validation"
+   ],
+   "reason": "Worker status is succeeded. Both required acceptance checks have exit-0 receipts from the bound isolated repo: full-native-semantic-parity (cargo test --locked -p pim-regression --test ladybug_parity) passed 5/5, matching the 5 #[test] functions in the target file; complete-core-oracle (cargo test --locked -p pim-core) passed. The controller packet's checks array is empty, so check status rests on these receipts; the runner must confirm its own check results before enforcing. None of the 12 patched files, and no file under crates/ or the Cargo manifests, changed after the receipts were written. Both declared outputs are present and credible. native-parity-report: loader module crates/pim-regression/src/ladybug.rs and test target tests/ladybug_parity.rs exist; the patch sha256 matches its recorded digest. multi-app-oracles: parity summaries cover all 12 historical fixture families across issue/guidance/provenance/unbound/cross-namespace (83 per-command comparisons, 88 assertions judged with native == reference verdicts); a two-replica 62-event merged history (floats/extremes, lifecycle, merged blocks + parent-child cycle, concurrent pins/lineage); and process+issue runs (86 events). The tests also cover cold shuffled/duplicate rebuild versus incremental state and read-failure sweeps across every app read path. Mutation checks show the tests catch defects. check-h0 all PASS. The 4 workspace failures are the known surface_smoke PIM_REGRESSION_* precondition, the same failure triaged at baseline. The worker reports the historical corpus is byte-identical to source and nothing was committed. Residual risks (scenario writes go through the SQLite reference with native import; Linux x86_64 not run; no 10k Ladybug performance yet) are disclosed and belong to later nodes.",
+   "revision": 73
   },
   "review-1:review/conformance#1": {
    "at": "2026-11-17T04:30:51.122995Z",
@@ -1037,6 +1074,21 @@
    "at": "2026-11-17T06:45:03.258941Z",
    "event": "claim",
    "revision": 67
+  },
+  {
+   "at": "2026-11-17T07:09:55.208575Z",
+   "event": "bindings recorded: ['repo', 'source']",
+   "revision": 71
+  },
+  {
+   "at": "2026-11-17T07:09:55.246416Z",
+   "event": "resume reconciliation",
+   "revision": 72
+  },
+  {
+   "at": "2026-11-17T07:10:48.677224Z",
+   "event": "decision for product:semantic-parity#1",
+   "revision": 73
   }
  ],
  "identity": {
@@ -1143,11 +1195,20 @@
    },
    "host": "d3-mbp-m5.local",
    "kind": "bindings"
+  },
+  {
+   "at": "2026-11-17T07:09:55.208408Z",
+   "bindings": {
+    "repo": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b",
+    "source": "/Users/james/workspace/dixson3/pim"
+   },
+   "host": "d3-mbp-m5.local",
+   "kind": "bindings"
   }
  ],
  "plan_id": "ladybugdb-option-b",
  "planning": null,
- "revision": 70,
+ "revision": 73,
  "runs": {
   "product": {
    "created_at": "2026-11-17T05:25:50.639522Z",
@@ -1206,7 +1267,7 @@
       "product:semantic-parity#1"
      ],
      "cycles": 0,
-     "state": "running"
+     "state": "succeeded"
     }
    },
    "process_digest": null,
