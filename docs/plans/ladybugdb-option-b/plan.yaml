@@ -1,0 +1,14 @@
+schema_version: 1
+id: ladybugdb-option-b
+type: Plan
+okf_spec: MOMOTRON-PLAN
+title: LadybugDB journal and graph with per-store ownership
+objective: Replace SQLite with LadybugDB for in-memory and persistent PIM journal and graph storage; preserve
+  journal semantics and support concurrent clients per store with independent owners across stores and
+  repositories.
+motivation: ''
+review_process: planning-review
+bindings: {}
+epics: []
+steps: []
+criteria: []
