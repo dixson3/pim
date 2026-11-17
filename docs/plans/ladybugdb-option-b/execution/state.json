@@ -122,6 +122,97 @@
    "run": "product",
    "state": "decided"
   },
+  "product:core-boundary#1": {
+   "adapter": "acpx",
+   "claimant": "run:acpx",
+   "claimed_at": "2026-11-17T05:50:03.838644Z",
+   "decision": null,
+   "id": "product:core-boundary#1",
+   "n": 1,
+   "node": "core-boundary",
+   "packet": "execution/blobs/packets/8a24459f2d02a8523b17425830321496685458aeb583e73520ccd1d68750add3.json",
+   "receipt": {
+    "acpx_version": "0.22.0",
+    "adapter": "acpx",
+    "agent": "claude",
+    "cwd": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b",
+    "deadline": 1794909007.8377721,
+    "effective": {
+     "agent": "claude",
+     "config": {},
+     "config_source": "cli",
+     "model": "opus",
+     "permission": "approve-all",
+     "session_policy": "fresh-per-attempt",
+     "timeout": 14400
+    },
+    "identity": {
+     "attempt": "product:core-boundary#1",
+     "bundle_uid": "a5cbcc9beda24f0db52eb06cbac1d5f5",
+     "generation": 1,
+     "group": "attempt:product:core-boundary#1",
+     "host": "d3-mbp-m5.local",
+     "location": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b",
+     "node": "core-boundary",
+     "plan_id": "ladybugdb-option-b",
+     "policy": "fresh-per-attempt",
+     "role": "plan-assets/roles/worker.md",
+     "run": "product",
+     "schema": "momotron-session-identity/1",
+     "session_name": "momo-ladybugdb-option-b-core-boundary-f82d7095f039c19af06f",
+     "session_plan": {
+      "action": "fresh",
+      "generation": 1,
+      "key": null,
+      "problem": null,
+      "reason": "fresh-per-attempt"
+     }
+    },
+    "launched_at": "2026-11-17T05:50:07.837728Z",
+    "log": "execution/attempts/product@core-boundary#1/adapter.log",
+    "native": {
+     "acp_session_id": "725c0e0a-3764-402b-bf97-f9b680e39fb8",
+     "acpx_record_id": "e571d958-c871-491e-a41d-2eb66874bd9a",
+     "agent_session_id": null,
+     "available": true,
+     "available_model_count": 14,
+     "closed": false,
+     "config_option_ids": [
+      "effort",
+      "fast",
+      "mode",
+      "model",
+      "ultracode"
+     ],
+     "current_model_id": "opus",
+     "model_control": "config_option",
+     "usage_tokens": null
+    },
+    "phase": "launched",
+    "pid": 55142,
+    "process": {
+     "pgid": 55142,
+     "started": "Mon Nov 16 21:50:07 2026"
+    },
+    "recorded_at": "2026-11-17T05:50:03.983244Z",
+    "selection": {
+     "acknowledged": true,
+     "effective_model": "opus",
+     "options": {
+      "model": {
+       "acknowledged": true,
+       "effective": "opus",
+       "requested": "opus"
+      }
+     },
+     "requested_model": "opus"
+    },
+    "session": "momo-ladybugdb-option-b-core-boundary-f82d7095f039c19af06f"
+   },
+   "result": null,
+   "run": "product",
+   "state": "running"
+  },
   "review-1:review/conformance#1": {
    "adapter": "internal",
    "checks": [],
@@ -624,6 +715,16 @@
    "at": "2026-11-17T05:49:33.437384Z",
    "event": "decision for product:baseline-native#1",
    "revision": 49
+  },
+  {
+   "at": "2026-11-17T05:50:03.619425Z",
+   "event": "bindings recorded: ['repo', 'source']",
+   "revision": 50
+  },
+  {
+   "at": "2026-11-17T05:50:03.864066Z",
+   "event": "claim",
+   "revision": 51
   }
  ],
  "identity": {
@@ -685,11 +786,20 @@
    },
    "host": "d3-mbp-m5.local",
    "kind": "bindings"
+  },
+  {
+   "at": "2026-11-17T05:50:03.619260Z",
+   "bindings": {
+    "repo": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b",
+    "source": "/Users/james/workspace/dixson3/pim"
+   },
+   "host": "d3-mbp-m5.local",
+   "kind": "bindings"
   }
  ],
  "plan_id": "ladybugdb-option-b",
  "planning": null,
- "revision": 49,
+ "revision": 54,
  "runs": {
   "product": {
    "created_at": "2026-11-17T05:25:50.639522Z",
@@ -715,9 +825,11 @@
      "state": "pending"
     },
     "core-boundary": {
-     "attempts": [],
+     "attempts": [
+      "product:core-boundary#1"
+     ],
      "cycles": 0,
-     "state": "pending"
+     "state": "running"
     },
     "defaults-retirement": {
      "attempts": [],
