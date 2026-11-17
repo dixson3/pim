@@ -13,6 +13,97 @@
   }
  ],
  "attempts": {
+  "product:baseline-native#1": {
+   "adapter": "acpx",
+   "claimant": "run:acpx",
+   "claimed_at": "2026-11-17T05:30:23.211085Z",
+   "decision": null,
+   "id": "product:baseline-native#1",
+   "n": 1,
+   "node": "baseline-native",
+   "packet": "execution/blobs/packets/74ea3dd7998f224887adf963969fec8bd95e7cc8127962a3390a9bb48343a367.json",
+   "receipt": {
+    "acpx_version": "0.22.0",
+    "adapter": "acpx",
+    "agent": "claude",
+    "cwd": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b",
+    "deadline": 1794907827.64621,
+    "effective": {
+     "agent": "claude",
+     "config": {},
+     "config_source": "cli",
+     "model": "opus",
+     "permission": "approve-all",
+     "session_policy": "fresh-per-attempt",
+     "timeout": 14400
+    },
+    "identity": {
+     "attempt": "product:baseline-native#1",
+     "bundle_uid": "a5cbcc9beda24f0db52eb06cbac1d5f5",
+     "generation": 1,
+     "group": "attempt:product:baseline-native#1",
+     "host": "d3-mbp-m5.local",
+     "location": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b",
+     "node": "baseline-native",
+     "plan_id": "ladybugdb-option-b",
+     "policy": "fresh-per-attempt",
+     "role": "plan-assets/roles/worker.md",
+     "run": "product",
+     "schema": "momotron-session-identity/1",
+     "session_name": "momo-ladybugdb-option-b-baseline-native-be05d6294359104a0c3b",
+     "session_plan": {
+      "action": "fresh",
+      "generation": 1,
+      "key": null,
+      "problem": null,
+      "reason": "fresh-per-attempt"
+     }
+    },
+    "launched_at": "2026-11-17T05:30:27.646172Z",
+    "log": "execution/attempts/product@baseline-native#1/adapter.log",
+    "native": {
+     "acp_session_id": "61089590-776c-42e2-b61e-24722858482a",
+     "acpx_record_id": "31f94805-6b7e-43c6-ab75-14a14bfa2387",
+     "agent_session_id": null,
+     "available": true,
+     "available_model_count": 14,
+     "closed": false,
+     "config_option_ids": [
+      "effort",
+      "fast",
+      "mode",
+      "model",
+      "ultracode"
+     ],
+     "current_model_id": "opus",
+     "model_control": "config_option",
+     "usage_tokens": null
+    },
+    "phase": "launched",
+    "pid": 6793,
+    "process": {
+     "pgid": 6793,
+     "started": "Mon Nov 16 21:30:27 2026"
+    },
+    "recorded_at": "2026-11-17T05:30:23.368683Z",
+    "selection": {
+     "acknowledged": true,
+     "effective_model": "opus",
+     "options": {
+      "model": {
+       "acknowledged": true,
+       "effective": "opus",
+       "requested": "opus"
+      }
+     },
+     "requested_model": "opus"
+    },
+    "session": "momo-ladybugdb-option-b-baseline-native-be05d6294359104a0c3b"
+   },
+   "result": null,
+   "run": "product",
+   "state": "running"
+  },
   "review-1:review/conformance#1": {
    "adapter": "internal",
    "checks": [],
@@ -217,6 +308,10 @@
    "run": "review-2",
    "state": "decided"
   }
+ },
+ "bindings": {
+  "repo": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b",
+  "source": "/Users/james/workspace/dixson3/pim"
  },
  "decisions": {
   "review-1:review/conformance#1": {
@@ -427,13 +522,37 @@
    "at": "2026-11-17T05:25:50.639557Z",
    "event": "gate review/approval approve by james-dixson",
    "revision": 33
+  },
+  {
+   "at": "2026-11-17T05:30:22.937677Z",
+   "event": "bindings recorded: ['repo', 'source']",
+   "revision": 34
+  },
+  {
+   "at": "2026-11-17T05:30:23.236147Z",
+   "event": "claim",
+   "revision": 35
   }
  ],
- "locked_digest": null,
- "observations": [],
+ "identity": {
+  "bundle_uid": "a5cbcc9beda24f0db52eb06cbac1d5f5",
+  "created_at": "2026-11-17T05:30:23.368530Z"
+ },
+ "locked_digest": "4dd7a68bdab15f959fe6857d754c2d0cce1282298a27bccfdd21239ea88dbcc1",
+ "observations": [
+  {
+   "at": "2026-11-17T05:30:22.937475Z",
+   "bindings": {
+    "repo": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b",
+    "source": "/Users/james/workspace/dixson3/pim"
+   },
+   "host": "d3-mbp-m5.local",
+   "kind": "bindings"
+  }
+ ],
  "plan_id": "ladybugdb-option-b",
  "planning": null,
- "revision": 33,
+ "revision": 38,
  "runs": {
   "product": {
    "created_at": "2026-11-17T05:25:50.639522Z",
@@ -447,9 +566,11 @@
      "state": "pending"
     },
     "baseline-native": {
-     "attempts": [],
+     "attempts": [
+      "product:baseline-native#1"
+     ],
      "cycles": 0,
-     "state": "pending"
+     "state": "running"
     },
     "bindings-packages": {
      "attempts": [],
