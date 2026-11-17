@@ -1,0 +1,45 @@
+{
+  "version": "0.22.3",
+  "checks": {
+    "a_independent_reader": {
+      "before": [
+        [
+          0
+        ]
+      ],
+      "after": [
+        [
+          0
+        ]
+      ],
+      "owner": [
+        [
+          "counter",
+          "",
+          1
+        ]
+      ]
+    },
+    "b_independent_reader": {
+      "before": [
+        [
+          0
+        ]
+      ],
+      "after": [
+        [
+          0
+        ]
+      ],
+      "owner": [
+        [
+          "counter",
+          "",
+          1
+        ]
+      ]
+    },
+    "eight_startup_contenders_one_owner": true,
+    "killed_owner_lock_released_and_reopened": true
+  }
+}

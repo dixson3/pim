@@ -3,12 +3,549 @@ id: ladybugdb-option-b
 type: Plan
 okf_spec: MOMOTRON-PLAN
 title: LadybugDB journal and graph with per-store ownership
-objective: Replace SQLite with LadybugDB for in-memory and persistent PIM journal and graph storage; preserve
-  journal semantics and support concurrent clients per store with independent owners across stores and
-  repositories.
-motivation: ''
+objective: Replace SQLite with LadybugDB for in-memory and persistent PIM journal
+  and graph storage, preserving original-event authority and supporting concurrent
+  clients per store plus independent owners across repositories and worktrees.
+motivation: Option B feasibility spikes passed, but the current Journal abstraction
+  cannot atomically commit a durable graph and original events. A complete store
+  transaction boundary and safe per-store ownership are necessary before retiring
+  SQLite.
 review_process: planning-review
-bindings: {}
-epics: []
-steps: []
-criteria: []
+scope:
+  include:
+  - Immutable native dependency selection and current-format admission
+  - Fallible graph reads, deterministic Rust reducer and native graph projection
+  - Atomic whole-command journal, graph, metadata and request receipts
+  - Private per-store owner with multiple clients and explicit worktree store
+    routing
+  - CLI, document, Rust, Node and Python integration and package verification
+  - SQLite runtime/dependency retirement, regression parity, measurements and
+    documentation
+  exclude:
+  - Option A append-only EDN storage or a new rule/query language
+  - New Git sync, edge lifecycle, process or ontology semantics
+  - Live-store migration, real beads replacement, data deletion, deployment, publishing
+    or upstream push
+  - Windows owner support in the initial platform contract
+bindings:
+  repo:
+    description: Isolated PIM implementation checkout containing the captured
+      current source baseline, Rust toolchain and uv-managed Python; initial owner
+      targets macOS arm64 and Linux x86_64.
+inputs:
+- references/request.md
+- references/source-map.md
+- references/spike/README.md
+- plan-assets/implementation-contract.md
+outputs:
+- Ladybug-backed PIM journal and graph with preserved semantic contracts
+- Per-store concurrent owner/client operation and independently packaged bindings
+- SQLite-free shipped dependencies and updated supported-platform documentation
+- Independent acceptance evidence and operator landing handoff
+steps:
+- id: baseline-native
+  title: Capture source/oracles and establish an immutable native engine baseline
+  type: task
+  description: Follow contract sections 4, 7 and 8. Capture current source hashes,
+    selected dirty/untracked inputs and historical fixture inventory without changing
+    primary files; establish an isolated repo binding that includes required current
+    inputs. Record current tests and performance before retirement. Add only the
+    pim-ladybug build/schema scaffold and native_artifact integration target needed
+    to prove an immutable engine release/checksum, reported native/storage version,
+    memory/disk construction and platform dependencies. Mutable latest or silently
+    omitted dirty inputs fail this step. Preserve real stores. Produce baseline.json,
+    native-artifacts.json and baseline command receipts in attempt artifacts.
+    Unknown baseline failures are triaged individually, not waived wholesale.
+  attachments:
+  - plan-assets/implementation-contract.md
+  - references/source-map.md
+  executor:
+    kind: agent
+    role: plan-assets/roles/worker.md
+    cwd: repo
+  rework:
+    max_cycles: 2
+  checks:
+  - name: native-pin-and-api
+    argv:
+    - cargo
+    - test
+    - --locked
+    - -p
+    - pim-ladybug
+    - --test
+    - native_artifact
+    timeout: 1800
+  - name: core-baseline
+    argv:
+    - cargo
+    - test
+    - --locked
+    - -p
+    - pim-core
+    timeout: 600
+  outputs:
+  - captured-baseline
+  - immutable-native-contract
+  - baseline-measurements
+- id: core-boundary
+  title: Extract fallible graph access and complete-command transaction coordination
+  type: task
+  depends_on:
+  - baseline-native
+  description: Refactor pim-core store/merge/journal and their pim-app/readiness
+    consumers using the existing memory/reference implementation first. Replace
+    assumptions about borrowed full-Projection access with fallible reads or transaction-owned
+    views. Extract the deterministic reducer's complete hidden metadata. Introduce
+    a transaction coordinator covering an entire application command, including
+    multiple apply calls and config updates; retain original-event transport for
+    Git/export. Implement storage_contract tests for errors, rejected batches,
+    clock publication, multi-stage command rollback, metadata equality and reference
+    semantics. No database error may become empty/not-found. Do not change accepted
+    app behavior or final public defaults yet.
+  attachments:
+  - plan-assets/implementation-contract.md
+  - references/source-map.md
+  executor:
+    kind: agent
+    role: plan-assets/roles/worker.md
+    cwd: repo
+  rework:
+    max_cycles: 2
+  checks:
+  - name: transaction-and-reducer-boundary
+    argv:
+    - cargo
+    - test
+    - --locked
+    - -p
+    - pim-core
+    - --test
+    - storage_contract
+    timeout: 600
+  - name: app-reference-parity
+    argv:
+    - cargo
+    - test
+    - --locked
+    - -p
+    - pim-app
+    timeout: 1200
+  outputs:
+  - transaction-interface
+  - reducer-interface
+  - reference-parity
+- id: ladybug-store
+  title: Implement authoritative journal and rebuildable graph in one native transaction
+  type: task
+  depends_on:
+  - core-boundary
+  description: 'Implement pim-ladybug per contract sections 2-4: generic typed
+    schema, original event payloads, explicit edge identity, all reducer metadata,
+    read/query adapter, clocks and request-id outcomes in one transaction. Add
+    safe-open envelope and supported native/storage checks before writable open;
+    unknown/foreign/corrupt inputs are refused unchanged. Implement memory and
+    persistent construction, native rollback/error handling, original-event import
+    without restamping, verified rebuild and consistent export. Implement atomic_store
+    and format_admission integration targets with positive and negative controls.
+    Document physical schema, publication boundary and supported-format policy
+    in the crate and task artifact. No permanent full Rust Projection cache on
+    this path.'
+  attachments:
+  - plan-assets/implementation-contract.md
+  - references/source-map.md
+  executor:
+    kind: agent
+    role: plan-assets/roles/worker.md
+    cwd: repo
+  rework:
+    max_cycles: 2
+  checks:
+  - name: journal-graph-atomicity
+    argv:
+    - cargo
+    - test
+    - --locked
+    - -p
+    - pim-ladybug
+    - --test
+    - atomic_store
+    timeout: 900
+  - name: current-format-refusals
+    argv:
+    - cargo
+    - test
+    - --locked
+    - -p
+    - pim-ladybug
+    - --test
+    - format_admission
+    timeout: 900
+  outputs:
+  - native-store
+  - physical-schema
+  - safe-open-evidence
+- id: semantic-parity
+  title: Prove native materializer and real application query parity
+  type: task
+  depends_on:
+  - ladybug-store
+  description: Add pim-regression Ladybug loaders and ladybug_parity tests comparing
+    the real native graph against the Rust reference, including full private merge
+    state and original identities. Cover shuffled/duplicate and multiple-replica
+    histories, node/edge/ref/label lifecycle, floats and other supported values,
+    app pins/lineage, merged blocking cycles, ready/claim and provenance queries,
+    plus current process scenarios across issue/guidance/provenance/process apps.
+    Verify cold rebuild equals incremental state. Inject storage read failures
+    and assert errors propagate. Preserve historical fixtures and unchanged semantic
+    expectations. Passing the earlier journal-transport smoke test is insufficient.
+  attachments:
+  - plan-assets/implementation-contract.md
+  - references/source-map.md
+  executor:
+    kind: agent
+    role: plan-assets/roles/worker.md
+    cwd: repo
+  rework:
+    max_cycles: 2
+  checks:
+  - name: full-native-semantic-parity
+    argv:
+    - cargo
+    - test
+    - --locked
+    - -p
+    - pim-regression
+    - --test
+    - ladybug_parity
+    timeout: 1200
+  - name: complete-core-oracle
+    argv:
+    - cargo
+    - test
+    - --locked
+    - -p
+    - pim-core
+    timeout: 900
+  outputs:
+  - native-parity-report
+  - multi-app-oracles
+- id: owner-runtime
+  title: Implement private per-store owners, discovery and concurrent clients
+  type: task
+  depends_on:
+  - semantic-parity
+  description: 'Implement pim-owner and CLI owner entrypoints per contract section
+    5: private local IPC, persistent physical identity, generation/protocol checks,
+    startup/lifetime/maintenance locks, one Database object with bounded connections,
+    serialized writes and coherent transactional reads. Preserve per-client actor/replica/app
+    context. Add idempotent request outcome/status handling, bounded queue/timeouts,
+    idle and graceful shutdown. Discover shared worktree storage through Git common
+    directory with explicit isolation override. Never kill a live/unresponsive
+    mismatched owner. Implement owner_contract with actual subprocesses, real
+    linked worktrees, alias/copy/move cases, multiple independent stores, wrong/stale/live
+    endpoints, startup races, lost acknowledgements and owner-death recovery.
+    No global server or independent stale read handles.'
+  attachments:
+  - plan-assets/implementation-contract.md
+  - references/source-map.md
+  executor:
+    kind: agent
+    role: plan-assets/roles/worker.md
+    cwd: repo
+  rework:
+    max_cycles: 2
+  checks:
+  - name: owner-clients-and-worktrees
+    argv:
+    - cargo
+    - test
+    - --locked
+    - -p
+    - pim-owner
+    - --test
+    - owner_contract
+    timeout: 1200
+  - name: engine-crash-recovery
+    argv:
+    - cargo
+    - test
+    - --locked
+    - -p
+    - pim-ladybug
+    - --test
+    - recovery_contract
+    timeout: 1200
+  outputs:
+  - owner-protocol
+  - lifecycle-evidence
+  - worktree-routing
+- id: app-documents
+  title: Route app commands and EDN freeze/restore through Ladybug transactions
+  type: task
+  depends_on:
+  - owner-runtime
+  description: Update pim-app/pim-cli dispatch, config/app binding, generic/app/process
+    verbs and frozen document operations. Whole commands share one owner transaction;
+    state-dependent checks cannot run on stale client copies. Port all restore
+    conflict/idempotency/closure/value and no-clobber publication behavior from
+    SQLite using Ladybug's actual layout. Preserve original events, actors and
+    writer-session replicas. Keep existing file-document transport and explicit
+    Git semantics; no dual authority after freeze. Implement ladybug_documents
+    and ladybug_cli integration targets covering concurrent clients, app errors,
+    empty/absent/nonempty restore destinations and byte-preserving refusal. Stage
+    default locator changes for the retirement task.
+  attachments:
+  - plan-assets/implementation-contract.md
+  - references/source-map.md
+  executor:
+    kind: agent
+    role: plan-assets/roles/worker.md
+    cwd: repo
+  rework:
+    max_cycles: 2
+  checks:
+  - name: document-lifecycle-and-safety
+    argv:
+    - cargo
+    - test
+    - --locked
+    - -p
+    - pim-app
+    - --test
+    - ladybug_documents
+    timeout: 1200
+  - name: actual-cli-owner-path
+    argv:
+    - cargo
+    - test
+    - --locked
+    - -p
+    - pim-cli
+    - --test
+    - ladybug_cli
+    timeout: 1200
+  outputs:
+  - application-integration
+  - document-contract-parity
+- id: bindings-packages
+  title: Deliver and test compatible Rust, Node and Python clients
+  type: task
+  depends_on:
+  - app-documents
+  description: Update Rust public handles and Node/Python facades to use safe
+    memory/exclusive or persistent-owner modes. Select and implement a verified
+    owner executable distribution strategy per contract section 5; no arbitrary
+    PATH launch. Build actual installable local artifacts, not only cargo check.
+    Add scripts/check-ladybug-packages.sh which installs into isolated environments
+    and runs two independent clients plus CLI against one store, then independent
+    stores; verify current reads, per-session identities, errors, owner version
+    mismatch/missing binary, native artifact identity and process lifecycle. Cover
+    macOS arm64 and Linux x86_64 with recorded native linkage/dependencies and
+    unsupported-platform errors. Do not publish packages.
+  attachments:
+  - plan-assets/implementation-contract.md
+  - references/source-map.md
+  executor:
+    kind: agent
+    role: plan-assets/roles/worker.md
+    cwd: repo
+  rework:
+    max_cycles: 2
+  checks:
+  - name: installed-binding-concurrency
+    argv:
+    - bash
+    - scripts/check-ladybug-packages.sh
+    timeout: 1800
+  - name: binding-crate-tests
+    argv:
+    - cargo
+    - test
+    - --locked
+    - -p
+    - pim-node
+    - -p
+    - pim-py
+    timeout: 1200
+  outputs:
+  - installed-package-evidence
+  - platform-native-manifest
+- id: defaults-retirement
+  title: Switch defaults, retire SQLite and document measured behavior
+  type: task
+  depends_on:
+  - bindings-packages
+  description: Select Ladybug for new implicit project-local and central stores,
+    replacing both Git-first implicit discovery and SQLite fallback while respecting
+    explicitly configured Git. Refuse configured/existing SQLite stores unchanged
+    with actionable guidance; do not silently create replacement histories. Remove
+    pim-sqlite and production rusqlite dependencies after porting consumers. Retain
+    historical fixtures/docs as evidence. Add defaults_retirement regression tests
+    and scripts/bench-ladybug.sh comparing the captured identical 10k/20k baseline
+    with final graph/owner paths, reporting latency, cold/rebuild time and per-store/aggregate
+    resource use. Update ADR 0005/0006 and affected 0001 details, README/install/API/EDN
+    docs and docs/overview with implemented limits. Do not turn missing platform
+    runs or unrelated baseline failures into passes.
+  attachments:
+  - plan-assets/implementation-contract.md
+  - references/source-map.md
+  executor:
+    kind: agent
+    role: plan-assets/roles/worker.md
+    cwd: repo
+  rework:
+    max_cycles: 2
+  checks:
+  - name: default-routing-and-no-sqlite
+    argv:
+    - cargo
+    - test
+    - --locked
+    - -p
+    - pim-regression
+    - --test
+    - defaults_retirement
+    timeout: 1200
+  - name: measured-final-workloads
+    argv:
+    - bash
+    - scripts/bench-ladybug.sh
+    timeout: 1800
+  - name: complete-workspace
+    argv:
+    - cargo
+    - test
+    - --workspace
+    - --locked
+    timeout: 1800
+  outputs:
+  - sqlite-retirement-evidence
+  - comparative-measurements
+  - architecture-and-user-docs
+- id: independent-acceptance
+  title: Independently verify delivered capabilities and prepare operator landing
+    handoff
+  type: task
+  depends_on:
+  - defaults-retirement
+  description: In a fresh session inspect the actual diff against the captured
+    baseline and every criterion C1-C10. Rerun full tests and installed-package
+    behavior; independently exercise one failed command, one interrupted commit/retry,
+    same-store concurrent claims and separate-store isolation. Inspect native/materializer
+    metadata, supported formats, default routing, shipped dependency closure,
+    production owner permissions and actual platform receipts. Fail unresolved
+    correctness/safety failures or missing required capabilities. Record NONBLOCKING
+    findings and measured tradeoffs. Write acceptance.md and the implementation/landing
+    handoff in attempt artifacts. No product edits, code commits, live data operation,
+    deployment, publishing or upstream push. Report finite-budget failure to the
+    operator rather than silently expanding scope.
+  attachments:
+  - plan-assets/implementation-contract.md
+  - references/source-map.md
+  executor:
+    kind: agent
+    role: plan-assets/roles/reviewer.md
+    cwd: repo
+    allowed_operations:
+    - read-bundle
+    - write-artifacts
+  rework:
+    max_cycles: 1
+  checks:
+  - name: independently-repeated-workspace
+    argv:
+    - cargo
+    - test
+    - --workspace
+    - --locked
+    timeout: 1800
+  - name: independently-installed-bindings
+    argv:
+    - bash
+    - scripts/check-ladybug-packages.sh
+    timeout: 1800
+  outputs:
+  - independent-acceptance
+  - operator-landing-handoff
+criteria:
+- id: C1
+  text: The exact current source baseline is captured without losing unrelated
+    work, and every supported binary uses an immutable verified native engine
+    artifact rather than mutable latest.
+  verified_by:
+  - baseline-native
+  - bindings-packages
+  - independent-acceptance
+- id: C2
+  text: A complete application command atomically commits original journal events,
+    native graph, all merge/app/clock metadata and request outcome; rejection
+    and precommit death publish none of them.
+  verified_by:
+  - core-boundary
+  - ladybug-store
+  - owner-runtime
+  - app-documents
+  - independent-acceptance
+- id: C3
+  text: Native incremental and rebuilt projections match the reference including
+    private merge state, identities, typed values and multi-replica/reordered
+    histories; real application queries preserve accepted behavior.
+  verified_by:
+  - semantic-parity
+  - app-documents
+  - independent-acceptance
+- id: C4
+  text: Multiple client processes safely share a current-state owner per store;
+    independent stores operate concurrently; linked worktrees share only the resolved
+    store and explicit isolation remains possible.
+  verified_by:
+  - owner-runtime
+  - bindings-packages
+  - independent-acceptance
+- id: C5
+  text: Identity-aware private IPC, bounded resources, startup/lifetime/maintenance
+    locks, retry outcomes and lifecycle behavior refuse stale/wrong/live-ambiguous
+    owners and recover dead owners without cross-store interference.
+  verified_by:
+  - owner-runtime
+  - bindings-packages
+  - independent-acceptance
+- id: C6
+  text: Memory and persistent stores, safe-open, export/freeze/restore and no-clobber
+    publication preserve original events and refuse foreign/corrupt/unknown or
+    conflicting inputs unchanged; no real data migration occurs.
+  verified_by:
+  - ladybug-store
+  - app-documents
+  - independent-acceptance
+- id: C7
+  text: Actual installed CLI, Node and Python clients pass shared-store concurrency
+    and native/protocol compatibility tests on the initial macOS arm64 and Linux
+    x86_64 owner platforms.
+  verified_by:
+  - bindings-packages
+  - independent-acceptance
+- id: C8
+  text: New defaults select Ladybug, explicit Git behavior remains honest, configured
+    SQLite paths are refused unchanged, and no shipped dependency or normal Ladybug
+    execution path retains SQLite or a full duplicate Rust Projection.
+  verified_by:
+  - defaults-retirement
+  - independent-acceptance
+- id: C9
+  text: Comparable baseline/final workloads and resource measurements are retained,
+    historical regression evidence is preserved, and full required suites pass
+    without weakening expected semantics or hiding missing evidence.
+  verified_by:
+  - baseline-native
+  - semantic-parity
+  - defaults-retirement
+  - independent-acceptance
+- id: C10
+  text: ADR and overview/user documentation describe the delivered authority,
+    defaults, owner model, format/platform limits and measured tradeoffs; independent
+    acceptance records all material limits before operator-controlled landing.
+  verified_by:
+  - defaults-retirement
+  - independent-acceptance
