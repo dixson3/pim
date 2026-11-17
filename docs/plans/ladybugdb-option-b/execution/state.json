@@ -236,7 +236,27 @@
    "adapter": "acpx",
    "claimant": "run:acpx",
    "claimed_at": "2026-11-17T06:16:10.894395Z",
-   "decision": null,
+   "decision": {
+    "at": "2026-11-17T06:44:32.813086Z",
+    "controller": "agent-controller",
+    "decision": "accept",
+    "effect": "succeeded",
+    "evidence": [
+     "result.json status=succeeded; outputs native-store, physical-schema, safe-open-evidence all present",
+     "artifacts/receipts/check-journal-graph-atomicity.log: '$ cargo test --locked -p pim-ladybug --test atomic_store', cwd pim-ladybugdb-option-b, 'test result: ok. 14 passed; 0 failed', EXIT_CODE=0",
+     "artifacts/receipts/check-current-format-refusals.log: '$ cargo test --locked -p pim-ladybug --test format_admission', 'test result: ok. 12 passed; 0 failed', EXIT_CODE=0",
+     "repo crates/pim-ladybug/tests/atomic_store.rs has 14 #[test] and format_admission.rs has 12 #[test], matching the receipts",
+     "no crate source, Cargo.toml or Cargo.lock file is newer than the check receipts (find -newer returned nothing)",
+     "artifacts/ladybug-store.patch sha256 d1abd1da...caf55 matches ladybug-store.patch.sha256; git apply -R --check succeeds against the repo working tree; 14 files (pim-ladybug src/tests, minimal pim-core build_iota/SavepointId, Cargo.lock)",
+     "crates/pim-ladybug/src/store.rs: the only Projection use is fold_all (transient, verify/rebuild); module docs state no permanent Rust Projection",
+     "artifacts/physical-schema.md: layout, envelope fields, 12 tables plus relationships, indexes, publication boundary and supported-format policy",
+     "artifacts/safe-open-evidence.json: 24 refusal cases each with unchanged=true, verified via recursive byte snapshot taken twice, plus positive controls",
+     "supporting receipts: pim-ladybug-all (incl. native_artifact 11/11), pim-core-all, check-h0-all PASS, clippy and fmt-check EXIT_CODE=0; workspace-tests 735 pass with only the 4 surface_smoke PIM_REGRESSION_* precondition failures triaged in the baseline",
+     "artifacts/REPORT.md discloses residual risks: not yet routed into app/CLI/bindings, genuine COMMIT failure only exercised via injection, owner-runtime locks/recovery deferred, Linux x86_64 not built, no 10k-node measurement"
+    ],
+    "reason": "Worker status is succeeded. Both required acceptance checks have exit-0 receipts from the bound isolated repo (/Users/james/workspace/dixson3/pim-ladybugdb-option-b): journal-graph-atomicity (cargo test --locked -p pim-ladybug --test atomic_store) passed 14/14, and current-format-refusals (cargo test --locked -p pim-ladybug --test format_admission) passed 12/12. Those counts match the #[test] counts in the two target files. No pim-ladybug, pim-core or Cargo manifest/lock file changed after the check receipts were written, so the receipts reflect the submitted code. The controller packet's checks array is empty, so check status rests on these receipts; the runner must confirm its own check results before enforcing. All three declared outputs are present and credible. native-store: crates/pim-ladybug has schema, codec, repo, envelope, store and error modules; persistent and in-memory construction; one native transaction per command covering events, clocks, graph, commit record and request receipt; import without re-stamping; verified rebuild; consistent export. The only Rust Projection is a transient one inside fold_all, used by verify and rebuild. physical-schema: physical-schema.md documents the tables, keys, indexes, publication boundary and supported-format policy, sourced from schema.rs, store.rs and envelope.rs. safe-open-evidence: safe-open-evidence.json records 24 refusal cases, each checked twice against a byte snapshot, plus positive controls. The 14-file patch matches its sha256 and reverse-applies cleanly. Supporting receipts also pass: native_artifact 11/11, pim-core, check-h0 all, clippy -D warnings and fmt. In the workspace run, the only failures are the 4 surface_smoke harness-precondition failures already triaged in the baseline. Residual risks are disclosed and fall to later nodes (routing, owner-runtime, Linux build, performance). Nothing was committed.",
+    "revision": 65
+   },
    "id": "product:ladybug-store#1",
    "n": 1,
    "node": "ladybug-store",
@@ -319,9 +339,9 @@
     },
     "session": "momo-ladybugdb-option-b-ladybug-store-fb554f6e10ced0ec5378"
    },
-   "result": null,
+   "result": "execution/blobs/results/25dbb67b58a2aae8e64f57ab4c9b2f6d50ca5ab856e61328f19880a44a4ee6e7.json",
    "run": "product",
-   "state": "running"
+   "state": "decided"
   },
   "review-1:review/conformance#1": {
    "adapter": "internal",
@@ -571,6 +591,27 @@
    ],
    "reason": "Worker status is succeeded and both required acceptance checks (transaction-and-reducer-boundary: cargo test --locked -p pim-core --test storage_contract; app-reference-parity: cargo test --locked -p pim-app) pass in final-state receipts with EXIT_CODE=0. The declared outputs (transaction-interface, reducer-interface, reference-parity) are backed by files that exist in the isolated repo, a hash-verified patch that reverse-applies cleanly, and a report covering the required storage_contract scenarios. The source checkout was not modified. Note: the controller packet's runner checks array is empty, so this assessment relies on the worker's receipts. The runner should confirm the checks itself.",
    "revision": 57
+  },
+  "product:ladybug-store#1": {
+   "at": "2026-11-17T06:44:32.813086Z",
+   "controller": "agent-controller",
+   "decision": "accept",
+   "effect": "succeeded",
+   "evidence": [
+    "result.json status=succeeded; outputs native-store, physical-schema, safe-open-evidence all present",
+    "artifacts/receipts/check-journal-graph-atomicity.log: '$ cargo test --locked -p pim-ladybug --test atomic_store', cwd pim-ladybugdb-option-b, 'test result: ok. 14 passed; 0 failed', EXIT_CODE=0",
+    "artifacts/receipts/check-current-format-refusals.log: '$ cargo test --locked -p pim-ladybug --test format_admission', 'test result: ok. 12 passed; 0 failed', EXIT_CODE=0",
+    "repo crates/pim-ladybug/tests/atomic_store.rs has 14 #[test] and format_admission.rs has 12 #[test], matching the receipts",
+    "no crate source, Cargo.toml or Cargo.lock file is newer than the check receipts (find -newer returned nothing)",
+    "artifacts/ladybug-store.patch sha256 d1abd1da...caf55 matches ladybug-store.patch.sha256; git apply -R --check succeeds against the repo working tree; 14 files (pim-ladybug src/tests, minimal pim-core build_iota/SavepointId, Cargo.lock)",
+    "crates/pim-ladybug/src/store.rs: the only Projection use is fold_all (transient, verify/rebuild); module docs state no permanent Rust Projection",
+    "artifacts/physical-schema.md: layout, envelope fields, 12 tables plus relationships, indexes, publication boundary and supported-format policy",
+    "artifacts/safe-open-evidence.json: 24 refusal cases each with unchanged=true, verified via recursive byte snapshot taken twice, plus positive controls",
+    "supporting receipts: pim-ladybug-all (incl. native_artifact 11/11), pim-core-all, check-h0-all PASS, clippy and fmt-check EXIT_CODE=0; workspace-tests 735 pass with only the 4 surface_smoke PIM_REGRESSION_* precondition failures triaged in the baseline",
+    "artifacts/REPORT.md discloses residual risks: not yet routed into app/CLI/bindings, genuine COMMIT failure only exercised via injection, owner-runtime locks/recovery deferred, Linux x86_64 not built, no 10k-node measurement"
+   ],
+   "reason": "Worker status is succeeded. Both required acceptance checks have exit-0 receipts from the bound isolated repo (/Users/james/workspace/dixson3/pim-ladybugdb-option-b): journal-graph-atomicity (cargo test --locked -p pim-ladybug --test atomic_store) passed 14/14, and current-format-refusals (cargo test --locked -p pim-ladybug --test format_admission) passed 12/12. Those counts match the #[test] counts in the two target files. No pim-ladybug, pim-core or Cargo manifest/lock file changed after the check receipts were written, so the receipts reflect the submitted code. The controller packet's checks array is empty, so check status rests on these receipts; the runner must confirm its own check results before enforcing. All three declared outputs are present and credible. native-store: crates/pim-ladybug has schema, codec, repo, envelope, store and error modules; persistent and in-memory construction; one native transaction per command covering events, clocks, graph, commit record and request receipt; import without re-stamping; verified rebuild; consistent export. The only Rust Projection is a transient one inside fold_all, used by verify and rebuild. physical-schema: physical-schema.md documents the tables, keys, indexes, publication boundary and supported-format policy, sourced from schema.rs, store.rs and envelope.rs. safe-open-evidence: safe-open-evidence.json records 24 refusal cases, each checked twice against a byte snapshot, plus positive controls. The 14-file patch matches its sha256 and reverse-applies cleanly. Supporting receipts also pass: native_artifact 11/11, pim-core, check-h0 all, clippy -D warnings and fmt. In the workspace run, the only failures are the 4 surface_smoke harness-precondition failures already triaged in the baseline. Residual risks are disclosed and fall to later nodes (routing, owner-runtime, Linux build, performance). Nothing was committed.",
+   "revision": 65
   },
   "review-1:review/conformance#1": {
    "at": "2026-11-17T04:30:51.122995Z",
@@ -880,6 +921,21 @@
    "at": "2026-11-17T06:16:10.928010Z",
    "event": "claim",
    "revision": 59
+  },
+  {
+   "at": "2026-11-17T06:43:32.174094Z",
+   "event": "bindings recorded: ['repo', 'source']",
+   "revision": 63
+  },
+  {
+   "at": "2026-11-17T06:43:32.210736Z",
+   "event": "resume reconciliation",
+   "revision": 64
+  },
+  {
+   "at": "2026-11-17T06:44:32.813135Z",
+   "event": "decision for product:ladybug-store#1",
+   "revision": 65
   }
  ],
  "identity": {
@@ -968,11 +1024,20 @@
    },
    "host": "d3-mbp-m5.local",
    "kind": "bindings"
+  },
+  {
+   "at": "2026-11-17T06:43:32.173925Z",
+   "bindings": {
+    "repo": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b",
+    "source": "/Users/james/workspace/dixson3/pim"
+   },
+   "host": "d3-mbp-m5.local",
+   "kind": "bindings"
   }
  ],
  "plan_id": "ladybugdb-option-b",
  "planning": null,
- "revision": 62,
+ "revision": 65,
  "runs": {
   "product": {
    "created_at": "2026-11-17T05:25:50.639522Z",
@@ -1019,7 +1084,7 @@
       "product:ladybug-store#1"
      ],
      "cycles": 0,
-     "state": "running"
+     "state": "succeeded"
     },
     "owner-runtime": {
      "attempts": [],
