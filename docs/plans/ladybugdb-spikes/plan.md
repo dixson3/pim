@@ -1,6 +1,6 @@
 # LadybugDB backend spikes
 
-Status: executing (operator authorized 2026-11-16)
+Status: completed feasibility investigation (operator authorized 2026-11-16; evidence recorded 2026-11-17 UTC)
 Tracking: local bead `pim-mqb`; related existing investigation https://github.com/dixson3/pim/issues/49.
 
 ## Scope
@@ -18,3 +18,5 @@ Use Python via uv for executable orchestration and a standalone Rust crate for n
 ## Deliverables
 
 Reproducible probes, machine-readable receipts, comparison report with recommendation and explicit untested boundaries. Execution worklist/status lives in beads; this file records scope and authority only. No adoption decision is implied by a passing spike.
+
+Completed evidence: [investigation report](../../research/003-ladybugdb-backends/README.md). All three Python suites and both Rust executables pass; Ruff and uv-environment Pyright pass. B is recommended as the next integration candidate with per-store ownership. Native materializer equivalence, application-query parity and production lifecycle/packaging remain adoption work, not delivered product capabilities. Overview checked: no update because no ADR decision or product implementation milestone occurred.
