@@ -232,6 +232,97 @@
    "run": "product",
    "state": "decided"
   },
+  "product:bindings-packages#1": {
+   "adapter": "acpx",
+   "claimant": "run:acpx",
+   "claimed_at": "2026-11-17T23:25:15.507730Z",
+   "decision": null,
+   "id": "product:bindings-packages#1",
+   "n": 1,
+   "node": "bindings-packages",
+   "packet": "execution/blobs/packets/335bd82b376512e06dde0c0d16cee5572a1c9d55f7f753933b84f115ace7b6ea.json",
+   "receipt": {
+    "acpx_version": "0.22.0",
+    "adapter": "acpx",
+    "agent": "claude",
+    "cwd": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b",
+    "deadline": 1794972322.164613,
+    "effective": {
+     "agent": "claude",
+     "config": {},
+     "config_source": "cli",
+     "model": "opus",
+     "permission": "approve-all",
+     "session_policy": "fresh-per-attempt",
+     "timeout": 14400
+    },
+    "identity": {
+     "attempt": "product:bindings-packages#1",
+     "bundle_uid": "a5cbcc9beda24f0db52eb06cbac1d5f5",
+     "generation": 1,
+     "group": "attempt:product:bindings-packages#1",
+     "host": "d3-mbp-m5.local",
+     "location": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b",
+     "node": "bindings-packages",
+     "plan_id": "ladybugdb-option-b",
+     "policy": "fresh-per-attempt",
+     "role": "plan-assets/roles/worker.md",
+     "run": "product",
+     "schema": "momotron-session-identity/1",
+     "session_name": "momo-ladybugdb-option-b-bindings-packages-65858969173b0532d1bd",
+     "session_plan": {
+      "action": "fresh",
+      "generation": 1,
+      "key": null,
+      "problem": null,
+      "reason": "fresh-per-attempt"
+     }
+    },
+    "launched_at": "2026-11-17T23:25:22.164554Z",
+    "log": "execution/attempts/product@bindings-packages#1/adapter.log",
+    "native": {
+     "acp_session_id": "6bc768e8-4134-4115-a4f1-7fce1a0930d1",
+     "acpx_record_id": "fbaddf01-0ee6-494a-bfef-b50ae3f27c8e",
+     "agent_session_id": null,
+     "available": true,
+     "available_model_count": 14,
+     "closed": false,
+     "config_option_ids": [
+      "effort",
+      "fast",
+      "mode",
+      "model",
+      "ultracode"
+     ],
+     "current_model_id": "opus",
+     "model_control": "config_option",
+     "usage_tokens": null
+    },
+    "phase": "launched",
+    "pid": 61561,
+    "process": {
+     "pgid": 61561,
+     "started": "Tue Nov 17 15:25:22 2026"
+    },
+    "recorded_at": "2026-11-17T23:25:15.890948Z",
+    "selection": {
+     "acknowledged": true,
+     "effective_model": "opus",
+     "options": {
+      "model": {
+       "acknowledged": true,
+       "effective": "opus",
+       "requested": "opus"
+      }
+     },
+     "requested_model": "opus"
+    },
+    "session": "momo-ladybugdb-option-b-bindings-packages-65858969173b0532d1bd"
+   },
+   "result": null,
+   "run": "product",
+   "state": "running"
+  },
   "product:core-boundary#1": {
    "adapter": "acpx",
    "claimant": "run:acpx",
@@ -1525,6 +1616,16 @@
    "at": "2026-11-17T23:24:44.874463Z",
    "event": "decision for product:app-documents#1",
    "revision": 97
+  },
+  {
+   "at": "2026-11-17T23:25:15.124494Z",
+   "event": "bindings recorded: ['repo', 'source']",
+   "revision": 98
+  },
+  {
+   "at": "2026-11-17T23:25:15.641437Z",
+   "event": "claim",
+   "revision": 99
   }
  ],
  "identity": {
@@ -1694,11 +1795,20 @@
    },
    "host": "d3-mbp-m5.local",
    "kind": "bindings"
+  },
+  {
+   "at": "2026-11-17T23:25:15.124122Z",
+   "bindings": {
+    "repo": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b",
+    "source": "/Users/james/workspace/dixson3/pim"
+   },
+   "host": "d3-mbp-m5.local",
+   "kind": "bindings"
   }
  ],
  "plan_id": "ladybugdb-option-b",
  "planning": null,
- "revision": 97,
+ "revision": 102,
  "runs": {
   "product": {
    "created_at": "2026-11-17T05:25:50.639522Z",
@@ -1721,9 +1831,11 @@
      "state": "succeeded"
     },
     "bindings-packages": {
-     "attempts": [],
+     "attempts": [
+      "product:bindings-packages#1"
+     ],
      "cycles": 0,
-     "state": "pending"
+     "state": "running"
     },
     "core-boundary": {
      "attempts": [
