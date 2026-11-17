@@ -542,6 +542,16 @@
    "at": "2026-11-17T05:30:57.861921Z",
    "event": "resume reconciliation",
    "revision": 40
+  },
+  {
+   "at": "2026-11-17T05:31:28.082334Z",
+   "event": "bindings recorded: ['repo', 'source']",
+   "revision": 41
+  },
+  {
+   "at": "2026-11-17T05:31:28.122346Z",
+   "event": "resume reconciliation",
+   "revision": 42
   }
  ],
  "identity": {
@@ -567,11 +577,20 @@
    },
    "host": "d3-mbp-m5.local",
    "kind": "bindings"
+  },
+  {
+   "at": "2026-11-17T05:31:28.082181Z",
+   "bindings": {
+    "repo": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b",
+    "source": "/Users/james/workspace/dixson3/pim"
+   },
+   "host": "d3-mbp-m5.local",
+   "kind": "bindings"
   }
  ],
  "plan_id": "ladybugdb-option-b",
  "planning": null,
- "revision": 40,
+ "revision": 42,
  "runs": {
   "product": {
    "created_at": "2026-11-17T05:25:50.639522Z",
