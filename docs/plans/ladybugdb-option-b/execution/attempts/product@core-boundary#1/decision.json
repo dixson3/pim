@@ -1,0 +1,16 @@
+{
+  "decision": "accept",
+  "reason": "Worker status is succeeded and both required acceptance checks (transaction-and-reducer-boundary: cargo test --locked -p pim-core --test storage_contract; app-reference-parity: cargo test --locked -p pim-app) pass in final-state receipts with EXIT_CODE=0. The declared outputs (transaction-interface, reducer-interface, reference-parity) are backed by files that exist in the isolated repo, a hash-verified patch that reverse-applies cleanly, and a report covering the required storage_contract scenarios. The source checkout was not modified. Note: the controller packet's runner checks array is empty, so this assessment relies on the worker's receipts. The runner should confirm the checks itself.",
+  "evidence": [
+    "result.json status=succeeded; outputs transaction-interface, reducer-interface, reference-parity all present",
+    "receipts/final-transaction-and-reducer-boundary.log: storage_contract 15 passed, 0 failed, EXIT_CODE=0 (errors/read faults never not-found, rejected batches, clock publication after commit, commit failure, multi-stage multi-namespace rollback, savepoints, hidden-metadata equality, replay/reference semantics)",
+    "receipts/final-app-reference-parity.log: all pim-app test binaries ok, EXIT_CODE=0 (169/169 incl. new command_transaction 4/4 on real SQLite)",
+    "Supplementary: fmt and clippy -D warnings EXIT_CODE=0; check-h0 all PASS; binding parity 15 steps PASS; doc parity 44 steps PASS",
+    "workspace-tests.log: the only failures are surface_smoke PIM_REGRESSION_* env-precondition panics (isolation.rs:115), matching the baseline triage; they pass under check-h0 all",
+    "Deliverable files exist in /Users/james/workspace/dixson3/pim-ladybugdb-option-b: crates/pim-core/src/txn.rs, read.rs, tests/storage_contract.rs, crates/pim-app/tests/command_transaction.rs",
+    "core-boundary.patch sha256 c9fea6b0…c893b74 matches the .sha256 file; git apply --reverse --check succeeds on the working tree",
+    "Source checkout /Users/james/workspace/dixson3/pim has no txn.rs/read.rs/storage_contract.rs and no crates files newer than packet.json, so it was left unchanged",
+    "Residual risks recorded by the worker: failing commands now roll back earlier writes (intended by the contract); init's .pim/pim.toml write is outside the store transaction; Git multi-namespace commits are not atomic; some document internals are not yet converted and are deferred to later nodes",
+    "Controller packet checks=[]; no runner-produced check results were available to cross-check"
+  ]
+}
