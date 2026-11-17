@@ -1,0 +1,136 @@
+{
+ "allowed_operations": [
+  "read-bundle",
+  "write-reviews"
+ ],
+ "artifact_dir": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/execution/attempts/review-1@review~portability#1/artifacts",
+ "attempt": "review-1:review/portability#1",
+ "bindings": {},
+ "bundle": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b",
+ "checks": [],
+ "definition_digest": "4273f4ba181d5a268f21e9c5860196f81e1bd55f24b75672ec7a3ea57471e17c",
+ "dependency_outputs": {
+  "review/conformance": {
+   "artifact_dir": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/execution/attempts/review-1@review~conformance#1/artifacts",
+   "artifacts": [
+    "reviews/conformance-20261117T043050946502Z.md"
+   ],
+   "outputs": {
+    "concerns": [],
+    "review": "reviews/conformance-20261117T043050946502Z.md",
+    "route": "pass"
+   },
+   "state": "succeeded",
+   "summary": "0 concern(s); verdict pass"
+  },
+  "review/red-team": {
+   "artifact_dir": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/execution/attempts/review-1@review~red-team#1/artifacts",
+   "artifacts": [
+    "reviews/red-team-review-1-review-red-team-1.md"
+   ],
+   "outputs": {
+    "review": "reviews/red-team-review-1-review-red-team-1.md",
+    "route": "pass"
+   },
+   "state": "succeeded",
+   "summary": "Independent plan review passed: 0 BLOCKING, 1 NONBLOCKING historical-probe reproducibility concern, and 3 DEFERRED checks assigned to existing implementation and independent-acceptance tasks. Human approval remains pending."
+  },
+  "review/verdict": {
+   "artifact_dir": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/execution/attempts/review-1@review~verdict#1/artifacts",
+   "artifacts": [],
+   "outputs": {
+    "candidates": [
+     "pass"
+    ],
+    "route": "pass"
+   },
+   "selection": "pass",
+   "state": "succeeded",
+   "summary": "route proposed by predecessors: pass"
+  }
+ },
+ "independent": false,
+ "instructions": "Do only this node. Write the result JSON to result_path; put files in artifact_dir. Write permissions are exactly those in write_scope (allowed destinations; protected paths stay read-only), and never resolve a human gate.",
+ "node": {
+  "description": "",
+  "id": "review/portability",
+  "inputs": [],
+  "kind": "task",
+  "outcomes": [],
+  "outputs": [],
+  "params": {},
+  "process": "planning-review",
+  "source": {
+   "node": "portability",
+   "process": "planning-review"
+  },
+  "title": "Portability validation"
+ },
+ "objective": "Replace SQLite with LadybugDB for in-memory and persistent PIM journal and graph storage, preserving original-event authority and supporting concurrent clients per store plus independent owners across repositories and worktrees.",
+ "permissions": "You may write only these destinations:\n- /Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/execution/attempts/review-1@review~portability#1/result.json \u2014 result JSON (this attempt)\n- /Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/execution/attempts/review-1@review~portability#1/artifacts/ \u2014 files you produce (this attempt)\n- /Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/reviews/ \u2014 bundle reviews\nThese are the only paths under execution/ you may write. Everything below stays read-only, even where it lies inside an allowed directory:\n- /Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/plan.yaml\n- /Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/plan-assets/\n- /Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/processes/\n- /Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/planning/\n- /Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/execution/state.json\n- /Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/execution/blobs/\n- /Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/execution/attempts/ (every other attempt, and this attempt's packet.json)\nNever resolve a human gate or invent operator evidence.",
+ "phase": "review",
+ "plan_id": "ladybugdb-option-b",
+ "process_dir": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/processes/planning-review",
+ "result_path": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/execution/attempts/review-1@review~portability#1/result.json",
+ "result_schema": {
+  "additionalProperties": false,
+  "properties": {
+   "artifacts": {
+    "items": {
+     "type": "string"
+    },
+    "type": "array"
+   },
+   "outputs": {
+    "type": "object"
+   },
+   "status": {
+    "enum": [
+     "succeeded",
+     "failed"
+    ]
+   },
+   "summary": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "status"
+  ],
+  "type": "object"
+ },
+ "role": {
+  "path": null,
+  "text": null
+ },
+ "run": "review-1",
+ "run_kind": "review",
+ "schema": "momotron-packet/1",
+ "session": null,
+ "working_dir": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b",
+ "write_scope": {
+  "allowed": [
+   {
+    "path": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/execution/attempts/review-1@review~portability#1/result.json",
+    "what": "result JSON (this attempt)"
+   },
+   {
+    "path": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/execution/attempts/review-1@review~portability#1/artifacts/",
+    "what": "files you produce (this attempt)"
+   },
+   {
+    "path": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/reviews/",
+    "what": "bundle reviews"
+   }
+  ],
+  "protected": [
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/plan.yaml",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/plan-assets/",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/processes/",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/planning/",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/execution/state.json",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/execution/blobs/",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/execution/attempts/ (every other attempt, and this attempt's packet.json)"
+  ]
+ }
+}
