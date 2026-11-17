@@ -1,5 +1,17 @@
 {
- "approvals": [],
+ "approvals": [
+  {
+   "actor": "james-dixson",
+   "at": "2026-11-17T05:25:50.621950Z",
+   "authority": "designated-gate",
+   "digest": "4dd7a68bdab15f959fe6857d754c2d0cce1282298a27bccfdd21239ea88dbcc1",
+   "evidence": "approve the plan, then use a momotron controller/worker acpx pair to implement the plan with opus-5-5",
+   "gate": "review/approval",
+   "review_process": "planning-review",
+   "review_process_digest": "4a5ccf44386e350b1495ff9159799c9b9d13a3d029123e3d060a67991929a465",
+   "review_run": "review-2"
+  }
+ ],
  "attempts": {
   "review-1:review/conformance#1": {
    "adapter": "internal",
@@ -410,14 +422,74 @@
    "at": "2026-11-17T04:38:22.848775Z",
    "event": "decision for review-2:review/portability#1",
    "revision": 32
+  },
+  {
+   "at": "2026-11-17T05:25:50.639557Z",
+   "event": "gate review/approval approve by james-dixson",
+   "revision": 33
   }
  ],
  "locked_digest": null,
  "observations": [],
  "plan_id": "ladybugdb-option-b",
  "planning": null,
- "revision": 32,
+ "revision": 33,
  "runs": {
+  "product": {
+   "created_at": "2026-11-17T05:25:50.639522Z",
+   "digest": "4dd7a68bdab15f959fe6857d754c2d0cce1282298a27bccfdd21239ea88dbcc1",
+   "id": "product",
+   "kind": "product",
+   "nodes": {
+    "app-documents": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    },
+    "baseline-native": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    },
+    "bindings-packages": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    },
+    "core-boundary": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    },
+    "defaults-retirement": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    },
+    "independent-acceptance": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    },
+    "ladybug-store": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    },
+    "owner-runtime": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    },
+    "semantic-parity": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    }
+   },
+   "process_digest": null,
+   "status": "active"
+  },
   "review-1": {
    "created_at": "2026-11-17T04:30:50.564372Z",
    "digest": "4273f4ba181d5a268f21e9c5860196f81e1bd55f24b75672ec7a3ea57471e17c",
@@ -480,16 +552,25 @@
    "status": "superseded"
   },
   "review-2": {
+   "approval_recorded": true,
    "created_at": "2026-11-17T04:35:56.141907Z",
    "digest": "4dd7a68bdab15f959fe6857d754c2d0cce1282298a27bccfdd21239ea88dbcc1",
    "extended": false,
+   "finished_at": "2026-11-17T05:25:50.617033Z",
    "id": "review-2",
    "kind": "review",
    "nodes": {
     "review/approval": {
      "attempts": [],
      "cycles": 0,
-     "state": "pending"
+     "gate": {
+      "actor": "james-dixson",
+      "at": "2026-11-17T05:25:50.612531Z",
+      "evidence": "approve the plan, then use a momotron controller/worker acpx pair to implement the plan with opus-5-5",
+      "outcome": "approve"
+     },
+     "selection": "approve",
+     "state": "succeeded"
     },
     "review/conformance": {
      "attempts": [
@@ -501,7 +582,7 @@
     "review/end": {
      "attempts": [],
      "cycles": 0,
-     "state": "pending"
+     "state": "succeeded"
     },
     "review/portability": {
      "attempts": [
@@ -538,7 +619,7 @@
    },
    "process_digest": "4a5ccf44386e350b1495ff9159799c9b9d13a3d029123e3d060a67991929a465",
    "started_by": "james-dixson",
-   "status": "active"
+   "status": "approved"
   }
  },
  "schema_version": 2
