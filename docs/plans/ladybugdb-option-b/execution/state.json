@@ -13,6 +13,97 @@
   }
  ],
  "attempts": {
+  "product:app-documents#1": {
+   "adapter": "acpx",
+   "claimant": "run:acpx",
+   "claimed_at": "2026-11-17T22:43:33.416296Z",
+   "decision": null,
+   "id": "product:app-documents#1",
+   "n": 1,
+   "node": "app-documents",
+   "packet": "execution/blobs/packets/a695a11f1693cccb9d104440fd71e9a118837cf83a66bb97cf9a8cdef0b2a763.json",
+   "receipt": {
+    "acpx_version": "0.22.0",
+    "adapter": "acpx",
+    "agent": "claude",
+    "cwd": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b",
+    "deadline": 1794969819.105403,
+    "effective": {
+     "agent": "claude",
+     "config": {},
+     "config_source": "cli",
+     "model": "opus",
+     "permission": "approve-all",
+     "session_policy": "fresh-per-attempt",
+     "timeout": 14400
+    },
+    "identity": {
+     "attempt": "product:app-documents#1",
+     "bundle_uid": "a5cbcc9beda24f0db52eb06cbac1d5f5",
+     "generation": 1,
+     "group": "attempt:product:app-documents#1",
+     "host": "d3-mbp-m5.local",
+     "location": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b",
+     "node": "app-documents",
+     "plan_id": "ladybugdb-option-b",
+     "policy": "fresh-per-attempt",
+     "role": "plan-assets/roles/worker.md",
+     "run": "product",
+     "schema": "momotron-session-identity/1",
+     "session_name": "momo-ladybugdb-option-b-app-documents-3f7f15904c74c108685c",
+     "session_plan": {
+      "action": "fresh",
+      "generation": 1,
+      "key": null,
+      "problem": null,
+      "reason": "fresh-per-attempt"
+     }
+    },
+    "launched_at": "2026-11-17T22:43:39.105357Z",
+    "log": "execution/attempts/product@app-documents#1/adapter.log",
+    "native": {
+     "acp_session_id": "f329854b-afb9-44e2-a0e1-8250bf571974",
+     "acpx_record_id": "98441fab-cf94-4b55-ad4b-c2f5141ad1b8",
+     "agent_session_id": null,
+     "available": true,
+     "available_model_count": 14,
+     "closed": false,
+     "config_option_ids": [
+      "effort",
+      "fast",
+      "mode",
+      "model",
+      "ultracode"
+     ],
+     "current_model_id": "opus",
+     "model_control": "config_option",
+     "usage_tokens": null
+    },
+    "phase": "launched",
+    "pid": 98478,
+    "process": {
+     "pgid": 98478,
+     "started": "Tue Nov 17 14:43:39 2026"
+    },
+    "recorded_at": "2026-11-17T22:43:33.788685Z",
+    "selection": {
+     "acknowledged": true,
+     "effective_model": "opus",
+     "options": {
+      "model": {
+       "acknowledged": true,
+       "effective": "opus",
+       "requested": "opus"
+      }
+     },
+     "requested_model": "opus"
+    },
+    "session": "momo-ladybugdb-option-b-app-documents-3f7f15904c74c108685c"
+   },
+   "result": null,
+   "run": "product",
+   "state": "running"
+  },
   "product:baseline-native#1": {
    "adapter": "acpx",
    "claimant": "run:acpx",
@@ -1370,6 +1461,16 @@
    "at": "2026-11-17T22:43:02.700882Z",
    "event": "decision for product:owner-runtime#2",
    "revision": 89
+  },
+  {
+   "at": "2026-11-17T22:43:32.986707Z",
+   "event": "bindings recorded: ['repo', 'source']",
+   "revision": 90
+  },
+  {
+   "at": "2026-11-17T22:43:33.532463Z",
+   "event": "claim",
+   "revision": 91
   }
  ],
  "identity": {
@@ -1521,11 +1622,20 @@
    },
    "host": "d3-mbp-m5.local",
    "kind": "bindings"
+  },
+  {
+   "at": "2026-11-17T22:43:32.986373Z",
+   "bindings": {
+    "repo": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b",
+    "source": "/Users/james/workspace/dixson3/pim"
+   },
+   "host": "d3-mbp-m5.local",
+   "kind": "bindings"
   }
  ],
  "plan_id": "ladybugdb-option-b",
  "planning": null,
- "revision": 89,
+ "revision": 94,
  "runs": {
   "product": {
    "created_at": "2026-11-17T05:25:50.639522Z",
@@ -1534,9 +1644,11 @@
    "kind": "product",
    "nodes": {
     "app-documents": {
-     "attempts": [],
+     "attempts": [
+      "product:app-documents#1"
+     ],
      "cycles": 0,
-     "state": "pending"
+     "state": "running"
     },
     "baseline-native": {
      "attempts": [

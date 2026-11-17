@@ -1,0 +1,519 @@
+{
+ "schema": "momotron-packet/1",
+ "plan_id": "ladybugdb-option-b",
+ "objective": "Replace SQLite with LadybugDB for in-memory and persistent PIM journal and graph storage, preserving original-event authority and supporting concurrent clients per store plus independent owners across repositories and worktrees.",
+ "definition_digest": "4dd7a68bdab15f959fe6857d754c2d0cce1282298a27bccfdd21239ea88dbcc1",
+ "run": "product",
+ "run_kind": "product",
+ "phase": "product",
+ "attempt": "product:app-documents#1",
+ "node": {
+  "id": "app-documents",
+  "kind": "task",
+  "title": "Route app commands and EDN freeze/restore through Ladybug transactions",
+  "description": "Update pim-app/pim-cli dispatch, config/app binding, generic/app/process verbs and frozen document operations. Whole commands share one owner transaction; state-dependent checks cannot run on stale client copies. Port all restore conflict/idempotency/closure/value and no-clobber publication behavior from SQLite using Ladybug's actual layout. Preserve original events, actors and writer-session replicas. Keep existing file-document transport and explicit Git semantics; no dual authority after freeze. Implement ladybug_documents and ladybug_cli integration targets covering concurrent clients, app errors, empty/absent/nonempty restore destinations and byte-preserving refusal. Stage default locator changes for the retirement task.",
+  "params": {},
+  "inputs": [],
+  "outputs": [
+   "application-integration",
+   "document-contract-parity"
+  ],
+  "outcomes": [],
+  "process": null,
+  "source": {
+   "step": "app-documents"
+  }
+ },
+ "role": {
+  "path": "plan-assets/roles/worker.md",
+  "text": "# Implementation worker\n\nExecute only the assigned product task after Momotron's designated plan approval. Read its packet, the implementation contract and dependency outputs. Work only in the bound implementation `repo` checkout and your attempt artifacts. The `source` binding is read-only; baseline capture may read it but never modify its files, index, branches or stores. Require distinct canonical source/repo paths before any product writes. Do not modify the planning bundle definition, frozen processes or ledger. Use the Momotron result schema and submit through the runner.\n\nPreserve the captured baseline and unrelated user edits. Do not change real PIM/beads stores, migrate data, deploy, publish, push or commit product code. Keep tests meaningful: exercise the real changed path, assert positive behavior and at least one relevant refusal/failure, and do not weaken historical oracles to fit the new engine. Future named test targets must be implemented before their task can pass. Report failures honestly; do not turn missing tools/inputs into successful checks.\n\nA failed task may repair within its scope and finite retry budget. If an architectural requirement is infeasible, report the blocker with evidence; do not silently choose a different backend, rule semantics, deployment model or platform policy. Document actual native build identity and any test limits. Run the assigned checks, inspect changed code, and produce a concise artifact with paths, commands, outcomes and residual risks. Tests run under the existing Rust toolchain; Python helpers use uv.\n"
+ },
+ "bundle": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b",
+ "process_dir": null,
+ "dependency_outputs": {
+  "baseline-native": {
+   "state": "succeeded",
+   "outputs": {
+    "baseline-measurements": {
+     "harness": "artifacts/baseline-bench/",
+     "raw": "artifacts/baseline-measurements/",
+     "summary": "artifacts/baseline.json#performance_baseline"
+    },
+    "captured-baseline": {
+     "baseline": "artifacts/baseline.json",
+     "fixture_inventory": "artifacts/fixture-inventory.json",
+     "import_mismatches": 0,
+     "repo_head": "1dcdd08d611a2c25b00b5d7a90a6d98a97b429c3",
+     "source_head_at_capture": "4e6ec4ddd9f83fe423157cf301b92b6bea0505ed",
+     "source_manifest": "artifacts/source-capture.json",
+     "source_postcheck": "artifacts/source-postcheck.json"
+    },
+    "checks": {
+     "core-baseline": "pass receipts/check-core-baseline.log",
+     "native-pin-and-api": "pass (11 passed) receipts/check-native-pin-and-api.log"
+    },
+    "immutable-native-contract": {
+     "liblbug_a_sha256": {
+      "aarch64-apple-darwin": "540a316e3b25797fbf1ab58ffa5dd73c2724a28659c7b1cafecc6872e417493e",
+      "x86_64-unknown-linux-gnu": "5eac96dd07b97889d3cdf358485d9cc32f95d4a8a231677d2afae78289d21a40"
+     },
+     "library_source": "release:LadybugDB/ladybug/v0.22.3",
+     "lock": "crates/pim-ladybug/native/ladybug-native.lock.json",
+     "native_artifacts": "artifacts/native-artifacts.json",
+     "patch": "artifacts/pim-ladybug-scaffold.patch",
+     "release": "LadybugDB/ladybug v0.22.3 (6a3e04a8f28474a258f68fe5030dfd88df26eff6)",
+     "repo_changes": [
+      "Cargo.toml",
+      "Cargo.lock",
+      ".cargo/config.toml",
+      "crates/pim-ladybug/"
+     ],
+     "storage_version": 49
+    },
+    "overview_disposition": "no change: scaffold is unwired; SQLite remains shipped backend",
+    "residual_risks": [
+     "in-process second RW Database not excluded by native lock (owner-runtime must cover)",
+     "macOS binaries link Homebrew OpenSSL 4 dynamically (packaging)",
+     "archive checksum enforced by test/packaging gate, not cargo build alone",
+     "Linux x86_64 not built/run in this step",
+     "bindings do not yet link pim-ladybug"
+    ]
+   },
+   "summary": "Captured source (118 product inputs: 78 modified, 8 deleted, 32 untracked; exclusions recorded) into the distinct isolated repo with 0 hash mismatches; source left unchanged. Recorded pre-change tests (workspace 679 pass; surface_smoke harness-precondition failure triaged, passes under check-h0 all; binding/doc parity pass), 203-file fixture inventory, and a SQLite/Rust reference 10k-node/20k-edge performance baseline. Added pim-ladybug scaffold pinning LadybugDB v0.22.3 (lbug =0.22.3) with forced cargo env, build-time override refusal, runtime identity/storage-version (49) verification and per-target archive checksums; native_artifact 11/11 and pim-core pass. Findings: in-process duplicate RW Database not refused by native lock; Homebrew OpenSSL dynamic dependency on macOS; Linux x86_64 not executed here.",
+   "artifacts": [
+    "artifacts/REPORT.md",
+    "artifacts/baseline-bench/Cargo.lock",
+    "artifacts/baseline-bench/Cargo.toml",
+    "artifacts/baseline-bench/run-bench.sh",
+    "artifacts/baseline-bench/src/main.rs",
+    "artifacts/baseline-measurements/environment.txt",
+    "artifacts/baseline-measurements/generate-a.json",
+    "artifacts/baseline-measurements/generate-a.time",
+    "artifacts/baseline-measurements/generate-b.json",
+    "artifacts/baseline-measurements/generate-b.time",
+    "artifacts/baseline-measurements/generate-c.json",
+    "artifacts/baseline-measurements/generate-c.time",
+    "artifacts/baseline-measurements/hold-a.json",
+    "artifacts/baseline-measurements/hold-b.json",
+    "artifacts/baseline-measurements/hold-c.json",
+    "artifacts/baseline-measurements/idle-rss.txt",
+    "artifacts/baseline-measurements/measure-a-repeat.json",
+    "artifacts/baseline-measurements/measure-a-repeat.time",
+    "artifacts/baseline-measurements/measure-a.json",
+    "artifacts/baseline-measurements/measure-a.time",
+    "artifacts/baseline-measurements/memory-a.json",
+    "artifacts/baseline-measurements/memory-a.time",
+    "artifacts/baseline-measurements/store-a.bytes",
+    "artifacts/baseline-measurements/store-a.sha256",
+    "artifacts/baseline-measurements/store-b.bytes",
+    "artifacts/baseline-measurements/store-b.sha256",
+    "artifacts/baseline-measurements/store-c.bytes",
+    "artifacts/baseline-measurements/store-c.sha256",
+    "artifacts/baseline.json",
+    "artifacts/capture-dryrun.json",
+    "artifacts/capture_source.py",
+    "artifacts/fixture-inventory.json",
+    "artifacts/native-artifacts.json",
+    "artifacts/native-report.json",
+    "artifacts/pim-ladybug-scaffold.patch",
+    "artifacts/pim-ladybug-scaffold.sha256",
+    "artifacts/receipts/baseline-binding-build-cli.log",
+    "artifacts/receipts/baseline-binding-build-node.log",
+    "artifacts/receipts/baseline-binding-build-py.log",
+    "artifacts/receipts/baseline-binding-parity.log",
+    "artifacts/receipts/baseline-build.log",
+    "artifacts/receipts/baseline-check-h0-all.log",
+    "artifacts/receipts/baseline-core-tests.log",
+    "artifacts/receipts/baseline-doc-parity.log",
+    "artifacts/receipts/baseline-workspace-tests.log",
+    "artifacts/receipts/baseline.done",
+    "artifacts/receipts/check-core-baseline.log",
+    "artifacts/receipts/check-native-pin-and-api.log",
+    "artifacts/receipts/h0-report.json",
+    "artifacts/receipts/lint-pim-ladybug-clippy.log",
+    "artifacts/receipts/lint-pim-ladybug-fmt.log",
+    "artifacts/receipts/native-download.log",
+    "artifacts/receipts/native-guard-negative.log",
+    "artifacts/receipts/post-change-workspace-tests.log",
+    "artifacts/receipts/run-baseline.sh",
+    "artifacts/source-capture.json",
+    "artifacts/source-postcheck.json",
+    "artifacts/source-status-before.sha"
+   ],
+   "artifact_dir": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/execution/attempts/product@baseline-native#1/artifacts"
+  },
+  "core-boundary": {
+   "state": "succeeded",
+   "outputs": {
+    "overview_disposition": "no change: backend/defaults/user-facing descriptions unchanged; existing overview statements remain true",
+    "reducer-interface": {
+     "admission": "crates/pim-core/src/store.rs admit(read, blocking, spec, ns, iota) (write-time only; replay never re-admits)",
+     "items": [
+      "NodeMergeState",
+      "NodeRecord",
+      "reduce",
+      "Reduction",
+      "AdjacencyChange",
+      "Projection::from_records/record/records/merge_state/nodes_after"
+     ],
+     "module": "crates/pim-core/src/merge.rs"
+    },
+    "reference-parity": {
+     "binding_parity": "pass 15 steps receipts/binding-parity.log",
+     "check_h0_all": "pass receipts/check-h0-all.log",
+     "doc_parity": "pass 44 steps receipts/doc-parity.log",
+     "lint": "fmt + clippy -D warnings clean",
+     "patch": "artifacts/core-boundary.patch (36 files, isolated from baseline; changed-files.json)",
+     "pim_app": "pass 169/169 receipts/final-app-reference-parity.log",
+     "storage_contract": "pass 15/15 receipts/final-transaction-and-reducer-boundary.log",
+     "workspace": "709 passed; 4 failures = surface_smoke PIM_REGRESSION_* precondition only (same as baseline triage) receipts/workspace-tests.log"
+    },
+    "residual_risks": [
+     "intended behaviour change: a failing command (or document dispatch) now rolls back all its earlier writes",
+     "non-store side effects (init writing .pim/pim.toml) are outside the store transaction",
+     "Git multi-namespace commit is not atomic across namespaces (format limitation; error always returned)",
+     "reference txn clones the in-memory projection at begin/savepoint/apply (reference only)",
+     "document-instance internals (persist/update/summary, Instance::aliases expect) and projection-comparing oracles still use the memory reference directly; for app-documents/semantic-parity"
+    ],
+    "transaction-interface": {
+     "app_coordinator": "crates/pim-app/src/context.rs Context::transact + Opened txn methods; all public command entry points wrapped",
+     "journal_transport": "Journal::append_batch (atomic: MemoryJournal, SqliteJournal, sqlite WriteTx, tenant journals; Git keeps per-namespace default, unchanged semantics)",
+     "read_boundary": "crates/pim-core/src/read.rs GraphRead (node, merge_record, scan_nodes, outgoing, incoming, edge, nodes_in, all_nodes, closes_cycle)",
+     "reference_impl": "crates/pim-core/src/store.rs (Store: begin/commit/rollback/savepoint/rollback_to/release, committed_clock, pending; apply = implicit txn outside one)",
+     "trait": "crates/pim-core/src/txn.rs (Transactional, SavepointId, CommitReport)"
+    }
+   },
+   "summary": "Extracted a fallible owned graph-read boundary (GraphRead: point/adjacency/bounded scans; storage errors never become empty/not_found), a public deterministic reducer (reduce over NodeRecord = Node + complete hidden NodeMergeState; Projection rebuilt on it, from_records proves completeness) and new-mutation admission (admit). Added Transactional (begin/commit/rollback/savepoints/transaction) on Store with Journal::append_batch: whole-command writes across namespaces journal once at commit; graph state, clock and trigger events publish only after commit; rejected batches and commit failures change nothing and preserve the original error. pim-app runs every public command entry (node/dag/ref/app/namespace/init/appcmd/builtins, document dispatch, formula pour) through Context::transact; readiness, config fold, find_node/NodeIds, process, prime, aliases, node facade and regression adapter read fallibly. Checks: storage_contract 15/15, pim-app 169/169 (incl. new command_transaction 4/4 on real SQLite), workspace 709 pass with only the baseline-triaged surface_smoke env-precondition failures, check-h0 all, binding parity 15/15, doc parity 44/44, fmt and clippy -D warnings clean. No defaults, backends or public CLI changed; nothing committed.",
+   "artifacts": [
+    "artifacts/REPORT.md",
+    "artifacts/changed-files.json",
+    "artifacts/core-boundary.patch",
+    "artifacts/core-boundary.patch.sha256",
+    "artifacts/receipts/binding-parity.log",
+    "artifacts/receipts/check-app-reference-parity.log",
+    "artifacts/receipts/check-h0-all.log",
+    "artifacts/receipts/check-transaction-and-reducer-boundary.log",
+    "artifacts/receipts/clippy.log",
+    "artifacts/receipts/doc-parity.log",
+    "artifacts/receipts/final-app-reference-parity.log",
+    "artifacts/receipts/final-transaction-and-reducer-boundary.log",
+    "artifacts/receipts/fmt-check.log",
+    "artifacts/receipts/h0-report.json",
+    "artifacts/receipts/receipts.done",
+    "artifacts/receipts/run-receipts.sh",
+    "artifacts/receipts/workspace-tests.log"
+   ],
+   "artifact_dir": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/execution/attempts/product@core-boundary#1/artifacts"
+  },
+  "ladybug-store": {
+   "state": "succeeded",
+   "outputs": {
+    "native-store": {
+     "api": "LadybugStore::{memory,create,open,session,import_events,verify,rebuild,export,records,replay,namespaces,commits,set_writer_timeout}; Session: Transactional + GraphRead + apply/predict_create_ids/run_request/request_status/commit_with/set_appspec",
+     "checks": {
+      "check_h0_all": "PASS receipts/check-h0-all.log",
+      "current-format-refusals": "pass 12/12 receipts/check-current-format-refusals.log",
+      "journal-graph-atomicity": "pass 14/14 receipts/check-journal-graph-atomicity.log",
+      "lint": "clippy -D warnings + fmt --check clean",
+      "pim-core": "pass receipts/pim-core-all.log",
+      "pim-ladybug": "pass incl. native_artifact 11/11 receipts/pim-ladybug-all.log",
+      "workspace": "735 passed; 4 failures = surface_smoke PIM_REGRESSION_* precondition only receipts/workspace-tests.log"
+     },
+     "core_changes": "pim_core::build_iota (extracted, unchanged behaviour); SavepointId::{new,index}",
+     "crate": "crates/pim-ladybug",
+     "modules": [
+      "src/store.rs",
+      "src/repo.rs",
+      "src/codec.rs",
+      "src/envelope.rs",
+      "src/schema.rs",
+      "src/error.rs"
+     ],
+     "native_build": "release:LadybugDB/ladybug/v0.22.3, storage 49, lbug =0.22.3, aarch64-apple-darwin, rustc 1.100.0",
+     "patch": "artifacts/ladybug-store.patch (14 files; reverse-applies cleanly; make-patch.sh)"
+    },
+    "overview_disposition": "no change: pim-ladybug not wired into front ends; SQLite remains shipped default; overview statements remain true",
+    "physical-schema": {
+     "doc": "artifacts/physical-schema.md",
+     "schema_version": 1,
+     "source": "crates/pim-ladybug/src/schema.rs (tables/keys/indexes), src/store.rs (publication boundary), src/envelope.rs (layout, supported-format policy, publication protocol)"
+    },
+    "residual_risks": [
+     "not yet routed into pim-app/CLI/documents/bindings; triggers not dispatched by Ladybug sessions",
+     "genuine native COMMIT failure only exercised via injected lost-ack",
+     "owner lifetime/maintenance locks, restore/replacement and crash recovery belong to owner-runtime; cross-process exclusion currently native file lock + in-process registry",
+     "power-loss durability = pinned engine WAL contract; Linux x86_64 not built/run here",
+     "no 10k-node performance measurement yet; verify/rebuild hold a transient full fold"
+    ],
+    "safe-open-evidence": {
+     "cases": 24,
+     "evidence": "artifacts/safe-open-evidence.json",
+     "method": "recursive byte snapshot before/after each refusal (twice)",
+     "test": "crates/pim-ladybug/tests/format_admission.rs"
+    }
+   },
+   "summary": "Implemented pim-ladybug as the authoritative journal + rebuildable graph store. A generic schema v1 stores the original iota payloads (identity [ns,lamport,replica]; a conflicting event at an occupied stamp is refused) and the complete reducer records: visible node plus hidden merge state, tombstones, explicit edge ids and EdgeTo incoming adjacency. Commit records, namespace clocks and request receipts are stored too. Each complete command commits all of these in ONE native transaction. Per-client Sessions have their own replica and app context and a bounded per-store writer lock with clock catch-up. Writes go through Rust admit/reduce into a touched-records overlay with savepoints, so there is no permanent Rust Projection. Native statement errors preserve the original error. A failing COMMIT is CommitOutcomeUnknown; request ids give replay, conflict and status. Implemented: memory and persistent construction; byte-level safe-open (envelope, DB header magic/storage version/database id, symlink/regular-file checks, read-only metadata check before writable open); crash-safe no-clobber publication; import without re-stamping; verified rebuild; consistent export. Checks: atomic_store 14/14 and format_admission 12/12 (--locked); native_artifact 11/11; pim-core pass; workspace 735 pass with only the known surface_smoke env-precondition failures; check-h0 all PASS; clippy -D warnings and fmt clean. Mutation checks confirm that the tombstone, atomicity and header-guard tests discriminate. Not yet routed into CLI, app or bindings; SQLite remains the default. Nothing committed.",
+   "artifacts": [
+    "artifacts/REPORT.md",
+    "artifacts/physical-schema.md",
+    "artifacts/safe-open-evidence.json",
+    "artifacts/ladybug-store.patch",
+    "artifacts/ladybug-store.patch.sha256",
+    "artifacts/make-patch.sh",
+    "artifacts/receipts/check-journal-graph-atomicity.log",
+    "artifacts/receipts/check-current-format-refusals.log",
+    "artifacts/receipts/pim-ladybug-all.log",
+    "artifacts/receipts/pim-core-all.log",
+    "artifacts/receipts/workspace-tests.log",
+    "artifacts/receipts/check-h0-all.log",
+    "artifacts/receipts/clippy.log",
+    "artifacts/receipts/fmt-check.log"
+   ],
+   "artifact_dir": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/execution/attempts/product@ladybug-store#1/artifacts"
+  },
+  "semantic-parity": {
+   "state": "succeeded",
+   "outputs": {
+    "multi-app-oracles": {
+     "corpus_unchanged": "tests/regression and docs/regression byte-identical to the captured source (diff -rq)",
+     "historical_fixtures": "12 families (A8 A9 F1 I1 I2 issue; G1 G2 guidance; P1 provenance; N1 P2 unbound; X1 issue cross-namespace + subset copy; X2 provenance+issue); 88 oracle+derived assertions judged on live and rebuild sqlite library cells, native verdicts == reference verdicts, all is_match",
+     "multi_replica": "issue/guidance/provenance/generic/pinned namespaces, 2 replicas, 62 events, merged blocks+parent-child cycle, concurrent pins with lineage (ambiguous)",
+     "process": "process app (gateway + rework task; completed and running runs) + issue app in one store, 86 events"
+    },
+    "native-parity-report": {
+     "checks": {
+      "check_h0_all": "PASS receipts/check-h0-all.log",
+      "complete-core-oracle": "pass receipts/check-complete-core-oracle.log",
+      "full-native-semantic-parity": "pass 5/5 receipts/check-full-native-semantic-parity.log",
+      "lint": "cargo clippy --locked --workspace --all-targets -D warnings clean; cargo fmt --all --check clean",
+      "summaries": "receipts/parity-summaries.log",
+      "workspace": "740 passed; 4 failures = surface_smoke PIM_REGRESSION_* precondition only receipts/workspace-tests.log"
+     },
+     "loader_module": "crates/pim-regression/src/ladybug.rs (Driver, load_fixture, observe_read, app_queries, fixture_query(ies), native_subset, record_diff, reference_records)",
+     "mutation_checks": [
+      "Session::incoming drops blocks edges -> fixture and multi-replica tests fail",
+      "Session::incoming swallows read errors -> process read sweep fails",
+      "per-field winning stamp not updated on SET -> hidden merge state mismatches reported",
+      "harness defect found by sweep (app_queries recorded internal_error as an answer) fixed"
+     ],
+     "native_build": "release:LadybugDB/ladybug/v0.22.3, storage 49, lbug =0.22.3, aarch64-apple-darwin, rustc 1.100.0",
+     "patch": "artifacts/semantic-parity.patch (12 files, +2539/-60; reverse-applies cleanly; sha256 077559295912465daf07ee93d49899a73d2c40ffabcfbdc908db45f9b6506cff)",
+     "pim_app_read_paths_generic_over_GraphRead": [
+      "process::{ready, show, load_run, load_run_read, find_run, find_occurrence, find_process, definition, read_definition, check_running_runs}",
+      "builtins::readiness::report (now pub)",
+      "node::show_read, node::select_read (shared filter/order with select)",
+      "appcmd::run_list_read (shared list_filter with run)"
+     ],
+     "pim_ladybug_change": "test-only Fault::ReadFailureAfter(n) (feature fault-injection)",
+     "report": "artifacts/REPORT.md",
+     "test_target": "crates/pim-regression/tests/ladybug_parity.rs"
+    },
+    "overview_disposition": "no change: parity tests and read-path generalization only; CLI/app/bindings still not routed to Ladybug and SQLite remains the shipped default, so overview statements remain true",
+    "residual_risks": [
+     "scenario writes use the reference pim-app/SQLite path with native import; app command writes through Ladybug sessions belong to app-documents",
+     "process write guards (guard_generic/guarded_apply) still take Store<J>",
+     "readiness cycles report parent-child cycles only (existing semantics); merged blocks cycle shows as mutual blocking (both asserted)",
+     "read-position sweep uses a test-only trigger for a genuine native error",
+     "Linux x86_64 not built/run; no 10k-node Ladybug performance measurement yet"
+    ]
+   },
+   "summary": "Added pim-regression Ladybug loaders (src/ladybug.rs) and the ladybug_parity target (5 tests, hermetic). Writes still go through the real pim-app reference path on SQLite; each command's original events are imported into a real native LadybugStore (one native transaction per command). After every command, the native graph, read only through its fallible GraphRead session, is compared with the reference. The comparison covers complete reducer records (visible node and hidden merge state), the historical observation and the real application reads: _config pins/lineage, readiness builtin, list-template commands, node show, process run ready/show. Read-only pim-app paths were made generic over GraphRead with no semantic change. Coverage: all 12 historical fixture families (issue/guidance/provenance/unbound/cross-namespace); 83 per-command comparisons; 88 oracle and derived assertions with identical verdicts on native and reference, all still matching their historical expectations. A two-replica concurrent history (62 events) covers floats, u64/i64 extremes, -0.0 and nested values; label/edge/ref/node lifecycle; parallel edges; a merged blocks + parent-child cycle (reported; a new cycle-closing write is refused natively as in the reference); and concurrent app pins with lineage, giving an ambiguous binding. Process runs: rework, gateway, completed and running runs. Every scenario also checks verify, verified rebuild, three cold shuffled/chunked/duplicate imports (compared after every chunk), persistent reopen and exact original events by stamp. Storage read failures propagate from every app read path, including a sweep over every read position via a test-only ReadFailureAfter(n) fault. Mutation checks confirm the tests discriminate; the sweep found and fixed a fail-open defect in this task's own harness. Checks: ladybug_parity 5/5, pim-core pass, check-h0 all PASS, workspace 740 pass with only the known surface_smoke env-precondition failures, clippy -D warnings and fmt clean. The historical corpus is byte-identical to source. Nothing committed.",
+   "artifacts": [
+    "artifacts/REPORT.md",
+    "artifacts/semantic-parity.patch",
+    "artifacts/semantic-parity.patch.sha256",
+    "artifacts/receipts/check-full-native-semantic-parity.log",
+    "artifacts/receipts/check-complete-core-oracle.log",
+    "artifacts/receipts/check-h0-all.log",
+    "artifacts/receipts/workspace-tests.log",
+    "artifacts/receipts/parity-summaries.log"
+   ],
+   "artifact_dir": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/execution/attempts/product@semantic-parity#1/artifacts"
+  },
+  "owner-runtime": {
+   "state": "succeeded",
+   "outputs": {
+    "lifecycle-evidence": {
+     "checks": {
+      "check_h0_all": "PASS receipts/check-h0-all.log",
+      "engine-crash-recovery": "pass 6/6 receipts/check-engine-crash-recovery.log",
+      "lint": "clippy -D warnings + fmt --check clean receipts/clippy.log receipts/fmt-check.log",
+      "owner-clients-and-worktrees": "pass 15/15 receipts/check-owner-clients-and-worktrees.log",
+      "pim-app": "pass 169 receipts/pim-app-all.log",
+      "pim-cli": "pass 95 receipts/pim-cli-all.log",
+      "pim-ladybug": "pass 43 receipts/pim-ladybug-all.log",
+      "pim-owner": "pass 15 receipts/pim-owner-all.log",
+      "stability": "15/15 x3, 6/6 x3, no leftover owners receipts/stability-repeats.log",
+      "workspace": "762 passed; 4 failures = surface_smoke PIM_REGRESSION_* precondition only receipts/workspace-tests.log"
+     },
+     "evidence": "artifacts/lifecycle-evidence.json",
+     "native_build": "release:LadybugDB/ladybug/v0.22.3, storage 49, lbug =0.22.3, aarch64-apple-darwin"
+    },
+    "overview_disposition": "no change: owner runtime and `pim owner` admin verb added but CLI/app/bindings default routing still SQLite/Git; overview statements remain true",
+    "owner-protocol": {
+     "cli": "pim owner <init|start|status|stop|reconcile|locate|maintenance|serve|client> (and pim-owner binary)",
+     "crate": "crates/pim-owner",
+     "doc": "artifacts/owner-protocol.md",
+     "ladybug_changes": "LadybugStore::checkpoint; Fault::{HangBeforeCommit,HangAfterCommit} (fault-injection only)",
+     "modules": [
+      "src/lib.rs",
+      "src/wire.rs",
+      "src/owner.rs",
+      "src/client.rs",
+      "src/paths.rs",
+      "src/lock.rs",
+      "src/endpoint.rs",
+      "src/locate.rs",
+      "src/cli.rs",
+      "src/error.rs",
+      "src/bin/pim-owner.rs"
+     ],
+     "patch": "artifacts/owner-runtime.patch (7 modified + 15 new files; reverse-applies cleanly; sha256 in owner-runtime.patch.sha256; make_patch.py)",
+     "protocol_version": 1
+    },
+    "residual_risks": [
+     "pim CLI/app default store routing not yet switched to owner/Git-common-dir Ladybug routing (app-documents / defaults-retirement)",
+     "Unix-only IPC (sockets, flock, peer-cred); Linux x86_64 not built/run here; Windows unaddressed",
+     "copy/move detection depends on the per-user claims dir (fallback: endpoint carried in store)",
+     "crash recovery relies on pinned engine WAL contract; power loss not simulated; mid-commit death via test-only hang hooks",
+     "macOS binaries link Homebrew OpenSSL dynamically (baseline finding)",
+     "owner_contract fixture idle timeout raised 4000->60000 ms at end of attempt 1 for load robustness (idle-exit test still asserts 300 ms exit)"
+    ],
+    "worktree-routing": {
+     "default": "<git common dir>/pim/store (shared by all linked worktrees)",
+     "doc": "artifacts/worktree-routing.md",
+     "explicit": "--store-dir PATH wins",
+     "isolated": "<worktree git dir>/pim/isolated-store via --isolated",
+     "outside_git": "refused without explicit path",
+     "source": "crates/pim-owner/src/locate.rs",
+     "tests": [
+      "owner_contract::linked_worktrees_share_the_common_store_and_isolation_is_explicit",
+      "owner_contract::aliases_reach_one_owner_copies_and_moves_are_refused_until_reconciled",
+      "owner_contract::independent_stores_have_independent_owners_and_write_queues"
+     ]
+    }
+   },
+   "summary": "Implemented per-store private owners (new crate pim-owner + `pim owner` CLI verb). Each persistent store gets one owner process holding the single writable LadybugDB Database, with a native Session per client carrying its own replica, actor and app context. Communication is a private 0600 Unix socket with a framed JSON protocol v1. The handshake verifies protocol, store UUID, canonical location, generation and native identity. Startup and lifetime flocks prove liveness, so concurrent startups converge and a live mismatched or unresponsive owner is reported, never killed. Writes are serialized with a bounded writer wait, and reads are coherent through the owner only (no independent read handles). Request ids give idempotent runs and commits, and commit_unknown resolves through request_status. Connections, messages and transaction idle are bounded. The owner supports idle exit, orderly shutdown and online/offline maintenance. Identity claims refuse copies and moves until reconcile. Store routing uses the Git common dir (gix), shared by linked worktrees, with an explicit --store-dir or --isolated override. pim-ladybug gained checkpoint and test-only hang faults. Attempt 2 preserved attempt 1's code (attempt 1 ended before writing a result while check-h0 was still running), made no product changes, regenerated the patch and reran everything in the foreground: owner_contract 15/15 and recovery_contract 6/6 (plus 3 repeats each, no leaked owners); pim-owner/pim-ladybug/pim-cli/pim-app 15/43/95/169 pass; workspace 762 pass, where the 4 failures are only the baseline-triaged surface_smoke env precondition; check-h0 all PASS; clippy -D warnings and fmt clean. Nothing committed; CLI/app default routing is not yet switched to Ladybug.",
+   "artifacts": [
+    "artifacts/REPORT.md",
+    "artifacts/changed-files.txt",
+    "artifacts/lifecycle-evidence.json",
+    "artifacts/make_patch.py",
+    "artifacts/owner-protocol.md",
+    "artifacts/owner-runtime.patch",
+    "artifacts/owner-runtime.patch.sha256",
+    "artifacts/receipts/check-engine-crash-recovery.log",
+    "artifacts/receipts/check-h0-all.log",
+    "artifacts/receipts/check-owner-clients-and-worktrees.log",
+    "artifacts/receipts/clippy.log",
+    "artifacts/receipts/fmt-check.log",
+    "artifacts/receipts/pim-app-all.log",
+    "artifacts/receipts/pim-cli-all.log",
+    "artifacts/receipts/pim-ladybug-all.log",
+    "artifacts/receipts/pim-owner-all.log",
+    "artifacts/receipts/run.sh",
+    "artifacts/receipts/stability-repeats.log",
+    "artifacts/receipts/summary.txt",
+    "artifacts/receipts/workspace-tests.log",
+    "artifacts/worktree-routing.md"
+   ],
+   "artifact_dir": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/execution/attempts/product@owner-runtime#2/artifacts"
+  }
+ },
+ "working_dir": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b",
+ "checks": [
+  {
+   "argv": [
+    "cargo",
+    "test",
+    "--locked",
+    "-p",
+    "pim-app",
+    "--test",
+    "ladybug_documents"
+   ],
+   "timeout": 1200,
+   "name": "document-lifecycle-and-safety"
+  },
+  {
+   "argv": [
+    "cargo",
+    "test",
+    "--locked",
+    "-p",
+    "pim-cli",
+    "--test",
+    "ladybug_cli"
+   ],
+   "timeout": 1200,
+   "name": "actual-cli-owner-path"
+  }
+ ],
+ "allowed_operations": [
+  "read-bundle",
+  "write-artifacts",
+  "edit-working-dir"
+ ],
+ "session": null,
+ "independent": false,
+ "result_path": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/execution/attempts/product@app-documents#1/result.json",
+ "artifact_dir": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/execution/attempts/product@app-documents#1/artifacts",
+ "result_schema": {
+  "type": "object",
+  "required": [
+   "status"
+  ],
+  "additionalProperties": false,
+  "properties": {
+   "status": {
+    "enum": [
+     "succeeded",
+     "failed"
+    ]
+   },
+   "summary": {
+    "type": "string"
+   },
+   "outputs": {
+    "type": "object"
+   },
+   "artifacts": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   }
+  }
+ },
+ "instructions": "Do only this node. Write the result JSON to result_path; put files in artifact_dir. Write permissions are exactly those in write_scope (allowed destinations; protected paths stay read-only), and never resolve a human gate.",
+ "bindings": {
+  "repo": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b",
+  "source": "/Users/james/workspace/dixson3/pim"
+ },
+ "write_scope": {
+  "allowed": [
+   {
+    "path": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/execution/attempts/product@app-documents#1/result.json",
+    "what": "result JSON (this attempt)"
+   },
+   {
+    "path": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/execution/attempts/product@app-documents#1/artifacts/",
+    "what": "files you produce (this attempt)"
+   },
+   {
+    "path": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b/",
+    "what": "working directory (task changes)"
+   }
+  ],
+  "protected": [
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/plan.yaml",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/plan-assets/",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/processes/",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/planning/",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/execution/state.json",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/execution/blobs/",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/execution/attempts/ (every other attempt, and this attempt's packet.json)"
+  ]
+ },
+ "permissions": "You may write only these destinations:\n- /Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/execution/attempts/product@app-documents#1/result.json \u2014 result JSON (this attempt)\n- /Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/execution/attempts/product@app-documents#1/artifacts/ \u2014 files you produce (this attempt)\n- /Users/james/workspace/dixson3/pim-ladybugdb-option-b/ \u2014 working directory (task changes)\nThese are the only paths under execution/ you may write. Everything below stays read-only, even where it lies inside an allowed directory:\n- /Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/plan.yaml\n- /Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/plan-assets/\n- /Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/processes/\n- /Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/planning/\n- /Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/execution/state.json\n- /Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/execution/blobs/\n- /Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b/execution/attempts/ (every other attempt, and this attempt's packet.json)\nNever resolve a human gate or invent operator evidence."
+}
