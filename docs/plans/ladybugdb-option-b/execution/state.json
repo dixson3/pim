@@ -343,6 +343,97 @@
    "run": "product",
    "state": "decided"
   },
+  "product:semantic-parity#1": {
+   "adapter": "acpx",
+   "claimant": "run:acpx",
+   "claimed_at": "2026-11-17T06:45:03.217013Z",
+   "decision": null,
+   "id": "product:semantic-parity#1",
+   "n": 1,
+   "node": "semantic-parity",
+   "packet": "execution/blobs/packets/cde32b7d1ddd669f1f74704d0f60733ecb6bc53be278c752d619abb19bd60e98.json",
+   "receipt": {
+    "acpx_version": "0.22.0",
+    "adapter": "acpx",
+    "agent": "claude",
+    "cwd": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b",
+    "deadline": 1794912308.300653,
+    "effective": {
+     "agent": "claude",
+     "config": {},
+     "config_source": "cli",
+     "model": "opus",
+     "permission": "approve-all",
+     "session_policy": "fresh-per-attempt",
+     "timeout": 14400
+    },
+    "identity": {
+     "attempt": "product:semantic-parity#1",
+     "bundle_uid": "a5cbcc9beda24f0db52eb06cbac1d5f5",
+     "generation": 1,
+     "group": "attempt:product:semantic-parity#1",
+     "host": "d3-mbp-m5.local",
+     "location": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b",
+     "node": "semantic-parity",
+     "plan_id": "ladybugdb-option-b",
+     "policy": "fresh-per-attempt",
+     "role": "plan-assets/roles/worker.md",
+     "run": "product",
+     "schema": "momotron-session-identity/1",
+     "session_name": "momo-ladybugdb-option-b-semantic-parity-7b69bded42b3fa92a58a",
+     "session_plan": {
+      "action": "fresh",
+      "generation": 1,
+      "key": null,
+      "problem": null,
+      "reason": "fresh-per-attempt"
+     }
+    },
+    "launched_at": "2026-11-17T06:45:08.300625Z",
+    "log": "execution/attempts/product@semantic-parity#1/adapter.log",
+    "native": {
+     "acp_session_id": "9875f638-94a6-4487-99c3-1c21e03f2e98",
+     "acpx_record_id": "76814097-9ff1-4cdb-a31e-d088ad6a375c",
+     "agent_session_id": null,
+     "available": true,
+     "available_model_count": 14,
+     "closed": false,
+     "config_option_ids": [
+      "effort",
+      "fast",
+      "mode",
+      "model",
+      "ultracode"
+     ],
+     "current_model_id": "opus",
+     "model_control": "config_option",
+     "usage_tokens": null
+    },
+    "phase": "launched",
+    "pid": 55722,
+    "process": {
+     "pgid": 55722,
+     "started": "Mon Nov 16 22:45:08 2026"
+    },
+    "recorded_at": "2026-11-17T06:45:03.379093Z",
+    "selection": {
+     "acknowledged": true,
+     "effective_model": "opus",
+     "options": {
+      "model": {
+       "acknowledged": true,
+       "effective": "opus",
+       "requested": "opus"
+      }
+     },
+     "requested_model": "opus"
+    },
+    "session": "momo-ladybugdb-option-b-semantic-parity-7b69bded42b3fa92a58a"
+   },
+   "result": null,
+   "run": "product",
+   "state": "running"
+  },
   "review-1:review/conformance#1": {
    "adapter": "internal",
    "checks": [],
@@ -936,6 +1027,16 @@
    "at": "2026-11-17T06:44:32.813135Z",
    "event": "decision for product:ladybug-store#1",
    "revision": 65
+  },
+  {
+   "at": "2026-11-17T06:45:02.996152Z",
+   "event": "bindings recorded: ['repo', 'source']",
+   "revision": 66
+  },
+  {
+   "at": "2026-11-17T06:45:03.258941Z",
+   "event": "claim",
+   "revision": 67
   }
  ],
  "identity": {
@@ -1033,11 +1134,20 @@
    },
    "host": "d3-mbp-m5.local",
    "kind": "bindings"
+  },
+  {
+   "at": "2026-11-17T06:45:02.995994Z",
+   "bindings": {
+    "repo": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b",
+    "source": "/Users/james/workspace/dixson3/pim"
+   },
+   "host": "d3-mbp-m5.local",
+   "kind": "bindings"
   }
  ],
  "plan_id": "ladybugdb-option-b",
  "planning": null,
- "revision": 65,
+ "revision": 70,
  "runs": {
   "product": {
    "created_at": "2026-11-17T05:25:50.639522Z",
@@ -1092,9 +1202,11 @@
      "state": "pending"
     },
     "semantic-parity": {
-     "attempts": [],
+     "attempts": [
+      "product:semantic-parity#1"
+     ],
      "cycles": 0,
-     "state": "pending"
+     "state": "running"
     }
    },
    "process_digest": null,
