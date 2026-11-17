@@ -1,0 +1,15 @@
+{
+  "decision": "accept",
+  "reason": "Worker status is succeeded. Both required checks have exit-0 receipts against repo HEAD 1dcdd08: native-pin-and-api (cargo test --locked -p pim-ladybug --test native_artifact, 11/11 pass) and core-baseline (cargo test --locked -p pim-core, 106 pass). The controller packet's checks array is empty, so check status rests on these receipts; the runner must confirm its own check results before enforcing. All three declared outputs are present and credible. captured-baseline: 118 source inputs imported (78 modified, 8 deleted, 32 untracked) with exclusions counted, distinct canonical paths, 0 import mismatches, a 203-file fixture inventory, and a source postcheck showing only runner ledger commits since capture and no product changes. immutable-native-contract: LadybugDB v0.22.3 pinned by tag, commit, crate version, per-target archive and liblbug.a sha256 and storage version 49; build/runtime guards refuse mutable or overridden engines (negative receipt exits 101). baseline-measurements: harness and raw SQLite/reference measurements are recorded. The only failures before and after the change are the same two surface_smoke tests. They are triaged individually as a harness precondition (PIM_REGRESSION_* env required) and pass under check-h0 all. The residual risks are disclosed and do not block this step: Linux x86_64 not run, in-process second RW Database not excluded, and Homebrew OpenSSL dynamic linking.",
+  "evidence": [
+    "result.json status=succeeded with outputs captured-baseline, immutable-native-contract, baseline-measurements",
+    "artifacts/receipts/check-native-pin-and-api.log: 11 passed; 0 failed; EXIT_CODE=0",
+    "artifacts/receipts/check-core-baseline.log: pim-core tests ok; EXIT_CODE=0",
+    "artifacts/receipts/native-guard-negative.log: LBUG_LIBRARY_DIR/LBUG_INCLUDE_DIR override refused (EXIT_CODE=101); clean check EXIT_CODE=0",
+    "artifacts/native-artifacts.json: v0.22.3 @6a3e04a8, lbug 0.22.3 static, storage_version 49, mutable_latest_refused=true, per-target archive/lib sha256",
+    "artifacts/baseline.json: distinct_canonical_paths=true, postcheck_pass=true, tests_before_change, triaged_failures, tests_after_scaffold, performance_baseline",
+    "artifacts/source-postcheck.json: pass=true; product_files_changed_by_commits=[]; unexpected_new_untracked=[]",
+    "artifacts/receipts/post-change-workspace-tests.log: only the triaged surface_smoke harness-precondition failures, same as baseline",
+    "controller-packet.json checks=[] (no runner-supplied check results; worker receipts used)"
+  ]
+}
