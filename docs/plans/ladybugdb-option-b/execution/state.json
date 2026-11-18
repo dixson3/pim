@@ -1827,6 +1827,11 @@
    "at": "2026-11-18T02:20:58.137794Z",
    "event": "decision for product:defaults-retirement#1",
    "revision": 113
+  },
+  {
+   "at": "2026-11-18T02:21:28.405041Z",
+   "event": "bindings recorded: ['repo', 'source']",
+   "revision": 114
   }
  ],
  "identity": {
@@ -2032,11 +2037,20 @@
    },
    "host": "d3-mbp-m5.local",
    "kind": "bindings"
+  },
+  {
+   "at": "2026-11-18T02:21:28.404662Z",
+   "bindings": {
+    "repo": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b",
+    "source": "/Users/james/workspace/dixson3/pim"
+   },
+   "host": "d3-mbp-m5.local",
+   "kind": "bindings"
   }
  ],
  "plan_id": "ladybugdb-option-b",
  "planning": null,
- "revision": 113,
+ "revision": 114,
  "runs": {
   "product": {
    "created_at": "2026-11-17T05:25:50.639522Z",
