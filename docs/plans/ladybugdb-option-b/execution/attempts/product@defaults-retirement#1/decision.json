@@ -1,0 +1,14 @@
+{
+  "decision": "block",
+  "reason": "Worker result status is 'failed' and required acceptance checks did not pass. The measured-final-workloads check (bash scripts/bench-ladybug.sh) exits 1 on a real product defect: with the default 64 MiB LadybugDB buffer pool, the identical 10k/20k baseline history fails at the first 500-mutation label command ('buffer pool is full', commit_unknown after a durable commit), and edge batches degrade superlinearly under the default checkpoint policy. complete-workspace (cargo test --workspace --locked) also exits 101 (surface_smoke target failed; the worker attributes this to a PIM_REGRESSION_* env precondition, but the check still did not pass). Only default-routing-and-no-sqlite passed (6/6). The bench defect is not transient. Fixing it needs an operator decision on engine memory bounds versus command working set (per-store buffer pool, batch limits, checkpoint policy or a write-path change), and on whether the measured read/write regression is acceptable (e.g. history 862 s vs 3.1 s, readiness 74 s vs 10.6 ms at 512 MiB). A retry without that decision would either fail the same way or require silent retuning or new scope, so this is blocked for the operator rather than retried or accepted.",
+  "evidence": [
+    "result.json: status=failed; operator_decisions_needed lists engine memory bound vs command working set and acceptability of measured regression",
+    "artifacts/receipts/check-measured-final-workloads.log: 'bench-ladybug: FAIL (/tmp/dr-logs/bench-final)', EXIT=1",
+    "artifacts/bench-ladybug-default/: default-config run; history build max RSS 3131 MB, store-a 8917 MB on disk vs 16.7 MB SQLite baseline; most Ladybug cells missing because the history build failed",
+    "artifacts/bench-ladybug-pool512/summary.md: non-default 512 MiB characterisation only; it is not the required check",
+    "artifacts/receipts/check-complete-workspace.log: 'error: 1 target failed: -p pim-regression --test surface_smoke', EXIT=101 (789 passed, 4 failed)",
+    "artifacts/receipts/check-default-routing-and-no-sqlite.log: 6 passed, 0 failed, EXIT_CODE=0",
+    "packet.json checks: default-routing-and-no-sqlite, measured-final-workloads and complete-workspace are all required",
+    "Deliverables present but not sufficient for acceptance: defaults_retirement tests, pim-sqlite removal, ADR/doc updates, bench harness (artifacts/defaults-retirement.patch, changed-files.txt)"
+  ]
+}

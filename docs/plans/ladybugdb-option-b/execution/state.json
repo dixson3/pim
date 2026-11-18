@@ -454,7 +454,24 @@
    "adapter": "acpx",
    "claimant": "run:acpx",
    "claimed_at": "2026-11-18T00:29:23.084601Z",
-   "decision": null,
+   "decision": {
+    "at": "2026-11-18T02:20:58.137727Z",
+    "controller": "agent-controller",
+    "decision": "block",
+    "effect": "blocked",
+    "evidence": [
+     "result.json: status=failed; operator_decisions_needed lists engine memory bound vs command working set and acceptability of measured regression",
+     "artifacts/receipts/check-measured-final-workloads.log: 'bench-ladybug: FAIL (/tmp/dr-logs/bench-final)', EXIT=1",
+     "artifacts/bench-ladybug-default/: default-config run; history build max RSS 3131 MB, store-a 8917 MB on disk vs 16.7 MB SQLite baseline; most Ladybug cells missing because the history build failed",
+     "artifacts/bench-ladybug-pool512/summary.md: non-default 512 MiB characterisation only; it is not the required check",
+     "artifacts/receipts/check-complete-workspace.log: 'error: 1 target failed: -p pim-regression --test surface_smoke', EXIT=101 (789 passed, 4 failed)",
+     "artifacts/receipts/check-default-routing-and-no-sqlite.log: 6 passed, 0 failed, EXIT_CODE=0",
+     "packet.json checks: default-routing-and-no-sqlite, measured-final-workloads and complete-workspace are all required",
+     "Deliverables present but not sufficient for acceptance: defaults_retirement tests, pim-sqlite removal, ADR/doc updates, bench harness (artifacts/defaults-retirement.patch, changed-files.txt)"
+    ],
+    "reason": "Worker result status is 'failed' and required acceptance checks did not pass. The measured-final-workloads check (bash scripts/bench-ladybug.sh) exits 1 on a real product defect: with the default 64 MiB LadybugDB buffer pool, the identical 10k/20k baseline history fails at the first 500-mutation label command ('buffer pool is full', commit_unknown after a durable commit), and edge batches degrade superlinearly under the default checkpoint policy. complete-workspace (cargo test --workspace --locked) also exits 101 (surface_smoke target failed; the worker attributes this to a PIM_REGRESSION_* env precondition, but the check still did not pass). Only default-routing-and-no-sqlite passed (6/6). The bench defect is not transient. Fixing it needs an operator decision on engine memory bounds versus command working set (per-store buffer pool, batch limits, checkpoint policy or a write-path change), and on whether the measured read/write regression is acceptable (e.g. history 862 s vs 3.1 s, readiness 74 s vs 10.6 ms at 512 MiB). A retry without that decision would either fail the same way or require silent retuning or new scope, so this is blocked for the operator rather than retried or accepted.",
+    "revision": 113
+   },
    "id": "product:defaults-retirement#1",
    "n": 1,
    "node": "defaults-retirement",
@@ -537,9 +554,9 @@
     },
     "session": "momo-ladybugdb-option-b-defaults-retirement-e1bff8f1e6aa0607acff"
    },
-   "result": null,
+   "result": "execution/blobs/results/ac85811395bcd038da9c994154f9fdf4965295f4d394473d8f01e472858f1ae3.json",
    "run": "product",
-   "state": "running"
+   "state": "decided"
   },
   "product:ladybug-store#1": {
    "adapter": "acpx",
@@ -1259,6 +1276,24 @@
    "reason": "Worker status is succeeded and both required acceptance checks (transaction-and-reducer-boundary: cargo test --locked -p pim-core --test storage_contract; app-reference-parity: cargo test --locked -p pim-app) pass in final-state receipts with EXIT_CODE=0. The declared outputs (transaction-interface, reducer-interface, reference-parity) are backed by files that exist in the isolated repo, a hash-verified patch that reverse-applies cleanly, and a report covering the required storage_contract scenarios. The source checkout was not modified. Note: the controller packet's runner checks array is empty, so this assessment relies on the worker's receipts. The runner should confirm the checks itself.",
    "revision": 57
   },
+  "product:defaults-retirement#1": {
+   "at": "2026-11-18T02:20:58.137727Z",
+   "controller": "agent-controller",
+   "decision": "block",
+   "effect": "blocked",
+   "evidence": [
+    "result.json: status=failed; operator_decisions_needed lists engine memory bound vs command working set and acceptability of measured regression",
+    "artifacts/receipts/check-measured-final-workloads.log: 'bench-ladybug: FAIL (/tmp/dr-logs/bench-final)', EXIT=1",
+    "artifacts/bench-ladybug-default/: default-config run; history build max RSS 3131 MB, store-a 8917 MB on disk vs 16.7 MB SQLite baseline; most Ladybug cells missing because the history build failed",
+    "artifacts/bench-ladybug-pool512/summary.md: non-default 512 MiB characterisation only; it is not the required check",
+    "artifacts/receipts/check-complete-workspace.log: 'error: 1 target failed: -p pim-regression --test surface_smoke', EXIT=101 (789 passed, 4 failed)",
+    "artifacts/receipts/check-default-routing-and-no-sqlite.log: 6 passed, 0 failed, EXIT_CODE=0",
+    "packet.json checks: default-routing-and-no-sqlite, measured-final-workloads and complete-workspace are all required",
+    "Deliverables present but not sufficient for acceptance: defaults_retirement tests, pim-sqlite removal, ADR/doc updates, bench harness (artifacts/defaults-retirement.patch, changed-files.txt)"
+   ],
+   "reason": "Worker result status is 'failed' and required acceptance checks did not pass. The measured-final-workloads check (bash scripts/bench-ladybug.sh) exits 1 on a real product defect: with the default 64 MiB LadybugDB buffer pool, the identical 10k/20k baseline history fails at the first 500-mutation label command ('buffer pool is full', commit_unknown after a durable commit), and edge batches degrade superlinearly under the default checkpoint policy. complete-workspace (cargo test --workspace --locked) also exits 101 (surface_smoke target failed; the worker attributes this to a PIM_REGRESSION_* env precondition, but the check still did not pass). Only default-routing-and-no-sqlite passed (6/6). The bench defect is not transient. Fixing it needs an operator decision on engine memory bounds versus command working set (per-store buffer pool, batch limits, checkpoint policy or a write-path change), and on whether the measured read/write regression is acceptable (e.g. history 862 s vs 3.1 s, readiness 74 s vs 10.6 ms at 512 MiB). A retry without that decision would either fail the same way or require silent retuning or new scope, so this is blocked for the operator rather than retried or accepted.",
+   "revision": 113
+  },
   "product:ladybug-store#1": {
    "at": "2026-11-17T06:44:32.813086Z",
    "controller": "agent-controller",
@@ -1777,6 +1812,21 @@
    "at": "2026-11-18T00:29:23.239389Z",
    "event": "claim",
    "revision": 107
+  },
+  {
+   "at": "2026-11-18T02:20:14.597133Z",
+   "event": "bindings recorded: ['repo', 'source']",
+   "revision": 111
+  },
+  {
+   "at": "2026-11-18T02:20:14.671106Z",
+   "event": "resume reconciliation",
+   "revision": 112
+  },
+  {
+   "at": "2026-11-18T02:20:58.137794Z",
+   "event": "decision for product:defaults-retirement#1",
+   "revision": 113
   }
  ],
  "identity": {
@@ -1973,11 +2023,20 @@
    },
    "host": "d3-mbp-m5.local",
    "kind": "bindings"
+  },
+  {
+   "at": "2026-11-18T02:20:14.596650Z",
+   "bindings": {
+    "repo": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b",
+    "source": "/Users/james/workspace/dixson3/pim"
+   },
+   "host": "d3-mbp-m5.local",
+   "kind": "bindings"
   }
  ],
  "plan_id": "ladybugdb-option-b",
  "planning": null,
- "revision": 110,
+ "revision": 113,
  "runs": {
   "product": {
    "created_at": "2026-11-17T05:25:50.639522Z",
@@ -2018,7 +2077,7 @@
       "product:defaults-retirement#1"
      ],
      "cycles": 0,
-     "state": "running"
+     "state": "blocked"
     },
     "independent-acceptance": {
      "attempts": [],
