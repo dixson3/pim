@@ -450,6 +450,97 @@
    "run": "product",
    "state": "decided"
   },
+  "product:defaults-retirement#1": {
+   "adapter": "acpx",
+   "claimant": "run:acpx",
+   "claimed_at": "2026-11-18T00:29:23.084601Z",
+   "decision": null,
+   "id": "product:defaults-retirement#1",
+   "n": 1,
+   "node": "defaults-retirement",
+   "packet": "execution/blobs/packets/b506e494a2e860bc303affcbebc98def201d6d5d3c5e2dc7d1f5a36a4753b8c0.json",
+   "receipt": {
+    "acpx_version": "0.22.0",
+    "adapter": "acpx",
+    "agent": "claude",
+    "cwd": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b",
+    "deadline": 1794976170.529175,
+    "effective": {
+     "agent": "claude",
+     "config": {},
+     "config_source": "cli",
+     "model": "opus",
+     "permission": "approve-all",
+     "session_policy": "fresh-per-attempt",
+     "timeout": 14400
+    },
+    "identity": {
+     "attempt": "product:defaults-retirement#1",
+     "bundle_uid": "a5cbcc9beda24f0db52eb06cbac1d5f5",
+     "generation": 1,
+     "group": "attempt:product:defaults-retirement#1",
+     "host": "d3-mbp-m5.local",
+     "location": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b",
+     "node": "defaults-retirement",
+     "plan_id": "ladybugdb-option-b",
+     "policy": "fresh-per-attempt",
+     "role": "plan-assets/roles/worker.md",
+     "run": "product",
+     "schema": "momotron-session-identity/1",
+     "session_name": "momo-ladybugdb-option-b-defaults-retirement-e1bff8f1e6aa0607acff",
+     "session_plan": {
+      "action": "fresh",
+      "generation": 1,
+      "key": null,
+      "problem": null,
+      "reason": "fresh-per-attempt"
+     }
+    },
+    "launched_at": "2026-11-18T00:29:30.529127Z",
+    "log": "execution/attempts/product@defaults-retirement#1/adapter.log",
+    "native": {
+     "acp_session_id": "c71acaad-0025-4c4c-952c-83dd56a3a13a",
+     "acpx_record_id": "2b0704de-2c9c-491f-b61c-2a237a96366c",
+     "agent_session_id": null,
+     "available": true,
+     "available_model_count": 14,
+     "closed": false,
+     "config_option_ids": [
+      "effort",
+      "fast",
+      "mode",
+      "model",
+      "ultracode"
+     ],
+     "current_model_id": "opus",
+     "model_control": "config_option",
+     "usage_tokens": null
+    },
+    "phase": "launched",
+    "pid": 16866,
+    "process": {
+     "pgid": 16866,
+     "started": "Tue Nov 17 16:29:30 2026"
+    },
+    "recorded_at": "2026-11-18T00:29:23.513925Z",
+    "selection": {
+     "acknowledged": true,
+     "effective_model": "opus",
+     "options": {
+      "model": {
+       "acknowledged": true,
+       "effective": "opus",
+       "requested": "opus"
+      }
+     },
+     "requested_model": "opus"
+    },
+    "session": "momo-ladybugdb-option-b-defaults-retirement-e1bff8f1e6aa0607acff"
+   },
+   "result": null,
+   "run": "product",
+   "state": "running"
+  },
   "product:ladybug-store#1": {
    "adapter": "acpx",
    "claimant": "run:acpx",
@@ -1676,6 +1767,16 @@
    "at": "2026-11-18T00:28:52.293159Z",
    "event": "decision for product:bindings-packages#1",
    "revision": 105
+  },
+  {
+   "at": "2026-11-18T00:29:22.638550Z",
+   "event": "bindings recorded: ['repo', 'source']",
+   "revision": 106
+  },
+  {
+   "at": "2026-11-18T00:29:23.239389Z",
+   "event": "claim",
+   "revision": 107
   }
  ],
  "identity": {
@@ -1863,11 +1964,20 @@
    },
    "host": "d3-mbp-m5.local",
    "kind": "bindings"
+  },
+  {
+   "at": "2026-11-18T00:29:22.638260Z",
+   "bindings": {
+    "repo": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b",
+    "source": "/Users/james/workspace/dixson3/pim"
+   },
+   "host": "d3-mbp-m5.local",
+   "kind": "bindings"
   }
  ],
  "plan_id": "ladybugdb-option-b",
  "planning": null,
- "revision": 105,
+ "revision": 110,
  "runs": {
   "product": {
    "created_at": "2026-11-17T05:25:50.639522Z",
@@ -1904,9 +2014,11 @@
      "state": "succeeded"
     },
     "defaults-retirement": {
-     "attempts": [],
+     "attempts": [
+      "product:defaults-retirement#1"
+     ],
      "cycles": 0,
-     "state": "pending"
+     "state": "running"
     },
     "independent-acceptance": {
      "attempts": [],
