@@ -1,0 +1,137 @@
+{
+ "artifacts": [
+  "artifacts/REPORT.md",
+  "artifacts/bindings-packages.patch",
+  "artifacts/bindings-packages.patch.sha256",
+  "artifacts/changed-files.txt",
+  "artifacts/linux-x86_64/build.log",
+  "artifacts/linux-x86_64/installed-package-evidence.json",
+  "artifacts/linux-x86_64/platform-native-manifest.json",
+  "artifacts/linux-x86_64/test.log",
+  "artifacts/macos-arm64/installed-package-evidence.json",
+  "artifacts/macos-arm64/package.log",
+  "artifacts/macos-arm64/platform-native-manifest.json",
+  "artifacts/make_patch.py",
+  "artifacts/receipts/check-binding-crate-tests.log",
+  "artifacts/receipts/check-installed-binding-concurrency.log",
+  "artifacts/receipts/clippy.log",
+  "artifacts/receipts/fmt-check.log",
+  "artifacts/receipts/pytest-pim-py.log",
+  "artifacts/receipts/workspace-tests.log"
+ ],
+ "outputs": {
+  "installed-package-evidence": {
+   "binding_crate_tests": "pass 37/37 artifacts/receipts/check-binding-crate-tests.log",
+   "check_script": "scripts/check-ladybug-packages.sh (scripts/ladybug-packages/{check.py,client.js,client.py})",
+   "lint": "clippy --workspace --all-targets -D warnings and fmt --check clean",
+   "linux-x86_64": {
+    "checks": "60/60 pass",
+    "evidence": "artifacts/linux-x86_64/installed-package-evidence.json",
+    "how": "cross-built in native linux/arm64 container (trixie, GCC 14, lock-verified x86_64 engine archive); installed and tested in emulated linux/amd64 container (Debian trixie, glibc 2.41, Node v22.21.1, CPython 3.13.5, pip)",
+    "recipe": "scripts/ladybug-packages/linux-container.sh"
+   },
+   "macos-arm64": {
+    "checks": "65/65 pass",
+    "evidence": "artifacts/macos-arm64/installed-package-evidence.json",
+    "receipt": "artifacts/receipts/check-installed-binding-concurrency.log"
+   },
+   "pytest": "pass 36 artifacts/receipts/pytest-pim-py.log",
+   "workspace": "809 passed; 5 failed = 4 surface_smoke PIM_REGRESSION_* precondition + 1 pre-existing load race in pim-ladybug recovery_contract (3/3 isolated reruns pass) artifacts/receipts/workspace-tests.log"
+  },
+  "overview_disposition": "no change: docs/overview pinned to baseline (SQLite/Git, freeze into SQLite); rewrite scheduled for defaults-retirement should describe the bundled verified owner and the macOS arm64 / Linux x86_64 packages",
+  "patch": "artifacts/bindings-packages.patch (vs HEAD of touched files; may include earlier uncommitted steps' edits; changed-files.txt, make_patch.py)",
+  "platform-native-manifest": {
+   "aarch64-apple-darwin": {
+    "bundled_libraries": {
+     "cli": [
+      "libcrypto.4.dylib",
+      "libssl.4.dylib"
+     ],
+     "node": [
+      "libcrypto.4.dylib",
+      "libssl.4.dylib"
+     ],
+     "python": [
+      "libcrypto.4.dylib",
+      "libssl.4.dylib"
+     ]
+    },
+    "macos_deployment_target": "14.0",
+    "manifest": "artifacts/macos-arm64/platform-native-manifest.json",
+    "packages": [
+     {
+      "file": "dixson3-pim-node-0.1.0.tgz",
+      "kind": "node",
+      "sha256": "94716cc2088183ba6d40ae9f38d1f8822c2945fb78ac42e1bf63441a003e1be1",
+      "size": 21530089
+     },
+     {
+      "file": "pim-0.1.0-cp310-abi3-macosx_14_0_arm64.whl",
+      "kind": "python",
+      "sha256": "792da68a4fb73390315ae5482b301952e2fba7ff07b943b15978b4e9e282fe1b",
+      "size": 21061405
+     },
+     {
+      "file": "pim-cli-0.1.0-aarch64-apple-darwin.tar.gz",
+      "kind": "cli",
+      "sha256": "f0d605896a1b37eecccb973843b36fea4b563e57044cd479546a5a48ad83dfe0",
+      "size": 14070323
+     }
+    ]
+   },
+   "native_engine": "release:LadybugDB/ladybug/v0.22.3, storage 49, lbug =0.22.3, owner protocol 1, pim 0.1.0, rustc 1.100.0",
+   "owner_distribution": "bundled pim-owner + pim-owner.manifest.json beside each binding's native library; verified (platform, manifest identity, SHA-256, identity probe) before auto-start; no PATH lookup",
+   "unsupported_platforms": "package.py exit 3 (unsupported/cross); npm os/cpu EBADPLATFORM; wheel platform tag; pim_owner::identity::owner_platform_for -> unsupported",
+   "x86_64-unknown-linux-gnu": {
+    "manifest": "artifacts/linux-x86_64/platform-native-manifest.json",
+    "min_symbol_versions": {
+     "CXXABI": "1.3.15",
+     "GLIBC": "2.39",
+     "GLIBCXX": "3.4.31",
+     "OPENSSL": "3.0.0"
+    },
+    "needed": [
+     "libstdc++.so.6",
+     "libssl.so.3",
+     "libcrypto.so.3",
+     "libgcc_s.so.1",
+     "libm.so.6",
+     "libc.so.6",
+     "ld-linux-x86-64.so.2"
+    ],
+    "packages": [
+     {
+      "file": "dixson3-pim-node-0.1.0.tgz",
+      "kind": "node",
+      "sha256": "11ac31e1c94f697b46293e350dd93bd812d402be6354fb67926e8ddb8dc8e3be",
+      "size": 28409467
+     },
+     {
+      "file": "pim-0.1.0-cp310-abi3-linux_x86_64.whl",
+      "kind": "python",
+      "sha256": "a1db2b697b50373a36ddd34cd5b976dfb3a72ea029dbece69d3df28c6aeffd84",
+      "size": 28100316
+     },
+     {
+      "file": "pim-cli-0.1.0-x86_64-unknown-linux-gnu.tar.gz",
+      "kind": "cli",
+      "sha256": "b1704197c7204c778abff290694c92b546d65e5957a64722fb42b050965a26be",
+      "size": 16462948
+     }
+    ]
+   }
+  },
+  "residual_risks": [
+   "owner executable errors surface in bindings as [internal_error] with 'pim owner [owner_unavailable|owner_mismatch]' in the message (no pim-core owner code)",
+   "Linux x86_64 tested only under qemu emulation on arm64 (cross-built; rustc/uv crash under qemu so test phase used venv+pip), not on real x86_64 hardware",
+   "Linux packages need OpenSSL 3, glibc>=2.39, GLIBCXX 3.4.31 (built on trixie; engine header needs GCC>=13); wheel tag linux_x86_64 not manylinux",
+   "macOS packages need macOS>=14.0, bundle Homebrew OpenSSL 4 relinked + ad-hoc signed, not notarized",
+   "low-level PimStore.open(path)/Store(path) semantics changed: bare path = LadybugDB dir; SQLite needs explicit sqlite: until retirement",
+   "persistent exclusive embedded mode not exposed to bindings (persistent = owner path)",
+   "pre-existing flaky marker race in pim-ladybug recovery_contract under load (not fixed, out of scope)",
+   "packages ~20-28 MB each (static engine duplicated in addon/extension and owner)"
+  ]
+ },
+ "status": "succeeded",
+ "summary": "Persistent stores in the Rust facade and the Node/Python bindings now go through the per-store owner. Memory stores are owned by the handle. Owner distribution is bundled and verified, and works the same way for both bindings. Each package ships pim-owner plus pim-owner.manifest.json next to its native library. The binding finds that directory with dladdr on its own library and never looks on PATH. Before auto-starting the owner it checks the platform, the manifest identity, the SHA-256 and the executable's own `identity` report. A missing file is owner_unavailable; any mismatch is owner_mismatch; nothing is created at the store path in either case. Low-level PimStore/Store also moved to LadybugDB: ':memory:' is a memory store, a directory path or ladybug:DIR is a persistent owner-served store, and a SQLite file is refused unchanged. New nativeIdentity()/native_identity() calls report the linked engine, library and owner. package.py builds release, --locked installable artifacts: an npm tarball restricted by os/cpu, an abi3 wheel, a CLI tarball and platform-native-manifest.json. On macOS it bundles OpenSSL relinked to @loader_path. Unsupported and cross targets are refused with exit 3. scripts/check-ladybug-packages.sh installs into isolated npm, venv and CLI environments and runs real processes. It covers 2 Node + 2 Python + CLI clients on one store (concurrent writers, current reads, per-session actor/replica), independent stores, error envelopes, legacy SQLite refusal, missing/tampered/older owner and old-manifest refusals, artifact SHA and linkage identity, platform refusals, owner lifecycle and stop, and confirms a decoy PATH pim was never run. Results: macOS arm64 65/65. Linux x86_64 60/60 (cross-built on arm64 Linux, tested in an emulated amd64 container). cargo test -p pim-node -p pim-py 37/37. pytest 36/36. clippy and fmt clean. Workspace tests: 809 pass, 5 fail. Four are the known surface_smoke env precondition. One is a load-dependent marker race in the untouched pim-ladybug recovery_contract test; it passed 3/3 reruns. Nothing committed or published."
+}
