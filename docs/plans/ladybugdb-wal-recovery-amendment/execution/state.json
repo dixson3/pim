@@ -1,5 +1,17 @@
 {
- "approvals": [],
+ "approvals": [
+  {
+   "actor": "james-dixson",
+   "at": "2026-11-20T23:42:04.907292Z",
+   "authority": "designated-gate",
+   "digest": "b9589e2be7452e456bb391640aaae32887792be40d95fd246ff71a1d5966b2ab",
+   "evidence": "approve and proceed \u2014 approves the reviewed WAL amendment and bounded proof phase; shipping implementation still requires the successor resource-decision and verify-budget.",
+   "gate": "review/approval",
+   "review_process": "planning-review",
+   "review_process_digest": "4a5ccf44386e350b1495ff9159799c9b9d13a3d029123e3d060a67991929a465",
+   "review_run": "review-1"
+  }
+ ],
  "attempts": {
   "review-1:review/conformance#1": {
    "adapter": "internal",
@@ -207,25 +219,94 @@
    "at": "2026-11-20T23:35:06.355422Z",
    "event": "decision for review-1:review/portability#1",
    "revision": 16
+  },
+  {
+   "at": "2026-11-20T23:42:04.913861Z",
+   "event": "gate review/approval approve by james-dixson",
+   "revision": 17
   }
  ],
  "locked_digest": null,
  "observations": [],
  "plan_id": "ladybugdb-wal-recovery-amendment",
  "planning": null,
- "revision": 16,
+ "revision": 17,
  "runs": {
+  "product": {
+   "created_at": "2026-11-20T23:42:04.913842Z",
+   "digest": "b9589e2be7452e456bb391640aaae32887792be40d95fd246ff71a1d5966b2ab",
+   "id": "product",
+   "kind": "product",
+   "nodes": {
+    "independent-acceptance": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    },
+    "integrate-measure": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    },
+    "prove-recovery-design": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    },
+    "repair-queries": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    },
+    "repair-recovery": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    },
+    "repair-writes": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    },
+    "resource-decision": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    },
+    "verify-budget": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    },
+    "verify-final": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    }
+   },
+   "process_digest": null,
+   "status": "active"
+  },
   "review-1": {
+   "approval_recorded": true,
    "created_at": "2026-11-20T23:32:00.401896Z",
    "digest": "b9589e2be7452e456bb391640aaae32887792be40d95fd246ff71a1d5966b2ab",
    "extended": false,
+   "finished_at": "2026-11-20T23:42:04.905033Z",
    "id": "review-1",
    "kind": "review",
    "nodes": {
     "review/approval": {
      "attempts": [],
      "cycles": 0,
-     "state": "pending"
+     "gate": {
+      "actor": "james-dixson",
+      "at": "2026-11-20T23:42:04.903093Z",
+      "evidence": "approve and proceed \u2014 approves the reviewed WAL amendment and bounded proof phase; shipping implementation still requires the successor resource-decision and verify-budget.",
+      "outcome": "approve"
+     },
+     "selection": "approve",
+     "state": "succeeded"
     },
     "review/conformance": {
      "attempts": [
@@ -237,7 +318,7 @@
     "review/end": {
      "attempts": [],
      "cycles": 0,
-     "state": "pending"
+     "state": "succeeded"
     },
     "review/portability": {
      "attempts": [
@@ -274,7 +355,7 @@
    },
    "process_digest": "4a5ccf44386e350b1495ff9159799c9b9d13a3d029123e3d060a67991929a465",
    "started_by": "james-dixson",
-   "status": "active"
+   "status": "approved"
   }
  },
  "schema_version": 2
