@@ -28,6 +28,10 @@ LIMITS = (
     "queue_limit",
     "cache_limit_mib",
     "command_working_set_mib",
+    "recovery_completion_ms",
+    "recovery_peak_rss_mib",
+    "recovery_temp_disk_mib",
+    "retained_backup_disk_mib",
 )
 
 
@@ -98,7 +102,14 @@ def commands(repo, suite):
                 "budget",
                 "--budget",
                 budget,
-            ]
+            ],
+            [
+                "uv",
+                "run",
+                "--no-project",
+                "scripts/check-query-memory-repair.py",
+                "wal-proof",
+            ],
         ]
     targets = {
         "pim-ladybug": [
@@ -107,6 +118,8 @@ def commands(repo, suite):
             "atomic_store",
             "format_admission",
             "recovery_contract",
+            "wal_tail_recovery_contract",
+            "commit_witness_contract",
         ],
         "pim-owner": ["query_snapshot_contract", "owner_contract"],
         "pim-app": ["query_app_contract", "ladybug_documents"],
@@ -119,6 +132,13 @@ def commands(repo, suite):
         for target in tests
     ]
     out += [
+        [
+            "uv",
+            "run",
+            "--no-project",
+            "scripts/check-query-memory-repair.py",
+            "wal-proof",
+        ],
         ["cargo", "test", "--locked", "-p", "pim-core"],
         ["bash", "scripts/check-workspace-repair.sh"],
         ["bash", "scripts/check-ladybug-packages.sh"],

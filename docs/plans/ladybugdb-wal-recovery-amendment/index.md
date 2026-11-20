@@ -1,4 +1,4 @@
-# Repair LadybugDB query, write, recovery and memory behavior
+# Amend torn-WAL recovery with a proved durable commit witness
 
 Bundle `ladybugdb-wal-recovery-amendment` (okf_spec `MOMOTRON-PLAN`). Members listed only when present.
 
@@ -10,4 +10,6 @@ Bundle `ladybugdb-wal-recovery-amendment` (okf_spec `MOMOTRON-PLAN`). Members li
 | [`reviews/`](reviews/) | Review passes and imported HTML feedback. |
 | [`plan-assets/`](plan-assets/) | Long descriptions and attachments referenced by plan.yaml. |
 | [`processes/`](processes/) | Frozen process closure pinned by processes/closure.yaml. |
+| [`execution/`](execution/) | Execution ledger (state.json), packets, results and receipts. |
+| [`plan.html`](plan.html) | Rendered plan view with embedded review comments. |
 | [`log.md`](log.md) | Newest-first bundle history (projection of the ledger). |
