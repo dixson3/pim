@@ -328,7 +328,25 @@
    "adapter": "acpx",
    "claimant": "run:acpx",
    "claimed_at": "2026-11-20T21:04:04.825446Z",
-   "decision": null,
+   "decision": {
+    "at": "2026-11-20T21:27:33.210260Z",
+    "controller": "agent-controller",
+    "decision": "retry",
+    "effect": "retry 1/2",
+    "evidence": [
+     "controller-packet.json: worker_result.status=succeeded; checks=[] (no runner-executed acceptance checks)",
+     "packet.json checks: recovery = cargo test --locked -p pim-ladybug --test recovery_contract; safe-open = cargo test --locked -p pim-ladybug --test format_admission",
+     "artifacts/receipts/31-check-recovery-final.log (13:24:39): 15 passed, exit=0; 32-check-safe-open-final.log (13:24:46): 17 passed, exit=0; 33-query_write_memory_contract-final.log: 3 passed, exit=0; 30-clippy-final.log exit=0; 34-build-no-fault-injection.log exit=0; earlier clippy failures 24/25 exit=101 retained",
+     "execution/state.json runs/product/nodes/resource-decision: gate actor james-dixson, outcome approve, evidence budget_sha256 8585d33e..., design_sha256 5e915f2a...; verify-budget state succeeded (decision accept); result approved_inputs hashes match",
+     "repo mtimes: crates/pim-ladybug/src/store.rs, tests/recovery_contract.rs, tests/query_write_memory_contract.rs all 13:26:09, later than every receipt and post-change-sha256.txt (13:24)",
+     "shasum -c artifacts/post-change-sha256.txt: store.rs FAILED (recorded a6aa13ea..., now 7a7e31fc...), recovery_contract.rs FAILED (f7b5ab9f... -> 05907607...), query_write_memory_contract.rs FAILED (19293bb9... -> fcb898ad...)",
+     "adapter.log tail, after the worker's final message: 'pi-lens deferred format applied to 2 file(s): recovery_contract.rs, query_write_memory_contract.rs'. store.rs was also rewritten in the same second, and the formatter notice does not list it",
+     "result.json limitations (self-reported): 'receipts 10-13 predate final doc-comment and test-only edits'; pool-exhaustion checkpoint failure not reproduced; no owner-level pending-store test; process kill is not power loss",
+     "plan.yaml repair-recovery rework max_cycles: 2; state.json shows only attempt product:repair-recovery#1"
+    ],
+    "reason": "The worker reports succeeded, and its receipts show the required recovery (15 passed) and safe-open (17 passed) checks, query_write_memory_contract (3 passed), clippy and the no-fault-injection build passing. Preconditions hold: the human resource-decision gate was resolved 'approve' by james-dixson with budget/design hashes 8585d33e.../5e915f2a..., and verify-budget succeeded with the same hashes. However, the evidence does not cover the current bytes. At 13:26:09, after every final receipt (last at 13:24:55), after post-change-sha256.txt (13:24) and after result.json (13:25), the worker session's end-of-turn pi-lens deferred formatter rewrote crates/pim-ladybug/src/store.rs (shipping code), tests/recovery_contract.rs and tests/query_write_memory_contract.rs. All three now fail the attempt's own post-change hash check. The runner checks array in the controller packet is empty, so no runner-side check covers the current state either. The gap is fixable within budget (repair-recovery rework max_cycles 2; this is attempt #1). The retry should preserve the existing dirty implementation and all prior receipts. It should confirm that the 13:26:09 rewrites changed formatting only and did not change behavior, rerun the required recovery and safe-open checks plus query_write_memory_contract, clippy -D warnings and the no-fault-injection build against the final bytes, refresh the post-change hashes, and disable or account for any post-receipt auto-format. The retry does not reopen the design and adds no scope. The predecessor is not accepted.",
+    "revision": 93
+   },
    "id": "product:repair-recovery#1",
    "n": 1,
    "node": "repair-recovery",
@@ -408,9 +426,9 @@
     },
     "session": "momo-ladybugdb-query-memo-repair-recovery-ba2dc704327160bf6ac3"
    },
-   "result": null,
+   "result": "execution/blobs/results/6fbb9adcba7a7e07d1d91c5ff09bde7a472883cbf4182e73a33943a73516e3ac.json",
    "run": "product",
-   "state": "running"
+   "state": "decided"
   },
   "product:verify-budget#1": {
    "adapter": "internal",
@@ -822,6 +840,25 @@
    ],
    "reason": "Worker result status is succeeded and the node's required check (bounded-diagnosis: check-query-memory-repair.py diagnosis) passes on controller re-run (exit 0); budget mode also passes. The required deliverables diagnostic-report.md, repair-decision.md and repair-budget.json exist in repo/.repair-evidence with SHA-256 values matching the result outputs and the attempt artifact copies. The budget contains every finite field the repair contract requires, plus the unchanged 10k/20k fixture, the 500-mutation command, source/native identities and a pinned measurement contract. The 20 experiments stayed inside the contract's limits: 16/16 write/memory experiments, 1 full reproduction of 142.9 s against the 1800 s cap, every small experiment under 120 s, 833.4 s aggregate against the 90 min cap, and peak RSS of 471,296 KiB against the 2 GiB cap. Files changed since the capture baseline are limited to the non-published pim-regression probe binary and scripts, so no shipping query, write or recovery path was edited. The worker states its limitations honestly: budget latency targets H1-H3 are projections, the edges-phase checkpoint at 64 MiB is untested (D4 risk, with re-gating stated), readiness completion time was not measured, d06's owner did not idle-exit, and the acceptance mode is unimplemented (exit 2) and belongs to a later node. These limitations are acceptable for a diagnostic stage. Accepting this node does not approve the budget or design. The HUMAN resource-decision gate and verify-budget must still succeed for budget sha256 8585d33e... and design sha256 5e915f2a... before any shipping behavior change. This decision does not accept the blocked predecessor.",
    "revision": 77
+  },
+  "product:repair-recovery#1": {
+   "at": "2026-11-20T21:27:33.210260Z",
+   "controller": "agent-controller",
+   "decision": "retry",
+   "effect": "retry 1/2",
+   "evidence": [
+    "controller-packet.json: worker_result.status=succeeded; checks=[] (no runner-executed acceptance checks)",
+    "packet.json checks: recovery = cargo test --locked -p pim-ladybug --test recovery_contract; safe-open = cargo test --locked -p pim-ladybug --test format_admission",
+    "artifacts/receipts/31-check-recovery-final.log (13:24:39): 15 passed, exit=0; 32-check-safe-open-final.log (13:24:46): 17 passed, exit=0; 33-query_write_memory_contract-final.log: 3 passed, exit=0; 30-clippy-final.log exit=0; 34-build-no-fault-injection.log exit=0; earlier clippy failures 24/25 exit=101 retained",
+    "execution/state.json runs/product/nodes/resource-decision: gate actor james-dixson, outcome approve, evidence budget_sha256 8585d33e..., design_sha256 5e915f2a...; verify-budget state succeeded (decision accept); result approved_inputs hashes match",
+    "repo mtimes: crates/pim-ladybug/src/store.rs, tests/recovery_contract.rs, tests/query_write_memory_contract.rs all 13:26:09, later than every receipt and post-change-sha256.txt (13:24)",
+    "shasum -c artifacts/post-change-sha256.txt: store.rs FAILED (recorded a6aa13ea..., now 7a7e31fc...), recovery_contract.rs FAILED (f7b5ab9f... -> 05907607...), query_write_memory_contract.rs FAILED (19293bb9... -> fcb898ad...)",
+    "adapter.log tail, after the worker's final message: 'pi-lens deferred format applied to 2 file(s): recovery_contract.rs, query_write_memory_contract.rs'. store.rs was also rewritten in the same second, and the formatter notice does not list it",
+    "result.json limitations (self-reported): 'receipts 10-13 predate final doc-comment and test-only edits'; pool-exhaustion checkpoint failure not reproduced; no owner-level pending-store test; process kill is not power loss",
+    "plan.yaml repair-recovery rework max_cycles: 2; state.json shows only attempt product:repair-recovery#1"
+   ],
+   "reason": "The worker reports succeeded, and its receipts show the required recovery (15 passed) and safe-open (17 passed) checks, query_write_memory_contract (3 passed), clippy and the no-fault-injection build passing. Preconditions hold: the human resource-decision gate was resolved 'approve' by james-dixson with budget/design hashes 8585d33e.../5e915f2a..., and verify-budget succeeded with the same hashes. However, the evidence does not cover the current bytes. At 13:26:09, after every final receipt (last at 13:24:55), after post-change-sha256.txt (13:24) and after result.json (13:25), the worker session's end-of-turn pi-lens deferred formatter rewrote crates/pim-ladybug/src/store.rs (shipping code), tests/recovery_contract.rs and tests/query_write_memory_contract.rs. All three now fail the attempt's own post-change hash check. The runner checks array in the controller packet is empty, so no runner-side check covers the current state either. The gap is fixable within budget (repair-recovery rework max_cycles 2; this is attempt #1). The retry should preserve the existing dirty implementation and all prior receipts. It should confirm that the 13:26:09 rewrites changed formatting only and did not change behavior, rerun the required recovery and safe-open checks plus query_write_memory_contract, clippy -D warnings and the no-fault-injection build against the final bytes, refresh the post-change hashes, and disable or account for any post-receipt auto-format. The retry does not reopen the design and adds no scope. The predecessor is not accepted.",
+   "revision": 93
   },
   "product:verify-budget#1": {
    "at": "2026-11-20T21:03:34.442721Z",
@@ -1274,6 +1311,21 @@
    "at": "2026-11-20T21:04:04.855039Z",
    "event": "claim",
    "revision": 87
+  },
+  {
+   "at": "2026-11-20T21:26:04.343823Z",
+   "event": "bindings recorded: ['predecessor', 'repo', 'source']",
+   "revision": 91
+  },
+  {
+   "at": "2026-11-20T21:26:04.371305Z",
+   "event": "resume reconciliation",
+   "revision": 92
+  },
+  {
+   "at": "2026-11-20T21:27:33.210319Z",
+   "event": "decision for product:repair-recovery#1",
+   "revision": 93
   }
  ],
  "identity": {
@@ -1381,11 +1433,21 @@
    },
    "host": "d3-mbp-m5.local",
    "kind": "bindings"
+  },
+  {
+   "at": "2026-11-20T21:26:04.343637Z",
+   "bindings": {
+    "predecessor": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b",
+    "repo": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b",
+    "source": "/Users/james/workspace/dixson3/pim"
+   },
+   "host": "d3-mbp-m5.local",
+   "kind": "bindings"
   }
  ],
  "plan_id": "ladybugdb-query-memory-repair",
  "planning": null,
- "revision": 90,
+ "revision": 93,
  "runs": {
   "product": {
    "created_at": "2026-11-20T05:28:23.293394Z",
@@ -1427,8 +1489,8 @@
      "attempts": [
       "product:repair-recovery#1"
      ],
-     "cycles": 0,
-     "state": "running"
+     "cycles": 1,
+     "state": "pending"
     },
     "repair-writes": {
      "attempts": [],
