@@ -1,0 +1,56 @@
+{
+  "status": "succeeded",
+  "summary": "Bounded diagnosis complete; no shipping code changed (probes only in non-published pim-regression harness + scripts/repair/build-diagnostics.py). Causes measured at 10k/20k: (1) Session builds a fresh Repo per read, losing the statement cache (record p95 2.34 vs 0.60 ms reused); (2) Repo::records uses `IN $ids`, which PROFILE shows as a full SCAN_NODE_TABLE in each of 7 queries (PK equality scans 1 tuple), so node() p95 3.7 ms; (3) readiness does not finish within 25 s on direct, app, owner or app-over-owner paths (~6.4k/10k nodes, ~39 s projected), one read txn per primitive, so no single snapshot; (4) owner RPC adds <0.5 ms, not the bottleneck; (5) 500-mutation label command p95 5.1 s, 99.5% Rust staging reads (~3 reads/mutation), commit 28 ms, same at 256 MiB; (6) at 64 MiB an 8.7 MB WAL checkpoints in 161 ms but 16.9 MB failed (x11); (7) the 30k-event one-transaction import fails at 64 MiB and succeeds at 256 MiB; (8) recovery-pending stores are refused by read-only safe-open and the bench path has no request id. Proposed design D1-D9 and a finite budget (sha256 8585d33e...) are written for the resource-decision gate. Checker diagnosis/budget/capture/negative-controls (20) pass; acceptance remains unimplemented (exit 2). Main stated risk: an edges-phase checkpoint at <=8 MiB with the 64 MiB default is untested because the 16 write/memory experiments are used up. Several budget targets are projections, not measurements on a repaired build.",
+  "outputs": {
+    "diagnostic_report": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b/.repair-evidence/diagnostic-report.md",
+    "repair_decision": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b/.repair-evidence/repair-decision.md",
+    "repair_budget": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b/.repair-evidence/repair-budget.json",
+    "diagnostics": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b/.repair-evidence/diagnostics.json",
+    "measurement_contract": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b/.repair-evidence/measurement-contract.json",
+    "budget_sha256": "8585d33eacdd4360847d25d19aa8cb7e3cd85c56df1b3187d48ea6bf41b509d6",
+    "design_sha256": "5e915f2a6d2e604e2e096a8e5886bf11e7d390b22eae49c3f934145ab9235d43",
+    "measurement_contract_sha256": "68b03cd76cbedaa3af00453166a25b391018f9908e7eaaddbe249a461af4ade7",
+    "checker": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b/scripts/check-query-memory-repair.py",
+    "experiment_budget_used": {
+      "experiments": 20,
+      "write_memory": 16,
+      "write_memory_limit": 16,
+      "full": 1,
+      "aggregate_s": 833.4,
+      "max_peak_rss_kib": 471296
+    },
+    "checks": {
+      "diagnosis": 0,
+      "budget": 0,
+      "capture": 0,
+      "negative_controls": 0,
+      "acceptance": 2
+    },
+    "limitations": [
+      "write/memory experiment cap exhausted; edges-phase checkpoint at <=8 MiB threshold with 64 MiB pool untested (D4 risk)",
+      "budget latency targets are projections (H1-H3), not measurements on a repaired build",
+      "readiness completion time not measured (lower bound only); concurrent-commit snapshot behavior inferred from code",
+      "tombstone/gate-resolve/cross-namespace/cycle variety commands did not run (internal 100 s deadline)",
+      "no complete command-built 10k history in this node; ~470 s projected from phase timings",
+      "three-owner RSS measured while reading, not building",
+      "d06 owner did not idle-exit after 101 s with 60 s timeout; stopped via orderly `pim-owner stop`; cause undiagnosed",
+      "unrelated recovery_contract pid 97972 left running",
+      "acceptance mode of checker still unimplemented (later node)",
+      "docs/overview unchanged; rationale in diagnostic-report.md"
+    ]
+  },
+  "artifacts": [
+    "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair/execution/attempts/product@diagnose-design#1/artifacts/diagnostic-report.md",
+    "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair/execution/attempts/product@diagnose-design#1/artifacts/diagnostics.json",
+    "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair/execution/attempts/product@diagnose-design#1/artifacts/measurement-contract.json",
+    "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair/execution/attempts/product@diagnose-design#1/artifacts/repair-budget.json",
+    "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair/execution/attempts/product@diagnose-design#1/artifacts/repair-decision.md",
+    "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair/execution/attempts/product@diagnose-design#1/artifacts/receipts/01-diagnosis.log",
+    "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair/execution/attempts/product@diagnose-design#1/artifacts/receipts/02-budget.log",
+    "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair/execution/attempts/product@diagnose-design#1/artifacts/receipts/03-capture.log",
+    "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair/execution/attempts/product@diagnose-design#1/artifacts/receipts/04-negative-controls.log",
+    "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair/execution/attempts/product@diagnose-design#1/artifacts/receipts/05-acceptance-unimplemented.log",
+    "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair/execution/attempts/product@diagnose-design#1/artifacts/receipts/06-build-probe.log",
+    "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair/execution/attempts/product@diagnose-design#1/artifacts/receipts/ledger.jsonl"
+  ]
+}
