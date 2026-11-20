@@ -1,0 +1,7 @@
+{
+  "eight_short_lived_clients_and_alias_connect_one_owner": true,
+  "different_stores_have_independent_owners": true,
+  "live_wrong_store_endpoint_refused": true,
+  "same_store_wrong_generation_refused": true,
+  "dead_owner_restarted_from_stale_descriptor": true
+}

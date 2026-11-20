@@ -1,0 +1,469 @@
+schema_version: 1
+id: ladybugdb-query-memory-repair
+type: Plan
+okf_spec: MOMOTRON-PLAN
+title: Repair LadybugDB query, write, recovery and memory behavior
+objective: Diagnose and repair the failed Option B workloads under
+  an explicitly approved finite resource/performance budget, preserve
+  all semantic and safety invariants, and complete retirement plus
+  independent final acceptance.
+motivation: Default 64 MiB fails after durable commit/checkpoint; a
+  512 MiB characterization completes with severe read/write amplification.
+  Existing benchmark parity alone cannot demonstrate usable performance.
+review_process: planning-review
+successor_of:
+  plan: ladybugdb-option-b
+  run: product
+  digest: 4dd7a68bdab15f959fe6857d754c2d0cce1282298a27bccfdd21239ea88dbcc1
+  repairs: '1'
+scope:
+  include:
+    - Evidence-preserving diagnosis of real query/write/recovery paths
+    - Finite operator-approved memory, latency, checkpoint and disk
+      budget
+    - Query/snapshot/cache, atomic write and recovery-admission repairs
+    - Fail-closed measurements and complete workspace verification
+    - Affected installed packages, retirement, docs and independent
+      Option B acceptance
+  exclude:
+    - Resuming or rewriting predecessor execution state
+    - New backend/native-engine version or automatic format migration
+    - Real-store mutation, deletion, product commits, landing, deployment,
+      publication or push
+bindings:
+  source:
+    description: Primary PIM checkout, read-only; not a source to overwrite
+      the completed implementation.
+  repo:
+    description: Writable isolated failed Option B checkout including
+      its existing dirty/untracked code; verify captured source hashes
+      before changes.
+  predecessor:
+    description: Original ladybugdb-option-b bundle, read-only historical
+      receipts and original C1-C10 authority.
+inputs:
+  - references/request.md
+  - references/code-investigation.md
+  - references/implementation-snapshot.json
+  - references/retirement/result.json
+  - references/retirement/decision.json
+  - references/predecessor/plan.yaml
+  - plan-assets/repair-contract.md
+  - plan-assets/implementation-contract.md
+outputs:
+  - Causal diagnosis and operator-approved exact design/resource budget
+  - Repaired native queries, writes, admission and bounded owner resources
+  - Machine-executed correctness/budget/package evidence
+  - Completed retirement and independent Option B landing handoff
+steps:
+  - id: capture-reproduce
+    title: Preserve failed implementation and establish reproducible
+      fixtures
+    type: task
+    description: Inventory/hash the existing failed implementation
+      and required configs, compare references/implementation-snapshot.json,
+      and preserve a rollback snapshot without committing inherited
+      work. Confirm source/repo are distinct and predecessor is paused.
+      Preserve accepted-stage evidence and reproduce the checkpoint
+      failure or document a bounded unsuccessful reproduction honestly.
+      Create repo/.repair-evidence/baseline.json and deterministic
+      fixture/history with checksums; distinguish imported physical
+      layout from command-built layout. Implement the diagnosis/budget
+      skeleton of scripts/check-query-memory-repair.py with
+      missing/nonfinite-data
+      rejection. No shipping behavior changes. Read-only planning findings
+      are starting hypotheses, not proof.
+    attachments:
+      - plan-assets/repair-contract.md
+      - plan-assets/implementation-contract.md
+    executor:
+      kind: agent
+      role: plan-assets/roles/repair-worker.md
+      cwd: repo
+    rework:
+      max_cycles: 2
+  - id: diagnose-design
+    title: Measure query amplification, write working set and recovery
+      options
+    type: task
+    description: Follow bounded experiment limits in repair-contract.
+      Attribute prepare/execute/materialization/RPC/snapshot costs;
+      isolate core and app readiness. Profile overlays, native transaction
+      and checkpoint phases; examine recovery-pending admission and
+      request IDs. Use disposable prototypes, not shipping changes.
+      Complete checker diagnosis and budget modes, produce diagnostic-report.md,
+      repair-decision.md and repair-budget.json in repo/.repair-evidence.
+      Define every finite budget field required by verify.py, unchanged
+      10k/20k fixture including 500-mutation command, source/native
+      identities and measurement contract. Recommend only evidence-backed
+      query/write/recovery changes. If no practical design/budget is
+      supportable, fail with a concrete finding for the operator.
+    attachments:
+      - plan-assets/repair-contract.md
+      - plan-assets/implementation-contract.md
+    executor:
+      kind: agent
+      role: plan-assets/roles/repair-worker.md
+      cwd: repo
+    rework:
+      max_cycles: 2
+    depends_on:
+      - capture-reproduce
+    checks:
+      - name: bounded-diagnosis
+        argv:
+          - uv
+          - run
+          - --no-project
+          - scripts/check-query-memory-repair.py
+          - diagnosis
+        cwd: repo
+        timeout: 600
+  - id: resource-decision
+    title: Operator approves measured repair design and resource budget
+    type: gate
+    description: 'Present diagnosis, exact repair design, finite
+      performance/resource
+      targets and SHA-256 hashes. Record evidence as JSON with budget_sha256
+      and design_sha256 for repo/.repair-evidence/repair-budget.json
+      and repair-decision.md. Only the operator approves. Reject does
+      not authorize downstream changes: the mandatory verify-budget
+      node refuses non-approve outcomes before any repair worker can
+      run. This is a design/resource decision, not landing authority.'
+    depends_on:
+      - diagnose-design
+    outcomes:
+      - approve
+      - reject
+  - id: verify-budget
+    title: Verify operator authorization and freeze chosen budget
+    type: task
+    description: Execute frozen verification directly. Any failed/missing
+      command, unapproved or modified budget/design, or timeout fails
+      this node. Agent summaries and empty checks arrays cannot substitute.
+    depends_on:
+      - resource-decision
+    executor:
+      kind: script
+      argv:
+        - uv
+        - run
+        - --no-project
+        - '{bundle}/plan-assets/verify.py'
+        - --packet
+        - '{packet}'
+        - --suite
+        - budget
+      cwd: repo
+      env:
+        - PATH
+        - HOME
+        - CARGO_HOME
+        - RUSTUP_HOME
+        - TMPDIR
+        - UV_PYTHON_PREFERENCE
+      timeout: 14400
+    rework:
+      max_cycles: 1
+  - id: repair-recovery
+    title: Repair recovery-pending admission and unknown commit outcomes
+    type: task
+    description: Implement only the approved recovery design. Preserve
+      refusal-byte safety, identity, journal authority and exclusive
+      maintenance/owner locking. Cover actual recovery-pending state,
+      before-commit failure, post-commit checkpoint failure, reopen/retry,
+      recovery-publication interruption, keyed dedup and unkeyed unknown
+      outcomes. Do not infer durability by error text or bypass metadata
+      validation. Add recovery cases to existing
+      recovery_contract/format_admission
+      and query_write_memory_contract. Record evidence and docs/overview
+      disposition.
+    attachments:
+      - plan-assets/repair-contract.md
+      - plan-assets/implementation-contract.md
+    executor:
+      kind: agent
+      role: plan-assets/roles/repair-worker.md
+      cwd: repo
+    rework:
+      max_cycles: 2
+    depends_on:
+      - verify-budget
+    checks:
+      - name: recovery
+        argv:
+          - cargo
+          - test
+          - --locked
+          - -p
+          - pim-ladybug
+          - --test
+          - recovery_contract
+        cwd: repo
+        timeout: 1200
+      - name: safe-open
+        argv:
+          - cargo
+          - test
+          - --locked
+          - -p
+          - pim-ladybug
+          - --test
+          - format_admission
+        cwd: repo
+        timeout: 1200
+  - id: repair-queries
+    title: Remove repeated read work within coherent bounded snapshots
+    type: task
+    description: 'Implement approved measured query repairs: appropriate
+      cache lifetime, narrow versus full reads, selective equality/bulk
+      plans, core/app readiness reuse and coarse owner operations where
+      justified. Bound memory and cache lifetime; preserve hidden merge
+      state and no permanent duplicate full Projection. Add query_read_contract
+      in pim-ladybug, query_snapshot_contract in pim-owner and
+      query_app_contract
+      in pim-app, including concurrent commits, errors, namespace boundaries,
+      cache invalidation, native/reference parity and operation counts.
+      Do not optimize a different path than actual app queries.'
+    attachments:
+      - plan-assets/repair-contract.md
+      - plan-assets/implementation-contract.md
+    executor:
+      kind: agent
+      role: plan-assets/roles/repair-worker.md
+      cwd: repo
+    rework:
+      max_cycles: 2
+    depends_on:
+      - repair-recovery
+    checks:
+      - name: query-reads
+        argv:
+          - cargo
+          - test
+          - --locked
+          - -p
+          - pim-ladybug
+          - --test
+          - query_read_contract
+        cwd: repo
+        timeout: 1200
+      - name: snapshots
+        argv:
+          - cargo
+          - test
+          - --locked
+          - -p
+          - pim-owner
+          - --test
+          - query_snapshot_contract
+        cwd: repo
+        timeout: 1200
+      - name: app-query
+        argv:
+          - cargo
+          - test
+          - --locked
+          - -p
+          - pim-app
+          - --test
+          - query_app_contract
+        cwd: repo
+        timeout: 1200
+  - id: repair-writes
+    title: Bound command working sets and checkpoint costs
+    type: task
+    description: Implement approved write/memory design, preserving
+      whole-command atomicity and nested apply/savepoint rollback.
+      Reduce measured statement/overlay amplification; bound internal
+      batches without partial commits. Select finite
+      pool/cache/connection/queue/checkpoint/WAL
+      policies; retain original events, clocks, metadata and request
+      receipts. Complete query_write_memory_contract, cover required
+      500-mutation command and predictable pre-publication rejection
+      above supported limits, failure and concurrent clients. Measure
+      Rust/native/owner aggregate resources and drained checkpoint
+      costs. Never silently raise the approved budget or change the
+      fixture.
+    attachments:
+      - plan-assets/repair-contract.md
+      - plan-assets/implementation-contract.md
+    executor:
+      kind: agent
+      role: plan-assets/roles/repair-worker.md
+      cwd: repo
+    rework:
+      max_cycles: 2
+    depends_on:
+      - repair-queries
+    checks:
+      - name: write-memory
+        argv:
+          - cargo
+          - test
+          - --locked
+          - -p
+          - pim-ladybug
+          - --test
+          - query_write_memory_contract
+        cwd: repo
+        timeout: 1800
+      - name: atomicity
+        argv:
+          - cargo
+          - test
+          - --locked
+          - -p
+          - pim-ladybug
+          - --test
+          - atomic_store
+        cwd: repo
+        timeout: 1200
+  - id: integrate-measure
+    title: Complete calibrated measurements, packages and retirement
+      regressions
+    type: task
+    description: Complete scripts/check-query-memory-repair.py acceptance
+      and negative-controls modes; enforce approved exact budget/design/fixture
+      hashes and finite measured limits, including current source/native
+      identities. Add scripts/check-workspace-repair.sh to provision
+      surface_smoke/H0 preconditions and run all intended workspace
+      tests with genuine failure propagation. Run controlled serial
+      release benchmarks on final defaults, actual app/CLI owner paths
+      and three-store resources. Preserve historical comparison limits.
+      Rebuild/test real installed Rust/Node/Python packages for macOS
+      arm64 and Linux x86_64 (label emulation); checker must validate
+      Linux receipt source/artifact identity against final code. Recheck
+      SQLite retirement registry/dependency closure and original C1-C10.
+      Update ADR amendments and overview/user docs only where evidence
+      supports implementation. Produce retirement-completion report
+      and receipts in .repair-evidence; do not change the predecessor
+      ledger.
+    attachments:
+      - plan-assets/repair-contract.md
+      - plan-assets/implementation-contract.md
+    executor:
+      kind: agent
+      role: plan-assets/roles/repair-worker.md
+      cwd: repo
+    rework:
+      max_cycles: 2
+    depends_on:
+      - repair-writes
+  - id: verify-final
+    title: Run all required correctness and budget checks independently
+    type: task
+    description: Execute frozen verification directly. Any failed/missing
+      command, unapproved or modified budget/design, or timeout fails
+      this node. Agent summaries and empty checks arrays cannot substitute.
+    depends_on:
+      - integrate-measure
+    executor:
+      kind: script
+      argv:
+        - uv
+        - run
+        - --no-project
+        - '{bundle}/plan-assets/verify.py'
+        - --packet
+        - '{packet}'
+        - --suite
+        - all
+      cwd: repo
+      env:
+        - PATH
+        - HOME
+        - CARGO_HOME
+        - RUSTUP_HOME
+        - TMPDIR
+        - UV_PYTHON_PREFERENCE
+      timeout: 14400
+    rework:
+      max_cycles: 1
+  - id: independent-acceptance
+    title: Independently accept repaired Option B and prepare landing
+      handoff
+    type: task
+    description: Inspect the final actual diff, exact approved budget,
+      frozen verifier results and final artifacts. Independently exercise
+      one concurrent snapshot and one commit/reopen/retry and one
+      measurement-checker
+      negative control. Verify every repair criterion and inherited
+      original C1-C10 against current code and packages. Missing platform,
+      semantic, budget or zero-exit verification evidence fails; do
+      not waive it because prior stages passed. Report known limits
+      and operator landing handoff only; no product edits, original-plan
+      recovery, merge or publication.
+    attachments:
+      - plan-assets/repair-contract.md
+      - plan-assets/implementation-contract.md
+    executor:
+      kind: agent
+      role: plan-assets/roles/repair-reviewer.md
+      cwd: repo
+      independent: true
+    rework:
+      max_cycles: 1
+    depends_on:
+      - verify-final
+criteria:
+  - id: R1
+    text: Captured dirty implementation baseline and unchanged required
+      fixture are reproducible; seven accepted stages and primary source
+      are preserved.
+    verified_by:
+      - capture-reproduce
+      - independent-acceptance
+  - id: R2
+    text: Bounded diagnosis separates measured causal costs from hypotheses
+      and produces finite operator-approved design/budget; rejects
+      cannot dispatch repair workers.
+    verified_by:
+      - diagnose-design
+      - verify-budget
+  - id: R3
+    text: Valid recovery-pending stores can recover and reconcile keyed/unkeyed
+      unknown outcomes without violating refusal-byte safety, identity
+      or original-event authority.
+    verified_by:
+      - repair-recovery
+      - verify-final
+      - independent-acceptance
+  - id: R4
+    text: Whole-query snapshots and bounded caches/bulk reads eliminate
+      demonstrated amplification while preserving app/reference semantic
+      parity and fallible errors.
+    verified_by:
+      - repair-queries
+      - verify-final
+      - independent-acceptance
+  - id: R5
+    text: The original 10k/20k history and 500-mutation command succeed
+      under shipping defaults; complete-command atomicity and pre-publication
+      out-of-envelope refusal hold within approved memory/WAL/checkpoint
+      limits.
+    verified_by:
+      - repair-writes
+      - verify-final
+  - id: R6
+    text: Final controlled measurements meet every approved finite
+      threshold, and missing/changed/failing measurements cause failure;
+      no hidden sample/fixture or budget relaxation.
+    verified_by:
+      - integrate-measure
+      - verify-final
+      - independent-acceptance
+  - id: R7
+    text: Frozen script verification executes all required commands
+      with recorded zero exits, including full workspace prerequisites
+      and actual installed final packages on both supported platforms.
+    verified_by:
+      - verify-final
+      - independent-acceptance
+  - id: R8
+    text: Retirement and inherited original C1-C10 are satisfied on
+      repaired final state, docs reflect evidence, and independent
+      acceptance provides a landing handoff without changing the blocked
+      predecessor.
+    verified_by:
+      - independent-acceptance
