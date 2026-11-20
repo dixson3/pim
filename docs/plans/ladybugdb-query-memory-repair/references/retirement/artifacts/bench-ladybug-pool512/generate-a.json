@@ -1,0 +1,50 @@
+{
+  "backend": "LadybugDB native session (in-process, exclusive)",
+  "create_store_ms": 183.454542,
+  "fixture": {
+    "batch": 100,
+    "blocks": 8000,
+    "edges_planned": 20000,
+    "namespace": "bench",
+    "nodes": 10000,
+    "parent_child": 2000,
+    "seed": "0x5eed0b2026",
+    "soft": 9000,
+    "waits_for": 1000
+  },
+  "journal_iotas": 42000,
+  "live_edges": 20000,
+  "mode": "generate",
+  "phases": {
+    "add_edges": {
+      "batches": {
+        "max_ms": 4353.033625,
+        "mean_ms": 2822.709367300001,
+        "n": 200,
+        "p50_ms": 2736.790834,
+        "p95_ms": 3337.134125
+      },
+      "batches_with_rejection": 0,
+      "ms": 564543.3470839999
+    },
+    "closes": {
+      "closed": 2000,
+      "ms": 35754.681625000005
+    },
+    "create_nodes": {
+      "batches": {
+        "max_ms": 1575.737416,
+        "mean_ms": 909.7650374600001,
+        "n": 100,
+        "p50_ms": 907.7634999999999,
+        "p95_ms": 1015.5602079999999
+      },
+      "ms": 90978.73224999999
+    },
+    "labels": {
+      "ms": 170962.418416
+    }
+  },
+  "projection_nodes": 10000,
+  "store_bytes": 92610923
+}

@@ -1,0 +1,48 @@
+    Blocking waiting for file lock on build directory
+   Compiling num-traits v0.2.19
+   Compiling zmij v1.0.23
+   Compiling serde_core v1.0.229
+   Compiling link-cplusplus v1.0.12
+   Compiling time-core v0.1.9
+   Compiling powerfmt v0.2.1
+   Compiling memchr v2.8.3
+   Compiling itoa v1.0.19
+   Compiling foldhash v0.2.0
+   Compiling arrayvec v0.7.8
+   Compiling num-conv v0.2.2
+   Compiling deranged v0.5.9
+   Compiling rust_decimal v1.43.0
+   Compiling cxx v1.0.205
+   Compiling lbug v0.22.3
+   Compiling time v0.3.55
+   Compiling uuid v1.29.3
+   Compiling serde_json v1.0.154
+   Compiling ladybugdb-rust-probe v0.1.0 (/Users/james/workspace/dixson3/pim/docs/research/003-ladybugdb-backends/rust-probe)
+warning: unused dependency `lbug`
+  --> Cargo.toml:12:1
+   |
+12 | lbug = "=0.22.3"
+   | ^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `lbug`
+warning: `ladybugdb-rust-probe` (manifest) generated 1 warning
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 31.84s
+       31.88 real        12.04 user         1.72 sys
+           411877376  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              313512  page reclaims
+                8133  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                  49  messages sent
+                6226  messages received
+                  26  signals received
+                4439  voluntary context switches
+               30568  involuntary context switches
+           771582673  instructions retired
+           344643079  cycles elapsed
+            21742288  peak memory footprint

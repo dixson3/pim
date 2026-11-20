@@ -1,0 +1,13 @@
+lbug=0.22.3 library_source=release:LadybugDB/ladybug/latest storage_version=49
+memory: expected duplicate-key error: Query execution failed: Runtime exception: Found duplicated primary key value 1, which violates the uniqueness constraint of the primary key column.
+memory: rollback after error: Query execution failed: No active transaction for ROLLBACK.
+PASS memory: journal+nodes+edge commit, explicit rollback, failed transaction; two shared connections visibility
+disk-a: expected duplicate-key error: Query execution failed: Runtime exception: Found duplicated primary key value 1, which violates the uniqueness constraint of the primary key column.
+disk-a: rollback after error: Query execution failed: No active transaction for ROLLBACK.
+PASS disk-a: journal+nodes+edge commit, explicit rollback, failed transaction; two shared connections visibility
+disk-b: expected duplicate-key error: Query execution failed: Runtime exception: Found duplicated primary key value 1, which violates the uniqueness constraint of the primary key column.
+disk-b: rollback after error: Query execution failed: No active transaction for ROLLBACK.
+PASS disk-b: journal+nodes+edge commit, explicit rollback, failed transaction; two shared connections visibility
+PASS independent simultaneously open Database objects at different paths
+PASS clean close/reopen persistence (not crash durability)
+PASS all API checks; elapsed_seconds=0.384843; data=/Users/james/workspace/dixson3/pim/docs/research/003-ladybugdb-backends/rust-probe/scratch/databases-90591-1794888140562227000
