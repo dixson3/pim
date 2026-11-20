@@ -101,9 +101,15 @@
     },
     "session": "momo-ladybugdb-query-memo-capture-reproduce-c27a414bf3978bc8ef0e"
    },
+   "recovery": {
+    "action": "retry",
+    "actor": "james-dixson",
+    "at": "2026-11-20T16:32:28.390507Z",
+    "evidence": "Operator explicitly authorized recover and retry plus automatic operational mitigation and periodic monitoring. Prior ACPX process exited; native session idle; no result.json. Worker misidentified its own execution chain as a competing worker. Added exact session identity guidance; preserve the partial baseline capture script and all inherited work. Operational authority recorded at ~/.local/state/momotron/pim-ladybug-repair/monitor-authority.json; human resource/design gate remains mandatory."
+   },
    "result": null,
    "run": "product",
-   "state": "interrupted"
+   "state": "abandoned"
   },
   "review-1:review/conformance#1": {
    "adapter": "internal",
@@ -777,6 +783,11 @@
    "at": "2026-11-20T05:36:10.250086Z",
    "event": "resume reconciliation",
    "revision": 60
+  },
+  {
+   "at": "2026-11-20T16:32:28.396293Z",
+   "event": "recover product:capture-reproduce#1: retry by james-dixson",
+   "revision": 61
   }
  ],
  "identity": {
@@ -808,7 +819,7 @@
  ],
  "plan_id": "ladybugdb-query-memory-repair",
  "planning": null,
- "revision": 60,
+ "revision": 61,
  "runs": {
   "product": {
    "created_at": "2026-11-20T05:28:23.293394Z",
@@ -821,7 +832,7 @@
       "product:capture-reproduce#1"
      ],
      "cycles": 0,
-     "state": "blocked"
+     "state": "pending"
     },
     "diagnose-design": {
      "attempts": [],
