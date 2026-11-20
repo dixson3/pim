@@ -1,0 +1,10 @@
+{
+ "artifacts": [],
+ "outputs": {
+  "problems": [
+   "plan-assets/__pycache__/verify.cpython-314.pyc embeds a home-directory path"
+  ]
+ },
+ "status": "failed",
+ "summary": "plan-assets/__pycache__/verify.cpython-314.pyc embeds a home-directory path"
+}

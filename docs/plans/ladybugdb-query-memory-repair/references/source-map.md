@@ -1,5 +1,7 @@
 # Repository evidence and change map
 
+> Historical predecessor-era map, retained as evidence. The successor starts from the existing failed implementation, where several components below already exist. Its repair contract and worker role override this map's initial capture/import sequence: preserve the dirty implementation; never re-import the primary checkout over it. Use `references/code-investigation.md` for the current repair paths.
+
 This map is planning evidence, not an assertion that future paths already exist. The spike report and receipts are copied under `references/spike/` for review portability. Product-source paths below resolve against the logical `repo` binding; no absolute developer path is part of the executable plan.
 
 | Current source | Why it changes |

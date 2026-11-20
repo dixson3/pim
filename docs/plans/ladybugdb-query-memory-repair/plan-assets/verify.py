@@ -168,23 +168,28 @@ def main():
             remaining = int(deadline - time.monotonic())
             if remaining <= 0:
                 raise TimeoutError("verification exceeded four-hour execution budget")
-            with log.open("w") as stream:
-                run = subprocess.run(
-                    argv,
-                    check=False,
-                    cwd=repo,
-                    stdout=stream,
-                    stderr=subprocess.STDOUT,
-                    timeout=min(3600, remaining),
-                )
-            receipts.append(
-                {
-                    "argv": argv,
-                    "exit": run.returncode,
-                    "log": str(log),
-                    "log_sha256": hashlib.sha256(log.read_bytes()).hexdigest(),
-                }
-            )
+            receipt = {"argv": argv, "exit": None, "log": str(log), "status": "started"}
+            receipts.append(receipt)
+            try:
+                with log.open("w") as stream:
+                    run = subprocess.run(
+                        argv,
+                        check=False,
+                        cwd=repo,
+                        stdout=stream,
+                        stderr=subprocess.STDOUT,
+                        timeout=min(3600, remaining),
+                    )
+                receipt.update(exit=run.returncode, status="exited")
+            except subprocess.TimeoutExpired:
+                receipt["status"] = "timeout"
+                raise
+            except OSError:
+                receipt["status"] = "launch-error"
+                raise
+            finally:
+                if log.exists():
+                    receipt["log_sha256"] = hashlib.sha256(log.read_bytes()).hexdigest()
             if run.returncode:
                 raise RuntimeError(
                     f"command {index} failed with exit {run.returncode}; see {log.name}"
