@@ -328,7 +328,26 @@
    "adapter": "acpx",
    "claimant": "run:acpx",
    "claimed_at": "2026-11-20T21:43:43.220878Z",
-   "decision": null,
+   "decision": {
+    "at": "2026-11-20T22:37:53.984061Z",
+    "controller": "agent-controller",
+    "decision": "retry",
+    "effect": "retry 1/2",
+    "evidence": [
+     "result.json / controller-packet worker_result.status = failed; summary names recovery_contract regression as blocker",
+     "artifacts/receipts/23-baseline-pre-change-recovery-suite-x30.log: 30 'test result: ok', 0 FAILED, 0 'WAL file is corrupted'",
+     "artifacts/receipts/25-repaired-recovery-suite-x30.log: 26 ok, 4 'test result: FAILED', 4 'WAL file is corrupted'",
+     "worker outputs.blocker: repaired_without_statement_cache 6/30; fisher one-sided 6/61 vs 0/50 p=0.025; cause not established",
+     "worker outputs.checks: query-reads, snapshots, app-query, clippy, rustfmt, pim-core, atomic_store, ladybug_parity, owner_contract all exit 0; recovery_contract 'intermittent exit 101'",
+     "worker outputs.approved_inputs budget_sha256 8585d33e... and design_sha256 5e915f2a...; design_items D1/D2/D3/D7",
+     "execution/state.json events: 'gate resource-decision approve by james-dixson' (revision 79); decisions: product:verify-budget#1 accept, product:repair-recovery#2 accept",
+     "plan.yaml repair-queries rework.max_cycles: 2; this is attempt #1 (retry budget remains)",
+     "worker outputs.docs_overview: not updated; source-map.json pin of crates/pim-core/src/appspec/readiness.rs drifts (open item)",
+     "worker outputs.limitations: full workspace entrypoint not run; installed packages/bindings not rebuilt; storage_contract.rs pre-change bytes reconstructed"
+    ],
+    "reason": "Not acceptable: the worker reports status 'failed', and the receipts confirm that one inherited recovery/refusal-safety contract got worse. recovery_contract::repeated_kills_at_arbitrary_points_recover_a_committed_prefix fails intermittently after the change. The failure is a native 'Checksum verification failed, the WAL file is corrupted' error on LadybugStore::open after SIGKILL: 4/30 on the repaired bytes against 0/30 on the pre-change sources in identical suite runs (6/61 against 0/50 overall). Removing the statement cache still gives 6/30, so the cache is not the cause, and no root cause has been established. The query work itself looks credible: D1/D2/D3/D7 against the approved budget and design hashes, all three new contracts passing, and clippy, rustfmt, pim-core, atomic_store and ladybug_parity passing. But a node that worsens a preserved C1-C10 recovery guarantee cannot be accepted. Preconditions for shipping changes are met: the resource-decision gate was approved by the operator (state.json event, revision 79) and verify-budget#1 was accepted. Rework budget remains (rework.max_cycles 2; this is attempt #1). The failure may be fixable within the approved design, so a retry is warranted. The retry should establish why the faster read paths (readiness single snapshot, PK point reads, protocol 2 owner request) cause the post-SIGKILL WAL corruption on reopen, and then fix it. Possible causes include a read transaction or connection held across commit or checkpoint, or a missing close/flush ordering. The fix must not mask the refusal or weaken the test. Success means returning recovery_contract to the pre-change rate over at least the same 30-run comparison while keeping the three query contracts green. If the cause turns out to be an engine defect that needs a design or budget change beyond the approved D1/D2/D3/D7 design, the retry must report blocked rather than widen scope. The open docs/overview source-map pin drift (appspec/readiness.rs 85ee653f -> a3f7c4ee) should be resolved or recorded with a no-change rationale. Nothing was committed and no gate was resolved by this attempt.",
+    "revision": 109
+   },
    "id": "product:repair-queries#1",
    "n": 1,
    "node": "repair-queries",
@@ -408,9 +427,9 @@
     },
     "session": "momo-ladybugdb-query-memo-repair-queries-c2c60e2cbc0129fa4cfd"
    },
-   "result": null,
+   "result": "execution/blobs/results/0bffc6e6859c113ca03e7be8a170cb4a7db8ece7c13198ce09b5a535154cae1f.json",
    "run": "product",
-   "state": "running"
+   "state": "decided"
   },
   "product:repair-recovery#1": {
    "adapter": "acpx",
@@ -1039,6 +1058,26 @@
    "reason": "Worker result status is succeeded and the node's required check (bounded-diagnosis: check-query-memory-repair.py diagnosis) passes on controller re-run (exit 0); budget mode also passes. The required deliverables diagnostic-report.md, repair-decision.md and repair-budget.json exist in repo/.repair-evidence with SHA-256 values matching the result outputs and the attempt artifact copies. The budget contains every finite field the repair contract requires, plus the unchanged 10k/20k fixture, the 500-mutation command, source/native identities and a pinned measurement contract. The 20 experiments stayed inside the contract's limits: 16/16 write/memory experiments, 1 full reproduction of 142.9 s against the 1800 s cap, every small experiment under 120 s, 833.4 s aggregate against the 90 min cap, and peak RSS of 471,296 KiB against the 2 GiB cap. Files changed since the capture baseline are limited to the non-published pim-regression probe binary and scripts, so no shipping query, write or recovery path was edited. The worker states its limitations honestly: budget latency targets H1-H3 are projections, the edges-phase checkpoint at 64 MiB is untested (D4 risk, with re-gating stated), readiness completion time was not measured, d06's owner did not idle-exit, and the acceptance mode is unimplemented (exit 2) and belongs to a later node. These limitations are acceptable for a diagnostic stage. Accepting this node does not approve the budget or design. The HUMAN resource-decision gate and verify-budget must still succeed for budget sha256 8585d33e... and design sha256 5e915f2a... before any shipping behavior change. This decision does not accept the blocked predecessor.",
    "revision": 77
   },
+  "product:repair-queries#1": {
+   "at": "2026-11-20T22:37:53.984061Z",
+   "controller": "agent-controller",
+   "decision": "retry",
+   "effect": "retry 1/2",
+   "evidence": [
+    "result.json / controller-packet worker_result.status = failed; summary names recovery_contract regression as blocker",
+    "artifacts/receipts/23-baseline-pre-change-recovery-suite-x30.log: 30 'test result: ok', 0 FAILED, 0 'WAL file is corrupted'",
+    "artifacts/receipts/25-repaired-recovery-suite-x30.log: 26 ok, 4 'test result: FAILED', 4 'WAL file is corrupted'",
+    "worker outputs.blocker: repaired_without_statement_cache 6/30; fisher one-sided 6/61 vs 0/50 p=0.025; cause not established",
+    "worker outputs.checks: query-reads, snapshots, app-query, clippy, rustfmt, pim-core, atomic_store, ladybug_parity, owner_contract all exit 0; recovery_contract 'intermittent exit 101'",
+    "worker outputs.approved_inputs budget_sha256 8585d33e... and design_sha256 5e915f2a...; design_items D1/D2/D3/D7",
+    "execution/state.json events: 'gate resource-decision approve by james-dixson' (revision 79); decisions: product:verify-budget#1 accept, product:repair-recovery#2 accept",
+    "plan.yaml repair-queries rework.max_cycles: 2; this is attempt #1 (retry budget remains)",
+    "worker outputs.docs_overview: not updated; source-map.json pin of crates/pim-core/src/appspec/readiness.rs drifts (open item)",
+    "worker outputs.limitations: full workspace entrypoint not run; installed packages/bindings not rebuilt; storage_contract.rs pre-change bytes reconstructed"
+   ],
+   "reason": "Not acceptable: the worker reports status 'failed', and the receipts confirm that one inherited recovery/refusal-safety contract got worse. recovery_contract::repeated_kills_at_arbitrary_points_recover_a_committed_prefix fails intermittently after the change. The failure is a native 'Checksum verification failed, the WAL file is corrupted' error on LadybugStore::open after SIGKILL: 4/30 on the repaired bytes against 0/30 on the pre-change sources in identical suite runs (6/61 against 0/50 overall). Removing the statement cache still gives 6/30, so the cache is not the cause, and no root cause has been established. The query work itself looks credible: D1/D2/D3/D7 against the approved budget and design hashes, all three new contracts passing, and clippy, rustfmt, pim-core, atomic_store and ladybug_parity passing. But a node that worsens a preserved C1-C10 recovery guarantee cannot be accepted. Preconditions for shipping changes are met: the resource-decision gate was approved by the operator (state.json event, revision 79) and verify-budget#1 was accepted. Rework budget remains (rework.max_cycles 2; this is attempt #1). The failure may be fixable within the approved design, so a retry is warranted. The retry should establish why the faster read paths (readiness single snapshot, PK point reads, protocol 2 owner request) cause the post-SIGKILL WAL corruption on reopen, and then fix it. Possible causes include a read transaction or connection held across commit or checkpoint, or a missing close/flush ordering. The fix must not mask the refusal or weaken the test. Success means returning recovery_contract to the pre-change rate over at least the same 30-run comparison while keeping the three query contracts green. If the cause turns out to be an engine defect that needs a design or budget change beyond the approved D1/D2/D3/D7 design, the retry must report blocked rather than widen scope. The open docs/overview source-map pin drift (appspec/readiness.rs 85ee653f -> a3f7c4ee) should be resolved or recorded with a no-change rationale. Nothing was committed and no gate was resolved by this attempt.",
+   "revision": 109
+  },
   "product:repair-recovery#1": {
    "at": "2026-11-20T21:27:33.210260Z",
    "controller": "agent-controller",
@@ -1582,6 +1621,21 @@
    "at": "2026-11-20T21:43:43.257319Z",
    "event": "claim",
    "revision": 103
+  },
+  {
+   "at": "2026-11-20T22:36:23.831436Z",
+   "event": "bindings recorded: ['predecessor', 'repo', 'source']",
+   "revision": 107
+  },
+  {
+   "at": "2026-11-20T22:36:23.860654Z",
+   "event": "resume reconciliation",
+   "revision": 108
+  },
+  {
+   "at": "2026-11-20T22:37:53.984174Z",
+   "event": "decision for product:repair-queries#1",
+   "revision": 109
   }
  ],
  "identity": {
@@ -1729,11 +1783,21 @@
    },
    "host": "d3-mbp-m5.local",
    "kind": "bindings"
+  },
+  {
+   "at": "2026-11-20T22:36:23.831186Z",
+   "bindings": {
+    "predecessor": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b",
+    "repo": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b",
+    "source": "/Users/james/workspace/dixson3/pim"
+   },
+   "host": "d3-mbp-m5.local",
+   "kind": "bindings"
   }
  ],
  "plan_id": "ladybugdb-query-memory-repair",
  "planning": null,
- "revision": 106,
+ "revision": 109,
  "runs": {
   "product": {
    "created_at": "2026-11-20T05:28:23.293394Z",
@@ -1770,8 +1834,8 @@
      "attempts": [
       "product:repair-queries#1"
      ],
-     "cycles": 0,
-     "state": "running"
+     "cycles": 1,
+     "state": "pending"
     },
     "repair-recovery": {
      "attempts": [
