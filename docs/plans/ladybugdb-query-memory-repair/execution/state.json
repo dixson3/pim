@@ -324,6 +324,24 @@
    "run": "product",
    "state": "decided"
   },
+  "product:verify-budget#1": {
+   "adapter": "internal",
+   "checks": [],
+   "claimant": "run:internal",
+   "claimed_at": "2026-11-20T21:02:01.871910Z",
+   "decision": null,
+   "id": "product:verify-budget#1",
+   "n": 1,
+   "node": "verify-budget",
+   "packet": "execution/blobs/packets/418d141acae9140feb5e583beb49d6f1542b98ae2cae297912a15986b3a1f693.json",
+   "receipt": {
+    "adapter": "script",
+    "recorded_at": "2026-11-20T21:02:01.911671Z"
+   },
+   "result": "execution/blobs/results/6869477391677d1c27c1b37a85778f8c824c855e44ce0a4797be1a90315000d8.json",
+   "run": "product",
+   "state": "submitted"
+  },
   "review-1:review/conformance#1": {
    "adapter": "internal",
    "checks": [],
@@ -1100,6 +1118,21 @@
    "at": "2026-11-20T21:01:51.520224Z",
    "event": "gate resource-decision approve by james-dixson",
    "revision": 79
+  },
+  {
+   "at": "2026-11-20T21:02:01.793167Z",
+   "event": "bindings recorded: ['predecessor', 'repo', 'source']",
+   "revision": 80
+  },
+  {
+   "at": "2026-11-20T21:02:01.902932Z",
+   "event": "claim",
+   "revision": 81
+  },
+  {
+   "at": "2026-11-20T21:02:02.069297Z",
+   "event": "result submitted for product:verify-budget#1",
+   "revision": 83
   }
  ],
  "identity": {
@@ -1177,11 +1210,21 @@
    },
    "host": "d3-mbp-m5.local",
    "kind": "bindings"
+  },
+  {
+   "at": "2026-11-20T21:02:01.792999Z",
+   "bindings": {
+    "predecessor": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b",
+    "repo": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b",
+    "source": "/Users/james/workspace/dixson3/pim"
+   },
+   "host": "d3-mbp-m5.local",
+   "kind": "bindings"
   }
  ],
  "plan_id": "ladybugdb-query-memory-repair",
  "planning": null,
- "revision": 79,
+ "revision": 83,
  "runs": {
   "product": {
    "created_at": "2026-11-20T05:28:23.293394Z",
@@ -1242,9 +1285,11 @@
      "state": "succeeded"
     },
     "verify-budget": {
-     "attempts": [],
+     "attempts": [
+      "product:verify-budget#1"
+     ],
      "cycles": 0,
-     "state": "pending"
+     "state": "awaiting-decision"
     },
     "verify-final": {
      "attempts": [],
