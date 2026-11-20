@@ -1,0 +1,48 @@
+{
+  "kind": "synthetic tests only; no real gate resolved",
+  "verifier_sha256": "1607208d952fde33fcf19ca3538c757d9726a5d5fe70247cdb4f2d74066e43ac",
+  "cases": [
+    {
+      "case": "approved-success",
+      "status": "succeeded",
+      "exit": 0,
+      "command_executed": true
+    },
+    {
+      "case": "rejected-gate",
+      "status": "failed",
+      "exit": 1,
+      "command_executed": false
+    },
+    {
+      "case": "modified-budget",
+      "status": "failed",
+      "exit": 1,
+      "command_executed": false
+    },
+    {
+      "case": "missing-limit",
+      "status": "failed",
+      "exit": 1,
+      "command_executed": false
+    },
+    {
+      "case": "command-failure",
+      "status": "failed",
+      "exit": 1,
+      "command_executed": true
+    },
+    {
+      "case": "invalid-json",
+      "status": "failed",
+      "exit": 1,
+      "command_executed": false
+    },
+    {
+      "case": "nonobject-json",
+      "status": "failed",
+      "exit": 1,
+      "command_executed": false
+    }
+  ]
+}

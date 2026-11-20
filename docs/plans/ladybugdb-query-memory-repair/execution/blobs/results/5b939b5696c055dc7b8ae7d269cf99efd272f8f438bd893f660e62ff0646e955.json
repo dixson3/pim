@@ -1,0 +1,38 @@
+{
+ "artifacts": [
+  "reviews/conformance-20261120T051323107281Z.md"
+ ],
+ "outputs": {
+  "concerns": [
+   {
+    "evidence": "steps.capture-reproduce: no acceptance checks; success rests on worker claims",
+    "id": "C-checks-capture-reproduce",
+    "severity": "medium"
+   },
+   {
+    "evidence": "steps.verify-budget: no acceptance checks; success rests on worker claims",
+    "id": "C-checks-verify-budget",
+    "severity": "medium"
+   },
+   {
+    "evidence": "steps.integrate-measure: no acceptance checks; success rests on worker claims",
+    "id": "C-checks-integrate-measure",
+    "severity": "medium"
+   },
+   {
+    "evidence": "steps.verify-final: no acceptance checks; success rests on worker claims",
+    "id": "C-checks-verify-final",
+    "severity": "medium"
+   },
+   {
+    "evidence": "steps.independent-acceptance: no acceptance checks; success rests on worker claims",
+    "id": "C-checks-independent-acceptance",
+    "severity": "medium"
+   }
+  ],
+  "review": "reviews/conformance-20261120T051323107281Z.md",
+  "route": "pass"
+ },
+ "status": "succeeded",
+ "summary": "5 concern(s); verdict pass"
+}

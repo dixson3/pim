@@ -1,5 +1,5 @@
 schema_version: 1
-id: ladybugdb-option-b-closure
+id: ladybugdb-query-memory-repair-closure
 type: Closure
 okf_spec: MOMOTRON-PLAN
 review_process: planning-review
