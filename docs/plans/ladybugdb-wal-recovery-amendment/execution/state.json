@@ -27,11 +27,46 @@
    "run": "review-1",
    "state": "decided"
   },
+  "review-1:review/portability#1": {
+   "adapter": "internal",
+   "checks": [],
+   "claimant": "run:internal",
+   "claimed_at": "2026-11-20T23:35:06.217156Z",
+   "decision": {
+    "at": "2026-11-20T23:35:06.355375Z",
+    "controller": "rules_controller",
+    "decision": "accept",
+    "effect": "succeeded",
+    "evidence": [],
+    "reason": "worker succeeded and all acceptance checks passed",
+    "revision": 16
+   },
+   "id": "review-1:review/portability#1",
+   "n": 1,
+   "node": "review/portability",
+   "packet": "execution/blobs/packets/36caf9f3e896abff15f77e9b405a28b8c88daa402d61b8aad1d6973b9cd1fbc8.json",
+   "receipt": {
+    "adapter": "script",
+    "recorded_at": "2026-11-20T23:35:06.257057Z"
+   },
+   "result": "execution/blobs/results/c44fb429e41e2699478ad6117da0fdba5f0d3dd1d526b2f7dfbbfcf3265a5e23.json",
+   "run": "review-1",
+   "state": "decided"
+  },
   "review-1:review/red-team#1": {
    "adapter": "current",
+   "checks": [],
    "claimant": "run:current",
    "claimed_at": "2026-11-20T23:32:00.714115Z",
-   "decision": null,
+   "decision": {
+    "at": "2026-11-20T23:35:06.057732Z",
+    "controller": "rules_controller",
+    "decision": "accept",
+    "effect": "succeeded",
+    "evidence": [],
+    "reason": "worker succeeded and all acceptance checks passed",
+    "revision": 9
+   },
    "id": "review-1:review/red-team#1",
    "n": 1,
    "node": "review/red-team",
@@ -41,9 +76,32 @@
     "phase": "handed-off",
     "recorded_at": "2026-11-20T23:32:00.740860Z"
    },
-   "result": null,
+   "result": "execution/blobs/results/e6540bdcc976d6c5af8ee394f792afa727849dc3b710b833053c51a6b022e588.json",
    "run": "review-1",
-   "state": "running"
+   "state": "decided"
+  },
+  "review-1:review/verdict#1": {
+   "adapter": "internal",
+   "checks": [],
+   "claimant": "run:internal",
+   "claimed_at": "2026-11-20T23:35:06.084397Z",
+   "decision": {
+    "at": "2026-11-20T23:35:06.190501Z",
+    "controller": "rules_controller",
+    "decision": "choose:pass",
+    "effect": "selected pass",
+    "evidence": [],
+    "reason": "route proposed by predecessor results",
+    "revision": 12
+   },
+   "id": "review-1:review/verdict#1",
+   "n": 1,
+   "node": "review/verdict",
+   "packet": "execution/blobs/packets/6677dc148d11968153d404a6b46437aa27418c05800cad1b32e24a136b8fad4a.json",
+   "receipt": null,
+   "result": "execution/blobs/results/ed71ca80a4a396464e13416a181cb24e84fea68d0d9cd5301b2ca97acfdf76e0.json",
+   "run": "review-1",
+   "state": "decided"
   }
  },
  "decisions": {
@@ -55,6 +113,33 @@
    "evidence": [],
    "reason": "worker succeeded and all acceptance checks passed",
    "revision": 5
+  },
+  "review-1:review/portability#1": {
+   "at": "2026-11-20T23:35:06.355375Z",
+   "controller": "rules_controller",
+   "decision": "accept",
+   "effect": "succeeded",
+   "evidence": [],
+   "reason": "worker succeeded and all acceptance checks passed",
+   "revision": 16
+  },
+  "review-1:review/red-team#1": {
+   "at": "2026-11-20T23:35:06.057732Z",
+   "controller": "rules_controller",
+   "decision": "accept",
+   "effect": "succeeded",
+   "evidence": [],
+   "reason": "worker succeeded and all acceptance checks passed",
+   "revision": 9
+  },
+  "review-1:review/verdict#1": {
+   "at": "2026-11-20T23:35:06.190501Z",
+   "controller": "rules_controller",
+   "decision": "choose:pass",
+   "effect": "selected pass",
+   "evidence": [],
+   "reason": "route proposed by predecessor results",
+   "revision": 12
   }
  },
  "events": [
@@ -82,13 +167,53 @@
    "at": "2026-11-20T23:32:00.733975Z",
    "event": "claim",
    "revision": 6
+  },
+  {
+   "at": "2026-11-20T23:35:05.932277Z",
+   "event": "result submitted for review-1:review/red-team#1",
+   "revision": 8
+  },
+  {
+   "at": "2026-11-20T23:35:06.057939Z",
+   "event": "decision for review-1:review/red-team#1",
+   "revision": 9
+  },
+  {
+   "at": "2026-11-20T23:35:06.110740Z",
+   "event": "claim",
+   "revision": 10
+  },
+  {
+   "at": "2026-11-20T23:35:06.149825Z",
+   "event": "result submitted for review-1:review/verdict#1",
+   "revision": 11
+  },
+  {
+   "at": "2026-11-20T23:35:06.190542Z",
+   "event": "decision for review-1:review/verdict#1",
+   "revision": 12
+  },
+  {
+   "at": "2026-11-20T23:35:06.249960Z",
+   "event": "claim",
+   "revision": 13
+  },
+  {
+   "at": "2026-11-20T23:35:06.317318Z",
+   "event": "result submitted for review-1:review/portability#1",
+   "revision": 15
+  },
+  {
+   "at": "2026-11-20T23:35:06.355422Z",
+   "event": "decision for review-1:review/portability#1",
+   "revision": 16
   }
  ],
  "locked_digest": null,
  "observations": [],
  "plan_id": "ladybugdb-wal-recovery-amendment",
  "planning": null,
- "revision": 7,
+ "revision": 16,
  "runs": {
   "review-1": {
    "created_at": "2026-11-20T23:32:00.401896Z",
@@ -115,21 +240,23 @@
      "state": "pending"
     },
     "review/portability": {
-     "attempts": [],
+     "attempts": [
+      "review-1:review/portability#1"
+     ],
      "cycles": 0,
-     "state": "pending"
+     "state": "succeeded"
     },
     "review/red-team": {
      "attempts": [
       "review-1:review/red-team#1"
      ],
      "cycles": 0,
-     "state": "running"
+     "state": "succeeded"
     },
     "review/revise": {
      "attempts": [],
      "cycles": 0,
-     "state": "pending"
+     "state": "skipped"
     },
     "review/start": {
      "attempts": [],
@@ -137,9 +264,12 @@
      "state": "succeeded"
     },
     "review/verdict": {
-     "attempts": [],
+     "attempts": [
+      "review-1:review/verdict#1"
+     ],
      "cycles": 0,
-     "state": "pending"
+     "selection": "pass",
+     "state": "succeeded"
     }
    },
    "process_digest": "4a5ccf44386e350b1495ff9159799c9b9d13a3d029123e3d060a67991929a465",
