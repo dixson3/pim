@@ -115,7 +115,26 @@
    "adapter": "acpx",
    "claimant": "run:acpx",
    "claimed_at": "2026-11-20T16:32:43.089122Z",
-   "decision": null,
+   "decision": {
+    "at": "2026-11-20T16:55:31.984307Z",
+    "controller": "agent-controller",
+    "decision": "accept",
+    "effect": "succeeded",
+    "evidence": [
+     "controller-packet.json: worker_result.status=succeeded; checks=[]",
+     "sha256 e74ff206...822a identical for pim-ladybugdb-option-b/.repair-evidence/baseline.json and artifacts/baseline.json; reproduction.json identical (8c15de26...70df90)",
+     "controller re-ran (read-only) `uv run python scripts/check-query-memory-repair.py capture` -> ok:true, exit 0 (baseline digest, rollback files, bindings distinct, 4 sections, 7 fixture files, 12 experiments)",
+     "receipts/11-checker-modes.log: negative-controls ok (15 rejections incl. missing/nonfinite/NaN/null); diagnosis/budget exit 1 on missing inputs; acceptance exit 2 unimplemented",
+     "reproduction.json: x11 full N=10000 L=500 pool 64 MiB -> post-commit checkpoint failure, 'commit outcome unknown', reopen 16,500 iotas (faulted batch durable); used aggregate_s=463.1/5400, max_peak_rss_kib=228256/2097152, full=1/1, write_memory=12/16",
+     "reproduction.json not_reproduced: historical 3.13 GB/22-min labels-phase run not re-run (exceeds the 2 GiB cap); bounded and documented",
+     "receipts/12-shipping-drift.log: head_unchanged=true; new paths only crates/pim-regression/src/bin/pim-repair-repro.rs and scripts/check-query-memory-repair.py; pim-regression Cargo.toml adds the [[bin]] entry (crate is never published or linked by shipped crates)",
+     "receipts/13-final-verify.log: {ok:true, mismatches:[]}; git HEAD 1dcdd08 unchanged, dirty implementation preserved (223 `git status --short` lines; baseline hashes 278 dirty paths)",
+     "predecessor-pause.json: paused_in_effect=true, lock files unheld, undecided_product_attempts=[], defaults-retirement=blocked (not retroactively accepted)",
+     "Limitations noted, not blocking for this node: no frozen 10k history; an unrelated hung recovery_contract pid 97972 was left running; resource-decision human gate not resolved by this decision"
+    ],
+    "reason": "Worker status is succeeded and the packet's checks array is empty, so no runner acceptance check failed (that is not proof of performance; later script-verification nodes run the actual acceptance checks). The diagnostic deliverables for capture-reproduce exist and are consistent. repo/.repair-evidence/baseline.json is byte-identical to the attempt artifact. The rollback, fixtures with MANIFEST, reproduction, predecessor-pause and capture report are present. The checker's capture mode passed when the controller re-ran it read-only (exit 0), and negative-controls rejects 15 missing, nonfinite, NaN, zero or null inputs. The diagnosis and budget modes correctly fail closed until diagnose-design supplies their inputs. The checkpoint failure was reproduced: the full 10k/20k plan at the default 64 MiB pool gave a post-commit checkpoint failure with commit outcome unknown, and the batch was durable on reopen. All 12 experiments stayed inside the contract limits: 463 s of 5400 s, peak RSS 228 MiB against the 2 GiB cap, and 1 of 1 full runs. The historical 3.13 GB labels-phase run is honestly documented as not re-run because it exceeds the RSS cap. No shipping behavior changed: HEAD is unchanged, and the only new code is a diagnostic bin in the non-published pim-regression crate plus the checker script. Nothing was committed. The inherited dirty implementation is preserved and hashed with no snapshot drift. This acceptance covers only this diagnostic stage. It approves no repair design or numeric resource budget, which remain for the human resource-decision gate and verify-budget. It does not retroactively accept the blocked predecessor (defaults-retirement remains blocked).",
+    "revision": 69
+   },
    "id": "product:capture-reproduce#2",
    "n": 2,
    "node": "capture-reproduce",
@@ -195,9 +214,9 @@
     },
     "session": "momo-ladybugdb-query-memo-capture-reproduce-b60fdb06067577efa01b"
    },
-   "result": null,
+   "result": "execution/blobs/results/02f9436121dc01220ffccd2d25f90670a05d4f9eb0640e775adc12f997824858.json",
    "run": "product",
-   "state": "running"
+   "state": "decided"
   },
   "review-1:review/conformance#1": {
    "adapter": "internal",
@@ -537,6 +556,26 @@
   "source": "/Users/james/workspace/dixson3/pim"
  },
  "decisions": {
+  "product:capture-reproduce#2": {
+   "at": "2026-11-20T16:55:31.984307Z",
+   "controller": "agent-controller",
+   "decision": "accept",
+   "effect": "succeeded",
+   "evidence": [
+    "controller-packet.json: worker_result.status=succeeded; checks=[]",
+    "sha256 e74ff206...822a identical for pim-ladybugdb-option-b/.repair-evidence/baseline.json and artifacts/baseline.json; reproduction.json identical (8c15de26...70df90)",
+    "controller re-ran (read-only) `uv run python scripts/check-query-memory-repair.py capture` -> ok:true, exit 0 (baseline digest, rollback files, bindings distinct, 4 sections, 7 fixture files, 12 experiments)",
+    "receipts/11-checker-modes.log: negative-controls ok (15 rejections incl. missing/nonfinite/NaN/null); diagnosis/budget exit 1 on missing inputs; acceptance exit 2 unimplemented",
+    "reproduction.json: x11 full N=10000 L=500 pool 64 MiB -> post-commit checkpoint failure, 'commit outcome unknown', reopen 16,500 iotas (faulted batch durable); used aggregate_s=463.1/5400, max_peak_rss_kib=228256/2097152, full=1/1, write_memory=12/16",
+    "reproduction.json not_reproduced: historical 3.13 GB/22-min labels-phase run not re-run (exceeds the 2 GiB cap); bounded and documented",
+    "receipts/12-shipping-drift.log: head_unchanged=true; new paths only crates/pim-regression/src/bin/pim-repair-repro.rs and scripts/check-query-memory-repair.py; pim-regression Cargo.toml adds the [[bin]] entry (crate is never published or linked by shipped crates)",
+    "receipts/13-final-verify.log: {ok:true, mismatches:[]}; git HEAD 1dcdd08 unchanged, dirty implementation preserved (223 `git status --short` lines; baseline hashes 278 dirty paths)",
+    "predecessor-pause.json: paused_in_effect=true, lock files unheld, undecided_product_attempts=[], defaults-retirement=blocked (not retroactively accepted)",
+    "Limitations noted, not blocking for this node: no frozen 10k history; an unrelated hung recovery_contract pid 97972 was left running; resource-decision human gate not resolved by this decision"
+   ],
+   "reason": "Worker status is succeeded and the packet's checks array is empty, so no runner acceptance check failed (that is not proof of performance; later script-verification nodes run the actual acceptance checks). The diagnostic deliverables for capture-reproduce exist and are consistent. repo/.repair-evidence/baseline.json is byte-identical to the attempt artifact. The rollback, fixtures with MANIFEST, reproduction, predecessor-pause and capture report are present. The checker's capture mode passed when the controller re-ran it read-only (exit 0), and negative-controls rejects 15 missing, nonfinite, NaN, zero or null inputs. The diagnosis and budget modes correctly fail closed until diagnose-design supplies their inputs. The checkpoint failure was reproduced: the full 10k/20k plan at the default 64 MiB pool gave a post-commit checkpoint failure with commit outcome unknown, and the batch was durable on reopen. All 12 experiments stayed inside the contract limits: 463 s of 5400 s, peak RSS 228 MiB against the 2 GiB cap, and 1 of 1 full runs. The historical 3.13 GB labels-phase run is honestly documented as not re-run because it exceeds the RSS cap. No shipping behavior changed: HEAD is unchanged, and the only new code is a diagnostic bin in the non-published pim-regression crate plus the checker script. Nothing was committed. The inherited dirty implementation is preserved and hashed with no snapshot drift. This acceptance covers only this diagnostic stage. It approves no repair design or numeric resource budget, which remain for the human resource-decision gate and verify-budget. It does not retroactively accept the blocked predecessor (defaults-retirement remains blocked).",
+   "revision": 69
+  },
   "review-1:review/conformance#1": {
    "at": "2026-11-20T05:13:23.252386Z",
    "controller": "rules_controller",
@@ -886,6 +925,21 @@
    "at": "2026-11-20T16:32:43.104475Z",
    "event": "claim",
    "revision": 63
+  },
+  {
+   "at": "2026-11-20T16:54:15.521520Z",
+   "event": "bindings recorded: ['predecessor', 'repo', 'source']",
+   "revision": 67
+  },
+  {
+   "at": "2026-11-20T16:54:15.553709Z",
+   "event": "resume reconciliation",
+   "revision": 68
+  },
+  {
+   "at": "2026-11-20T16:55:31.984350Z",
+   "event": "decision for product:capture-reproduce#2",
+   "revision": 69
   }
  ],
  "identity": {
@@ -923,11 +977,21 @@
    },
    "host": "d3-mbp-m5.local",
    "kind": "bindings"
+  },
+  {
+   "at": "2026-11-20T16:54:15.521355Z",
+   "bindings": {
+    "predecessor": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b",
+    "repo": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b",
+    "source": "/Users/james/workspace/dixson3/pim"
+   },
+   "host": "d3-mbp-m5.local",
+   "kind": "bindings"
   }
  ],
  "plan_id": "ladybugdb-query-memory-repair",
  "planning": null,
- "revision": 66,
+ "revision": 69,
  "runs": {
   "product": {
    "created_at": "2026-11-20T05:28:23.293394Z",
@@ -941,7 +1005,7 @@
       "product:capture-reproduce#2"
      ],
      "cycles": 0,
-     "state": "running"
+     "state": "succeeded"
     },
     "diagnose-design": {
      "attempts": [],

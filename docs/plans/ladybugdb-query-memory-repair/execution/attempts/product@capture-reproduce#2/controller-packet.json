@@ -1,0 +1,75 @@
+{
+ "schema": "momotron-controller-packet/1",
+ "attempt": "product:capture-reproduce#2",
+ "node": {
+  "description": "Inventory/hash the existing failed implementation and required configs, compare references/implementation-snapshot.json, and preserve a rollback snapshot without committing inherited work. Confirm source/repo are distinct and predecessor is paused. Preserve accepted-stage evidence and reproduce the checkpoint failure or document a bounded unsuccessful reproduction honestly. Create repo/.repair-evidence/baseline.json and deterministic fixture/history with checksums; distinguish imported physical layout from command-built layout. Implement the diagnosis/budget skeleton of scripts/check-query-memory-repair.py with missing/nonfinite-data rejection. No shipping behavior changes. Read-only planning findings are starting hypotheses, not proof.",
+  "id": "capture-reproduce",
+  "inputs": [],
+  "kind": "task",
+  "outcomes": [],
+  "outputs": [],
+  "params": {},
+  "process": null,
+  "source": {
+   "step": "capture-reproduce"
+  },
+  "title": "Preserve failed implementation and establish reproducible fixtures"
+ },
+ "role": "# Role: controller\n\nYou assess one submitted attempt and propose a decision. The runner validates your decision;\nit does not trust it.\n\nInput: the context packet, the worker result, and the acceptance-check results.\n\nReturn JSON only:\n`{\"decision\": \"accept\" | \"retry\" | \"block\" | \"fail\" | \"choose:<outcome>\", \"reason\": \"...\", \"evidence\": [\"...\"]}`\n\n- `accept` only when the result status is `succeeded` **and** every acceptance check passed.\n- `retry` only when the failure is plausibly transient or fixable and budget remains.\n- `choose:<outcome>` only on a gateway node, naming one of its declared outcomes.\n- You can never approve a human gate.\n",
+ "worker_result": {
+  "artifacts": [
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair/execution/attempts/product@capture-reproduce#2/artifacts/baseline.json",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair/execution/attempts/product@capture-reproduce#2/artifacts/capture-report.md",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair/execution/attempts/product@capture-reproduce#2/artifacts/fixtures-MANIFEST.json",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair/execution/attempts/product@capture-reproduce#2/artifacts/predecessor-pause.json",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair/execution/attempts/product@capture-reproduce#2/artifacts/receipts/01-capture.log",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair/execution/attempts/product@capture-reproduce#2/artifacts/receipts/02-build-repro.log",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair/execution/attempts/product@capture-reproduce#2/artifacts/receipts/03-plan-determinism.log",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair/execution/attempts/product@capture-reproduce#2/artifacts/receipts/04-build-repro-fallback.log",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair/execution/attempts/product@capture-reproduce#2/artifacts/receipts/05-build-repro-export.log",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair/execution/attempts/product@capture-reproduce#2/artifacts/receipts/06-checker-modes-pre-fixture.log",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair/execution/attempts/product@capture-reproduce#2/artifacts/receipts/07-preserve-evidence.log",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair/execution/attempts/product@capture-reproduce#2/artifacts/receipts/08-preserve-evidence-final.log",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair/execution/attempts/product@capture-reproduce#2/artifacts/receipts/09-export-n2000.log",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair/execution/attempts/product@capture-reproduce#2/artifacts/receipts/10-attach-verify.log",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair/execution/attempts/product@capture-reproduce#2/artifacts/receipts/11-checker-modes.log",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair/execution/attempts/product@capture-reproduce#2/artifacts/receipts/12-shipping-drift.log",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair/execution/attempts/product@capture-reproduce#2/artifacts/receipts/13-final-verify.log",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair/execution/attempts/product@capture-reproduce#2/artifacts/receipts/14-final-capture-check.log",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair/execution/attempts/product@capture-reproduce#2/artifacts/receipts/ledger.jsonl",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair/execution/attempts/product@capture-reproduce#2/artifacts/reproduction.json"
+  ],
+  "outputs": {
+   "baseline": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b/.repair-evidence/baseline.json",
+   "checker": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b/scripts/check-query-memory-repair.py",
+   "experiment_budget_used": {
+    "aggregate_s": 463.1,
+    "experiments": 12,
+    "full": 1,
+    "max_peak_rss_kib": 228256,
+    "write_memory": 12
+   },
+   "fixtures_manifest": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b/.repair-evidence/fixtures/MANIFEST.json",
+   "limitations": [
+    "historical 22-min/3.13 GB labels-phase failure not re-run (exceeds 2 GiB RSS cap)",
+    "no frozen 10k history (no complete 10k build at default pool)",
+    "unrelated hung recovery_contract pid 97972 left running"
+   ],
+   "plan_sha256_n10000_l500": "901dc6b5500b467978a167fb8c08b2efe179285ec3e7e5bc22ca4a6c6fc450ca",
+   "report": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b/.repair-evidence/capture-report.md",
+   "repro_harness": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b/crates/pim-regression/src/bin/pim-repair-repro.rs",
+   "reproduction": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b/.repair-evidence/reproduction.json"
+  },
+  "status": "succeeded",
+  "summary": "Captured the failed Option B implementation in .repair-evidence/baseline.json: 278 dirty paths hashed, all 393 snapshot entries match with no drift, 72 dirty paths outside the snapshot explained, rollback patch and tar written, nothing committed. Repo and source are distinct. The predecessor is paused in effect: its lock files are unheld and every product attempt is decided. Preserved 340 files of accepted-stage evidence with no tree drift. Reproduced the checkpoint failure on the full 10k/20k plan at the default 64 MiB pool: post-commit checkpoint failure, commit outcome unknown, the batch durable. Also showed reopen refused for a store pending recovery (x04). Ran 12 bounded experiments, 463 s in total, peak RSS 228 MiB. The historical 3.13 GB labels-phase run was not re-run because it exceeds the 2 GiB cap. Froze deterministic JSONL fixtures and recorded checksums. Command-built content is not deterministic. Imported layout differs from command-built layout (about 4.4% smaller). check-query-memory-repair.py skeleton: capture and negative-controls (15 rejections) pass; diagnosis and budget exit 1 until diagnose-design supplies their inputs; acceptance is unimplemented and exits 2. No shipping changes; the only change is a diagnostic bin in the non-published pim-regression crate. docs/overview unchanged, with rationale in the report."
+ },
+ "checks": [],
+ "decision_path": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair/execution/attempts/product@capture-reproduce#2/decision.json",
+ "decision_schema": {
+  "decision": "accept|retry|block|fail|choose:<outcome>",
+  "reason": "string",
+  "evidence": [
+   "string"
+  ]
+ }
+}
