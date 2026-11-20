@@ -1,5 +1,17 @@
 {
- "approvals": [],
+ "approvals": [
+  {
+   "actor": "james-dixson",
+   "at": "2026-11-20T05:28:23.280918Z",
+   "authority": "designated-gate",
+   "digest": "b19fe6e0b85afe4484104ce55f4f7850f3be06715eed2dca732980c80653e7ac",
+   "evidence": "approve the plan, use acpx in the controller/worker model to execute the plan with opus-5-5; new session under pi as requested in the preceding instruction",
+   "gate": "review/approval",
+   "review_process": "planning-review",
+   "review_process_digest": "4a5ccf44386e350b1495ff9159799c9b9d13a3d029123e3d060a67991929a465",
+   "review_run": "review-4"
+  }
+ ],
  "attempts": {
   "review-1:review/conformance#1": {
    "adapter": "internal",
@@ -643,14 +655,79 @@
    "at": "2026-11-20T05:21:59.538530Z",
    "event": "decision for review-4:review/portability#1",
    "revision": 52
+  },
+  {
+   "at": "2026-11-20T05:28:23.293430Z",
+   "event": "gate review/approval approve by james-dixson",
+   "revision": 53
   }
  ],
  "locked_digest": null,
  "observations": [],
  "plan_id": "ladybugdb-query-memory-repair",
  "planning": null,
- "revision": 52,
+ "revision": 53,
  "runs": {
+  "product": {
+   "created_at": "2026-11-20T05:28:23.293394Z",
+   "digest": "b19fe6e0b85afe4484104ce55f4f7850f3be06715eed2dca732980c80653e7ac",
+   "id": "product",
+   "kind": "product",
+   "nodes": {
+    "capture-reproduce": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    },
+    "diagnose-design": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    },
+    "independent-acceptance": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    },
+    "integrate-measure": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    },
+    "repair-queries": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    },
+    "repair-recovery": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    },
+    "repair-writes": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    },
+    "resource-decision": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    },
+    "verify-budget": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    },
+    "verify-final": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    }
+   },
+   "process_digest": null,
+   "status": "active"
+  },
   "review-1": {
    "created_at": "2026-11-20T05:13:22.739379Z",
    "digest": "1ee99b78301813239c44c8a960fd539e12b05a9767b5b487d60f8b9f5478497c",
@@ -826,16 +903,25 @@
    "status": "superseded"
   },
   "review-4": {
+   "approval_recorded": true,
    "created_at": "2026-11-20T05:19:34.345181Z",
    "digest": "b19fe6e0b85afe4484104ce55f4f7850f3be06715eed2dca732980c80653e7ac",
    "extended": false,
+   "finished_at": "2026-11-20T05:28:23.276418Z",
    "id": "review-4",
    "kind": "review",
    "nodes": {
     "review/approval": {
      "attempts": [],
      "cycles": 0,
-     "state": "pending"
+     "gate": {
+      "actor": "james-dixson",
+      "at": "2026-11-20T05:28:23.272229Z",
+      "evidence": "approve the plan, use acpx in the controller/worker model to execute the plan with opus-5-5; new session under pi as requested in the preceding instruction",
+      "outcome": "approve"
+     },
+     "selection": "approve",
+     "state": "succeeded"
     },
     "review/conformance": {
      "attempts": [
@@ -847,7 +933,7 @@
     "review/end": {
      "attempts": [],
      "cycles": 0,
-     "state": "pending"
+     "state": "succeeded"
     },
     "review/portability": {
      "attempts": [
@@ -884,7 +970,7 @@
    },
    "process_digest": "4a5ccf44386e350b1495ff9159799c9b9d13a3d029123e3d060a67991929a465",
    "started_by": "james-dixson",
-   "status": "active"
+   "status": "approved"
   }
  },
  "schema_version": 2
