@@ -1,0 +1,22 @@
+(pim {:format :pim/document :version 1 :role :app-definition}
+  (app process {:version 1}
+    (kind process {:required_props ["title"] :statuses [:open :closed] :initial_status :open})
+    (kind start-event {:statuses [:open :closed] :initial_status :open})
+    (kind end-event {:statuses [:open :closed] :initial_status :open})
+    (kind task {:required_props ["executor"] :statuses [:open :closed] :initial_status :open})
+    (kind exclusive-gateway {:required_props ["outcomes"] :statuses [:open :closed] :initial_status :open})
+    (kind process-run {:required_props ["process"] :statuses [:running :completed] :initial_status :running})
+    (kind occurrence {:required_props ["element"] :statuses [:pending :running :succeeded :failed :skipped :blocked] :initial_status :pending})
+    (kind attempt {:required_props ["n"] :statuses [:running :succeeded :failed] :initial_status :running})
+    (edge-type sequence-flow {:from [start-event task exclusive-gateway] :to [task exclusive-gateway end-event]})
+    (edge-type element-of {:from [start-event end-event task exclusive-gateway] :to [process]})
+    (edge-type instance-of {:from [process-run] :to [process]})
+    (edge-type occurrence-of {:from [occurrence] :to [start-event end-event task exclusive-gateway]})
+    (edge-type in-run {:from [occurrence] :to [process-run]})
+    (edge-type attempt-of {:from [attempt] :to [occurrence]})
+    (transition process-run {:from :running :to [:completed]})
+    (transition occurrence {:from :pending :to [:running :succeeded :skipped]})
+    (transition occurrence {:from :running :to [:succeeded :failed :pending :blocked]})
+    (transition attempt {:from :running :to [:succeeded :failed]})
+    (command run {:description "process runs: start, ready, claim, complete, fail, show"
+                  :builtin "process"})))

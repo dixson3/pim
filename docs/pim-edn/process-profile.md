@@ -21,8 +21,10 @@ an agent, a command or a check: an external executor (Momotron) does that.
 
 ## The `process` app
 
-`apps/process.toml` is the fourth shipped app, embedded in the CLI and the bindings like the
-others.
+`process` is the fourth shipped app, embedded in the CLI and the bindings like the others. It
+is authored in `apps/process.app.edn` and stored as its canonical compiled TOML (hash
+`c306a45c…`; see [bundled apps](reference.md#bundled-apps)). The pre-EDN
+`apps/compat/process.toml` keeps the original design comments.
 
 | Kinds | Role |
 | :-- | :-- |
@@ -213,8 +215,8 @@ equivalent yet, so a run with a blocked occurrence stays `running`. `run-complet
 | Mode | Write path | Concurrency |
 | :-- | :-- | :-- |
 | Document (`pim doc run-* INST.edn`) | the instance file, under its lock | the lock plus optional `--expected-frontier` |
-| Frozen (`pim doc --frozen run-* DB`) | SQLite write transaction | serialized; the loser re-reads and is refused |
-| Generic SQLite store (`pim run …`) | one `BEGIN IMMEDIATE` transaction per write, with catch-up replay | serialized, as above |
+| Frozen (`pim doc --frozen run-* DB`) | the frozen LadybugDB store, under its exclusive lock, one native transaction | serialized; the loser re-reads and is refused |
+| Generic LadybugDB store (`pim run …`) | one owner transaction per command, reading current committed state | serialized, as above |
 | Git store | **read-only** for runs (`unsupported`) | none |
 
 Every transition is an ordinary mutation in one atomic apply, so freeze, restore, export and

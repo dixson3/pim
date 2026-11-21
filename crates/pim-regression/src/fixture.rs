@@ -262,7 +262,11 @@ pub enum Query {
         extract: Vec<String>,
     },
     /// `node_show` of one node (a point lookup).
-    Show { name: String, ns: String, node: String },
+    Show {
+        name: String,
+        ns: String,
+        node: String,
+    },
     /// Core readiness of `ns` on a fresh same-backend scratch journal that
     /// holds an exact copy of only `copy` namespaces (a missing endpoint
     /// arises from valid iotas without hand-injection).
@@ -276,7 +280,9 @@ pub enum Query {
 impl Query {
     pub fn name(&self) -> &str {
         match self {
-            Query::Command { name, .. } | Query::Show { name, .. } | Query::SubsetReadiness { name, .. } => name,
+            Query::Command { name, .. }
+            | Query::Show { name, .. }
+            | Query::SubsetReadiness { name, .. } => name,
         }
     }
 }
@@ -358,25 +364,58 @@ fn final_scope() -> String {
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Check {
-    Eq { path: String, value: Value },
-    Ne { path: String, value: Value },
+    Eq {
+        path: String,
+        value: Value,
+    },
+    Ne {
+        path: String,
+        value: Value,
+    },
     /// Array/object length equals `value`.
-    Len { path: String, value: usize },
+    Len {
+        path: String,
+        value: usize,
+    },
     /// Array contains `value`.
-    Contains { path: String, value: Value },
+    Contains {
+        path: String,
+        value: Value,
+    },
     /// Array does not contain `value`.
-    Excludes { path: String, value: Value },
+    Excludes {
+        path: String,
+        value: Value,
+    },
     /// Path exists (not null).
-    Exists { path: String },
+    Exists {
+        path: String,
+    },
     /// Path is absent or null.
-    Absent { path: String },
+    Absent {
+        path: String,
+    },
     /// Two paths hold different values.
-    Distinct { path: String, other: String },
+    Distinct {
+        path: String,
+        other: String,
+    },
     /// Two paths hold equal values.
-    Same { path: String, other: String },
+    Same {
+        path: String,
+        other: String,
+    },
     /// Every element of an array is unique.
-    Unique { path: String },
-    All { checks: Vec<Check> },
-    Any { checks: Vec<Check> },
-    Not { check: Box<Check> },
+    Unique {
+        path: String,
+    },
+    All {
+        checks: Vec<Check>,
+    },
+    Any {
+        checks: Vec<Check>,
+    },
+    Not {
+        check: Box<Check>,
+    },
 }

@@ -124,8 +124,8 @@ fn reads_equal_the_cli() {
         ),
         (
             "app-export",
-            json!({"file": here("../../apps/issue.toml")}),
-            vec!["app-export", &*here("../../apps/issue.toml")],
+            json!({"file": here("../../apps/compat/issue.toml")}),
+            vec!["app-export", &*here("../../apps/compat/issue.toml")],
         ),
         (
             "format",

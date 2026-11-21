@@ -8,9 +8,9 @@
 
 use std::collections::BTreeMap;
 
-use pim_core::appspec::readiness::{NodeReadiness, gate_resolved, readiness_with};
-use pim_core::gate::{gate_satisfied, now_ms};
-use pim_core::{AppSpec, Error, Journal, Namespace, Result, Store};
+use pim_core::appspec::readiness::{GateRule, NodeReadiness, ReadinessQuery};
+use pim_core::gate::now_ms;
+use pim_core::{AppSpec, Error, GraphRead, Namespace, Result};
 use serde::Serialize;
 use serde_json::Value;
 
@@ -57,15 +57,6 @@ struct ReadyData {
     cycles: Vec<String>,
 }
 
-fn title<J: Journal>(n: &NodeReadiness, store: &Store<J>) -> String {
-    store
-        .get(&n.id)
-        .and_then(|node| node.props.get("title").or(node.props.get("text")))
-        .and_then(Value::as_str)
-        .unwrap_or("")
-        .to_string()
-}
-
 /// Run readiness over the resolved namespace.
 pub fn run(cx: &mut Context, explain: bool) -> Result<(Value, String)> {
     let resolved = cx.enter_user()?.clone();
@@ -80,17 +71,28 @@ pub fn run(cx: &mut Context, explain: bool) -> Result<(Value, String)> {
     with_store!(&cx.handle.opened, store => report(explain, store, &resolved.ns, &spec))
 }
 
-fn report<J: Journal>(
+/// The readiness report over any fallible graph read (the reference
+/// store or a native backend session): the same data and rendering the
+/// `readiness` verb produces. Storage errors propagate unchanged.
+pub fn report<R: GraphRead + ?Sized>(
     explain: bool,
-    store: &Store<J>,
+    store: &R,
     ns: &Namespace,
     spec: &AppSpec,
 ) -> Result<(Value, String)> {
     // Gate state: a folded GateResolve, or the gate module's composition
     // over recorded condition results and timers at the current time.
-    let now = now_ms();
-    let gate = |n: &pim_core::Node| gate_resolved(n) || gate_satisfied(n, now);
-    let report = readiness_with(spec, store.projection(), ns, &gate);
+    // One coarse read (design D7): readiness, titles and the live ids for
+    // display prefixes come from one snapshot (one owner round trip).
+    let view = store.readiness_view(&ReadinessQuery {
+        spec: spec.clone(),
+        ns: ns.clone(),
+        gate: GateRule::ResolvedOrSatisfiedAt { now_ms: now_ms() },
+        display: true,
+        title_props: vec!["title".into(), "text".into()],
+    })?;
+    let report = view.report;
+    let title = |n: &NodeReadiness| view.titles.get(&n.id).cloned().unwrap_or_default();
 
     let ready: Vec<NodeReadiness> = report.nodes.values().filter(|n| n.ready).cloned().collect();
     let blocked: Vec<NodeReadiness> = report
@@ -100,14 +102,14 @@ fn report<J: Journal>(
         .cloned()
         .collect();
 
-    let ids = NodeIds::new(store);
+    let ids = NodeIds::from_groups(view.live_ids);
     let mut human = format!("{} ready ({}):", ready.len(), spec.app.name);
     for n in &ready {
         human.push_str(&format!(
             "\n  {} [{}] {}",
             ids.display(&n.id),
             n.kind,
-            title(n, store)
+            title(n)
         ));
     }
     if explain {
@@ -122,7 +124,7 @@ fn report<J: Journal>(
                 "\n  {} [{}] {} <- {}",
                 ids.display(&n.id),
                 n.kind,
-                title(n, store),
+                title(n),
                 by.join(", ")
             ));
         }

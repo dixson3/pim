@@ -1,13 +1,14 @@
 //! plan-002 Issue 3.3: every command shipped in `apps/*.toml` run through
 //! the `[[commands]]` runner on a namespace bound by `pim init`.
 
+mod support;
+
 use std::path::Path;
-use std::process::Command;
 
 use serde_json::Value;
 
 fn json(cwd: &Path, actor: &str, args: &[&str]) -> (i32, Value) {
-    let out = Command::new(env!("CARGO_BIN_EXE_pim"))
+    let out = support::pim_command()
         .current_dir(cwd)
         .env("PIM_ACTOR", actor)
         .arg("--json")
@@ -67,7 +68,11 @@ fn convenience_issue_create_claim_close_reopen() {
         .iter()
         .map(|e| e["type"].as_str().unwrap())
         .collect();
-    assert_eq!(types, ["parent-child", "blocks"]);
+    // `edges_out` is ordered by edge id, which derives from the node ids
+    // (and so from the bound spec hash); compare as a set.
+    let mut types = types;
+    types.sort_unstable();
+    assert_eq!(types, ["blocks", "parent-child"]);
     let task = id(&t);
 
     // `ready` sees the blocker only (Build waits on Design).
@@ -259,26 +264,26 @@ fn ids_of(list: &Value) -> Vec<String> {
 #[test]
 fn convenience_builtin_issue_ready_resolve_gate() {
     use pim_core::gate::{Condition, GateSpec, create_gate};
-    use pim_core::{Mutation, Namespace, Props, ReplicaId, Store};
+    use pim_core::{Mutation, Namespace, Props};
 
     let dir = init("issue");
     let p = dir.path();
     let task = id(&ok(p, &["create", "Release"]));
     // A human gate the task waits on (seeded: the app has no gate template).
     let gate = {
-        let journal = pim_sqlite::SqliteJournal::open(p.join(".pim/pim.db")).unwrap();
-        let mut s = Store::open(journal, ReplicaId::new("seed")).unwrap();
-        let props = Props::from([("title".to_string(), serde_json::json!("sign-off"))]);
-        let g = create_gate(&GateSpec::single(Condition::approver("alice")), props).unwrap();
-        let ns = Namespace::new("local");
-        let gid = s.apply(&ns, vec![g]).unwrap().created[0];
-        let t = pim_core::NodeId::parse(&task).unwrap();
-        s.apply(
-            &ns,
-            vec![Mutation::edge_add(t, gid, "blocks", Props::new())],
-        )
-        .unwrap();
-        gid.to_hex()
+        support::with_session(&support::project_store(p), "seed", |s| {
+            let props = Props::from([("title".to_string(), serde_json::json!("sign-off"))]);
+            let g = create_gate(&GateSpec::single(Condition::approver("alice")), props).unwrap();
+            let ns = Namespace::new("local");
+            let gid = s.apply(&ns, vec![g]).unwrap().created[0];
+            let t = pim_core::NodeId::parse(&task).unwrap();
+            s.apply(
+                &ns,
+                vec![Mutation::edge_add(t, gid, "blocks", Props::new())],
+            )
+            .unwrap();
+            gid.to_hex()
+        })
     };
     let r = ok(p, &["ready", "--explain"]);
     assert_eq!(ids_of(&r["ready"]), Vec::<String>::new(), "{r}");

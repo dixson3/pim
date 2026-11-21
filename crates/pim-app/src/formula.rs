@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use clap::{Args, Subcommand};
-use pim_core::{ActorId, Error, Journal, Namespace, NodeId, Result, Store};
+use pim_core::{ActorId, CommandStore, Error, Namespace, NodeId, Result, Transactional};
 use pim_formula::{Formula, PourOptions, PourResult};
 use serde::Deserialize;
 use serde_json::Value;
@@ -64,8 +64,8 @@ fn default_root_kind() -> String {
 /// namespace every created node is stamped with `app` / `app_hash` by
 /// `Set` ops appended to the same batch (so the planned content-hash ids,
 /// and the edges that reference them, are unchanged).
-fn pour_stamped<J: Journal>(
-    store: &mut Store<J>,
+fn pour_stamped<S: CommandStore>(
+    store: &mut S,
     ns: &Namespace,
     formula: &Formula,
     opts: &PourOptions,
@@ -132,7 +132,9 @@ fn run_pour(p: &PourArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, Str
     let resolved = ctx.resolve(global)?;
     let mut ctx = ctx.for_user_writes(&resolved, global.raw);
     let stamp = (!global.raw).then_some(&resolved);
-    let (result, verb, ids) = with_store!(&mut ctx.handle.opened, s => -> Result<_> {
+    // One complete command: attachment lookup, the pour and its id preview
+    // commit together or not at all.
+    let (result, verb, ids) = with_store!(&mut ctx.handle.opened, s => s.transaction(|s| -> Result<_> {
         opts.attach_to = p.attach_to.as_deref().map(|raw| {
             let raw = raw.trim();
             // Preserve full-ID cross-namespace attachments. Short prefixes
@@ -145,9 +147,9 @@ fn run_pour(p: &PourArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, Str
             }
         }).transpose()?;
         let (result, verb) = pour_stamped(s, &resolved.ns, &parsed.formula, &opts, stamp, p.dry_run)?;
-        let ids = NodeIds::with_planned(s, &resolved.ns, result.id_mapping.values().copied());
+        let ids = NodeIds::with_planned(s, &resolved.ns, result.id_mapping.values().copied())?;
         Ok((result, verb, ids))
-    })?;
+    }))?;
     let mut human = format!(
         "{verb} {} nodes from formula {:?}; root {}",
         result.created,

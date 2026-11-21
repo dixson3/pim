@@ -3,7 +3,7 @@
 //! A). Covers the F-04 run traces T1–T6 of fixture-matrix.md, N-36..N-38
 //! through `instantiate`, activation versus dependency readiness, gateway
 //! routing edge cases, and concurrent completion of one attempt (document
-//! files and frozen SQLite stores). CLI parity is in
+//! files and frozen LadybugDB stores). CLI parity is in
 //! `crates/pim-cli/tests/doc_cli.rs` and `scripts/doc-parity.sh`.
 
 use std::collections::BTreeSet;
@@ -33,7 +33,7 @@ fn fixture(rel: &str) -> Vec<u8> {
     std::fs::read(&p).unwrap_or_else(|e| panic!("{}: {e}", p.display()))
 }
 
-/// The shipped catalog (apps/process.toml is embedded).
+/// The shipped catalog (compiled from the bundled apps/*.app.edn).
 fn catalog() -> AppCatalog {
     AppCatalog::embedded()
 }
@@ -446,7 +446,7 @@ fn claim_complete(
 }
 
 #[test]
-fn t6_resume_mid_run_in_document_mode_and_through_sqlite() {
+fn t6_resume_mid_run_in_document_mode_and_through_a_frozen_store() {
     let dir = tempfile::tempdir().unwrap();
     let path = instance_file(dir.path());
     // Each step is its own lock / resume / export / atomic replace cycle.
@@ -482,7 +482,7 @@ fn t6_resume_mid_run_in_document_mode_and_through_sqlite() {
     assert_eq!(again.run_show(&run).unwrap(), show);
     drop(back);
 
-    // Freeze into SQLite, then continue with `--frozen` semantics.
+    // Freeze into a (LadybugDB) frozen store, then continue with `--frozen` semantics.
     let db = dir.path().join("research.db");
     frozen::freeze_file(&path, &db, file::DEFAULT_LOCK_TIMEOUT).unwrap();
     let mut fz = frozen::open_frozen(&db, &ropts("reader")).unwrap();
@@ -509,7 +509,7 @@ fn t6_resume_mid_run_in_document_mode_and_through_sqlite() {
     assert_eq!(occurrence(&end, "refine")["status"], "skipped");
     // Ids are unchanged across the freeze.
     assert!(ids_of(&show).is_subset(&ids_of(&end)));
-    // The SQLite export resumes to the same state.
+    // The frozen store export resumes to the same state.
     let mut back = resume(&frozen::export_frozen(&db).unwrap(), &ropts("y")).unwrap();
     assert_eq!(back.run_show(&run).unwrap(), end);
     // The instance file itself was never changed by the frozen writes.
@@ -840,7 +840,7 @@ fn concurrent_completions_of_one_attempt() {
         assert_eq!(at[0]["status"], "succeeded");
         assert_eq!(ready(&mut i, &run), [el("assess")]);
 
-        // Frozen SQLite stores.
+        // Frozen (LadybugDB) stores.
         let db = dir.path().join("c.db");
         frozen::freeze_file(&path, &db, file::DEFAULT_LOCK_TIMEOUT).unwrap();
         zstep(&db, |i| i.run_claim(&occ(&run, "assess"), None));

@@ -5,7 +5,8 @@
 //! * [`oracle`] — check evaluation over real observations;
 //! * [`adapter`] — the real `pim-app`/core library adapter;
 //! * [`runner`] — stage execution and per-cell classification;
-//! * [`result`] — report, bootstrap verdict and fail-closed certifier.
+//! * [`result`] — report, bootstrap verdict and fail-closed certifier;
+//! * [`ladybug`] — native LadybugDB loaders and native-vs-reference parity.
 //!
 //! Production crates are consumed, never changed. Expected behavior comes
 //! from the corpus oracles, never from the implementation under test.
@@ -18,10 +19,13 @@ pub mod derived;
 pub mod evidence;
 pub mod fixture;
 pub mod isolation;
+pub mod ladybug;
+pub mod legacy_sqlite;
 pub mod loader;
 pub mod oracle;
 pub mod replay;
 pub mod result;
+pub mod retired;
 pub mod runner;
 pub mod scratch;
 pub mod special;
@@ -57,7 +61,8 @@ pub fn bootstrap(corpus_root: &Path, opts: &RunOptions) -> Result<Report, String
     let corpus = Corpus::load(corpus_root).map_err(|e| e.to_string())?;
     // Ambient Git overrides are refused before any scratch/store exists.
     isolation::check()?;
-    let scratch = Scratch::new(opts.scratch_parent.as_deref()).map_err(|e| format!("scratch: {e}"))?;
+    let scratch =
+        Scratch::new(opts.scratch_parent.as_deref()).map_err(|e| format!("scratch: {e}"))?;
     let cells = run_cells(&corpus, &scratch, opts);
     let controls = runner_controls(&corpus, &cells);
     let totals = totals(&corpus, &cells);
@@ -76,7 +81,9 @@ pub fn bootstrap(corpus_root: &Path, opts: &RunOptions) -> Result<Report, String
         totals,
         bootstrap,
     };
-    scratch.close().map_err(|e| format!("scratch cleanup: {e}"))?;
+    scratch
+        .close()
+        .map_err(|e| format!("scratch cleanup: {e}"))?;
     Ok(report)
 }
 
@@ -90,7 +97,12 @@ pub fn run_cells(corpus: &Corpus, scratch: &Scratch, opts: &RunOptions) -> Vec<C
 }
 
 /// Run the manifest cells selected by `pick` (tests; bootstrap runs all).
-pub fn run_cells_where(corpus: &Corpus, scratch: &Scratch, opts: &RunOptions, pick: impl Fn(&CellSpec) -> bool) -> Vec<CellRecord> {
+pub fn run_cells_where(
+    corpus: &Corpus,
+    scratch: &Scratch,
+    opts: &RunOptions,
+    pick: impl Fn(&CellSpec) -> bool,
+) -> Vec<CellRecord> {
     let mut out: Vec<CellRecord> = Vec::new();
     if let Err(e) = isolation::check() {
         // Nothing runs: every selected cell is an infrastructure failure.
@@ -99,23 +111,40 @@ pub fn run_cells_where(corpus: &Corpus, scratch: &Scratch, opts: &RunOptions, pi
             .cells
             .iter()
             .filter(|s| pick(s))
-            .map(|s| runner::setup_failed(runner::base_record(corpus, s), &adapter::SetupError(e.clone())))
+            .map(|s| {
+                runner::setup_failed(
+                    runner::base_record(corpus, s),
+                    &adapter::SetupError(e.clone()),
+                )
+            })
             .collect();
     }
     let mut logical: BTreeMap<(String, String), Vec<&CellSpec>> = BTreeMap::new();
     let mut other: Vec<&CellSpec> = Vec::new();
     for spec in corpus.manifest.cells.iter().filter(|s| pick(s)) {
-        if spec.plan != CellPlan::Evaluate {
+        if retired::is_retired(&spec.id) {
+            out.push(retired::record(corpus, spec));
+        } else if spec.plan != CellPlan::Evaluate {
             out.push(runner::not_run_record(corpus, spec));
-        } else if spec.surface == "library" && matches!(spec.stage.as_str(), "live" | "reopen" | "rebuild" | "full-wal") {
-            logical.entry((spec.family.clone(), spec.backend.clone())).or_default().push(spec);
+        } else if spec.surface == "library"
+            && matches!(
+                spec.stage.as_str(),
+                "live" | "reopen" | "rebuild" | "full-wal"
+            )
+        {
+            logical
+                .entry((spec.family.clone(), spec.backend.clone()))
+                .or_default()
+                .push(spec);
         } else {
             other.push(spec);
         }
     }
     for ((family, backend), specs) in &logical {
         let run = match corpus.fixtures.get(family) {
-            None => Err(adapter::SetupError(format!("family {family} has no fixture"))),
+            None => Err(adapter::SetupError(format!(
+                "family {family} has no fixture"
+            ))),
             Some((fx, _)) => {
                 let full = specs.iter().any(|s| s.stage == "full-wal");
                 runner::run_logical(fx, backend, scratch, full)
@@ -132,14 +161,24 @@ pub fn run_cells_where(corpus: &Corpus, scratch: &Scratch, opts: &RunOptions, pi
         if r.execution_outcome != ExecutionOutcome::Evaluated {
             continue;
         }
-        let Some(spec) = corpus.manifest.cells.iter().find(|s| s.id == r.cell_id) else { continue };
-        let Some(obs) = r.evidence.get("observation").cloned() else { continue };
+        let Some(spec) = corpus.manifest.cells.iter().find(|s| s.id == r.cell_id) else {
+            continue;
+        };
+        let Some(obs) = r.evidence.get("observation").cloned() else {
+            continue;
+        };
         if let Err(e) = evidence::check(corpus, spec, &obs) {
             *r = runner::setup_failed(runner::base_record(corpus, spec), &adapter::SetupError(e));
         }
     }
     // Stable order = manifest order.
-    let order: BTreeMap<&str, usize> = corpus.manifest.cells.iter().enumerate().map(|(i, c)| (c.id.as_str(), i)).collect();
+    let order: BTreeMap<&str, usize> = corpus
+        .manifest
+        .cells
+        .iter()
+        .enumerate()
+        .map(|(i, c)| (c.id.as_str(), i))
+        .collect();
     out.sort_by_key(|r| order.get(r.cell_id.as_str()).copied().unwrap_or(usize::MAX));
     out
 }

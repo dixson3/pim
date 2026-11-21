@@ -12,7 +12,8 @@ use clap::{Args, Subcommand};
 use pim_core::appspec::STATUS_PROP;
 use pim_core::model::STATUS_CLOSED;
 use pim_core::{
-    ActorId, AppSpec, Error, Journal, Mutation, Namespace, Node, NodeId, Op, Props, Result, Store,
+    ActorId, AppSpec, CommandStore, Error, GraphRead, Mutation, Namespace, Node, NodeId, Op, Props,
+    Result,
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -243,8 +244,8 @@ fn with_by(mut m: Mutation, by: &Option<ActorId>) -> Mutation {
 /// Create a node of `kind` with `props` and `labels` in one apply, stamped
 /// unless raw. `extra` builds further mutations from the new node's
 /// (predicted) id; they join the same transactional apply. Returns the id.
-pub fn create_node<J: Journal>(
-    store: &mut Store<J>,
+pub fn create_node<S: CommandStore>(
+    store: &mut S,
     u: &UserInfo,
     kind: &str,
     mut props: Props,
@@ -341,15 +342,19 @@ pub fn render_node(n: &Node, ids: &NodeIds) -> String {
     out
 }
 
-fn get(store: &Store<impl Journal>, id: &NodeId) -> Result<Node> {
+fn get(store: &(impl GraphRead + ?Sized), id: &NodeId) -> Result<Node> {
     store
-        .get(id)
-        .cloned()
+        .node(id)?
         .ok_or_else(|| Error::NotFound(format!("node {id}")))
 }
 
-fn done(store: &Store<impl Journal>, u: &UserInfo, node: &Node, verb: &str) -> (Value, String) {
-    let ids = NodeIds::new(store);
+fn done(
+    store: &(impl GraphRead + ?Sized),
+    u: &UserInfo,
+    node: &Node,
+    verb: &str,
+) -> Result<(Value, String)> {
+    let ids = NodeIds::new(store)?;
     let mut m = u.head();
     m.insert("node".into(), node_json(node));
     let human = if verb.is_empty() {
@@ -357,30 +362,39 @@ fn done(store: &Store<impl Journal>, u: &UserInfo, node: &Node, verb: &str) -> (
     } else {
         format!("{verb} {}", render_node(node, &ids))
     };
-    (Value::Object(m), human)
+    Ok((Value::Object(m), human))
 }
 
-/// Filter + sort nodes of `ns` per `args` (tombstoned excluded).
-pub fn select<'a, J: Journal>(
-    store: &'a Store<J>,
-    ns: &'a Namespace,
-    args: &ListArgs,
-) -> Vec<&'a Node> {
-    let mut nodes: Vec<&Node> = store
-        .nodes(ns)
-        .filter(|n| !n.tombstoned)
-        .filter(|n| args.kind.as_ref().is_none_or(|k| &n.kind == k))
-        .filter(|n| args.status.as_ref().is_none_or(|s| status_of(n) == s))
-        .filter(|n| args.labels.iter().all(|l| n.labels.contains(l)))
-        .filter(|n| {
-            args.stamp
-                .as_ref()
-                .is_none_or(|a| n.props.get(STAMP_APP).and_then(Value::as_str) == Some(a))
-        })
-        .filter(|n| !args.open || n.status != STATUS_CLOSED)
-        .filter(|n| !args.closed || n.status == STATUS_CLOSED)
-        .collect();
+/// `node show` over any fallible graph read: the same resolution
+/// (`find_node` in the resolved namespace), lookup and output as the verb.
+/// Storage errors propagate (never `not_found`).
+pub fn show_read<R: GraphRead + ?Sized>(
+    store: &R,
+    u: &UserInfo,
+    raw_id: &str,
+) -> Result<(Value, String)> {
+    let id = find_node(store, &u.resolved.ns, raw_id)?;
+    done(store, u, &get(store, &id)?, "")
+}
+
+/// Whether `n` passes the `args` filter (tombstoned excluded).
+fn selected(n: &Node, args: &ListArgs) -> bool {
+    !n.tombstoned
+        && args.kind.as_ref().is_none_or(|k| &n.kind == k)
+        && args.status.as_ref().is_none_or(|s| status_of(n) == s)
+        && args.labels.iter().all(|l| n.labels.contains(l))
+        && args
+            .stamp
+            .as_ref()
+            .is_none_or(|a| n.props.get(STAMP_APP).and_then(Value::as_str) == Some(a))
+        && (!args.open || n.status != STATUS_CLOSED)
+        && (!args.closed || n.status == STATUS_CLOSED)
+}
+
+/// Sort selected nodes (creation time, then id) and apply the limit.
+fn order_selected<N: std::borrow::Borrow<Node>>(nodes: &mut Vec<N>, args: &ListArgs) {
     nodes.sort_by(|a, b| {
+        let (a, b) = (a.borrow(), b.borrow());
         a.created_at
             .cmp(&b.created_at)
             .then_with(|| a.id.to_hex().cmp(&b.id.to_hex()))
@@ -388,7 +402,22 @@ pub fn select<'a, J: Journal>(
     if let Some(limit) = args.limit {
         nodes.truncate(limit);
     }
-    nodes
+}
+
+/// [`select`] over any fallible graph read (owned nodes; storage errors
+/// propagate, never an empty selection).
+pub fn select_read<R: GraphRead + ?Sized>(
+    store: &R,
+    ns: &Namespace,
+    args: &ListArgs,
+) -> Result<Vec<Node>> {
+    let mut nodes: Vec<Node> = store
+        .nodes_in(ns)?
+        .into_iter()
+        .filter(|n| selected(n, args))
+        .collect();
+    order_selected(&mut nodes, args);
+    Ok(nodes)
 }
 
 /// A table of nodes (id prefix, kind, status, title-or-text, labels).
@@ -469,6 +498,10 @@ impl ListArgs {
 
 /// Run one `pim node` subcommand against an open [`Context`].
 pub fn run_in(command: &NodeCommand, cx: &mut Context) -> Result<(Value, String)> {
+    cx.transact(|cx| run_in_command(command, cx))
+}
+
+fn run_in_command(command: &NodeCommand, cx: &mut Context) -> Result<(Value, String)> {
     if let NodeCommand::List(a) = command {
         a.check()?;
     }
@@ -492,11 +525,11 @@ pub fn run_in(command: &NodeCommand, cx: &mut Context) -> Result<(Value, String)
                 reject_stamp_fields(&keys, raw)?;
                 let by = by_of(u, a.by.as_deref());
                 let id = create_node(s, u, &a.kind, props, &a.labels, |_| Ok(vec![]), by)?;
-                Ok(done(s, u, &get(s, &id)?, "created"))
+                done(s, u, &get(s, &id)?, "created")
             }
             NodeCommand::Show(ShowArgs { id }) => {
                 let id = find_node(s, &ns, id)?;
-                Ok(done(s, u, &get(s, &id)?, ""))
+                done(s, u, &get(s, &id)?, "")
             }
             NodeCommand::Update(a) => {
                 let id = find_node(s, &ns, &a.id)?;
@@ -528,13 +561,13 @@ pub fn run_in(command: &NodeCommand, cx: &mut Context) -> Result<(Value, String)
                 }
                 let muts = ops.into_iter().map(|op| with_by(Mutation::on(id, op), &by)).collect();
                 crate::process::guarded_apply(s, &ns,muts)?;
-                Ok(done(s, u, &get(s, &id)?, "updated"))
+                done(s, u, &get(s, &id)?, "updated")
             }
             NodeCommand::Close(CloseArgs { id, reason, by }) => {
                 let id = find_node(s, &ns, id)?;
                 let by = by_of(u, by.as_deref());
                 crate::process::guarded_apply(s, &ns,vec![with_by(Mutation::on(id, Op::Close { reason: reason.clone() }), &by)])?;
-                Ok(done(s, u, &get(s, &id)?, "closed"))
+                done(s, u, &get(s, &id)?, "closed")
             }
             NodeCommand::Reopen(ReopenArgs { id, by }) => {
                 let id = find_node(s, &ns, id)?;
@@ -557,23 +590,24 @@ pub fn run_in(command: &NodeCommand, cx: &mut Context) -> Result<(Value, String)
                 }
                 muts.push(with_by(Mutation::on(id, Op::Reopen), &by));
                 crate::process::guarded_apply(s, &ns,muts)?;
-                Ok(done(s, u, &get(s, &id)?, "reopened"))
+                done(s, u, &get(s, &id)?, "reopened")
             }
             NodeCommand::Rm(RmArgs { id, yes, by }) => {
                 let id = find_node(s, &ns, id)?;
                 if !yes {
                     return Err(Error::InvalidArgs(format!(
                         "refusing to delete {} without --yes",
-                        NodeIds::new(s).display(&id)
+                        NodeIds::new(s)?.display(&id)
                     )));
                 }
                 let by = by_of(u, by.as_deref());
                 crate::process::guarded_apply(s, &ns,vec![with_by(Mutation::on(id, Op::Tombstone), &by)])?;
-                Ok(done(s, u, &get(s, &id)?, "deleted"))
+                done(s, u, &get(s, &id)?, "deleted")
             }
             NodeCommand::List(a) => {
-                let nodes = select(s, &ns, a);
-                Ok(list_output(u, &nodes, &[], &NodeIds::new(s)))
+                let owned = select_read(s, &ns, a)?;
+                let nodes: Vec<&Node> = owned.iter().collect();
+                Ok(list_output(u, &nodes, &[], &NodeIds::new(s)?))
             }
         }
     })

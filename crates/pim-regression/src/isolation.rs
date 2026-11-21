@@ -71,7 +71,13 @@ pub fn check() -> Result<(), String> {
 pub const CHILD_MARKER: &str = "PIM_REGRESSION_HERMETIC_CHILD";
 
 /// Variables a hermetic test child keeps (inputs, never store selection).
-pub const CHILD_PASSTHROUGH: &[&str] = &["PATH", "TMPDIR", "PIM_REGRESSION_PIM_BIN", "PIM_REGRESSION_FACADE_RECEIPT", "RUST_BACKTRACE"];
+pub const CHILD_PASSTHROUGH: &[&str] = &[
+    "PATH",
+    "TMPDIR",
+    "PIM_REGRESSION_PIM_BIN",
+    "PIM_REGRESSION_FACADE_RECEIPT",
+    "RUST_BACKTRACE",
+];
 
 /// Run integration test `name` in a hermetic child: cleared environment,
 /// hermetic Git config, an owned empty `HOME`. Returns `true` inside the
@@ -82,7 +88,10 @@ pub fn reexec_hermetic(name: &str) -> bool {
     if std::env::var_os(CHILD_MARKER).is_some() {
         return true;
     }
-    let home = tempfile::Builder::new().prefix("pim-regression-home-").tempdir().expect("owned HOME");
+    let home = tempfile::Builder::new()
+        .prefix("pim-regression-home-")
+        .tempdir()
+        .expect("owned HOME");
     let exe = std::env::current_exe().expect("test binary path");
     let mut c = Command::new(exe);
     c.args([name, "--exact", "--nocapture", "--test-threads=1"])
@@ -98,15 +107,26 @@ pub fn reexec_hermetic(name: &str) -> bool {
         }
     }
     let out = c.output().expect("spawn hermetic test child");
-    let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
-    assert!(out.status.success(), "hermetic child for {name} failed:\n{text}");
-    assert!(text.contains("1 passed"), "hermetic child ran no test for {name}:\n{text}");
+    let text = format!(
+        "{}{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert!(
+        out.status.success(),
+        "hermetic child for {name} failed:\n{text}"
+    );
+    assert!(
+        text.contains("1 passed"),
+        "hermetic child ran no test for {name}:\n{text}"
+    );
     false
 }
 
 /// System and global Git config are suppressed for inherited subprocesses.
 pub fn hermetic_git_config() -> bool {
-    std::env::var("GIT_CONFIG_NOSYSTEM").as_deref() == Ok("1") && std::env::var("GIT_CONFIG_GLOBAL").as_deref() == Ok("/dev/null")
+    std::env::var("GIT_CONFIG_NOSYSTEM").as_deref() == Ok("1")
+        && std::env::var("GIT_CONFIG_GLOBAL").as_deref() == Ok("/dev/null")
 }
 
 /// A `git` command with an empty environment plus PATH and hermetic config.

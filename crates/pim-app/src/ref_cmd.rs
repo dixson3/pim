@@ -10,8 +10,8 @@ use std::path::Path;
 
 use clap::{Args, Subcommand};
 use pim_core::{
-    ActorId, Error, ExternalRef, Journal, Mutation, Namespace, NodeId, Op, RefId, RefKind, Result,
-    Store,
+    ActorId, CommandStore, Error, ExternalRef, Mutation, Namespace, NodeId, Op, RefId, RefKind,
+    Result,
 };
 
 use crate::context::Context;
@@ -103,6 +103,10 @@ pub fn run(args: &RefArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, St
 
 /// Run one `pim ref` subcommand against an open [`Context`].
 pub fn run_in(command: &RefCommand, cx: &mut Context) -> Result<(Value, String)> {
+    cx.transact(|cx| run_in_command(command, cx))
+}
+
+fn run_in_command(command: &RefCommand, cx: &mut Context) -> Result<(Value, String)> {
     let ctx = cx.user()?;
     let backend = ctx.opened.backend();
     let (ns, raw, actor) = (
@@ -113,13 +117,13 @@ pub fn run_in(command: &RefCommand, cx: &mut Context) -> Result<(Value, String)>
     let data = with_store!(&mut *ctx.opened, s => {
         execute(s, backend, ns, (raw, actor), command)
     })?;
-    let human = with_store!(&*ctx.opened, s => render(&data, &NodeIds::new(s)));
+    let human = with_store!(&*ctx.opened, s => render(&data, &NodeIds::new(s)?));
     let value = serde_json::to_value(&data).map_err(|e| Error::Internal(e.to_string()))?;
     Ok((value, human))
 }
 
-fn execute<J: Journal>(
-    store: &mut Store<J>,
+fn execute<S: CommandStore>(
+    store: &mut S,
     backend: &'static str,
     ns: &Namespace,
     (raw, actor): (bool, Option<&str>),
@@ -164,10 +168,10 @@ fn execute<J: Journal>(
     })
 }
 
-fn refs_of<J: Journal>(store: &Store<J>, node: &NodeId) -> Result<Vec<ExternalRef>> {
+fn refs_of<S: CommandStore>(store: &S, node: &NodeId) -> Result<Vec<ExternalRef>> {
     store
-        .get(node)
-        .map(|n| n.refs.clone())
+        .node(node)?
+        .map(|n| n.refs)
         .ok_or_else(|| Error::NotFound(format!("node {node}")))
 }
 

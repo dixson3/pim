@@ -10,8 +10,10 @@
 //! Two classes:
 //!
 //! * [`Pim`] — the envelope mirror over `pim_node::facade::Pim` (plan-005
-//!   Epic 3): generic verbs, app commands and builtins against `sqlite:` /
-//!   `git:` stores, each returning the CLI's `--json` `data` as JSON text.
+//!   Epic 3): generic verbs, app commands and builtins against `ladybug:`,
+//!   `ladybug-memory:` and `git:` stores (a retired `sqlite:` store is
+//!   refused unchanged), each
+//!   returning the CLI's `--json` `data` as JSON text.
 //! * [`Store`] — the original low-level API over `pim_node::Facade`.
 //!
 //! Plus the module function [`doc`]: PIM EDN document operations over
@@ -85,9 +87,14 @@ fn doc_err(e: DocError) -> PyErr {
     })
 }
 
-/// `pim_core::Error` -> `PimError(code, message, None, exit_code)`.
+/// `pim_core::Error` -> `PimError(code, message, details, exit_code)`.
+/// `details` is the CLI envelope's `details` dict: typed command outcomes
+/// (`command_rejected`, `authority_outcome_unknown`, `committed_pending`)
+/// carry `command_status` and the complete typed outcome in `command`;
+/// `not_current` carries `journal_head` / `applied_head`. They are never
+/// collapsed to a string.
 fn to_pim_err(e: pim_core::Error) -> PyErr {
-    pim_err(e.code(), e.to_string(), e.exit_code())
+    doc_err(DocError::from(e))
 }
 
 /// The low-level `Store` mapping: argument errors stay `ValueError`.
@@ -122,7 +129,10 @@ fn dump(v: &Value) -> String {
     v.to_string()
 }
 
-/// A SQLite-backed pim store. JSON in, JSON out.
+/// The low-level store handle (LadybugDB): `":memory:"` is owned by this
+/// handle; a directory path (or `ladybug:DIR`) is a persistent store reached
+/// through its owner (the wheel's bundled, verified `pim-owner`). JSON in,
+/// JSON out.
 #[pyclass(module = "pim._native")]
 struct Store {
     inner: Mutex<Facade>,
@@ -140,7 +150,8 @@ impl Store {
 
 #[pymethods]
 impl Store {
-    /// Open (or create) a store at `path` (`":memory:"` for in-memory).
+    /// Open (or create) a store at `path` (`":memory:"` for in-memory, a
+    /// directory or `ladybug:DIR` for a persistent owner-served store).
     #[new]
     #[pyo3(signature = (path, replica=None, namespace=None))]
     fn new(path: &str, replica: Option<&str>, namespace: Option<&str>) -> PyResult<Self> {
@@ -154,6 +165,12 @@ impl Store {
     #[getter]
     fn namespace(&self) -> PyResult<String> {
         self.with(|f| Ok(f.namespace().to_owned()))
+    }
+
+    /// Backend name (`ladybug`).
+    #[getter]
+    fn backend(&self) -> PyResult<String> {
+        self.with(|f| Ok(f.backend().to_owned()))
     }
 
     /// Apply a JSON array of mutations atomically; returns the report JSON.
@@ -219,8 +236,11 @@ impl Pim {
 
 #[pymethods]
 impl Pim {
-    /// Open `store` (`sqlite:PATH` / `git:PATH`; `""` = discover from
-    /// `cwd`) on `namespace`. `opts_json` is the `OpenOpts` object
+    /// Open `store` (`ladybug:DIR` = persistent, owner-served;
+    /// `ladybug-memory:` = owned by this handle; `git:PATH`; a retired
+    /// `sqlite:PATH` is refused unchanged;
+    /// `""` = discover from `cwd`) on `namespace`. A persistent store
+    /// auto-starts the wheel's bundled, verified owner when none is live. `opts_json` is the `OpenOpts` object
     /// (`actor`, `raw`, `cwd`, `replica`, `create`).
     #[new]
     #[pyo3(signature = (store, namespace=None, opts_json=None))]
@@ -238,6 +258,15 @@ impl Pim {
         Ok(Pim {
             inner: Mutex::new(inner),
         })
+    }
+
+    /// The durable receipt of the last mutating command this handle
+    /// committed on a journal-authority store, as JSON text (`{"status":
+    /// "committed_applied", "journal_id", "command_id", "head": {"sequence",
+    /// "id"}, "request", "event_count"}`), or `None` when the last call
+    /// committed nothing (a read, a failure, a legacy store).
+    fn last_command(&self, py: Python<'_>) -> PyResult<Option<String>> {
+        self.with(py, |p| Ok(p.last_command().map(dump)))
     }
 
     /// The store URI (the envelope `store` field).
@@ -318,6 +347,14 @@ fn doc(
         .map_err(doc_err)
 }
 
+/// This binding build's identity as JSON text: the linked native engine,
+/// the owner identity it requires, the extension's path and SHA-256, the
+/// bundled owner's verification outcome and the supported owner platforms.
+#[pyfunction]
+fn native_identity(py: Python<'_>) -> String {
+    py.detach(|| pim_node::facade::bundle::native_identity(None).to_string())
+}
+
 /// JSON Schema (draft 2020-12, from pim-core's `schemars` derive) with one
 /// `$defs` entry per model type: `Node`, `Edge`, `ExternalRef` and the types
 /// they reference. This is the input of `scripts/gen_models.py`.
@@ -354,6 +391,7 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(model_json_schema, m)?)?;
     m.add_function(wrap_pyfunction!(_set_error_type, m)?)?;
     m.add_function(wrap_pyfunction!(doc, m)?)?;
+    m.add_function(wrap_pyfunction!(native_identity, m)?)?;
     m.add("VERBS", VERBS.to_vec())?;
     m.add("DOC_OPS", DOC_OPS.to_vec())?;
     m.add("PimError", m.py().get_type::<PimError>())?;

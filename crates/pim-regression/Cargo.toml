@@ -15,17 +15,35 @@ path = "src/lib.rs"
 name = "pim-regression"
 path = "src/bin/pim-regression.rs"
 
+# LadybugDB measurement harness (scripts/bench-ladybug.sh).
+[[bin]]
+name = "pim-ladybug-bench"
+path = "src/bin/pim-ladybug-bench.rs"
+
+# Diagnostic reproduction harness (plan ladybugdb-query-memory-repair).
+[[bin]]
+name = "pim-repair-repro"
+path = "src/bin/pim-repair-repro.rs"
+
 # Test-support only. Production crates are consumed, never modified; their
 # semantics are what is observed.
 [dependencies]
 pim-core = { workspace = true }
 pim-app = { path = "../pim-app" }
-pim-sqlite = { path = "../pim-sqlite" }
 pim-git = { path = "../pim-git" }
+pim-ladybug = { path = "../pim-ladybug" }
+pim-owner = { path = "../pim-owner" }
 serde = { workspace = true }
 serde_json = { workspace = true }
 sha2 = { workspace = true }
 hex = { workspace = true }
 tempfile = { workspace = true }
-# Raw access is confined to `defects` (malformed-injection companions).
+# Historical SQLite reference journal (`src/legacy_sqlite`, formerly the
+# retired `pim-sqlite` crate) and raw malformed-injection access in
+# `defects`. This crate is never published or linked by a shipped crate;
+# `tests/defaults_retirement.rs` proves no shipped crate depends on SQLite.
 rusqlite = { workspace = true }
+
+[dev-dependencies]
+# Native storage read-failure injection for the ladybug_parity target only.
+pim-ladybug = { path = "../pim-ladybug", features = ["fault-injection"] }

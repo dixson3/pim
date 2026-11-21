@@ -3,6 +3,8 @@
 //! claiming the same node) and O-09 (no subprocess is launched by parse,
 //! instantiate or any operation).
 
+mod support;
+
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Output, Stdio};
 use std::time::Duration;
@@ -12,9 +14,35 @@ use serde_json::Value;
 const F01: &str = "../pim-document/tests/fixtures/valid/issue-plan.edn";
 
 fn pim() -> Command {
-    let mut c = Command::new(env!("CARGO_BIN_EXE_pim"));
+    let mut c = support::pim_command();
     c.env("PIM_ACTOR", "planner");
+    // Frozen stores are LadybugDB stores locked through the owner protocol:
+    // keep its per-user runtime/state directories private to this test run.
+    let (rt, st) = owner_dirs();
+    c.env("PIM_OWNER_RUNTIME_DIR", rt)
+        .env("PIM_OWNER_STATE_DIR", st);
     c
+}
+
+/// Short private owner runtime/state directories for this test binary.
+fn owner_dirs() -> (PathBuf, PathBuf) {
+    static DIRS: std::sync::OnceLock<(PathBuf, PathBuf)> = std::sync::OnceLock::new();
+    DIRS.get_or_init(|| {
+        use std::os::unix::fs::DirBuilderExt;
+        let base = PathBuf::from(format!(
+            "/tmp/pim-doc-cli-{}",
+            std::env::var("USER").unwrap_or_default()
+        ));
+        let (rt, st) = (base.join("rt"), base.join("st"));
+        for d in [&base, &rt, &st] {
+            let _ = std::fs::DirBuilder::new()
+                .recursive(true)
+                .mode(0o700)
+                .create(d);
+        }
+        (rt, st)
+    })
+    .clone()
 }
 
 fn f01() -> Vec<u8> {
@@ -274,7 +302,7 @@ fn doc_subcommands_smoke() {
         .args([
             "--json",
             "--store",
-            "sqlite:/nonexistent.db",
+            "ladybug:/nonexistent",
             "doc",
             "ready",
             s(&inst),
@@ -553,11 +581,11 @@ fn p4_freeze_restore_and_frozen_operations() {
 
 /// C10.5 across processes: two real `pim` processes claim `research` on one
 /// frozen store. Exactly one succeeds; the other gets `conflict` after its
-/// catch-up replay inside its write transaction; the store holds exactly
-/// one claim. Round 0 holds the store's write transaction while both start.
+/// catch-up inside its serialized frozen command; the store holds exactly
+/// one claim. Round 0 holds the store's exclusive (owner-protocol) lock
+/// while both start: both wait for it, then serialize.
 #[test]
 fn p4_concurrent_frozen_claimers_exactly_one_wins() {
-    use pim_core::Journal;
     for round in 0..4 {
         let (dir, _def, inst) = setup();
         let db = dir.path().join("plan.db");
@@ -567,8 +595,9 @@ fn p4_concurrent_frozen_claimers_exactly_one_wins() {
         let holder = (round == 0).then(|| {
             let db = db.clone();
             std::thread::spawn(move || {
-                let mut j = pim_sqlite::SqliteJournal::open_existing(&db).unwrap();
-                j.write_transaction(|_| {
+                let (rt, st) = owner_dirs();
+                let rt = pim_owner::Runtime::at(rt, st).unwrap();
+                pim_owner::owner::exclusive_maintenance(&db, &rt, Duration::from_secs(10), |_| {
                     held_tx.send(()).unwrap();
                     release_rx.recv().unwrap();
                     Ok(())
@@ -602,11 +631,11 @@ fn p4_concurrent_frozen_claimers_exactly_one_wins() {
             std::thread::sleep(Duration::from_millis(300));
             assert!(
                 a.try_wait().unwrap().is_none(),
-                "alice waits for the write lock"
+                "alice waits for the store lock"
             );
             assert!(
                 b.try_wait().unwrap().is_none(),
-                "bob waits for the write lock"
+                "bob waits for the store lock"
             );
             release_tx.send(()).unwrap();
             h.join().unwrap();
@@ -628,15 +657,25 @@ fn p4_concurrent_frozen_claimers_exactly_one_wins() {
                 .contains("is assigned to"),
             "{lv}"
         );
-        let j = pim_sqlite::SqliteJournal::open_existing(&db).unwrap();
-        let claims = j
-            .replay(&pim_core::Namespace::new("storage-plan"))
-            .unwrap()
+        // New frozen stores are journal-authority stores (Git command
+        // journal + derived Ladybug graph); nobody holds it now. The claims
+        // are read from the authoritative journal, not the native graph.
+        assert!(
+            pim_ladybug::LadybugStore::is_journal_store(&db),
+            "journal-authority store"
+        );
+        assert!(
+            !db.join(pim_ladybug::envelope::ENVELOPE_FILE).exists(),
+            "not a legacy native-authoritative store"
+        );
+        let (export, _head) = pim_ladybug::LadybugStore::read_journal_export(&db).unwrap();
+        let claims = export
+            .events()
             .iter()
+            .filter(|i| i.ns.as_str() == "storage-plan")
             .filter(|i| matches!(&i.op, pim_core::Op::Set { field, .. } if field == "assignee"))
             .count();
         assert_eq!(claims, 1, "round {round}");
-        drop(j);
         let winner = if va["ok"] == true { "alice" } else { "bob" };
         let show = ok(&["--frozen", "show", s(&db), "research"]);
         assert_eq!(show["node"]["props"]["assignee"], winner);
@@ -648,6 +687,9 @@ fn p4_concurrent_frozen_claimers_exactly_one_wins() {
 const S01: &str = "../pim-document/tests/appdef/issue.app.edn";
 const SKETCH: &str = "../pim-document/tests/fixtures/sketch/app-definition-issue.sketch.edn";
 const EDN_ISSUE_HASH: &str = "bc4ad21526ca8df47c28bde93bf5d0d48f04f1d654d5e2d0d69c344d40dab505";
+/// blake2b-256 of the pre-EDN `apps/compat/issue.toml` (the historical
+/// shipped hash).
+const OLD_ISSUE_HASH: &str = "6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5";
 
 fn here(rel: &str) -> String {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -682,7 +724,7 @@ fn p5_app_definitions() {
     // Export the shipped TOML; the export compiles to the same canonical
     // TOML, hence the same app hash, as S-01.
     let exported = dir.path().join("issue.app.edn");
-    let issue_toml = here("../../apps/issue.toml");
+    let issue_toml = here("../../apps/compat/issue.toml");
     let v = ok(&["app-export", &issue_toml, "--out", s(&exported)]);
     assert_eq!(v["role"], "app-definition");
     assert_eq!(
@@ -721,21 +763,45 @@ fn p5_app_definitions() {
         ("unsupported", "unsupported_construct")
     );
 
-    // Instantiate F-01 with the EDN-defined app.
+    // Instantiate F-01 with the EDN-defined app. S-01 compiles to the same
+    // canonical TOML as the bundled default (apps/issue.app.edn), so the
+    // explicit `--app-file` adds no second `issue` entry: no ambiguity.
     let def = dir.path().join("issue-plan.edn");
     std::fs::write(&def, f01()).unwrap();
     let inst = dir.path().join("plan.edn");
-    let (code, dcode, _, _) = err(&["--app-file", &s01, "instantiate", s(&def), s(&inst)]);
+    let v = ok(&["--app-file", &s01, "instantiate", s(&def), s(&inst)]);
+    assert_eq!(v["instance"]["app"]["hash"], EDN_ISSUE_HASH);
+    std::fs::remove_file(&inst).unwrap();
+    // The pre-EDN TOML (apps/compat/issue.toml) next to the default is a
+    // second `issue` document: unpinned is ambiguous.
+    let compat = here("../../apps/compat/issue.toml");
+    let (code, dcode, _, _) = err(&["--app-file", &compat, "instantiate", s(&def), s(&inst)]);
     assert_eq!(
         (code.as_str(), dcode.as_str()),
         ("invalid_args", "app_ambiguous")
     );
     assert!(!inst.exists());
-    let pinned = String::from_utf8(f01()).unwrap().replacen(
-        "{:app issue}",
-        &format!("{{:app issue :app_hash \"{EDN_ISSUE_HASH}\"}}"),
-        1,
+    let pin = |h: &str| {
+        String::from_utf8(f01()).unwrap().replacen(
+            "{:app issue}",
+            &format!("{{:app issue :app_hash \"{h}\"}}"),
+            1,
+        )
+    };
+    // Pinned to the historical hash: refused by the default alone, resolved
+    // with the compatibility TOML.
+    std::fs::write(&def, pin(OLD_ISSUE_HASH)).unwrap();
+    let (code, dcode, _, _) = err(&["instantiate", s(&def), s(&inst)]);
+    assert_eq!(
+        (code.as_str(), dcode.as_str()),
+        ("invalid_args", "app_hash_mismatch")
     );
+    let v = ok(&["--app-file", &compat, "instantiate", s(&def), s(&inst)]);
+    assert_eq!(v["instance"]["app"]["hash"], OLD_ISSUE_HASH);
+    assert!(ok(&["validate", s(&inst)])["role"] == "instance");
+    std::fs::remove_file(&inst).unwrap();
+
+    let pinned = pin(EDN_ISSUE_HASH);
     std::fs::write(&def, pinned).unwrap();
     ok(&["--app-file", &s01, "instantiate", s(&def), s(&inst)]);
     assert_eq!(ready(&inst), ["choose-engine", "e1", "research"]);
@@ -748,13 +814,9 @@ fn p5_app_definitions() {
     let text = std::fs::read_to_string(&inst).unwrap();
     assert!(text.contains(EDN_ISSUE_HASH));
     assert!(text.contains("edn_source_sha256"));
-    // Without the app file, the pinned definition no longer resolves.
+    // The pinned EDN hash is the shipped default: it resolves with no app file.
     let other = dir.path().join("plan2.edn");
-    let (code, dcode, _, _) = err(&["instantiate", s(&def), s(&other)]);
-    assert_eq!(
-        (code.as_str(), dcode.as_str()),
-        ("invalid_args", "app_hash_mismatch")
-    );
+    ok(&["instantiate", s(&def), s(&other)]);
 }
 
 /// Correction 1: human `app-compile` stdout is exactly the canonical TOML
@@ -968,7 +1030,7 @@ fn format_accepts_app_file() {
     let dir = tempfile::tempdir().unwrap();
     let app = dir.path().join("myapp.toml");
     let toml = std::fs::read_to_string(
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../apps/issue.toml"),
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../apps/compat/issue.toml"),
     )
     .unwrap()
     .replacen("name = \"issue\"", "name = \"myapp\"", 1);

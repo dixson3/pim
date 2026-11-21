@@ -12,8 +12,8 @@ use pim_app::store::{OpenMode, Opened, StoreUri, open_uri};
 use pim_core::{Iota, Journal, Op, ReplicaId, Store};
 use pim_git::GitJournal;
 use pim_regression::adapter::{all_iotas, append_grouped};
+use pim_regression::legacy_sqlite::SqliteJournal;
 use pim_regression::loader::Corpus;
-use pim_sqlite::SqliteJournal;
 
 fn stream() -> Vec<Iota> {
     let c = Corpus::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/regression"))
@@ -89,12 +89,23 @@ fn exact_stream_survives_readmission_snapshot_and_rebuild_on_both_backends() {
         s.rebuild().unwrap();
         assert_eq!(s.projection(), &fresh, "sqlite warm rebuild {round}");
     }
-    match open_uri(&StoreUri::Sqlite(db.clone()), "replay", OpenMode::Existing).unwrap() {
-        Opened::Sqlite(s) => {
-            assert_eq!(all_iotas(&s).unwrap(), iotas, "app Existing sqlite");
+    // SQLite is retired from the product: the app layer refuses the store
+    // unchanged; the harness's reference context still re-admits it.
+    let bytes = std::fs::read(&db).unwrap();
+    let e = match open_uri(&StoreUri::Sqlite(db.clone()), "replay", OpenMode::Existing) {
+        Err(e) => e,
+        Ok(_) => panic!("the product must refuse a SQLite store"),
+    };
+    assert_eq!(e.code(), "unsupported", "{e}");
+    assert_eq!(std::fs::read(&db).unwrap(), bytes, "refused unchanged");
+    let journal: pim_app::store::ReferenceJournal =
+        Box::new(SqliteJournal::open_existing(&db).unwrap());
+    match Store::open(journal, ReplicaId::new("replay")) {
+        Ok(s) => {
+            assert_eq!(all_iotas(&s).unwrap(), iotas, "reference Existing sqlite");
             assert_eq!(s.projection(), &fresh);
         }
-        _ => panic!("sqlite expected"),
+        Err(e) => panic!("reference re-admission: {e}"),
     }
 
     // ---- Git: fresh load, reopen, snapshot per namespace, WAL tail, rebuild.
@@ -163,5 +174,32 @@ fn exact_stream_survives_readmission_snapshot_and_rebuild_on_both_backends() {
             .filter(|i| i.ns == ns)
             .cloned()
             .collect::<Vec<_>>()[..]
+    );
+}
+
+/// pim-68y: the replay-exact cells expect the AppSpec digests STORED in the
+/// pinned stream (recomputed from its `_config` TOML bytes), which are the
+/// historical raw-TOML hashes. The shipped defaults are now compiled from
+/// apps/*.app.edn and hash differently; the stored bytes stay authoritative.
+#[test]
+fn replay_exact_expects_the_stored_historical_appspec_digests() {
+    let c = Corpus::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/regression"))
+        .unwrap();
+    let p1 = pim_regression::result::stream_appspec_digests(&c, "P1");
+    assert_eq!(
+        p1.get("provenance").map(String::as_str),
+        Some("0ea5031f1a97a6b201417315bf880bb6fc8d52b513515c84808b4377734ebfa5")
+    );
+    let shipped = pim_app::config::spec_hash(pim_app::init::shipped("provenance").unwrap());
+    assert_ne!(p1["provenance"], shipped);
+    let cell = c
+        .manifest
+        .cells
+        .iter()
+        .find(|x| x.id == "P1.main/sqlite/library/replay-exact")
+        .unwrap();
+    assert_eq!(
+        pim_regression::result::expected_appspec_digests(&c, cell),
+        p1
     );
 }

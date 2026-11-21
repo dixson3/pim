@@ -34,6 +34,7 @@
 #![allow(clippy::result_large_err)]
 
 pub mod appdef;
+pub mod bundled;
 pub mod diag;
 pub mod edit;
 pub mod envelope;
@@ -50,6 +51,7 @@ pub use appdef::{
     CompiledApp, DeclSpan, compile_app_definition, export_app_definition, export_app_toml,
     locate_declaration, spec_to_toml,
 };
+pub use bundled::{BundledApp, bundled_app, bundled_apps, config_app, shipped_app};
 pub use diag::{Code, Diagnostic, Pos, Related, Severity, Span, sort_diagnostics};
 pub use edit::{EditOp, EditOutcome, edit_definition};
 pub use envelope::{Envelope, Role, check_extension, read_document_path, read_envelope};

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="A plain-language, source-pinned overview of PIM: shipped behavior, accepted decisions and unresolved proposals."><title>PIM, explained</title><link rel="icon" href="data:,"><link rel="stylesheet" href="overview.css"><script src="overview.js" defer></script></head>
-<body><a class="skip" href="#main">Skip to content</a><header><p class="eyebrow">PIM / A reader's guide</p><h1>PIM, explained</h1><p>Shared memory for agents: what exists, what has been decided, and what still needs design.</p><p class="baseline">Source baseline <code>7fc06d3</code> · Initial overview · No live store connection · Tab 10 describes reviewed PIM EDN documents and bounded process runs, now committed locally in PIM 189d39f and Momotron 296cc44 (branch pim-edn-p7). These changes are later than this overview&#39;s pinned shipped baseline; neither commit has been pushed, and Momotron has not been merged to main.</p></header>
+<body><a class="skip" href="#main">Skip to content</a><header><p class="eyebrow">PIM / A reader's guide</p><h1>PIM, explained</h1><p>Shared memory for agents: what exists, what has been decided, and what still needs design.</p><p class="baseline">Source baseline <code>7fc06d3</code> · Initial overview · No live store connection · Tab 10 describes reviewed PIM EDN documents and bounded process runs, now committed locally in PIM 189d39f and Momotron 296cc44 (branch pim-edn-p7). These changes are later than this overview&#39;s pinned shipped baseline; neither commit has been pushed, and Momotron has not been merged to main. The EDN-authored bundled apps (pim-68y) are in the uncommitted working tree after 189d39f. Plan ladybugdb-option-b (LadybugDB default store, per-store owners, SQLite retired) exists only in an uncommitted, isolated implementation checkout derived from that working tree; none of it is committed, pushed or landed.</p></header>
 <nav aria-label="Overview sections"><div id="tabs"><a id="tab-start" href="#start">1 · Start here</a><a id="tab-records" href="#records">2 · Records &amp; history</a><a id="tab-lifecycle" href="#lifecycle">3 · Different life cycles</a><a id="tab-definitions" href="#definitions">4 · Definitions &amp; runs</a><a id="tab-example" href="#example">5 · Worked example</a><a id="tab-beads-use-case" href="#beads-use-case">6 · Beads work-alike</a><a id="tab-process-use-case" href="#process-use-case">7 · Process executor</a><a id="tab-knowledge-use-case" href="#knowledge-use-case">8 · Knowledge</a><a id="tab-guidance-use-case" href="#guidance-use-case">9 · Guidance</a><a id="tab-edn" href="#edn">10 · PIM EDN (working tree)</a><a id="tab-sources" href="#sources">11 · Decisions &amp; sources</a></div></nav>
 <main id="main" tabindex="-1"><noscript><p class="notice">JavaScript is off: every section is shown below. Use the section links above; the prose and source excerpts remain available.</p></noscript><section id="start" aria-labelledby="heading-start"><h2 id="heading-start">A memory system, not just a task list</h2><p class="intro">PIM lets people and agents keep connected records of work, guidance and evidence. The important distinction is between the shared machinery that remembers things and the apps that give those things meaning.</p><article><div class="badge shipped">Shipped · 7fc06d3</div><h3>What you can use today</h3><p>PIM is a Rust library with a command-line interface and language bindings. It ships three memory apps: issue tracking, guidance, and provenance (claims, evidence and sources). A task, a rule and a claim can all be remembered without pretending they have the same life cycle.</p><p class="citations">Sources: <a href="#src-readme">readme</a> · <a href="#src-app-layer">app-layer</a> · <a href="#src-provenance">provenance</a></p></article>
 <article><div class="badge shipped">Shipped · 7fc06d3</div><h3>Core keeps the records; apps supply the rules</h3><p>Core provides nodes, relationships, changes and history. An app specification declares allowed kinds of record, states, relationships and commands; core checks those rules when applying local changes. The application layer selects the store, namespace and app. The command line and language bindings provide ways to use it. An app is not a separate database or a full business-process engine.</p><p class="citations">Sources: <a href="#src-core">core</a> · <a href="#src-appspec">appspec</a> · <a href="#src-app-layer">app-layer</a></p></article>
@@ -9,7 +9,8 @@
 <article><div class="badge shipped">Shipped · 7fc06d3</div><h3>Edges: specific assertions, not just drawn lines</h3><p>An edge is a directed, typed relationship with its own identity and properties. Two people can assert the same relationship separately. In the issue app, A —blocks→ B means A waits for B, not the other way around. Child —parent-child→ parent points toward the parent. The provenance app uses evidence —supports/refutes→ claim, with confidence on the relationship.</p><p class="citations">Sources: <a href="#src-model">model</a> · <a href="#src-issue">issue</a> · <a href="#src-provenance">provenance</a></p></article>
 <article><div class="badge accepted">Accepted · not implemented</div><h3>Keep identity while changing an assertion</h3><p>The accepted post-plan-006 direction keeps an edge&#39;s birth identity through payload updates, merges separate top-level properties independently, and keeps endpoints and type fixed. A different relationship requires a new instance. Removal and participation are separate concerns; a concurrent payload update must not silently restore a removed edge. These upgrades are not a shipped public update/restore API. The original plan-006 proposal is historical; the later acceptance record controls the accepted direction, not every unresolved clause.</p><p class="citations">Sources: <a href="#src-edge-proposal">edge-proposal</a> · <a href="#src-edge-accepted">edge-accepted</a> · <a href="#src-model">model</a></p></article>
 <article><div class="badge shipped">Shipped · 7fc06d3</div><h3>Namespaces organize app instances; they are not sealed worlds</h3><p>A store is one journal; a namespace is an app instance inside it. Namespaces do not mean that external references are forbidden. References can point to URLs, files, commits or other nodes, including another namespace or store. Core treats them as inert pointers: remembering a link does not fetch it, validate it or grant access to its target.</p><p class="citations">Sources: <a href="#src-readme">readme</a> · <a href="#src-model">model</a> · <a href="#src-core">core</a></p></article>
-<article><div class="badge shipped">Shipped · 7fc06d3</div><h3>History is the source of truth</h3><p>Changes are appended to a journal. The current view of records is rebuilt from that history rather than being the only surviving copy of state. SQLite and Git are storage options. This does not make deletion equivalent to physically erasing history, or promise that all concurrency and replay defects have been solved.</p><p class="citations">Sources: <a href="#src-readme">readme</a> · <a href="#src-core">core</a> · <a href="#src-deletion-decisions">deletion-decisions</a></p></article></section>
+<article><div class="badge shipped">Shipped · 7fc06d3</div><h3>History is the source of truth</h3><p>Changes are appended to a journal. The current view of records is rebuilt from that history rather than being the only surviving copy of state. At this baseline SQLite and Git were the storage options (see the next block for what replaced SQLite). This does not make deletion equivalent to physically erasing history, or promise that all concurrency and replay defects have been solved.</p><p class="citations">Sources: <a href="#src-readme">readme</a> · <a href="#src-core">core</a> · <a href="#src-deletion-decisions">deletion-decisions</a></p></article>
+<article><div class="badge working-tree">Implemented · reviewed source (baseline d60bacc)</div><h3>Storage now: LadybugDB by default, one owner per store, SQLite retired</h3><p>In the plan ladybugdb-option-b checkout, a store keeps the original history together with an indexed graph rebuilt from it, in an embedded graph database (LadybugDB, pinned to one exact release). Every command commits both together, or neither. Each saved store is served by its own owner process, so several command-line, Node and Python clients can share one store, and separate stores stay independent. Inside a Git repository, all worktrees share one store unless told otherwise; Git storage stays available when chosen explicitly. SQLite stores are refused and left untouched, never silently replaced by a new empty store. Known limits: the owner and packages target macOS on Apple silicon and 64-bit Linux, and Linux has only been tested in emulation. On a 10,000-record test history the default memory setting ran out partway, so the run failed. With a larger setting it completed with the same results, but reads and writes were much slower than the old SQLite path. This blocks acceptance.</p><p class="citations">Sources: <a href="#src-ladybug-decision">ladybug-decision</a> · <a href="#src-ladybug-discovery">ladybug-discovery</a> · <a href="#src-ladybug-owner">ladybug-owner</a></p></article></section>
 <section id="lifecycle" aria-labelledby="heading-lifecycle"><h2 id="heading-lifecycle">Done, hidden, excluded and deleted are different</h2><p class="intro">Ask separate questions: Has the work finished? Should it appear in this view? Is it included for everyone? Does a relationship still exist? May dependent work proceed? One status cannot safely answer all of these.</p><article><div class="badge shipped">Shipped · 7fc06d3</div><h3>The shipped behavior has an important mismatch</h3><p>Today&#39;s model has both core open/closed state and an app status property; effective status gives core closed precedence. Today&#39;s readiness also treats a tombstoned prerequisite as satisfied. That is existing behavior, not the accepted target. Do not use this overview as assurance that deletion already follows the new decisions.</p><p class="citations">Sources: <a href="#src-appspec">appspec</a> · <a href="#src-readiness">readiness</a> · <a href="#src-model">model</a></p></article>
 <article><div class="badge accepted">Accepted · not implemented</div><h3>Completion belongs to the app</h3><p>Plan-008 removes competing core workflow authority in the target design: completion, reopening and close reason become app state. A completed issue is not an excluded issue. An accepted claim is not a universally completed task. Optional progress classes may be derived from app state; there is no universal Included/Active/Excluded life cycle.</p><p class="citations">Sources: <a href="#src-lifecycle-decisions">lifecycle-decisions</a></p></article>
 <article><div class="badge accepted">Accepted · not implemented</div><h3>Visibility and participation have different jobs</h3><p>Views select what a reader sees without changing records. Shared view definitions and an agent&#39;s local narrowing are distinct. P-style participation is the accepted app-opt-in direction for shared, independent Included/Excluded decisions on individual nodes and edges. It is not a universal core register, a close action or a tombstone. This shared curation is required but not shipped.</p><p class="citations">Sources: <a href="#src-lifecycle-decisions">lifecycle-decisions</a></p></article>
@@ -30,14 +31,14 @@
 <section id="guidance-use-case" aria-labelledby="heading-guidance-use-case"><h2 id="heading-guidance-use-case">Guidance: select applicable rules and explain conflicts</h2><p class="intro">Proposed AppSpec qualification: explicit context, authority, scope and validity determine applicable guidance. Decisions pin exact revisions; relevance alone grants no execution permission. The chapter includes a proposed YAML sketch.</p><p class="notice"><strong>Design proposal · not implemented.</strong> <a href="appspec-use-cases/index.html#guidance-system">Read the full chapter, AppSpec qualification and diagram</a>.</p></section>
 <section id="edn" aria-labelledby="heading-edn"><h2 id="heading-edn">PIM EDN documents and bounded process runs</h2><p class="intro">PIM can now read and write its graphs as declarative EDN documents, operate on them as self-contained files, freeze them into SQLite, and run a bounded kind of process. All of this exists only in a reviewed working tree on d60bacc that has not been committed yet, so it is labelled separately from the shipped baseline above. Nothing here changes the earlier tabs or the AppSpec YAML proposals.</p><article><div class="badge working-tree">Implemented · reviewed source (baseline d60bacc)</div><h3>Write plans as declarations, not data dumps</h3><p>A PIM EDN document is a Lispy text file such as (issue research {...}) and (depends-on decide research). It is data: nothing in it is evaluated, and loading it never runs a command, reads another file or touches the network. A definition names one namespace and the app that gives it meaning, which is resolved only from the shipped apps or app files you pass explicitly. Errors point at the exact file, line and column. Formatting, comments and the choice of convenience versus generic forms do not change a definition&#39;s meaning hash.</p><p class="citations">Sources: <a href="#src-edn-language">edn-language</a> · <a href="#src-edn-docs">edn-docs</a></p></article>
 <article><div class="badge working-tree">Implemented · reviewed source (baseline d60bacc)</div><h3>One file holds a running instance</h3><p>Instantiating a definition creates a new instance file that carries its own app and its complete journal: every recorded change, verbatim, with digests. Each operation (ready, claim, close, set, update) re-reads the file under a lock, applies the change through the app&#39;s own rules, and replaces the file only on success. A revision value lets a caller refuse to act on a stale read, so two stale claimers cannot both succeed. A definition file changes only through an explicit, byte-preserving edit.</p><p class="citations">Sources: <a href="#src-edn-runtime">edn-runtime</a> · <a href="#src-edn-commands">edn-commands</a></p></article>
-<article><div class="badge working-tree">Implemented · reviewed source (baseline d60bacc)</div><h3>Freeze into SQLite and continue</h3><p>Freezing copies an instance&#39;s journal into SQLite exactly: the same records, ids, actors and times, nothing re-created. After that, the database is the instance&#39;s authority and the same operations continue against it inside a serializing write transaction. Restore checks a document completely before touching the destination, refuses conflicts and different existing data without changing anything, and treats an identical store as already restored. The command line, Node and Python share one code path.</p><p class="citations">Sources: <a href="#src-edn-frozen">edn-frozen</a> · <a href="#src-edn-commands">edn-commands</a> · <a href="#src-edn-limits-p4">edn-limits-p4</a></p></article>
+<article><div class="badge working-tree">Implemented · reviewed source (baseline d60bacc)</div><h3>Freeze into a store and continue</h3><p>Freezing copies an instance&#39;s journal exactly into a saved store: the same records, ids, actors and times, nothing re-created. After that, the store is the instance&#39;s authority and the same operations continue against it, one at a time, under the store&#39;s exclusive lock. Restore checks a document completely before touching the destination, refuses conflicts and different existing data without changing anything, and treats an identical store as already restored. The command line, Node and Python share one code path. Frozen stores were SQLite files when this tab was first written; in the plan ladybugdb-option-b checkout they are LadybugDB stores, and an old SQLite frozen file is refused unchanged.</p><p class="citations">Sources: <a href="#src-edn-frozen">edn-frozen</a> · <a href="#src-edn-commands">edn-commands</a> · <a href="#src-edn-limits-p4">edn-limits-p4</a> · <a href="#src-ladybug-decision">ladybug-decision</a></p></article>
 <article><div class="badge working-tree">Implemented · reviewed source (baseline d60bacc)</div><h3>A bounded process app, kept apart from readiness</h3><p>A fourth shipped app, process, stores process definitions (start, tasks, exclusive gateways, end) and runs them. Each run gets its own occurrence of every step, and each try is a separate attempt, so retries and parallel runs never overwrite each other. A gateway takes the route a previous step reported, else its default. Which steps are actionable is decided by process activation, a separate algorithm from dependency readiness. Runs are pinned to the definition they started with. PIM only records results; an external executor such as Momotron runs the work. This is the slice the operator accepted for this plan only; the broader process vocabulary on tab 4 is still a proposal.</p><p class="citations">Sources: <a href="#src-process-app">process-app</a> · <a href="#src-process-activation">process-activation</a> · <a href="#src-edn-decisions">edn-decisions</a></p></article>
 <article><div class="badge working-tree">Implemented · reviewed source (baseline d60bacc)</div><h3>What the process profile refuses</h3><p>Only acyclic flows with exclusive gateways are supported. Parallel and inclusive gateways, loops, timers, messages, sub-processes, approval gates, data objects and collaboration constructs are refused by name, never silently dropped. A loop in the flow is refused, while a failed task may be retried within a declared bound. Full BPMN conformance is not claimed.</p><p class="citations">Sources: <a href="#src-edn-contracts">edn-contracts</a> · <a href="#src-process-activation">process-activation</a></p></article>
-<article><div class="badge working-tree">Implemented · reviewed source (baseline d60bacc)</div><h3>Formats: EDN added, TOML and YAML retained</h3><p>EDN app definitions compile to the existing AppSpec TOML, which is still the stored and hashed form. No TOML or YAML entry point is removed by this plan; removal would need a separate operator decision. Momotron gains an optional PIM backend committed on branch pim-edn-p7 (296cc44), and its YAML path remains the default.</p><p class="citations">Sources: <a href="#src-edn-contracts">edn-contracts</a> · <a href="#src-edn-decisions">edn-decisions</a></p></article>
+<article><div class="badge working-tree">Implemented · reviewed source (baseline d60bacc)</div><h3>Formats: apps authored in EDN, stored as TOML; YAML retained</h3><p>The shipped apps, including the internal _config app, are now authored as EDN app definitions (apps/*.app.edn). Each compiles to the existing canonical AppSpec TOML, which is still the stored and hashed form. Because the stored document is now the compiled TOML, the shipped app hashes changed. Existing stores and instance files keep their own stored bytes and are never rebound. A definition pinned to an old hash needs the old TOML, kept under apps/compat, passed explicitly. Explicit TOML input still works, and no TOML or YAML entry point is removed; removal would need a separate operator decision. Momotron gains an optional PIM backend committed on branch pim-edn-p7 (296cc44), and its YAML path remains the default. Treating an AppSpec as a graph, and a _schema app, remain proposals.</p><p class="citations">Sources: <a href="#src-process-app">process-app</a> · <a href="#src-edn-contracts">edn-contracts</a> · <a href="#src-edn-decisions">edn-decisions</a></p></article>
 <article><div class="badge proposed">Proposed / unresolved</div><h3>Still open</h3><p>The process investigations on run ownership, BPMN semantics, core-versus-app factoring and profile hydration (#25, #37, #38, #40) remain open; this slice is an input to them and may be superseded. Per-app authoring aliases, protecting alias records from generic writes, edge payload updates and AppSpec v2 are not decided. Known limits include no recovery for a blocked step, unguarded low-level binding paths, and unprotected generic writes to a frozen store.</p><p class="citations">Sources: <a href="#src-edn-limits-p6">edn-limits-p6</a> · <a href="#src-edn-limits-p4">edn-limits-p4</a> · <a href="#src-edn-decisions">edn-decisions</a></p></article>
 <article><div class="badge context">Scope / reading guide</div><h3>Where to read more</h3><p>The product documentation in docs/pim-edn covers the language reference, commands with tested examples, the process profile, document roles and persistence, the format transition and every recorded limit. It distinguishes reviewed implementation, accepted-unimplemented behavior and proposals. Plan contracts and evidence remain the authority; neither this tab nor those pages are ADRs.</p><p class="citations">Sources: <a href="#src-edn-docs">edn-docs</a> · <a href="#src-edn-contracts">edn-contracts</a></p></article><p>Follow-up scopes (not completion claims): <a href="https://github.com/dixson3/pim/issues/25">Run ownership and identity · issue #25</a> · <a href="https://github.com/dixson3/pim/issues/37">BPMN semantics study · issue #37</a> · <a href="https://github.com/dixson3/pim/issues/38">Process factoring · issue #38</a> · <a href="https://github.com/dixson3/pim/issues/40">BPMN profile hydration · issue #40</a></p></section>
 <section id="sources" aria-labelledby="heading-sources"><h2 id="heading-sources">Status, glossary and evidence</h2><p class="intro">The implementation snapshot is fixed at 7fc06d3. Sources marked as working-tree files, used by tab 10, and sources marked as changed since the baseline are hash-pinned to their current bytes instead. Current operator requirements are separately hash-pinned, not implementation evidence from that commit. The source excerpts below travel with this page; optional repository and issue links need a network connection. Issue #42 owns the maintained overview; #37 owns the future BPMN/formalism study. These links identify work scopes, not completed capabilities.</p><article><div class="badge context">Scope / reading guide</div><h3>Current development policy</h3><p>During architecture hydration, backward compatibility and forward migrations are not required. Reloadable regression datasets should preserve ADR semantics, rather than forcing a permanent compatibility chain. Real beads and existing datastores must remain untouched. This is the operator&#39;s policy for current development, not a claim that historical migration recommendations were already implemented or rewritten. Each ADR or hydration milestone must trigger an overview impact check: update the explanation or record why no change is needed.</p><p class="citations">Sources: <a href="#src-operator-direction">operator-direction</a> · <a href="#src-edge-accepted">edge-accepted</a></p></article>
-<article><div class="badge context">Scope / reading guide</div><h3>Where authority lives</h3><p>For edge identity, use the later acceptance of the plan-006 direction, not its original proposed header alone. For life-cycle separation, use plan-008 operator-decisions. For deletion and its unresolved restore limit, use plan-009 operator-decisions. A source describes only its own scope: an accepted recommendation does not authorize implementation, and model probes are not production guarantees.</p><p class="citations">Sources: <a href="#src-edge-accepted">edge-accepted</a> · <a href="#src-lifecycle-decisions">lifecycle-decisions</a> · <a href="#src-deletion-decisions">deletion-decisions</a></p></article><p>Follow-up scopes (not completion claims): <a href="https://github.com/dixson3/pim/issues/42">Maintained PIM overview · issue #42</a> · <a href="https://github.com/dixson3/pim/issues/37">BPMN/formalism investigation · issue #37</a></p><h3>Plain-language glossary</h3><table><caption>Terms used in this overview</caption><thead><tr><th scope="col">Term</th><th scope="col">Meaning</th></tr></thead><tbody><tr><th scope="row">Node</th><td>One remembered thing: a task, rule, claim or source.</td></tr><tr><th scope="row">Edge / assertion instance</th><td>One specific typed relationship, with its own identity and details.</td></tr><tr><th scope="row">Namespace</th><td>An app instance within a store, not a ban on external pointers.</td></tr><tr><th scope="row">Journal / projection</th><td>Recorded changes / the current view reconstructed from them.</td></tr><tr><th scope="row">AppSpec</th><td>An app&#39;s declared vocabulary and rules.</td></tr><tr><th scope="row">Formula / pour</th><td>A reusable work template / creation of concrete work from it.</td></tr><tr><th scope="row">View / participation</th><td>What a reader sees / shared inclusion decisions in the accepted target.</td></tr><tr><th scope="row">Completion / readiness</th><td>App-defined finishing / whether prerequisites permit action now.</td></tr><tr><th scope="row">Tombstone / purge</th><td>A deletion marker / physical erasure; neither means successful completion.</td></tr><tr><th scope="row">PIM EDN definition / instance</th><td>An authored, reusable document / one running copy that carries its whole history.</td></tr><tr><th scope="row">Process run / occurrence / attempt</th><td>One execution of a process / one step within that execution / one try at that step.</td></tr><tr><th scope="row">Accepted decision / accepted claim</th><td>Operator approval of a design direction / a provenance app state. Neither alone proves implementation or truth.</td></tr></tbody></table><h3>Pinned source excerpts</h3><p>These are evidence excerpts, not a substitute for the full decisions. The accepted scope and exceptions remain in their original records.</p><details id="src-readme"><summary><strong>readme</strong> · README.md</summary><p>Repository snapshot <code>7fc06d32c869c70aad6bf4614c501b2595d503c5</code>. <a href="https://github.com/dixson3/pim/blob/7fc06d32c869c70aad6bf4614c501b2595d503c5/README.md">Open pinned repository source (online)</a>.</p><p class="notice">Changed since the baseline: Changed in the uncommitted working tree to mention PIM EDN documents and the process app. The excerpt below is the baseline text.</p><p class="digest">SHA-256: <code>45eb5d624a88a248e19d4eb8f49f68866347071f4c3f774d4197706226d8fe31</code></p><h4>Lines 1–35</h4><pre># pim
+<article><div class="badge context">Scope / reading guide</div><h3>Where authority lives</h3><p>For edge identity, use the later acceptance of the plan-006 direction, not its original proposed header alone. For life-cycle separation, use plan-008 operator-decisions. For deletion and its unresolved restore limit, use plan-009 operator-decisions. A source describes only its own scope: an accepted recommendation does not authorize implementation, and model probes are not production guarantees.</p><p class="citations">Sources: <a href="#src-edge-accepted">edge-accepted</a> · <a href="#src-lifecycle-decisions">lifecycle-decisions</a> · <a href="#src-deletion-decisions">deletion-decisions</a></p></article><p>Follow-up scopes (not completion claims): <a href="https://github.com/dixson3/pim/issues/42">Maintained PIM overview · issue #42</a> · <a href="https://github.com/dixson3/pim/issues/37">BPMN/formalism investigation · issue #37</a></p><h3>Plain-language glossary</h3><table><caption>Terms used in this overview</caption><thead><tr><th scope="col">Term</th><th scope="col">Meaning</th></tr></thead><tbody><tr><th scope="row">Node</th><td>One remembered thing: a task, rule, claim or source.</td></tr><tr><th scope="row">Edge / assertion instance</th><td>One specific typed relationship, with its own identity and details.</td></tr><tr><th scope="row">Namespace</th><td>An app instance within a store, not a ban on external pointers.</td></tr><tr><th scope="row">Journal / projection</th><td>Recorded changes / the current view reconstructed from them.</td></tr><tr><th scope="row">AppSpec</th><td>An app&#39;s declared vocabulary and rules.</td></tr><tr><th scope="row">Formula / pour</th><td>A reusable work template / creation of concrete work from it.</td></tr><tr><th scope="row">View / participation</th><td>What a reader sees / shared inclusion decisions in the accepted target.</td></tr><tr><th scope="row">Completion / readiness</th><td>App-defined finishing / whether prerequisites permit action now.</td></tr><tr><th scope="row">Tombstone / purge</th><td>A deletion marker / physical erasure; neither means successful completion.</td></tr><tr><th scope="row">PIM EDN definition / instance</th><td>An authored, reusable document / one running copy that carries its whole history.</td></tr><tr><th scope="row">Process run / occurrence / attempt</th><td>One execution of a process / one step within that execution / one try at that step.</td></tr><tr><th scope="row">Accepted decision / accepted claim</th><td>Operator approval of a design direction / a provenance app state. Neither alone proves implementation or truth.</td></tr></tbody></table><h3>Pinned source excerpts</h3><p>These are evidence excerpts, not a substitute for the full decisions. The accepted scope and exceptions remain in their original records.</p><details id="src-readme"><summary><strong>readme</strong> · README.md</summary><p>Repository snapshot <code>7fc06d32c869c70aad6bf4614c501b2595d503c5</code>. <a href="https://github.com/dixson3/pim/blob/7fc06d32c869c70aad6bf4614c501b2595d503c5/README.md">Open pinned repository source (online)</a>.</p><p class="notice">Changed since the baseline: Changed after the baseline to mention PIM EDN documents and the process app, and (pim-68y, uncommitted) that the shipped apps are authored in apps/*.app.edn and compiled to canonical TOML; then (plan ladybugdb-option-b (uncommitted, isolated implementation checkout)) to describe the LadybugDB default store, per-store owners, store resolution, supported platforms and the retirement of SQLite. The excerpt below is the baseline text.</p><p class="digest">SHA-256: <code>45eb5d624a88a248e19d4eb8f49f68866347071f4c3f774d4197706226d8fe31</code></p><h4>Lines 1–35</h4><pre># pim
 
 pim is an agent memory system: a Rust library with a CLI wrapper. Memory is a graph of
 content-addressed nodes and first-class typed edges, with labels, props and external
@@ -85,7 +86,7 @@ themselves live in the journal (`_config`), so a store is self-describing:
 pim --json init --app issue                       # store + .pim/pim.toml; namespace `local` bound to issue
 pim --json create &quot;Write the docs&quot; --priority p1  # app verb from apps/issue.toml [[commands]]
 pim --json claim &lt;id&gt;                             # in_progress, assigned to you</pre></details>
-<details id="src-core"><summary><strong>core</strong> · crates/pim-core/src/lib.rs</summary><p>Repository snapshot <code>7fc06d32c869c70aad6bf4614c501b2595d503c5</code>. <a href="https://github.com/dixson3/pim/blob/7fc06d32c869c70aad6bf4614c501b2595d503c5/crates/pim-core/src/lib.rs">Open pinned repository source (online)</a>.</p><p class="digest">SHA-256: <code>e1838b9d7ee1b4c9765acec8330d65209c6dd24feccbe47918118ee55037e817</code></p><h4>Lines 1–24</h4><pre>//! pim-core: the front-end-free core of the pim agent memory system.
+<details id="src-core"><summary><strong>core</strong> · crates/pim-core/src/lib.rs</summary><p>Repository snapshot <code>7fc06d32c869c70aad6bf4614c501b2595d503c5</code>. <a href="https://github.com/dixson3/pim/blob/7fc06d32c869c70aad6bf4614c501b2595d503c5/crates/pim-core/src/lib.rs">Open pinned repository source (online)</a>.</p><p class="notice">Changed since the baseline: Changed in plan ladybugdb-option-b (uncommitted, isolated implementation checkout): the crate docs add transactional commands, fallible graph reads and the backend-independent reducer; journal-is-truth is unchanged. The excerpt below is the baseline text.</p><p class="digest">SHA-256: <code>e1838b9d7ee1b4c9765acec8330d65209c6dd24feccbe47918118ee55037e817</code></p><h4>Lines 1–24</h4><pre>//! pim-core: the front-end-free core of the pim agent memory system.
 //!
 //! The memory is a graph of [`Node`]s connected by first-class [`Edge`]s,
 //! built by folding a log of operations ([`Iota`]s). Invariants:
@@ -109,7 +110,7 @@ pim --json claim &lt;id&gt;                             # in_progress, assigned 
 //! the materialized types), [`merge`] (merge policies and the in-memory
 //! materializer), [`journal`] (the append-only log trait), [`store`] (the
 //! journal + projection + clock facade), [`appspec`] (declarative memory-app</pre></details>
-<details id="src-app-layer"><summary><strong>app-layer</strong> · crates/pim-app/src/lib.rs</summary><p>Repository snapshot <code>7fc06d32c869c70aad6bf4614c501b2595d503c5</code>. <a href="https://github.com/dixson3/pim/blob/7fc06d32c869c70aad6bf4614c501b2595d503c5/crates/pim-app/src/lib.rs">Open pinned repository source (online)</a>.</p><p class="notice">Changed since the baseline: The uncommitted working tree adds the doccmd, document and process modules and a doc comment on process activation. The excerpt below is the baseline text.</p><p class="digest">SHA-256: <code>76471741ad0c54553bc107895d8eade16db5b512d5f0791add6aeac712947a0e</code></p><h4>Lines 1–17</h4><pre>//! `pim-app`: the application layer behind the `pim` command line and the
+<details id="src-app-layer"><summary><strong>app-layer</strong> · crates/pim-app/src/lib.rs</summary><p>Repository snapshot <code>7fc06d32c869c70aad6bf4614c501b2595d503c5</code>. <a href="https://github.com/dixson3/pim/blob/7fc06d32c869c70aad6bf4614c501b2595d503c5/crates/pim-app/src/lib.rs">Open pinned repository source (online)</a>.</p><p class="notice">Changed since the baseline: The uncommitted working tree adds the doccmd, document and process modules and a doc comment on process activation; plan ladybugdb-option-b (uncommitted, isolated implementation checkout) adds the ladybug module (LadybugDB and owner-served sessions). The excerpt below is the baseline text.</p><p class="digest">SHA-256: <code>76471741ad0c54553bc107895d8eade16db5b512d5f0791add6aeac712947a0e</code></p><h4>Lines 1–17</h4><pre>//! `pim-app`: the application layer behind the `pim` command line and the
 //! language bindings.
 //!
 //! Store/namespace/app resolution ([`store`], [`config`]), the generic verbs
@@ -407,7 +408,7 @@ impl Node {
 //!
 //! If a kind has no `[[transitions]]` rows (neither kind-specific nor
 //! kind-agnostic), any declared status may follow any other. A transition</pre></details>
-<details id="src-issue"><summary><strong>issue</strong> · apps/issue.toml</summary><p>Repository snapshot <code>7fc06d32c869c70aad6bf4614c501b2595d503c5</code>. <a href="https://github.com/dixson3/pim/blob/7fc06d32c869c70aad6bf4614c501b2595d503c5/apps/issue.toml">Open pinned repository source (online)</a>.</p><p class="digest">SHA-256: <code>97bc58ceab8dc0b6d6e549b86faaae419b4813173ae7b6da6e82ca42eb8407eb</code></p><h4>Lines 1–82</h4><pre># issue: a beads-style issue tracker as a pim memory app.
+<details id="src-issue"><summary><strong>issue</strong> · apps/issue.toml</summary><p>Repository snapshot <code>7fc06d32c869c70aad6bf4614c501b2595d503c5</code>. <a href="https://github.com/dixson3/pim/blob/7fc06d32c869c70aad6bf4614c501b2595d503c5/apps/issue.toml">Open pinned repository source (online)</a>.</p><p class="notice">Moved since the baseline to <code>apps/compat/issue.toml</code>: Moved byte-for-byte to apps/compat/ when the shipped apps became EDN-authored (apps/issue.app.edn, compiled to canonical TOML; pim-68y). The baseline TOML is kept as a compatibility fixture. The excerpt below is the baseline text.</p><p class="digest">SHA-256: <code>97bc58ceab8dc0b6d6e549b86faaae419b4813173ae7b6da6e82ca42eb8407eb</code></p><h4>Lines 1–82</h4><pre># issue: a beads-style issue tracker as a pim memory app.
 #
 # Vocabulary borrowed from beads (exp-002 §D/§E): kinds task / epic / gate,
 # edge types blocks / parent-child / waits-for (blocking) and
@@ -489,7 +490,7 @@ name = &quot;related&quot;
 actionable_statuses = [&quot;open&quot;]
 done_statuses = [&quot;closed&quot;]
 gate_kinds = [&quot;gate&quot;]</pre></details>
-<details id="src-provenance"><summary><strong>provenance</strong> · apps/provenance.toml</summary><p>Repository snapshot <code>7fc06d32c869c70aad6bf4614c501b2595d503c5</code>. <a href="https://github.com/dixson3/pim/blob/7fc06d32c869c70aad6bf4614c501b2595d503c5/apps/provenance.toml">Open pinned repository source (online)</a>.</p><p class="digest">SHA-256: <code>b8a4b229a22ad0017021375648e3e737361445962d31fc05f2c168351d933921</code></p><h4>Lines 1–107</h4><pre># provenance: claim-atlas-style claims, sources and evidence with
+<details id="src-provenance"><summary><strong>provenance</strong> · apps/provenance.toml</summary><p>Repository snapshot <code>7fc06d32c869c70aad6bf4614c501b2595d503c5</code>. <a href="https://github.com/dixson3/pim/blob/7fc06d32c869c70aad6bf4614c501b2595d503c5/apps/provenance.toml">Open pinned repository source (online)</a>.</p><p class="notice">Moved since the baseline to <code>apps/compat/provenance.toml</code>: Moved byte-for-byte to apps/compat/ when the shipped apps became EDN-authored (apps/provenance.app.edn, compiled to canonical TOML; pim-68y). The baseline TOML is kept as a compatibility fixture. The excerpt below is the baseline text.</p><p class="digest">SHA-256: <code>b8a4b229a22ad0017021375648e3e737361445962d31fc05f2c168351d933921</code></p><h4>Lines 1–107</h4><pre># provenance: claim-atlas-style claims, sources and evidence with
 # confidence on relations.
 #
 # * `claim`    - a statement the memory holds (status machine below).
@@ -596,7 +597,7 @@ to = [&quot;accepted&quot;, &quot;contested&quot;, &quot;retracted&quot;]
 kind = &quot;claim&quot;
 from = &quot;accepted&quot;
 to = [&quot;contested&quot;, &quot;retracted&quot;]</pre></details>
-<details id="src-readiness"><summary><strong>readiness</strong> · crates/pim-core/src/appspec/readiness.rs</summary><p>Repository snapshot <code>7fc06d32c869c70aad6bf4614c501b2595d503c5</code>. <a href="https://github.com/dixson3/pim/blob/7fc06d32c869c70aad6bf4614c501b2595d503c5/crates/pim-core/src/appspec/readiness.rs">Open pinned repository source (online)</a>.</p><p class="digest">SHA-256: <code>7265dac6ede68d1ff368073795208937e91d9ea2ea478ceeddd417d51c659748</code></p><h4>Lines 1–24</h4><pre>//! Readiness: which nodes are actionable now, derived from an [`AppSpec`]&#39;s
+<details id="src-readiness"><summary><strong>readiness</strong> · crates/pim-core/src/appspec/readiness.rs</summary><p>Repository snapshot <code>7fc06d32c869c70aad6bf4614c501b2595d503c5</code>. <a href="https://github.com/dixson3/pim/blob/7fc06d32c869c70aad6bf4614c501b2595d503c5/crates/pim-core/src/appspec/readiness.rs">Open pinned repository source (online)</a>.</p><p class="notice">Changed since the baseline: Changed in plan ladybugdb-option-b (uncommitted, isolated implementation checkout): readiness reads through the fallible GraphRead boundary instead of the in-memory Projection; the readiness rules are unchanged. The excerpt below is the baseline text.</p><p class="digest">SHA-256: <code>7265dac6ede68d1ff368073795208937e91d9ea2ea478ceeddd417d51c659748</code></p><h4>Lines 1–24</h4><pre>//! Readiness: which nodes are actionable now, derived from an [`AppSpec`]&#39;s
 //! blocking edge types, its `[readiness]` table and gate state. Nothing
 //! here names a kind, status or edge type; the spec supplies all of them.
 //!
@@ -727,7 +728,7 @@ pub struct Parsed {
 pub struct FlatStep {
     pub id: String,
     pub parent: Option&lt;String&gt;,</pre></details>
-<details id="src-formula-pour"><summary><strong>formula-pour</strong> · crates/pim-formula/src/pour.rs</summary><p>Repository snapshot <code>7fc06d32c869c70aad6bf4614c501b2595d503c5</code>. <a href="https://github.com/dixson3/pim/blob/7fc06d32c869c70aad6bf4614c501b2595d503c5/crates/pim-formula/src/pour.rs">Open pinned repository source (online)</a>.</p><p class="digest">SHA-256: <code>bb4e924adfc6d8e2be7d9f0b494a8a6e8d00dd8bbe6bb74ef7729af3f4f0842f</code></p><h4>Lines 1–45</h4><pre>//! Pour: materialize a hydrated formula into a pim [`Store`] as one
+<details id="src-formula-pour"><summary><strong>formula-pour</strong> · crates/pim-formula/src/pour.rs</summary><p>Repository snapshot <code>7fc06d32c869c70aad6bf4614c501b2595d503c5</code>. <a href="https://github.com/dixson3/pim/blob/7fc06d32c869c70aad6bf4614c501b2595d503c5/crates/pim-formula/src/pour.rs">Open pinned repository source (online)</a>.</p><p class="notice">Changed since the baseline: Changed in plan ladybugdb-option-b (uncommitted, isolated implementation checkout): pour is generic over the CommandStore boundary (any store, one command transaction); pour semantics are unchanged. The excerpt below is the baseline text.</p><p class="digest">SHA-256: <code>bb4e924adfc6d8e2be7d9f0b494a8a6e8d00dd8bbe6bb74ef7729af3f4f0842f</code></p><h4>Lines 1–45</h4><pre>//! Pour: materialize a hydrated formula into a pim [`Store`] as one
 //! transactional [`Store::apply`] batch (beads `bd mol pour`).
 //!
 //! # Algorithm (two passes, one transaction)
@@ -1116,12 +1117,12 @@ This record preserves the explicit operator instructions supplied for this overv
 The illustrative example adds fictional reminder-feature names to explain the requested distinctions. It does not report a real experiment, assert a measured result, or create real work records.
 
 A subsequent parent handoff identified GitHub issue #42 as the maintained-overview owner and #37 as the BPMN/formalism-study owner. These are ownership references, not completion claims or a live upstream status check. The current operator requirements are separately captured in plan-010&#39;s `references/operator-direction.md` and pinned here as requirements, not implementation proof.</pre></details>
-<details id="src-edn-docs"><summary><strong>edn-docs</strong> · docs/pim-edn/README.md</summary><p>Working-tree file, hash-pinned to its current bytes; not part of the shipped baseline. Uncommitted, reviewed working tree on baseline d60bacc (plan edn-native-pim, P1–P8); pending operator review.</p><p class="digest">SHA-256: <code>1dccf6a0c38923a57023b295b6b580bc20951948f61cc890935f5af59e8f3a41</code></p><h4>Lines 1–30</h4><pre># PIM EDN documents
+<details id="src-edn-docs"><summary><strong>edn-docs</strong> · docs/pim-edn/README.md</summary><p>Working-tree file, hash-pinned to its current bytes; not part of the shipped baseline. Uncommitted, reviewed working tree on baseline d60bacc (plan edn-native-pim, P1–P8); pending operator review.</p><p class="digest">SHA-256: <code>b8edc5e0c76cc0ec0e330008fffbe90fd80aca3247c271fcf63af6353909bc38</code></p><h4>Lines 1–30</h4><pre># PIM EDN documents
 
 PIM EDN is a text format for PIM graphs, written in Lispy, declarative EDN. You write a plan or a
 process as a *definition*, for example `(issue research {...})` and
 `(depends-on decide research)`. PIM turns it into a self-contained *instance* file, which records
-everything that happens to it. You can operate on that file directly, freeze it into SQLite, and
+everything that happens to it. You can operate on that file directly, freeze it into a LadybugDB store, and
 restore it later with the same ids and history. Nothing in a document is ever executed.
 
 ## Status
@@ -1146,7 +1147,7 @@ not ADRs.
 | Page | Read it for |
 | :-- | :-- |
 | [reference.md](reference.md) | the language: envelope and roles, the EDN profile, forms and alias tables, identity and hashes, diagnostics, limits |</pre></details>
-<details id="src-edn-language"><summary><strong>edn-language</strong> · crates/pim-document/src/lib.rs</summary><p>Working-tree file, hash-pinned to its current bytes; not part of the shipped baseline. Uncommitted, reviewed working tree on baseline d60bacc (plan edn-native-pim, P1–P8); pending operator review.</p><p class="digest">SHA-256: <code>997f95bf54687a6f64b2fee0e331fec3db03136179e9c957d157a853b36c7712</code></p><h4>Lines 1–29</h4><pre>//! pim-document — the PIM EDN document language: reader, lossless source
+<details id="src-edn-language"><summary><strong>edn-language</strong> · crates/pim-document/src/lib.rs</summary><p>Working-tree file, hash-pinned to its current bytes; not part of the shipped baseline. Uncommitted, reviewed working tree on baseline d60bacc (plan edn-native-pim, P1–P8); pending operator review.</p><p class="digest">SHA-256: <code>c5834e49af7ef9c6613f85167cb02229ab1e468861e8f358c8e51cc5875f771d</code></p><h4>Lines 1–29</h4><pre>//! pim-document — the PIM EDN document language: reader, lossless source
 //! model and declaration compiler (docs/plans/edn-native-pim, phase P1).
 //!
 //! Four layers, kept separate (contracts.md C2.3):
@@ -1175,7 +1176,7 @@ not ADRs.
 //! (C1.10). Pending `#_` / tag prefixes have their own bound
 //! ([`syntax::MAX_PREFIXES`], an implementation choice), so prefix chains
 //! cannot grow without limit.</pre></details>
-<details id="src-edn-runtime"><summary><strong>edn-runtime</strong> · crates/pim-app/src/document.rs</summary><p>Working-tree file, hash-pinned to its current bytes; not part of the shipped baseline. Uncommitted, reviewed working tree on baseline d60bacc (plan edn-native-pim, P1–P8); pending operator review.</p><p class="digest">SHA-256: <code>10d395209fa38d01b1938cc9849247425f4b68327f51e9149abc8538f88a62a8</code></p><h4>Lines 1–34</h4><pre>//! PIM EDN documents in the runtime (docs/plans/edn-native-pim, phase P2):
+<details id="src-edn-runtime"><summary><strong>edn-runtime</strong> · crates/pim-app/src/document.rs</summary><p>Working-tree file, hash-pinned to its current bytes; not part of the shipped baseline. Uncommitted, reviewed working tree on baseline d60bacc (plan edn-native-pim, P1–P8); pending operator review.</p><p class="digest">SHA-256: <code>8655b978531ef94d4c5d8c2b66ed520c3d63663e098831bfb07e1b7680296849</code></p><h4>Lines 1–34</h4><pre>//! PIM EDN documents in the runtime (docs/plans/edn-native-pim, phase P2):
 //! [`instantiate`] a `:definition` document into a fresh private in-memory
 //! store, through the existing `_config` and app-dispatch machinery.
 //!
@@ -1209,7 +1210,7 @@ not ADRs.
 //! with `destination_not_empty`, and the destination is left unchanged.
 //!
 //! **Dispatch**: an [`Instance`] runs the app&#39;s existing verbs, commands</pre></details>
-<details id="src-edn-commands"><summary><strong>edn-commands</strong> · crates/pim-app/src/doccmd.rs</summary><p>Working-tree file, hash-pinned to its current bytes; not part of the shipped baseline. Uncommitted, reviewed working tree on baseline d60bacc (plan edn-native-pim, P1–P8); pending operator review.</p><p class="digest">SHA-256: <code>10e2c8e31b3b47e33916edf3e17738c3b8394f43ab09a46d26c114dba7f9a01c</code></p><h4>Lines 1–56</h4><pre>//! `pim doc`: PIM EDN documents from the command line (plan
+<details id="src-edn-commands"><summary><strong>edn-commands</strong> · crates/pim-app/src/doccmd.rs</summary><p>Working-tree file, hash-pinned to its current bytes; not part of the shipped baseline. Uncommitted, reviewed working tree on baseline d60bacc (plan edn-native-pim, P1–P8); pending operator review.</p><p class="digest">SHA-256: <code>4d48d54435d31e30f7c8728a7a58b4aa865f78875c8a558aab5a583e567586b2</code></p><h4>Lines 1–56</h4><pre>//! `pim doc`: PIM EDN documents from the command line (plan
 //! edn-native-pim P3; contracts.md C5.2, C8, C10, §D).
 //!
 //! ```text
@@ -1263,80 +1264,72 @@ not ADRs.
 //! `--app-file` accepts `.edn` / `.pim` app-definitions as well as TOML.
 //!
 //! **Frozen stores** (P4, contracts.md C7.5, C10.5, C11): `freeze` restores
-//! an instance file (read under its lock, never written) verbatim into the
-//! SQLite file DB; `restore` does the same for any instance document.</pre></details>
-<details id="src-edn-frozen"><summary><strong>edn-frozen</strong> · crates/pim-app/src/document/frozen.rs</summary><p>Working-tree file, hash-pinned to its current bytes; not part of the shipped baseline. Uncommitted, reviewed working tree on baseline d60bacc (plan edn-native-pim, P1–P8); pending operator review.</p><p class="digest">SHA-256: <code>fb371c799a5cbdaefc7276c6502c9bffbf61f00cbee987caf67ff2c99030ac77</code></p><h4>Lines 1–41</h4><pre>//! Frozen instances (plan edn-native-pim P4; contracts.md C7.5, C9.6,
-//! C10.5, C11.2–C11.5): an instance&#39;s journal restored **verbatim** into a
-//! SQLite store, which is then its authority, and operated on through the
-//! same app dispatch as a document instance.
+//! an instance file (read under its lock, never written) verbatim into a
+//! persistent LadybugDB store directory DB; `restore` does the same for any</pre></details>
+<details id="src-edn-frozen"><summary><strong>edn-frozen</strong> · crates/pim-app/src/document/frozen.rs</summary><p>Working-tree file, hash-pinned to its current bytes; not part of the shipped baseline. Uncommitted, reviewed working tree on baseline d60bacc (plan edn-native-pim, P1–P8); pending operator review.</p><p class="digest">SHA-256: <code>276b5dfd9cd72c6bbe74526d444cc0969940051de679f898c7282bf1b6100ee8</code></p><h4>Lines 1–41</h4><pre>//! Frozen instances (plan edn-native-pim P4; contracts.md C7.5, C9.6,
+//! C10.5, C11.2–C11.5; plan `ladybugdb-option-b` step `app-documents`): an
+//! instance&#39;s journal restored **verbatim** into a persistent LadybugDB
+//! store, which is then its authority, and operated on through the same
+//! app dispatch as a document instance.
 //!
 //! * [`restore`] runs the full C11.3 check order on an `:instance`
 //!   document: steps 1–8 ([`pim_document::read_instance`]) and step 9
 //!   (closure) never read the destination, so a bad document gets the same
 //!   code whatever the destination holds and the destination is not even
-//!   opened. Only then is step 10 (C11.5) evaluated, inside one restore
-//!   transaction ([`SqliteJournal::restore`]):
-//!   - an **existing** path must be admitted as a recognised current store
-//!     by the existing safe-open rules ([`SqliteJournal::open_existing_waiting`]);
-//!     `restore_conflict` and `destination_not_empty` leave it unchanged and
-//!     `already_restored` writes nothing;
-//!   - an **absent** path is never created half-way: the store is created
-//!     (exclusive create) and filled under a sibling temporary name, closed,
-//!     then published with a no-clobber `hard_link`. A crash leaves the
-//!     path absent or fully restored. A concurrent restorer that loses the
-//!     publish race compares against the winner&#39;s complete store and gets
-//!     `already_restored` or the C11.5 refusal.
+//!   opened. Only then is step 10 (C11.5) evaluated:
+//!   - an **absent** path is never created half-way: a new store is built
+//!     and filled (one native import transaction) in a private staging
+//!     directory, then published with the crash-safe no-clobber protocol
+//!     ([`pim_ladybug::LadybugStore::create_from_events`]). A crash leaves
+//!     the path absent or fully restored. A concurrent restorer that loses
+//!     the publication race compares against the winner&#39;s complete store
+//!     and gets `already_restored` or the C11.5 refusal;
+//!   - an **existing** path must be admitted as a current LadybugDB store
+//!     by the safe-open rules ([`pim_ladybug::envelope::inspect`]), and is
+//!     handled under the owner protocol&#39;s **exclusive maintenance** lock
+//!     ([`pim_owner::owner::exclusive_maintenance`]: no owner can start or
+//!     run meanwhile; a live owner is `lock_unavailable`). The destination
+//!     is compared through a **read-only** native open: `restore_conflict`,
+//!     `destination_not_empty` and `already_restored` never open it
+//!     writable, so its bytes stay unchanged. Only an empty store is opened
+//!     writable and filled in **one** native transaction (all or nothing);
+//!   - an existing **SQLite** frozen store (the pre-LadybugDB format, now
+//!     retired) is refused `unsupported` with guidance and left unchanged,
+//!     by every frozen operation; it is never opened, converted or replaced.
 //! * [`freeze`] restores an in-memory [`Instance`] by way of its canonical
-//!   export (so C11.6 representability is enforced, and the stored iotas
+//!   export (so C11.6 representability is enforced, and the stored events
 //!   are exactly the ones an instance file would hold); [`freeze_file`]
 //!   restores an instance file read under its document lock. The source
 //!   file is never written (C7.5).
-//! * [`open_frozen`] reads a frozen store into a private memory projection
-//!   (read-only use: `show`, `ready`, export). [`export_frozen`] and
+//! * [`open_frozen`] reads a frozen store (one consistent read-only export
+//!   under the exclusive lock) into a private memory projection (read-only
+//!   use: `show`, `ready`, export). [`export_frozen`] and
 //!   [`export_frozen_definition`] export it; the instance export is
 //!   byte-identical to the document that was restored when nothing changed.
-//! * [`with_frozen`] runs one operation under one SQLite write transaction
-//!   (`BEGIN IMMEDIATE`, C10.5): catch-up replay of the whole store, the
-//!   closure check, an optional revision check, the operation through
-//!   [`Instance`] app dispatch (validation), then appending exactly the new
-//!   iotas. Separate handles and processes therefore serialize; the second
-//!   claimer sees the first claim. Every writer session has a fresh replica
-//!   and the clock continues above the restored maximum (C4.7, C11.4).
-//!
-//! The source instance file stays byte-unchanged and is no longer
-//! authoritative; writing both forks the instance (C7.5).
-</pre></details>
-<details id="src-process-app"><summary><strong>process-app</strong> · apps/process.toml</summary><p>Working-tree file, hash-pinned to its current bytes; not part of the shipped baseline. Uncommitted, reviewed working tree on baseline d60bacc (plan edn-native-pim, P1–P8); pending operator review.</p><p class="digest">SHA-256: <code>4bda98b3f19a6e273133a4932ac8d0724ae1c9d750a914b20d60955a135afb1d</code></p><h4>Lines 1–30</h4><pre># process: acyclic process definitions and their bounded runs, as a pim
-# memory app (docs/plans/edn-native-pim contracts.md C12; operator decision
-# decisions-P6.md, Decision 1 = yes, Decision 2 = A, for that plan&#39;s bounded
-# slice only). No BPMN conformance is claimed.
-#
-# Definition kinds (from the P0 sketch S-03): process, start-event,
-# end-event, task, exclusive-gateway. Their statuses are definition-element
-# lifecycle statuses (open/closed), never run state.
-#
-# Run kinds (C12 identity): a `process-run` is one run of a process
-# (`instance-of` run -&gt; process); an `occurrence` is one element in one run
-# (`occurrence-of` occurrence -&gt; element, `in-run` occurrence -&gt; run; at
-# most one per element per run, since flows are acyclic); an `attempt` is
-# one try at an occurrence (`attempt-of` attempt -&gt; occurrence). A retry is
-# a new attempt and never overwrites an earlier one. Run nodes are written
-# only by the `process` builtin, and they carry no aliases.
-#
-# Every edge type is NON-blocking with no readiness role: flows and run
-# links are not dependencies, so AppSpec dependency readiness and the
-# blocking-cycle check never see them. This app enables no `readiness`
-# builtin (there is no `ready` verb); process activation is the separate
-# `run` verb (builtin `process`), which decides which occurrences are
-# actionable and records results reported by an external executor. Nothing
-# here runs an agent, a command or a check.
-#
-# Definition rules core cannot express (one start and one end, reachability,
-# acyclic flows, declared gateway outcomes, no ambiguous joins) are checked
-# by the document compiler and again when a run starts (C12 profile
-# validation, `invalid_process`).
-#</pre></details>
-<details id="src-process-activation"><summary><strong>process-activation</strong> · crates/pim-app/src/process.rs</summary><p>Working-tree file, hash-pinned to its current bytes; not part of the shipped baseline. Uncommitted, reviewed working tree on baseline d60bacc (plan edn-native-pim, P1–P8); pending operator review.</p><p class="digest">SHA-256: <code>345d17ec03b0cc081be730de2f3ccede18c68d08dfaee42cbf2d0e31c38f03df</code></p><h4>Lines 1–68</h4><pre>//! Process activation (docs/plans/edn-native-pim contracts.md C12; operator
+//! * [`with_frozen`] runs one operation under the exclusive lock (the</pre></details>
+<details id="src-process-app"><summary><strong>process-app</strong> · apps/process.app.edn</summary><p>Working-tree file, hash-pinned to its current bytes; not part of the shipped baseline. The bundled process app definition (EDN), the authoritative source since pim-68y (uncommitted working tree, after PIM 189d39f); it compiles to the canonical AppSpec TOML that is stored and hashed. The pre-EDN apps/process.toml, with its design comments, is kept as apps/compat/process.toml.</p><p class="digest">SHA-256: <code>fa1217968475856ea9de5e661363f3e03d67777c69e82f6659ead61e918de05e</code></p><h4>Lines 1–22</h4><pre>(pim {:format :pim/document :version 1 :role :app-definition}
+  (app process {:version 1}
+    (kind process {:required_props [&quot;title&quot;] :statuses [:open :closed] :initial_status :open})
+    (kind start-event {:statuses [:open :closed] :initial_status :open})
+    (kind end-event {:statuses [:open :closed] :initial_status :open})
+    (kind task {:required_props [&quot;executor&quot;] :statuses [:open :closed] :initial_status :open})
+    (kind exclusive-gateway {:required_props [&quot;outcomes&quot;] :statuses [:open :closed] :initial_status :open})
+    (kind process-run {:required_props [&quot;process&quot;] :statuses [:running :completed] :initial_status :running})
+    (kind occurrence {:required_props [&quot;element&quot;] :statuses [:pending :running :succeeded :failed :skipped :blocked] :initial_status :pending})
+    (kind attempt {:required_props [&quot;n&quot;] :statuses [:running :succeeded :failed] :initial_status :running})
+    (edge-type sequence-flow {:from [start-event task exclusive-gateway] :to [task exclusive-gateway end-event]})
+    (edge-type element-of {:from [start-event end-event task exclusive-gateway] :to [process]})
+    (edge-type instance-of {:from [process-run] :to [process]})
+    (edge-type occurrence-of {:from [occurrence] :to [start-event end-event task exclusive-gateway]})
+    (edge-type in-run {:from [occurrence] :to [process-run]})
+    (edge-type attempt-of {:from [attempt] :to [occurrence]})
+    (transition process-run {:from :running :to [:completed]})
+    (transition occurrence {:from :pending :to [:running :succeeded :skipped]})
+    (transition occurrence {:from :running :to [:succeeded :failed :pending :blocked]})
+    (transition attempt {:from :running :to [:succeeded :failed]})
+    (command run {:description &quot;process runs: start, ready, claim, complete, fail, show&quot;
+                  :builtin &quot;process&quot;})))</pre></details>
+<details id="src-process-activation"><summary><strong>process-activation</strong> · crates/pim-app/src/process.rs</summary><p>Working-tree file, hash-pinned to its current bytes; not part of the shipped baseline. Uncommitted, reviewed working tree on baseline d60bacc (plan edn-native-pim, P1–P8); pending operator review.</p><p class="digest">SHA-256: <code>0229cbf5fef5bd272bb69a54e4100d350d23f7a7f939798f6ecba327b0315f3c</code></p><h4>Lines 1–68</h4><pre>//! Process activation (docs/plans/edn-native-pim contracts.md C12; operator
 //! decision decisions-P6.md, Decision 2 = A, for that plan&#39;s bounded P6
 //! slice): runs of an acyclic process definition with exclusive gateways,
 //! as an **application-layer** module behind the `process` builtin. There is
@@ -1457,5 +1450,219 @@ diagnostics.
 - **No recovery from `blocked`.** A blocked occurrence has no recovery verb (Momotron&#39;s human recovery), so its run remains `running`.
 - **Run parameters stay in Momotron.** `run start` records no run parameters; Momotron keeps parameter binding and `{param:…}` substitution.
 - **No definition export for process instances.** `export --definition` of a process instance is `unsupported`, because of scoped aliases.
-- **Bounded profile only.** There is no BPMN conformance, and #25, #37, #38 and #40 remain open.</pre></details></section></main>
+- **Bounded profile only.** There is no BPMN conformance, and #25, #37, #38 and #40 remain open.</pre></details>
+<details id="src-ladybug-decision"><summary><strong>ladybug-decision</strong> · docs/adr/0006-storage-backends.md</summary><p>Working-tree file, hash-pinned to its current bytes; not part of the shipped baseline. Plan ladybugdb-option-b (step defaults-retirement): uncommitted, isolated implementation checkout derived from the reviewed working tree; not committed, pushed or landed.</p><p class="digest">SHA-256: <code>c8e246ae54ee4ede7ee9030f53b61547a6db81f02fae67e71fcf5fa4f1a17f2b</code></p><h4>Lines 186–271</h4><pre>## Amendment 1 (2026-11-17): LadybugDB is the default store; SQLite is retired
+
+**Plan:** `ladybugdb-option-b` (Momotron bundle `docs/plans/ladybugdb-option-b`, implementation
+contract §1–§8; step `defaults-retirement`). This amendment supersedes the two defaults above
+and the SQLite backend. It keeps [ADR 0001](0001-journal-is-truth.md): the original iotas are
+still the only authority, and every indexed graph row is rebuildable from them. The Git journal,
+its sync and its unsupported Git write operations are unchanged. The 2026-10-22 benchmark above
+is dated history and was not re-run.
+
+### Decision (implemented in this working tree)
+
+- **Default engine.** Both in-memory and persistent stores use LadybugDB, an embedded graph
+  database. It is pinned to the immutable release `LadybugDB/ladybug v0.22.3`
+  (`6a3e04a8f28474a258f68fe5030dfd88df26eff6`, crate `lbug =0.22.3`, storage version 49),
+  with per-target archive checksums in
+  `crates/pim-ladybug/native/ladybug-native.lock.json`. The build is forced through
+  `.cargo/config.toml` and refuses any override that would select a different library. The
+  identity and storage version are checked again at runtime.
+- **One store holds the journal and the graph** (`crates/pim-ladybug`, schema v1):
+  - the original iotas, keyed by `(ns, lamport, replica)`; a different event at an occupied
+    stamp is refused, never silently deduplicated;
+  - the complete reducer records: the visible node and its hidden merge state, tombstones,
+    explicit edge ids and incoming adjacency;
+  - commit records, namespace clocks and request receipts.
+
+  One application command commits all of these in **one** native transaction. A PIM-owned
+  envelope is checked before any writable open, so a foreign, newer, truncated or symlinked
+  path is refused unchanged. `verify` and the verified `rebuild` recompute the graph from the
+  original events.
+- **Per-store owner** (`crates/pim-owner`, protocol v1). Each persistent store is served by one
+  owner process, which holds the only writable database object. Clients reach it over a
+  private `0600` Unix socket and handshake on store UUID, canonical location, generation and
+  native identity. Writes are serialized per store, with bounded waits (writer 10 s,
+  transaction idle 30 s, 64 connections, 5 min idle exit). Request ids make retries
+  idempotent; an unknown commit outcome is resolved with a status query. Current reads go
+  through the owner only. Independent stores get independent owners. The `pim` CLI starts an
+  owner from its own executable (`pim owner serve`). Node and Python packages start a bundled
+  `pim-owner` after checking its manifest, platform, SHA-256 and identity. Neither looks on
+  `PATH`.
+- **Implicit discovery** (`crates/pim-app/src/store.rs`, `resolve_uri`). A store is resolved
+  from `--store`, else the `store` key of the nearest `.pim/pim.toml`, else implicitly:
+  - inside a Git repository, `ladybug:&lt;git-common-dir&gt;/pim/store`, one store shared by every
+    linked worktree;
+  - outside Git, `ladybug:&lt;cwd&gt;/.pim/store`.
+
+  This replaces both Git-first project discovery and the `.pim/pim.db` SQLite fallback. An
+  explicit or configured `git:` store stays Git. A store not tied to one project (formerly
+  the sqlite &quot;central&quot; default) is an explicit `ladybug:DIR` shared through its owner.
+  `ladybug-memory:` is a store private to its process.
+- **SQLite is retired.** The `pim-sqlite` crate is removed, and no shipped crate depends on
+  `rusqlite` or `libsqlite3-sys` (checked by `cargo metadata` in `defaults_retirement`). The
+  CLI, `pim-app` and both bindings refuse every SQLite store with `unsupported` and a message
+  saying what to do. pim does not open, convert, truncate or replace the store, and does not
+  create a new empty store in its place. That covers:
+  - an explicit `sqlite:` locator, a configured one, an implicit `.pim/pim.db`, and a SQLite
+    file named as a LadybugDB path;
+  - a pre-LadybugDB SQLite frozen document store.
+
+  An implicit Git journal that already holds `refs/pim/*` history, with no LadybugDB store yet,
+  is also refused, with the `--store git:` alternative named. SQLite code survives only as
+  the non-published regression harness&#39;s historical reference reader
+  (`crates/pim-regression/src/legacy_sqlite`). It keeps the recorded H0 SQLite library
+  evidence runnable. Four historical H0 cells that observed SQLite through a product surface
+  (CLI ×3, rust-facade ×1) cannot be satisfied without forging evidence. They are reported
+  `not-run` under a closed registry (`crates/pim-regression/src/retired.rs`).
+
+### Limits (measured or known; not hidden)
+
+- **Platforms.** The owner and packages are built for macOS arm64 (macOS 14 or later) and
+  Linux x86_64 (glibc 2.39 or later, OpenSSL 3, GLIBCXX 3.4.31). Linux was cross-built and
+  run only in an emulated amd64 container, never on real x86_64 hardware. Other targets are
+  refused. IPC is Unix-only; Windows is not addressed. The macOS packages bundle a relinked
+  Homebrew OpenSSL 4 and are ad-hoc signed, not notarized.
+- **Durability.** Power-loss behaviour is the pinned engine&#39;s WAL/checkpoint contract plus the
+  envelope publication protocol. It is not inferred from the SIGKILL recovery tests.
+- **Frozen document stores.** Operations and restores into existing stores need exclusive
+  ownership: a live owner yields `lock_unavailable` until `pim owner stop`.
+- **Tenants.** There is no LadybugDB tenant handle equivalent to the retired `SqliteTenant`.
+  Namespaces partition a store, but handle-level tenant isolation exists only on the Git
+  `TenantJournal`.
+- **Performance.** On the identical 10k-node / 20k-edge history, the LadybugDB paths are much
+  slower than the captured SQLite + in-memory projection baseline, for writes and for
+  per-node reads (table below). Correctness parity held: the same iotas, nodes, live edges and
+  ready/blocked counts. This is a measured regression of the native read/write path. No
+  speedup is claimed.
+</pre></details>
+<details id="src-ladybug-discovery"><summary><strong>ladybug-discovery</strong> · crates/pim-app/src/store.rs</summary><p>Working-tree file, hash-pinned to its current bytes; not part of the shipped baseline. Plan ladybugdb-option-b (step defaults-retirement): uncommitted, isolated implementation checkout derived from the reviewed working tree; not committed, pushed or landed.</p><p class="digest">SHA-256: <code>d6299b88841b2fc5455caeb71405bfca176a8866454f2c354ac00d3334eab2bb</code></p><h4>Lines 1–22</h4><pre>//! One way to open the store (ADR 0006 discovery, architecture D1/D2).
+//!
+//! Every command resolves its store through [`open`] with the same three
+//! global options (`--store`, `--namespace`, `--app`, plus `--replica` and
+//! `--raw`). Resolution of the physical journal:
+//!
+//! 1. `--store &lt;uri&gt;` (`ladybug:DIR`, `ladybug-memory:` or `git:PATH`);
+//! 2. the `store` key of the nearest `.pim/pim.toml` (local-only overrides);
+//! 3. ADR 0006 discovery (as amended by plan `ladybugdb-option-b`): a Git
+//!    repository enclosing `cwd` → the LadybugDB store shared by all of its
+//!    worktrees, `ladybug:&lt;git-common-dir&gt;/pim/store`; otherwise
+//!    `ladybug:&lt;cwd&gt;/.pim/store`.
+//!
+//! SQLite is retired: an explicit, configured or implicit (`.pim/pim.db`)
+//! SQLite store is refused unchanged with guidance, never redirected to a
+//! new empty store. Explicitly configured Git stays Git; an implicit Git
+//! journal that already holds history (`refs/pim/*`) and no LadybugDB store
+//! yet is refused with guidance instead of being silently abandoned.
+//!
+//! Discovery always starts from an explicit `cwd` and never changes the
+//! process working directory (plan-002 R1), so tests can point it at
+//! tempfile directories.</pre></details>
+<details id="src-ladybug-owner"><summary><strong>ladybug-owner</strong> · crates/pim-owner/src/lib.rs</summary><p>Working-tree file, hash-pinned to its current bytes; not part of the shipped baseline. Plan ladybugdb-option-b (step defaults-retirement): uncommitted, isolated implementation checkout derived from the reviewed working tree; not committed, pushed or landed.</p><p class="digest">SHA-256: <code>3010f451a2c1f651d1fc12a392598ac624addbe823a7a0b1f47eeab80cd1fd80</code></p><h4>Lines 1–106</h4><pre>//! pim-owner: one private owner process per canonical persistent
+//! pim-ladybug store, local discovery, and concurrent clients.
+//!
+//! # Ownership model
+//!
+//! * Exactly one **owner** per canonical physical store holds the store&#39;s
+//!   **lifetime lock** and its single writable LadybugDB `Database` object
+//!   ([`pim_ladybug::LadybugStore`]). Every current-state read and write from
+//!   any client process goes through that owner; clients never open the
+//!   database themselves (no independent, possibly stale, read handles).
+//! * Each client connection is one [`pim_ladybug::Session`] on the owner&#39;s
+//!   Database (one native connection) with the client&#39;s own writer replica,
+//!   actor and app context. The number of connections is bounded. Write
+//!   admission is serialized **per store** by the store&#39;s writer lock with a
+//!   bounded wait (`db_busy`); independent stores have independent owners,
+//!   processes and resource budgets. There is no global server.
+//! * Memory-only stores are owned by their embedding process
+//!   ([`pim_ladybug::LadybugStore::memory`]) and never spawn an owner.
+//!
+//! # Discovery ([`locate`])
+//!
+//! An explicit store directory wins. Otherwise the project-local store is
+//! resolved through Git&#39;s **common directory**, so every linked worktree of
+//! a repository shares `&lt;git-common-dir&gt;/pim/store`; the explicit isolation
+//! override selects a per-worktree `&lt;git-dir&gt;/pim/isolated-store` instead.
+//! The canonical (symlink-resolved) store directory identifies the store;
+//! aliases reach the same owner.
+//!
+//! # Files and locks (per canonical store; [`paths::StorePaths`])
+//!
+//! ```text
+//! &lt;store&gt;/owner/startup.lock    flock: serializes owner startup / probes
+//! &lt;store&gt;/owner/lifetime.lock   flock: held by the live owner for its life
+//! &lt;store&gt;/owner/endpoint.json   written only by the lifetime-lock holder
+//! &lt;store&gt;/owner/owner.log       stderr of auto-started owners
+//! &lt;runtime&gt;/&lt;sha256(canonical)[..32]&gt;.sock   the private Unix socket
+//! &lt;state&gt;/claims/&lt;store_uuid&gt;.json           physical identity -&gt; location
+//! ```
+//!
+//! Locks live outside the replaceable database files and are never
+//! unlinked. **Lock order** (fixed): `startup.lock` → `lifetime.lock` →
+//! in-process maintenance gate → store writer lock. No code path holds one
+//! store&#39;s lock while acquiring another store&#39;s lock (relocation checks only
+//! *probe* the other location and release before locking this one).
+//!
+//! The runtime directory (`$PIM_OWNER_RUNTIME_DIR`, default
+//! `/tmp/pim-owner-&lt;uid&gt;`) and state directory (`$PIM_OWNER_STATE_DIR`,
+//! default `$XDG_STATE_HOME/pim/owner` or `~/.local/state/pim/owner`) must
+//! be owned by the current user with mode `0700`; the socket is `0600` and
+//! every accepted peer&#39;s uid must equal the owner&#39;s (OS-user access
+//! control). No TCP listener exists.
+//!
+//! # Startup, staleness and liveness ([`client`], [`owner`])
+//!
+//! An owner starts by taking `startup.lock` (bounded wait), then
+//! `lifetime.lock` without waiting; a held lifetime lock means another live
+//! owner: the newcomer exits with [`OwnerError::AlreadyOwned`]. Holding the
+//! lifetime lock *proves* no live holder exists, so only then are a stale
+//! endpoint file and socket removed. The owner opens the store, binds the
+//! socket, writes the endpoint (new random **generation**), records the
+//! identity claim and releases `startup.lock`.
+//!
+//! A client reads the endpoint and performs the handshake, checking
+//! protocol version, store UUID, canonical location, generation and native
+//! engine identity. A reachable socket or PID is never treated as
+//! ownership. If no owner answers, the client probes the lifetime lock under
+//! the startup lock: free ⇒ no live owner (stale endpoint) ⇒ start the
+//! deliberately located owner executable (never a PATH lookup); held ⇒ a
+//! live but unresponsive or mismatched owner ⇒ an error. A live owner is
+//! never killed or replaced. Concurrent startups converge on one owner.
+//!
+//! # Identity, copies and moves
+//!
+//! The physical store UUID (envelope) is independent of journal/replica
+//! identity. The state directory claims each UUID for one canonical
+//! location. A store found at a different location than its claim is either
+//! a **copy** (the claimed location still holds the same UUID): refused —
+//! copies need a new identity via explicit export/import; or a **move**:
+//! refused with a stale-endpoint/relocation error until the explicit
+//! [`reconcile`](owner::reconcile) rebinds the claim (no identity mutation,
+//! no store rewrite).
+//!
+//! # Protocol ([`wire`]) — version [`wire::PROTOCOL_VERSION`]
+//!
+//! Length-prefixed (u32 big-endian) JSON frames, bounded by the negotiated
+//! maximum message size. The first request must be `hello`. Requests cover
+//! status, per-session context, explicit transactions (`begin` / `apply` /
+//! savepoints / `commit` / `rollback`), single-shot request-id commands
+//! (`run`), request status, fallible graph reads, export, verify,
+//! maintenance and shutdown. Errors carry stable codes. A lost connection
+//! while a `commit`/`run` is outstanding is `commit_unknown` (distinct from a
+//! rejection): query the request status or retry with the same request id —
+//! an exact retry returns the committed outcome, a reused id with different
+//! content conflicts. Caller timeouts never imply rollback of a committed
+//! request.
+//!
+//! # Lifecycle
+//!
+//! Bounded startup, connection, message, writer-queue, transaction-idle and
+//! RPC timeouts; idle exit after no connections for the idle timeout (never
+//! while a transaction or admitted request is active); orderly shutdown
+//! (`shutdown` request or SIGTERM/SIGINT) refuses new work with
+//! `owner_stopping`, drains active transactions (bounded), checkpoints,
+//! removes its endpoint and socket and releases its locks. Maintenance
+//! (verify / verified rebuild, and the offline exclusive mode used for
+//! restore/replacement) excludes clients through the same protocol.</pre></details></section></main>
 <footer>All content and diagrams are local. Optional repository links need a network connection. <a href="overview.md">Read the Markdown edition</a> · <a href="sources.json">Source pins</a></footer></body></html>

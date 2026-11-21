@@ -14,12 +14,19 @@ import hashlib, json, pathlib
 ROOT = pathlib.Path(__file__).resolve().parent
 PLAN = "docs/plans/plan-012-james-dixson-d1af33"
 
-# blake2b-256 of the shipped spec documents (apps/*.toml), pinned
-# independently of the store under test (P1/I1 effective-spec check).
+# blake2b-256 of the shipped spec documents, pinned independently of the
+# store under test (P1/I1 effective-spec check). Since pim-68y the shipped
+# document is the canonical AppSpec TOML compiled from the bundled
+# apps/NAME.app.edn (`pim doc app-compile apps/NAME.app.edn`); the pre-EDN
+# raw-TOML hashes (apps/compat/*.toml) were, for the record:
+#   issue      6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5
+#   guidance   5a9e4a8cca06ef59757657bbf8a3db49059788c283630a7ce0d36b9549764187
+#   provenance 0ea5031f1a97a6b201417315bf880bb6fc8d52b513515c84808b4377734ebfa5
+# Stored historical data (streams/pxx-valid.jsonl) keeps its own hashes.
 SPEC = {
-    "issue": "6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5",
-    "guidance": "5a9e4a8cca06ef59757657bbf8a3db49059788c283630a7ce0d36b9549764187",
-    "provenance": "0ea5031f1a97a6b201417315bf880bb6fc8d52b513515c84808b4377734ebfa5",
+    "issue": "bc4ad21526ca8df47c28bde93bf5d0d48f04f1d654d5e2d0d69c344d40dab505",
+    "guidance": "dadb6903c34dd1f903c1d43491ddedf07763b8526d716e763278a0905d784ae7",
+    "provenance": "b8117069592ed0c3b7abe334b2893617627103ee6b8fee34e027a17ee979f334",
 }
 NORMALIZATION = [
     "wall-clock fields omitted from logical observations: node created_at/closed_at and comment at",

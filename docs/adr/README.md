@@ -10,12 +10,12 @@ names the affected provision and its replacement; historical measurements remain
 | Number | Title | Status | Date |
 | :-- | :-- | :-- | :-- |
 | [0000](0000-template.md) | Template | n/a | 2026-10-20 |
-| [0001](0001-journal-is-truth.md) | The journal of iotas is the source of truth; the projection is disposable | accepted | 2026-10-20 |
+| [0001](0001-journal-is-truth.md) | The journal of iotas is the source of truth; the projection is disposable; Amendment 1 journal and indexed graph commit together in LadybugDB | accepted | 2026-10-20 (amended 2026-11-17) |
 | [0002](0002-content-hash-ids-and-namespaces.md) | Content-hash node ids, a display prefix for humans, and a namespace on every iota; cross-namespace prohibition superseded by 0012 | accepted | 2026-10-20 (clarified 2026-10-25) |
 | [0003](0003-open-kind-and-appspec.md) | Open node `kind` plus labels; memory apps are declarative AppSpecs validated at `apply` | accepted | 2026-10-20 (clarified 2026-10-25) |
 | [0004](0004-first-class-edges.md) | Edges are first-class, carry `props`, are removed by tombstone, and blocking types are AppSpec-declared and cycle-checked at write | accepted | 2026-10-20 (clarified 2026-10-25) |
-| [0005](0005-queries-in-rust-no-duckdb.md) | Queries run in Rust over the in-memory projection; DuckDB is dropped; SPARQL stays a research question | accepted | 2026-10-20 |
-| [0006](0006-storage-backends.md) | Storage backends: git by default for project-local memory, sqlite by default for central multi-tenant memory | accepted | 2026-10-22 (clarified 2026-10-25) |
+| [0005](0005-queries-in-rust-no-duckdb.md) | Queries run in Rust over the in-memory projection; DuckDB is dropped; SPARQL stays a research question; Amendment 1 reads go through a fallible graph-read boundary over LadybugDB | accepted | 2026-10-20 (amended 2026-11-17) |
+| [0006](0006-storage-backends.md) | Storage backends: git by default for project-local memory, sqlite by default for central multi-tenant memory; Amendment 1 LadybugDB default store with per-store owners, SQLite retired | accepted | 2026-10-22 (clarified 2026-10-25, amended 2026-11-17) |
 | [0007](0007-appspec-rule-layer.md) | The TOML AppSpec validator stays the only core rule layer; command-scoped checks are distinct; ascent (not rhai) if a rule layer is built | accepted | 2026-10-22 (clarified 2026-10-25) |
 | [0008](0008-formula-model.md) | Formulas are a beads TOML subset poured by a public-API library function in one transactional apply; composition, typed vars and re-pour idempotency are deferred | accepted | 2026-10-22 |
 | [0009](0009-gates-and-loops.md) | Loops are formula partials re-poured by a store trigger that fires only on local writes; no native loop construct | accepted | 2026-10-22 |

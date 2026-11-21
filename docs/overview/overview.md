@@ -2,7 +2,7 @@
 
 Shared memory for agents: what exists, what has been decided, and what still needs design.
 
-Source baseline: `7fc06d32c869c70aad6bf4614c501b2595d503c5`. No live store connection. Tab 10 describes reviewed PIM EDN documents and bounded process runs, now committed locally in PIM 189d39f and Momotron 296cc44 (branch pim-edn-p7). These changes are later than this overview's pinned shipped baseline; neither commit has been pushed, and Momotron has not been merged to main.
+Source baseline: `7fc06d32c869c70aad6bf4614c501b2595d503c5`. No live store connection. Tab 10 describes reviewed PIM EDN documents and bounded process runs, now committed locally in PIM 189d39f and Momotron 296cc44 (branch pim-edn-p7). These changes are later than this overview's pinned shipped baseline; neither commit has been pushed, and Momotron has not been merged to main. The EDN-authored bundled apps (pim-68y) are in the uncommitted working tree after 189d39f. Plan ladybugdb-option-b (LadybugDB default store, per-store owners, SQLite retired) exists only in an uncommitted, isolated implementation checkout derived from that working tree; none of it is committed, pushed or landed.
 
 ## A memory system, not just a task list
 
@@ -76,9 +76,17 @@ Sources: [readme](index.html#src-readme), [model](index.html#src-model), [core](
 
 **Shipped · 7fc06d3**
 
-Changes are appended to a journal. The current view of records is rebuilt from that history rather than being the only surviving copy of state. SQLite and Git are storage options. This does not make deletion equivalent to physically erasing history, or promise that all concurrency and replay defects have been solved.
+Changes are appended to a journal. The current view of records is rebuilt from that history rather than being the only surviving copy of state. At this baseline SQLite and Git were the storage options (see the next block for what replaced SQLite). This does not make deletion equivalent to physically erasing history, or promise that all concurrency and replay defects have been solved.
 
 Sources: [readme](index.html#src-readme), [core](index.html#src-core), [deletion-decisions](index.html#src-deletion-decisions).
+
+### Storage now: LadybugDB by default, one owner per store, SQLite retired
+
+**Implemented · reviewed source (baseline d60bacc)**
+
+In the plan ladybugdb-option-b checkout, a store keeps the original history together with an indexed graph rebuilt from it, in an embedded graph database (LadybugDB, pinned to one exact release). Every command commits both together, or neither. Each saved store is served by its own owner process, so several command-line, Node and Python clients can share one store, and separate stores stay independent. Inside a Git repository, all worktrees share one store unless told otherwise; Git storage stays available when chosen explicitly. SQLite stores are refused and left untouched, never silently replaced by a new empty store. Known limits: the owner and packages target macOS on Apple silicon and 64-bit Linux, and Linux has only been tested in emulation. On a 10,000-record test history the default memory setting ran out partway, so the run failed. With a larger setting it completed with the same results, but reads and writes were much slower than the old SQLite path. This blocks acceptance.
+
+Sources: [ladybug-decision](index.html#src-ladybug-decision), [ladybug-discovery](index.html#src-ladybug-discovery), [ladybug-owner](index.html#src-ladybug-owner).
 
 ## Done, hidden, excluded and deleted are different
 
@@ -256,13 +264,13 @@ Instantiating a definition creates a new instance file that carries its own app 
 
 Sources: [edn-runtime](index.html#src-edn-runtime), [edn-commands](index.html#src-edn-commands).
 
-### Freeze into SQLite and continue
+### Freeze into a store and continue
 
 **Implemented · reviewed source (baseline d60bacc)**
 
-Freezing copies an instance's journal into SQLite exactly: the same records, ids, actors and times, nothing re-created. After that, the database is the instance's authority and the same operations continue against it inside a serializing write transaction. Restore checks a document completely before touching the destination, refuses conflicts and different existing data without changing anything, and treats an identical store as already restored. The command line, Node and Python share one code path.
+Freezing copies an instance's journal exactly into a saved store: the same records, ids, actors and times, nothing re-created. After that, the store is the instance's authority and the same operations continue against it, one at a time, under the store's exclusive lock. Restore checks a document completely before touching the destination, refuses conflicts and different existing data without changing anything, and treats an identical store as already restored. The command line, Node and Python share one code path. Frozen stores were SQLite files when this tab was first written; in the plan ladybugdb-option-b checkout they are LadybugDB stores, and an old SQLite frozen file is refused unchanged.
 
-Sources: [edn-frozen](index.html#src-edn-frozen), [edn-commands](index.html#src-edn-commands), [edn-limits-p4](index.html#src-edn-limits-p4).
+Sources: [edn-frozen](index.html#src-edn-frozen), [edn-commands](index.html#src-edn-commands), [edn-limits-p4](index.html#src-edn-limits-p4), [ladybug-decision](index.html#src-ladybug-decision).
 
 ### A bounded process app, kept apart from readiness
 
@@ -280,13 +288,13 @@ Only acyclic flows with exclusive gateways are supported. Parallel and inclusive
 
 Sources: [edn-contracts](index.html#src-edn-contracts), [process-activation](index.html#src-process-activation).
 
-### Formats: EDN added, TOML and YAML retained
+### Formats: apps authored in EDN, stored as TOML; YAML retained
 
 **Implemented · reviewed source (baseline d60bacc)**
 
-EDN app definitions compile to the existing AppSpec TOML, which is still the stored and hashed form. No TOML or YAML entry point is removed by this plan; removal would need a separate operator decision. Momotron gains an optional PIM backend committed on branch pim-edn-p7 (296cc44), and its YAML path remains the default.
+The shipped apps, including the internal _config app, are now authored as EDN app definitions (apps/*.app.edn). Each compiles to the existing canonical AppSpec TOML, which is still the stored and hashed form. Because the stored document is now the compiled TOML, the shipped app hashes changed. Existing stores and instance files keep their own stored bytes and are never rebound. A definition pinned to an old hash needs the old TOML, kept under apps/compat, passed explicitly. Explicit TOML input still works, and no TOML or YAML entry point is removed; removal would need a separate operator decision. Momotron gains an optional PIM backend committed on branch pim-edn-p7 (296cc44), and its YAML path remains the default. Treating an AppSpec as a graph, and a _schema app, remain proposals.
 
-Sources: [edn-contracts](index.html#src-edn-contracts), [edn-decisions](index.html#src-edn-decisions).
+Sources: [process-app](index.html#src-process-app), [edn-contracts](index.html#src-edn-contracts), [edn-decisions](index.html#src-edn-decisions).
 
 ### Still open
 

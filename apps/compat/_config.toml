@@ -1,0 +1,20 @@
+
+[app]
+name = "_config"
+version = 1
+
+[[kinds]]
+name = "appspec"
+required_props = ["name", "version", "toml", "hash"]
+
+[[kinds]]
+name = "binding"
+required_props = ["namespace", "appspec", "active"]
+
+[[kinds]]
+name = "settings"
+required_props = ["codec"]
+
+[[kinds]]
+name = "namespace"
+required_props = ["name"]

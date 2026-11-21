@@ -15,11 +15,16 @@ pub fn run(corpus: &Corpus, spec: &CellSpec, scratch: &Scratch, opts: &RunOption
     let r = base_record(corpus, spec);
     let out: Result<CellRecord, SetupError> = (|| {
         if spec.surface == "library" && spec.stage == "replay-exact" {
-            let (mut obs, labels) = crate::replay::run(corpus, &spec.family, &spec.backend, scratch)?;
+            let (mut obs, labels) =
+                crate::replay::run(corpus, &spec.family, &spec.backend, scratch)?;
             obs["label_map"] = serde_json::to_value(&labels)?;
             let mut a = evaluate(corpus, spec, &obs);
             a.extend(crate::derived::assertions(spec, &obs, None).map_err(SetupError)?);
-            return Ok(with_mode(finish(r.clone(), a, &obs), "exact-stream", "copied-journal replay of a captured valid stream (not transport sync)"));
+            return Ok(with_mode(
+                finish(r.clone(), a, &obs),
+                "exact-stream",
+                "copied-journal replay of a captured valid stream (not transport sync)",
+            ));
         }
         if spec.surface == "library"
             && let Some(sched) = spec.stage.strip_prefix("sync:")
@@ -28,9 +33,15 @@ pub fn run(corpus: &Corpus, spec: &CellSpec, scratch: &Scratch, opts: &RunOption
             obs["label_map"] = serde_json::to_value(&labels)?;
             let mut a = evaluate(corpus, spec, &obs);
             a.extend(crate::derived::assertions(spec, &obs, None).map_err(SetupError)?);
-            return Ok(with_mode(finish(r.clone(), a, &obs), "logical-labels", "pim-git GitJournal::sync/push through a scratch bare remote"));
+            return Ok(with_mode(
+                finish(r.clone(), a, &obs),
+                "logical-labels",
+                "pim-git GitJournal::sync/push through a scratch bare remote",
+            ));
         }
-        if spec.surface == "library" && matches!(spec.stage.as_str(), "admission" | "decode" | "recovery") {
+        if spec.surface == "library"
+            && matches!(spec.stage.as_str(), "admission" | "decode" | "recovery")
+        {
             return crate::defects::run(corpus, spec, scratch).map(|(obs, a)| {
                 let mut rec = finish(r.clone(), a, &obs);
                 rec.identity_mode = "injected-raw".into();
@@ -41,7 +52,10 @@ pub fn run(corpus: &Corpus, spec: &CellSpec, scratch: &Scratch, opts: &RunOption
         if matches!(spec.surface.as_str(), "cli" | "rust-facade") {
             return crate::surface::run(corpus, spec, scratch, opts, r.clone());
         }
-        Err(SetupError(format!("no adapter for stage {} / surface {}", spec.stage, spec.surface)))
+        Err(SetupError(format!(
+            "no adapter for stage {} / surface {}",
+            spec.stage, spec.surface
+        )))
     })();
     out.unwrap_or_else(|e| setup_failed(r, &e))
 }
@@ -51,4 +65,3 @@ fn with_mode(mut r: CellRecord, mode: &str, api: &str) -> CellRecord {
     r.evidence["api"] = json!(api);
     r
 }
-

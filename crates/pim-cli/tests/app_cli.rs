@@ -1,16 +1,20 @@
 //! plan-002 Issue 1.3: `pim app` and `pim namespace` end-to-end. Every store
 //! is a tempfile store and every invocation runs with an explicit cwd.
 
+mod support;
+
 use std::path::Path;
-use std::process::Command;
 
 use serde_json::Value;
 
-const ISSUE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/issue.toml");
-const GUIDANCE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/guidance.toml");
+const ISSUE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/compat/issue.toml");
+const GUIDANCE: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../apps/compat/guidance.toml"
+);
 
 fn pim(cwd: &Path, args: &[&str]) -> (i32, Value) {
-    let out = Command::new(env!("CARGO_BIN_EXE_pim"))
+    let out = support::pim_command()
         .current_dir(cwd)
         .env("PIM_ACTOR", "tester")
         .arg("--json")
@@ -41,7 +45,7 @@ fn err(cwd: &Path, args: &[&str]) -> (i32, String) {
 
 fn stores(dir: &Path) -> [String; 2] {
     [
-        format!("sqlite:{}", dir.join("s.db").display()),
+        format!("ladybug:{}", dir.join("store").display()),
         format!("git:{}", dir.join("g.git").display()),
     ]
 }
@@ -98,7 +102,7 @@ fn app_roundtrip_import_export_byte_exact_on_both_backends() {
 #[test]
 fn app_bind_unbind_roundtrip() {
     let dir = tempfile::tempdir().unwrap();
-    let store = format!("sqlite:{}", dir.path().join("s.db").display());
+    let store = format!("ladybug:{}", dir.path().join("store").display());
     let s = store.as_str();
     ok(dir.path(), &["--store", s, "app", "import", ISSUE]);
     ok(dir.path(), &["--store", s, "app", "import", GUIDANCE]);
@@ -135,7 +139,7 @@ fn app_bind_unbind_roundtrip() {
 #[test]
 fn app_errors_unknown_app_reserved_namespace_and_bad_spec() {
     let dir = tempfile::tempdir().unwrap();
-    let store = format!("sqlite:{}", dir.path().join("s.db").display());
+    let store = format!("ladybug:{}", dir.path().join("store").display());
     let s = store.as_str();
     ok(dir.path(), &["--store", s, "app", "import", ISSUE]);
     assert_eq!(
@@ -164,7 +168,7 @@ fn app_errors_unknown_app_reserved_namespace_and_bad_spec() {
         "invalid_args"
     );
     // Reading a store that does not exist is not_found.
-    let missing = format!("sqlite:{}", dir.path().join("missing.db").display());
+    let missing = format!("ladybug:{}", dir.path().join("missing").display());
     assert_eq!(err(dir.path(), &["--store", &missing, "app", "list"]).0, 3);
 }
 

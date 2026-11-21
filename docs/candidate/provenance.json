@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "source_stage": "ladybugdb-journal-authority product:documents-bindings#1",
+  "base_commit": "1dcdd08d611a2c25b00b5d7a90a6d98a97b429c3",
+  "accepted_inventory_sha256": "6eb6547b4651a47dd310efab3192bbe0b7f7b54120563bf3d08425f55e73e9f0",
+  "accepted_file_count": 1901,
+  "all_accepted_files_verified": true,
+  "additional_files": "Tutorial, its verifier/evidence, candidate status and provenance documents only.",
+  "packages": [
+    {
+      "file": "dixson3-pim-node-0.1.0.tgz",
+      "kind": "node",
+      "sha256": "cad23f6dc6bda5546854753daf249edb54c69c546299de062c1173f92636eb2f",
+      "size": 22259236
+    },
+    {
+      "file": "pim-0.1.0-cp310-abi3-macosx_14_0_arm64.whl",
+      "kind": "python",
+      "sha256": "16c69e26988986114c5035fda35f303253ec40f4bd7104076139e299458f9a52",
+      "size": 21757859
+    },
+    {
+      "file": "pim-cli-0.1.0-aarch64-apple-darwin.tar.gz",
+      "kind": "cli",
+      "sha256": "92be3ca6d3ffaa9d9477c39e4582bb6c0577597fcd885a7fc3981f7c23a66a4b",
+      "size": 13650572
+    }
+  ],
+  "qualification": "Controlled integration candidate. Performance stage and final acceptance remain incomplete."
+}

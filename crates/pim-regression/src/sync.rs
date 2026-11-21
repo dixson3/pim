@@ -30,27 +30,49 @@ struct Replica {
     labels: Labels,
 }
 
-fn load(fx: &Fixture, replica: &str, path: &std::path::Path, scratch: &Scratch) -> Result<Replica, SetupError> {
+fn load(
+    fx: &Fixture,
+    replica: &str,
+    path: &std::path::Path,
+    scratch: &Scratch,
+) -> Result<Replica, SetupError> {
     let mut fx = fx.clone();
     fx.replica = replica.to_string();
     let cwd = scratch.fresh_dir(&format!("sync-{replica}-cwd"))?;
     let uri = format!("git:{}", path.display());
     let mut ctx = adapter::open_ctx(&uri, &fx, &cwd, OpenMode::Create)?;
     adapter::bind_apps(&mut ctx, &fx)?;
-    let env = Env { scratch, backend: "git" };
+    let env = Env {
+        scratch,
+        backend: "git",
+    };
     let mut labels = Labels::default();
     for step in &fx.steps {
-        if matches!(step, Step::Checkpoint { .. } | Step::SnapshotPoint { .. } | Step::Read { .. }) {
+        if matches!(
+            step,
+            Step::Checkpoint { .. } | Step::SnapshotPoint { .. } | Step::Read { .. }
+        ) {
             continue;
         }
         let o = adapter::run_step(&mut ctx, &fx, step, &mut labels, &env)?;
         if !o.met {
-            return Err(SetupError(format!("sync load: step {} did not behave as declared", step.id())));
+            return Err(SetupError(format!(
+                "sync load: step {} did not behave as declared",
+                step.id()
+            )));
         }
     }
     ctx.locator.namespace = Some("sched".into());
-    adapter::verb(&mut ctx, "node_create", json!({"kind": "marker", "prop-str": [format!("title=from-{replica}")]}))?;
-    Ok(Replica { path: path.to_path_buf(), fx, labels })
+    adapter::verb(
+        &mut ctx,
+        "node_create",
+        json!({"kind": "marker", "prop-str": [format!("title=from-{replica}")]}),
+    )?;
+    Ok(Replica {
+        path: path.to_path_buf(),
+        fx,
+        labels,
+    })
 }
 
 fn outcome_json(r: &pim_git::SyncReport) -> Value {
@@ -61,9 +83,22 @@ fn outcome_json(r: &pim_git::SyncReport) -> Value {
 }
 
 /// Run `schedule` and return the observation for `family`.
-pub fn run(corpus: &Corpus, family: &str, schedule: &str, scratch: &Scratch) -> Result<(Value, Labels), SetupError> {
-    let p2 = &corpus.fixtures.get("P2").ok_or_else(|| SetupError("no P2".into()))?.0;
-    let x1 = &corpus.fixtures.get("X1").ok_or_else(|| SetupError("no X1".into()))?.0;
+pub fn run(
+    corpus: &Corpus,
+    family: &str,
+    schedule: &str,
+    scratch: &Scratch,
+) -> Result<(Value, Labels), SetupError> {
+    let p2 = &corpus
+        .fixtures
+        .get("P2")
+        .ok_or_else(|| SetupError("no P2".into()))?
+        .0;
+    let x1 = &corpus
+        .fixtures
+        .get("X1")
+        .ok_or_else(|| SetupError("no X1".into()))?
+        .0;
     let dir = scratch.fresh_dir(&format!("sync-{schedule}"))?;
     let remote = dir.join("remote.git");
     pim_git::GitJournal::init_bare(&remote)?;
@@ -100,8 +135,10 @@ pub fn run(corpus: &Corpus, family: &str, schedule: &str, scratch: &Scratch) -> 
             let j = pim_git::GitJournal::open(&b.path)?;
             let res = j.push(&remote_s);
             rejected_push = json!(res.is_err());
-            ops.push(json!({"op": "push-without-pull", "replica": "b", "rejected": res.is_err(),
-                "error": res.err().map(|e| e.code())}));
+            ops.push(
+                json!({"op": "push-without-pull", "replica": "b", "rejected": res.is_err(),
+                "error": res.err().map(|e| e.code())}),
+            );
             sync("b", &b, &mut ops)?;
             sync("a", &a, &mut ops)?;
         }
@@ -150,14 +187,25 @@ pub fn run(corpus: &Corpus, family: &str, schedule: &str, scratch: &Scratch) -> 
 pub fn checks(schedule: &str, obs: &Value) -> Vec<(String, String, bool)> {
     let s = &obs["sync"];
     let mut v = vec![
-        ("converged".into(), "after this schedule, both replicas and a cold remote fold the same projection and WAL".into(),
-            s["converged_projection"] == Value::Bool(true) && s["same_wal_everywhere"] == Value::Bool(true)),
-        ("no-duplicates".into(), "no event is duplicated (event ids unique; both markers present once)".into(),
-            s["event_ids_unique"] == Value::Bool(true) && s["sched_markers"] == json!(2)),
+        (
+            "converged".into(),
+            "after this schedule, both replicas and a cold remote fold the same projection and WAL"
+                .into(),
+            s["converged_projection"] == Value::Bool(true)
+                && s["same_wal_everywhere"] == Value::Bool(true),
+        ),
+        (
+            "no-duplicates".into(),
+            "no event is duplicated (event ids unique; both markers present once)".into(),
+            s["event_ids_unique"] == Value::Bool(true) && s["sched_markers"] == json!(2),
+        ),
     ];
     if schedule == "rejected-push-retry" {
-        v.push(("push-rejected-then-retried".into(), "a push without pulling is rejected; sync then pulls, rebases and pushes".into(),
-            s["rejected_push"] == Value::Bool(true)));
+        v.push((
+            "push-rejected-then-retried".into(),
+            "a push without pulling is rejected; sync then pulls, rebases and pushes".into(),
+            s["rejected_push"] == Value::Bool(true),
+        ));
     }
     v
 }

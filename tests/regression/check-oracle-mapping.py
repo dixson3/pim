@@ -55,6 +55,49 @@ REEXPRESSED = {
     },
 }
 
+# pim-68y: the shipped AppSpec documents became the canonical TOML compiled
+# from the bundled apps/NAME.app.edn, so each shipped app's ADR 0012 hash
+# changed. The oracles pin the SHIPPED hash independently of the store under
+# test, so those predicates were re-pinned to the new value (gen-corpus.py
+# SPEC); their path and op are unchanged, and stored historical data
+# (streams/pxx-valid.jsonl) keeps the old hashes. A leaf is accounted for as
+# re-pinned only if it is one of the fresh-init shipped-hash leaves listed in
+# REPIN_LEAVES (assertion id, op, path) and the identical predicate with the
+# old hash replaced by its new one is present. No other assertion or path --
+# in particular no stored historical hash -- can be re-pinned by this rule.
+REPIN_LEAVES = {
+    ("I1.effective-spec", "eq", "effective_binding.work.hash"),
+    ("I1.cli-effective-spec", "contains", "reopen.app_list.value.namespaces"),
+    ("I1.cli-effective-spec", "eq", "load.init.hash"),
+    ("I1.cli-effective-spec", "eq", "reopen.show_t1.value.props.app_hash"),
+    ("G1.cli-effective-spec", "contains", "reopen.app_list.value.namespaces"),
+    ("G1.cli-effective-spec", "eq", "load.init.hash"),
+    ("P1.cli-effective-spec", "contains", "reopen.app_list.value.namespaces"),
+    ("P1.cli-effective-spec", "eq", "load.init.hash"),
+}
+REPINNED = {
+    "6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5": "bc4ad21526ca8df47c28bde93bf5d0d48f04f1d654d5e2d0d69c344d40dab505",
+    "5a9e4a8cca06ef59757657bbf8a3db49059788c283630a7ce0d36b9549764187": "dadb6903c34dd1f903c1d43491ddedf07763b8526d716e763278a0905d784ae7",
+    "0ea5031f1a97a6b201417315bf880bb6fc8d52b513515c84808b4377734ebfa5": "b8117069592ed0c3b7abe334b2893617627103ee6b8fee34e027a17ee979f334",
+}
+REPIN_WHY = ("pim-68y: the shipped spec is now the canonical TOML compiled from apps/NAME.app.edn; the independently pinned "
+             "shipped hash was re-pinned (same op and path, new value); stored historical hashes are unchanged")
+
+
+def repinned(aid, leaf):
+    """The re-pinned form of `leaf` of assertion `aid`, or None if this rule
+    does not apply: only REPIN_LEAVES, only the hash value (a bare string, or
+    the `hash` field of a binding object), only an old -> new pair."""
+    if (aid, leaf.get("op"), leaf.get("path")) not in REPIN_LEAVES:
+        return None
+    v = leaf.get("value")
+    if isinstance(v, str) and v in REPINNED:
+        return json.dumps({**leaf, "value": REPINNED[v]}, sort_keys=True)
+    if isinstance(v, dict) and v.get("hash") in REPINNED:
+        return json.dumps({**leaf, "value": {**v, "hash": REPINNED[v["hash"]]}}, sort_keys=True)
+    return None
+
+
 nm = json.load(open(f"{WT}/tests/regression/manifest.json"))
 out = {"schema": "pim-h0-oracle-mapping/v2", "new_code": subprocess.run(["git", "-C", WT, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip(), "comparisons": []}
 ok = True
@@ -89,6 +132,8 @@ for base, label in [(ROUND0, "round 0 (00187a9, first submission)"), (ROUND1, "r
                         entry["unaccounted"].append({"old": leaf, "missing_cover": missing})
                     else:
                         entry["reexpressed"].append({"old": leaf, "why": r["why"], "covered_by": r["covered_by"]})
+                elif (rp := repinned(i, leaf)) is not None and rp in new_leaves:
+                    entry["reexpressed"].append({"old": leaf, "why": REPIN_WHY, "covered_by": [json.loads(rp)]})
                 else:
                     entry["unaccounted"].append({"old": leaf})
             entry["added_leaves"] = len(new_leaves) - entry["preserved_leaves"]
@@ -106,6 +151,8 @@ out["note"] = ("No assertion was removed. Every leaf predicate of every changed 
                "CLI-surface assertions changed. plan-013 (#17/#18/#21 repaired) changed defect-oracle EXPECTATIONS only: D17.refuse-without-mutation and "
                "D21.identity-preserved-or-refused moved from expect=defect (with signature) to expect=pass with their predicates unchanged, after the "
                "real repair was measured as UnexpectedDefectPass; it added D18.refuse-unversioned-without-stamp and D21.refused-without-mutation. "
-               "D22 and every other library or guard oracle, fixture and stream are unchanged.")
+               "D22 and every other library or guard oracle, fixture and stream are unchanged. pim-68y re-pinned the independently pinned "
+               "SHIPPED AppSpec hashes in the I1/G1/P1 effective-spec assertions to the hashes of the TOML compiled from apps/*.app.edn "
+               "(listed as re-expressed, mechanically checked); no predicate path or op changed and stored streams keep their hashes.")
 print(json.dumps(out, indent=1))
 sys.exit(0 if ok else 1)

@@ -1,0 +1,21 @@
+(pim {:format :pim/document :version 1 :role :app-definition}
+  (app guidance {:version 1}
+    (kind rule {:required_props ["text"] :statuses [:active :superseded :retired] :initial_status :active})
+    (kind guidance {:required_props ["text"] :statuses [:active :superseded :retired] :initial_status :active})
+    (label-set scope {:values [:global :user :repo :path :session] :exclusive true})
+    (label-set strength {:values [:must :should :may] :exclusive true :applies_to [rule]})
+    (label-set topic {:values [:style :testing :security :process :tooling]})
+    (edge-type supersedes {:from [rule guidance] :to [rule guidance]})
+    (edge-type elaborates {:from [guidance] :to [rule]})
+    (transition {:from :active :to [:superseded :retired]})
+    (transition {:from :superseded :to [:active :retired]})
+    (transition {:from :retired :to [:active]})
+    (command remember {:description "record a rule or guidance (optionally superseding an older one)"
+                       :args [{:name "text" :positional true :required true} {:name "scope" :flag true :required true :enum ["global" "user" "repo" "path" "session"]} {:name "kind" :flag true :default "rule" :enum ["rule" "guidance"]} {:name "strength" :flag true :enum ["must" "should" "may"]} {:name "supersedes" :flag true :node true :help "the node this one replaces (same kind)"}]
+                       :create {:kind "{kind}" :props {:text "{text}"} :labels ["scope:{scope}" "strength:{strength}"] :edges [{:when "supersedes" :to "{supersedes}" :type "supersedes" :same_kind true :then_set_target {:status "superseded"}}]}})
+    (command recall {:description "list active rules and guidance"
+                     :args [{:name "scope" :flag true :enum ["global" "user" "repo" "path" "session"]} {:name "kind" :flag true :enum ["rule" "guidance"]}]
+                     :list {:filter {:kind "{kind}" :status "active" :labels ["scope:{scope}"]} :show ["text"]}})
+    (command retire {:description "retire a rule or guidance"
+                     :args [{:name "id" :positional true :required true :node true} {:name "reason" :flag true}]
+                     :update {:target "{id}" :set {:status "retired"} :comment "{reason}"}})))

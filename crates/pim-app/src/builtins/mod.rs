@@ -112,6 +112,14 @@ pub fn run_builtin(
     id: &str,
     args: &BTreeMap<String, String>,
 ) -> Result<(Value, String)> {
+    cx.transact(|cx| run_builtin_command(cx, id, args))
+}
+
+fn run_builtin_command(
+    cx: &mut Context,
+    id: &str,
+    args: &BTreeMap<String, String>,
+) -> Result<(Value, String)> {
     if lookup(id).is_none() {
         return Err(Error::InvalidArgs(format!(
             "unknown builtin {id:?} (registry: {})",
@@ -126,7 +134,7 @@ pub fn run_builtin(
         .iter()
         .find(|c| c.builtin.as_deref() == Some(id) && !GENERIC_VERBS.contains(&c.name.as_str()))
         .ok_or_else(|| Error::InvalidArgs(no_such_verb(id, Some(id), None).unwrap_or_default()))?;
-    crate::appcmd::run(row, args, None, cx)
+    crate::appcmd::run_in_command(row, args, None, cx)
 }
 
 /// The message for an unknown verb `name`: `retired` names the builtin an
@@ -187,6 +195,7 @@ pub const GENERIC_VERBS: &[&str] = &[
     "formula",
     "ref",
     "doc",
+    "owner",
     "help",
 ];
 
@@ -293,7 +302,7 @@ mod tests {
 
     use pim_core::gate::{Composition, Condition, GateSpec, create_gate};
     use pim_core::{Mutation, Namespace, Op, Props, ReplicaId, Store};
-    use pim_sqlite::SqliteJournal;
+    use pim_git::GitJournal;
     use serde_json::json;
 
     struct Fixture {
@@ -310,9 +319,9 @@ mod tests {
     /// failing command condition or an `alice` approval (`any`).
     fn fixture() -> Fixture {
         let dir = tempfile::tempdir().unwrap();
-        let db = dir.path().join("pim.db");
-        let open =
-            || Store::open(SqliteJournal::open(&db).unwrap(), ReplicaId::new("seed")).unwrap();
+        let db = dir.path().join("pim.git");
+        GitJournal::init_bare(&db).unwrap();
+        let open = || Store::open(GitJournal::open(&db).unwrap(), ReplicaId::new("seed")).unwrap();
         let mut c = open().with_appspec(crate::config::config_spec());
         let text = crate::init::shipped("issue").unwrap();
         let imported = crate::config::import_spec(&mut c, text, None, None).unwrap();
@@ -354,7 +363,7 @@ mod tests {
         .unwrap();
         drop(s);
         let global = crate::store::GlobalArgs {
-            store: Some(format!("sqlite:{}", db.display())),
+            store: Some(format!("git:{}", db.display())),
             namespace: Some("local".into()),
             ..Default::default()
         };

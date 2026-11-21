@@ -2,8 +2,15 @@
 //!
 //! Drives the `#[napi]` class methods directly (they are plain Rust methods;
 //! JS value conversion happens only in the generated N-API glue), against a
-//! file-backed SQLite store in a tempdir, and reopens the store to prove the
-//! node came from the journal, not just the live projection.
+//! file-backed store in a tempdir, and reopens the store to prove the node
+//! came from the journal, not just the live projection.
+//!
+//! Since plan `ladybugdb-option-b` a bare path names a persistent LadybugDB
+//! store reached through the package's bundled owner, which a cargo test
+//! binary does not have; this napi-class roundtrip therefore names the
+//! durable Git reference backend explicitly (`git:PATH`; SQLite is retired).
+//! The LadybugDB persistent roundtrip (owner restart + reopen) is
+//! `tests/ladybug_bindings.rs`.
 
 use pim_node::PimStore;
 use serde_json::json;
@@ -11,7 +18,7 @@ use serde_json::json;
 #[test]
 fn roundtrip() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("pim.db").to_string_lossy().into_owned();
+    let path = format!("git:{}", dir.path().join("pim.git").display());
 
     let id = {
         let mut store = PimStore::open(path.clone(), None, None).unwrap();

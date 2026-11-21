@@ -4,6 +4,8 @@
 //! completing one attempt, and `pim run` on an opened store whose process
 //! was written by generic verbs (runtime C12 validation).
 
+mod support;
+
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
@@ -12,7 +14,7 @@ use serde_json::Value;
 const FIX: &str = "../pim-document/tests/fixtures";
 
 fn pim() -> Command {
-    let mut c = Command::new(env!("CARGO_BIN_EXE_pim"));
+    let mut c = support::pim_command();
     c.env("PIM_ACTOR", "planner");
     c
 }
@@ -642,11 +644,11 @@ fn generic_invalid_rework_and_duplicate_keys() {
     );
 }
 
-/// Two real `pim run claim` processes on one generic SQLite store: the
-/// write transaction serializes them; exactly one wins, the other gets
-/// `conflict`.
+/// Two real `pim run claim` processes on one generic (implicit, owner-served
+/// LadybugDB) store: the owner's write transaction serializes them; exactly
+/// one wins, the other gets `conflict`.
 #[test]
-fn generic_sqlite_concurrent_claims_exactly_one_wins() {
+fn generic_ladybug_concurrent_claims_exactly_one_wins() {
     for round in 0..3 {
         let (dir, run, _, occ) = generic_run();
         let d = dir.path();
@@ -672,25 +674,12 @@ fn generic_sqlite_concurrent_claims_exactly_one_wins() {
             "round {round}: {codes:?}"
         );
         let loser = outs.iter().find(|o| o.status.code() != Some(0)).unwrap();
-        // The loser is refused by the `run` write transaction (`conflict`,
-        // exit 4) or, if it opens the store while the winner commits, by
-        // the existing generic open path's admission check, which refuses
-        // without modification ("changed during admission"; the CLI's
-        // command resolver reports it as `invalid_args`, exit 2, or the
-        // open itself as `unsupported`, exit 1: a pre-existing open-path
-        // classification, outside P6). Either way
-        // nothing is written: one attempt (asserted below).
+        // The loser's command reads the winner's committed claim inside its
+        // own serialized owner transaction and is refused (`conflict`, exit
+        // 4); nothing is written: one attempt (asserted below).
         let v = json(loser);
-        let msg = v["error"]["message"].as_str().unwrap_or_default();
-        match loser.status.code() {
-            Some(4) => assert_eq!(v["error"]["code"], "conflict", "round {round}"),
-            // `unsupported` (exit 1) when the verb's own open hits the race.
-            Some(1 | 2) => assert!(
-                msg.contains("changed during admission") && msg.contains("without modification"),
-                "round {round}: {v}"
-            ),
-            other => panic!("round {round}: loser exit {other:?}: {v}"),
-        }
+        assert_eq!(loser.status.code(), Some(4), "round {round}: {v}");
+        assert_eq!(v["error"]["code"], "conflict", "round {round}: {v}");
         let (v, _) = run_json(Some(d), &["run", "show", &run]);
         let task = v["data"]["occurrences"]
             .as_array()
@@ -751,7 +740,12 @@ fn git_store_refuses_run_writes() {
         1,
         "pim doc --frozen",
     );
-    assert!(v["error"]["message"].as_str().unwrap().contains("SQLite"));
+    assert!(
+        v["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("LadybugDB")
+    );
     // Reads stay allowed (an unknown run is a plain not_found, not unsupported).
     let (v, _) = run_json(
         Some(d),

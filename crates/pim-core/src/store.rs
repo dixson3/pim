@@ -1,5 +1,6 @@
 //! [`Store`]: a journal plus a live [`Projection`] plus a lamport [`Clock`],
-//! with transactional [`Store::apply`].
+//! with transactional [`Store::apply`] and complete-command transactions
+//! ([`Transactional`]).
 
 use std::collections::BTreeSet;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -7,8 +8,10 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use crate::appspec::AppSpec;
 use crate::ids::{ActorId, EdgeId, Namespace, NodeId, RefId, ReplicaId};
 use crate::journal::Journal;
-use crate::merge::{Materializer, MergeTable, Projection};
+use crate::merge::{Materializer, MergeTable, NodeRecord, Projection};
 use crate::model::{Edge, ExternalRef, Iota, Node, Op, Props, RefKind};
+use crate::read::GraphRead;
+use crate::txn::{CommitReport, SavepointId, Transactional};
 use crate::{Error, Result};
 
 /// Lamport clock bound to one replica.
@@ -130,9 +133,21 @@ pub struct ApplyReport {
     pub created: Vec<NodeId>,
     /// Number of iotas appended to the journal.
     pub iotas: usize,
+    /// The commit report of an implicit (outside-a-transaction) command on
+    /// a journal-authority store: its durable receipt is never discarded.
+    /// `None` inside a transaction (staged, not yet durable) and for the
+    /// reference/transport stores.
+    pub commit: Option<crate::txn::CommitReport>,
 }
 
-/// Journal + projection + clock.
+/// Journal + projection + clock, with complete-command transactions.
+///
+/// The projection held here is the in-memory **reference** implementation
+/// of the reducer state. Reads go through [`GraphRead`] (fallible, owned);
+/// inside a transaction they see the transaction-owned working state.
+/// [`Store::projection`] / [`Store::get`] / [`Store::nodes`] borrow the
+/// reference projection directly and exist for the reference oracle and
+/// tests; application code uses [`GraphRead`].
 pub struct Store<J: Journal> {
     journal: J,
     projection: Projection,
@@ -144,6 +159,34 @@ pub struct Store<J: Journal> {
     pub blocking_edge_types: BTreeSet<String>,
     /// Registered triggers and dispatch state (see [`crate::trigger`]).
     pub(crate) triggers: crate::trigger::Triggers<J>,
+    /// The active transaction, if any.
+    txn: Option<TxnState>,
+}
+
+/// Snapshot of the working state at `begin` or a savepoint.
+struct Mark {
+    projection: Projection,
+    clock: Clock,
+    pending: usize,
+    events: usize,
+}
+
+/// An active transaction: the committed state to restore on rollback, the
+/// iotas and trigger events not yet published, and nested savepoints.
+struct TxnState {
+    base: Mark,
+    pending: Vec<Iota>,
+    events: Vec<crate::trigger::Event>,
+    savepoints: Vec<Mark>,
+}
+
+/// One validated batch, not yet published anywhere.
+struct Staged {
+    projection: Projection,
+    clock: Clock,
+    iotas: Vec<Iota>,
+    events: Vec<crate::trigger::Event>,
+    report: ApplyReport,
 }
 
 fn now_ms() -> i64 {
@@ -151,6 +194,19 @@ fn now_ms() -> i64 {
         .duration_since(UNIX_EPOCH)
         .map(|d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
         .unwrap_or(0)
+}
+
+/// Group iotas into per-namespace sections in first-write order, each
+/// section keeping issue order.
+fn sections(iotas: &[Iota]) -> Vec<(Namespace, Vec<Iota>)> {
+    let mut out: Vec<(Namespace, Vec<Iota>)> = Vec::new();
+    for iota in iotas {
+        match out.iter_mut().find(|(ns, _)| ns == &iota.ns) {
+            Some((_, v)) => v.push(iota.clone()),
+            None => out.push((iota.ns.clone(), vec![iota.clone()])),
+        }
+    }
+    out
 }
 
 impl<J: Journal> Store<J> {
@@ -166,6 +222,7 @@ impl<J: Journal> Store<J> {
             appspec: None,
             blocking_edge_types: BTreeSet::from(["blocks".to_string()]),
             triggers: crate::trigger::Triggers::default(),
+            txn: None,
         }
     }
 
@@ -198,7 +255,8 @@ impl<J: Journal> Store<J> {
 
     /// Attach, replace or (with `None`) detach the [`AppSpec`] in place.
     /// Detaching restores the default blocking edge types (`{"blocks"}`),
-    /// so a long-lived handle can move between specs.
+    /// so a long-lived handle can move between specs. The spec is
+    /// per-request validation context, not transactional state.
     pub fn set_appspec(&mut self, spec: Option<AppSpec>) {
         match spec {
             Some(spec) => {
@@ -222,34 +280,64 @@ impl<J: Journal> Store<J> {
         &self.policy
     }
 
-    /// The clock.
+    /// The clock: inside a transaction, the transaction's working clock;
+    /// otherwise the published (committed) clock.
     pub fn clock(&self) -> &Clock {
         &self.clock
     }
 
-    /// The underlying journal.
+    /// The published (committed) clock, even inside a transaction.
+    pub fn committed_clock(&self) -> &Clock {
+        match &self.txn {
+            Some(t) => &t.base.clock,
+            None => &self.clock,
+        }
+    }
+
+    /// The underlying journal. It holds committed iotas only; a
+    /// transaction's writes reach it at [`Transactional::commit`].
     pub fn journal(&self) -> &J {
         &self.journal
     }
 
-    /// The live projection.
+    /// Iotas written by the active transaction and not yet committed (empty
+    /// outside a transaction), in issue order.
+    pub fn pending(&self) -> &[Iota] {
+        self.txn.as_ref().map_or(&[], |t| &t.pending)
+    }
+
+    /// The reference projection (transaction-owned working state inside a
+    /// transaction). Reference-oracle access; prefer [`GraphRead`].
     pub fn projection(&self) -> &Projection {
         &self.projection
     }
 
-    /// Look up a node.
+    /// Look up a node in the reference projection. Reference-oracle access;
+    /// prefer [`GraphRead::node`].
     pub fn get(&self, id: &NodeId) -> Option<&Node> {
         self.projection.get(id)
     }
 
-    /// Nodes in `ns`, in id order.
+    /// Nodes in `ns` of the reference projection, in id order.
+    /// Reference-oracle access; prefer [`GraphRead::nodes_in`].
     pub fn nodes<'a>(&'a self, ns: &'a Namespace) -> impl Iterator<Item = &'a Node> + 'a {
         self.projection.nodes().filter(move |n| &n.ns == ns)
     }
 
     /// Clear the projection and re-fold every namespace from the journal.
     /// The clock is advanced past every replayed lamport.
+    ///
+    /// Inside a transaction this is a catch-up of the committed journal and
+    /// is only allowed before the transaction has written anything (it
+    /// becomes the transaction's new base); otherwise it is a `conflict`.
     pub fn rebuild(&mut self) -> Result<()> {
+        if let Some(t) = &self.txn
+            && (!t.pending.is_empty() || !t.savepoints.is_empty())
+        {
+            return Err(Error::Conflict(
+                "cannot rebuild inside a transaction that has pending writes".into(),
+            ));
+        }
         let mut fresh = Projection::new();
         let mut max_lamport = 0;
         for ns in self.journal.namespaces()? {
@@ -260,21 +348,62 @@ impl<J: Journal> Store<J> {
         }
         self.projection = fresh;
         self.clock.observe(max_lamport);
+        if let Some(t) = &mut self.txn {
+            t.base.projection = self.projection.clone();
+            t.base.clock = self.clock.clone();
+        }
         Ok(())
     }
 
     /// Apply `muts` atomically in `ns`.
     ///
-    /// Every mutation is turned into an iota, validated against a scratch
-    /// copy of the projection (which already includes earlier iotas of the
-    /// same batch), and only when all pass are the iotas appended to the
-    /// journal and folded into the live projection. On error nothing is
-    /// written and the live projection and clock are untouched.
+    /// Every mutation is turned into an iota, admitted ([`admit`]) against a
+    /// scratch copy of the working state (which already includes earlier
+    /// iotas of the same batch); only when all pass is the batch accepted.
+    /// A rejected batch changes nothing (working state, clock, pending
+    /// iotas).
+    ///
+    /// Outside a transaction an accepted batch is journaled and published
+    /// immediately (an implicit single-batch transaction). Inside a
+    /// transaction it joins the transaction's pending writes and is
+    /// journaled and published at [`Transactional::commit`].
     ///
     /// With an [`AppSpec`] attached ([`Store::with_appspec`]) each mutation
     /// is additionally checked against the spec; violations are
     /// [`Error::AppSpecViolation`].
     pub fn apply(&mut self, ns: &Namespace, muts: Vec<Mutation>) -> Result<ApplyReport> {
+        let staged = self.stage(ns, muts)?;
+        let Staged {
+            projection,
+            clock,
+            iotas,
+            events,
+            report,
+        } = staged;
+        match &mut self.txn {
+            Some(t) => {
+                self.projection = projection;
+                self.clock = clock;
+                t.pending.extend(iotas);
+                t.events.extend(events);
+            }
+            None => {
+                self.journal.append_batch(&sections(&iotas))?;
+                self.projection = projection;
+                self.clock = clock;
+                if self.has_triggers() {
+                    // Synchronous; writes made by triggers are queued, not
+                    // recursed.
+                    self.dispatch_events(events);
+                }
+            }
+        }
+        Ok(report)
+    }
+
+    /// Build and admit one batch against a scratch copy of the working
+    /// state. Pure with respect to `self`.
+    fn stage(&self, ns: &Namespace, muts: Vec<Mutation>) -> Result<Staged> {
         let mut scratch = self.projection.clone();
         let mut clock = self.clock.clone();
         let mut iotas = Vec::with_capacity(muts.len());
@@ -288,10 +417,13 @@ impl<J: Journal> Store<J> {
                 spec.prepare_op(&mut m.op);
             }
             let iota = self.build_iota(ns, &mut clock, m)?;
-            Self::validate(&scratch, &self.blocking_edge_types, ns, &iota)?;
-            if let Some(spec) = &self.appspec {
-                Self::validate_appspec(spec, &scratch, &iota)?;
-            }
+            admit(
+                &scratch,
+                &self.blocking_edge_types,
+                self.appspec.as_ref(),
+                ns,
+                &iota,
+            )?;
             if iota.op.is_create() {
                 report.created.push(iota.target);
             }
@@ -312,27 +444,23 @@ impl<J: Journal> Store<J> {
             }
             iotas.push(iota);
         }
-
-        self.journal.append(ns, &iotas)?;
-        for iota in &iotas {
-            self.projection.fold(iota, &self.policy);
-        }
-        self.clock = clock;
         report.iotas = iotas.len();
-        if watch {
-            // Synchronous; writes made by triggers are queued, not recursed.
-            self.dispatch_events(events);
-        }
-        Ok(report)
+        Ok(Staged {
+            projection: scratch,
+            clock,
+            iotas,
+            events,
+            report,
+        })
     }
 
     /// Predict the ids [`Store::apply`] would assign to the creates in
     /// `muts` (in order), without validating or writing anything.
     ///
     /// Node ids are content hashes of the create iota (`at` excluded), and
-    /// the lamport values are issued from the current clock, so the
-    /// prediction is exact provided `apply(ns, muts)` is the next write to
-    /// this store. This lets a caller build one transactional batch whose
+    /// the lamport values are issued from the current (working) clock, so
+    /// the prediction is exact provided `apply(ns, muts)` is the next write
+    /// to this store. This lets a caller build one transactional batch whose
     /// later mutations (edges, labels) reference nodes created earlier in
     /// the same batch (used by formula pour).
     pub fn predict_create_ids(&self, ns: &Namespace, muts: &[Mutation]) -> Result<Vec<NodeId>> {
@@ -352,144 +480,303 @@ impl<J: Journal> Store<J> {
     }
 
     fn build_iota(&self, ns: &Namespace, clock: &mut Clock, m: Mutation) -> Result<Iota> {
-        let mut iota = Iota {
-            lamport: clock.tick(),
-            replica: clock.replica().clone(),
-            at: now_ms(),
-            ns: ns.clone(),
-            target: NodeId::ZERO,
-            by: m.by,
-            op: m.op,
+        build_iota(ns, clock, m, now_ms())
+    }
+
+    fn mark(&self) -> Mark {
+        let t = self.txn.as_ref();
+        Mark {
+            projection: self.projection.clone(),
+            clock: self.clock.clone(),
+            pending: t.map_or(0, |t| t.pending.len()),
+            events: t.map_or(0, |t| t.events.len()),
+        }
+    }
+
+    fn no_txn() -> Error {
+        Error::Internal("no transaction is active".into())
+    }
+}
+
+impl<J: Journal> Transactional for Store<J> {
+    fn begin(&mut self) -> Result<()> {
+        if self.txn.is_some() {
+            return Err(Error::Internal(
+                "a transaction is already active (use a savepoint to nest)".into(),
+            ));
+        }
+        self.txn = Some(TxnState {
+            base: self.mark(),
+            pending: Vec::new(),
+            events: Vec::new(),
+            savepoints: Vec::new(),
+        });
+        Ok(())
+    }
+
+    fn commit(&mut self) -> Result<CommitReport> {
+        let t = self.txn.take().ok_or_else(Self::no_txn)?;
+        let sections = sections(&t.pending);
+        if let Err(e) = self.journal.append_batch(&sections) {
+            // Nothing is published: restore the committed state and return
+            // the original error.
+            self.projection = t.base.projection;
+            self.clock = t.base.clock;
+            return Err(e);
+        }
+        let report = CommitReport {
+            iotas: t.pending.len(),
+            namespaces: sections.into_iter().map(|(ns, _)| ns).collect(),
+            lamport: self.clock.lamport(),
+            receipt: None,
         };
-        match (&m.target, &iota.op) {
-            (Some(_), Op::Create { .. }) => {
-                return Err(Error::InvalidArgs(
-                    "create must not specify a target".into(),
-                ));
-            }
-            (None, Op::Create { .. }) => {}
-            (None, _) => {
-                return Err(Error::InvalidArgs("mutation requires a target".into()));
-            }
-            (Some(t), _) => iota.target = *t,
+        if self.has_triggers() {
+            self.dispatch_events(t.events);
         }
-        let target = iota.target;
-        match &mut iota.op {
-            Op::EdgeAdd(edge) => {
-                edge.from = target;
-                edge.id = EdgeId::ZERO;
-            }
-            Op::RefAdd(r) => r.id = RefId::ZERO,
-            _ => {}
-        }
-        let digest = iota.content_id();
-        match &mut iota.op {
-            Op::Create { .. } => iota.target = NodeId::from_bytes(digest),
-            Op::EdgeAdd(edge) => edge.id = EdgeId::from_bytes(digest),
-            Op::RefAdd(r) => r.id = RefId::from_bytes(digest),
-            _ => {}
-        }
-        Ok(iota)
+        Ok(report)
     }
 
-    /// App-spec checks. Runs after [`Store::validate`], so the target node
-    /// (and an edge's `to` node) are known to exist in `scratch`.
-    fn validate_appspec(spec: &AppSpec, scratch: &Projection, iota: &Iota) -> Result<()> {
-        match &iota.op {
-            Op::Create { kind, props } => spec.check_create(kind, props),
-            op => {
-                let node = scratch
-                    .get(&iota.target)
-                    .ok_or_else(|| Error::NotFound(format!("node {}", iota.target.short())))?;
-                let edge_to = match op {
-                    Op::EdgeAdd(edge) => scratch.get(&edge.to),
-                    _ => None,
-                };
-                spec.check_op(node, op, edge_to)
-            }
-        }
+    fn rollback(&mut self) -> Result<()> {
+        let t = self.txn.take().ok_or_else(Self::no_txn)?;
+        self.projection = t.base.projection;
+        self.clock = t.base.clock;
+        Ok(())
     }
 
-    fn validate(
-        scratch: &Projection,
-        blocking: &BTreeSet<String>,
-        ns: &Namespace,
-        iota: &Iota,
-    ) -> Result<()> {
-        if let Op::Create { kind, .. } = &iota.op {
-            if kind.is_empty() {
-                return Err(Error::InvalidArgs("create requires a kind".into()));
-            }
-            if scratch.contains(&iota.target) {
-                return Err(Error::Conflict(format!(
-                    "node {} already exists",
-                    iota.target.short()
-                )));
-            }
-            return Ok(());
-        }
+    fn in_transaction(&self) -> bool {
+        self.txn.is_some()
+    }
 
-        let node = scratch
-            .get(&iota.target)
-            .ok_or_else(|| Error::NotFound(format!("node {}", iota.target.short())))?;
-        if &node.ns != ns {
-            return Err(Error::InvalidArgs(format!(
-                "node {} belongs to namespace {}, not {ns}",
-                iota.target.short(),
-                node.ns
-            )));
+    fn savepoint(&mut self) -> Result<SavepointId> {
+        let mark = self.mark();
+        let t = self.txn.as_mut().ok_or_else(Self::no_txn)?;
+        t.savepoints.push(mark);
+        Ok(SavepointId(t.savepoints.len() - 1))
+    }
+
+    fn rollback_to(&mut self, sp: SavepointId) -> Result<()> {
+        let t = self.txn.as_mut().ok_or_else(Self::no_txn)?;
+        if sp.0 >= t.savepoints.len() {
+            return Err(Error::Internal(format!("unknown savepoint {}", sp.0)));
         }
-        if node.tombstoned {
+        let mark = t.savepoints.drain(sp.0..).next().expect("checked above");
+        t.pending.truncate(mark.pending);
+        t.events.truncate(mark.events);
+        self.projection = mark.projection;
+        self.clock = mark.clock;
+        Ok(())
+    }
+
+    fn release(&mut self, sp: SavepointId) -> Result<()> {
+        let t = self.txn.as_mut().ok_or_else(Self::no_txn)?;
+        if sp.0 >= t.savepoints.len() {
+            return Err(Error::Internal(format!("unknown savepoint {}", sp.0)));
+        }
+        t.savepoints.truncate(sp.0);
+        Ok(())
+    }
+}
+
+impl<J: Journal> GraphRead for Store<J> {
+    fn node(&self, id: &NodeId) -> Result<Option<Node>> {
+        self.projection.node(id)
+    }
+
+    fn merge_record(&self, id: &NodeId) -> Result<Option<NodeRecord>> {
+        self.projection.merge_record(id)
+    }
+
+    fn scan_nodes(
+        &self,
+        ns: Option<&Namespace>,
+        after: Option<&NodeId>,
+        limit: usize,
+    ) -> Result<Vec<Node>> {
+        self.projection.scan_nodes(ns, after, limit)
+    }
+
+    fn outgoing(&self, id: &NodeId) -> Result<Vec<Edge>> {
+        self.projection.outgoing(id)
+    }
+
+    fn incoming(&self, id: &NodeId) -> Result<Vec<Edge>> {
+        self.projection.incoming(id)
+    }
+
+    fn edge(&self, from: &NodeId, id: &EdgeId) -> Result<Option<Edge>> {
+        self.projection.edge(from, id)
+    }
+
+    fn closes_cycle(&self, from: &NodeId, to: &NodeId, types: &BTreeSet<String>) -> Result<bool> {
+        self.projection.closes_cycle(from, to, types)
+    }
+}
+
+/// Turn one [`Mutation`] into a stamped iota in `ns`: tick `clock`, set
+/// `at`, resolve the target and derive the content id of a create / edge /
+/// ref (see [`Iota`]). This is the single event-construction rule shared
+/// by every backend (the reference [`Store`] and native stores); it does
+/// not validate (see [`admit`]).
+pub fn build_iota(ns: &Namespace, clock: &mut Clock, m: Mutation, at: i64) -> Result<Iota> {
+    let mut iota = Iota {
+        lamport: clock.tick(),
+        replica: clock.replica().clone(),
+        at,
+        ns: ns.clone(),
+        target: NodeId::ZERO,
+        by: m.by,
+        op: m.op,
+    };
+    match (&m.target, &iota.op) {
+        (Some(_), Op::Create { .. }) => {
+            return Err(Error::InvalidArgs(
+                "create must not specify a target".into(),
+            ));
+        }
+        (None, Op::Create { .. }) => {}
+        (None, _) => {
+            return Err(Error::InvalidArgs("mutation requires a target".into()));
+        }
+        (Some(t), _) => iota.target = *t,
+    }
+    let target = iota.target;
+    match &mut iota.op {
+        Op::EdgeAdd(edge) => {
+            edge.from = target;
+            edge.id = EdgeId::ZERO;
+        }
+        Op::RefAdd(r) => r.id = RefId::ZERO,
+        _ => {}
+    }
+    let digest = iota.content_id();
+    match &mut iota.op {
+        Op::Create { .. } => iota.target = NodeId::from_bytes(digest),
+        Op::EdgeAdd(edge) => edge.id = EdgeId::from_bytes(digest),
+        Op::RefAdd(r) => r.id = RefId::from_bytes(digest),
+        _ => {}
+    }
+    Ok(iota)
+}
+
+/// New-mutation admission: validate one freshly built `iota` in `ns`
+/// against the working state `read` (which must already include earlier
+/// iotas of the same batch), the blocking edge types and, if given, the
+/// app spec.
+///
+/// This is the write-time check only. Replay / original-event import never
+/// calls it: valid merged history may contain states (such as a blocking
+/// cycle) that a local write would be refused. Every read is fallible and a
+/// read error is returned as-is — a storage failure never turns into
+/// `not_found` or into a passing check.
+pub fn admit<R: GraphRead + ?Sized>(
+    read: &R,
+    blocking: &BTreeSet<String>,
+    spec: Option<&AppSpec>,
+    ns: &Namespace,
+    iota: &Iota,
+) -> Result<()> {
+    validate(read, blocking, ns, iota)?;
+    if let Some(spec) = spec {
+        validate_appspec(spec, read, iota)?;
+    }
+    Ok(())
+}
+
+/// App-spec checks. Runs after [`validate`], so the target node (and an
+/// edge's `to` node) are known to exist.
+fn validate_appspec<R: GraphRead + ?Sized>(spec: &AppSpec, read: &R, iota: &Iota) -> Result<()> {
+    match &iota.op {
+        Op::Create { kind, props } => spec.check_create(kind, props),
+        op => {
+            let node = read
+                .node(&iota.target)?
+                .ok_or_else(|| Error::NotFound(format!("node {}", iota.target.short())))?;
+            let edge_to = match op {
+                Op::EdgeAdd(edge) => read.node(&edge.to)?,
+                _ => None,
+            };
+            spec.check_op(&node, op, edge_to.as_ref())
+        }
+    }
+}
+
+fn validate<R: GraphRead + ?Sized>(
+    read: &R,
+    blocking: &BTreeSet<String>,
+    ns: &Namespace,
+    iota: &Iota,
+) -> Result<()> {
+    if let Op::Create { kind, .. } = &iota.op {
+        if kind.is_empty() {
+            return Err(Error::InvalidArgs("create requires a kind".into()));
+        }
+        if read.node(&iota.target)?.is_some() {
             return Err(Error::Conflict(format!(
-                "node {} is tombstoned",
+                "node {} already exists",
                 iota.target.short()
             )));
         }
+        return Ok(());
+    }
 
-        match &iota.op {
-            Op::Set { field, .. } if field.is_empty() => {
-                Err(Error::InvalidArgs("set requires a field name".into()))
-            }
-            Op::LabelAdd { label } | Op::LabelRemove { label } if label.is_empty() => {
-                Err(Error::InvalidArgs("label must not be empty".into()))
-            }
-            Op::EdgeAdd(edge) => {
-                if edge.ty.is_empty() {
-                    return Err(Error::InvalidArgs("edge requires a type".into()));
-                }
-                let to = scratch
-                    .get(&edge.to)
-                    .ok_or_else(|| Error::NotFound(format!("node {}", edge.to.short())))?;
-                if to.tombstoned {
-                    return Err(Error::Conflict(format!(
-                        "node {} is tombstoned",
-                        edge.to.short()
-                    )));
-                }
-                if blocking.contains(&edge.ty)
-                    && scratch.would_cycle(&edge.from, &edge.to, blocking)
-                {
-                    return Err(Error::Conflict(format!(
-                        "edge {} -> {} ({}) would create a cycle",
-                        edge.from.short(),
-                        edge.to.short(),
-                        edge.ty
-                    )));
-                }
-                Ok(())
-            }
-            Op::EdgeRemove { id } => scratch
-                .find_edge(&iota.target, id)
-                .map(|_| ())
-                .ok_or_else(|| Error::NotFound(format!("edge {}", id.short()))),
-            Op::RefRemove { id } => node
-                .refs
-                .iter()
-                .any(|r| &r.id == id)
-                .then_some(())
-                .ok_or_else(|| Error::NotFound(format!("ref {}", id.short()))),
-            _ => Ok(()),
+    let node = read
+        .node(&iota.target)?
+        .ok_or_else(|| Error::NotFound(format!("node {}", iota.target.short())))?;
+    if &node.ns != ns {
+        return Err(Error::InvalidArgs(format!(
+            "node {} belongs to namespace {}, not {ns}",
+            iota.target.short(),
+            node.ns
+        )));
+    }
+    if node.tombstoned {
+        return Err(Error::Conflict(format!(
+            "node {} is tombstoned",
+            iota.target.short()
+        )));
+    }
+
+    match &iota.op {
+        Op::Set { field, .. } if field.is_empty() => {
+            Err(Error::InvalidArgs("set requires a field name".into()))
         }
+        Op::LabelAdd { label } | Op::LabelRemove { label } if label.is_empty() => {
+            Err(Error::InvalidArgs("label must not be empty".into()))
+        }
+        Op::EdgeAdd(edge) => {
+            if edge.ty.is_empty() {
+                return Err(Error::InvalidArgs("edge requires a type".into()));
+            }
+            let to = read
+                .node(&edge.to)?
+                .ok_or_else(|| Error::NotFound(format!("node {}", edge.to.short())))?;
+            if to.tombstoned {
+                return Err(Error::Conflict(format!(
+                    "node {} is tombstoned",
+                    edge.to.short()
+                )));
+            }
+            if blocking.contains(&edge.ty) && read.closes_cycle(&edge.from, &edge.to, blocking)? {
+                return Err(Error::Conflict(format!(
+                    "edge {} -> {} ({}) would create a cycle",
+                    edge.from.short(),
+                    edge.to.short(),
+                    edge.ty
+                )));
+            }
+            Ok(())
+        }
+        Op::EdgeRemove { id } => read
+            .edge(&iota.target, id)?
+            .map(|_| ())
+            .ok_or_else(|| Error::NotFound(format!("edge {}", id.short()))),
+        Op::RefRemove { id } => node
+            .refs
+            .iter()
+            .any(|r| &r.id == id)
+            .then_some(())
+            .ok_or_else(|| Error::NotFound(format!("ref {}", id.short()))),
+        _ => Ok(()),
     }
 }
 

@@ -292,7 +292,7 @@
           {
             "op": "eq",
             "path": "effective_binding.work.hash",
-            "value": "6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5"
+            "value": "bc4ad21526ca8df47c28bde93bf5d0d48f04f1d654d5e2d0d69c344d40dab505"
           },
           {
             "op": "eq",
@@ -1193,21 +1193,21 @@
                 "value": {
                   "namespace": "work",
                   "app": "issue",
-                  "hash": "6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5",
+                  "hash": "bc4ad21526ca8df47c28bde93bf5d0d48f04f1d654d5e2d0d69c344d40dab505",
                   "ambiguous": false
                 }
               },
               {
                 "op": "eq",
                 "path": "load.init.hash",
-                "value": "6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5"
+                "value": "bc4ad21526ca8df47c28bde93bf5d0d48f04f1d654d5e2d0d69c344d40dab505"
               }
             ]
           },
           {
             "op": "eq",
             "path": "reopen.show_t1.value.props.app_hash",
-            "value": "6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5"
+            "value": "bc4ad21526ca8df47c28bde93bf5d0d48f04f1d654d5e2d0d69c344d40dab505"
           }
         ]
       },

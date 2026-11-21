@@ -1,0 +1,10 @@
+# Native LadybugDB engine pin (pim-ladybug). The `lbug` crate's build script
+# otherwise downloads the *mutable* `latest` GitHub release. Forcing these
+# values selects the immutable v0.22.3 release artifact; pim-ladybug's build
+# script refuses to build without them (e.g. when cargo is run from outside
+# this workspace, where this file is not discovered) and refuses any override
+# that would select a different native library. Checksums live in
+# crates/pim-ladybug/native/ladybug-native.lock.json.
+[env]
+LBUG_VERSION = { value = "0.22.3", force = true }
+LBUG_LINUX_VARIANT = { value = "compat", force = true }

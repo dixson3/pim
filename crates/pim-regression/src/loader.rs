@@ -58,14 +58,36 @@ pub const STAGES: &[&str] = &[
     "record",
     "suite",
 ];
-pub const SCHEDULES: &[&str] = &["a-then-b", "b-then-a", "duplicate-exchange", "rejected-push-retry"];
+pub const SCHEDULES: &[&str] = &[
+    "a-then-b",
+    "b-then-a",
+    "duplicate-exchange",
+    "rejected-push-retry",
+];
 pub const BACKENDS: &[&str] = &["sqlite", "git", "none"];
-pub const SURFACES: &[&str] = &["library", "cli", "rust-facade", "node-runtime", "python-runtime"];
+pub const SURFACES: &[&str] = &[
+    "library",
+    "cli",
+    "rust-facade",
+    "node-runtime",
+    "python-runtime",
+];
 
 /// Generic verbs the adapter maps (same mapping as the binding facade).
 pub const SUPPORTED_VERBS: &[&str] = &[
-    "node_create", "node_show", "node_update", "node_close", "node_reopen", "node_rm", "node_list",
-    "edge_add", "edge_rm", "edge_list", "label_add", "comment", "ref_add",
+    "node_create",
+    "node_show",
+    "node_update",
+    "node_close",
+    "node_reopen",
+    "node_rm",
+    "node_list",
+    "edge_add",
+    "edge_rm",
+    "edge_list",
+    "label_add",
+    "comment",
+    "ref_add",
 ];
 
 /// A validated corpus.
@@ -97,25 +119,41 @@ pub struct LoadedStream {
 /// field) and every derived id recomputed.
 pub fn decode_stream_line(line: &str) -> Result<pim_core::Iota, String> {
     let v: Value = strict_json("stream line", line.as_bytes()).map_err(|e| e.message)?;
-    let iota: pim_core::Iota = serde_json::from_value(v.clone()).map_err(|e| format!("decode: {e}"))?;
+    let iota: pim_core::Iota =
+        serde_json::from_value(v.clone()).map_err(|e| format!("decode: {e}"))?;
     let back = serde_json::to_value(&iota).map_err(|e| e.to_string())?;
     if back != v {
         return Err("lossy decode: re-encoding differs (unknown or dropped field)".into());
     }
     if !crate::adapter::derived_ok(&iota) {
-        return Err(format!("iota {}@{} does not hash to its own id", iota.lamport, iota.replica));
+        return Err(format!(
+            "iota {}@{} does not hash to its own id",
+            iota.lamport, iota.replica
+        ));
     }
     Ok(iota)
 }
 
-fn validate_stream(s: &StreamRef, text: &str, labels: &Value) -> Result<LoadedStream, AdmissionError> {
+fn validate_stream(
+    s: &StreamRef,
+    text: &str,
+    labels: &Value,
+) -> Result<LoadedStream, AdmissionError> {
     let mut iotas = Vec::new();
     let (mut nodes, mut edges, mut refs) = (BTreeSet::new(), BTreeSet::new(), BTreeSet::new());
     let mut stamps = BTreeSet::new();
     for (n, line) in text.lines().enumerate() {
-        let i = decode_stream_line(line).map_err(|e| refuse("malformed", format!("stream {} line {}: {e}", s.id, n + 1)))?;
+        let i = decode_stream_line(line)
+            .map_err(|e| refuse("malformed", format!("stream {} line {}: {e}", s.id, n + 1)))?;
         if !stamps.insert((i.ns.to_string(), i.lamport, i.replica.to_string())) {
-            return Err(refuse("duplicate", format!("stream {} line {}: duplicate (ns, lamport, replica)", s.id, n + 1)));
+            return Err(refuse(
+                "duplicate",
+                format!(
+                    "stream {} line {}: duplicate (ns, lamport, replica)",
+                    s.id,
+                    n + 1
+                ),
+            ));
         }
         match &i.op {
             pim_core::Op::Create { .. } => {
@@ -134,51 +172,91 @@ fn validate_stream(s: &StreamRef, text: &str, labels: &Value) -> Result<LoadedSt
     if iotas.is_empty() {
         return Err(refuse("malformed", format!("stream {} is empty", s.id)));
     }
-    let obj = labels.as_object().ok_or_else(|| refuse("malformed", format!("stream {} labels must be an object", s.id)))?;
+    let obj = labels.as_object().ok_or_else(|| {
+        refuse(
+            "malformed",
+            format!("stream {} labels must be an object", s.id),
+        )
+    })?;
     let fams: BTreeSet<&String> = s.families.iter().collect();
     let keys: BTreeSet<&String> = obj.keys().collect();
     if fams != keys {
-        return Err(refuse("malformed", format!("stream {} labels cover {keys:?}, families are {fams:?}", s.id)));
+        return Err(refuse(
+            "malformed",
+            format!(
+                "stream {} labels cover {keys:?}, families are {fams:?}",
+                s.id
+            ),
+        ));
     }
     let mut out = BTreeMap::new();
     for (fam, v) in obj {
-        let m = v.as_object().ok_or_else(|| refuse("malformed", format!("stream {} labels.{fam}", s.id)))?;
+        let m = v
+            .as_object()
+            .ok_or_else(|| refuse("malformed", format!("stream {} labels.{fam}", s.id)))?;
         for k in m.keys() {
             if !["nodes", "edges", "refs"].contains(&k.as_str()) {
-                return Err(refuse("malformed", format!("stream {} labels.{fam}: unknown key {k:?}", s.id)));
+                return Err(refuse(
+                    "malformed",
+                    format!("stream {} labels.{fam}: unknown key {k:?}", s.id),
+                ));
             }
         }
-        let l = crate::adapter::Labels::from_value(v).map_err(|e| refuse("malformed", format!("stream {} labels.{fam}: {}", s.id, e.0)))?;
+        let l = crate::adapter::Labels::from_value(v).map_err(|e| {
+            refuse(
+                "malformed",
+                format!("stream {} labels.{fam}: {}", s.id, e.0),
+            )
+        })?;
         let mut seen = BTreeSet::new();
-        for (kind, map, ids) in [("node", &l.nodes, &nodes), ("edge", &l.edges, &edges), ("ref", &l.refs, &refs)] {
+        for (kind, map, ids) in [
+            ("node", &l.nodes, &nodes),
+            ("edge", &l.edges, &edges),
+            ("ref", &l.refs, &refs),
+        ] {
             for (label, hex) in map {
                 if !ids.contains(hex) {
-                    return Err(refuse("dangling", format!("stream {} {fam}: {kind} label {label} -> {hex} is not created by the stream", s.id)));
+                    return Err(refuse(
+                        "dangling",
+                        format!(
+                            "stream {} {fam}: {kind} label {label} -> {hex} is not created by the stream",
+                            s.id
+                        ),
+                    ));
                 }
                 if !seen.insert(label.clone()) {
-                    return Err(refuse("duplicate", format!("stream {} {fam}: label {label}", s.id)));
+                    return Err(refuse(
+                        "duplicate",
+                        format!("stream {} {fam}: label {label}", s.id),
+                    ));
                 }
             }
         }
         out.insert(fam.clone(), l);
     }
-    Ok(LoadedStream { spec: s.clone(), iotas, labels: out })
+    Ok(LoadedStream {
+        spec: s.clone(),
+        iotas,
+        labels: out,
+    })
 }
 
 /// Resolve `rel` under `root`, refusing escapes and symlinks.
 pub fn confined(root: &Path, rel: &str) -> Result<PathBuf, AdmissionError> {
     let p = Path::new(rel);
     if rel.is_empty() || p.is_absolute() {
-        return Err(refuse("unsafe_path", format!("path {rel:?} must be relative")));
+        return Err(refuse(
+            "unsafe_path",
+            format!("path {rel:?} must be relative"),
+        ));
     }
     let mut out = root.to_path_buf();
     for c in p.components() {
         match c {
             Component::Normal(seg) => {
                 out.push(seg);
-                let meta = std::fs::symlink_metadata(&out).map_err(|e| {
-                    refuse("missing_file", format!("{}: {e}", out.display()))
-                })?;
+                let meta = std::fs::symlink_metadata(&out)
+                    .map_err(|e| refuse("missing_file", format!("{}: {e}", out.display())))?;
                 if meta.file_type().is_symlink() {
                     return Err(refuse(
                         "unsafe_path",
@@ -198,14 +276,22 @@ pub fn confined(root: &Path, rel: &str) -> Result<PathBuf, AdmissionError> {
     Ok(out)
 }
 
-fn read_pinned(root: &Path, f: &FileRef, digests: &mut Vec<(String, String)>) -> Result<Vec<u8>, AdmissionError> {
+fn read_pinned(
+    root: &Path,
+    f: &FileRef,
+    digests: &mut Vec<(String, String)>,
+) -> Result<Vec<u8>, AdmissionError> {
     let path = confined(root, &f.path)?;
-    let bytes = std::fs::read(&path).map_err(|e| refuse("missing_file", format!("{}: {e}", f.path)))?;
+    let bytes =
+        std::fs::read(&path).map_err(|e| refuse("missing_file", format!("{}: {e}", f.path)))?;
     let got = sha256_hex(&bytes);
     if got != f.sha256 {
         return Err(refuse(
             "digest_mismatch",
-            format!("{}: pinned {} but file is {got} (oracle/fixture changes need re-review and a re-pin)", f.path, f.sha256),
+            format!(
+                "{}: pinned {} but file is {got} (oracle/fixture changes need re-review and a re-pin)",
+                f.path, f.sha256
+            ),
         ));
     }
     digests.push((f.path.clone(), got));
@@ -215,7 +301,8 @@ fn read_pinned(root: &Path, f: &FileRef, digests: &mut Vec<(String, String)>) ->
 /// Strict JSON decode: no duplicate keys, then typed decode with
 /// `deny_unknown_fields` on every struct.
 pub fn strict_json<T: DeserializeOwned>(what: &str, bytes: &[u8]) -> Result<T, AdmissionError> {
-    let text = std::str::from_utf8(bytes).map_err(|e| refuse("malformed", format!("{what}: {e}")))?;
+    let text =
+        std::str::from_utf8(bytes).map_err(|e| refuse("malformed", format!("{what}: {e}")))?;
     reject_duplicate_keys(what, text)?;
     serde_json::from_str(text).map_err(|e| refuse("malformed", format!("{what}: {e}")))
 }
@@ -242,12 +329,24 @@ fn reject_duplicate_keys(what: &str, text: &str) -> Result<(), AdmissionError> {
             while s.next_element_seed(DedupSeed)?.is_some() {}
             Ok(())
         }
-        fn visit_bool<E>(self, _: bool) -> Result<(), E> { Ok(()) }
-        fn visit_i64<E>(self, _: i64) -> Result<(), E> { Ok(()) }
-        fn visit_u64<E>(self, _: u64) -> Result<(), E> { Ok(()) }
-        fn visit_f64<E>(self, _: f64) -> Result<(), E> { Ok(()) }
-        fn visit_str<E>(self, _: &str) -> Result<(), E> { Ok(()) }
-        fn visit_unit<E>(self) -> Result<(), E> { Ok(()) }
+        fn visit_bool<E>(self, _: bool) -> Result<(), E> {
+            Ok(())
+        }
+        fn visit_i64<E>(self, _: i64) -> Result<(), E> {
+            Ok(())
+        }
+        fn visit_u64<E>(self, _: u64) -> Result<(), E> {
+            Ok(())
+        }
+        fn visit_f64<E>(self, _: f64) -> Result<(), E> {
+            Ok(())
+        }
+        fn visit_str<E>(self, _: &str) -> Result<(), E> {
+            Ok(())
+        }
+        fn visit_unit<E>(self) -> Result<(), E> {
+            Ok(())
+        }
     }
     struct DedupSeed;
     impl<'de> serde::de::DeserializeSeed<'de> for DedupSeed {
@@ -272,7 +371,10 @@ impl Corpus {
         let mbytes = std::fs::read(&mpath).map_err(|e| refuse("missing_file", e.to_string()))?;
         let manifest: Manifest = strict_json("manifest.json", &mbytes)?;
         if manifest.schema != MANIFEST_SCHEMA {
-            return Err(refuse("unknown_version", format!("manifest schema {:?}", manifest.schema)));
+            return Err(refuse(
+                "unknown_version",
+                format!("manifest schema {:?}", manifest.schema),
+            ));
         }
         let mut digests = Vec::new();
         read_pinned(&root, &manifest.source_index, &mut digests)?;
@@ -285,16 +387,25 @@ impl Corpus {
                 return Err(refuse("duplicate", format!("family {}", fam.id)));
             }
             if fam.class == FamilyClass::Defect && fam.owner.is_none() {
-                return Err(refuse("malformed", format!("defect family {} has no owner", fam.id)));
+                return Err(refuse(
+                    "malformed",
+                    format!("defect family {} has no owner", fam.id),
+                ));
             }
             if let Some(f) = &fam.fixture {
                 let bytes = read_pinned(&root, f, &mut digests)?;
                 let fx: Fixture = strict_json(&f.path, &bytes)?;
                 if fx.schema != FIXTURE_SCHEMA {
-                    return Err(refuse("unknown_version", format!("{}: schema {:?}", f.path, fx.schema)));
+                    return Err(refuse(
+                        "unknown_version",
+                        format!("{}: schema {:?}", f.path, fx.schema),
+                    ));
                 }
                 if fx.family != fam.id {
-                    return Err(refuse("malformed", format!("{}: family {} != {}", f.path, fx.family, fam.id)));
+                    return Err(refuse(
+                        "malformed",
+                        format!("{}: family {} != {}", f.path, fx.family, fam.id),
+                    ));
                 }
                 validate_fixture(&fx)?;
                 fixtures.insert(fam.id.clone(), (fx, f.sha256.clone()));
@@ -303,18 +414,35 @@ impl Corpus {
                 let bytes = read_pinned(&root, f, &mut digests)?;
                 let or: Oracle = strict_json(&f.path, &bytes)?;
                 if or.schema != ORACLE_SCHEMA {
-                    return Err(refuse("unknown_version", format!("{}: schema {:?}", f.path, or.schema)));
+                    return Err(refuse(
+                        "unknown_version",
+                        format!("{}: schema {:?}", f.path, or.schema),
+                    ));
                 }
                 if or.family != fam.id {
-                    return Err(refuse("malformed", format!("{}: family {} != {}", f.path, or.family, fam.id)));
+                    return Err(refuse(
+                        "malformed",
+                        format!("{}: family {} != {}", f.path, or.family, fam.id),
+                    ));
                 }
                 let mut ids = BTreeSet::new();
                 for a in &or.assertions {
                     if !ids.insert(a.id.clone()) {
-                        return Err(refuse("duplicate", format!("{}: assertion {}", f.path, a.id)));
+                        return Err(refuse(
+                            "duplicate",
+                            format!("{}: assertion {}", f.path, a.id),
+                        ));
                     }
-                    if a.expect == Expectation::Defect && (a.owner.is_none() || a.signature.is_none()) {
-                        return Err(refuse("malformed", format!("{}: defect assertion {} needs owner and signature", f.path, a.id)));
+                    if a.expect == Expectation::Defect
+                        && (a.owner.is_none() || a.signature.is_none())
+                    {
+                        return Err(refuse(
+                            "malformed",
+                            format!(
+                                "{}: defect assertion {} needs owner and signature",
+                                f.path, a.id
+                            ),
+                        ));
                     }
                 }
                 oracles.insert(fam.id.clone(), (or, f.sha256.clone()));
@@ -324,12 +452,16 @@ impl Corpus {
         let mut streams = BTreeMap::new();
         for s in &manifest.streams {
             let raw = read_pinned(&root, &s.iotas, &mut digests)?;
-            let text = String::from_utf8(raw).map_err(|e| refuse("malformed", format!("{}: {e}", s.iotas.path)))?;
+            let text = String::from_utf8(raw)
+                .map_err(|e| refuse("malformed", format!("{}: {e}", s.iotas.path)))?;
             let lbytes = read_pinned(&root, &s.labels, &mut digests)?;
             let labels: Value = strict_json(&s.labels.path, &lbytes)?;
             for f in &s.families {
                 if !family_ids.contains(f) || !fixtures.contains_key(f) {
-                    return Err(refuse("dangling", format!("stream {} names unknown family {f}", s.id)));
+                    return Err(refuse(
+                        "dangling",
+                        format!("stream {} names unknown family {f}", s.id),
+                    ));
                 }
             }
             let loaded = validate_stream(s, &text, &labels)?;
@@ -345,48 +477,85 @@ impl Corpus {
                 return Err(refuse("duplicate", format!("cell {}", c.id)));
             }
             if !family_ids.contains(&c.family) {
-                return Err(refuse("dangling", format!("cell {} names unknown family {}", c.id, c.family)));
+                return Err(refuse(
+                    "dangling",
+                    format!("cell {} names unknown family {}", c.id, c.family),
+                ));
             }
-            let canonical = format!("{}.{}/{}/{}/{}", c.family, c.set, c.backend, c.surface, c.stage);
+            let canonical = format!(
+                "{}.{}/{}/{}/{}",
+                c.family, c.set, c.backend, c.surface, c.stage
+            );
             if c.id != canonical {
-                return Err(refuse("malformed", format!("cell id {} must be its canonical identity {canonical}", c.id)));
+                return Err(refuse(
+                    "malformed",
+                    format!(
+                        "cell id {} must be its canonical identity {canonical}",
+                        c.id
+                    ),
+                ));
             }
             if !BACKENDS.contains(&c.backend.as_str()) || !SURFACES.contains(&c.surface.as_str()) {
-                return Err(refuse("malformed", format!("cell {}: backend/surface", c.id)));
+                return Err(refuse(
+                    "malformed",
+                    format!("cell {}: backend/surface", c.id),
+                ));
             }
             let stage_ok = STAGES.contains(&c.stage.as_str())
-                || c.stage.strip_prefix("sync:").is_some_and(|s| SCHEDULES.contains(&s));
+                || c.stage
+                    .strip_prefix("sync:")
+                    .is_some_and(|s| SCHEDULES.contains(&s));
             if !stage_ok {
-                return Err(refuse("malformed", format!("cell {}: stage {}", c.id, c.stage)));
+                return Err(refuse(
+                    "malformed",
+                    format!("cell {}: stage {}", c.id, c.stage),
+                ));
             }
             match c.plan {
                 CellPlan::Evaluate => {
                     if c.reason.is_some() {
-                        return Err(refuse("malformed", format!("cell {}: evaluated cells carry no skip reason", c.id)));
+                        return Err(refuse(
+                            "malformed",
+                            format!("cell {}: evaluated cells carry no skip reason", c.id),
+                        ));
                     }
                 }
                 CellPlan::NotRun | CellPlan::Unsupported | CellPlan::AcceptedUnimplemented => {
                     if c.reason.as_deref().is_none_or(str::is_empty) {
-                        return Err(refuse("malformed", format!("cell {}: needs a reason", c.id)));
+                        return Err(refuse(
+                            "malformed",
+                            format!("cell {}: needs a reason", c.id),
+                        ));
                     }
                     if c.mandatory {
                         return Err(refuse(
                             "malformed",
-                            format!("cell {}: a mandatory cell cannot be downgraded to {:?}", c.id, c.plan),
+                            format!(
+                                "cell {}: a mandatory cell cannot be downgraded to {:?}",
+                                c.id, c.plan
+                            ),
                         ));
                     }
                 }
             }
-            if c.plan == CellPlan::Evaluate && matches!(c.surface.as_str(), "library" | "cli" | "rust-facade") {
+            if c.plan == CellPlan::Evaluate
+                && matches!(c.surface.as_str(), "library" | "cli" | "rust-facade")
+            {
                 let Some((or, _)) = oracles.get(&c.family) else {
-                    return Err(refuse("dangling", format!("cell {}: family has no oracle", c.id)));
+                    return Err(refuse(
+                        "dangling",
+                        format!("cell {}: family has no oracle", c.id),
+                    ));
                 };
                 let any = or
                     .assertions
                     .iter()
                     .any(|a| a.set == c.set && applies(a, &c.stage, &c.backend, &c.surface));
                 if !any {
-                    return Err(refuse("malformed", format!("cell {}: no assertion applies", c.id)));
+                    return Err(refuse(
+                        "malformed",
+                        format!("cell {}: no assertion applies", c.id),
+                    ));
                 }
             }
         }
@@ -395,9 +564,15 @@ impl Corpus {
         for c in &manifest.cells {
             if c.plan == CellPlan::Evaluate
                 && let Some(live) = crate::derived::live_cell_id(c)
-                && !manifest.cells.iter().any(|x| x.id == live && x.plan == CellPlan::Evaluate)
+                && !manifest
+                    .cells
+                    .iter()
+                    .any(|x| x.id == live && x.plan == CellPlan::Evaluate)
             {
-                return Err(refuse("dangling", format!("cell {} needs its live cell {live}", c.id)));
+                return Err(refuse(
+                    "dangling",
+                    format!("cell {} needs its live cell {live}", c.id),
+                ));
             }
         }
         let mut names = BTreeSet::new();
@@ -408,10 +583,16 @@ impl Corpus {
             let mut seen = BTreeSet::new();
             for id in &p.cells {
                 if !cell_ids.contains(id) {
-                    return Err(refuse("dangling", format!("profile {} names unknown cell {id}", p.name)));
+                    return Err(refuse(
+                        "dangling",
+                        format!("profile {} names unknown cell {id}", p.name),
+                    ));
                 }
                 if !seen.insert(id) {
-                    return Err(refuse("duplicate", format!("profile {} lists {id} twice", p.name)));
+                    return Err(refuse(
+                        "duplicate",
+                        format!("profile {} lists {id} twice", p.name),
+                    ));
                 }
             }
         }
@@ -467,12 +648,18 @@ pub fn applies(a: &Assertion, stage: &str, backend: &str, surface: &str) -> bool
 pub fn validate_fixture(fx: &Fixture) -> Result<(), AdmissionError> {
     let fam = &fx.family;
     if fx.replica.is_empty() || fx.actor.is_empty() {
-        return Err(refuse("malformed", format!("{fam}: replica/actor required")));
+        return Err(refuse(
+            "malformed",
+            format!("{fam}: replica/actor required"),
+        ));
     }
     let mut nss = BTreeSet::new();
     for n in &fx.namespaces {
         if n.name.is_empty() || n.name == "_config" || n.name.contains(['/', '.', ' ']) {
-            return Err(refuse("malformed", format!("{fam}: namespace {:?}", n.name)));
+            return Err(refuse(
+                "malformed",
+                format!("{fam}: namespace {:?}", n.name),
+            ));
         }
         if !nss.insert(n.name.clone()) {
             return Err(refuse("duplicate", format!("{fam}: namespace {}", n.name)));
@@ -489,10 +676,16 @@ pub fn validate_fixture(fx: &Fixture) -> Result<(), AdmissionError> {
         if nss.contains(ns) {
             Ok(())
         } else {
-            Err(refuse("dangling", format!("{fam}: namespace {ns} not declared")))
+            Err(refuse(
+                "dangling",
+                format!("{fam}: namespace {ns} not declared"),
+            ))
         }
     };
-    let mut check_steps = |steps: &[Step], probes: bool, labels: &mut BTreeSet<String>| -> Result<(), AdmissionError> {
+    let mut check_steps = |steps: &[Step],
+                           probes: bool,
+                           labels: &mut BTreeSet<String>|
+     -> Result<(), AdmissionError> {
         for s in steps {
             if !ids.insert(s.id().to_string()) {
                 return Err(refuse("duplicate", format!("{fam}: step id {}", s.id())));
@@ -501,7 +694,10 @@ pub fn validate_fixture(fx: &Fixture) -> Result<(), AdmissionError> {
             match s {
                 Step::Verb { verb, args, .. } => {
                     if !SUPPORTED_VERBS.contains(&verb.as_str()) {
-                        return Err(refuse("malformed", format!("{fam}: step {} uses unsupported verb {verb:?}", s.id())));
+                        return Err(refuse(
+                            "malformed",
+                            format!("{fam}: step {} uses unsupported verb {verb:?}", s.id()),
+                        ));
                     }
                     collect_refs(args, &mut refs)
                 }
@@ -515,21 +711,33 @@ pub fn validate_fixture(fx: &Fixture) -> Result<(), AdmissionError> {
             }
             for r in refs {
                 if !labels.contains(&r) {
-                    return Err(refuse("dangling", format!("{fam}: step {} references ${r} before it exists", s.id())));
+                    return Err(refuse(
+                        "dangling",
+                        format!("{fam}: step {} references ${r} before it exists", s.id()),
+                    ));
                 }
             }
             if let Some(c) = s.common() {
                 check_ns(&c.ns)?;
                 if probes && c.expect.error.is_none() {
-                    return Err(refuse("malformed", format!("{fam}: reopen probe {} must expect an error", c.id)));
+                    return Err(refuse(
+                        "malformed",
+                        format!("{fam}: reopen probe {} must expect an error", c.id),
+                    ));
                 }
-                for l in [&c.label, &c.edge_label, &c.ref_label].into_iter().flatten() {
+                for l in [&c.label, &c.edge_label, &c.ref_label]
+                    .into_iter()
+                    .flatten()
+                {
                     if l.is_empty() || l.contains('.') || !labels.insert(l.clone()) {
                         return Err(refuse("duplicate", format!("{fam}: label {l:?}")));
                     }
                 }
             } else if probes {
-                return Err(refuse("malformed", format!("{fam}: probe {} must be a write", s.id())));
+                return Err(refuse(
+                    "malformed",
+                    format!("{fam}: probe {} must be a write", s.id()),
+                ));
             }
         }
         Ok(())
@@ -541,7 +749,10 @@ pub fn validate_fixture(fx: &Fixture) -> Result<(), AdmissionError> {
         query_refs(q, &mut refs);
         for r in refs {
             if !labels.contains(&r) {
-                return Err(refuse("dangling", format!("{fam}: query {} references ${r}", q.name())));
+                return Err(refuse(
+                    "dangling",
+                    format!("{fam}: query {} references ${r}", q.name()),
+                ));
             }
         }
         if !qnames.insert(q.name().to_string()) {

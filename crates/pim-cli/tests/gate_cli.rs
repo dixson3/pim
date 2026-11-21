@@ -1,40 +1,42 @@
 //! The gate builtins as the shipped `issue` app exposes them — `pim
 //! resolve` (`gate.resolve`) and `pim gate` (`gate.show`) — against a temp
-//! SQLite store initialised with `pim init --app issue` (plan-004).
+//! LadybugDB store (`--store ladybug:DIR`) initialised with `pim init --app
+//! issue` (plan-004).
+
+mod support;
 
 use std::path::Path;
-use std::process::Command;
 
 use pim_core::gate::{self, Composition, Condition, GateSpec};
-use pim_core::{Namespace, NodeId, Props, ReplicaId, Store};
-use pim_sqlite::SqliteJournal;
+use pim_core::{Namespace, NodeId, Props};
 use serde_json::{Value, json};
 
 /// `pim init --app issue` next to `db` (once), then seed one gate.
 fn seed(db: &Path, spec: GateSpec) -> NodeId {
     let dir = db.parent().unwrap();
     if !db.exists() {
-        let out = Command::new(env!("CARGO_BIN_EXE_pim"))
+        let out = support::pim_command()
             .current_dir(dir)
             .args(["--json", "init", "--app", "issue", "--store"])
-            .arg(format!("sqlite:{}", db.display()))
+            .arg(format!("ladybug:{}", db.display()))
             .output()
             .unwrap();
         assert!(out.status.success(), "{out:?}");
     }
-    let mut s = Store::open(SqliteJournal::open(db).unwrap(), ReplicaId::new("seed")).unwrap();
-    let props = Props::from([("title".to_string(), json!("gate"))]);
-    let m = gate::create_gate(&spec, props).unwrap();
-    s.apply(&Namespace::new("local"), vec![m]).unwrap().created[0]
+    support::with_session(db, "seed", |s| {
+        let props = Props::from([("title".to_string(), json!("gate"))]);
+        let m = gate::create_gate(&spec, props).unwrap();
+        s.apply(&Namespace::new("local"), vec![m]).unwrap().created[0]
+    })
 }
 
 fn pim(db: &Path, args: &[&str]) -> (i32, Value) {
-    let out = Command::new(env!("CARGO_BIN_EXE_pim"))
+    let out = support::pim_command()
         .current_dir(db.parent().unwrap())
         .arg("--json")
         .args(args)
         .arg("--store")
-        .arg(format!("sqlite:{}", db.display()))
+        .arg(format!("ladybug:{}", db.display()))
         .args(["--namespace", "local"])
         .output()
         .unwrap();
@@ -45,7 +47,7 @@ fn pim(db: &Path, args: &[&str]) -> (i32, Value) {
 #[test]
 fn gate_cli_failing_command_stays_open_then_human_closes() {
     let dir = tempfile::tempdir().unwrap();
-    let db = dir.path().join("pim.db");
+    let db = dir.path().join("store");
     let g = seed(
         &db,
         GateSpec::new(
@@ -92,7 +94,7 @@ fn gate_cli_failing_command_stays_open_then_human_closes() {
 #[test]
 fn gate_cli_plain_resolve_runs_passing_command() {
     let dir = tempfile::tempdir().unwrap();
-    let db = dir.path().join("pim.db");
+    let db = dir.path().join("store");
     let g = seed(&db, GateSpec::single(Condition::command("ok", "exit 0")));
     let (code, v) = pim(&db, &["resolve", &g.to_hex()]);
     assert_eq!(code, 0, "{v}");
@@ -109,7 +111,7 @@ fn gate_cli_missing_store_and_node() {
     assert_eq!(code, 2, "{v}");
     let msg = v["error"]["message"].as_str().unwrap();
     assert!(msg.contains("no app commands available"), "{msg}");
-    let db = dir.path().join("pim.db");
+    let db = dir.path().join("store");
     seed(&db, GateSpec::single(Condition::human("h")));
     let (code, v) = pim(&db, &["resolve", "ffffffff"]);
     assert_eq!(code, 2, "{v}");

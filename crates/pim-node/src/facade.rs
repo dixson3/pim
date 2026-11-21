@@ -3,13 +3,18 @@
 //! Two layers live here, both free of napi so `pim-py` can reuse them:
 //!
 //! * [`Pim`] (in `verbs`) — the envelope mirror over `pim-app`: generic
-//!   verbs, app commands and builtins against `sqlite:` or `git:` stores,
+//!   verbs, app commands and builtins against LadybugDB (`ladybug:`,
+//!   `ladybug-memory:`) or `git:` stores (`sqlite:` is retired and refused),
 //!   each returning the CLI's `--json` `data` value.
 //! * [`doc`] (in `doc`) — PIM EDN document operations, the mirror of
 //!   `pim --json doc ...`: strict JSON arguments, the CLI's `data`, and the
 //!   CLI's error envelope body ([`DocError`]). Store-free (files only).
-//! * [`Facade`] — the original low-level API over `Store<SqliteJournal>`
-//!   (kept for compatibility; described below).
+//! * [`Facade`] — the original low-level API (raw mutations, point reads,
+//!   simple queries), now over LadybugDB: `":memory:"` is a store owned by
+//!   the handle, a path (or `ladybug:PATH`) is a persistent store reached
+//!   through its owner (described below).
+//! * [`bundle`] — the bundled, verified owner executable of an installed
+//!   package and the binding's native identity.
 //!
 //! Every language binding (napi here, pyo3 in `pim-py`) speaks the same
 //! JSON shapes across the FFI boundary, so the binding layers stay thin and
@@ -24,38 +29,91 @@
 //! * a **query** is `{"kind"?, "status"?, "label"?, "ids"?: [..], "limit"?}`;
 //!   every present key must match. The result is an array of nodes in id order.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
-use pim_core::{Error, Mutation, Namespace, Node, NodeId, Op, ReplicaId, Result, Store};
-use pim_sqlite::SqliteJournal;
+use pim_app::store::{OpenMode, OpenOptions, Opened, StoreUri, with_store};
+use pim_core::{CommandStore, Error, GraphRead, Mutation, Namespace, Node, NodeId, Op, Result};
 use serde_json::{Map, Value, json};
 
+pub mod bundle;
 mod doc;
 mod verbs;
 
 pub use doc::{DOC_OPS, DocError, DocOpts, doc, doc_value, parse_args};
 pub use verbs::{OpenOpts, Pim, VERBS, coerce_args};
 
-/// A SQLite-backed pim store plus a default namespace.
+/// A pim store handle (LadybugDB by default) plus a default namespace.
 pub struct Facade {
-    store: Store<SqliteJournal>,
+    store: Opened,
     ns: Namespace,
 }
 
+/// The store URI the low-level [`Facade::open`] path names: `":memory:"`
+/// = `ladybug-memory:`, an explicit `scheme:` URI as given, any other
+/// string = a persistent LadybugDB store directory (`ladybug:PATH`).
+pub fn facade_uri(path: &str) -> Result<StoreUri> {
+    if path == ":memory:" || path.is_empty() {
+        return Ok(StoreUri::LadybugMemory);
+    }
+    // `sqlite:` is recognised so that it is refused (retired), never taken
+    // as a directory name.
+    let has_scheme = ["ladybug:", "ladybug-memory:", "sqlite:", "git:"]
+        .iter()
+        .any(|p| path.starts_with(p));
+    if has_scheme {
+        StoreUri::parse(path, &std::env::current_dir()?)
+    } else {
+        Ok(StoreUri::Ladybug(absolute(Path::new(path))?))
+    }
+}
+
+fn absolute(p: &Path) -> Result<PathBuf> {
+    Ok(if p.is_absolute() {
+        p.to_path_buf()
+    } else {
+        std::env::current_dir()?.join(p)
+    })
+}
+
 impl Facade {
-    /// Open (or create) a SQLite store at `path`; `":memory:"` opens an
-    /// in-memory store. `replica` defaults to `"local"`, `ns` to `"local"`.
+    /// Open (or create) the store `path` names (see [`facade_uri`]):
+    /// `":memory:"` is a LadybugDB store owned by this handle; a directory
+    /// path is a persistent LadybugDB store reached through its owner (the
+    /// bundled, verified `pim-owner` is started if none is live). A legacy
+    /// SQLite file is refused unchanged. `replica` defaults to `"local"`
+    /// (this handle's writer replica), `ns` to `"local"`.
     pub fn open(path: &str, replica: Option<&str>, ns: Option<&str>) -> Result<Self> {
-        let journal = if path == ":memory:" {
-            SqliteJournal::in_memory()?
-        } else {
-            SqliteJournal::open(Path::new(path))?
+        Self::open_with(path, replica, ns, None)
+    }
+
+    /// [`Facade::open`] with an explicit bundled-owner directory (Rust
+    /// callers only; see [`bundle`]).
+    pub fn open_with(
+        path: &str,
+        replica: Option<&str>,
+        ns: Option<&str>,
+        owner_dir: Option<&Path>,
+    ) -> Result<Self> {
+        let uri = facade_uri(path)?;
+        let owner = match &uri {
+            StoreUri::Ladybug(_) => Some(bundle::owner_command(owner_dir)?),
+            _ => None,
         };
-        let store = Store::open(journal, ReplicaId::new(replica.unwrap_or("local")))?;
+        let store = pim_app::store::open_uri_with(
+            &uri,
+            replica.unwrap_or("local"),
+            OpenMode::Create,
+            &OpenOptions { owner, actor: None },
+        )?;
         Ok(Facade {
             store,
             ns: Namespace::new(ns.unwrap_or("local")),
         })
+    }
+
+    /// Backend name (`ladybug`, or `git`).
+    pub fn backend(&self) -> &'static str {
+        self.store.backend()
     }
 
     /// The default namespace.
@@ -81,7 +139,7 @@ impl Facade {
             .map(parse_mutation)
             .collect::<Result<Vec<_>>>()?;
         let ns = self.ns_or_default(ns);
-        let report = self.store.apply(&ns, muts)?;
+        let report = with_store!(&mut self.store, s => CommandStore::apply(s, &ns, muts))?;
         Ok(json!({
             "created": report.created.iter().map(NodeId::to_hex).collect::<Vec<_>>(),
             "iotas": report.iotas,
@@ -111,7 +169,8 @@ impl Facade {
     /// Fetch one node by full hex id.
     pub fn get(&self, id: &str) -> Result<Option<Value>> {
         let id = NodeId::parse(id)?;
-        self.store.get(&id).map(node_json).transpose()
+        let node = with_store!(&self.store, s => s.node(&id))?;
+        node.as_ref().map(node_json).transpose()
     }
 
     /// Filter nodes in a namespace. See the module docs for the query shape.
@@ -144,9 +203,9 @@ impl Facade {
             .and_then(Value::as_u64)
             .map_or(usize::MAX, |n| usize::try_from(n).unwrap_or(usize::MAX));
         let ns = self.ns_or_default(ns);
-        let out = self
-            .store
-            .nodes(&ns)
+        let nodes = with_store!(&self.store, s => s.nodes_in(&ns))?;
+        let out = nodes
+            .iter()
             .filter(|n| !n.tombstoned)
             .filter(|n| kind.is_none_or(|k| n.kind == k))
             .filter(|n| status.is_none_or(|s| n.status == s))
