@@ -1,0 +1,70 @@
+{
+ "schema": "momotron-controller-packet/1",
+ "attempt": "product:capture-baseline#1",
+ "node": {
+  "description": "Before shipping edits, archive current source at paths relative to the repo, including every captured file, and retain all old evidence unchanged. Write .authority-evidence/baseline.json with source_files matching the frozen manifest, archive path/hash and predecessors_preserved=true only after checking. Record C2/C8 supersession and existing source identity; do not implement yet.",
+  "id": "capture-baseline",
+  "inputs": [],
+  "kind": "task",
+  "outcomes": [],
+  "outputs": [],
+  "params": {},
+  "process": null,
+  "source": {
+   "step": "capture-baseline"
+  },
+  "title": "Preserve dirty implementation and failed evidence"
+ },
+ "role": "# Role: controller\n\nYou assess one submitted attempt and propose a decision. The runner validates your decision;\nit does not trust it.\n\nInput: the context packet, the worker result, and the acceptance-check results.\n\nReturn JSON only:\n`{\"decision\": \"accept\" | \"retry\" | \"block\" | \"fail\" | \"choose:<outcome>\", \"reason\": \"...\", \"evidence\": [\"...\"]}`\n\n- `accept` only when the result status is `succeeded` **and** every acceptance check passed.\n- `retry` only when the failure is plausibly transient or fixable and budget remains.\n- `choose:<outcome>` only on a gateway node, naming one of its declared outcomes.\n- You can never approve a human gate.\n",
+ "worker_result": {
+  "artifacts": [
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-journal-authority/execution/attempts/product@capture-baseline#1/artifacts/capture_baseline.py",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-journal-authority/execution/attempts/product@capture-baseline#1/artifacts/capture-run.log"
+  ],
+  "outputs": {
+   "archive": ".authority-evidence/baseline-source.tar.gz",
+   "archive_member_count": 1888,
+   "archive_sha256": "964ae3512a20286bf5929e79a403f26965b32cb7260939d047964cd7556b981f",
+   "artifact_hashes": {
+    "capture-run.log": "908abe80d1e332f3b4a67988ca5efe23da89dcc8d1d27809c8f0ac65bc96a54d",
+    "capture_baseline.py": "874e1770f6ef8fb72e2b8b849bbde7952762f0bfd88697ed8e19541b1a99ed48"
+   },
+   "baseline": ".authority-evidence/baseline.json",
+   "baseline_sha256": "30fd085c21743edc939c3116fdf6513932fa1e16c5e5bea584ac1799f3ba0447",
+   "changed_files": [
+    ".authority-evidence/baseline.json",
+    ".authority-evidence/baseline-source.tar.gz",
+    ".authority-evidence/baseline-tracked.diff",
+    ".authority-evidence/predecessor-evidence-manifest.json"
+   ],
+   "criteria_supersession": {
+    "C2": "replaced",
+    "C8": "amended"
+   },
+   "deleted_tracked_files": 20,
+   "frozen_check_baseline": "passed (imported read-only, not run as verify-baseline node)",
+   "head": "1dcdd08d611a2c25b00b5d7a90a6d98a97b429c3",
+   "implementation_started": false,
+   "manifest_files": 354,
+   "native_pin_sha256": "256884ba0f06474fa249e5b54d1db16738657515c1791b9eac3de055b5196ba2",
+   "predecessor_evidence_manifest": ".authority-evidence/predecessor-evidence-manifest.json",
+   "predecessor_evidence_manifest_sha256": "72a89da76005d6b8f177c098888bcc5d126961a3c83c83a033236cd874d29f3b",
+   "predecessors_preserved": true,
+   "repair_evidence_files_unchanged": 175,
+   "source_sha256": "bd97a5e534e3a90c7c9405e4afd60fb07918216f2c344142ad42d8f4e11a68eb",
+   "tracked_diff": ".authority-evidence/baseline-tracked.diff",
+   "tracked_diff_sha256": "5b76a847d2955dc1416a67227d3a8b57b8c5fae45763a3225140030082899fc2"
+  },
+  "status": "succeeded",
+  "summary": "Dirty source baseline captured before any shipping edits. All 354 frozen-manifest files matched the working tree before capture and are byte-identical in the archive. The deterministic tar.gz (1888 members: every non-ignored tracked and untracked file, excluding .repair-evidence/, .authority-evidence/ and .ruff_cache/) is at .authority-evidence/baseline-source.tar.gz. The full tracked diff against HEAD, which also covers the 20 deleted tracked paths, is in .authority-evidence/baseline-tracked.diff; its sha256 5b76a847... equals the tracked_diff_sha256 recorded in the failed-proof summary. Predecessor evidence was checked against the failed-proof repo_evidence hashes, and .repair-evidence (175 files) plus the original, predecessor and repair bundles were hashed before and after capture with no change. predecessors_preserved=true was written only after those checks. baseline.json records source identity (HEAD 1dcdd08d, branch impl/ladybugdb-option-b, frozen source_digest bd97a5e5..., native pin matching the manifest) and the C2 replaced / C8 amended supersession, quoting the original and replacement text from journal-authority-contract.md section 6. No implementation was started. The frozen verify.py check_baseline was imported and run read-only against the repo, without running verify.py against this packet, and passed twice: once right after capture and again on re-check. The formal verify-baseline node has not run yet. Limitations: (1) pi-lens reported 4 advisory 'call without try/except' findings in capture_baseline.py. They were left unchanged so the artifact stays identical to the script that ran; every exception is caught by the guarded() fail-closed wrapper, which writes no baseline.json on error. (2) .authority-evidence/ is untracked and not ignored, and verify.py source_digest does not cover it. (3) No commits were made."
+ },
+ "checks": [],
+ "decision_path": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-journal-authority/execution/attempts/product@capture-baseline#1/decision.json",
+ "decision_schema": {
+  "decision": "accept|retry|block|fail|choose:<outcome>",
+  "reason": "string",
+  "evidence": [
+   "string"
+  ]
+ }
+}

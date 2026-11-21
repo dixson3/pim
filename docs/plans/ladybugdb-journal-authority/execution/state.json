@@ -17,7 +17,26 @@
    "adapter": "acpx",
    "claimant": "run:acpx",
    "claimed_at": "2026-11-21T03:57:24.367642Z",
-   "decision": null,
+   "decision": {
+    "at": "2026-11-21T04:01:47.385294Z",
+    "controller": "agent-controller",
+    "decision": "accept",
+    "effect": "succeeded",
+    "evidence": [
+     "result.json status=succeeded; controller-packet checks=[]",
+     "sha256 .authority-evidence/baseline.json=30fd085c21743edc939c3116fdf6513932fa1e16c5e5bea584ac1799f3ba0447 (matches result)",
+     "sha256 .authority-evidence/baseline-source.tar.gz=964ae3512a20286bf5929e79a403f26965b32cb7260939d047964cd7556b981f (matches result and baseline.json); 1888 members",
+     "sha256 .authority-evidence/baseline-tracked.diff=5b76a847d2955dc1416a67227d3a8b57b8c5fae45763a3225140030082899fc2 == sha256(git diff HEAD) now",
+     "sha256 .authority-evidence/predecessor-evidence-manifest.json=72a89da76005d6b8f177c098888bcc5d126961a3c83c83a033236cd874d29f3b; 175/175 .repair-evidence hashes match, 175 files on disk",
+     "frozen plan-assets/verify.py check_baseline(repo) -> OK (controller read-only re-run)",
+     "archive vs git ls-files -co --exclude-standard (minus excludes): 0 extra in archive; 20 missing == git ls-files -d (deleted tracked paths)",
+     "git rev-parse HEAD=1dcdd08d611a2c25b00b5d7a90a6d98a97b429c3, branch impl/ladybugdb-option-b, no new commits",
+     "baseline.json criteria_supersession C2=replaced, C8=amended with original/replacement text; implementation_started=false",
+     "artifact hashes match result: capture_baseline.py=874e1770..., capture-run.log=908abe80..."
+    ],
+    "reason": "Worker status is succeeded and the node declares no acceptance checks (checks: []). The baseline evidence was checked independently and read-only. The frozen plan-assets/verify.py check_baseline, imported without writing bytecode, passes against the bound repo: all 354 frozen-manifest files match the working tree, baseline.json source_files equals the manifest, predecessors_preserved is true, and the archive hash and per-member hashes match. The archive contains every non-ignored tracked and untracked file except the declared excludes (.repair-evidence/, .authority-evidence/, .ruff_cache/). The only working-tree paths missing from it are exactly the 20 deleted tracked paths, which are preserved in HEAD and the tracked diff. All 175 .repair-evidence files still match the predecessor manifest hashes. HEAD is unchanged at 1dcdd08d with no commits, and the tracked diff of the current tree still hashes to 5b76a847, so no shipping edits were made. baseline.json records the source identity (HEAD, branch, frozen source_digest, native pin) and the C2 replaced / C8 amended supersession from journal-authority-contract.md. The formal verify-baseline node is still pending and independent; this acceptance does not replace it.",
+    "revision": 25
+   },
    "id": "product:capture-baseline#1",
    "n": 1,
    "node": "capture-baseline",
@@ -97,9 +116,9 @@
     },
     "session": "momo-ladybugdb-journal-au-capture-baseline-534262494ec2eca47e5d"
    },
-   "result": null,
+   "result": "execution/blobs/results/4be76175a7968f09dde949d445506d78446fc70b1a1ff46ebb9e22b4263407ea.json",
    "run": "product",
-   "state": "running"
+   "state": "decided"
   },
   "review-1:review/conformance#1": {
    "adapter": "internal",
@@ -212,6 +231,26 @@
   "source": "/Users/james/workspace/dixson3/pim"
  },
  "decisions": {
+  "product:capture-baseline#1": {
+   "at": "2026-11-21T04:01:47.385294Z",
+   "controller": "agent-controller",
+   "decision": "accept",
+   "effect": "succeeded",
+   "evidence": [
+    "result.json status=succeeded; controller-packet checks=[]",
+    "sha256 .authority-evidence/baseline.json=30fd085c21743edc939c3116fdf6513932fa1e16c5e5bea584ac1799f3ba0447 (matches result)",
+    "sha256 .authority-evidence/baseline-source.tar.gz=964ae3512a20286bf5929e79a403f26965b32cb7260939d047964cd7556b981f (matches result and baseline.json); 1888 members",
+    "sha256 .authority-evidence/baseline-tracked.diff=5b76a847d2955dc1416a67227d3a8b57b8c5fae45763a3225140030082899fc2 == sha256(git diff HEAD) now",
+    "sha256 .authority-evidence/predecessor-evidence-manifest.json=72a89da76005d6b8f177c098888bcc5d126961a3c83c83a033236cd874d29f3b; 175/175 .repair-evidence hashes match, 175 files on disk",
+    "frozen plan-assets/verify.py check_baseline(repo) -> OK (controller read-only re-run)",
+    "archive vs git ls-files -co --exclude-standard (minus excludes): 0 extra in archive; 20 missing == git ls-files -d (deleted tracked paths)",
+    "git rev-parse HEAD=1dcdd08d611a2c25b00b5d7a90a6d98a97b429c3, branch impl/ladybugdb-option-b, no new commits",
+    "baseline.json criteria_supersession C2=replaced, C8=amended with original/replacement text; implementation_started=false",
+    "artifact hashes match result: capture_baseline.py=874e1770..., capture-run.log=908abe80..."
+   ],
+   "reason": "Worker status is succeeded and the node declares no acceptance checks (checks: []). The baseline evidence was checked independently and read-only. The frozen plan-assets/verify.py check_baseline, imported without writing bytecode, passes against the bound repo: all 354 frozen-manifest files match the working tree, baseline.json source_files equals the manifest, predecessors_preserved is true, and the archive hash and per-member hashes match. The archive contains every non-ignored tracked and untracked file except the declared excludes (.repair-evidence/, .authority-evidence/, .ruff_cache/). The only working-tree paths missing from it are exactly the 20 deleted tracked paths, which are preserved in HEAD and the tracked diff. All 175 .repair-evidence files still match the predecessor manifest hashes. HEAD is unchanged at 1dcdd08d with no commits, and the tracked diff of the current tree still hashes to 5b76a847, so no shipping edits were made. baseline.json records the source identity (HEAD, branch, frozen source_digest, native pin) and the C2 replaced / C8 amended supersession from journal-authority-contract.md. The formal verify-baseline node is still pending and independent; this acceptance does not replace it.",
+   "revision": 25
+  },
   "review-1:review/conformance#1": {
    "at": "2026-11-21T03:44:03.466326Z",
    "controller": "rules_controller",
@@ -329,6 +368,21 @@
    "at": "2026-11-21T03:57:24.396320Z",
    "event": "claim",
    "revision": 19
+  },
+  {
+   "at": "2026-11-21T04:00:39.337737Z",
+   "event": "bindings recorded: ['original', 'predecessor', 'repair', 'repo', 'source']",
+   "revision": 23
+  },
+  {
+   "at": "2026-11-21T04:00:39.398121Z",
+   "event": "resume reconciliation",
+   "revision": 24
+  },
+  {
+   "at": "2026-11-21T04:01:47.385432Z",
+   "event": "decision for product:capture-baseline#1",
+   "revision": 25
   }
  ],
  "identity": {
@@ -348,11 +402,23 @@
    },
    "host": "d3-mbp-m5.local",
    "kind": "bindings"
+  },
+  {
+   "at": "2026-11-21T04:00:39.337383Z",
+   "bindings": {
+    "original": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b",
+    "predecessor": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-wal-recovery-amendment",
+    "repair": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair",
+    "repo": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b",
+    "source": "/Users/james/workspace/dixson3/pim"
+   },
+   "host": "d3-mbp-m5.local",
+   "kind": "bindings"
   }
  ],
  "plan_id": "ladybugdb-journal-authority",
  "planning": null,
- "revision": 22,
+ "revision": 25,
  "runs": {
   "product": {
    "created_at": "2026-11-21T03:52:08.840495Z",
@@ -365,7 +431,7 @@
       "product:capture-baseline#1"
      ],
      "cycles": 0,
-     "state": "running"
+     "state": "succeeded"
     },
     "command-journal": {
      "attempts": [],
