@@ -120,6 +120,24 @@
    "run": "product",
    "state": "decided"
   },
+  "product:verify-baseline#1": {
+   "adapter": "internal",
+   "checks": [],
+   "claimant": "run:internal",
+   "claimed_at": "2026-11-21T04:02:17.774422Z",
+   "decision": null,
+   "id": "product:verify-baseline#1",
+   "n": 1,
+   "node": "verify-baseline",
+   "packet": "execution/blobs/packets/f854311cb5a5ac92dabd07e6ee08a6834522e4584ac9ca259b16a70ed066b56d.json",
+   "receipt": {
+    "adapter": "script",
+    "recorded_at": "2026-11-21T04:02:17.829075Z"
+   },
+   "result": "execution/blobs/results/1be230fae1686e5f82b9df68aa1dd73aa06c1bea6384b5b75dc6eb3f71774420.json",
+   "run": "product",
+   "state": "submitted"
+  },
   "review-1:review/conformance#1": {
    "adapter": "internal",
    "checks": [],
@@ -383,6 +401,21 @@
    "at": "2026-11-21T04:01:47.385432Z",
    "event": "decision for product:capture-baseline#1",
    "revision": 25
+  },
+  {
+   "at": "2026-11-21T04:02:17.644262Z",
+   "event": "bindings recorded: ['original', 'predecessor', 'repair', 'repo', 'source']",
+   "revision": 26
+  },
+  {
+   "at": "2026-11-21T04:02:17.814848Z",
+   "event": "claim",
+   "revision": 27
+  },
+  {
+   "at": "2026-11-21T04:02:18.352867Z",
+   "event": "result submitted for product:verify-baseline#1",
+   "revision": 29
   }
  ],
  "identity": {
@@ -414,11 +447,23 @@
    },
    "host": "d3-mbp-m5.local",
    "kind": "bindings"
+  },
+  {
+   "at": "2026-11-21T04:02:17.643901Z",
+   "bindings": {
+    "original": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b",
+    "predecessor": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-wal-recovery-amendment",
+    "repair": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair",
+    "repo": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b",
+    "source": "/Users/james/workspace/dixson3/pim"
+   },
+   "host": "d3-mbp-m5.local",
+   "kind": "bindings"
   }
  ],
  "plan_id": "ladybugdb-journal-authority",
  "planning": null,
- "revision": 25,
+ "revision": 29,
  "runs": {
   "product": {
    "created_at": "2026-11-21T03:52:08.840495Z",
@@ -469,9 +514,11 @@
      "state": "pending"
     },
     "verify-baseline": {
-     "attempts": [],
+     "attempts": [
+      "product:verify-baseline#1"
+     ],
      "cycles": 0,
-     "state": "pending"
+     "state": "awaiting-decision"
     }
    },
    "process_digest": null,
