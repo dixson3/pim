@@ -1114,6 +1114,68 @@
   },
   "product:performance-retirement#1": {
    "adapter": "acpx",
+   "checks": [
+    {
+     "argv": [
+      "cargo",
+      "test",
+      "--locked",
+      "-p",
+      "pim-ladybug",
+      "--test",
+      "query_read_contract"
+     ],
+     "exit": 0,
+     "name": "query_read_contract",
+     "output": "\nrunning 8 tests\ntest storage_errors_propagate_and_the_session_stays_usable ... ok\ntest a_write_transaction_reads_its_own_pending_state ... ok\ntest readiness_is_one_read_transaction_with_statements_independent_of_size ... ok\ntest statements_are_prepared_once_per_session_and_the_cache_is_bounded ... ok\ntest a_snapshot_is_stable_across_concurrent_commits_and_checkpoints ... ok\ntest readiness_never_observes_half_of_a_concurrent_command ... ok\ntest native_reads_match_the_reference_projection_including_hidden_state ... ok\ntest point_reads_use_primary_key_scans_not_node_table_scans ... ok\n\ntest result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.58s\n\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s\n     Running tests/query_read_contract.rs (target/debug/build/pim-ladybug/5a09b06f2d9e8207/out/query_read_contract-5a09b06f2d9e8207)\n",
+     "passed": true
+    },
+    {
+     "argv": [
+      "cargo",
+      "test",
+      "--locked",
+      "-p",
+      "pim-ladybug",
+      "--test",
+      "query_write_memory_contract"
+     ],
+     "exit": 0,
+     "name": "query_write_memory_contract",
+     "output": "\nrunning 3 tests\ntest pending_child ... ok\ntest unkeyed_unknown_outcome_is_never_replayed_across_recovery ... ok\ntest durable_commit_with_interrupted_checkpoint_resolves_exactly_once ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.81s\n\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.14s\n     Running tests/query_write_memory_contract.rs (target/debug/build/pim-ladybug/b435a1f9e2c3e3f0/out/query_write_memory_contract-b435a1f9e2c3e3f0)\n",
+     "passed": true
+    },
+    {
+     "argv": [
+      "cargo",
+      "test",
+      "--locked",
+      "-p",
+      "pim-regression",
+      "--test",
+      "journal_authority_parity"
+     ],
+     "exit": 101,
+     "name": "journal_authority_parity",
+     "output": "error: no test target named `journal_authority_parity` in `pim-regression` package\nhelp: available test targets:\n    backend_matrix\n    defaults_retirement\n    exact_stream_persistence\n    ladybug_parity\n    legacy_sqlite_b10_float_roundtrip\n    legacy_sqlite_journal\n    legacy_sqlite_restore_tx\n    legacy_sqlite_safe_open\n    legacy_sqlite_shapes\n    manifest_contract\n    report_contract\n    safeopen_contract\n    surface_smoke\n",
+     "passed": false
+    },
+    {
+     "argv": [
+      "cargo",
+      "test",
+      "--locked",
+      "-p",
+      "pim-regression",
+      "--test",
+      "defaults_retirement"
+     ],
+     "exit": 0,
+     "name": "defaults_retirement",
+     "output": "\nrunning 6 tests\ntest shipped_sources_name_no_sqlite_crate ... ok\ntest no_shipped_crate_depends_on_sqlite ... ok\ntest sqlite_stores_are_refused_unchanged_with_guidance ... ok\ntest implicit_git_history_is_not_abandoned_for_an_empty_store ... ok\ntest implicit_store_outside_git_is_project_local_ladybug ... ok\ntest implicit_store_in_git_is_shared_by_linked_worktrees_and_explicit_git_stays_git ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.18s\n\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.16s\n     Running tests/defaults_retirement.rs (target/debug/build/pim-regression/f0ab043e2db3238e/out/defaults_retirement-f0ab043e2db3238e)\n",
+     "passed": true
+    }
+   ],
    "claimant": "run:acpx",
    "claimed_at": "2026-11-21T07:51:03.532334Z",
    "decision": null,
@@ -1196,9 +1258,9 @@
     },
     "session": "momo-ladybugdb-journal-au-performance-retirement-e0f6a7f9b28f13624fc0"
    },
-   "result": null,
+   "result": "execution/blobs/results/221da5bb0f4447f120cfd8868eb00b50a6a235a8a2d86902d3b51507cb9844e8.json",
    "run": "product",
-   "state": "running"
+   "state": "submitted"
   },
   "product:verify-baseline#1": {
    "adapter": "internal",
@@ -1882,6 +1944,11 @@
    "at": "2026-11-21T07:51:03.638776Z",
    "event": "claim",
    "revision": 91
+  },
+  {
+   "at": "2026-11-21T08:11:53.724046Z",
+   "event": "result submitted for product:performance-retirement#1",
+   "revision": 95
   }
  ],
  "identity": {
@@ -2344,9 +2411,50 @@
      "query_app_contract"
     ]
    }
+  },
+  "product:performance-retirement#1": {
+   "archives": [],
+   "asserted": null,
+   "event_ids": [],
+   "events": [
+    {
+     "at": "2026-11-21T08:11:53.723672Z",
+     "data": {
+      "checks": [
+       {
+        "exit": 0,
+        "name": "query_read_contract",
+        "passed": true
+       },
+       {
+        "exit": 0,
+        "name": "query_write_memory_contract",
+        "passed": true
+       },
+       {
+        "exit": 101,
+        "name": "journal_authority_parity",
+        "passed": false
+       },
+       {
+        "exit": 0,
+        "name": "defaults_retirement",
+        "passed": true
+       }
+      ]
+     },
+     "kind": "check-result",
+     "seq": null,
+     "source": "runner"
+    }
+   ],
+   "heartbeats": 0,
+   "liveness": null,
+   "seq": 0,
+   "verified": null
   }
  },
- "revision": 94,
+ "revision": 95,
  "runs": {
   "product": {
    "created_at": "2026-11-21T03:52:08.840495Z",
@@ -2402,7 +2510,7 @@
       "product:performance-retirement#1"
      ],
      "cycles": 0,
-     "state": "running"
+     "state": "awaiting-decision"
     },
     "verify-all": {
      "attempts": [],
