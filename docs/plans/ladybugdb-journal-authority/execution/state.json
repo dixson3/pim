@@ -228,6 +228,94 @@
    "run": "product",
    "state": "decided"
   },
+  "product:command-journal#2": {
+   "adapter": "acpx",
+   "claimant": "run:acpx",
+   "claimed_at": "2026-11-21T04:41:21.985629Z",
+   "decision": null,
+   "id": "product:command-journal#2",
+   "n": 2,
+   "node": "command-journal",
+   "packet": "execution/blobs/packets/66fe47027149a8f1fbd5535a0866afb5accb50e84bbe1c7b7b6faaa20a0917b4.json",
+   "receipt": {
+    "acpx_version": "0.22.0",
+    "adapter": "acpx",
+    "agent": "pi",
+    "cwd": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b",
+    "deadline": 1795250490.049461,
+    "effective": {
+     "agent": "pi",
+     "config": {},
+     "config_source": "cli",
+     "model": "magpie/claude/claude-opus-5-5",
+     "permission": "approve-all",
+     "session_policy": "fresh-per-attempt",
+     "timeout": 14400
+    },
+    "identity": {
+     "attempt": "product:command-journal#2",
+     "bundle_uid": "6f26baef81144954801f63e81fe973fe",
+     "generation": 1,
+     "group": "attempt:product:command-journal#2",
+     "host": "d3-mbp-m5.local",
+     "location": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-journal-authority",
+     "node": "command-journal",
+     "plan_id": "ladybugdb-journal-authority",
+     "policy": "fresh-per-attempt",
+     "role": "plan-assets/roles/authority-worker.md",
+     "run": "product",
+     "schema": "momotron-session-identity/1",
+     "session_name": "momo-ladybugdb-journal-au-command-journal-060332dced3d812aa90f",
+     "session_plan": {
+      "action": "fresh",
+      "generation": 1,
+      "key": null,
+      "problem": null,
+      "reason": "fresh-per-attempt"
+     }
+    },
+    "launched_at": "2026-11-21T04:41:30.049402Z",
+    "log": "execution/attempts/product@command-journal#2/adapter.log",
+    "native": {
+     "acp_session_id": "01a1fc68-b880-776c-8e66-0d57b25a7536",
+     "acpx_record_id": "a09638cf-b1ae-461d-b1c3-01201d8cc421",
+     "agent_session_id": null,
+     "available": true,
+     "available_model_count": 648,
+     "closed": false,
+     "config_option_ids": [
+      "model",
+      "thought_level"
+     ],
+     "current_model_id": "magpie/claude/claude-opus-5-5",
+     "model_control": "config_option",
+     "usage_tokens": null
+    },
+    "phase": "launched",
+    "pid": 51663,
+    "process": {
+     "pgid": 51663,
+     "started": "Fri Nov 20 20:41:30 2026"
+    },
+    "recorded_at": "2026-11-21T04:41:22.324761Z",
+    "selection": {
+     "acknowledged": true,
+     "effective_model": "magpie/claude/claude-opus-5-5",
+     "options": {
+      "model": {
+       "acknowledged": true,
+       "effective": "magpie/claude/claude-opus-5-5",
+       "requested": "magpie/claude/claude-opus-5-5"
+      }
+     },
+     "requested_model": "magpie/claude/claude-opus-5-5"
+    },
+    "session": "momo-ladybugdb-journal-au-command-journal-060332dced3d812aa90f"
+   },
+   "result": null,
+   "run": "product",
+   "state": "running"
+  },
   "product:verify-baseline#1": {
    "adapter": "internal",
    "checks": [],
@@ -619,6 +707,16 @@
    "at": "2026-11-21T04:40:51.251227Z",
    "event": "decision for product:command-journal#1",
    "revision": 39
+  },
+  {
+   "at": "2026-11-21T04:41:21.540749Z",
+   "event": "bindings recorded: ['original', 'predecessor', 'repair', 'repo', 'source']",
+   "revision": 40
+  },
+  {
+   "at": "2026-11-21T04:41:22.039122Z",
+   "event": "claim",
+   "revision": 41
   }
  ],
  "identity": {
@@ -698,11 +796,23 @@
    },
    "host": "d3-mbp-m5.local",
    "kind": "bindings"
+  },
+  {
+   "at": "2026-11-21T04:41:21.540327Z",
+   "bindings": {
+    "original": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b",
+    "predecessor": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-wal-recovery-amendment",
+    "repair": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair",
+    "repo": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b",
+    "source": "/Users/james/workspace/dixson3/pim"
+   },
+   "host": "d3-mbp-m5.local",
+   "kind": "bindings"
   }
  ],
  "plan_id": "ladybugdb-journal-authority",
  "planning": null,
- "revision": 39,
+ "revision": 44,
  "runs": {
   "product": {
    "created_at": "2026-11-21T03:52:08.840495Z",
@@ -719,10 +829,11 @@
     },
     "command-journal": {
      "attempts": [
-      "product:command-journal#1"
+      "product:command-journal#1",
+      "product:command-journal#2"
      ],
      "cycles": 1,
-     "state": "pending"
+     "state": "running"
     },
     "documents-bindings": {
      "attempts": [],
