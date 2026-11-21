@@ -1,0 +1,53 @@
+{
+  "platform": "darwin",
+  "python": "3.14.10",
+  "passed": 9,
+  "total": 9,
+  "results": [
+    {
+      "test": "t_normal_exit",
+      "status": "passed",
+      "seconds": 0.89
+    },
+    {
+      "test": "t_deadline_kills_tree_including_escaped",
+      "status": "passed",
+      "seconds": 6.94
+    },
+    {
+      "test": "t_sleep_and_clock_jump_invalidate",
+      "status": "passed",
+      "seconds": 2.9
+    },
+    {
+      "test": "t_skew_refused_outside_self_test_and_on_canonical",
+      "status": "passed",
+      "seconds": 0.11
+    },
+    {
+      "test": "t_limits_refused_before_launch",
+      "status": "passed",
+      "seconds": 26.92
+    },
+    {
+      "test": "t_rss_limit_kills",
+      "status": "passed",
+      "seconds": 0.88
+    },
+    {
+      "test": "t_supervisor_loss_kills_group_and_reconcile",
+      "status": "passed",
+      "seconds": 5.95
+    },
+    {
+      "test": "t_detached_survives_controller_and_wait",
+      "status": "passed",
+      "seconds": 2.65
+    },
+    {
+      "test": "t_tampered_ledger_refused",
+      "status": "passed",
+      "seconds": 0.56
+    }
+  ]
+}

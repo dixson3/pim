@@ -1,0 +1,2 @@
+Linux e7dff1bb3c1f 7.2.7-200.fc44.aarch64 #1 SMP PREEMPT_DYNAMIC Mon Sep 21 18:21:52 UTC 2026 x86_64 GNU/Linux
+PRETTY_NAME="Debian GNU/Linux 13 (trixie)"

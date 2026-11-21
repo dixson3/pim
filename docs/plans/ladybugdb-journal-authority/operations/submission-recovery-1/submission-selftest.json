@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "name": "wait-for-exit-before-submit",
+      "passed": true
+    },
+    {
+      "name": "missing-result-no-submit",
+      "passed": true
+    },
+    {
+      "name": "unknown-ownership-stops",
+      "passed": true
+    },
+    {
+      "name": "overdue-live-worker-stops",
+      "passed": true
+    },
+    {
+      "name": "active-native-session-stops",
+      "passed": true
+    },
+    {
+      "name": "submit-failure-stops",
+      "passed": true
+    }
+  ]
+}
