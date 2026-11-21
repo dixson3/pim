@@ -1,0 +1,16 @@
+{
+  "decision": "accept",
+  "reason": "The frozen script node (verify.py --suite baseline, unmodified since freeze commit 425683d) finished with status succeeded. It checked that the native pin matched the approved baseline, that all 354 frozen-manifest files in the working tree matched current-source-hashes.json, that baseline.json source_files equals that manifest with predecessors_preserved=true, that the archive sha256 matched, and that each manifest file exists in the dirty-source archive with identical bytes and no duplicate members. Any failed check would have raised and written status failed. The plan defines no extra checks for this script node, and receipts.json is [] as expected because the baseline suite runs no subprocess commands. This result comes from the formal node run, not the read-only pre-check reported by capture-baseline. Source identity matches the capture-baseline output. Baseline capture happened before any shipping edits (implementation_started=false).",
+  "evidence": [
+    "result.json/script.log: status=succeeded, suite=baseline, summary 'Frozen baseline checks passed', elapsed 0.36s",
+    "result source_sha256 bd97a5e534e3a90c7c9405e4afd60fb07918216f2c344142ad42d8f4e11a68eb equals capture-baseline output source_sha256",
+    "budget_sha256 8585d33e... recomputed from plan-assets/performance-budget.json and matched",
+    ".authority-evidence/baseline.json sha256 recomputed as 30fd085c... and matched capture-baseline baseline_sha256",
+    ".authority-evidence/baseline-source.tar.gz sha256 recomputed as 964ae351... and matched baseline.json archive_sha256 and capture-baseline archive_sha256",
+    "baseline.json source_files equals references/authority-rescope/current-source-hashes.json files (354 entries); predecessors_preserved=true",
+    "plan-assets/, references/ and plan.yaml show no git modifications; verify.py was last changed at freeze commit 425683d",
+    "repo HEAD 1dcdd08d611a2c25b00b5d7a90a6d98a97b429c3 on impl/ladybugdb-option-b, matching the capture-baseline head",
+    "artifacts/receipts.json = [] (baseline suite runs no subprocess commands); the plan defines no checks for this script executor",
+    "capture-baseline dependency: implementation_started=false, 175 .repair-evidence files unchanged, predecessors preserved"
+  ]
+}

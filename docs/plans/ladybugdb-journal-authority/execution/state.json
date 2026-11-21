@@ -125,7 +125,26 @@
    "checks": [],
    "claimant": "run:internal",
    "claimed_at": "2026-11-21T04:02:17.774422Z",
-   "decision": null,
+   "decision": {
+    "at": "2026-11-21T04:04:01.030364Z",
+    "controller": "agent-controller",
+    "decision": "accept",
+    "effect": "succeeded",
+    "evidence": [
+     "result.json/script.log: status=succeeded, suite=baseline, summary 'Frozen baseline checks passed', elapsed 0.36s",
+     "result source_sha256 bd97a5e534e3a90c7c9405e4afd60fb07918216f2c344142ad42d8f4e11a68eb equals capture-baseline output source_sha256",
+     "budget_sha256 8585d33e... recomputed from plan-assets/performance-budget.json and matched",
+     ".authority-evidence/baseline.json sha256 recomputed as 30fd085c... and matched capture-baseline baseline_sha256",
+     ".authority-evidence/baseline-source.tar.gz sha256 recomputed as 964ae351... and matched baseline.json archive_sha256 and capture-baseline archive_sha256",
+     "baseline.json source_files equals references/authority-rescope/current-source-hashes.json files (354 entries); predecessors_preserved=true",
+     "plan-assets/, references/ and plan.yaml show no git modifications; verify.py was last changed at freeze commit 425683d",
+     "repo HEAD 1dcdd08d611a2c25b00b5d7a90a6d98a97b429c3 on impl/ladybugdb-option-b, matching the capture-baseline head",
+     "artifacts/receipts.json = [] (baseline suite runs no subprocess commands); the plan defines no checks for this script executor",
+     "capture-baseline dependency: implementation_started=false, 175 .repair-evidence files unchanged, predecessors preserved"
+    ],
+    "reason": "The frozen script node (verify.py --suite baseline, unmodified since freeze commit 425683d) finished with status succeeded. It checked that the native pin matched the approved baseline, that all 354 frozen-manifest files in the working tree matched current-source-hashes.json, that baseline.json source_files equals that manifest with predecessors_preserved=true, that the archive sha256 matched, and that each manifest file exists in the dirty-source archive with identical bytes and no duplicate members. Any failed check would have raised and written status failed. The plan defines no extra checks for this script node, and receipts.json is [] as expected because the baseline suite runs no subprocess commands. This result comes from the formal node run, not the read-only pre-check reported by capture-baseline. Source identity matches the capture-baseline output. Baseline capture happened before any shipping edits (implementation_started=false).",
+    "revision": 31
+   },
    "id": "product:verify-baseline#1",
    "n": 1,
    "node": "verify-baseline",
@@ -136,7 +155,7 @@
    },
    "result": "execution/blobs/results/1be230fae1686e5f82b9df68aa1dd73aa06c1bea6384b5b75dc6eb3f71774420.json",
    "run": "product",
-   "state": "submitted"
+   "state": "decided"
   },
   "review-1:review/conformance#1": {
    "adapter": "internal",
@@ -268,6 +287,26 @@
    ],
    "reason": "Worker status is succeeded and the node declares no acceptance checks (checks: []). The baseline evidence was checked independently and read-only. The frozen plan-assets/verify.py check_baseline, imported without writing bytecode, passes against the bound repo: all 354 frozen-manifest files match the working tree, baseline.json source_files equals the manifest, predecessors_preserved is true, and the archive hash and per-member hashes match. The archive contains every non-ignored tracked and untracked file except the declared excludes (.repair-evidence/, .authority-evidence/, .ruff_cache/). The only working-tree paths missing from it are exactly the 20 deleted tracked paths, which are preserved in HEAD and the tracked diff. All 175 .repair-evidence files still match the predecessor manifest hashes. HEAD is unchanged at 1dcdd08d with no commits, and the tracked diff of the current tree still hashes to 5b76a847, so no shipping edits were made. baseline.json records the source identity (HEAD, branch, frozen source_digest, native pin) and the C2 replaced / C8 amended supersession from journal-authority-contract.md. The formal verify-baseline node is still pending and independent; this acceptance does not replace it.",
    "revision": 25
+  },
+  "product:verify-baseline#1": {
+   "at": "2026-11-21T04:04:01.030364Z",
+   "controller": "agent-controller",
+   "decision": "accept",
+   "effect": "succeeded",
+   "evidence": [
+    "result.json/script.log: status=succeeded, suite=baseline, summary 'Frozen baseline checks passed', elapsed 0.36s",
+    "result source_sha256 bd97a5e534e3a90c7c9405e4afd60fb07918216f2c344142ad42d8f4e11a68eb equals capture-baseline output source_sha256",
+    "budget_sha256 8585d33e... recomputed from plan-assets/performance-budget.json and matched",
+    ".authority-evidence/baseline.json sha256 recomputed as 30fd085c... and matched capture-baseline baseline_sha256",
+    ".authority-evidence/baseline-source.tar.gz sha256 recomputed as 964ae351... and matched baseline.json archive_sha256 and capture-baseline archive_sha256",
+    "baseline.json source_files equals references/authority-rescope/current-source-hashes.json files (354 entries); predecessors_preserved=true",
+    "plan-assets/, references/ and plan.yaml show no git modifications; verify.py was last changed at freeze commit 425683d",
+    "repo HEAD 1dcdd08d611a2c25b00b5d7a90a6d98a97b429c3 on impl/ladybugdb-option-b, matching the capture-baseline head",
+    "artifacts/receipts.json = [] (baseline suite runs no subprocess commands); the plan defines no checks for this script executor",
+    "capture-baseline dependency: implementation_started=false, 175 .repair-evidence files unchanged, predecessors preserved"
+   ],
+   "reason": "The frozen script node (verify.py --suite baseline, unmodified since freeze commit 425683d) finished with status succeeded. It checked that the native pin matched the approved baseline, that all 354 frozen-manifest files in the working tree matched current-source-hashes.json, that baseline.json source_files equals that manifest with predecessors_preserved=true, that the archive sha256 matched, and that each manifest file exists in the dirty-source archive with identical bytes and no duplicate members. Any failed check would have raised and written status failed. The plan defines no extra checks for this script node, and receipts.json is [] as expected because the baseline suite runs no subprocess commands. This result comes from the formal node run, not the read-only pre-check reported by capture-baseline. Source identity matches the capture-baseline output. Baseline capture happened before any shipping edits (implementation_started=false).",
+   "revision": 31
   },
   "review-1:review/conformance#1": {
    "at": "2026-11-21T03:44:03.466326Z",
@@ -416,6 +455,16 @@
    "at": "2026-11-21T04:02:18.352867Z",
    "event": "result submitted for product:verify-baseline#1",
    "revision": 29
+  },
+  {
+   "at": "2026-11-21T04:02:48.610666Z",
+   "event": "bindings recorded: ['original', 'predecessor', 'repair', 'repo', 'source']",
+   "revision": 30
+  },
+  {
+   "at": "2026-11-21T04:04:01.030502Z",
+   "event": "decision for product:verify-baseline#1",
+   "revision": 31
   }
  ],
  "identity": {
@@ -459,11 +508,23 @@
    },
    "host": "d3-mbp-m5.local",
    "kind": "bindings"
+  },
+  {
+   "at": "2026-11-21T04:02:48.610300Z",
+   "bindings": {
+    "original": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b",
+    "predecessor": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-wal-recovery-amendment",
+    "repair": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair",
+    "repo": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b",
+    "source": "/Users/james/workspace/dixson3/pim"
+   },
+   "host": "d3-mbp-m5.local",
+   "kind": "bindings"
   }
  ],
  "plan_id": "ladybugdb-journal-authority",
  "planning": null,
- "revision": 29,
+ "revision": 31,
  "runs": {
   "product": {
    "created_at": "2026-11-21T03:52:08.840495Z",
@@ -518,7 +579,7 @@
       "product:verify-baseline#1"
      ],
      "cycles": 0,
-     "state": "awaiting-decision"
+     "state": "succeeded"
     }
    },
    "process_digest": null,
