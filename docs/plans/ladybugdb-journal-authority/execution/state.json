@@ -124,7 +124,27 @@
    "adapter": "acpx",
    "claimant": "run:acpx",
    "claimed_at": "2026-11-21T04:04:31.710874Z",
-   "decision": null,
+   "decision": {
+    "at": "2026-11-21T04:40:51.251034Z",
+    "controller": "agent-controller",
+    "decision": "retry",
+    "effect": "retry 1/1",
+    "evidence": [
+     "result.json status=succeeded; identical to controller-packet worker_result",
+     "controller-packet.json checks=[] although plan.yaml node command-journal declares checks command_outcome_contract and command_authority_contract (cargo test --locked, timeout 1800)",
+     "execution/state.json attempts['product:command-journal#1']: keys lack 'checks', state=submitted; last events: claim rev33, bindings rev37, 'resume reconciliation' rev38 with no 'result submitted for product:command-journal#1' event",
+     "momotron_lib/runner.py submit() runs run_checks; ledger.py resume reconciliation records the recovered result without checks; runner accept gate treats absent checks as no failures",
+     "shasum -c of result.outputs.changed_file_sha256 against /Users/james/workspace/dixson3/pim-ladybugdb-option-b: 5 FAILED (pim-core lib.rs, pim-core authority.rs, command_outcome_contract.rs, pim-git authority.rs, command_authority_contract.rs); all others OK",
+     "stat: those 5 files mtime 2026-11-20 20:37:10, after result.json 20:36:48; adapter.log final notice: 'pi-lens deferred format applied to 4 file(s): lib.rs, command_outcome_contract.rs, authority.rs, command_authority_contract.rs'",
+     "artifacts/command-journal-vs-baseline.diff added-content sha256 matches the submitted hashes (d1e37ef8..., 38a8299e..., 4d1d7527..., a1de48b8...); current files differ in whitespace/commas/braces only, plus one reordered 'use pim_git::GitJournal' import",
+     "result.outputs.evidence_sha256 and artifact_sha256: all match on disk",
+     "result limitations: Linux x86_64 userspace under emulation on aarch64 kernel in podman VM; supervisor self-tests darwin only; overview index.html/overview.md not regenerated (render.mjs fails on pre-existing 'issue' source)",
+     "fault_campaigns_run=0; canonical fault ledger not created",
+     "capture-baseline#1 accepted at 2026-11-21T04:01:47Z; command-journal#1 claimed at 04:04:31Z"
+    ],
+    "reason": "Not acceptable as submitted, but fixable within the remaining rework budget (node rework max_cycles=1, this is attempt #1). (1) The node declares two acceptance checks (command_outcome_contract, command_authority_contract), but they were never runner-verified. The attempt's result was recorded through 'resume reconciliation' (revision 38), which records the result without calling run_checks. state.json attempts['product:command-journal#1'] has no 'checks' field, and controller-packet checks=[]. Under the role's rule, worker-reported pass counts cannot replace runner-verified checks. (2) Source identity no longer matches the submitted evidence. After result.json was written (20:36:48), the worker harness's pi-lens 'deferred format' rewrote crates/pim-core/src/lib.rs, crates/pim-core/src/authority.rs, crates/pim-core/tests/command_outcome_contract.rs, crates/pim-git/src/authority.rs and crates/pim-git/tests/command_authority_contract.rs at 20:37:10. Their sha256 values now differ from result.outputs.changed_file_sha256, so the recorded test logs describe a source tree that no longer exists. The changes appear to be formatting only: compared with the submitted diff artifact, the token streams are equal once whitespace, commas and braces are ignored, except one reordered 'use pim_git::GitJournal' import. The defect is therefore a fixable evidence/identity gap, not a demonstrated semantic failure. Retry requirements: no further product redesign. Make the current tree final with formatting settled before hashing. Re-run the two declared checks plus the full pim-core/pim-git suites and clippy on that exact tree. Re-record changed-file hashes and the diff against the baseline, and resubmit through the normal submit path so the runner executes and records the declared checks. Write new evidence under .authority-evidence/command-journal without overwriting .repair-evidence or the baseline files. Items the retry must carry forward and report honestly, for later nodes and final acceptance: the Linux evidence ran x86_64 userspace under emulation on an aarch64 Fedora kernel inside the podman VM (XFS), so it is not a native x86_64 Linux host, and the supervisor self-tests ran on darwin only; overview index.html/overview.md were not regenerated because render.mjs fails on a pre-existing 'issue' source. No fault campaign was launched and no canonical fault ledger exists, so no part of the 12-scenario/120 s/1800 s/3600 s/2 GiB budget is consumed. Baseline capture (accepted, 03:57-04:01Z) precedes this node's claim (04:04Z).",
+    "revision": 39
+   },
    "id": "product:command-journal#1",
    "n": 1,
    "node": "command-journal",
@@ -204,9 +224,9 @@
     },
     "session": "momo-ladybugdb-journal-au-command-journal-99105d9135704a9cd039"
    },
-   "result": null,
+   "result": "execution/blobs/results/61157e5df9ded7b625b436542611fb7e075acf4234aac02ff8d5caa1eb042d4e.json",
    "run": "product",
-   "state": "running"
+   "state": "decided"
   },
   "product:verify-baseline#1": {
    "adapter": "internal",
@@ -375,6 +395,27 @@
    ],
    "reason": "Worker status is succeeded and the node declares no acceptance checks (checks: []). The baseline evidence was checked independently and read-only. The frozen plan-assets/verify.py check_baseline, imported without writing bytecode, passes against the bound repo: all 354 frozen-manifest files match the working tree, baseline.json source_files equals the manifest, predecessors_preserved is true, and the archive hash and per-member hashes match. The archive contains every non-ignored tracked and untracked file except the declared excludes (.repair-evidence/, .authority-evidence/, .ruff_cache/). The only working-tree paths missing from it are exactly the 20 deleted tracked paths, which are preserved in HEAD and the tracked diff. All 175 .repair-evidence files still match the predecessor manifest hashes. HEAD is unchanged at 1dcdd08d with no commits, and the tracked diff of the current tree still hashes to 5b76a847, so no shipping edits were made. baseline.json records the source identity (HEAD, branch, frozen source_digest, native pin) and the C2 replaced / C8 amended supersession from journal-authority-contract.md. The formal verify-baseline node is still pending and independent; this acceptance does not replace it.",
    "revision": 25
+  },
+  "product:command-journal#1": {
+   "at": "2026-11-21T04:40:51.251034Z",
+   "controller": "agent-controller",
+   "decision": "retry",
+   "effect": "retry 1/1",
+   "evidence": [
+    "result.json status=succeeded; identical to controller-packet worker_result",
+    "controller-packet.json checks=[] although plan.yaml node command-journal declares checks command_outcome_contract and command_authority_contract (cargo test --locked, timeout 1800)",
+    "execution/state.json attempts['product:command-journal#1']: keys lack 'checks', state=submitted; last events: claim rev33, bindings rev37, 'resume reconciliation' rev38 with no 'result submitted for product:command-journal#1' event",
+    "momotron_lib/runner.py submit() runs run_checks; ledger.py resume reconciliation records the recovered result without checks; runner accept gate treats absent checks as no failures",
+    "shasum -c of result.outputs.changed_file_sha256 against /Users/james/workspace/dixson3/pim-ladybugdb-option-b: 5 FAILED (pim-core lib.rs, pim-core authority.rs, command_outcome_contract.rs, pim-git authority.rs, command_authority_contract.rs); all others OK",
+    "stat: those 5 files mtime 2026-11-20 20:37:10, after result.json 20:36:48; adapter.log final notice: 'pi-lens deferred format applied to 4 file(s): lib.rs, command_outcome_contract.rs, authority.rs, command_authority_contract.rs'",
+    "artifacts/command-journal-vs-baseline.diff added-content sha256 matches the submitted hashes (d1e37ef8..., 38a8299e..., 4d1d7527..., a1de48b8...); current files differ in whitespace/commas/braces only, plus one reordered 'use pim_git::GitJournal' import",
+    "result.outputs.evidence_sha256 and artifact_sha256: all match on disk",
+    "result limitations: Linux x86_64 userspace under emulation on aarch64 kernel in podman VM; supervisor self-tests darwin only; overview index.html/overview.md not regenerated (render.mjs fails on pre-existing 'issue' source)",
+    "fault_campaigns_run=0; canonical fault ledger not created",
+    "capture-baseline#1 accepted at 2026-11-21T04:01:47Z; command-journal#1 claimed at 04:04:31Z"
+   ],
+   "reason": "Not acceptable as submitted, but fixable within the remaining rework budget (node rework max_cycles=1, this is attempt #1). (1) The node declares two acceptance checks (command_outcome_contract, command_authority_contract), but they were never runner-verified. The attempt's result was recorded through 'resume reconciliation' (revision 38), which records the result without calling run_checks. state.json attempts['product:command-journal#1'] has no 'checks' field, and controller-packet checks=[]. Under the role's rule, worker-reported pass counts cannot replace runner-verified checks. (2) Source identity no longer matches the submitted evidence. After result.json was written (20:36:48), the worker harness's pi-lens 'deferred format' rewrote crates/pim-core/src/lib.rs, crates/pim-core/src/authority.rs, crates/pim-core/tests/command_outcome_contract.rs, crates/pim-git/src/authority.rs and crates/pim-git/tests/command_authority_contract.rs at 20:37:10. Their sha256 values now differ from result.outputs.changed_file_sha256, so the recorded test logs describe a source tree that no longer exists. The changes appear to be formatting only: compared with the submitted diff artifact, the token streams are equal once whitespace, commas and braces are ignored, except one reordered 'use pim_git::GitJournal' import. The defect is therefore a fixable evidence/identity gap, not a demonstrated semantic failure. Retry requirements: no further product redesign. Make the current tree final with formatting settled before hashing. Re-run the two declared checks plus the full pim-core/pim-git suites and clippy on that exact tree. Re-record changed-file hashes and the diff against the baseline, and resubmit through the normal submit path so the runner executes and records the declared checks. Write new evidence under .authority-evidence/command-journal without overwriting .repair-evidence or the baseline files. Items the retry must carry forward and report honestly, for later nodes and final acceptance: the Linux evidence ran x86_64 userspace under emulation on an aarch64 Fedora kernel inside the podman VM (XFS), so it is not a native x86_64 Linux host, and the supervisor self-tests ran on darwin only; overview index.html/overview.md were not regenerated because render.mjs fails on a pre-existing 'issue' source. No fault campaign was launched and no canonical fault ledger exists, so no part of the 12-scenario/120 s/1800 s/3600 s/2 GiB budget is consumed. Baseline capture (accepted, 03:57-04:01Z) precedes this node's claim (04:04Z).",
+   "revision": 39
   },
   "product:verify-baseline#1": {
    "at": "2026-11-21T04:04:01.030364Z",
@@ -563,6 +604,21 @@
    "at": "2026-11-21T04:04:31.766749Z",
    "event": "claim",
    "revision": 33
+  },
+  {
+   "at": "2026-11-21T04:37:20.729367Z",
+   "event": "bindings recorded: ['original', 'predecessor', 'repair', 'repo', 'source']",
+   "revision": 37
+  },
+  {
+   "at": "2026-11-21T04:37:20.792212Z",
+   "event": "resume reconciliation",
+   "revision": 38
+  },
+  {
+   "at": "2026-11-21T04:40:51.251227Z",
+   "event": "decision for product:command-journal#1",
+   "revision": 39
   }
  ],
  "identity": {
@@ -630,11 +686,23 @@
    },
    "host": "d3-mbp-m5.local",
    "kind": "bindings"
+  },
+  {
+   "at": "2026-11-21T04:37:20.728965Z",
+   "bindings": {
+    "original": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b",
+    "predecessor": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-wal-recovery-amendment",
+    "repair": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair",
+    "repo": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b",
+    "source": "/Users/james/workspace/dixson3/pim"
+   },
+   "host": "d3-mbp-m5.local",
+   "kind": "bindings"
   }
  ],
  "plan_id": "ladybugdb-journal-authority",
  "planning": null,
- "revision": 36,
+ "revision": 39,
  "runs": {
   "product": {
    "created_at": "2026-11-21T03:52:08.840495Z",
@@ -653,8 +721,8 @@
      "attempts": [
       "product:command-journal#1"
      ],
-     "cycles": 0,
-     "state": "running"
+     "cycles": 1,
+     "state": "pending"
     },
     "documents-bindings": {
      "attempts": [],
