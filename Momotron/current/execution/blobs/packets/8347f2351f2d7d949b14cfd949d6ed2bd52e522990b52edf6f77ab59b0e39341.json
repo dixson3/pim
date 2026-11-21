@@ -1,0 +1,139 @@
+{
+ "allowed_operations": [
+  "read-bundle",
+  "write-references",
+  "write-reviews",
+  "write-artifacts"
+ ],
+ "artifact_dir": "/Users/james/workspace/dixson3/pim/Momotron/current/execution/attempts/planning-1@planning~scope~scope#1/artifacts",
+ "attempt": "planning-1:planning/scope/scope#1",
+ "bindings": {},
+ "bundle": "/Users/james/workspace/dixson3/pim/Momotron/current",
+ "checks": [],
+ "definition_digest": "0b6009d5131130fd3dfa78b91d80c73b869da55b9598382617c75a3f6058123d",
+ "dependency_outputs": {
+  "planning/scope/capture": {
+   "artifact_dir": "/Users/james/workspace/dixson3/pim/Momotron/current/execution/attempts/planning-1@planning~scope~capture#1/artifacts",
+   "artifacts": [],
+   "outputs": {
+    "request": "references/request.md"
+   },
+   "state": "succeeded",
+   "summary": "Verbatim operator request recorded."
+  }
+ },
+ "independent": false,
+ "instructions": "Do only this node. Write the result JSON to result_path; put files in artifact_dir. Write permissions are exactly those in write_scope (allowed destinations; protected paths stay read-only), and never resolve a human gate. To ask the operator something, set outputs.questions to a list of strings: the node then waits for human answers and re-runs with them in planning.questions.",
+ "node": {
+  "description": "",
+  "id": "planning/scope/scope",
+  "inputs": [],
+  "kind": "task",
+  "outcomes": [],
+  "outputs": [],
+  "params": {},
+  "process": "planning-scope",
+  "source": {
+   "node": "scope",
+   "process": "planning-scope"
+  },
+  "title": "Scope"
+ },
+ "objective": "Align implementation, specifications and tutorials to file DSNs, JSON configuration and Ladybug persistence, and retire superseded planning material.",
+ "permissions": "You may write only these destinations:\n- /Users/james/workspace/dixson3/pim/Momotron/current/execution/attempts/planning-1@planning~scope~scope#1/result.json \u2014 result JSON (this attempt)\n- /Users/james/workspace/dixson3/pim/Momotron/current/execution/attempts/planning-1@planning~scope~scope#1/artifacts/ \u2014 files you produce (this attempt)\n- /Users/james/workspace/dixson3/pim/Momotron/current/references/ \u2014 bundle references\n- /Users/james/workspace/dixson3/pim/Momotron/current/reviews/ \u2014 bundle reviews\nThese are the only paths under execution/ you may write. Everything below stays read-only, even where it lies inside an allowed directory:\n- /Users/james/workspace/dixson3/pim/Momotron/current/plan.yaml\n- /Users/james/workspace/dixson3/pim/Momotron/current/plan-assets/\n- /Users/james/workspace/dixson3/pim/Momotron/current/processes/\n- /Users/james/workspace/dixson3/pim/Momotron/current/planning/\n- /Users/james/workspace/dixson3/pim/Momotron/current/execution/state.json\n- /Users/james/workspace/dixson3/pim/Momotron/current/execution/blobs/\n- /Users/james/workspace/dixson3/pim/Momotron/current/execution/attempts/ (every other attempt, and this attempt's packet.json)\nNever resolve a human gate or invent operator evidence.",
+ "phase": "planning",
+ "plan_id": "current",
+ "planning": {
+  "candidate": {
+   "at": "2026-11-21T23:08:44.098806Z",
+   "digest": "0b6009d5131130fd3dfa78b91d80c73b869da55b9598382617c75a3f6058123d",
+   "revision": 0,
+   "source": "bootstrap"
+  },
+  "objective": "Align implementation, specifications and tutorials to file DSNs, JSON configuration and Ladybug persistence, and retire superseded planning material.",
+  "params": {},
+  "questions": [],
+  "remaining_revision_rounds": 3,
+  "review_files": [],
+  "reviews": [],
+  "round": 1,
+  "round_kind": "planning",
+  "rounds": [
+   {
+    "candidate_revision": 0,
+    "kind": "planning",
+    "n": 1,
+    "outcome": null,
+    "review_run": null
+   }
+  ],
+  "status": "active"
+ },
+ "process_dir": "/Users/james/workspace/dixson3/pim/Momotron/current/planning/workflow/planning-scope",
+ "result_path": "/Users/james/workspace/dixson3/pim/Momotron/current/execution/attempts/planning-1@planning~scope~scope#1/result.json",
+ "result_schema": {
+  "additionalProperties": false,
+  "properties": {
+   "artifacts": {
+    "items": {
+     "type": "string"
+    },
+    "type": "array"
+   },
+   "outputs": {
+    "type": "object"
+   },
+   "status": {
+    "enum": [
+     "succeeded",
+     "failed"
+    ]
+   },
+   "summary": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "status"
+  ],
+  "type": "object"
+ },
+ "role": {
+  "path": "planning/workflow/planning-scope/agents/scoper.md",
+  "text": "# Scoper (planning-scope)\n\nFrom the packet objective and `references/request.md`, write `references/scope.md`: in scope, out of scope, constraints, open questions and the decisions already made. If you need a decision only the operator can make, set `outputs.questions` to a list of strings and stop; the node waits for human answers and re-runs with them in `planning.questions`. Never answer your own questions.\n\nResult: `status: succeeded`, `outputs.scope` = the path. A human approves the scope at the next gate; scope approval never approves the plan.\n"
+ },
+ "run": "planning-1",
+ "run_kind": "planning",
+ "schema": "momotron-packet/1",
+ "session": null,
+ "working_dir": "/Users/james/workspace/dixson3/pim/Momotron/current",
+ "write_scope": {
+  "allowed": [
+   {
+    "path": "/Users/james/workspace/dixson3/pim/Momotron/current/execution/attempts/planning-1@planning~scope~scope#1/result.json",
+    "what": "result JSON (this attempt)"
+   },
+   {
+    "path": "/Users/james/workspace/dixson3/pim/Momotron/current/execution/attempts/planning-1@planning~scope~scope#1/artifacts/",
+    "what": "files you produce (this attempt)"
+   },
+   {
+    "path": "/Users/james/workspace/dixson3/pim/Momotron/current/references/",
+    "what": "bundle references"
+   },
+   {
+    "path": "/Users/james/workspace/dixson3/pim/Momotron/current/reviews/",
+    "what": "bundle reviews"
+   }
+  ],
+  "protected": [
+   "/Users/james/workspace/dixson3/pim/Momotron/current/plan.yaml",
+   "/Users/james/workspace/dixson3/pim/Momotron/current/plan-assets/",
+   "/Users/james/workspace/dixson3/pim/Momotron/current/processes/",
+   "/Users/james/workspace/dixson3/pim/Momotron/current/planning/",
+   "/Users/james/workspace/dixson3/pim/Momotron/current/execution/state.json",
+   "/Users/james/workspace/dixson3/pim/Momotron/current/execution/blobs/",
+   "/Users/james/workspace/dixson3/pim/Momotron/current/execution/attempts/ (every other attempt, and this attempt's packet.json)"
+  ]
+ }
+}

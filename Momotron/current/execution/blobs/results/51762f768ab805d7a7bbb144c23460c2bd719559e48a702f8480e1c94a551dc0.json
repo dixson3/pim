@@ -1,0 +1,12 @@
+{
+ "artifacts": [],
+ "outputs": {
+  "candidate_digest": "6b201cfd6851e8139b846c3f6eaa73f44587498888a17894d3451e514c0b1d98",
+  "candidate_revision": 1,
+  "outcome": "revision-requested",
+  "review_run": "review-1",
+  "route": "revision-requested"
+ },
+ "status": "succeeded",
+ "summary": "review review-1 ended revision-required"
+}

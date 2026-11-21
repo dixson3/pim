@@ -1,0 +1,1 @@
+Use a worker implementation step and controller assessment step. Require the master-session preservation receipt with a successful readback and an ADR inventory with disposition of the former plan objectives before accepting the cleanup.
