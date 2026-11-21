@@ -1,6 +1,6 @@
 # Journal-authority implementation handoff
 
-Status: conformance, independent review and portability passed. James Dixson approved the reviewed definition with **approve and proceed** on 2026-11-21. Execution is authorized in the isolated checkout; the replacement controller is being started.
+Status: conformance, independent review and portability passed. James Dixson approved the reviewed definition with **approve and proceed** on 2026-11-21. Execution has started in the isolated checkout with pi ACPX Opus 5.5 workers and an independent controller. The initial active attempt is `capture-baseline#1`; see [execution handoff](execution-handoff.md) and the native ledger for current status.
 
 Reviewed definition: `20351dbe74cc0427680a415c0c1ee5faec7d77636a4aa8c2b93082fcfd779bf1`.
 
