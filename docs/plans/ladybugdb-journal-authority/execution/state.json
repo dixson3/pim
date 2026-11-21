@@ -867,7 +867,28 @@
    ],
    "claimant": "run:acpx",
    "claimed_at": "2026-11-21T06:12:46.762971Z",
-   "decision": null,
+   "decision": {
+    "at": "2026-11-21T06:33:39.911762Z",
+    "controller": "agent-controller",
+    "decision": "accept",
+    "effect": "succeeded",
+    "evidence": [
+     "controller-packet.json checks: command_outcome_contract exit 0 (10 passed), owner_contract exit 0 (16 passed, 6.96s, includes many_client_processes_share_one_owner_with_their_own_identities and auto_started_owner_does_not_inherit_client_descriptors), query_snapshot_contract exit 0 (4 passed), query_app_contract exit 0 (2 passed)",
+     "packet.json declares exactly these four checks (cwd repo=/Users/james/workspace/dixson3/pim-ladybugdb-option-b, timeout 1800)",
+     "artifacts/changed-files.sha256: 16/16 OK against working tree; diff vs attempt #1 manifest limited to crates/pim-owner/src/client.rs and crates/pim-owner/tests/owner_contract.rs",
+     "artifacts/artifact-sha256.txt: all entries OK; evidence/tree-pre.sha256 == tree-post.sha256; no product file newer than result.json",
+     "crates/pim-owner/src/client.rs:295-330 spawn_owner pre_exec FD_CLOEXEC loop and inherited_fd_limit",
+     "crates/pim-owner/tests/owner_contract.rs:390-447 many-client test unchanged in strength (n=8, idle timeout 60000 ms, 24 creates, one generation, state running)",
+     "artifacts/evidence/negative-control/*-neg.log: regression test FAILED without fix (10.82s); lsof dumps retained",
+     "artifacts/evidence/stress: 51 logs, 0 with test result FAILED",
+     "artifacts/evidence/prior-evidence-pre.sha256 == prior-evidence-post.sha256, all OK",
+     "attempt product@owner-client-outcomes#1 decision.json: retry for runner owner_contract failure; preserved as history",
+     "fault_budget_consumed: 0 scenarios / 0 fault s / 0 campaign s; no fault ledger entry",
+     "Limitations: macOS arm64 only (Linux not run); docs/overview unchanged; worker-only receipts for full crates/clippy/workspace"
+    ],
+    "reason": "The worker status is succeeded, and the runner recorded all four acceptance checks declared for owner-client-outcomes as exit 0 with none ignored or filtered: command_outcome_contract 10/10, owner_contract 16/16 in 6.96 s, query_snapshot_contract 4/4 and query_app_contract 2/2. That clears the attempt #1 retry condition, a runner pass of owner_contract. The retry found a product cause and fixed it. A detached, auto-started pim-owner serve inherited non-CLOEXEC descriptors from its spawning client, including another concurrently spawned child's stdout/stderr pipe, and held them until its 60 s idle exit. lsof evidence is under negative-control/. spawn_owner now marks fds 3 up to the soft RLIMIT_NOFILE (clamped to 2^20) FD_CLOEXEC after setsid. The many-client test was not weakened, retimed or narrowed. It still uses 8 clients, the 60000 ms idle timeout, 24 creates, one generation and the state=running assertion. A new regression test, auto_started_owner_does_not_inherit_client_descriptors, fails without the fix (Err(Timeout), 10.82 s; raw log retained) and passes with it in the runner. The source matches the submission. All 16 files in changed-files.sha256 verify against the working tree, and only client.rs and owner_contract.rs differ from attempt #1. No product file is newer than result.json. tree-pre equals tree-post, and every artifact hash in artifact-sha256.txt verifies. The prior-evidence pre/post manifests are identical and verify, so .repair-evidence and attempt-1 evidence are preserved. Attempt #1 is kept as blocked/retried history. Node scope (client command identity, typed outcomes, no-event and maintenance commands, pending write blocking, journal/applied heads in coherent snapshots, owner lifetime and independent stores) is covered by the named command_outcome_contract tests and the snapshot/app contracts. No fault campaign ran, and the fault, scenario and RSS budgets were not used. There were no product commits and no real-store contact, and this was the one permitted rework cycle. Limitations stand as reported and are not acceptance criteria of this node: evidence is macOS arm64 only with no Linux receipt, docs/overview was not updated (the change corrects owner lifetime behavior, not an ADR), and an unrelated pre-existing orphan recovery_contract process was left alone. Full-crate, clippy and workspace results are worker receipts only.",
+    "revision": 81
+   },
    "id": "product:owner-client-outcomes#2",
    "n": 2,
    "node": "owner-client-outcomes",
@@ -949,7 +970,7 @@
    },
    "result": "execution/blobs/results/99d158093c186a18f636962f41489fbb144022afde032b764800b13033afe985.json",
    "run": "product",
-   "state": "submitted"
+   "state": "decided"
   },
   "product:verify-baseline#1": {
    "adapter": "internal",
@@ -1217,6 +1238,28 @@
    ],
    "reason": "Worker status is succeeded, but the runner-recorded acceptance check owner_contract failed (exit 101), so the attempt cannot be accepted. In the runner, many_client_processes_share_one_owner_with_their_own_identities ran for more than 60 s and failed at crates/pim-owner/tests/owner_contract.rs:386, where owner status was \"stopped\" and the test expected \"running\". The test starts its owner with --owner-idle-timeout-ms 60000. Every client returned 0, all clients reached one owner generation and all 24 creates were present. The owner had then stopped before the status query. The worker's own receipt reports the same target at 15/15 in 6.51 s, so its summary disagrees with the runner. Either the 8-client concurrent startup/commit path hangs intermittently on this tree, or the owner is not kept alive for that test. Both are plausibly fixable within this node's scope: owner lifetime is part of the node and owner_contract.rs is one of its changed files. Nothing points to infeasibility, a budget violation or a scope change. This is attempt #1, no fault campaign ran and no fault budget was used. The other three required checks passed in the runner: command_outcome_contract 10/10, query_snapshot_contract 4/4 and query_app_contract 2/2. The retry must find and fix the cause of the slow many-client run, or the premature owner exit, and get a runner pass of owner_contract. It must not weaken the test, lengthen its timeouts to hide the problem, or narrow it. Record any repeat under .authority-evidence/owner-client-outcomes/attempt-2 and keep attempt-1 as history.",
    "revision": 73
+  },
+  "product:owner-client-outcomes#2": {
+   "at": "2026-11-21T06:33:39.911762Z",
+   "controller": "agent-controller",
+   "decision": "accept",
+   "effect": "succeeded",
+   "evidence": [
+    "controller-packet.json checks: command_outcome_contract exit 0 (10 passed), owner_contract exit 0 (16 passed, 6.96s, includes many_client_processes_share_one_owner_with_their_own_identities and auto_started_owner_does_not_inherit_client_descriptors), query_snapshot_contract exit 0 (4 passed), query_app_contract exit 0 (2 passed)",
+    "packet.json declares exactly these four checks (cwd repo=/Users/james/workspace/dixson3/pim-ladybugdb-option-b, timeout 1800)",
+    "artifacts/changed-files.sha256: 16/16 OK against working tree; diff vs attempt #1 manifest limited to crates/pim-owner/src/client.rs and crates/pim-owner/tests/owner_contract.rs",
+    "artifacts/artifact-sha256.txt: all entries OK; evidence/tree-pre.sha256 == tree-post.sha256; no product file newer than result.json",
+    "crates/pim-owner/src/client.rs:295-330 spawn_owner pre_exec FD_CLOEXEC loop and inherited_fd_limit",
+    "crates/pim-owner/tests/owner_contract.rs:390-447 many-client test unchanged in strength (n=8, idle timeout 60000 ms, 24 creates, one generation, state running)",
+    "artifacts/evidence/negative-control/*-neg.log: regression test FAILED without fix (10.82s); lsof dumps retained",
+    "artifacts/evidence/stress: 51 logs, 0 with test result FAILED",
+    "artifacts/evidence/prior-evidence-pre.sha256 == prior-evidence-post.sha256, all OK",
+    "attempt product@owner-client-outcomes#1 decision.json: retry for runner owner_contract failure; preserved as history",
+    "fault_budget_consumed: 0 scenarios / 0 fault s / 0 campaign s; no fault ledger entry",
+    "Limitations: macOS arm64 only (Linux not run); docs/overview unchanged; worker-only receipts for full crates/clippy/workspace"
+   ],
+   "reason": "The worker status is succeeded, and the runner recorded all four acceptance checks declared for owner-client-outcomes as exit 0 with none ignored or filtered: command_outcome_contract 10/10, owner_contract 16/16 in 6.96 s, query_snapshot_contract 4/4 and query_app_contract 2/2. That clears the attempt #1 retry condition, a runner pass of owner_contract. The retry found a product cause and fixed it. A detached, auto-started pim-owner serve inherited non-CLOEXEC descriptors from its spawning client, including another concurrently spawned child's stdout/stderr pipe, and held them until its 60 s idle exit. lsof evidence is under negative-control/. spawn_owner now marks fds 3 up to the soft RLIMIT_NOFILE (clamped to 2^20) FD_CLOEXEC after setsid. The many-client test was not weakened, retimed or narrowed. It still uses 8 clients, the 60000 ms idle timeout, 24 creates, one generation and the state=running assertion. A new regression test, auto_started_owner_does_not_inherit_client_descriptors, fails without the fix (Err(Timeout), 10.82 s; raw log retained) and passes with it in the runner. The source matches the submission. All 16 files in changed-files.sha256 verify against the working tree, and only client.rs and owner_contract.rs differ from attempt #1. No product file is newer than result.json. tree-pre equals tree-post, and every artifact hash in artifact-sha256.txt verifies. The prior-evidence pre/post manifests are identical and verify, so .repair-evidence and attempt-1 evidence are preserved. Attempt #1 is kept as blocked/retried history. Node scope (client command identity, typed outcomes, no-event and maintenance commands, pending write blocking, journal/applied heads in coherent snapshots, owner lifetime and independent stores) is covered by the named command_outcome_contract tests and the snapshot/app contracts. No fault campaign ran, and the fault, scenario and RSS budgets were not used. There were no product commits and no real-store contact, and this was the one permitted rework cycle. Limitations stand as reported and are not acceptance criteria of this node: evidence is macOS arm64 only with no Linux receipt, docs/overview was not updated (the change corrects owner lifetime behavior, not an ADR), and an unrelated pre-existing orphan recovery_contract process was left alone. Full-crate, clippy and workspace results are worker receipts only.",
+   "revision": 81
   },
   "product:verify-baseline#1": {
    "at": "2026-11-21T04:04:01.030364Z",
@@ -1545,6 +1588,16 @@
    "at": "2026-11-21T06:31:55.533898Z",
    "event": "result submitted for product:owner-client-outcomes#2",
    "revision": 79
+  },
+  {
+   "at": "2026-11-21T06:31:55.768034Z",
+   "event": "bindings recorded: ['original', 'predecessor', 'repair', 'repo', 'source']",
+   "revision": 80
+  },
+  {
+   "at": "2026-11-21T06:33:39.911838Z",
+   "event": "decision for product:owner-client-outcomes#2",
+   "revision": 81
   }
  ],
  "identity": {
@@ -1744,6 +1797,18 @@
    },
    "host": "d3-mbp-m5.local",
    "kind": "bindings"
+  },
+  {
+   "at": "2026-11-21T06:31:55.767718Z",
+   "bindings": {
+    "original": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b",
+    "predecessor": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-wal-recovery-amendment",
+    "repair": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair",
+    "repo": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b",
+    "source": "/Users/james/workspace/dixson3/pim"
+   },
+   "host": "d3-mbp-m5.local",
+   "kind": "bindings"
   }
  ],
  "plan_id": "ladybugdb-journal-authority",
@@ -1923,7 +1988,7 @@
    }
   }
  },
- "revision": 79,
+ "revision": 81,
  "runs": {
   "product": {
    "created_at": "2026-11-21T03:52:08.840495Z",
@@ -1970,7 +2035,7 @@
       "product:owner-client-outcomes#2"
      ],
      "cycles": 1,
-     "state": "awaiting-decision"
+     "state": "succeeded"
     },
     "performance-retirement": {
      "attempts": [],

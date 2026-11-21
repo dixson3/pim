@@ -1,0 +1,169 @@
+{
+ "schema": "momotron-controller-packet/1",
+ "attempt": "product:owner-client-outcomes#2",
+ "node": {
+  "description": "Implement immutable client-generated command identity, begin/commit binding, canonical request digest/result retries, typed rejected/unknown/committed-pending/applied outcomes across core, owner and application paths. Cover no-event commands and maintenance acceptance/completion. Block new writes while pending; bind journal/applied heads inside coherent snapshots and preserve owner lifetime/independent-store behavior.",
+  "id": "owner-client-outcomes",
+  "inputs": [],
+  "kind": "task",
+  "outcomes": [],
+  "outputs": [],
+  "params": {},
+  "process": null,
+  "source": {
+   "step": "owner-client-outcomes"
+  },
+  "title": "Propagate durable results and enforce fresh snapshots"
+ },
+ "role": "# Role: controller\n\nYou assess one submitted attempt and propose a decision. The runner validates your decision;\nit does not trust it.\n\nInput: the context packet, the worker result, and the acceptance-check results.\n\nReturn JSON only:\n`{\"decision\": \"accept\" | \"retry\" | \"block\" | \"fail\" | \"choose:<outcome>\", \"reason\": \"...\", \"evidence\": [\"...\"]}`\n\n- `accept` only when the result status is `succeeded` **and** every acceptance check passed.\n- `retry` only when the failure is plausibly transient or fixable and budget remains.\n- `choose:<outcome>` only on a gateway node, naming one of its declared outcomes.\n- You can never approve a human gate.\n",
+ "worker_result": {
+  "artifacts": [
+   "run_checks.sh",
+   "changed-files.sha256",
+   "artifact-sha256.txt",
+   "evidence/"
+  ],
+  "outputs": {
+   "attempt": "product:owner-client-outcomes#2",
+   "changed_files_node_total": 16,
+   "changed_files_this_attempt": [
+    "crates/pim-owner/src/client.rs",
+    "crates/pim-owner/tests/owner_contract.rs"
+   ],
+   "evidence_dir": ".authority-evidence/owner-client-outcomes/attempt-2",
+   "fault_budget_consumed": {
+    "campaign_seconds": 0,
+    "fault_seconds": 0,
+    "scenarios": 0
+   },
+   "fault_campaigns_run": 0,
+   "fault_ledger": "absent (no campaign)",
+   "fix": {
+    "behavior": "pre_exec sets FD_CLOEXEC on every fd in [3, min(soft RLIMIT_NOFILE, 2^20)) after setsid",
+    "file": "crates/pim-owner/src/client.rs",
+    "functions": [
+     "spawn_owner",
+     "inherited_fd_limit"
+    ]
+   },
+   "limitations": [
+    "Run on macOS arm64 only; Linux was not run. The fix is portable POSIX (fcntl/getrlimit), but no Linux receipt exists.",
+    "Worker receipts are not runner-recorded; acceptance depends on the runner's checks.",
+    "docs/overview not updated by this attempt; the fix is an implementation correction of owner lifetime, not an ADR or behavior change.",
+    "An unrelated orphan recovery_contract test process (pid 97972, about 3 days old, ppid 1) predates this attempt and was left untouched."
+   ],
+   "platform": "Darwin 27.0.0 arm64, rustc 1.100.0",
+   "prior_evidence_preserved": "262 files (.repair-evidence, command-journal, native-materialization, baseline, manifest, owner-client-outcomes/attempt-1): pre/post hashes identical",
+   "product_commits": "none",
+   "real_stores_touched": "none",
+   "regression_test": {
+    "file": "crates/pim-owner/tests/owner_contract.rs",
+    "name": "auto_started_owner_does_not_inherit_client_descriptors",
+    "negative_control": "fails without the fix: Err(Timeout) after 10.82 s",
+    "with_fix": "passes in 1.53 s"
+   },
+   "root_cause": "Detached auto-started owner inherited non-CLOEXEC descriptors from its spawning client, including another concurrently spawned child's stdout/stderr pipe (macOS pipe/cloexec race), and held them until idle exit at 60 s.",
+   "source_hashes": "artifacts/changed-files.sha256 (16 files, all verify OK against the worktree; tree-pre == tree-post across the check run)",
+   "stress": {
+    "many_client_alone": {
+     "failures": 0,
+     "max_wall_s": 3,
+     "runs": 40
+    },
+    "owner_contract_full": {
+     "failures": 0,
+     "max_wall_s": 8,
+     "runs": 10
+    },
+    "pre_fix_observed": "full target hung 1 of 5 runs (62.8 s); isolated loop hung on run 1 (61 s)"
+   },
+   "worker_checks": {
+    "clippy": "rc=0 (-D warnings, all targets)",
+    "command_outcome_contract": "rc=0, 10 passed",
+    "fmt_check": "rc=0",
+    "full_core_git": "rc=0, 168 passed",
+    "full_pim_app": "rc=0, 174 passed",
+    "full_pim_cli": "rc=0, 104 passed",
+    "full_pim_ladybug": "rc=0, 88 passed",
+    "full_pim_owner": "rc=0, 33 passed",
+    "owner_contract": "rc=0, 16 passed, 6.66 s",
+    "predecessor_evidence": "rc=0 (175 manifest entries OK, 0 failures)",
+    "query_app_contract": "rc=0, 2 passed",
+    "query_snapshot_contract": "rc=0, 4 passed",
+    "workspace_check": "rc=0"
+   }
+  },
+  "status": "succeeded",
+  "summary": "Attempt #2 fixes the owner_contract failure that blocked attempt #1. Cause (proven): concurrently spawned client processes on macOS (no atomic pipe2) can inherit another child's stdout/stderr pipe before std marks it close-on-exec; the client then auto-starts a detached `pim-owner serve` that inherited that pipe and held it until its 60 s idle exit. The test's Command::output() waited for EOF the whole time, so many_client_processes_share_one_owner_with_their_own_identities ran ~62 s and then saw state=stopped. lsof during a reproduced hang showed the detached serve owner holding both ends (fd 38/41) of the test binary's pipe (fd 38); evidence in negative-control/. This is a product defect (a detached owner holding an unrelated caller's descriptors), not a test-timing problem. Fix (crates/pim-owner/src/client.rs spawn_owner): in pre_exec after setsid, mark every fd >= 3 up to the soft RLIMIT_NOFILE (clamped to 2^20, computed before fork by new inherited_fd_limit()) FD_CLOEXEC. The owner keeps only stdio plus its own log; marking rather than closing keeps std's exec-error pipe working. Regression test (crates/pim-owner/tests/owner_contract.rs auto_started_owner_does_not_inherit_client_descriptors): hands the client a non-CLOEXEC pipe write end on fd 9 and requires EOF on the read end within 10 s after the client exits while the owner is still running. Negative control: with the fd loop neutralised the test fails (Err(Timeout), 10.82 s); with the fix it passes in 1.53 s. The many-client test was not weakened, retimed or narrowed. Stress after the fix: many-client test alone 40/40 (max 3 s wall; before the fix the isolated loop hung on its first run), full owner_contract 10/10 at ~7 s (before: 1 of 5 hung). Worker check run (artifacts/run_checks.sh, evidence under .authority-evidence/owner-client-outcomes/attempt-2): fmt, command_outcome_contract 10/10, owner_contract 16/16 (6.66 s), query_snapshot_contract 4/4, query_app_contract 2/2, pim-core+pim-git 168, pim-ladybug 88, pim-owner 33, pim-app 174, pim-cli 104, clippy -D warnings, workspace check, all rc=0. All other attempt-1 product work is unchanged; only client.rs and owner_contract.rs hashes differ from attempt-1. These are worker receipts; acceptance depends on the runner-recorded checks."
+ },
+ "checks": [
+  {
+   "argv": [
+    "cargo",
+    "test",
+    "--locked",
+    "-p",
+    "pim-owner",
+    "--test",
+    "command_outcome_contract"
+   ],
+   "exit": 0,
+   "name": "command_outcome_contract",
+   "output": "\nrunning 10 tests\ntest unknown_outcomes_have_their_own_code_and_exit ... ok\ntest a_lost_reply_before_commit_resolves_to_a_typed_rejection ... ok\ntest key_substitution_and_digest_conflict_are_typed_rejections_that_publish_nothing ... ok\ntest explicit_transaction_binds_a_client_token_and_returns_the_durable_receipt ... ok\ntest zero_event_and_implicit_commands_keep_their_durable_receipts ... ok\ntest maintenance_acceptance_and_completion_are_distinct_journal_commands ... ok\ntest a_lost_reply_after_commit_resolves_to_the_frozen_receipt_exactly_once ... ok\ntest pending_materialization_blocks_writes_and_refuses_stale_reads_until_applied ... ok\ntest reads_report_journal_and_applied_heads_bound_inside_one_snapshot ... ok\ntest independent_stores_and_legacy_stores_keep_their_behaviour ... ok\n\ntest result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.14s\n\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s\n     Running tests/command_outcome_contract.rs (target/debug/build/pim-owner/38d3acc023b9b28d/out/command_outcome_contract-38d3acc023b9b28d)\n",
+   "passed": true
+  },
+  {
+   "argv": [
+    "cargo",
+    "test",
+    "--locked",
+    "-p",
+    "pim-owner",
+    "--test",
+    "owner_contract"
+   ],
+   "exit": 0,
+   "name": "owner_contract",
+   "output": "\nrunning 16 tests\ntest an_impostor_socket_behind_a_held_lock_is_refused_by_the_client ... ok\ntest concurrent_owner_startup_converges_and_a_second_live_owner_is_refused ... ok\ntest auto_started_owner_does_not_inherit_client_descriptors ... ok\ntest memory_stores_are_owned_in_process_and_spawn_no_owner ... ok\ntest aliases_reach_one_owner_copies_and_moves_are_refused_until_reconciled ... ok\ntest remote_sessions_are_transactional_coherent_and_keep_their_own_context ... ok\ntest many_client_processes_share_one_owner_with_their_own_identities ... ok\ntest linked_worktrees_share_the_common_store_and_isolation_is_explicit ... ok\ntest connections_messages_and_abandoned_transactions_are_bounded ... ok\ntest stale_endpoints_are_replaced_only_after_proving_no_live_owner ... ok\ntest lost_acknowledgements_and_owner_death_resolve_through_request_status ... ok\ntest a_live_unresponsive_owner_is_reported_not_killed ... ok\ntest wrong_and_mismatched_endpoints_are_refused_and_live_owners_never_killed ... ok\ntest independent_stores_have_independent_owners_and_write_queues ... ok\ntest maintenance_excludes_clients_online_and_offline ... ok\ntest idle_exit_signals_and_orderly_shutdown_never_interrupt_admitted_work ... ok\n\ntest result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.96s\n\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.15s\n     Running tests/owner_contract.rs (target/debug/build/pim-owner/e4178099108ac231/out/owner_contract-e4178099108ac231)\n",
+   "passed": true
+  },
+  {
+   "argv": [
+    "cargo",
+    "test",
+    "--locked",
+    "-p",
+    "pim-owner",
+    "--test",
+    "query_snapshot_contract"
+   ],
+   "exit": 0,
+   "name": "query_snapshot_contract",
+   "output": "\nrunning 4 tests\ntest a_transaction_sees_its_own_pending_writes_and_others_do_not ... ok\ntest an_unreachable_owner_is_an_error_not_an_empty_report ... ok\ntest readiness_is_one_owner_request_with_reference_parity ... ok\ntest concurrent_commits_are_never_half_observed_by_a_readiness_pass ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.18s\n\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.15s\n     Running tests/query_snapshot_contract.rs (target/debug/build/pim-owner/47dd8f20df943cda/out/query_snapshot_contract-47dd8f20df943cda)\n",
+   "passed": true
+  },
+  {
+   "argv": [
+    "cargo",
+    "test",
+    "--locked",
+    "-p",
+    "pim-app",
+    "--test",
+    "query_app_contract"
+   ],
+   "exit": 0,
+   "name": "query_app_contract",
+   "output": "\nrunning 2 tests\ntest display_ids_equal_the_all_namespace_index ... ok\ntest readiness_verb_parity_on_memory_and_owner_paths_with_one_owner_request ... ok\n\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.35s\n\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.16s\n     Running tests/query_app_contract.rs (target/debug/build/pim-app/585fbc7f8c2fc6f8/out/query_app_contract-585fbc7f8c2fc6f8)\n",
+   "passed": true
+  }
+ ],
+ "decision_path": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-journal-authority/execution/attempts/product@owner-client-outcomes#2/decision.json",
+ "decision_schema": {
+  "decision": "accept|retry|block|fail|choose:<outcome>",
+  "reason": "string",
+  "evidence": [
+   "string"
+  ]
+ }
+}
