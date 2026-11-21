@@ -344,6 +344,38 @@
   },
   "product:command-journal#3": {
    "adapter": "acpx",
+   "checks": [
+    {
+     "argv": [
+      "cargo",
+      "test",
+      "--locked",
+      "-p",
+      "pim-core",
+      "--test",
+      "command_outcome_contract"
+     ],
+     "exit": 0,
+     "name": "command_outcome_contract",
+     "output": "\nrunning 11 tests\ntest envelope_identity_and_format_are_versioned ... ok\ntest admission_requires_native_applied_head_equal_to_journal_head ... ok\ntest unknown_publication_is_never_a_rejection_and_resolves_against_the_chain ... ok\ntest caller_outcomes_keep_four_distinct_states ... ok\ntest stale_parent_rejects_before_publication_without_rebase ... ok\ntest exact_retry_replays_frozen_receipt_and_conflicting_digest_is_refused ... ok\ntest chain_matches_independent_expected_history ... ok\ntest chain_validation_refuses_damage_without_prefix_fallback ... ok\ntest invalid_envelopes_are_rejected_and_never_published ... ok\ntest concurrent_admission_serializes_into_one_history ... ok\ntest publication_requires_the_active_writer_lease ... ok\n\ntest result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.35s\n     Running tests/command_outcome_contract.rs (target/debug/build/pim-core/58408a35a3d21418/out/command_outcome_contract-58408a35a3d21418)\n",
+     "passed": true
+    },
+    {
+     "argv": [
+      "cargo",
+      "test",
+      "--locked",
+      "-p",
+      "pim-git",
+      "--test",
+      "command_authority_contract"
+     ],
+     "exit": 0,
+     "name": "command_authority_contract",
+     "output": "\nrunning 16 tests\ntest filesystem_admission_qualifies_supported_and_refuses_others ... ok\ntest envelope_codec_is_strict_and_canonical ... ok\ntest negative_control_without_object_barriers_loses_published_authority ... ok\ntest authority_moving_to_a_non_descendant_is_refused ... ok\ntest process_death_child_entry ... ok\ntest exact_retry_after_lost_reply_and_restart_returns_frozen_receipt ... ok\ntest initialization_crash_protocol ... ok\ntest observed_barrier_order_precedes_acknowledgement ... ok\ntest writer_lease_is_exclusive_across_handles_and_stale_parent_rejects ... ok\ntest published_chain_matches_independent_history_across_reopen ... ok\ntest concurrent_writers_on_separate_handles_form_one_history ... ok\ntest foreign_legacy_and_damaged_stores_are_refused_and_preserved ... ok\ntest authority_ref_shapes_are_strict ... ok\ntest process_death_at_publication_steps ... ok\ntest barrier_errors_before_replacement_reject_and_after_are_unknown ... ok\ntest crash_at_every_step_keeps_complete_old_or_new_authority ... ok\n\ntest result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.92s\n\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.20s\n     Running tests/command_authority_contract.rs (target/debug/build/pim-git/eab9358ee5d5e130/out/command_authority_contract-eab9358ee5d5e130)\n",
+     "passed": true
+    }
+   ],
    "claimant": "run:acpx",
    "claimed_at": "2026-11-21T04:56:29.252383Z",
    "decision": null,
@@ -426,9 +458,9 @@
     },
     "session": "momo-ladybugdb-journal-au-command-journal-362f7fa629687bac4793"
    },
-   "result": null,
+   "result": "execution/blobs/results/574d7183d8f126a1df362abb85864c34172ef77e5b15c0b8b100bca7fbab003e.json",
    "run": "product",
-   "state": "running"
+   "state": "submitted"
   },
   "product:verify-baseline#1": {
    "adapter": "internal",
@@ -887,6 +919,11 @@
    "at": "2026-11-21T04:56:29.310194Z",
    "event": "claim",
    "revision": 51
+  },
+  {
+   "at": "2026-11-21T05:05:25.879555Z",
+   "event": "result submitted for product:command-journal#3",
+   "revision": 55
   }
  ],
  "identity": {
@@ -1018,7 +1055,47 @@
  ],
  "plan_id": "ladybugdb-journal-authority",
  "planning": null,
- "revision": 54,
+ "progress": {
+  "product:command-journal#3": {
+   "archives": [],
+   "asserted": null,
+   "event_ids": [],
+   "events": [
+    {
+     "at": "2026-11-21T05:05:25.879193Z",
+     "data": {
+      "checks": [
+       {
+        "exit": 0,
+        "name": "command_outcome_contract",
+        "passed": true
+       },
+       {
+        "exit": 0,
+        "name": "command_authority_contract",
+        "passed": true
+       }
+      ]
+     },
+     "kind": "check-result",
+     "seq": null,
+     "source": "runner"
+    }
+   ],
+   "heartbeats": 0,
+   "liveness": null,
+   "seq": 0,
+   "verified": {
+    "at": "2026-11-21T05:05:25.879193Z",
+    "by": "runner-checks",
+    "checks": [
+     "command_outcome_contract",
+     "command_authority_contract"
+    ]
+   }
+  }
+ },
+ "revision": 55,
  "runs": {
   "product": {
    "created_at": "2026-11-21T03:52:08.840495Z",
@@ -1040,7 +1117,7 @@
       "product:command-journal#3"
      ],
      "cycles": 1,
-     "state": "running"
+     "state": "awaiting-decision"
     },
     "documents-bindings": {
      "attempts": [],
