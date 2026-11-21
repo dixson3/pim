@@ -1,6 +1,6 @@
 # Journal-authority implementation handoff
 
-Status: conformance, independent review and portability passed. The designated `review/approval` gate is pending; no product execution has started.
+Status: conformance, independent review and portability passed. James Dixson approved the reviewed definition with **approve and proceed** on 2026-11-21. Execution is authorized in the isolated checkout; the replacement controller is being started.
 
 Reviewed definition: `20351dbe74cc0427680a415c0c1ee5faec7d77636a4aa8c2b93082fcfd779bf1`.
 

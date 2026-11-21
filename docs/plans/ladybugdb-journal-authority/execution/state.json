@@ -1,5 +1,17 @@
 {
- "approvals": [],
+ "approvals": [
+  {
+   "actor": "james-dixson",
+   "at": "2026-11-21T03:52:08.826708Z",
+   "authority": "designated-gate",
+   "digest": "20351dbe74cc0427680a415c0c1ee5faec7d77636a4aa8c2b93082fcfd779bf1",
+   "evidence": "approve and proceed \u2014 approve reviewed journal-authority implementation definition 20351dbe74cc0427680a415c0c1ee5faec7d77636a4aa8c2b93082fcfd779bf1 and execute with pi Opus 5.5 controller/worker and existing bounded operational monitoring.",
+   "gate": "review/approval",
+   "review_process": "planning-review",
+   "review_process_digest": "4a5ccf44386e350b1495ff9159799c9b9d13a3d029123e3d060a67991929a465",
+   "review_run": "review-1"
+  }
+ ],
  "attempts": {
   "review-1:review/conformance#1": {
    "adapter": "internal",
@@ -207,25 +219,94 @@
    "at": "2026-11-21T03:48:48.129683Z",
    "event": "decision for review-1:review/portability#1",
    "revision": 16
+  },
+  {
+   "at": "2026-11-21T03:52:08.840527Z",
+   "event": "gate review/approval approve by james-dixson",
+   "revision": 17
   }
  ],
  "locked_digest": null,
  "observations": [],
  "plan_id": "ladybugdb-journal-authority",
  "planning": null,
- "revision": 16,
+ "revision": 17,
  "runs": {
+  "product": {
+   "created_at": "2026-11-21T03:52:08.840495Z",
+   "digest": "20351dbe74cc0427680a415c0c1ee5faec7d77636a4aa8c2b93082fcfd779bf1",
+   "id": "product",
+   "kind": "product",
+   "nodes": {
+    "capture-baseline": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    },
+    "command-journal": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    },
+    "documents-bindings": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    },
+    "independent-acceptance": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    },
+    "native-materialization": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    },
+    "owner-client-outcomes": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    },
+    "performance-retirement": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    },
+    "verify-all": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    },
+    "verify-baseline": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    }
+   },
+   "process_digest": null,
+   "status": "active"
+  },
   "review-1": {
+   "approval_recorded": true,
    "created_at": "2026-11-21T03:44:02.960339Z",
    "digest": "20351dbe74cc0427680a415c0c1ee5faec7d77636a4aa8c2b93082fcfd779bf1",
    "extended": false,
+   "finished_at": "2026-11-21T03:52:08.822323Z",
    "id": "review-1",
    "kind": "review",
    "nodes": {
     "review/approval": {
      "attempts": [],
      "cycles": 0,
-     "state": "pending"
+     "gate": {
+      "actor": "james-dixson",
+      "at": "2026-11-21T03:52:08.818234Z",
+      "evidence": "approve and proceed \u2014 approve reviewed journal-authority implementation definition 20351dbe74cc0427680a415c0c1ee5faec7d77636a4aa8c2b93082fcfd779bf1 and execute with pi Opus 5.5 controller/worker and existing bounded operational monitoring.",
+      "outcome": "approve"
+     },
+     "selection": "approve",
+     "state": "succeeded"
     },
     "review/conformance": {
      "attempts": [
@@ -237,7 +318,7 @@
     "review/end": {
      "attempts": [],
      "cycles": 0,
-     "state": "pending"
+     "state": "succeeded"
     },
     "review/portability": {
      "attempts": [
@@ -274,7 +355,7 @@
    },
    "process_digest": "4a5ccf44386e350b1495ff9159799c9b9d13a3d029123e3d060a67991929a465",
    "started_by": "james-dixson",
-   "status": "active"
+   "status": "approved"
   }
  },
  "schema_version": 2
