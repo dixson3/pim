@@ -202,11 +202,11 @@ mod tests {
     #[test]
     fn dynamic_help_prescan_finds_globals_anywhere() {
         let (g, sub) = prescan(&argv(
-            "--json claim abc --namespace work --store=sqlite:x.db --raw",
+            "--json claim abc --namespace work --store=ladybug:x --raw",
         ));
         assert_eq!(sub.as_deref(), Some("claim"));
         assert_eq!(g.namespace.as_deref(), Some("work"));
-        assert_eq!(g.store.as_deref(), Some("sqlite:x.db"));
+        assert_eq!(g.store.as_deref(), Some("ladybug:x"));
         assert!(g.raw);
         let (g, sub) = prescan(&argv("--app=issue --replica r2 ready"));
         assert_eq!(sub.as_deref(), Some("ready"));

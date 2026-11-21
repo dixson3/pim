@@ -28,7 +28,7 @@ use std::path::Path;
 use blake2::digest::consts::U32;
 use blake2::{Blake2b, Digest};
 use pim_core::{
-    AppSpec, Error, Journal, Mutation, Namespace, Node, NodeId, Op, Props, Result, Store,
+    AppSpec, CommandStore, Error, Mutation, Namespace, Node, NodeId, Op, Props, Result,
 };
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -52,34 +52,20 @@ pub const STAMP_APP: &str = "app";
 /// Node prop: hash of the spec a node was created under.
 pub const STAMP_APP_HASH: &str = "app_hash";
 
-/// The built-in spec validating `_config` itself.
-pub const CONFIG_SPEC_TOML: &str = r#"
-[app]
-name = "_config"
-version = 1
-
-[[kinds]]
-name = "appspec"
-required_props = ["name", "version", "toml", "hash"]
-
-[[kinds]]
-name = "binding"
-required_props = ["namespace", "appspec", "active"]
-
-[[kinds]]
-name = "settings"
-required_props = ["codec"]
-
-[[kinds]]
-name = "namespace"
-required_props = ["name"]
-"#;
-
-/// The parsed built-in `_config` spec.
+/// The built-in spec validating `_config` itself: the metadata storage and
+/// binding rules (kinds `appspec`, `binding`, `settings`, `namespace` and
+/// their required props), not a schema for every AppSpec field. Compiled
+/// once from the bundled `apps/_config.app.edn` ([`pim_document::bundled`]).
 pub fn config_spec() -> AppSpec {
-    let spec = AppSpec::from_toml(CONFIG_SPEC_TOML).expect("built-in _config spec is valid");
-    crate::builtins::check_spec(&spec, &[]).expect("built-in _config spec is valid");
-    spec
+    static SPEC: std::sync::OnceLock<AppSpec> = std::sync::OnceLock::new();
+    SPEC.get_or_init(|| {
+        let spec = pim_document::config_app().spec.clone();
+        crate::builtins::check_spec(&spec, &[]).unwrap_or_else(|e| {
+            panic!("invariant: apps/_config.app.edn is not a valid _config spec: {e}")
+        });
+        spec
+    })
+    .clone()
 }
 
 /// The `_config` namespace.
@@ -182,9 +168,13 @@ fn order(a: &(i64, NodeId), b: &(i64, NodeId)) -> std::cmp::Ordering {
 }
 
 /// Fold `_config` into a [`ConfigView`]. Refuses an unsupported codec.
-pub fn fold<J: Journal>(store: &Store<J>) -> Result<ConfigView> {
+pub fn fold<R: pim_core::GraphRead + ?Sized>(store: &R) -> Result<ConfigView> {
     let ns = config_ns();
-    let mut nodes: Vec<&Node> = store.nodes(&ns).filter(|n| !n.tombstoned).collect();
+    let mut nodes: Vec<Node> = store
+        .nodes_in(&ns)?
+        .into_iter()
+        .filter(|n| !n.tombstoned)
+        .collect();
     nodes.sort_by(|a, b| order(&(a.created_at, a.id), &(b.created_at, b.id)));
 
     // Settings first: the codec decides whether anything else is readable.
@@ -210,7 +200,7 @@ pub fn fold<J: Journal>(store: &Store<J>) -> Result<ConfigView> {
         settings,
         ..ConfigView::default()
     };
-    for n in nodes {
+    for n in &nodes {
         match n.kind.as_str() {
             KIND_APPSPEC => {
                 let (Some(toml), Some(hash)) = (prop_str(n, "toml"), prop_str(n, "hash")) else {
@@ -476,7 +466,7 @@ pub fn resolve(
 /// Write `muts` into `_config`. The store must carry the built-in `_config`
 /// spec (attach with [`config_spec`] first), so a `_config` write and a
 /// user-namespace write can never share one handle unvalidated.
-pub fn write<J: Journal>(store: &mut Store<J>, muts: Vec<Mutation>) -> Result<Vec<NodeId>> {
+pub fn write<S: CommandStore>(store: &mut S, muts: Vec<Mutation>) -> Result<Vec<NodeId>> {
     if store.appspec().map(|s| s.app.name.as_str()) != Some(CONFIG_NS) {
         return Err(Error::Internal(
             "_config write without the _config spec attached".into(),
@@ -510,8 +500,8 @@ pub struct Imported {
 pub const PROP_EDN_SOURCE_SHA256: &str = "edn_source_sha256";
 
 /// Import a spec document (content-hash dedup). Validates it first.
-pub fn import_spec<J: Journal>(
-    store: &mut Store<J>,
+pub fn import_spec<S: CommandStore>(
+    store: &mut S,
     text: &str,
     name: Option<&str>,
     by: Option<&str>,
@@ -525,8 +515,8 @@ pub fn import_spec<J: Journal>(
 /// already imported (as TOML, or from another EDN source with the same
 /// canonical TOML), nothing is written, `extra` is not added and the
 /// existing node keeps whatever `edn_source_sha256` it has (possibly none).
-pub fn import_spec_with<J: Journal>(
-    store: &mut Store<J>,
+pub fn import_spec_with<S: CommandStore>(
+    store: &mut S,
     text: &str,
     name: Option<&str>,
     extra: Props,
@@ -597,8 +587,8 @@ fn retire_binding(b: &BindingEntry, by: Option<&str>) -> Vec<Mutation> {
 
 /// Bind `ns` to the spec node `appspec`, closing every active binding of
 /// `ns` (which also repairs an ambiguous merge). Returns the new binding.
-pub fn bind<J: Journal>(
-    store: &mut Store<J>,
+pub fn bind<S: CommandStore>(
+    store: &mut S,
     ns: &str,
     appspec: NodeId,
     by: Option<&str>,
@@ -610,8 +600,8 @@ pub fn bind<J: Journal>(
 /// lineage of an EDN document instance, plan edn-native-pim P3). The
 /// built-in `binding` kind only requires `namespace`, `appspec` and
 /// `active`; `extra` must not name them.
-pub fn bind_with<J: Journal>(
-    store: &mut Store<J>,
+pub fn bind_with<S: CommandStore>(
+    store: &mut S,
     ns: &str,
     appspec: NodeId,
     extra: Props,
@@ -649,7 +639,7 @@ pub fn bind_with<J: Journal>(
 }
 
 /// Close every active binding of `ns`. Returns how many were closed.
-pub fn unbind<J: Journal>(store: &mut Store<J>, ns: &str, by: Option<&str>) -> Result<usize> {
+pub fn unbind<S: CommandStore>(store: &mut S, ns: &str, by: Option<&str>) -> Result<usize> {
     let view = fold(store)?;
     let active = view.active_bindings(ns);
     let n = active.len();
@@ -664,8 +654,8 @@ pub fn unbind<J: Journal>(store: &mut Store<J>, ns: &str, by: Option<&str>) -> R
 }
 
 /// Record a user namespace (idempotent).
-pub fn create_namespace<J: Journal>(
-    store: &mut Store<J>,
+pub fn create_namespace<S: CommandStore>(
+    store: &mut S,
     ns: &str,
     by: Option<&str>,
 ) -> Result<bool> {
@@ -682,8 +672,8 @@ pub fn create_namespace<J: Journal>(
 
 /// Set `settings.default_namespace`, creating the settings node (codec
 /// `none`) if absent.
-pub fn set_default_namespace<J: Journal>(
-    store: &mut Store<J>,
+pub fn set_default_namespace<S: CommandStore>(
+    store: &mut S,
     ns: &str,
     by: Option<&str>,
 ) -> Result<()> {
@@ -713,10 +703,15 @@ pub fn set_default_namespace<J: Journal>(
 
 /// Count nodes in `ns` whose `app` stamp differs from `app` (unstamped
 /// nodes do not count).
-pub fn foreign_stamps<J: Journal>(store: &Store<J>, ns: &str, app: &str) -> usize {
+pub fn foreign_stamps<R: pim_core::GraphRead + ?Sized>(
+    store: &R,
+    ns: &str,
+    app: &str,
+) -> Result<usize> {
     let ns = Namespace::new(ns);
-    store
-        .nodes(&ns)
+    Ok(store
+        .nodes_in(&ns)?
+        .iter()
         .filter(|n| !n.tombstoned)
         .filter(|n| {
             n.props
@@ -724,7 +719,7 @@ pub fn foreign_stamps<J: Journal>(store: &Store<J>, ns: &str, app: &str) -> usiz
                 .and_then(Value::as_str)
                 .is_some_and(|a| a != app)
         })
-        .count()
+        .count())
 }
 
 /// An opened store with `_config` folded, for the one-shot CLI-only paths
@@ -802,7 +797,7 @@ pub struct UserCtx<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use pim_core::{MemoryJournal, ReplicaId};
+    use pim_core::{Journal, MemoryJournal, ReplicaId, Store};
 
     const SPEC_A: &str = "[app]\nname = \"alpha\"\nversion = 1\n\n[[kinds]]\nname = \"thing\"\n";
     const SPEC_B: &str = "[app]\nname = \"beta\"\nversion = 2\n\n[[kinds]]\nname = \"other\"\n";
@@ -811,7 +806,7 @@ mod tests {
         Store::new(MemoryJournal::new(), ReplicaId::new(replica)).with_appspec(config_spec())
     }
 
-    fn view<J: Journal>(s: &Store<J>) -> ConfigView {
+    fn view<S: CommandStore>(s: &S) -> ConfigView {
         fold(s).unwrap()
     }
 
@@ -829,6 +824,20 @@ mod tests {
         bind(&mut s, "work", imp.node, None).unwrap();
         set_default_namespace(&mut s, "work", None).unwrap();
         s
+    }
+
+    /// `_config` is defined by the bundled EDN and compiles to exactly the
+    /// AppSpec of the former built-in TOML (kept as `apps/compat/_config.toml`).
+    #[test]
+    fn config_spec_is_compiled_from_bundled_edn() {
+        let old = include_str!("../../../apps/compat/_config.toml");
+        assert_eq!(config_spec(), AppSpec::from_toml(old).unwrap());
+        let spec = config_spec();
+        let kinds: Vec<&str> = spec.kinds.iter().map(|k| k.name.as_str()).collect();
+        assert_eq!(
+            kinds,
+            [KIND_APPSPEC, KIND_BINDING, KIND_SETTINGS, KIND_NAMESPACE]
+        );
     }
 
     #[test]

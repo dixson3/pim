@@ -10,9 +10,7 @@
 use std::path::Path;
 
 use clap::{Args, Subcommand};
-use pim_core::{
-    ActorId, EdgeId, Error, Journal, Mutation, Namespace, Node, Op, Props, Result, Store,
-};
+use pim_core::{ActorId, EdgeId, Error, GraphRead, Mutation, Namespace, Node, Op, Props, Result};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -156,20 +154,20 @@ pub struct CommentArgs {
     pub by: Option<String>,
 }
 
-fn edge_json(store: &Store<impl Journal>, e: &pim_core::Edge) -> Value {
-    let end = |n: Option<&Node>| {
-        n.map(|n| json!({"kind": n.kind, "ns": n.ns.as_str(), "title": title_of(n)}))
+fn edge_json(store: &(impl GraphRead + ?Sized), e: &pim_core::Edge) -> Result<Value> {
+    let end = |n: Option<Node>| {
+        n.map(|n| json!({"kind": n.kind, "ns": n.ns.as_str(), "title": title_of(&n)}))
             .unwrap_or(Value::Null)
     };
-    json!({
+    Ok(json!({
         "id": e.id.to_hex(),
         "type": e.ty,
         "from": e.from.to_hex(),
         "to": e.to.to_hex(),
         "props": e.props,
-        "from_node": end(store.get(&e.from)),
-        "to_node": end(store.get(&e.to)),
-    })
+        "from_node": end(store.node(&e.from)?),
+        "to_node": end(store.node(&e.to)?),
+    }))
 }
 
 fn find_edge(node: &Node, raw: &str) -> Result<EdgeId> {
@@ -189,10 +187,9 @@ fn find_edge(node: &Node, raw: &str) -> Result<EdgeId> {
     }
 }
 
-fn get(store: &Store<impl Journal>, id: &pim_core::NodeId) -> Result<Node> {
+fn get(store: &(impl GraphRead + ?Sized), id: &pim_core::NodeId) -> Result<Node> {
     store
-        .get(id)
-        .cloned()
+        .node(id)?
         .ok_or_else(|| Error::NotFound(format!("node {id}")))
 }
 
@@ -200,16 +197,21 @@ fn by_of(u: &UserInfo, by: Option<&str>) -> Option<ActorId> {
     Some(ActorId::new(u.actor_for(by)))
 }
 
-fn node_out(store: &Store<impl Journal>, u: &UserInfo, node: &Node, verb: &str) -> (Value, String) {
+fn node_out(
+    store: &(impl GraphRead + ?Sized),
+    u: &UserInfo,
+    node: &Node,
+    verb: &str,
+) -> Result<(Value, String)> {
     let mut m = u.head();
     m.insert(
         "node".into(),
         serde_json::to_value(node).unwrap_or(Value::Null),
     );
-    (
+    Ok((
         Value::Object(m),
-        format!("{verb} {}", render_node(node, &NodeIds::new(store))),
-    )
+        format!("{verb} {}", render_node(node, &NodeIds::new(store)?)),
+    ))
 }
 
 /// Run `pim edge`.
@@ -220,6 +222,10 @@ pub fn run_edge(args: &EdgeArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Val
 
 /// Run one `pim edge` subcommand against an open [`Context`].
 pub fn run_edge_in(command: &EdgeCommand, cx: &mut Context) -> Result<(Value, String)> {
+    cx.transact(|cx| run_edge_in_command(command, cx))
+}
+
+fn run_edge_in_command(command: &EdgeCommand, cx: &mut Context) -> Result<(Value, String)> {
     let ctx = cx.user()?;
     let u = &ctx.info;
     let ns = u.resolved.ns.clone();
@@ -245,8 +251,8 @@ pub fn run_edge_in(command: &EdgeCommand, cx: &mut Context) -> Result<(Value, St
                     .find(|e| e.to == to && &e.ty == ty)
                     .ok_or_else(|| Error::Internal("edge not found after apply".into()))?;
                 let mut out = u.head();
-                out.insert("edge".into(), edge_json(s, edge));
-                let ids = NodeIds::new(s);
+                out.insert("edge".into(), edge_json(s, edge)?);
+                let ids = NodeIds::new(s)?;
                 let human = format!(
                     "added edge {} {} -> {} ({ty})",
                     edge.id.short(),
@@ -264,16 +270,16 @@ pub fn run_edge_in(command: &EdgeCommand, cx: &mut Context) -> Result<(Value, St
                 let mut out = u.head();
                 out.insert("removed".into(), json!(id.to_hex()));
                 out.insert("from".into(), json!(from.to_hex()));
-                Ok((Value::Object(out), format!("removed edge {} from {}", id.short(), NodeIds::new(s).display(&from))))
+                Ok((Value::Object(out), format!("removed edge {} from {}", id.short(), NodeIds::new(s)?.display(&from))))
             }
             EdgeCommand::List(EdgeListArgs { id, incoming }) => {
                 let id = find_node(s, &ns, id)?;
                 let edges: Vec<pim_core::Edge> = if *incoming {
-                    s.projection().edges_in(&id).cloned().collect()
+                    s.incoming(&id)?
                 } else {
-                    s.projection().edges_out(&id).cloned().collect()
+                    s.outgoing(&id)?
                 };
-                let ids = NodeIds::new(s);
+                let ids = NodeIds::new(s)?;
                 let mut human = format!(
                     "{} {} edge(s) of {}",
                     edges.len(),
@@ -292,7 +298,7 @@ pub fn run_edge_in(command: &EdgeCommand, cx: &mut Context) -> Result<(Value, St
                 let mut out = u.head();
                 out.insert("node".into(), json!(id.to_hex()));
                 out.insert("direction".into(), json!(if *incoming { "incoming" } else { "outgoing" }));
-                out.insert("edges".into(), Value::Array(edges.iter().map(|e| edge_json(s, e)).collect()));
+                out.insert("edges".into(), Value::Array(edges.iter().map(|e| edge_json(s, e)).collect::<Result<_>>()?));
                 Ok((Value::Object(out), human))
             }
         }
@@ -307,6 +313,10 @@ pub fn run_label(args: &LabelArgs, global: &GlobalArgs, cwd: &Path) -> Result<(V
 
 /// Run one `pim label` subcommand against an open [`Context`].
 pub fn run_label_in(command: &LabelCommand, cx: &mut Context) -> Result<(Value, String)> {
+    cx.transact(|cx| run_label_in_command(command, cx))
+}
+
+fn run_label_in_command(command: &LabelCommand, cx: &mut Context) -> Result<(Value, String)> {
     let ctx = cx.user()?;
     let u = &ctx.info;
     let ns = u.resolved.ns.clone();
@@ -319,7 +329,7 @@ pub fn run_label_in(command: &LabelCommand, cx: &mut Context) -> Result<(Value, 
         let mut m = Mutation::on(id, op);
         m.by = by_of(u, by.as_deref());
         crate::process::guarded_apply(s, &ns, vec![m])?;
-        Ok(node_out(s, u, &get(s, &id)?, verb))
+        node_out(s, u, &get(s, &id)?, verb)
     })
 }
 
@@ -331,6 +341,10 @@ pub fn run_comment(args: &CommentArgs, global: &GlobalArgs, cwd: &Path) -> Resul
 
 /// Run `pim comment` against an open [`Context`].
 pub fn run_comment_in(args: &CommentArgs, cx: &mut Context) -> Result<(Value, String)> {
+    cx.transact(|cx| run_comment_in_command(args, cx))
+}
+
+fn run_comment_in_command(args: &CommentArgs, cx: &mut Context) -> Result<(Value, String)> {
     let ctx = cx.user()?;
     let u = &ctx.info;
     let ns = u.resolved.ns.clone();
@@ -342,6 +356,6 @@ pub fn run_comment_in(args: &CommentArgs, cx: &mut Context) -> Result<(Value, St
         let mut m = Mutation::on(id, Op::Comment { body: args.text.clone() });
         m.by = by_of(u, args.by.as_deref());
         crate::process::guarded_apply(s, &ns, vec![m])?;
-        Ok(node_out(s, u, &get(s, &id)?, "commented on"))
+        node_out(s, u, &get(s, &id)?, "commented on")
     })
 }

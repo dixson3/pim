@@ -2,10 +2,10 @@
 //! synthetic IDs: no hash brute force and no changes to production ID generation.
 use std::collections::BTreeMap;
 
-use pim_app::store::{GlobalArgs, NodeIds, OpenMode, find_node, with_store};
+use pim_app::store::{GlobalArgs, NodeIds, OpenMode, find_node, with_journal_store};
 use pim_app::{appcmd, builtins, context::Context, dag, node, ref_cmd};
 use pim_core::{Iota, Journal, Mutation, Namespace, NodeId, Op, Props, ReplicaId, Store};
-use pim_sqlite::SqliteJournal;
+use pim_git::GitJournal;
 use serde_json::json;
 
 fn id(prefix: &str) -> NodeId {
@@ -41,8 +41,8 @@ fn seed(journal: &mut impl Journal, ns: &str, ids: &[(NodeId, &str)]) {
 
 fn fixture() -> (tempfile::TempDir, Context, NodeId, NodeId, NodeId) {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("pim.db");
-    let mut journal = SqliteJournal::open(&path).unwrap();
+    let path = dir.path().join("pim.git");
+    let mut journal = GitJournal::init_bare(&path).unwrap();
     let (a, b, c) = (
         id("abcdef012345a"),
         id("abcdef012345b"),
@@ -52,7 +52,7 @@ fn fixture() -> (tempfile::TempDir, Context, NodeId, NodeId, NodeId) {
     seed(&mut journal, "other", &[(c, "task")]);
     drop(journal);
     let locator = GlobalArgs {
-        store: Some(format!("sqlite:{}", path.display())),
+        store: Some(format!("git:{}", path.display())),
         namespace: Some("work".into()),
         actor: Some("tester".into()),
         ..Default::default()
@@ -64,7 +64,7 @@ fn fixture() -> (tempfile::TempDir, Context, NodeId, NodeId, NodeId) {
 #[test]
 fn resolver_minimum_ambiguity_case_and_namespace() {
     let (_dir, cx, a, b, c) = fixture();
-    with_store!(&cx.handle.opened, s => {
+    with_journal_store!(&cx.handle.opened, s => {
         let ns = Namespace::new("work");
         for raw in ["", "a", "abcdef01234", "abcdef01234z", &"a".repeat(65)] {
             assert_eq!(find_node(s, &ns, raw).unwrap_err().code(), "invalid_args", "{raw}");
@@ -87,15 +87,15 @@ fn resolver_minimum_ambiguity_case_and_namespace() {
 #[test]
 fn shortest_prefixes_include_closed_nodes_but_not_tombstones_or_other_namespaces() {
     let (_dir, mut cx, a, b, c) = fixture();
-    with_store!(&mut cx.handle.opened, s => {
+    with_journal_store!(&mut cx.handle.opened, s => {
         let ns = Namespace::new("work");
         s.apply(&ns, vec![Mutation::on(b, Op::Close { reason: None })]).unwrap();
-        let ids = NodeIds::new(s);
+        let ids = NodeIds::new(s).unwrap();
         assert_eq!(ids.display(&a), "abcdef012345a");
         assert_eq!(ids.display(&b), "abcdef012345b");
         assert_eq!(ids.display(&c), "abcdef012345");
         s.apply(&ns, vec![Mutation::on(b, Op::Tombstone)]).unwrap();
-        let ids = NodeIds::new(s);
+        let ids = NodeIds::new(s).unwrap();
         assert_eq!(ids.display(&a), "abcdef012345");
         assert_eq!(ids.display(&b), b.to_hex());
         assert_eq!(find_node(s, &ns, &ids.display(&a)).unwrap(), a);
@@ -116,11 +116,11 @@ fn neighboring_prefixes_extend_independently_up_to_full_hex_and_preview_ids() {
         &[(a, "task"), (b, "task"), (c, "task")],
     );
     let store = Store::open(journal, ReplicaId::new("test")).unwrap();
-    let ids = NodeIds::new(&store);
+    let ids = NodeIds::new(&store).unwrap();
     assert_eq!(ids.display(&a).len(), 14);
     assert_eq!(ids.display(&b).len(), 14);
     assert_eq!(ids.display(&c).len(), 13);
-    let preview = NodeIds::with_planned(&store, &Namespace::new("work"), [a, d]);
+    let preview = NodeIds::with_planned(&store, &Namespace::new("work"), [a, d]).unwrap();
     assert_eq!(preview.display(&a), a.to_hex());
     assert_eq!(preview.display(&d), d.to_hex());
     assert_eq!(preview.display(&b).len(), 14);
@@ -262,7 +262,7 @@ fn dag_labels_comments_and_refs_render_collision_safe_endpoints() {
     .unwrap();
     assert_eq!(v["node"], a.to_hex());
     assert!(human.contains("to abcdef012345a\n"));
-    assert!(human.contains("on abcdef012345a [sqlite]"));
+    assert!(human.contains("on abcdef012345a [git]"));
 }
 
 #[test]
@@ -271,7 +271,7 @@ fn app_commands_readiness_and_gates_share_the_namespace_index() {
     pim_app::init::run_in(&mut cx, dir.path(), Some("issue"), &Default::default()).unwrap();
     // A list template (the bundled issue app currently exposes no such row).
     let spec_file = dir.path().join("issue.toml");
-    let text = include_str!("../../pim-cli/apps/issue.toml");
+    let text = include_str!("../../../apps/compat/issue.toml");
     std::fs::write(&spec_file, format!("{text}\n[[commands]]\nname = 'scan'\n[commands.list]\n[commands.list.filter]\nkind = 'task'\n")).unwrap();
     pim_app::app::run_in(
         &pim_app::app::AppCommand::Import(pim_app::app::ImportArgs {
@@ -348,13 +348,14 @@ fn create_builds_display_index_after_the_new_node_exists() {
     let mut create = Mutation::create("task", Props::from([("title".into(), json!("new"))]));
     create.by = Some(pim_core::ActorId::new("tester"));
     let predicted =
-        with_store!(&cx.handle.opened, s => s.predict_create_ids(&ns, &[create])).unwrap()[0];
+        with_journal_store!(&cx.handle.opened, s => s.predict_create_ids(&ns, &[create])).unwrap()
+            [0];
     let mut bytes = *predicted.as_bytes();
     bytes[6] ^= 0x10; // Share exactly 12 hex characters with the predicted node.
     let sibling = NodeId::from_bytes(bytes);
     // Adding an older synthetic create does not advance the existing maximum
     // Lamport timestamp, so a cold reopen retains the same prediction.
-    let mut journal = SqliteJournal::open(dir.path().join("pim.db")).unwrap();
+    let mut journal = GitJournal::open(dir.path().join("pim.git")).unwrap();
     journal
         .append(
             &ns,
@@ -390,8 +391,8 @@ fn create_builds_display_index_after_the_new_node_exists() {
         human.starts_with(&format!("created {} ", &predicted.to_hex()[..13])),
         "{human}"
     );
-    with_store!(&cx.handle.opened, s => {
-        let ids = NodeIds::new(s);
+    with_journal_store!(&cx.handle.opened, s => {
+        let ids = NodeIds::new(s).unwrap();
         assert_eq!(ids.display(&sibling).len(), 13);
         assert_eq!(find_node(s, &ns, &ids.display(&predicted)).unwrap(), predicted);
     });
@@ -429,8 +430,8 @@ fn formula_preview_and_pour_render_ids_and_accept_extended_attach_prefix() {
     assert_eq!(preview, actual);
     assert_eq!(preview_human.replacen("would create", "created", 1), human);
     let reopened = Context::open(&cx.locator, dir.path(), OpenMode::Existing).unwrap();
-    with_store!(&reopened.handle.opened, s => {
-        let ids = NodeIds::new(s);
+    with_journal_store!(&reopened.handle.opened, s => {
+        let ids = NodeIds::new(s).unwrap();
         for (name, value) in actual["id_mapping"].as_object().unwrap() {
             let full = value.as_str().unwrap();
             assert_eq!(full.len(), 64);
@@ -474,7 +475,7 @@ fn formula_full_id_attachment_preserves_cross_namespace_behavior() {
     }
     assert_eq!(results[0], results[1]);
     let reopened = Context::open(&cx.locator, dir.path(), OpenMode::Existing).unwrap();
-    with_store!(&reopened.handle.opened, s => {
+    with_journal_store!(&reopened.handle.opened, s => {
         let root = NodeId::parse(results[1]["new_epic_id"].as_str().unwrap()).unwrap();
         assert_eq!(s.get(&root).unwrap().ns, Namespace::new("work"));
         assert_eq!(s.get(&target).unwrap().ns, Namespace::new("other"));

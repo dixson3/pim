@@ -1,0 +1,6 @@
+(pim {:format :pim/document :version 1 :role :app-definition}
+  (app _config {:version 1}
+    (kind appspec {:required_props ["name" "version" "toml" "hash"] :statuses [:open :closed]})
+    (kind binding {:required_props ["namespace" "appspec" "active"] :statuses [:open :closed]})
+    (kind settings {:required_props ["codec"] :statuses [:open :closed]})
+    (kind namespace {:required_props ["name"] :statuses [:open :closed]})))

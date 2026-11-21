@@ -11,7 +11,7 @@
 //!   edge type whose name is a plain symbol) and the built-in, data-only alias
 //!   tables keyed by app name ([`ISSUE_ALIASES`]; the C12 process vocabulary
 //!   [`PROCESS_VOCABULARY`] applies to the catalog app named `process`,
-//!   shipped since P6 as `apps/process.toml`).
+//!   shipped since P6; bundled as `apps/process.app.edn`).
 //! * Alias-table targets must be declared by the app (`vocabulary_mismatch`),
 //!   and an app may not declare the label set `pim-alias`
 //!   (`reserved_label_set`). These checks run before any declaration is read.
@@ -25,14 +25,6 @@ use pim_core::AppSpec;
 use crate::diag::{Code, Diagnostic, Span, sort_diagnostics};
 use crate::profile::{is_alias, is_form_name};
 use crate::syntax::{Cst, CstId, NodeKind};
-
-/// The shipped apps, byte-equal to `apps/*.toml` (C6.2).
-pub const EMBEDDED_APPS: &[(&str, &str)] = &[
-    ("issue", include_str!("../../../apps/issue.toml")),
-    ("guidance", include_str!("../../../apps/guidance.toml")),
-    ("provenance", include_str!("../../../apps/provenance.toml")),
-    ("process", include_str!("../../../apps/process.toml")),
-];
 
 /// blake2b-256 hex of an app document's exact bytes (ADR 0012 app hash;
 /// identical to `pim_app::config::spec_hash`).
@@ -104,17 +96,24 @@ impl AppCatalog {
     }
 
     /// The embedded shipped apps (`issue`, `guidance`, `provenance`,
-    /// `process`).
+    /// `process`), compiled from the bundled `apps/*.app.edn` definitions
+    /// ([`crate::bundled`]): each entry is the canonical AppSpec TOML, hashed
+    /// by its exact bytes, with the EDN source hash as
+    /// [`AppDocument::source_sha256`] (as for any EDN app-definition).
+    /// Built once and cloned.
     pub fn embedded() -> AppCatalog {
-        let mut c = AppCatalog::new();
-        for (name, text) in EMBEDDED_APPS {
-            // The shipped specs are validated by pim-core's own tests; a
-            // failure here would be a build-time inconsistency.
-            if let Err(e) = c.add(text.as_bytes()) {
-                panic!("embedded app {name} is invalid: {e}");
-            }
-        }
-        c
+        static EMBEDDED: std::sync::OnceLock<AppCatalog> = std::sync::OnceLock::new();
+        EMBEDDED
+            .get_or_init(|| {
+                let mut c = AppCatalog::new();
+                for name in crate::bundled::PUBLIC_APPS {
+                    let a = crate::bundled::shipped_app(name)
+                        .unwrap_or_else(|| panic!("invariant: shipped app {name} is bundled"));
+                    c.insert(&a.toml, a.spec.clone(), Some(a.source_sha256.clone()));
+                }
+                c
+            })
+            .clone()
     }
 
     /// Add app document bytes. Identical (name, hash) entries are kept once.
@@ -433,7 +432,7 @@ pub const ISSUE_ALIASES: AliasTable = AliasTable {
 
 /// The C12 process vocabulary (B-6 accepted for the plan's bounded P6
 /// slice). Applies only to a catalog app named `process` (the shipped
-/// `apps/process.toml`, or a caller-supplied one). Definitions under it are
+/// `apps/process.app.edn`, or a caller-supplied one). Definitions under it are
 /// also checked by C12 profile validation ([`crate::process`]).
 pub const PROCESS_VOCABULARY: AliasTable = AliasTable {
     app: "process",
@@ -733,9 +732,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn issue_hash_matches_adr_0012() {
+    fn embedded_issue_hash_is_the_compiled_toml_hash() {
+        let c = AppCatalog::embedded();
+        let issue = &c.entries()[0];
+        let bundled = crate::bundled::shipped_app("issue").unwrap();
+        assert_eq!(issue.text, bundled.toml);
+        assert_eq!(issue.hash, app_hash(bundled.toml.as_bytes()));
         assert_eq!(
-            app_hash(EMBEDDED_APPS[0].1.as_bytes()),
+            issue.source_sha256.as_deref(),
+            Some(bundled.source_sha256.as_str())
+        );
+        // Not the historical raw-TOML hash (ADR 0012 hashes the exact bytes).
+        assert_ne!(
+            issue.hash,
             "6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5"
         );
     }

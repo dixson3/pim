@@ -1,10 +1,12 @@
 //! Integration tests that run the built `pim` binary.
 
+mod support;
+
 use serde_json::Value;
 use std::process::Command;
 
 fn pim() -> Command {
-    Command::new(env!("CARGO_BIN_EXE_pim"))
+    support::pim_command()
 }
 
 #[test]

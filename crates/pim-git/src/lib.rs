@@ -31,9 +31,11 @@ use gix::objs::tree::{Entry, EntryKind};
 use pim_core::{Error, Iota, Journal, Namespace, Result};
 use serde::{Deserialize, Serialize};
 
+pub mod authority;
 mod shape;
 mod sync;
 
+pub use authority::{GitCommandJournal, qualify_filesystem};
 pub use shape::{GitShape, TenantJournal};
 pub use sync::{MAX_SYNC_ATTEMPTS, NamespaceSync, PullOutcome, SyncReport};
 

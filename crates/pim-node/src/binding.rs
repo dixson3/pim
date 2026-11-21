@@ -26,7 +26,10 @@ fn to_napi(e: pim_core::Error) -> Error {
     Error::new(status, format!("[{}] {e}", e.code()))
 }
 
-/// A pim store backed by SQLite (`pim-sqlite`).
+/// The original low-level store handle (raw mutations, point reads,
+/// queries) over LadybugDB: `":memory:"` is owned by this handle; a
+/// directory path (or `ladybug:PATH`) is a persistent store reached through
+/// its owner (the package's bundled, verified `pim-owner`).
 #[napi]
 pub struct PimStore {
     inner: Facade,
@@ -34,8 +37,10 @@ pub struct PimStore {
 
 #[napi]
 impl PimStore {
-    /// Open (or create) a store at `path` (`":memory:"` for in-memory).
-    /// `replica` and `namespace` default to `"local"`.
+    /// Open (or create) a store at `path` (`":memory:"` for in-memory, a
+    /// directory or `ladybug:DIR` for a persistent owner-served store).
+    /// `replica` (this handle's writer replica) and `namespace` default to
+    /// `"local"`.
     #[napi(factory)]
     pub fn open(path: String, replica: Option<String>, namespace: Option<String>) -> Result<Self> {
         let inner =
@@ -47,6 +52,12 @@ impl PimStore {
     #[napi(getter)]
     pub fn namespace(&self) -> String {
         self.inner.namespace().to_owned()
+    }
+
+    /// Backend name (`ladybug`).
+    #[napi(getter)]
+    pub fn backend(&self) -> String {
+        self.inner.backend().to_owned()
     }
 
     /// Apply an array of mutations atomically; returns `{created, iotas}`.
@@ -109,6 +120,7 @@ impl From<OpenOptions> for OpenOpts {
             cwd: o.cwd.map(Into::into),
             replica: o.replica,
             create: o.create.unwrap_or(false),
+            owner_dir: None,
         }
     }
 }
@@ -121,12 +133,18 @@ impl From<OpenOptions> for OpenOpts {
 #[napi]
 pub struct Pim {
     inner: facade::Pim,
+    /// Structured error of the last failed call ([`Pim::last_error`]).
+    last_error: Option<Value>,
 }
 
 #[napi]
 impl Pim {
-    /// Open `store` (`sqlite:PATH` or `git:PATH`; `""` = discover from
-    /// `cwd`) on `namespace` (default: the store's default namespace).
+    /// Open `store` (`ladybug:DIR` = persistent, owner-served;
+    /// `ladybug-memory:` = owned by this handle; `git:PATH`; a retired
+    /// `sqlite:PATH` is refused unchanged;
+    /// `""` = discover from `cwd`) on `namespace` (default: the store's
+    /// default namespace). A persistent store auto-starts the package's
+    /// bundled, verified owner when none is live.
     #[napi(factory)]
     pub fn open(
         store: String,
@@ -135,7 +153,34 @@ impl Pim {
     ) -> Result<Self> {
         let opts = opts.unwrap_or_default().into();
         let inner = facade::Pim::open(&store, namespace.as_deref(), opts).map_err(to_napi)?;
-        Ok(Pim { inner })
+        Ok(Pim {
+            inner,
+            last_error: None,
+        })
+    }
+
+    /// The durable receipt of the last mutating command this handle
+    /// committed on a journal-authority store: `{status:
+    /// "committed_applied", journal_id, command_id, head: {sequence, id},
+    /// request, event_count}`, or `null` when the last call committed
+    /// nothing (a read, a failure, a legacy store).
+    #[napi]
+    pub fn last_command(&self) -> Option<Value> {
+        self.inner.last_command().cloned()
+    }
+
+    /// The structured error of the last failed call, or `null` after a
+    /// success: `{code, message, details, exitCode}` (the CLI envelope's
+    /// `error` plus its exit code). Typed command outcomes are never only a
+    /// string: `code` is `command_rejected` (exit 4),
+    /// `authority_outcome_unknown` (6, neither rejected nor committed) or
+    /// `committed_pending` (7, committed; native materialization pending),
+    /// with `details.command_status` and the complete typed outcome in
+    /// `details.command`; `not_current` (5) carries `details.journal_head`
+    /// and `details.applied_head`.
+    #[napi]
+    pub fn last_error(&self) -> Option<Value> {
+        self.last_error.clone()
     }
 
     /// The store URI (the envelope `store` field).
@@ -149,9 +194,8 @@ impl Pim {
     /// `args` = `{force?: boolean, by?: string}`.
     #[napi(ts_args_type = "dir: string, app: string, args?: { force?: boolean, by?: string }")]
     pub fn init(&mut self, dir: String, app: String, args: Option<Value>) -> Result<Value> {
-        self.inner
-            .init(&dir, &app, args.unwrap_or(Value::Null))
-            .map_err(to_napi)
+        let r = self.inner.init(&dir, &app, args.unwrap_or(Value::Null));
+        self.done(r)
     }
 
     /// `pim node create`: `{kind, prop?: string[], "prop-str"?: string[], label?: string[], by?}`.
@@ -273,9 +317,8 @@ impl Pim {
         by: Option<String>,
     ) -> Result<Value> {
         let args = facade::coerce_args(args.unwrap_or(Value::Null)).map_err(to_napi)?;
-        self.inner
-            .run(&command, &args, by.as_deref())
-            .map_err(to_napi)
+        let r = self.inner.run(&command, &args, by.as_deref());
+        self.done(r)
     }
 
     /// Run registry builtin `id` as the bound app enables it (its row's
@@ -286,13 +329,42 @@ impl Pim {
     )]
     pub fn builtin(&mut self, id: String, args: Option<Value>) -> Result<Value> {
         let args = facade::coerce_args(args.unwrap_or(Value::Null)).map_err(to_napi)?;
-        self.inner.builtin(&id, &args).map_err(to_napi)
+        let r = self.inner.builtin(&id, &args);
+        self.done(r)
     }
 }
 
 impl Pim {
     fn verb(&mut self, name: &str, args: Value) -> Result<Value> {
-        self.inner.verb(name, args).map_err(to_napi)
+        let r = self.inner.verb(name, args);
+        self.done(r)
+    }
+
+    /// Record the outcome of a call: a failure keeps its structured
+    /// envelope error ([`Pim::last_error`]) and throws `[code] message`.
+    fn done(&mut self, r: pim_core::Result<Value>) -> Result<Value> {
+        match r {
+            Ok(v) => {
+                self.last_error = None;
+                Ok(v)
+            }
+            Err(e) => {
+                let status = match e {
+                    pim_core::Error::InvalidArgs(_) | pim_core::Error::AppSpecViolation { .. } => {
+                        Status::InvalidArg
+                    }
+                    _ => Status::GenericFailure,
+                };
+                let d = DocError::from(e);
+                self.last_error = Some(serde_json::json!({
+                    "code": d.code,
+                    "message": d.message,
+                    "details": d.details,
+                    "exitCode": d.exit_code,
+                }));
+                Err(Error::new(status, d.to_string()))
+            }
+        }
     }
 
     /// The facade handle (for Rust callers and tests).
@@ -341,4 +413,12 @@ pub fn doc(env: Env, op: String, args: Option<Value>, opts: Option<Value>) -> Re
         opts.unwrap_or(Value::Null),
     )
     .map_err(|e| throw_doc(&env, e))
+}
+
+/// This binding build's identity: the linked native engine, the owner
+/// identity it requires, its native library path and SHA-256, the bundled
+/// owner's verification outcome and the supported owner platforms.
+#[napi(ts_return_type = "any")]
+pub fn native_identity() -> Value {
+    facade::bundle::native_identity(None)
 }

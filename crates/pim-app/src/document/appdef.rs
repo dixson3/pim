@@ -17,7 +17,7 @@
 
 use std::path::Path;
 
-use pim_core::{Journal, NodeId, Props, Store};
+use pim_core::{CommandStore, NodeId, Props};
 use pim_document::{AppCatalog, AppDocument, CatalogError, Code, CompiledApp, Diagnostic};
 use serde_json::Value;
 
@@ -140,8 +140,8 @@ pub struct ImportedApp {
 /// and import its canonical TOML into `store`'s `_config` with the existing
 /// [`config::import_spec`] mechanics, then optionally [`config::bind`]
 /// namespace `bind` to it. The store's attached spec is restored afterwards.
-pub fn import_app<J: Journal>(
-    store: &mut Store<J>,
+pub fn import_app<S: CommandStore>(
+    store: &mut S,
     bytes: &[u8],
     bind: Option<&str>,
     by: Option<&str>,

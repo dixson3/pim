@@ -38,7 +38,14 @@ struct Inv {
 }
 
 const fn inv(id: &'static str, actor: &'static str, args: &'static [&'static str]) -> Inv {
-    Inv { id, actor, args, node: None, edge: None, reference: None }
+    Inv {
+        id,
+        actor,
+        args,
+        node: None,
+        edge: None,
+        reference: None,
+    }
 }
 
 /// A post-load query: name, argv, normalizer.
@@ -55,19 +62,51 @@ const I1: Program = Program {
     ns: "work",
     app: "issue",
     load: &[
-        Inv { node: Some("t1"), ..inv("create", "alice", &["create", "Ship record"]) },
+        Inv {
+            node: Some("t1"),
+            ..inv("create", "alice", &["create", "Ship record"])
+        },
         inv("claim", "alice", &["claim", "$t1"]),
-        inv("comment", "alice", &["comment", "$t1", "evidence: logs attached"]),
-        Inv { reference: Some("r1"), ..inv("ref", "alice", &["ref", "add", "$t1", "--kind", "url", "--target", "https://example.invalid/pr/1", "--role", "evidence"]) },
+        inv(
+            "comment",
+            "alice",
+            &["comment", "$t1", "evidence: logs attached"],
+        ),
+        Inv {
+            reference: Some("r1"),
+            ..inv(
+                "ref",
+                "alice",
+                &[
+                    "ref",
+                    "add",
+                    "$t1",
+                    "--kind",
+                    "url",
+                    "--target",
+                    "https://example.invalid/pr/1",
+                    "--role",
+                    "evidence",
+                ],
+            )
+        },
         inv("close1", "alice", &["close", "$t1", "--reason", "shipped"]),
         inv("reopen", "bob", &["reopen", "$t1"]),
-        inv("close2", "bob", &["close", "$t1", "--reason", "shipped again"]),
+        inv(
+            "close2",
+            "bob",
+            &["close", "$t1", "--reason", "shipped again"],
+        ),
     ],
     reopen: &[
         ("app_list", &["app", "list"], "bindings"),
         ("show_t1", &["node", "show", "$t1"], "node"),
         ("ready", &["ready"], "ready"),
-        ("invalid", &["node", "create", "--kind", "bogus", "--prop-str", "title=x"], "error"),
+        (
+            "invalid",
+            &["node", "create", "--kind", "bogus", "--prop-str", "title=x"],
+            "error",
+        ),
         ("show_t1_after", &["node", "show", "$t1"], "node"),
         ("list_after", &["node", "list"], "nodes"),
     ],
@@ -77,8 +116,37 @@ const G1: Program = Program {
     ns: "rules",
     app: "guidance",
     load: &[
-        Inv { node: Some("old"), ..inv("old", "alice", &["remember", "Use tabs", "--scope", "repo", "--strength", "should"]) },
-        Inv { node: Some("new"), edge: Some("sup"), ..inv("new", "alice", &["remember", "Use spaces", "--scope", "repo", "--supersedes", "$old"]) },
+        Inv {
+            node: Some("old"),
+            ..inv(
+                "old",
+                "alice",
+                &[
+                    "remember",
+                    "Use tabs",
+                    "--scope",
+                    "repo",
+                    "--strength",
+                    "should",
+                ],
+            )
+        },
+        Inv {
+            node: Some("new"),
+            edge: Some("sup"),
+            ..inv(
+                "new",
+                "alice",
+                &[
+                    "remember",
+                    "Use spaces",
+                    "--scope",
+                    "repo",
+                    "--supersedes",
+                    "$old",
+                ],
+            )
+        },
     ],
     reopen: &[
         ("app_list", &["app", "list"], "bindings"),
@@ -92,10 +160,62 @@ const P1: Program = Program {
     ns: "prov",
     app: "provenance",
     load: &[
-        Inv { node: Some("src"), ..inv("src", "alice", &["node", "create", "--kind", "source", "--prop-str", "title=Paper", "--label", "source:paper"]) },
-        Inv { node: Some("c1"), edge: Some("cite"), ..inv("c1", "alice", &["claim-fact", "Water boils at 100C", "--source", "$src"]) },
-        Inv { node: Some("e1"), edge: Some("sup"), ..inv("e1", "alice", &["support", "$c1", "measured at sea level", "--evidence", "measurement"]) },
-        Inv { node: Some("e2"), edge: Some("ref"), ..inv("e2", "alice", &["refute", "$c1", "differs at altitude", "--confidence", "0.6"]) },
+        Inv {
+            node: Some("src"),
+            ..inv(
+                "src",
+                "alice",
+                &[
+                    "node",
+                    "create",
+                    "--kind",
+                    "source",
+                    "--prop-str",
+                    "title=Paper",
+                    "--label",
+                    "source:paper",
+                ],
+            )
+        },
+        Inv {
+            node: Some("c1"),
+            edge: Some("cite"),
+            ..inv(
+                "c1",
+                "alice",
+                &["claim-fact", "Water boils at 100C", "--source", "$src"],
+            )
+        },
+        Inv {
+            node: Some("e1"),
+            edge: Some("sup"),
+            ..inv(
+                "e1",
+                "alice",
+                &[
+                    "support",
+                    "$c1",
+                    "measured at sea level",
+                    "--evidence",
+                    "measurement",
+                ],
+            )
+        },
+        Inv {
+            node: Some("e2"),
+            edge: Some("ref"),
+            ..inv(
+                "e2",
+                "alice",
+                &[
+                    "refute",
+                    "$c1",
+                    "differs at altitude",
+                    "--confidence",
+                    "0.6",
+                ],
+            )
+        },
     ],
     reopen: &[
         ("app_list", &["app", "list"], "bindings"),
@@ -138,7 +258,13 @@ fn program(family: &str) -> Option<&'static Program> {
     }
 }
 
-pub fn run(corpus: &Corpus, spec: &CellSpec, scratch: &Scratch, opts: &RunOptions, r: CellRecord) -> Result<CellRecord, SetupError> {
+pub fn run(
+    corpus: &Corpus,
+    spec: &CellSpec,
+    scratch: &Scratch,
+    opts: &RunOptions,
+    r: CellRecord,
+) -> Result<CellRecord, SetupError> {
     match spec.surface.as_str() {
         "cli" => {
             let bin = opts
@@ -146,34 +272,50 @@ pub fn run(corpus: &Corpus, spec: &CellSpec, scratch: &Scratch, opts: &RunOption
                 .as_deref()
                 .ok_or_else(|| SetupError("cli cell needs --pim-bin (the built pim executable); a missing binary is an infrastructure failure, not a skip".into()))?;
             if !bin.is_file() {
-                return Err(SetupError(format!("pim binary {} does not exist", bin.display())));
+                return Err(SetupError(format!(
+                    "pim binary {} does not exist",
+                    bin.display()
+                )));
             }
-            let prog = program(&spec.family).ok_or_else(|| SetupError(format!("no CLI program for {}", spec.family)))?;
+            let prog = program(&spec.family)
+                .ok_or_else(|| SetupError(format!("no CLI program for {}", spec.family)))?;
             let obs = run_cli(prog, &spec.backend, bin, scratch)?;
             let a = evaluate(corpus, spec, &obs);
             let mut rec = finish(r, a, &obs);
             rec.identity_mode = "subprocess".into();
-            rec.evidence["api"] = json!(format!("real pim executable {} in fresh child processes with explicit --store", bin.display()));
+            rec.evidence["api"] = json!(format!(
+                "real pim executable {} in fresh child processes with explicit --store",
+                bin.display()
+            ));
             rec.evidence["pim_bin_sha256"] = json!(sha256_hex(&std::fs::read(bin)?));
             Ok(rec)
         }
         "rust-facade" => {
-            let path = opts
-                .facade_receipt
-                .as_deref()
-                .ok_or_else(|| SetupError("rust-facade cell needs --facade-receipt (captured selector output)".into()))?;
+            let path = opts.facade_receipt.as_deref().ok_or_else(|| {
+                SetupError(
+                    "rust-facade cell needs --facade-receipt (captured selector output)".into(),
+                )
+            })?;
             let obs = facade(path)?;
             let a = evaluate(corpus, spec, &obs);
             let mut rec = finish(r, a, &obs);
             rec.identity_mode = "none".into();
-            rec.evidence["api"] = json!("captured `cargo test --locked -p pim-node --test roundtrip --test verbs_roundtrip --test app_verbs` (rust-facade, not native runtime)");
+            rec.evidence["api"] = json!(
+                "captured `cargo test --locked -p pim-node --test roundtrip --test verbs_roundtrip --test app_verbs` (rust-facade, not native runtime)"
+            );
             Ok(rec)
         }
         s => Err(SetupError(format!("no surface adapter for {s}"))),
     }
 }
 
-fn cli(bin: &Path, cwd: &Path, home: &Path, actor: &str, args: &[String]) -> Result<(i32, Value), SetupError> {
+fn cli(
+    bin: &Path,
+    cwd: &Path,
+    home: &Path,
+    actor: &str,
+    args: &[String],
+) -> Result<(i32, Value), SetupError> {
     let mut c = Command::new(bin);
     c.env_clear()
         .current_dir(cwd)
@@ -210,24 +352,55 @@ pub fn type_name(v: Option<&Value>) -> &'static str {
 }
 
 fn hex64(v: &Value) -> bool {
-    v.as_str().is_some_and(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()))
+    v.as_str()
+        .is_some_and(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()))
 }
 
 /// Required fields of one payload element: `(field, accepted types)`, where
 /// `"id"` means a 64-hex string.
 fn element_schema(key: &str) -> Option<&'static [(&'static str, &'static [&'static str])]> {
     Some(match key {
-        "node" => &[("id", &["id"]), ("kind", &["string"]), ("status", &["string"]), ("ns", &["string"])],
-        "ready" => &[("id", &["id"]), ("kind", &["string"]), ("status", &["string"]), ("ready", &["boolean"]), ("blocked", &["boolean"])],
-        "nodes" => &[("id", &["id"]), ("kind", &["string"]), ("status", &["string"]), ("ns", &["string"]), ("tombstoned", &["boolean"])],
-        "edges" => &[("id", &["id"]), ("type", &["string"]), ("from", &["id"]), ("to", &["id"])],
-        "namespaces" => &[("namespace", &["string"]), ("ambiguous", &["boolean"]), ("app", &["string", "null"]), ("hash", &["string", "null"]), ("binding", &["string", "null"])],
+        "node" => &[
+            ("id", &["id"]),
+            ("kind", &["string"]),
+            ("status", &["string"]),
+            ("ns", &["string"]),
+        ],
+        "ready" => &[
+            ("id", &["id"]),
+            ("kind", &["string"]),
+            ("status", &["string"]),
+            ("ready", &["boolean"]),
+            ("blocked", &["boolean"]),
+        ],
+        "nodes" => &[
+            ("id", &["id"]),
+            ("kind", &["string"]),
+            ("status", &["string"]),
+            ("ns", &["string"]),
+            ("tombstoned", &["boolean"]),
+        ],
+        "edges" => &[
+            ("id", &["id"]),
+            ("type", &["string"]),
+            ("from", &["id"]),
+            ("to", &["id"]),
+        ],
+        "namespaces" => &[
+            ("namespace", &["string"]),
+            ("ambiguous", &["boolean"]),
+            ("app", &["string", "null"]),
+            ("hash", &["string", "null"]),
+            ("binding", &["string", "null"]),
+        ],
         _ => return None,
     })
 }
 
 fn element_ok(schema: &[(&str, &[&str])], e: &Value) -> Result<(), String> {
-    let m = e.as_object().ok_or_else(|| format!("element is {}, not an object", type_name(Some(e))))?;
+    let m = e
+        .as_object()
+        .ok_or_else(|| format!("element is {}, not an object", type_name(Some(e))))?;
     for (f, types) in schema {
         let v = m.get(*f);
         let ok = types.iter().any(|t| match *t {
@@ -235,7 +408,11 @@ fn element_ok(schema: &[(&str, &[&str])], e: &Value) -> Result<(), String> {
             t => type_name(v) == t,
         });
         if !ok {
-            return Err(format!("field {f} is {} (want {})", type_name(v), types.join("|")));
+            return Err(format!(
+                "field {f} is {} (want {})",
+                type_name(v),
+                types.join("|")
+            ));
         }
     }
     Ok(())
@@ -260,7 +437,9 @@ pub fn validate_payload(key: &str, data: &Value) -> Option<Result<(), String>> {
             }
             return element_ok(schema, v);
         }
-        let a = v.as_array().ok_or_else(|| format!("{key} is {}, not an array", type_name(Some(v))))?;
+        let a = v
+            .as_array()
+            .ok_or_else(|| format!("{key} is {}, not an array", type_name(Some(v))))?;
         for (i, e) in a.iter().enumerate() {
             element_ok(schema, e).map_err(|x| format!("{key}[{i}]: {x}"))?;
         }
@@ -278,10 +457,17 @@ pub fn validate_payload(key: &str, data: &Value) -> Option<Result<(), String>> {
 /// schema, the TYPE of every data member (before any normalization), and the
 /// keys of an object `node` payload.
 fn envelope(code: i32, v: &Value) -> Value {
-    let keys: Vec<String> = v["data"].as_object().map(|m| m.keys().cloned().collect()).unwrap_or_default();
+    let keys: Vec<String> = v["data"]
+        .as_object()
+        .map(|m| m.keys().cloned().collect())
+        .unwrap_or_default();
     let types: serde_json::Map<String, Value> = v["data"]
         .as_object()
-        .map(|m| m.iter().map(|(k, x)| (k.clone(), json!(type_name(Some(x))))).collect())
+        .map(|m| {
+            m.iter()
+                .map(|(k, x)| (k.clone(), json!(type_name(Some(x)))))
+                .collect()
+        })
         .unwrap_or_default();
     let node = v.pointer("/data/node");
     let mut valid = serde_json::Map::new();
@@ -312,7 +498,12 @@ fn envelope(code: i32, v: &Value) -> Value {
     })
 }
 
-fn run_cli(prog: &Program, backend: &str, bin: &Path, scratch: &Scratch) -> Result<Value, SetupError> {
+fn run_cli(
+    prog: &Program,
+    backend: &str,
+    bin: &Path,
+    scratch: &Scratch,
+) -> Result<Value, SetupError> {
     let dir = scratch.fresh_dir(&format!("cli-{}-{backend}", prog.app))?;
     let cwd = scratch.fresh_dir(&format!("cli-{}-{backend}-cwd", prog.app))?;
     let home = scratch.fresh_dir(&format!("cli-{}-{backend}-home", prog.app))?;
@@ -323,7 +514,13 @@ fn run_cli(prog: &Program, backend: &str, bin: &Path, scratch: &Scratch) -> Resu
     scratch.owned(&store)?;
     let uri = format!("{backend}:{}", store.display());
     let global = |rest: Vec<String>| -> Vec<String> {
-        let mut v = vec!["--json".to_string(), "--store".into(), uri.clone(), "--namespace".into(), prog.ns.to_string()];
+        let mut v = vec![
+            "--json".to_string(),
+            "--store".into(),
+            uri.clone(),
+            "--namespace".into(),
+            prog.ns.to_string(),
+        ];
         v.extend(rest);
         v
     };
@@ -331,17 +528,27 @@ fn run_cli(prog: &Program, backend: &str, bin: &Path, scratch: &Scratch) -> Resu
     let mut nodes: BTreeMap<String, String> = BTreeMap::new();
     let mut edges: BTreeMap<String, String> = BTreeMap::new();
     let mut refs: BTreeMap<String, String> = BTreeMap::new();
-    let subst = |args: &[&str], nodes: &BTreeMap<String, String>| -> Result<Vec<String>, SetupError> {
-        args.iter()
-            .map(|a| match a.strip_prefix('$') {
-                Some(l) => nodes.get(l).cloned().ok_or_else(|| SetupError(format!("unresolved ${l}"))),
-                None => Ok(a.to_string()),
-            })
-            .collect()
-    };
+    let subst =
+        |args: &[&str], nodes: &BTreeMap<String, String>| -> Result<Vec<String>, SetupError> {
+            args.iter()
+                .map(|a| match a.strip_prefix('$') {
+                    Some(l) => nodes
+                        .get(l)
+                        .cloned()
+                        .ok_or_else(|| SetupError(format!("unresolved ${l}"))),
+                    None => Ok(a.to_string()),
+                })
+                .collect()
+        };
     let mut processes = 0;
     let mut load = serde_json::Map::new();
-    let (code, v) = cli(bin, &cwd, &home, "alice", &global(vec!["init".into(), "--app".into(), prog.app.into()]))?;
+    let (code, v) = cli(
+        bin,
+        &cwd,
+        &home,
+        "alice",
+        &global(vec!["init".into(), "--app".into(), prog.app.into()]),
+    )?;
     processes += 1;
     let mut e = envelope(code, &v);
     e["hash"] = v["data"]["hash"].clone();
@@ -351,7 +558,10 @@ fn run_cli(prog: &Program, backend: &str, bin: &Path, scratch: &Scratch) -> Resu
         processes += 1;
         let d = &v["data"];
         let grab = |p: &str, what: &str| -> Result<String, SetupError> {
-            d.pointer(p).and_then(Value::as_str).map(str::to_string).ok_or_else(|| SetupError(format!("{}: no {what} at data{p} in {v}", i.id)))
+            d.pointer(p)
+                .and_then(Value::as_str)
+                .map(str::to_string)
+                .ok_or_else(|| SetupError(format!("{}: no {what} at data{p} in {v}", i.id)))
         };
         if let Some(l) = i.node {
             nodes.insert(l.into(), grab("/node/id", "node id")?);
@@ -364,7 +574,11 @@ fn run_cli(prog: &Program, backend: &str, bin: &Path, scratch: &Scratch) -> Resu
         }
         load.insert(i.id.to_string(), envelope(code, &v));
     }
-    let all: Vec<(&String, &String)> = nodes.iter().chain(edges.iter()).chain(refs.iter()).collect();
+    let all: Vec<(&String, &String)> = nodes
+        .iter()
+        .chain(edges.iter())
+        .chain(refs.iter())
+        .collect();
     let name_of = |hex: &str| {
         all.iter()
             .find(|(_, v)| v.as_str() == hex)
@@ -391,7 +605,12 @@ fn run_cli(prog: &Program, backend: &str, bin: &Path, scratch: &Scratch) -> Resu
         if !matches!(validate_payload(key, data), Some(Ok(()))) {
             return Value::Null;
         }
-        let mut v: Vec<String> = data[key].as_array().unwrap().iter().map(|n| name_of(n["id"].as_str().unwrap())).collect();
+        let mut v: Vec<String> = data[key]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|n| name_of(n["id"].as_str().unwrap()))
+            .collect();
         v.sort();
         json!(v)
     };
@@ -407,9 +626,11 @@ fn run_cli(prog: &Program, backend: &str, bin: &Path, scratch: &Scratch) -> Resu
             "ready" => ids(d, "ready"),
             "nodes" => ids(d, "nodes"),
             "bindings" if !valid(d, "namespaces") => Value::Null,
-            "bindings" => json!({"namespaces": d["namespaces"].as_array().map(|a| a.iter().map(|n| json!({
+            "bindings" => {
+                json!({"namespaces": d["namespaces"].as_array().map(|a| a.iter().map(|n| json!({
                 "namespace": n["namespace"], "app": n["app"], "hash": n["hash"], "ambiguous": n["ambiguous"],
-            })).collect::<Vec<_>>())}),
+            })).collect::<Vec<_>>())})
+            }
             "edges" if !valid(d, "edges") => Value::Null,
             "edges" => {
                 let mut v: Vec<Value> = d["edges"]
@@ -440,7 +661,8 @@ fn run_cli(prog: &Program, backend: &str, bin: &Path, scratch: &Scratch) -> Resu
 
 /// Parse a captured cargo test receipt into per-test results.
 fn facade(path: &Path) -> Result<Value, SetupError> {
-    let text = std::fs::read_to_string(path).map_err(|e| SetupError(format!("facade receipt {}: {e}", path.display())))?;
+    let text = std::fs::read_to_string(path)
+        .map_err(|e| SetupError(format!("facade receipt {}: {e}", path.display())))?;
     let mut tests = serde_json::Map::new();
     let mut targets = serde_json::Map::new();
     let mut current = String::new();
@@ -454,10 +676,19 @@ fn facade(path: &Path) -> Result<Value, SetupError> {
         {
             tests.insert(name.to_string(), json!(res.trim()));
         } else if let Some(rest) = line.strip_prefix("test result: ") {
-            let num = |k: &str| rest.split(';').find_map(|p| p.trim().strip_suffix(k).and_then(|n| n.trim().rsplit(' ').next()?.parse::<usize>().ok()));
+            let num = |k: &str| {
+                rest.split(';').find_map(|p| {
+                    p.trim()
+                        .strip_suffix(k)
+                        .and_then(|n| n.trim().rsplit(' ').next()?.parse::<usize>().ok())
+                })
+            };
             let f = num("failed").unwrap_or(0);
             failed += f;
-            targets.insert(current.clone(), json!({"passed": num("passed"), "failed": f}));
+            targets.insert(
+                current.clone(),
+                json!({"passed": num("passed"), "failed": f}),
+            );
         } else if let Some(code) = line.strip_prefix("EXIT_CODE=") {
             exit = code.trim().parse::<i32>().ok();
         }

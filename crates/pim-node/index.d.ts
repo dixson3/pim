@@ -18,10 +18,34 @@ export declare const __napiBindingTarget: 'native' | 'wasm32-wasi' | 'wasm32-was
  */
 export declare class Pim {
   /**
-   * Open `store` (`sqlite:PATH` or `git:PATH`; `""` = discover from
-   * `cwd`) on `namespace` (default: the store's default namespace).
+   * Open `store` (`ladybug:DIR` = persistent, owner-served;
+   * `ladybug-memory:` = owned by this handle; `git:PATH`; a retired
+   * `sqlite:PATH` is refused unchanged;
+   * `""` = discover from `cwd`) on `namespace` (default: the store's
+   * default namespace). A persistent store auto-starts the package's
+   * bundled, verified owner when none is live.
    */
   static open(store: string, namespace?: string | undefined | null, opts?: OpenOptions | undefined | null): Pim
+  /**
+   * The durable receipt of the last mutating command this handle
+   * committed on a journal-authority store: `{status:
+   * "committed_applied", journal_id, command_id, head: {sequence, id},
+   * request, event_count}`, or `null` when the last call committed
+   * nothing (a read, a failure, a legacy store).
+   */
+  lastCommand(): any | null
+  /**
+   * The structured error of the last failed call, or `null` after a
+   * success: `{code, message, details, exitCode}` (the CLI envelope's
+   * `error` plus its exit code). Typed command outcomes are never only a
+   * string: `code` is `command_rejected` (exit 4),
+   * `authority_outcome_unknown` (6, neither rejected nor committed) or
+   * `committed_pending` (7, committed; native materialization pending),
+   * with `details.command_status` and the complete typed outcome in
+   * `details.command`; `not_current` (5) carries `details.journal_head`
+   * and `details.applied_head`.
+   */
+  lastError(): any | null
   /** The store URI (the envelope `store` field). */
   get storeUri(): string
   /**
@@ -80,15 +104,24 @@ export declare class Pim {
   builtin(id: 'readiness' | 'gate.resolve' | 'gate.show' | 'process', args?: Record<string, string | boolean>): any
 }
 
-/** A pim store backed by SQLite (`pim-sqlite`). */
+/**
+ * The original low-level store handle (raw mutations, point reads,
+ * queries) over LadybugDB: `":memory:"` is owned by this handle; a
+ * directory path (or `ladybug:PATH`) is a persistent store reached through
+ * its owner (the package's bundled, verified `pim-owner`).
+ */
 export declare class PimStore {
   /**
-   * Open (or create) a store at `path` (`":memory:"` for in-memory).
-   * `replica` and `namespace` default to `"local"`.
+   * Open (or create) a store at `path` (`":memory:"` for in-memory, a
+   * directory or `ladybug:DIR` for a persistent owner-served store).
+   * `replica` (this handle's writer replica) and `namespace` default to
+   * `"local"`.
    */
   static open(path: string, replica?: string | undefined | null, namespace?: string | undefined | null): PimStore
   /** The default namespace of this handle. */
   get namespace(): string
+  /** Backend name (`ladybug`). */
+  get backend(): string
   /** Apply an array of mutations atomically; returns `{created, iotas}`. */
   apply(mutations: any, namespace?: string | undefined | null): any
   /** Create one node of `kind` with optional `props`; returns its id. */
@@ -114,6 +147,13 @@ export declare class PimStore {
  * `{actor?, replica?, cwd?}`; unknown option keys throw `[invalid_args]`.
  */
 export declare function doc(op: 'validate' | 'instantiate' | 'show' | 'ready' | 'claim' | 'close' | 'reopen' | 'set' | 'update' | 'edit' | 'export' | 'format' | 'freeze' | 'restore' | 'app-compile' | 'app-export' | 'run-start' | 'run-ready' | 'run-show' | 'run-claim' | 'run-complete' | 'run-fail', args?: Record<string, unknown>, opts?: { actor?: string, replica?: string, cwd?: string }): any
+
+/**
+ * This binding build's identity: the linked native engine, the owner
+ * identity it requires, its native library path and SHA-256, the bundled
+ * owner's verification outcome and the supported owner platforms.
+ */
+export declare function nativeIdentity(): any
 
 /** Options for [`Pim::open`]. */
 export interface OpenOptions {

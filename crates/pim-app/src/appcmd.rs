@@ -18,22 +18,64 @@ use pim_core::appspec::commands::{
     BUILTIN_ACTOR, BUILTIN_NOW, CommandSpec, EdgeTemplate, Segment, parse_template,
 };
 use pim_core::appspec::{AppSpec, STATUS_PROP};
-use pim_core::{ActorId, Error, Journal, Mutation, Node, NodeId, Op, Props, Result, Store};
+use pim_core::{ActorId, CommandStore, Error, Mutation, Node, NodeId, Op, Props, Result};
 use serde_json::{Value, json};
 
 use crate::config::{Ctx, UserInfo};
 use crate::context::Context;
-use crate::node::{ListArgs, create_node, list_output, select, status_ops};
+use crate::node::{ListArgs, create_node, list_output, status_ops};
 use crate::store::{GlobalArgs, NodeIds, OpenMode, actor_for, find_node, with_store};
 
 /// The resolved spec's commands, if a bound namespace can be resolved now.
 /// Never errors: any failure yields the reason instead.
 pub fn resolve_commands(global: &GlobalArgs, cwd: &Path) -> std::result::Result<AppSpec, String> {
-    let ctx = Ctx::open(global, cwd, OpenMode::Existing).map_err(|e| e.to_string())?;
-    let resolved = ctx.resolve(global).map_err(|e| e.to_string())?;
-    resolved
-        .spec
-        .ok_or_else(|| format!("namespace {} is not bound to an app", resolved.ns))
+    resolve_commands_typed(global, cwd).map_err(|u| u.reason())
+}
+
+/// Why the bound app's commands could not be resolved.
+#[derive(Debug)]
+pub enum Unresolved {
+    /// Opening or reading the store failed (kept typed: a `not_current`
+    /// freshness result or a typed command outcome is never re-labelled).
+    Store(Error),
+    /// The namespace is not bound to an app.
+    Unbound(String),
+}
+
+impl Unresolved {
+    /// Human reason (the wording of [`resolve_commands`]).
+    pub fn reason(&self) -> String {
+        match self {
+            Unresolved::Store(e) => e.to_string(),
+            Unresolved::Unbound(m) => m.clone(),
+        }
+    }
+
+    /// The store error when it is a typed freshness/outcome result that a
+    /// front end must report as itself (`not_current`, `command_rejected`,
+    /// `authority_outcome_unknown`, `committed_pending`).
+    pub fn typed(self) -> Option<Error> {
+        match self {
+            Unresolved::Store(e)
+                if matches!(e, Error::NotCurrent { .. } | Error::CommandOutcome(_)) =>
+            {
+                Some(e)
+            }
+            _ => None,
+        }
+    }
+}
+
+/// [`resolve_commands`] keeping the store error typed.
+pub fn resolve_commands_typed(
+    global: &GlobalArgs,
+    cwd: &Path,
+) -> std::result::Result<AppSpec, Unresolved> {
+    let ctx = Ctx::open(global, cwd, OpenMode::Existing).map_err(Unresolved::Store)?;
+    let resolved = ctx.resolve(global).map_err(Unresolved::Store)?;
+    resolved.spec.ok_or_else(|| {
+        Unresolved::Unbound(format!("namespace {} is not bound to an app", resolved.ns))
+    })
 }
 
 /// The bound spec of the context's namespace, re-resolved now; the reason
@@ -55,6 +97,15 @@ pub fn run_command(
     args: &BTreeMap<String, String>,
     by: Option<&str>,
 ) -> Result<(Value, String)> {
+    cx.transact(|cx| run_command_command(cx, name, args, by))
+}
+
+fn run_command_command(
+    cx: &mut Context,
+    name: &str,
+    args: &BTreeMap<String, String>,
+    by: Option<&str>,
+) -> Result<(Value, String)> {
     let retired = crate::builtins::retired_verb(name);
     let spec = bound_spec(cx).map_err(|reason| {
         Error::InvalidArgs(
@@ -71,7 +122,7 @@ pub fn run_command(
                     .unwrap_or_else(|| format!("unrecognized subcommand '{name}'")),
             )
         })?;
-    run(row, args, by, cx)
+    run_in_command(row, args, by, cx)
 }
 
 /// Values of one invocation: argument name → value (given or default).
@@ -131,10 +182,9 @@ fn labels_of(values: &Values, tmpl: &[String]) -> Result<Vec<String>> {
     Ok(out)
 }
 
-fn get<J: Journal>(store: &Store<J>, id: &NodeId) -> Result<Node> {
+fn get<S: CommandStore>(store: &S, id: &NodeId) -> Result<Node> {
     store
-        .get(id)
-        .cloned()
+        .node(id)?
         .ok_or_else(|| Error::NotFound(format!("node {id}")))
 }
 
@@ -184,8 +234,8 @@ struct PlannedEdge {
 /// edges whose argument is absent, run the `same_kind` check, and compute
 /// `then_set_target` ops. Needs only an immutable store, so it can run
 /// before the source node exists.
-fn plan_edges<J: Journal>(
-    store: &Store<J>,
+fn plan_edges<S: CommandStore>(
+    store: &S,
     from_kind: &str,
     edges: &[EdgeTemplate],
     values: &Values,
@@ -236,7 +286,92 @@ fn edge_muts(from: NodeId, planned: Vec<PlannedEdge>, by: &Option<ActorId>) -> V
 /// defaulted by [`crate::args::collect_args`]). `by` is the acting actor of
 /// a template command; a builtin takes its actor from its own `by`
 /// argument, which `by` fills when not given.
+/// The node filter of a list-template command.
+fn list_filter(spec_cmd: &CommandSpec, values: &Values) -> Result<ListArgs> {
+    let t = spec_cmd
+        .list
+        .as_ref()
+        .ok_or_else(|| Error::Internal("command has no template".into()))?;
+    Ok(ListArgs {
+        kind: t
+            .filter
+            .kind
+            .as_deref()
+            .map(|k| values.subst(k))
+            .transpose()?
+            .flatten(),
+        status: t
+            .filter
+            .status
+            .as_deref()
+            .map(|k| values.subst(k))
+            .transpose()?
+            .flatten(),
+        labels: labels_of(values, &t.filter.labels)?,
+        open: t.filter.open,
+        ..ListArgs::default()
+    })
+}
+
+/// A read-only list-template command (`spec_cmd.list`) over any fallible
+/// graph read: the same argument validation, node-argument resolution,
+/// filter, order and output as [`run`] gives for that command, without a
+/// `Context`. Storage errors propagate (never an empty listing). Create or
+/// update templates and builtins are refused (`invalid_args`): they write.
+pub fn run_list_read<R: pim_core::GraphRead + ?Sized>(
+    store: &R,
+    u: &UserInfo,
+    spec_cmd: &CommandSpec,
+    args: &BTreeMap<String, String>,
+) -> Result<(Value, String)> {
+    if spec_cmd.builtin.is_some() || spec_cmd.list.is_none() {
+        return Err(Error::InvalidArgs(format!(
+            "command {:?} is not a read-only list command",
+            spec_cmd.name
+        )));
+    }
+    let given = crate::args::collect_args(spec_cmd, args)?;
+    let ns = u.resolved.ns.clone();
+    let mut vals = BTreeMap::new();
+    for a in &spec_cmd.args {
+        if let Some(v) = given.get(&a.name) {
+            let v = if a.node {
+                find_node(store, &ns, v)?.to_hex()
+            } else {
+                v.clone()
+            };
+            vals.insert(a.name.clone(), v);
+        }
+    }
+    let values = Values {
+        vals,
+        actor: actor_for(None, u.actor.as_deref(), false),
+        now: pim_core::gate::now_ms().to_string(),
+    };
+    let nodes = crate::node::select_read(store, &ns, &list_filter(spec_cmd, &values)?)?;
+    let refs: Vec<&Node> = nodes.iter().collect();
+    let t = spec_cmd.list.as_ref().expect("checked above");
+    let (mut data, human) = list_output(u, &refs, &t.show, &NodeIds::new(store)?);
+    if let Value::Object(m) = &mut data {
+        m.insert("command".into(), json!(spec_cmd.name));
+    }
+    Ok((data, human))
+}
+
 pub fn run(
+    spec_cmd: &CommandSpec,
+    args: &BTreeMap<String, String>,
+    by: Option<&str>,
+    cx: &mut Context,
+) -> Result<(Value, String)> {
+    // One complete command: on a shared (owner-served) store, the
+    // command's reads, id predictions and writes must all happen in one
+    // owner transaction, or another client could commit in between.
+    cx.transact(|cx| run_in_command(spec_cmd, args, by, cx))
+}
+
+/// [`run`] inside an already open command transaction.
+pub(crate) fn run_in_command(
     spec_cmd: &CommandSpec,
     args: &BTreeMap<String, String>,
     by: Option<&str>,
@@ -319,7 +454,7 @@ pub fn run(
             )?;
             let node = get(s, &id)?;
             head.insert("node".into(), crate::node::node_json(&node));
-            let human = format!("{}: created {}", spec_cmd.name, crate::node::render_node(&node, &NodeIds::new(s)));
+            let human = format!("{}: created {}", spec_cmd.name, crate::node::render_node(&node, &NodeIds::new(s)?));
             return Ok((Value::Object(head), human));
         }
 
@@ -335,7 +470,7 @@ pub fn run(
             {
                 return Err(Error::Conflict(format!(
                     "{} is assigned to {who}, not {actor}",
-                    NodeIds::new(s).display(&id)
+                    NodeIds::new(s)?.display(&id)
                 )));
             }
             let reason = t.reason.as_deref().map(|r| values.subst(r)).transpose()?.flatten();
@@ -361,23 +496,15 @@ pub fn run(
             crate::process::guarded_apply(s, &ns, muts)?;
             let node = get(s, &id)?;
             head.insert("node".into(), crate::node::node_json(&node));
-            let human = format!("{}: {}", spec_cmd.name, crate::node::render_node(&node, &NodeIds::new(s)));
+            let human = format!("{}: {}", spec_cmd.name, crate::node::render_node(&node, &NodeIds::new(s)?));
             return Ok((Value::Object(head), human));
         }
 
-        let t = spec_cmd
-            .list
-            .as_ref()
-            .ok_or_else(|| Error::Internal("command has no template".into()))?;
-        let filter = ListArgs {
-            kind: t.filter.kind.as_deref().map(|k| values.subst(k)).transpose()?.flatten(),
-            status: t.filter.status.as_deref().map(|k| values.subst(k)).transpose()?.flatten(),
-            labels: labels_of(&values, &t.filter.labels)?,
-            open: t.filter.open,
-            ..ListArgs::default()
-        };
-        let nodes = select(s, &ns, &filter);
-        let (mut data, human) = list_output(u, &nodes, &t.show, &NodeIds::new(s));
+        let filter = list_filter(spec_cmd, &values)?;
+        let t = spec_cmd.list.as_ref().expect("list_filter checked the template");
+        let owned = crate::node::select_read(s, &ns, &filter)?;
+        let nodes: Vec<&pim_core::Node> = owned.iter().collect();
+        let (mut data, human) = list_output(u, &nodes, &t.show, &NodeIds::new(s)?);
         if let Value::Object(m) = &mut data {
             m.insert("command".into(), json!(spec_cmd.name));
         }

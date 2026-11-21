@@ -129,6 +129,14 @@ impl Journal for TenantJournal {
         self.inner.append(ns, iotas)
     }
 
+    fn append_batch(&mut self, sections: &[(Namespace, Vec<Iota>)]) -> Result<()> {
+        // Refuse a stray namespace before writing any section.
+        for (ns, _) in sections {
+            self.check(ns)?;
+        }
+        self.inner.append_batch(sections)
+    }
+
     fn replay(&self, ns: &Namespace) -> Result<Vec<Iota>> {
         self.check(ns)?;
         self.inner.replay(ns)

@@ -2,7 +2,7 @@
 //! thin wrappers that run the bound app's `process` builtin through the
 //! pinned [`Instance::dispatch_as`], exactly as `pim run ...` does on an
 //! opened store. Every write is one atomic apply, so document files,
-//! frozen SQLite stores, freeze / restore and resume carry runs unchanged.
+//! frozen stores, freeze / restore and resume carry runs unchanged.
 //!
 //! These are **process activation** operations. They are never AppSpec
 //! dependency readiness ([`Instance::ready`]); the `process` app enables no

@@ -1,22 +1,24 @@
 //! Issue 2.5: `pim ref add|list|rm` end-to-end on both backends; refs
 //! survive a cold rebuild and a git sync. All stores are tempfile stores.
 
-use std::path::Path;
-use std::process::Command;
+mod support;
 
-use pim_core::{Journal, Mutation, Namespace, NodeId, Props, ReplicaId, Store};
+use std::path::Path;
+
+use pim_core::{GraphRead, Journal, Mutation, Namespace, NodeId, Props, ReplicaId, Store};
 use pim_git::GitJournal;
-use pim_sqlite::SqliteJournal;
 use serde_json::Value;
 
 /// Translate the legacy `--db P` / `--git P` spelling these tests were
-/// written with into the unified `--store sqlite:P|git:P --namespace local`.
+/// written with into the unified `--store ladybug:P|git:P --namespace local`
+/// (`--db` named a SQLite file before SQLite was retired; it now names a
+/// LadybugDB store directory).
 fn translate(args: &[&str]) -> Vec<String> {
     let mut out = vec!["--namespace".to_string(), "local".to_string()];
     let mut it = args.iter();
     while let Some(a) = it.next() {
         match *a {
-            "--db" => out.extend(["--store".into(), format!("sqlite:{}", it.next().unwrap())]),
+            "--db" => out.extend(["--store".into(), format!("ladybug:{}", it.next().unwrap())]),
             "--git" => out.extend(["--store".into(), format!("git:{}", it.next().unwrap())]),
             other => out.push(other.to_string()),
         }
@@ -26,7 +28,7 @@ fn translate(args: &[&str]) -> Vec<String> {
 
 fn pim(args: &[&str]) -> (i32, Value) {
     let scratch = tempfile::tempdir().unwrap();
-    let out = Command::new(env!("CARGO_BIN_EXE_pim"))
+    let out = support::pim_command()
         .current_dir(scratch.path())
         .arg("--json")
         .args(translate(args))
@@ -131,25 +133,46 @@ fn add_list_rm(store: &[&str], node: &NodeId, backend: &str) -> String {
 }
 
 #[test]
-fn external_ref_cli_sqlite_survives_rebuild() {
+fn external_ref_cli_ladybug_survives_rebuild() {
     let dir = tempfile::tempdir().unwrap();
-    let db = dir.path().join("pim.db");
-    let node = seed(SqliteJournal::open(&db).unwrap());
+    let db = dir.path().join("store");
+    let node = {
+        let st =
+            pim_ladybug::LadybugStore::create(&db, &pim_ladybug::EngineConfig::default()).unwrap();
+        let mut s = st.session(ReplicaId::new("seed")).unwrap();
+        s.apply(
+            &Namespace::new("local"),
+            vec![Mutation::create(
+                "issue",
+                Props::from([("title".into(), serde_json::json!("has refs"))]),
+            )],
+        )
+        .unwrap()
+        .created[0]
+    };
     let db_s = db.to_str().unwrap();
 
-    let keep = add_list_rm(&["--db", db_s], &node, "sqlite");
+    let keep = add_list_rm(&["--db", db_s], &node, "ladybug");
 
-    // Cold rebuild through the library: the projection folded from the
-    // journal carries exactly the surviving ref.
-    let store = Store::open(SqliteJournal::open(&db).unwrap(), ReplicaId::new("r")).unwrap();
-    let refs = &store.get(&node).unwrap().refs;
+    // Cold verified rebuild through the library: the graph rebuilt from the
+    // original events carries exactly the surviving ref.
+    support::stop_owner(&db);
+    let st = pim_ladybug::LadybugStore::open(&db, &pim_ladybug::EngineConfig::default()).unwrap();
+    st.rebuild().unwrap();
+    let got = st
+        .session(ReplicaId::new("r"))
+        .unwrap()
+        .node(&node)
+        .unwrap()
+        .unwrap();
+    let refs = &got.refs;
     assert_eq!(refs.len(), 1);
     assert_eq!(refs[0].id.to_hex(), keep);
     assert_eq!(refs[0].target, "https://example.invalid/spec");
     assert_eq!(refs[0].role.as_deref(), Some("source"));
 
     // Missing store is not_found, not silently created.
-    let (code, _) = pim(&["ref", "list", "ab", "--db", "/nonexistent/pim.db"]);
+    let (code, _) = pim(&["ref", "list", "ab", "--db", "/nonexistent/store"]);
     assert_eq!(code, 3);
 }
 

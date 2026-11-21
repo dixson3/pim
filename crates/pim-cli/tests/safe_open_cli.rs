@@ -1,12 +1,15 @@
-//! plan-013 1.2: the real `pim` binary refuses unrecognised existing SQLite
-//! stores without modifying them — including commands that pre-resolve the
-//! store before final argument parsing — and a refused `pim init` writes no
-//! local configuration. Every store is an owned temporary store and every
-//! invocation runs with an explicit cwd.
+//! plan-013 1.2, as amended by plan `ladybugdb-option-b` (SQLite retired):
+//! the real `pim` binary refuses every SQLite store — explicit, configured
+//! or implicit, valid or not — without modifying it, including commands
+//! that pre-resolve the store before final argument parsing, and a refused
+//! `pim init` writes no local configuration and creates no replacement
+//! store. Every store is an owned temporary store and every invocation runs
+//! with an explicit cwd.
+
+mod support;
 
 use std::collections::BTreeMap;
 use std::path::Path;
-use std::process::Command;
 
 fn tree(dir: &Path) -> BTreeMap<String, Vec<u8>> {
     let mut out = BTreeMap::new();
@@ -29,7 +32,7 @@ fn tree(dir: &Path) -> BTreeMap<String, Vec<u8>> {
 
 /// Exit code and the envelope's error code (`None` on success).
 fn pim(cwd: &Path, args: &[&str]) -> (i32, Option<String>) {
-    let out = Command::new(env!("CARGO_BIN_EXE_pim"))
+    let out = support::pim_command()
         .current_dir(cwd)
         .env("PIM_ACTOR", "tester")
         .arg("--json")
@@ -39,26 +42,6 @@ fn pim(cwd: &Path, args: &[&str]) -> (i32, Option<String>) {
     let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap_or_default();
     let code = v["error"]["code"].as_str().map(str::to_string);
     (out.status.code().unwrap(), code)
-}
-
-/// Valid store via the CLI itself, then a raw edit in DELETE mode.
-fn store_with(dir: &Path, sql: &str) -> String {
-    let db = dir.join("s.db");
-    let store = format!("sqlite:{}", db.display());
-    assert_eq!(
-        pim(dir, &["--store", &store, "init", "--app", "issue"]).0,
-        0,
-        "setup init"
-    );
-    // Drop the local config the setup wrote; the edited store is the input.
-    let _ = std::fs::remove_dir_all(dir.join(".pim"));
-    // Raw edit through an admitted production handle, closed cleanly.
-    let j = pim_sqlite::SqliteJournal::open(&db).unwrap();
-    j.connection()
-        .execute_batch(&format!("PRAGMA journal_mode=DELETE; {sql}"))
-        .unwrap();
-    drop(j);
-    store
 }
 
 #[track_caller]
@@ -77,6 +60,14 @@ fn refused_unchanged(dir: &Path, args: &[&str], case: &str) {
     );
 }
 
+/// Bytes shaped like a pre-retirement SQLite journal (header magic plus
+/// payload; nothing reads past the locator, so no SQLite library is needed).
+fn sqlite_bytes() -> Vec<u8> {
+    let mut b = b"SQLite format 3\0".to_vec();
+    b.extend(std::iter::repeat_n(0x5a, 4080));
+    b
+}
+
 #[test]
 fn zero_byte_store_is_refused_by_list_and_init() {
     let d = tempfile::tempdir().unwrap();
@@ -89,29 +80,67 @@ fn zero_byte_store_is_refused_by_list_and_init() {
 }
 
 #[test]
-fn future_and_missing_version_are_refused_without_config_or_stamp() {
-    for (case, sql) in [
+fn explicit_sqlite_store_is_refused_without_config_or_replacement() {
+    let d = tempfile::tempdir().unwrap();
+    let db = d.path().join("s.db");
+    std::fs::write(&db, sqlite_bytes()).unwrap();
+    let store = format!("sqlite:{}", db.display());
+    for (case, args) in [
+        ("list", vec!["--store", store.as_str(), "node", "list"]),
         (
-            "future",
-            "UPDATE meta SET value = '999' WHERE key = 'schema_version';",
+            "init",
+            vec!["--store", store.as_str(), "init", "--app", "issue"],
         ),
-        ("missing", "DELETE FROM meta WHERE key = 'schema_version';"),
+        (
+            "create",
+            vec!["--store", store.as_str(), "node", "create", "--kind", "t"],
+        ),
     ] {
-        let d = tempfile::tempdir().unwrap();
-        let store = store_with(d.path(), sql);
-        refused_unchanged(d.path(), &["--store", &store, "node", "list"], case);
-        refused_unchanged(d.path(), &["--store", &store, "init"], case);
-        assert!(
-            !d.path().join(".pim").exists(),
-            "{case}: init wrote local config"
-        );
+        refused_unchanged(d.path(), &args, case);
     }
+    assert!(!d.path().join(".pim").exists(), "init wrote local config");
+    // An absent SQLite path is refused too: nothing is created there.
+    let absent = format!("sqlite:{}", d.path().join("absent.db").display());
+    refused_unchanged(d.path(), &["--store", &absent, "init"], "absent");
+    assert!(!d.path().join("absent.db").exists());
+}
+
+#[test]
+fn configured_and_implicit_sqlite_stores_are_refused_unchanged() {
+    // Configured in .pim/pim.toml.
+    let d = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(d.path().join(".pim")).unwrap();
+    std::fs::write(d.path().join(".pim/pim.db"), sqlite_bytes()).unwrap();
+    std::fs::write(
+        d.path().join(".pim/pim.toml"),
+        "store = \"sqlite:.pim/pim.db\"\n",
+    )
+    .unwrap();
+    for args in [vec!["node", "list"], vec!["init", "--app", "issue"]] {
+        refused_unchanged(d.path(), &args, "configured");
+    }
+    // Implicit (.pim/pim.db, no config): never replaced by a new empty
+    // LadybugDB store.
+    std::fs::remove_file(d.path().join(".pim/pim.toml")).unwrap();
+    for args in [
+        vec!["node", "list"],
+        vec!["init"],
+        vec!["node", "create", "--kind", "t"],
+    ] {
+        refused_unchanged(d.path(), &args, "implicit");
+    }
+    assert!(
+        !d.path().join(".pim/store").exists(),
+        "no replacement store"
+    );
 }
 
 #[test]
 fn pre_resolution_with_bad_arguments_does_not_modify_store() {
     let d = tempfile::tempdir().unwrap();
-    let store = store_with(d.path(), "DELETE FROM meta WHERE key = 'schema_version';");
+    let db = d.path().join("s.db");
+    std::fs::write(&db, sqlite_bytes()).unwrap();
+    let store = format!("sqlite:{}", db.display());
     // App verbs are resolved by opening the store before final argument
     // parsing; an unknown verb / bad flag must still leave the store as found.
     for args in [
@@ -129,12 +158,13 @@ fn pre_resolution_with_bad_arguments_does_not_modify_store() {
 }
 
 #[test]
-fn valid_existing_store_still_works() {
+fn valid_existing_ladybug_store_still_works() {
     let d = tempfile::tempdir().unwrap();
-    let store = store_with(d.path(), "SELECT 1;");
+    let store = format!("ladybug:{}", d.path().join("store").display());
+    assert_eq!(pim(d.path(), &["--store", &store, "init"]), (0, None));
     assert_eq!(
         pim(d.path(), &["--store", &store, "node", "list"]),
         (0, None)
     );
-    assert_eq!(pim(d.path(), &["--store", &store, "init"]), (0, None));
+    support::stop_owner(&d.path().join("store"));
 }

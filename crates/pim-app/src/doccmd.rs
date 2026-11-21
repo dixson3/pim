@@ -52,14 +52,18 @@
 //! `--app-file` accepts `.edn` / `.pim` app-definitions as well as TOML.
 //!
 //! **Frozen stores** (P4, contracts.md C7.5, C10.5, C11): `freeze` restores
-//! an instance file (read under its lock, never written) verbatim into the
-//! SQLite file DB; `restore` does the same for any instance document.
-//! Both run the full C11.3 check order; DB is a new path (created
-//! exclusively) or an existing valid store, and `already_restored` is a
-//! success that writes nothing. With `--frozen`, INSTANCE names a frozen
-//! SQLite store instead of an instance file for `show`, `ready`, `claim`,
-//! `close`, `reopen`, `set`, `update`, `export` and `run-*`; mutations then run in
-//! one SQLite write transaction (`--lock-timeout-ms` is the busy wait).
+//! an instance file (read under its lock, never written) verbatim into a
+//! persistent LadybugDB store directory DB; `restore` does the same for any
+//! instance document. Both run the full C11.3 check order; DB is a new
+//! path (published without clobbering) or an existing valid store, and
+//! `already_restored` is a success that writes nothing. With `--frozen`,
+//! INSTANCE names a frozen store instead of an instance file for `show`,
+//! `ready`, `claim`, `close`, `reopen`, `set`, `update`, `export` and
+//! `run-*`; each runs under the store's exclusive owner-protocol lock
+//! (`--lock-timeout-ms` is the wait; a store served by a live owner is
+//! `lock_unavailable`) and a mutation imports its new events in one native
+//! transaction. Existing pre-LadybugDB SQLite frozen stores are refused
+//! unchanged (`unsupported`, SQLite is retired).
 //!
 //! Mutating instance commands take `--expected-frontier REV`
 //! (`revision_conflict`) and `--lock-timeout-ms N` (`lock_unavailable`),
@@ -98,7 +102,7 @@ pub struct DocArgs {
     /// Add an app document (its exact bytes) to the catalog (repeatable).
     #[arg(long = "app-file", value_name = "PATH", global = true)]
     pub app_files: Vec<PathBuf>,
-    /// INSTANCE names a frozen SQLite store (see `freeze`), not an instance file.
+    /// INSTANCE names a frozen store (see `freeze`), not an instance file.
     #[arg(long, global = true)]
     pub frozen: bool,
 }
@@ -235,21 +239,21 @@ pub enum DocCommand {
         #[arg(long, value_name = "MS")]
         lock_timeout_ms: Option<u64>,
     },
-    /// Freeze an instance file into a SQLite store (verbatim restore; the file is not changed).
+    /// Freeze an instance file into a LadybugDB store (verbatim restore; the file is not changed).
     Freeze {
         /// Instance file.
         file: PathBuf,
-        /// SQLite store: a new path, or an existing empty store.
+        /// LadybugDB store directory: a new path, or an existing empty store.
         db: PathBuf,
         /// Instance-file lock wait in milliseconds before `lock_unavailable`.
         #[arg(long, value_name = "MS")]
         lock_timeout_ms: Option<u64>,
     },
-    /// Restore an instance document into a SQLite store (C11 checks; destination states).
+    /// Restore an instance document into a LadybugDB store (C11 checks; destination states).
     Restore {
         /// Instance document.
         file: PathBuf,
-        /// SQLite store: a new path, or an existing store.
+        /// LadybugDB store directory: a new path, or an existing store.
         db: PathBuf,
     },
     /// Compile an EDN app-definition to canonical AppSpec TOML (prints the TOML and its hash).

@@ -19,26 +19,21 @@
 //!
 //! Every write is one atomic apply of ordinary mutations under the bound
 //! spec. Nothing is executed: results are reported by the caller. On a
-//! generic SQLite store writes run in one `BEGIN IMMEDIATE` write
-//! transaction (catch-up replay, validate, append), so concurrent writers
-//! are serial; Git stores refuse `run` writes (`unsupported`) and serve
-//! `ready` / `show` only. Document instances (`pim doc run-*`) are
+//! LadybugDB store every write runs inside the command's owner/native write
+//! transaction, so concurrent writers are serial; Git stores refuse `run`
+//! writes (`unsupported`) and serve `ready` / `show` only. Document instances (`pim doc run-*`) are
 //! serialized by the document lock or the frozen store's transaction.
 
 use std::collections::BTreeMap;
 
-use std::path::Path;
-
-use pim_core::{Error, Journal, MemoryJournal, Result, Store};
-use pim_sqlite::SqliteJournal;
+use pim_core::{CommandStore, Error, Result};
 use serde_json::Value;
 
 use super::{ArgDef, Builtin};
 use crate::config::UserInfo;
 use crate::context::Context;
-use crate::document::frozen::DEFAULT_BUSY_TIMEOUT;
 use crate::process::{self, OPS};
-use crate::store::{Opened, StoreUri};
+use crate::store::Opened;
 
 /// The `process` builtin.
 pub struct Process;
@@ -135,25 +130,25 @@ impl Builtin for Process {
             reason: args.get("reason").map(String::as_str),
         };
         let write = !matches!(op, "ready" | "show");
-        let db = match &cx.handle.uri {
-            StoreUri::Sqlite(p) => Some(p.clone()),
-            _ => None,
-        };
         let ctx = cx.user()?;
         process::check_spec(ctx.info.resolved.spec.as_ref())?;
         let u = &ctx.info;
         match &mut *ctx.opened {
             Opened::Memory(s) => exec(s, u, &a),
+            // The command already holds the store's owner/native write
+            // transaction (writer lock taken at begin, reads current): the
+            // operation's checks and writes are serialized against every
+            // other client and commit together.
+            Opened::Ladybug(s) => exec(s, u, &a),
+            Opened::Owner(s) => exec(s, u, &a),
             Opened::Git(_) if write => Err(Error::Unsupported(format!(
                 "`run {op}` does not write to a Git store (no serializing write transaction); \
-                 run processes in a SQLite store or through `pim doc` / `pim doc --frozen`"
+                 run processes in a LadybugDB store or through `pim doc` / `pim doc --frozen`"
             ))),
             Opened::Git(s) => exec(s, u, &a),
-            Opened::Sqlite(s) if write => {
-                let db = db.ok_or_else(|| Error::Internal("SQLite store without a path".into()))?;
-                sqlite_write(s, &db, u, &a)
-            }
-            Opened::Sqlite(s) => exec(s, u, &a),
+            // A caller-supplied reference journal (regression oracles):
+            // the command's own reference transaction.
+            Opened::Reference(s) => exec(s, u, &a),
         }
     }
 }
@@ -169,7 +164,7 @@ struct Call<'a> {
     reason: Option<&'a str>,
 }
 
-fn exec<J: Journal>(s: &mut Store<J>, u: &UserInfo, a: &Call<'_>) -> Result<(Value, String)> {
+fn exec<S: CommandStore>(s: &mut S, u: &UserInfo, a: &Call<'_>) -> Result<(Value, String)> {
     match a.op {
         "start" => process::start(s, u, a.target, a.by),
         "ready" => process::ready(s, u, a.target),
@@ -187,47 +182,4 @@ fn exec<J: Journal>(s: &mut Store<J>, u: &UserInfo, a: &Call<'_>) -> Result<(Val
         "fail" => process::fail(s, u, a.target, a.attempt, a.reason, a.by),
         _ => unreachable!("checked by the caller"),
     }
-}
-
-/// A `run` write on a generic SQLite store, in one `BEGIN IMMEDIATE`
-/// write transaction (C10.5, as `pim doc --frozen`): catch-up replay of
-/// the whole journal under the write lock into a scratch store, the
-/// operation (validation and apply) there, then append exactly the new
-/// iotas. Concurrent writers are serial: the loser re-reads the winner's
-/// state and is refused (`conflict`). The live handle is rebuilt after the
-/// commit.
-fn sqlite_write(
-    live: &mut Store<SqliteJournal>,
-    db: &Path,
-    u: &UserInfo,
-    a: &Call<'_>,
-) -> Result<(Value, String)> {
-    let mut journal = SqliteJournal::open_existing_waiting(db, DEFAULT_BUSY_TIMEOUT)?;
-    journal.set_busy_timeout(DEFAULT_BUSY_TIMEOUT)?;
-    let replica = live.clock().replica().clone();
-    let spec = live.appspec().cloned();
-    let out = journal.write_transaction(|tx| {
-        let mut mem = MemoryJournal::new();
-        for ns in tx.namespaces()? {
-            let iotas = tx.replay(&ns)?;
-            mem.append(&ns, &iotas)?;
-        }
-        let before = mem.clone();
-        let mut scratch = Store::open(mem, replica.clone())?;
-        scratch.set_appspec(spec.clone());
-        let out = exec(&mut scratch, u, a)?;
-        for ns in scratch.journal().namespaces()? {
-            let old = before.replay(&ns).unwrap_or_default();
-            let new = scratch.journal().replay(&ns)?;
-            if new.len() < old.len() || new[..old.len()] != old[..] {
-                return Err(Error::Internal(format!(
-                    "run write rewrote history of `{ns}`; rolled back"
-                )));
-            }
-            tx.append(&ns, &new[old.len()..])?;
-        }
-        Ok(out)
-    })?;
-    live.rebuild()?;
-    Ok(out)
 }

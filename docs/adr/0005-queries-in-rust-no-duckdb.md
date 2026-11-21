@@ -1,6 +1,7 @@
 # ADR 0005: Queries run in Rust over the in-memory projection; DuckDB is dropped; SPARQL stays a research question
 
-**Status:** accepted
+**Status:** accepted; the "in-memory projection" query surface is amended by
+[Amendment 1](#amendment-1-2026-11-17-reads-go-through-a-fallible-graph-read-boundary) (2026-11-17)
 **Date:** 2026-10-20
 **Plan:** plan-001-james-dixson-c3af0a (Issue 1.3)
 
@@ -86,3 +87,46 @@ Queries execute in Rust over the in-memory `Projection`. No analytical database 
 | oxigraph as the RDF default, over an export | [exp-003 Recommendations](../plans/plan-001-james-dixson-c3af0a/findings/exp-003-crate-landscape.md) line 115 | "oxigraph 0.5 in-memory Store over an exported projection; shacl_validation 0.2 for shapes" |
 | Plan: dagmarch recorded, not accepted; Epic 7 owns the verdict | [plan Approach table](../plans/plan-001-james-dixson-c3af0a/plan.md) line 104; [Issue 7.2](../plans/plan-001-james-dixson-c3af0a/plan.md) line 187 | "DSL and ontology/SPARQL are research-only (S4); oxigraph projection is the hypothesis to test later … (dagmarch 'wrong shape' is recorded, not accepted)"; "evaluate one concrete provenance query over an oxigraph projection … with an integral / optional-export / orthogonal verdict" |
 | Implemented query primitives | `crates/pim-core/src/merge.rs` (`Projection::get/nodes/edges_in/edges_out/find_edge/would_cycle`), `crates/pim-core/src/store.rs` (`Store::get`, `Store::nodes(ns)`) | In-memory `Projection` is the only read path in the core crate. |
+
+## Amendment 1 (2026-11-17): reads go through a fallible graph-read boundary
+
+**Plan:** `ladybugdb-option-b` (implementation contract §1–§3, §6). Queries still run in
+Rust, DuckDB is still out, and SPARQL stays a research question
+([ADR 0011](0011-dsl-and-ontology-verdicts.md)). What changes is the surface those Rust queries
+read.
+
+- **Query surface.** Application reads (readiness, gates, process runs, `_config` resolution,
+  node selection, app-command lists) are generic over `pim_core::GraphRead`
+  (`crates/pim-core/src/read.rs`). It offers point lookups, complete reducer records, bounded
+  id-ordered scans, outgoing and incoming adjacency, and cycle checks. Every read is fallible
+  and owned: a storage error is returned, never turned into an empty result or `not_found`.
+  The in-memory `Projection` implements it as the reference oracle and for Git replay. A
+  LadybugDB session implements it with indexed point and adjacency queries, so no complete
+  in-memory graph is held.
+- **Storage now answers point and adjacency reads.** This reverses the "backends persist; they
+  do not answer graph queries" bullet for the default store. PIM semantics stay in Rust:
+  admission, the deterministic reducer, readiness and gate rules. Callers do not write Cypher.
+  The store's repository layer issues a fixed set of semantic statements, so LadybugDB
+  supplies storage and query execution, not a rule language.
+- **Consistency.** On a persistent store every current read goes through the store's owner and
+  sees committed state. A command's reads see its own earlier writes. No separate read-only
+  database handle is used for current reads, because the backend spike measured stale results
+  from one.
+- **Consequence revised.** "Query performance is bounded by in-memory graph size" no longer
+  describes the default store. Per-read cost is now a native statement, plus one RPC round
+  trip through the owner. On the 10k/20k fixture that is much slower per read than the
+  in-memory projection ([ADR 0006 Amendment 1](0006-storage-backends.md#measurements)).
+  The engine's page cache per store is bounded by its buffer pool (64 MiB by default); the
+  measured resident memory per owner is in the same table. Workloads with many reads per node,
+  such as full-namespace readiness, are where the regression shows most.
+
+
+## Amendment 2 (2026-11-20): read freshness against the journal head (selected, not implemented)
+
+**Plan:** `ladybugdb-journal-authority` (contract §4). Under Git command-journal authority
+(ADR 0006 Amendment 2), "sees committed state" is refined: a default graph read must be current
+with respect to the authority head captured at call acceptance, with that capture coordinated with
+the native read transaction and the applied-head marker read in the same snapshot. Pending
+materialization returns a typed availability result after a bounded wait; no stale-read mode
+is added. **Status: selected; not implemented in this working tree.** The `GraphRead` boundary of
+Amendment 1 is unchanged.

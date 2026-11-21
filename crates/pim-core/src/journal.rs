@@ -1,5 +1,11 @@
 //! The journal: an append-only log of iotas per namespace. It is the source
 //! of truth; every projection can be rebuilt from it.
+//!
+//! `Journal` is the original-event **transport** boundary (Git WAL, export,
+//! replay). It is not by itself a graph transaction boundary: a whole
+//! application command is coordinated by [`crate::store::Store`]'s
+//! transaction ([`crate::txn::Transactional`]), which hands the complete set
+//! of new iotas to [`Journal::append_batch`] exactly once, at commit.
 
 use std::collections::BTreeMap;
 
@@ -19,6 +25,46 @@ pub trait Journal {
 
     /// Every namespace that has at least one iota, in sorted order.
     fn namespaces(&self) -> Result<Vec<Namespace>>;
+
+    /// Append one committed command's iotas, possibly spanning several
+    /// namespaces (`sections` in first-write order, each in stamp-issue
+    /// order).
+    ///
+    /// Journals that can do so override this to be all-or-nothing across
+    /// every section ([`MemoryJournal`], SQLite). The default appends
+    /// section by section through [`Journal::append`]: each section is
+    /// atomic, but an error on a later section leaves earlier ones
+    /// appended. That default is only acceptable for transport journals
+    /// whose physical format has no multi-namespace transaction (the Git
+    /// reference path, whose semantics are unchanged); the error is always
+    /// returned, never swallowed.
+    fn append_batch(&mut self, sections: &[(Namespace, Vec<Iota>)]) -> Result<()> {
+        for (ns, iotas) in sections {
+            self.append(ns, iotas)?;
+        }
+        Ok(())
+    }
+}
+
+/// A boxed journal is a journal: lets a caller hand a front end a
+/// reference journal whose concrete type the front end does not name (e.g.
+/// the regression harness's historical SQLite reader).
+impl<J: Journal + ?Sized> Journal for Box<J> {
+    fn append(&mut self, ns: &Namespace, iotas: &[Iota]) -> Result<()> {
+        (**self).append(ns, iotas)
+    }
+
+    fn replay(&self, ns: &Namespace) -> Result<Vec<Iota>> {
+        (**self).replay(ns)
+    }
+
+    fn namespaces(&self) -> Result<Vec<Namespace>> {
+        (**self).namespaces()
+    }
+
+    fn append_batch(&mut self, sections: &[(Namespace, Vec<Iota>)]) -> Result<()> {
+        (**self).append_batch(sections)
+    }
 }
 
 /// Sort iotas by `(lamport, replica)`; the order [`Journal::replay`] returns.
@@ -59,6 +105,22 @@ impl Journal for MemoryJournal {
             .entry(ns.clone())
             .or_default()
             .extend_from_slice(iotas);
+        Ok(())
+    }
+
+    fn append_batch(&mut self, sections: &[(Namespace, Vec<Iota>)]) -> Result<()> {
+        // Check every section before touching any log: all-or-nothing.
+        for (ns, iotas) in sections {
+            if let Some(stray) = iotas.iter().find(|i| &i.ns != ns) {
+                return Err(crate::Error::InvalidArgs(format!(
+                    "iota namespace {} does not match journal namespace {ns}",
+                    stray.ns
+                )));
+            }
+        }
+        for (ns, iotas) in sections {
+            self.append(ns, iotas)?;
+        }
         Ok(())
     }
 

@@ -56,6 +56,48 @@ pub enum Error {
 
     #[error("appspec violation [{rule}]: {message}")]
     AppSpecViolation { rule: String, message: String },
+
+    /// The structured outcome of a mutating command that did not end in an
+    /// unqualified success (journal-authority contract section 4):
+    /// `Rejected` (certainly not committed), `AuthorityOutcomeUnknown`
+    /// (possibly committed; resolve by request status, never by blind
+    /// re-execution) or `CommittedPending` (durably committed; native
+    /// application has not completed). Never collapsed into a string or a
+    /// generic retryable error.
+    #[error("{}", describe_outcome(.0))]
+    CommandOutcome(Box<crate::authority::CommandOutcome>),
+
+    /// A default read could not be served current with respect to the
+    /// authority head captured at call acceptance (native materialization
+    /// is pending) within the bounded wait. A typed availability result,
+    /// never stale data and never an empty answer. Exit 5.
+    #[error("not current: journal head {journal}, native applied head {applied}")]
+    NotCurrent { journal: u64, applied: u64 },
+}
+
+fn describe_outcome(o: &crate::authority::CommandOutcome) -> String {
+    use crate::authority::CommandOutcome as O;
+    match o {
+        O::Rejected { rejection } => format!(
+            "command rejected ({:?}): {}",
+            rejection.reason, rejection.detail
+        ),
+        O::AuthorityOutcomeUnknown { publication } => format!(
+            "command {} outcome unknown at sequence {} (stage {}): {}; resolve by request \
+             status, do not re-execute",
+            publication.command_id, publication.sequence, publication.stage, publication.detail
+        ),
+        O::CommittedPending {
+            receipt, reason, ..
+        } => format!(
+            "command {} committed at sequence {}; native application pending: {}",
+            receipt.command_id, receipt.head.sequence, reason
+        ),
+        O::CommittedApplied { receipt } => format!(
+            "command {} committed and applied at sequence {}",
+            receipt.command_id, receipt.head.sequence
+        ),
+    }
 }
 
 impl Error {
@@ -72,6 +114,19 @@ impl Error {
             Error::Internal(_) => "internal_error",
             Error::AppSpecViolation { .. } => "appspec_violation",
             Error::Unsupported(_) => "unsupported",
+            Error::CommandOutcome(o) => match o.as_ref() {
+                crate::authority::CommandOutcome::Rejected { .. } => "command_rejected",
+                other => other.code(),
+            },
+            Error::NotCurrent { .. } => "not_current",
+        }
+    }
+
+    /// The structured command outcome, if this error carries one.
+    pub fn command_outcome(&self) -> Option<&crate::authority::CommandOutcome> {
+        match self {
+            Error::CommandOutcome(o) => Some(o),
+            _ => None,
         }
     }
 
@@ -90,6 +145,13 @@ impl Error {
             | Error::Wal(_)
             | Error::Internal(_)
             | Error::Unsupported(_) => 1,
+            Error::CommandOutcome(o) => match o.as_ref() {
+                crate::authority::CommandOutcome::Rejected { .. } => 4,
+                crate::authority::CommandOutcome::AuthorityOutcomeUnknown { .. } => 6,
+                crate::authority::CommandOutcome::CommittedPending { .. } => 7,
+                crate::authority::CommandOutcome::CommittedApplied { .. } => 1,
+            },
+            Error::NotCurrent { .. } => 5,
         }
     }
 

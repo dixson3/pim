@@ -14,17 +14,20 @@ use pim_core::{
 };
 use serde_json::{Value, json};
 
+// The pre-EDN TOML documents (apps/compat/), kept as compatibility fixtures:
+// pim-core cannot compile the authoritative apps/*.app.edn, and pim-document's
+// `appdef` tests prove each compiles to the same AppSpec.
 const ISSUE: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../../apps/issue.toml"
+    "/../../apps/compat/issue.toml"
 ));
 const GUIDANCE: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../../apps/guidance.toml"
+    "/../../apps/compat/guidance.toml"
 ));
 const PROVENANCE: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../../apps/provenance.toml"
+    "/../../apps/compat/provenance.toml"
 ));
 
 type Fx = BTreeMap<&'static str, NodeId>;

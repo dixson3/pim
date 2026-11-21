@@ -4,12 +4,14 @@
 //! cargo test -p pim-git --release --test bench -- --ignored --nocapture
 //! ```
 //!
-//! Workload per backend (memory baseline, sqlite file, git bare repo), all
-//! in tempfile directories:
+//! Workload per backend (memory baseline, git bare repo), all in tempfile
+//! directories. (The SQLite row of ADR 0006's historical table came from
+//! this harness before SQLite was retired; the LadybugDB comparison is
+//! `scripts/bench-ladybug.sh`.)
 //!
 //! * create 10,000 nodes and 20,000 edges via `Store::apply` in batches of
-//!   [`BATCH`] mutations (one journal append = one sqlite transaction = one
-//!   git WAL commit per batch);
+//!   [`BATCH`] mutations (one journal append = one git WAL commit per
+//!   batch);
 //! * [`SINGLES`] single-iota appends straight to the journal (per-append
 //!   backend latency, without `Store::apply`'s projection clone);
 //! * cold rebuild (`Store::open` on a fresh handle);
@@ -26,7 +28,6 @@ use pim_core::{
     Iota, Journal, MemoryJournal, Mutation, Namespace, NodeId, Op, Props, ReplicaId, Store,
 };
 use pim_git::GitJournal;
-use pim_sqlite::SqliteJournal;
 
 const NODES: usize = 10_000;
 const BATCH: usize = 500;
@@ -256,22 +257,6 @@ fn bench_storage_backends() {
             walk_nodes,
             disk_mb: None,
         });
-    }
-
-    let db = dir.path().join("bench.sqlite");
-    rows.push(run(
-        "sqlite",
-        SqliteJournal::open(&db).unwrap(),
-        || SqliteJournal::open(&db).unwrap(),
-        Some(&db),
-    ));
-    // WAL-mode side files count too.
-    if let Some(row) = rows.last_mut() {
-        let side: u64 = ["bench.sqlite-wal", "bench.sqlite-shm"]
-            .iter()
-            .map(|f| dir_size(&dir.path().join(f)))
-            .sum();
-        row.disk_mb = row.disk_mb.map(|mb| mb + side as f64 / 1e6);
     }
 
     let repo = dir.path().join("bench.git");

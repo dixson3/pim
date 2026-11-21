@@ -48,7 +48,9 @@ fn round2(r: &Report, name: &str) -> Option<Report> {
     let rpr = "P2.main/git/library/sync:rejected-push-retry";
     let n1 = "N1.main/sqlite/library/live";
     let p1x = "P1.main/sqlite/library/replay-exact";
-    let i1c = "I1.main/sqlite/cli/reopen";
+    // The SQLite CLI cells are retired (`crate::retired`); the Git CLI cell
+    // carries the same observation shape.
+    let i1c = "I1.main/git/cli/reopen";
     match name {
         "r2: sync schedule relabelled and rejection assertion deleted" => {
             edit_obs(&mut r, rpr, |o| {
@@ -56,7 +58,8 @@ fn round2(r: &Report, name: &str) -> Option<Report> {
                 o["sync"]["rejected_push"] = json!(false);
             });
             let c = r.cells.iter_mut().find(|c| c.cell_id == rpr)?;
-            c.assertions.retain(|a| !a.id.ends_with("push-rejected-then-retried"));
+            c.assertions
+                .retain(|a| !a.id.ends_with("push-rejected-then-retried"));
         }
         "r2: sync operations trace deleted" => edit_obs(&mut r, rpr, |o| {
             o["sync"].as_object_mut().map(|m| m.remove("operations"));
@@ -74,24 +77,36 @@ fn round2(r: &Report, name: &str) -> Option<Report> {
             o["scopes"]["a"]["error"] = json!("conflict");
             o["scopes"]["a"]["journal_delta"] = json!(0);
         }),
-        "r2: contradictory step (ok=true with an error)" => edit_obs(&mut r, n1, |o| o["scopes"]["a"]["error"] = json!("conflict")),
-        "r2: exact-stream digest wrong" => edit_obs(&mut r, p1x, |o| o["exact"]["stream_sha256"] = json!("0".repeat(64))),
+        "r2: contradictory step (ok=true with an error)" => edit_obs(&mut r, n1, |o| {
+            o["scopes"]["a"]["error"] = json!("conflict")
+        }),
+        "r2: exact-stream digest wrong" => edit_obs(&mut r, p1x, |o| {
+            o["exact"]["stream_sha256"] = json!("0".repeat(64))
+        }),
         "r2: exact-stream digests missing" => edit_obs(&mut r, p1x, |o| {
             let m = o["exact"].as_object_mut().unwrap();
             m.remove("stream_sha256");
             m.remove("replayed_sha256");
         }),
-        "r2: exact-stream identity flag flipped" => edit_obs(&mut r, p1x, |o| o["exact"]["iotas_identical"] = json!(false)),
+        "r2: exact-stream identity flag flipped" => edit_obs(&mut r, p1x, |o| {
+            o["exact"]["iotas_identical"] = json!(false)
+        }),
         "r2: label map removed" => edit_obs(&mut r, n1, |o| {
             o.as_object_mut().map(|m| m.remove("label_map"));
         }),
-        "r2: label map with an invented label" => edit_obs(&mut r, n1, |o| o["label_map"]["nodes"]["zz"] = json!("ab".repeat(32))),
-        "r2: label id not an id" => edit_obs(&mut r, n1, |o| o["label_map"]["nodes"]["a"] = json!("not-an-id")),
+        "r2: label map with an invented label" => edit_obs(&mut r, n1, |o| {
+            o["label_map"]["nodes"]["zz"] = json!("ab".repeat(32))
+        }),
+        "r2: label id not an id" => edit_obs(&mut r, n1, |o| {
+            o["label_map"]["nodes"]["a"] = json!("not-an-id")
+        }),
         "r2: CLI invocation removed" => edit_obs(&mut r, i1c, |o| {
             o["reopen"].as_object_mut().map(|m| m.remove("ready"));
         }),
         "r2: CLI payload types contradict keys" => edit_obs(&mut r, i1c, |o| {
-            o["load"]["claim"]["data_types"].as_object_mut().map(|m| m.remove("node"));
+            o["load"]["claim"]["data_types"]
+                .as_object_mut()
+                .map(|m| m.remove("node"));
         }),
         _ => return None,
     }
@@ -151,7 +166,11 @@ fn recompute(corpus: &Corpus, r: &mut Report, cell: &str) -> Option<()> {
 /// regressions with honestly recomputed records/summary and must be
 /// observed nonconformance (1), not unusable evidence.
 fn repaired(corpus: &Corpus, r: &Report, name: &str) -> Option<(Report, i32)> {
-    let has = |id: &str| r.cells.iter().any(|c| c.cell_id == id && c.evidence.get("observation").is_some());
+    let has = |id: &str| {
+        r.cells
+            .iter()
+            .any(|c| c.cell_id == id && c.evidence.get("observation").is_some())
+    };
     let mut r = r.clone();
     let exit = match name {
         "contradiction: D17 post digest changed, target_unchanged kept true" if has(D17) => {
@@ -163,7 +182,9 @@ fn repaired(corpus: &Corpus, r: &Report, name: &str) -> Option<(Report, i32)> {
             2
         }
         "contradiction: D21 refused yet a decoded identity recorded" if has(D21) => {
-            edit_obs(&mut r, D21, |o| o["derived_after_decode"] = o["stored_target"].clone());
+            edit_obs(&mut r, D21, |o| {
+                o["derived_after_decode"] = o["stored_target"].clone()
+            });
             2
         }
         "contradiction: D21 post digest changed, protected_unchanged kept true" if has(D21) => {
@@ -231,102 +252,178 @@ pub fn probes(corpus: &Corpus, report: &Report, profile: &str, rev: &str) -> Vec
         .map(|p| p.cells.clone())
         .unwrap_or_default();
     let mut variants: Vec<Variant<'_>> = vec![
-        ("reviewer-1: empty assertion sets relabelled shipped-pass", Box::new(|r: &mut Report| {
-            for c in r.cells.iter_mut().filter(|c| ids.contains(&c.cell_id)) {
-                c.assertions.clear();
-                c.semantic_status = SemanticStatus::ShippedPass;
-                c.expectation_match = true;
-            }
-        })),
-        ("reviewer-2: verdicts forged to pass, observation removed", Box::new(|r: &mut Report| {
-            forge_pass(r, &ids);
-            for c in r.cells.iter_mut().filter(|c| ids.contains(&c.cell_id)) {
-                c.evidence.as_object_mut().map(|m| m.remove("observation"));
-            }
-        })),
-        ("reviewer-3: invented assertion ids with real defect observations", Box::new(|r: &mut Report| {
-            forge_pass(r, &ids);
-            for c in r.cells.iter_mut().filter(|c| ids.contains(&c.cell_id)) {
-                for a in &mut c.assertions {
-                    a.id = "made-up".into();
+        (
+            "reviewer-1: empty assertion sets relabelled shipped-pass",
+            Box::new(|r: &mut Report| {
+                for c in r.cells.iter_mut().filter(|c| ids.contains(&c.cell_id)) {
+                    c.assertions.clear();
+                    c.semantic_status = SemanticStatus::ShippedPass;
+                    c.expectation_match = true;
                 }
-            }
-        })),
-        ("verdicts forged to pass, observation kept", Box::new(|r: &mut Report| forge_pass(r, &ids))),
-        ("duplicated assertion", Box::new(|r: &mut Report| {
-            for c in r.cells.iter_mut().filter(|c| ids.contains(&c.cell_id)) {
-                if let Some(a) = c.assertions.first().cloned() {
-                    c.assertions.push(a);
+            }),
+        ),
+        (
+            "reviewer-2: verdicts forged to pass, observation removed",
+            Box::new(|r: &mut Report| {
+                forge_pass(r, &ids);
+                for c in r.cells.iter_mut().filter(|c| ids.contains(&c.cell_id)) {
+                    c.evidence.as_object_mut().map(|m| m.remove("observation"));
                 }
-            }
-        })),
-        ("observation edited, digest kept", Box::new(|r: &mut Report| {
-            for c in r.cells.iter_mut().filter(|c| ids.contains(&c.cell_id)) {
-                c.evidence["observation"]["@forged"] = json!(true);
-            }
-        })),
-        ("observation edited to look correct and re-digested", Box::new(|r: &mut Report| {
-            for c in r.cells.iter_mut().filter(|c| ids.contains(&c.cell_id)) {
-                let o = &mut c.evidence["observation"];
-                for (k, v) in [("refused", json!(true)), ("target_unchanged", json!(true)), ("identity_preserved", json!(true)), ("replay_ok", json!(true)), ("replay_equals_full_wal", json!(true))] {
-                    if o.get(k).is_some() {
-                        o[k] = v;
+            }),
+        ),
+        (
+            "reviewer-3: invented assertion ids with real defect observations",
+            Box::new(|r: &mut Report| {
+                forge_pass(r, &ids);
+                for c in r.cells.iter_mut().filter(|c| ids.contains(&c.cell_id)) {
+                    for a in &mut c.assertions {
+                        a.id = "made-up".into();
                     }
                 }
-                c.observation_sha256 = Some(crate::runner::observation_sha256(o));
-            }
-        })),
-        ("record metadata changed", Box::new(|r: &mut Report| {
-            for c in r.cells.iter_mut().filter(|c| ids.contains(&c.cell_id)) {
-                c.backend = "none".into();
-            }
-        })),
-        ("stale oracle digest in record", Box::new(|r: &mut Report| {
-            for c in r.cells.iter_mut().filter(|c| ids.contains(&c.cell_id)) {
-                c.oracle_sha256 = Some("0".repeat(64));
-            }
-        })),
-        ("selected record omitted", Box::new(|r: &mut Report| r.cells.retain(|c| !ids.contains(&c.cell_id)))),
-        ("selected record duplicated", Box::new(|r: &mut Report| {
-            let d: Vec<_> = r.cells.iter().filter(|c| ids.contains(&c.cell_id)).cloned().collect();
-            r.cells.extend(d);
-        })),
-        ("unselected mandatory cell turned into a setup error, bootstrap summary kept", Box::new(|r: &mut Report| {
-            if let Some(c) = r.cells.iter_mut().find(|c| c.mandatory && !ids.contains(&c.cell_id)) {
-                c.execution_outcome = crate::result::ExecutionOutcome::SetupError;
-                c.reason = Some("forged".into());
-            }
-        })),
-        ("negative control relabelled", Box::new(|r: &mut Report| {
-            if let Some(k) = r.negative_controls.first_mut() {
-                k.observed = "forged".into();
-            }
-        })),
-        ("report marked synthetic", Box::new(|r: &mut Report| r.run.synthetic = true)),
+            }),
+        ),
+        (
+            "verdicts forged to pass, observation kept",
+            Box::new(|r: &mut Report| forge_pass(r, &ids)),
+        ),
+        (
+            "duplicated assertion",
+            Box::new(|r: &mut Report| {
+                for c in r.cells.iter_mut().filter(|c| ids.contains(&c.cell_id)) {
+                    if let Some(a) = c.assertions.first().cloned() {
+                        c.assertions.push(a);
+                    }
+                }
+            }),
+        ),
+        (
+            "observation edited, digest kept",
+            Box::new(|r: &mut Report| {
+                for c in r.cells.iter_mut().filter(|c| ids.contains(&c.cell_id)) {
+                    c.evidence["observation"]["@forged"] = json!(true);
+                }
+            }),
+        ),
+        (
+            "observation edited to look correct and re-digested",
+            Box::new(|r: &mut Report| {
+                for c in r.cells.iter_mut().filter(|c| ids.contains(&c.cell_id)) {
+                    let o = &mut c.evidence["observation"];
+                    for (k, v) in [
+                        ("refused", json!(true)),
+                        ("target_unchanged", json!(true)),
+                        ("identity_preserved", json!(true)),
+                        ("replay_ok", json!(true)),
+                        ("replay_equals_full_wal", json!(true)),
+                    ] {
+                        if o.get(k).is_some() {
+                            o[k] = v;
+                        }
+                    }
+                    c.observation_sha256 = Some(crate::runner::observation_sha256(o));
+                }
+            }),
+        ),
+        (
+            "record metadata changed",
+            Box::new(|r: &mut Report| {
+                for c in r.cells.iter_mut().filter(|c| ids.contains(&c.cell_id)) {
+                    c.backend = "none".into();
+                }
+            }),
+        ),
+        (
+            "stale oracle digest in record",
+            Box::new(|r: &mut Report| {
+                for c in r.cells.iter_mut().filter(|c| ids.contains(&c.cell_id)) {
+                    c.oracle_sha256 = Some("0".repeat(64));
+                }
+            }),
+        ),
+        (
+            "selected record omitted",
+            Box::new(|r: &mut Report| r.cells.retain(|c| !ids.contains(&c.cell_id))),
+        ),
+        (
+            "selected record duplicated",
+            Box::new(|r: &mut Report| {
+                let d: Vec<_> = r
+                    .cells
+                    .iter()
+                    .filter(|c| ids.contains(&c.cell_id))
+                    .cloned()
+                    .collect();
+                r.cells.extend(d);
+            }),
+        ),
+        (
+            "unselected mandatory cell turned into a setup error, bootstrap summary kept",
+            Box::new(|r: &mut Report| {
+                if let Some(c) = r
+                    .cells
+                    .iter_mut()
+                    .find(|c| c.mandatory && !ids.contains(&c.cell_id))
+                {
+                    c.execution_outcome = crate::result::ExecutionOutcome::SetupError;
+                    c.reason = Some("forged".into());
+                }
+            }),
+        ),
+        (
+            "negative control relabelled",
+            Box::new(|r: &mut Report| {
+                if let Some(k) = r.negative_controls.first_mut() {
+                    k.observed = "forged".into();
+                }
+            }),
+        ),
+        (
+            "report marked synthetic",
+            Box::new(|r: &mut Report| r.run.synthetic = true),
+        ),
     ];
     let mut out = vec![{
         let v = certify(corpus, report, profile, rev, false);
-        Probe { name: "original report".into(), expected_exit: -1, exit: v.exit, first_reason: v.reasons.first().cloned() }
+        Probe {
+            name: "original report".into(),
+            expected_exit: -1,
+            exit: v.exit,
+            first_reason: v.reasons.first().cloned(),
+        }
     }];
     let original_exit = out[0].exit;
     for name in ROUND2 {
         // Probes whose subject cell is not in this report are not run.
-        let Some(r) = round2(report, name) else { continue };
+        let Some(r) = round2(report, name) else {
+            continue;
+        };
         if &r == report {
             continue;
         }
         let v = certify(corpus, &r, profile, rev, false);
-        out.push(Probe { name: (*name).into(), expected_exit: 2, exit: v.exit, first_reason: v.reasons.first().cloned() });
+        out.push(Probe {
+            name: (*name).into(),
+            expected_exit: 2,
+            exit: v.exit,
+            first_reason: v.reasons.first().cloned(),
+        });
     }
     for name in REPAIRED {
         // Probes whose subject cell is not in this report are not run; an
         // edit that leaves the report unchanged is not a forgery.
-        let Some((r, expected_exit)) = repaired(corpus, report, name) else { continue };
+        let Some((r, expected_exit)) = repaired(corpus, report, name) else {
+            continue;
+        };
         if &r == report {
             continue;
         }
         let v = certify(corpus, &r, profile, rev, false);
-        out.push(Probe { name: (*name).into(), expected_exit, exit: v.exit, first_reason: v.reasons.first().cloned() });
+        out.push(Probe {
+            name: (*name).into(),
+            expected_exit,
+            exit: v.exit,
+            first_reason: v.reasons.first().cloned(),
+        });
     }
     for (name, f) in variants.drain(..) {
         let mut r = report.clone();
@@ -334,8 +431,17 @@ pub fn probes(corpus: &Corpus, report: &Report, profile: &str, rev: &str) -> Vec
         let v = certify(corpus, &r, profile, rev, false);
         // A "forgery" identical to the original (e.g. forcing pass on cells
         // that already pass) is not a forgery: it must certify as before.
-        let (name, expected_exit) = if &r == report { (format!("{name} (no-op for this profile)"), original_exit) } else { (name.to_string(), 2) };
-        out.push(Probe { name, expected_exit, exit: v.exit, first_reason: v.reasons.first().cloned() });
+        let (name, expected_exit) = if &r == report {
+            (format!("{name} (no-op for this profile)"), original_exit)
+        } else {
+            (name.to_string(), 2)
+        };
+        out.push(Probe {
+            name,
+            expected_exit,
+            exit: v.exit,
+            first_reason: v.reasons.first().cloned(),
+        });
     }
     out
 }

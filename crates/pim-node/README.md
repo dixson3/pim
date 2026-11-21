@@ -1,14 +1,45 @@
 # pim-node
 
-Node.js binding for pim (napi-rs 3). Plan-001 Issue 6.2 (`PimStore`, over `pim-core` +
-`pim-sqlite`); plan-005 Epic 2 (`Pim`, over `pim-app`, `sqlite:` and `git:` stores).
+Node.js binding for pim (napi-rs 3). Plan-001 Issue 6.2 (`PimStore`); plan-005 Epic 2 (`Pim`,
+over `pim-app`); plan `ladybugdb-option-b` (LadybugDB memory and owner-served persistent stores,
+bundled owner, installable package).
+
+## Stores and the bundled owner (plan `ladybugdb-option-b`)
+
+| locator | mode |
+|---|---|
+| `ladybug:DIR` (high-level `Pim`), or a directory path / `ladybug:DIR` (low-level store) | persistent LadybugDB store, always reached through its **per-store owner** process (private Unix socket, protocol v1). Several handles, processes and the CLI share one owner per store; each handle has its own writer replica and actor; reads are current (owner-coherent). |
+| `ladybug-memory:` (`Pim`), `":memory:"` (low-level) | memory-only LadybugDB store owned by the handle; no owner, no durability. |
+| `git:PATH` | the Git journal (reference backend; run writes refused). |
+| `sqlite:PATH` | **retired**: refused `[unsupported]` unchanged, as is a SQLite file given as a LadybugDB path; nothing is created. |
+
+**Owner distribution (one strategy for Node and Python).** The installed package carries the
+owner executable `pim-owner` and `pim-owner.manifest.json` (SHA-256 + reported identity) next to
+its native library. Before opening a persistent store the binding locates that directory from
+its own loaded library (never `PATH`, the environment or a caller argument) and verifies: the
+platform is a supported owner target; the manifest identity equals the binding's (pim version,
+owner protocol, pinned engine `release:LadybugDB/ladybug/v0.22.3` / storage 49, target); the
+executable's SHA-256 equals the manifest's; and the executable's own `pim-owner identity` report
+matches. Only then is it auto-started (when no live owner serves the store). A missing owner or
+manifest fails with `owner_unavailable`; a different checksum, version, protocol or engine with
+`owner_mismatch` (currently surfaced as `[internal_error] … pim owner [<code>] …`). Nothing is
+created at the store path in either case. `nativeIdentity()` / `pim.native_identity()` report the
+linked engine, the library path + SHA-256 and the bundled owner's verification.
+
+**Packages.** `uv run --no-project scripts/ladybug-packages/package.py` builds the local npm
+tarball, abi3 wheel and CLI tarball plus `platform-native-manifest.json` (nothing is published);
+`bash scripts/check-ladybug-packages.sh` installs them into isolated environments and runs the
+multi-client / multi-store / failure / lifecycle check. Supported: macOS arm64 (>= 14.0; OpenSSL
+bundled and relinked to `@loader_path`) and Linux x86_64 glibc (system OpenSSL 3); other targets
+are refused (`package.py` exit 3; npm `EBADPLATFORM`; wheel platform tag).
 
 ## `Pim`: the envelope mirror
 
 ```js
-const { Pim } = require("./pim.node");
-const pim = Pim.open("sqlite:/tmp/pim.db", "work", { actor: "me", create: true });
-// opts: {actor?, raw?, cwd?, replica?, create?}; store "" = discover from cwd; also "git:PATH"
+const { Pim } = require("@dixson3/pim-node");
+const pim = Pim.open("ladybug:/tmp/pim-store", "work", { actor: "me", create: true });
+// opts: {actor?, raw?, cwd?, replica?, create?}; store "" = discover from cwd;
+// also "ladybug-memory:", "git:PATH" ("sqlite:PATH" is retired and refused)
 pim.init("/tmp", "issue");                                    // {force?, by?}; writes /tmp/.pim/pim.toml
 const { node } = pim.nodeCreate({ kind: "task", "prop-str": ["title=hi"] });
 pim.run("claim", { id: node.id }, "alice");                   // app verb: a [[commands]] row
@@ -109,7 +140,7 @@ process run state (runs, occurrences, attempts and their links) written through 
 
 ```js
 const { PimStore } = require("@dixson3/pim-node"); // or require("./pim.node")
-const store = PimStore.open("/path/pim.db");       // ":memory:" for in-memory; (path, replica?, namespace?)
+const store = PimStore.open("/path/pim-store");    // ":memory:" for in-memory; (path, replica?, namespace?)
 const id = store.create("issue", { title: "hello" });
 store.apply([{ target: id, by: "agent", op: { op: "label_add", label: "mem" } }]); // atomic batch
 store.get(id);                                      // Node JSON | null
@@ -152,14 +183,19 @@ Errors are thrown as JS `Error`s whose message starts with pim's stable code, e.
 | incremental, release (touch `src/binding.rs`) | `cargo build -p pim-node --release` | 1.49 s |
 | packaging build, release (after a pim-core change) | `npx -p @napi-rs/cli@3 napi build --platform --release` (cli 3.10.9) | 8 s |
 
-pim-node does not depend on gix, so the cold build is the rusqlite (bundled SQLite C) + napi
-graph only; EXP-010's 22 s cold figure included gix.
+These timings predate plan `ladybugdb-option-b`: pim-node then linked rusqlite (bundled SQLite
+C) and no gix. It now links the pinned LadybugDB engine and no SQLite; the build and package
+sizes in the plan's `bindings-packages` evidence supersede the figures here.
 
 Artifact: release `libpim_node.dylib` 3.3 MB (debug 6.9 MB); `otool -L` shows only
 `libSystem` and `libiconv`; exports `_napi_register_module_v1`, so a plain rename to `.node` loads
 (`node -e 'require("./pim.node")'` verified).
 
-## npm packaging shape (not published)
+## npm packaging shape (historical, pre-LadybugDB; not published)
+
+Superseded for local packages by `scripts/ladybug-packages/package.py` (one npm tarball per
+supported platform holding the addon, the bundled owner, its manifest and, on macOS, the bundled
+OpenSSL dylibs; `os`/`cpu` restrict it). The measurements below are kept as history.
 
 `package.json` here carries the `@napi-rs/cli` 3 config (`napi.binaryName = "pim"`, target triples).
 `napi build --platform --release` produced (measured):

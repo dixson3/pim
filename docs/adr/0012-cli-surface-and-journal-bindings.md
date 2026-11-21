@@ -35,6 +35,13 @@ journal, in the reserved `_config` namespace.
 
 ### Store resolution (one implementation: `crates/pim-cli/src/store.rs`)
 
+> **Superseded in part (2026-11-17)** by
+> [ADR 0006 Amendment 1](0006-storage-backends.md#amendment-1-2026-11-17-ladybugdb-is-the-default-store-sqlite-is-retired):
+> the order below is unchanged up to the local config, but implicit discovery now selects the
+> LadybugDB store `<git-common-dir>/pim/store` inside Git and `<cwd>/.pim/store` outside it;
+> locators are `ladybug:DIR`, `ladybug-memory:` and `git:PATH`; every `sqlite:` / `.pim/pim.db`
+> store is refused unchanged. The implementation is `crates/pim-app/src/store.rs`.
+
 - Order: `--store sqlite:PATH|git:PATH` → the `store` key of the nearest `.pim/pim.toml` →
   ADR 0006 discovery (a non-bare git repository enclosing the cwd → `git:<worktree>`, WAL under
   `refs/pim/*`) → `sqlite:<cwd>/.pim/pim.db`.
@@ -333,3 +340,14 @@ not rerun or alter that measurement.
 | Plain-data validation matches clap | `crates/pim-app` tests `collect_args_*`, `argnames_match_clap`, `conflicts_rechecked`; `crates/pim-cli` tests `argdef_roundtrip_*` |
 | Handle re-resolves per call | `crates/pim-app` test `context_rebinds_on_same_handle`; `crates/pim-node/tests/app_verbs.rs` `init_then_run_on_same_handle` |
 | CLI, Node and Python agree under the harness normalizations | **measured**: `bash scripts/binding-parity.sh` → exit 0, "PASS (15 steps identical across CLI, Node and Python)"; the success text denotes the normalized comparison above, with step 15's code-only CLI comparison |
+
+## Amendment 3 (2026-11-20): structured command outcomes and the private authority journal
+
+**Plan:** `ladybugdb-journal-authority`. Supersedes the implicit assumption that a failed
+command commit means nothing was journaled. Mutating commands will report one of
+`rejected`, `authority_outcome_unknown`, `committed_applied`, `committed_pending`
+(`pim_core::authority::CommandOutcome`, implemented with a serde wire form), with client-retained
+command tokens for exact retry. Explicit `git:PATH` stays the namespace-transport backend and
+must never point at a private command journal (`pim-command-journal.json` marker); refusing such a
+path in `git:` resolution is not yet implemented. **Status:** core outcome types and the durable journal are implemented; propagation
+through owner, CLI, Node and Python is selected, not implemented.

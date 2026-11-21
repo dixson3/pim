@@ -1,14 +1,15 @@
 //! plan-002 Issues 2.1–2.3: generic node verbs on both backends, in bound,
 //! unbound and raw modes. Stores are tempfile stores; cwd is explicit.
 
+mod support;
+
 use std::path::Path;
-use std::process::Command;
 
 use pim_git::GitJournal;
 use serde_json::Value;
 
 fn pim(cwd: &Path, args: &[&str]) -> (i32, Value) {
-    let out = Command::new(env!("CARGO_BIN_EXE_pim"))
+    let out = support::pim_command()
         .current_dir(cwd)
         .env("PIM_ACTOR", "tester")
         .arg("--json")
@@ -39,7 +40,8 @@ fn fail(cwd: &Path, args: &[&str]) -> (i32, String) {
 
 #[derive(Clone, Copy)]
 enum Backend {
-    Sqlite,
+    /// The implicit default: a project-local LadybugDB store.
+    Ladybug,
     Git,
 }
 
@@ -53,9 +55,14 @@ fn store(backend: Backend, app: Option<&str>) -> tempfile::TempDir {
     if let Some(a) = app {
         args.extend(["--app", a]);
     }
+    // Git is explicit now (implicit discovery inside a Git repository
+    // selects the shared LadybugDB store); `init` records it in pim.toml.
+    if let Backend::Git = backend {
+        args.extend(["--store", "git:."]);
+    }
     let d = ok(dir.path(), &args);
     let want = match backend {
-        Backend::Sqlite => "sqlite:",
+        Backend::Ladybug => "ladybug:",
         Backend::Git => "git:",
     };
     assert!(d["store"].as_str().unwrap().starts_with(want), "{d}");
@@ -125,8 +132,8 @@ fn unbound_create(backend: Backend) {
 }
 
 #[test]
-fn node_sqlite_bound_create_and_show() {
-    bound_create_show(Backend::Sqlite);
+fn node_ladybug_bound_create_and_show() {
+    bound_create_show(Backend::Ladybug);
 }
 
 #[test]
@@ -135,8 +142,8 @@ fn node_git_bound_create_and_show() {
 }
 
 #[test]
-fn node_sqlite_unbound_create() {
-    unbound_create(Backend::Sqlite);
+fn node_ladybug_unbound_create() {
+    unbound_create(Backend::Ladybug);
 }
 
 #[test]
@@ -146,16 +153,14 @@ fn node_git_unbound_create() {
 
 #[test]
 fn node_raw_bypasses_validation_and_marks_actor() {
-    for backend in [Backend::Sqlite, Backend::Git] {
+    for backend in [Backend::Ladybug, Backend::Git] {
         let dir = store(backend, Some("issue"));
         let d = ok(dir.path(), &["node", "create", "--kind", "bogus", "--raw"]);
         let n = &d["node"];
         assert_eq!(n["kind"], "bogus");
         assert!(n["props"].get("app").is_none(), "raw skips stamping");
-        if let Backend::Sqlite = backend {
-            use pim_core::{Journal, Namespace};
-            let j = pim_sqlite::SqliteJournal::open(dir.path().join(".pim/pim.db")).unwrap();
-            let iotas = j.replay(&Namespace::new("local")).unwrap();
+        if let Backend::Ladybug = backend {
+            let iotas = support::events_in(&support::project_store(dir.path()), "local");
             let by = iotas
                 .last()
                 .unwrap()
@@ -200,7 +205,7 @@ fn node_raw_bypasses_validation_and_marks_actor() {
 
 #[test]
 fn appspec_reject_missing_prop_unknown_kind_and_illegal_transition() {
-    let dir = store(Backend::Sqlite, Some("issue"));
+    let dir = store(Backend::Ladybug, Some("issue"));
     // Required prop missing (core path): appspec_violation, exit 2.
     let (code, v) = pim(dir.path(), &["node", "create", "--kind", "task"]);
     assert_eq!(code, 2, "{v}");
@@ -239,8 +244,8 @@ fn appspec_reject_missing_prop_unknown_kind_and_illegal_transition() {
 }
 
 #[test]
-fn node_sqlite_update_close_reopen_rm() {
-    let dir = store(Backend::Sqlite, Some("issue"));
+fn node_ladybug_update_close_reopen_rm() {
+    let dir = store(Backend::Ladybug, Some("issue"));
     let t = id(&ok(
         dir.path(),
         &["node", "create", "--kind", "task", "--prop", "title=t"],
@@ -343,7 +348,7 @@ fn node_git_list_filters_and_order() {
     assert_eq!(ids(&["--limit", "1"]), vec![a.clone()]);
 
     // Human rendering is a table; --json output is unaffected by it.
-    let out = Command::new(env!("CARGO_BIN_EXE_pim"))
+    let out = support::pim_command()
         .current_dir(dir.path())
         .args(["node", "list"])
         .output()
@@ -358,8 +363,8 @@ fn node_git_list_filters_and_order() {
 }
 
 #[test]
-fn node_sqlite_bind_refuses_foreign_stamps_without_force() {
-    let dir = store(Backend::Sqlite, Some("issue"));
+fn node_ladybug_bind_refuses_foreign_stamps_without_force() {
+    let dir = store(Backend::Ladybug, Some("issue"));
     ok(
         dir.path(),
         &["node", "create", "--kind", "task", "--prop", "title=t"],
@@ -369,7 +374,10 @@ fn node_sqlite_bind_refuses_foreign_stamps_without_force() {
         &[
             "app",
             "import",
-            concat!(env!("CARGO_MANIFEST_DIR"), "/apps/guidance.toml"),
+            concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../apps/compat/guidance.toml"
+            ),
         ],
     );
     assert_eq!(

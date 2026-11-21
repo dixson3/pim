@@ -14,7 +14,7 @@
 
 use std::collections::BTreeMap;
 
-use pim_app::store::{OpenMode, with_store};
+use pim_app::store::{OpenMode, with_journal_store};
 use pim_core::ids::{Namespace, ReplicaId};
 use pim_core::{Journal, Store};
 use serde_json::{Value, json};
@@ -56,7 +56,12 @@ fn scope_insert(obs: &mut Value, key: &str, v: Value) {
 }
 
 /// Load `fx` live, then reopen and rebuild.
-pub fn run_logical(fx: &Fixture, backend: &str, scratch: &Scratch, full_wal: bool) -> Result<LogicalRun, SetupError> {
+pub fn run_logical(
+    fx: &Fixture,
+    backend: &str,
+    scratch: &Scratch,
+    full_wal: bool,
+) -> Result<LogicalRun, SetupError> {
     let dir = scratch.fresh_dir(&format!("{}-{backend}", fx.family))?;
     let cwd = scratch.fresh_dir(&format!("{}-{backend}-cwd", fx.family))?;
     let store_path = match backend {
@@ -77,7 +82,8 @@ pub fn run_logical(fx: &Fixture, backend: &str, scratch: &Scratch, full_wal: boo
     for step in &fx.steps {
         match step {
             Step::Checkpoint { id } => {
-                let o = with_store!(&ctx.handle.opened, s => adapter::observe(s, fx, &labels))?;
+                let o =
+                    with_journal_store!(&ctx.handle.opened, s => adapter::observe(s, fx, &labels))?;
                 scopes.insert(id.clone(), o);
             }
             Step::SnapshotPoint { id } => {
@@ -91,16 +97,20 @@ pub fn run_logical(fx: &Fixture, backend: &str, scratch: &Scratch, full_wal: boo
                     }
                     scopes.insert(id.clone(), json!({"snapshots_written": n}));
                 } else {
-                    scopes.insert(id.clone(), json!({"snapshots_written": 0, "not_applicable": "sqlite"}));
+                    scopes.insert(
+                        id.clone(),
+                        json!({"snapshots_written": 0, "not_applicable": "sqlite"}),
+                    );
                 }
             }
             _ => {
-                let StepOutcome { value, .. } = adapter::run_step(&mut ctx, fx, step, &mut labels, &env)?;
+                let StepOutcome { value, .. } =
+                    adapter::run_step(&mut ctx, fx, step, &mut labels, &env)?;
                 scopes.insert(step.id().to_string(), value);
             }
         }
     }
-    let mut live = with_store!(&ctx.handle.opened, s => adapter::observe(s, fx, &labels))?;
+    let mut live = with_journal_store!(&ctx.handle.opened, s => adapter::observe(s, fx, &labels))?;
     live["queries"] = run_queries(&mut ctx, fx, &labels, &env)?;
     live["scopes"] = Value::Object(scopes);
     live["steps_unmet"] = json!(unmet(&live["scopes"]));
@@ -121,14 +131,15 @@ pub fn run_logical(fx: &Fixture, backend: &str, scratch: &Scratch, full_wal: boo
             },
         );
     }
-    let mut reopen = with_store!(&ctx.handle.opened, s => adapter::observe(s, fx, &labels))?;
+    let mut reopen =
+        with_journal_store!(&ctx.handle.opened, s => adapter::observe(s, fx, &labels))?;
     reopen["effective_binding"] = Value::Object(effective);
     reopen["queries"] = run_queries(&mut ctx, fx, &labels, &env)?;
     for p in &fx.reopen_probes {
         let StepOutcome { value, .. } = adapter::run_step(&mut ctx, fx, p, &mut labels, &env)?;
         scope_insert(&mut reopen, p.id(), value);
     }
-    let after = with_store!(&ctx.handle.opened, s => adapter::observe(s, fx, &labels))?;
+    let after = with_journal_store!(&ctx.handle.opened, s => adapter::observe(s, fx, &labels))?;
     scope_insert(&mut reopen, "after_probes", after);
     stages.insert("reopen".to_string(), reopen);
     drop(ctx);
@@ -136,7 +147,10 @@ pub fn run_logical(fx: &Fixture, backend: &str, scratch: &Scratch, full_wal: boo
     // ---- rebuild (bare core Store over a fresh journal handle)
     let rebuild = match backend {
         "sqlite" => {
-            let mut s = Store::new(pim_sqlite::SqliteJournal::open(&store_path)?, ReplicaId::new(&fx.replica));
+            let mut s = Store::new(
+                crate::legacy_sqlite::SqliteJournal::open(&store_path)?,
+                ReplicaId::new(&fx.replica),
+            );
             s.rebuild()?;
             adapter::observe(&s, fx, &labels)?
         }
@@ -158,7 +172,15 @@ pub fn run_logical(fx: &Fixture, backend: &str, scratch: &Scratch, full_wal: boo
         pim_git::GitJournal::init_bare(&fw)?;
         let src = store_path.display().to_string();
         let dst = fw.display().to_string();
-        git(&["--git-dir", &dst, "fetch", "--no-tags", "--quiet", &src, "+refs/pim/*/wal:refs/pim/*/wal"])?;
+        git(&[
+            "--git-dir",
+            &dst,
+            "fetch",
+            "--no-tags",
+            "--quiet",
+            &src,
+            "+refs/pim/*/wal:refs/pim/*/wal",
+        ])?;
         let j = pim_git::GitJournal::open(&fw)?;
         let snaps = snapshot_counts(&j)?;
         let s = Store::open(j, ReplicaId::new(&fx.replica))?;
@@ -187,6 +209,11 @@ fn snapshot_counts(j: &pim_git::GitJournal) -> Result<Value, SetupError> {
     Ok(Value::Object(m))
 }
 
+/// Step ids whose recorded expectation was not met (`steps_unmet`).
+pub fn unmet_steps(scopes: &Value) -> Vec<String> {
+    unmet(scopes)
+}
+
 fn unmet(scopes: &Value) -> Vec<String> {
     scopes
         .as_object()
@@ -199,19 +226,33 @@ fn unmet(scopes: &Value) -> Vec<String> {
         .unwrap_or_default()
 }
 
-fn run_queries(ctx: &mut pim_app::Context, fx: &Fixture, labels: &Labels, env: &Env<'_>) -> Result<Value, SetupError> {
+fn run_queries(
+    ctx: &mut pim_app::Context,
+    fx: &Fixture,
+    labels: &Labels,
+    env: &Env<'_>,
+) -> Result<Value, SetupError> {
     let mut m = serde_json::Map::new();
     for q in &fx.queries {
-        let before = with_store!(&ctx.handle.opened, s => adapter::all_iotas(s))?.len();
+        let before = with_journal_store!(&ctx.handle.opened, s => adapter::all_iotas(s))?.len();
         let v = adapter::run_query(ctx, q, labels, env)?;
-        let after = with_store!(&ctx.handle.opened, s => adapter::all_iotas(s))?.len();
-        m.insert(q.name().to_string(), json!({"result": v, "journal_delta": after - before}));
+        let after = with_journal_store!(&ctx.handle.opened, s => adapter::all_iotas(s))?.len();
+        m.insert(
+            q.name().to_string(),
+            json!({"result": v, "journal_delta": after - before}),
+        );
     }
     Ok(Value::Object(m))
 }
 
 /// The stable parts compared across stages (P2).
-pub const STAGE_KEYS: &[&str] = &["nodes", "unlabeled_nodes", "journal", "readiness", "bindings"];
+pub const STAGE_KEYS: &[&str] = &[
+    "nodes",
+    "unlabeled_nodes",
+    "journal",
+    "readiness",
+    "bindings",
+];
 
 /// Stage equivalence: the stable parts of `obs` equal those of `live`.
 pub fn stage_equivalent(live: &Value, obs: &Value) -> Vec<String> {
@@ -229,7 +270,9 @@ pub fn scoped(obs: &Value, at: &str) -> Value {
     if at == "final" {
         return obs.clone();
     }
-    let mut v = lookup(obs, &format!("scopes.{at}")).cloned().unwrap_or(Value::Null);
+    let mut v = lookup(obs, &format!("scopes.{at}"))
+        .cloned()
+        .unwrap_or(Value::Null);
     if let Value::Object(m) = &mut v {
         m.insert("@root".into(), obs.clone());
     }
@@ -273,7 +316,10 @@ pub fn effective_digests(obs: &Value) -> BTreeMap<String, String> {
             }
         }
     }
-    if let Some(ns) = obs.pointer("/reopen/app_list/value/namespaces").and_then(Value::as_array) {
+    if let Some(ns) = obs
+        .pointer("/reopen/app_list/value/namespaces")
+        .and_then(Value::as_array)
+    {
         for v in ns {
             if let (Some(a), Some(h)) = (v["app"].as_str(), v["hash"].as_str()) {
                 m.insert(a.to_string(), h.to_string());
@@ -295,8 +341,12 @@ pub fn base_record(corpus: &Corpus, spec: &CellSpec) -> CellRecord {
         stage: spec.stage.clone(),
         mandatory: spec.mandatory,
         sources: fam.map(|f| f.sources.clone()).unwrap_or_default(),
-        fixture_sha256: fam.and_then(|f| f.fixture.as_ref()).map(|f| f.sha256.clone()),
-        oracle_sha256: fam.and_then(|f| f.oracle.as_ref()).map(|f| f.sha256.clone()),
+        fixture_sha256: fam
+            .and_then(|f| f.fixture.as_ref())
+            .map(|f| f.sha256.clone()),
+        oracle_sha256: fam
+            .and_then(|f| f.oracle.as_ref())
+            .map(|f| f.sha256.clone()),
         appspec_digests: BTreeMap::new(),
         identity_mode: "none".into(),
         label_map: None,
@@ -324,7 +374,10 @@ pub fn finish(mut r: CellRecord, assertions: Vec<AssertionResult>, obs: &Value) 
             r.owners.push(o.clone());
         }
     }
-    if assertions.iter().any(|a| a.verdict == Verdict::UnexpectedFailure) {
+    if assertions
+        .iter()
+        .any(|a| a.verdict == Verdict::UnexpectedFailure)
+    {
         r.owners.push("unowned-unexpected".into());
     }
     r.assertions = assertions;
@@ -364,7 +417,11 @@ pub fn not_run_record(corpus: &Corpus, spec: &CellSpec) -> CellRecord {
 }
 
 /// Records for the library logical-stage cells of one (family, backend).
-pub fn logical_records(corpus: &Corpus, run: &Result<LogicalRun, SetupError>, specs: &[&CellSpec]) -> Vec<CellRecord> {
+pub fn logical_records(
+    corpus: &Corpus,
+    run: &Result<LogicalRun, SetupError>,
+    specs: &[&CellSpec],
+) -> Vec<CellRecord> {
     specs
         .iter()
         .map(|spec| {
@@ -373,7 +430,10 @@ pub fn logical_records(corpus: &Corpus, run: &Result<LogicalRun, SetupError>, sp
                 Err(e) => setup_failed(r, e),
                 Ok(run) => {
                     let Some(obs) = run.stages.get(&spec.stage) else {
-                        return setup_failed(r, &SetupError(format!("stage {} was not produced", spec.stage)));
+                        return setup_failed(
+                            r,
+                            &SetupError(format!("stage {} was not produced", spec.stage)),
+                        );
                     };
                     let live = run.stages.get("live");
                     let mut a = evaluate(corpus, spec, obs);
@@ -384,7 +444,8 @@ pub fn logical_records(corpus: &Corpus, run: &Result<LogicalRun, SetupError>, sp
                     let mut r = finish(r, a, obs);
                     r.identity_mode = "logical-labels".into();
                     r.evidence["store"] = json!(run.store_uri.split(':').next());
-                    r.evidence["api"] = json!("pim-app Context + generic verbs/app commands; core Store::rebuild");
+                    r.evidence["api"] =
+                        json!("pim-app Context + generic verbs/app commands; core Store::rebuild");
                     r
                 }
             }

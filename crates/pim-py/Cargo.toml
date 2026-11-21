@@ -1,6 +1,6 @@
 [package]
 name = "pim-py"
-description = "pim: Python binding (pyo3 0.30 + maturin) over pim-core + pim-sqlite"
+description = "pim: Python binding (pyo3 0.30 + maturin) over pim-app (LadybugDB memory and owner-served persistent stores)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

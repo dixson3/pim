@@ -465,8 +465,10 @@ mod verb_args {
             .iter()
             .copied()
             // `doc` (PIM EDN documents, plan edn-native-pim P3) is CLI-only:
-            // it has no JSON-args binding surface yet (P8 gap).
-            .filter(|v| !matches!(*v, "status" | "help" | "doc"))
+            // it has no JSON-args binding surface yet (P8 gap). `owner`
+            // (per-store owner lifecycle, plan ladybugdb-option-b) is
+            // CLI-only administration with no binding surface.
+            .filter(|v| !matches!(*v, "status" | "help" | "doc" | "owner"))
             .collect();
         assert_eq!(names, expected);
         for (path, cmd) in &leaves {
@@ -516,7 +518,7 @@ mod verb_args {
     fn conflicts_rechecked() {
         let dir = tempfile::tempdir().unwrap();
         let loc = crate::StoreLocator {
-            store: Some(format!("sqlite:{}", dir.path().join("pim.db").display())),
+            store: Some("ladybug-memory:".into()),
             namespace: Some("work".into()),
             ..Default::default()
         };

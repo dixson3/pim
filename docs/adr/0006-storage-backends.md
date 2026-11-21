@@ -1,6 +1,8 @@
 # ADR 0006: Storage backends — git by default for project-local memory, sqlite by default for central multi-tenant memory
 
-**Status:** accepted
+**Status:** accepted; defaults and the SQLite backend superseded by
+[Amendment 1](#amendment-1-2026-11-17-ladybugdb-is-the-default-store-sqlite-is-retired)
+(2026-11-17). The Git journal decision and its measurements stand as dated history.
 **Date:** 2026-10-22
 **Plan:** plan-001-james-dixson-c3af0a (Issue 2.6; builds on Issues 2.1-2.5)
 
@@ -180,3 +182,268 @@ benchmark above.
 | gix 0.89 has no push (R1 transport outcome) | **measured** in this issue: `gix-0.89.0/src` exposes `new_commit_as` and `reference(.., PreviousValue)` but no push API; `pim-git/src/sync.rs` shells out for fetch/push | — |
 | Benchmark numbers | **measured**: `crates/pim-git/tests/bench.rs`, two release runs on 2026-10-22 (table above) | — |
 | Isolation, sync convergence and refs survival | **measured**: SC3 (`namespace_isolation`, 4 tests), SC4 (`sync_converges`, 2 tests), SC3b (`external_ref`, 3 tests), all exit 0 | — |
+
+## Amendment 1 (2026-11-17): LadybugDB is the default store; SQLite is retired
+
+**Plan:** `ladybugdb-option-b` (Momotron bundle `docs/plans/ladybugdb-option-b`, implementation
+contract §1–§8; step `defaults-retirement`). This amendment supersedes the two defaults above
+and the SQLite backend. It keeps [ADR 0001](0001-journal-is-truth.md): the original iotas are
+still the only authority, and every indexed graph row is rebuildable from them. The Git journal,
+its sync and its unsupported Git write operations are unchanged. The 2026-10-22 benchmark above
+is dated history and was not re-run.
+
+### Decision (implemented in this working tree)
+
+- **Default engine.** Both in-memory and persistent stores use LadybugDB, an embedded graph
+  database. It is pinned to the immutable release `LadybugDB/ladybug v0.22.3`
+  (`6a3e04a8f28474a258f68fe5030dfd88df26eff6`, crate `lbug =0.22.3`, storage version 49),
+  with per-target archive checksums in
+  `crates/pim-ladybug/native/ladybug-native.lock.json`. The build is forced through
+  `.cargo/config.toml` and refuses any override that would select a different library. The
+  identity and storage version are checked again at runtime.
+- **One store holds the journal and the graph** (`crates/pim-ladybug`, schema v1):
+  - the original iotas, keyed by `(ns, lamport, replica)`; a different event at an occupied
+    stamp is refused, never silently deduplicated;
+  - the complete reducer records: the visible node and its hidden merge state, tombstones,
+    explicit edge ids and incoming adjacency;
+  - commit records, namespace clocks and request receipts.
+
+  One application command commits all of these in **one** native transaction. A PIM-owned
+  envelope is checked before any writable open, so a foreign, newer, truncated or symlinked
+  path is refused unchanged. `verify` and the verified `rebuild` recompute the graph from the
+  original events.
+- **Per-store owner** (`crates/pim-owner`, protocol v1). Each persistent store is served by one
+  owner process, which holds the only writable database object. Clients reach it over a
+  private `0600` Unix socket and handshake on store UUID, canonical location, generation and
+  native identity. Writes are serialized per store, with bounded waits (writer 10 s,
+  transaction idle 30 s, 64 connections, 5 min idle exit). Request ids make retries
+  idempotent; an unknown commit outcome is resolved with a status query. Current reads go
+  through the owner only. Independent stores get independent owners. The `pim` CLI starts an
+  owner from its own executable (`pim owner serve`). Node and Python packages start a bundled
+  `pim-owner` after checking its manifest, platform, SHA-256 and identity. Neither looks on
+  `PATH`.
+- **Implicit discovery** (`crates/pim-app/src/store.rs`, `resolve_uri`). A store is resolved
+  from `--store`, else the `store` key of the nearest `.pim/pim.toml`, else implicitly:
+  - inside a Git repository, `ladybug:<git-common-dir>/pim/store`, one store shared by every
+    linked worktree;
+  - outside Git, `ladybug:<cwd>/.pim/store`.
+
+  This replaces both Git-first project discovery and the `.pim/pim.db` SQLite fallback. An
+  explicit or configured `git:` store stays Git. A store not tied to one project (formerly
+  the sqlite "central" default) is an explicit `ladybug:DIR` shared through its owner.
+  `ladybug-memory:` is a store private to its process.
+- **SQLite is retired.** The `pim-sqlite` crate is removed, and no shipped crate depends on
+  `rusqlite` or `libsqlite3-sys` (checked by `cargo metadata` in `defaults_retirement`). The
+  CLI, `pim-app` and both bindings refuse every SQLite store with `unsupported` and a message
+  saying what to do. pim does not open, convert, truncate or replace the store, and does not
+  create a new empty store in its place. That covers:
+  - an explicit `sqlite:` locator, a configured one, an implicit `.pim/pim.db`, and a SQLite
+    file named as a LadybugDB path;
+  - a pre-LadybugDB SQLite frozen document store.
+
+  An implicit Git journal that already holds `refs/pim/*` history, with no LadybugDB store yet,
+  is also refused, with the `--store git:` alternative named. SQLite code survives only as
+  the non-published regression harness's historical reference reader
+  (`crates/pim-regression/src/legacy_sqlite`). It keeps the recorded H0 SQLite library
+  evidence runnable. Four historical H0 cells that observed SQLite through a product surface
+  (CLI ×3, rust-facade ×1) cannot be satisfied without forging evidence. They are reported
+  `not-run` under a closed registry (`crates/pim-regression/src/retired.rs`).
+
+### Limits (measured or known; not hidden)
+
+- **Platforms.** The owner and packages are built for macOS arm64 (macOS 14 or later) and
+  Linux x86_64 (glibc 2.39 or later, OpenSSL 3, GLIBCXX 3.4.31). Linux was cross-built and
+  run only in an emulated amd64 container, never on real x86_64 hardware. Other targets are
+  refused. IPC is Unix-only; Windows is not addressed. The macOS packages bundle a relinked
+  Homebrew OpenSSL 4 and are ad-hoc signed, not notarized.
+- **Durability.** Power-loss behaviour is the pinned engine's WAL/checkpoint contract plus the
+  envelope publication protocol. It is not inferred from the SIGKILL recovery tests.
+- **Frozen document stores.** Operations and restores into existing stores need exclusive
+  ownership: a live owner yields `lock_unavailable` until `pim owner stop`.
+- **Tenants.** There is no LadybugDB tenant handle equivalent to the retired `SqliteTenant`.
+  Namespaces partition a store, but handle-level tenant isolation exists only on the Git
+  `TenantJournal`.
+- **Performance.** On the identical 10k-node / 20k-edge history, the LadybugDB paths are much
+  slower than the captured SQLite + in-memory projection baseline, for writes and for
+  per-node reads (table below). Correctness parity held: the same iotas, nodes, live edges and
+  ready/blocked counts. This is a measured regression of the native read/write path. No
+  speedup is claimed.
+
+### Measurements
+
+Harness: `scripts/bench-ladybug.sh` driving `pim-ladybug-bench`
+(`crates/pim-regression/src/bin/pim-ladybug-bench.rs`). It replays the identical deterministic
+history the captured baseline used: seed `0x5EED0B2026`, 10,000 issue-app nodes in 100 batches,
+20,000 edges in 200 batches (8,000 `blocks`, 2,000 `parent-child`, 1,000 `waits-for`, 9,000
+soft), 10,000 priority labels in 20 batches of 500, and 2,000 closes. The baseline numbers are
+copied verbatim into `scripts/bench-ladybug/baseline-sqlite.json` from the captured artifact;
+SQLite no longer exists in the tree and was not re-measured. Host: Apple M5, 24 GiB, macOS 27,
+rustc 1.100.0, release build, 2026-11-17.
+
+**With the product defaults the history fails (blocking).** The default engine buffer pool is
+64 MiB. With it, the first 500-label command (after 10k nodes and 20k edges) failed. On the
+default checkpoint policy it failed after commit: `commit outcome unknown` — "Transaction
+committed successfully, but the post-commit checkpoint failed … The buffer pool is full and
+no memory could be freed". `scripts/bench-ladybug.sh` therefore exits 1 (receipt
+`bench-ladybug/`, 1,322 s). An experiment with a 1 GiB auto-checkpoint threshold removed the
+superlinear growth of the edge phase, but the same command then failed inside the transaction
+for the same reason. So the defect is the buffer-pool bound against one command's working set,
+not only checkpoint cadence. Before the failure, the default policy's edge batches slowed
+superlinearly: about 2.7 s per batch at first, 16 s per batch by batch 180.
+
+**Characterisation with a 512 MiB buffer pool (not the product default).** `generate` and the
+owner were given `--buffer-pool-bytes 536870912`. The identical history then completed, and
+fixture parity held exactly:
+- 42,000 iotas, 10,000 nodes, 20,000 live edges;
+- readiness 3,919 ready / 5,118 blocked, natively and through the owner;
+- 42,250 iotas after the identical 250 appends.
+
+The run shared the machine with another benchmark, so absolute times are pessimistic.
+
+| metric | unit | SQLite + Rust projection (baseline) | LadybugDB in-process | LadybugDB via owner | in-process / SQLite |
+| :-- | :-- | --: | --: | --: | --: |
+| history: create 10k nodes (100 batches) | ms | 339.7 | 90,978.7 | – | 267.9 |
+| history: create batch p50 | ms | 3.034 | 907.8 | – | 299.2 |
+| history: add 20k edges (200 batches) | ms | 1,858.3 | 564,543.3 | – | 303.8 |
+| history: edge batch p95 | ms | 13.7 | 3,337.1 | – | 244.0 |
+| history: labels | ms | 342.8 | 170,962.4 | – | 498.8 |
+| history: closes | ms | 578.9 | 35,754.7 | – | 61.8 |
+| cold open (SQLite: open+replay; Ladybug: open+first read; owner: start+connect) | ms | 118.0 | 203.6 | 819.2 | 1.730 |
+| rebuild from journal (mean of 3; Ladybug: verified native rebuild) | ms | 74.0 | 6,812.4 | – | 92.0 |
+| verify (fold journal, compare stored graph) | ms | – | 405.6 | – | – |
+| import 42k original events into a new store (one native transaction) | ms | – | 12,697.2 | – | – |
+| point lookup per op | us | 0.110 | 5,952.7 | 7,541.5 | 54,109.4 |
+| adjacency (out+in) per op | us | 0.348 | 1,221.3 | 1,280.0 | 3,513.7 |
+| readiness, full namespace p50 | ms | 10.6 | 73,827.2 | 90,614.2 | 6,974.4 |
+| incremental append (set) p50 | ms | 9.789 | 28.2 | 28.0 | 2.880 |
+| incremental append (set) p95 | ms | 10.3 | 32.1 | 30.1 | 3.100 |
+| incremental append (edge) p50 | ms | 9.919 | 45.1 | 45.9 | 4.540 |
+| owner RPC round trip p50 (absent point read) | ms | – | – | 7.362 | – |
+| owner warm connect (second client) | ms | – | – | 3.716 | – |
+| process max RSS: measure | MB | 193.3 | 826.7 | – | 4.280 |
+| process max RSS: history build | MB | 127.6 | 334.6 | – | 2.620 |
+| owner RSS idle / active (one store) | MB | – | – | 91.0 / 161.5 | – |
+| three stores: in-process idle RSS aggregate | MB | 241.5 | 373.2 | – | 1.550 |
+| three stores: owner RSS aggregate idle | MB | – | – | 255.3 | – |
+| three stores: owner RSS aggregate active | MB | – | – | 407.4 | – |
+| store on disk (a) | MB | 16.7 | 92.6 | – | 5.540 |
+
+Query samples are smaller than the baseline's 10,000 ids (in-process 1,000, owner 300,
+three-store 100) to fit the check budget; per-operation values are comparable, totals are not.
+Stores b and c were built by importing store a's original events in one native transaction
+each (12.7 s) and verified.
+
+Reading the table:
+- **Write path.** The batched history build is about 270–500× slower; it took 862 s against
+  3.1 s. One single-mutation command costs about 28–45 ms, against about 10 ms.
+- **Read path.** A point read costs about 6 ms against 0.11 µs; an adjacency read about
+  1.2 ms. Full-namespace readiness takes 74 s in-process and 91 s through the owner, against
+  about 10 ms. Every read is a native statement, plus one RPC when it goes through the owner
+  (round trip 7.4 ms p50).
+- **Resources.** Rebuild takes 6.8 s against 74 ms, and the store on disk is 92.6 MB against
+  16.7 MB. One owner uses 91 MB of RSS idle and 162 MB active. Three owners together use 255 MB
+  idle and 407 MB active; three in-process holders use 373 MB, against 242 MB for the
+  baseline. Memory is bounded per store by the engine configuration, but the default bound is
+  too small for this workload.
+- **Correctness.** Parity with the reference held, natively and through the owner.
+
+Acceptance is blocked on the failed default-configuration run and on the size of the
+regression. Sizing the buffer pool, or the command and batch working set, is an operator
+decision recorded in the step report. This amendment does not change it.
+
+### Evidence
+
+| Claim | Source |
+| :-- | :-- |
+| Engine pin, checksums, build-time refusal | `crates/pim-ladybug/native/ladybug-native.lock.json`, `crates/pim-ladybug/build.rs`, `.cargo/config.toml`; test `native_artifact` (11/11) |
+| One native transaction per command; format admission | `crates/pim-ladybug/src/store.rs`, `src/envelope.rs`; tests `atomic_store` (14/14), `format_admission` (12/12) |
+| Native graph equals the Rust reference, visible and hidden state | `crates/pim-regression/tests/ladybug_parity.rs` (5/5; 12 historical fixture families, multi-replica and process histories) |
+| Owner lifecycle, worktree routing, crash recovery | `crates/pim-owner/tests/owner_contract.rs` (15/15), `recovery_contract.rs` (6/6) |
+| Default routing, refusals, no shipped SQLite dependency | `crates/pim-regression/tests/defaults_retirement.rs` (real `pim` executable; `cargo metadata --locked`) |
+| Installed packages and platform refusals | `scripts/check-ladybug-packages.sh` (macOS arm64 65/65; Linux x86_64 emulated 60/60) |
+| Measurements | `scripts/bench-ladybug.sh`, `crates/pim-regression/src/bin/pim-ladybug-bench.rs`; baseline copy `scripts/bench-ladybug/baseline-sqlite.json` |
+
+
+## Amendment 2 (2026-11-20): Git command-journal authority with LadybugDB materialization
+
+**Plan:** `ladybugdb-journal-authority`. Supersedes Amendment 1's native-only transaction
+authority and the failed witnessed-WAL protocol (repair successor 3). Amendment 1's
+measurements and evidence stay as historical record. The selected default is **Git command
+journal (authority) + LadybugDB graph (derived, disposable only for the new format with an
+intact journal)**. Existing native-authoritative stores are never reinterpreted, migrated or
+deleted.
+
+### Implemented (node `command-journal`)
+
+- **Publication protocol** (`crates/pim-git/src/authority.rs`), under a cross-process
+  `flock` writer/maintenance lease: write blob/tree/commit; barrier every loose object file,
+  its fan-out directory and, for new fan-outs, `objects/`; strictly re-read the ref (regular
+  file, 40-hex, not symbolic, not packed) and compare with the expected parent; create
+  `authority.lock` exclusively, write and barrier it; rename it over the ref; barrier
+  `refs/pim`. Only then is a commit acknowledged. Errors before the rename are certain
+  rejections; at or after it they are `Unknown` and block the handle until `resolve` decides
+  against the validated chain, re-running barriers before confirming.
+- **Barriers:** macOS `fcntl(F_FULLFSYNC)` on files and directories; Linux `fsync`. Errors are
+  never ignored or downgraded. `gix`'s tempfile rename is not treated as a barrier.
+- **Admission:** `qualify_filesystem` accepts APFS on macOS arm64 and ext4/XFS/btrfs on Linux
+  x86_64, and requires a file+directory barrier probe to succeed. Other filesystems (tmpfs,
+  network, FUSE, overlay, device) and other platforms are refused. There is no weaker mode.
+- **Initialization:** durable marker `initializing` → genesis with `MustNotExist` → marker
+  `initialized`. Initialized-without-ref, ref-without-marker, foreign identity, legacy
+  namespace journals and non-empty unmarked directories are refused unchanged.
+- **Retention:** `gc.auto=0`, `maintenance.auto=false`, `gc.pruneExpire=never`, no reflogs;
+  checked at open. No pruning is implemented.
+- **Experiment supervision:** `scripts/authority/supervise.py` (sleep-inclusive deadlines,
+  leash-owned process groups, hash-chained durable ledger, pre-launch limit refusal).
+
+### Evidence classes and limits
+
+| Class | Evidence |
+| :-- | :-- |
+| Documented OS guarantee | `F_FULLFSYNC` (Apple `fcntl(2)`), `fsync(2)` on ext4/XFS/btrfs |
+| Observed step ordering | `command_authority_contract::observed_barrier_order_precedes_acknowledgement` |
+| Deterministic persistence model | crash at every publication step, unsynchronized rename kept and reverted; negative control without object barriers fails |
+| Process death | child `abort()` at object/lock/rename/ref-dir steps; parent reopens |
+| Platforms | macOS arm64 APFS (native); Linux x86_64 binaries on XFS in a podman VM (x86_64 userspace emulated on an aarch64 Linux kernel) |
+
+This is durable acknowledged publication **under the documented working filesystem/device
+contract**. It is not a physical power-loss certification of arbitrary media. A device that
+acknowledges a flush it did not perform, coordinated destruction of all authoritative evidence,
+or a malicious rewrite of a valid historical ref is outside the contract. A clean rollback of
+the ref is detected only while newer evidence survives (e.g. an open handle's validated head).
+
+### Implemented (nodes `native-materialization`, `owner-client-outcomes`, `documents-bindings`)
+
+- **Native materialization.** One native transaction per committed envelope (graph, hidden
+  reducer state, derived events, clocks, request index, applied marker); idempotent on an
+  already-applied head, refusal on a gap; isolated `rebuild_native` from the journal with the
+  replaced native bytes preserved (finite retention).
+- **Outcomes.** `Rejected`, `AuthorityOutcomeUnknown`, `CommittedPending`, `CommittedApplied`
+  travel through the owner wire, the CLI envelope (`error.details.command_status` /
+  `error.details.command`, exit codes 4/6/7; `not_current` exit 5 with both heads), Node
+  (`lastError()` / `lastCommand()`) and Python (`PimError.details`, `Pim.last_command()`). A
+  committed command's success envelope carries its durable receipt as `command`. Read-only
+  work through the owner under an auto-generated token publishes nothing; keyed requests,
+  including zero-event ones, always publish a receipt-only envelope.
+- **Default selection.** New `ladybug:PATH` stores (`pim init`, implicit creation,
+  `pim owner init`) and new frozen EDN stores are journal-authority stores;
+  `ladybug-memory:` is the volatile journal-authority equivalent (in-memory command journal,
+  no durable-disk promise). `pim owner init --legacy-native` still creates a legacy
+  native-authoritative store for compatibility tests. Existing legacy stores are opened in
+  their own format and never converted. Explicit `git:` stays the namespace transport journal
+  and never resolves to the private command journal; `sqlite:` stays refused unchanged.
+- **Distinct document contracts.** *Event export/import* and frozen EDN documents carry
+  original events only: an import is one atomic `Import` envelope, never re-stamped, and does
+  not carry request-deduplication history. *Full authority backup*
+  (`pim owner backup --out FILE`, under the exclusive maintenance lock) captures the complete
+  validated command chain to one head; *restore* (`pim owner restore-backup`) re-creates the
+  journal from the backed-up genesis and republishes every command through the durable
+  protocol, refusing unless each republished root reproduces its recorded id. Both are
+  no-clobber and publish only a complete staged store. A restored store shares its source's
+  identity and is refused as a duplicate while the source exists (explicit `reconcile` after
+  loss of the original).
+
+### Selected, not yet implemented / not yet evidenced
+
+The inherited performance budget measurement, the fault campaigns, and Linux x86_64
+installed-client evidence for the journal-authority surfaces.

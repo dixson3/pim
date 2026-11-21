@@ -14,10 +14,25 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/../../.." && pwd)"
 PIM="${1:-$root/target/debug/pim}"
 work="$(mktemp -d)"
-trap 'rm -rf "$work"' EXIT
+# `--store ladybug:DIR` steps are served by a per-store owner that `pim`
+# starts from itself: give owners private, short-path runtime/state
+# directories and stop them at exit.
+ort="$(mktemp -d /tmp/pimwt.XXXXXX)"
+export PIM_OWNER_RUNTIME_DIR="$ort/rt" PIM_OWNER_STATE_DIR="$ort/st" PIM_OWNER_IDLE_TIMEOUT_MS=5000
+cleanup() {
+  for st in generic.db old.db; do
+    [ -d "$work/$st" ] && "$PIM" --json owner stop --store-dir "$work/$st" >/dev/null 2>&1
+  done
+  rm -rf "$work" "$ort"
+}
+trap cleanup EXIT
 cp "$here/storage-plan.edn" "$here/review-process.edn" "$work/"
 cp "$root/crates/pim-document/tests/appdef/issue.app.edn" "$work/issue.app.edn"
+# The pre-EDN issue TOML (a compatibility fixture; the bundled default is apps/issue.app.edn).
+cp "$root/apps/compat/issue.toml" "$work/issue.toml"
+cp "$root/apps/issue.app.edn" "$work/bundled-issue.app.edn"
 cd "$work"
+wreal="$(pwd -P)"
 export PIM_ACTOR=alice
 
 # Each step runs `pim --replica r-docs ARGS...` with PIM_ACTOR=alice and prints
@@ -33,8 +48,9 @@ step() {
   done
   if [ -n "${run:-}" ]; then shown="${shown//$run/\$RUN}"; fi
   printf '$ pim%s\n' "$shown"
-  "$PIM" --replica r-docs "$@"
-  printf '[exit %d]\n\n' "$?"
+  # The scratch directory's absolute path (only `init` prints it) is shown as $WORK.
+  "$PIM" --replica r-docs "$@" 2>&1 | sed -e "s#$wreal#\$WORK#g" -e "s#$work#\$WORK#g"
+  printf '[exit %d]\n\n' "${PIPESTATUS[0]}"
 }
 
 echo "## Issue plan (document mode)"
@@ -57,8 +73,8 @@ step --json doc validate bad.edn
 
 cp storage-plan.edn plan.txt
 step doc validate plan.txt
-step --store sqlite:x.db doc validate storage-plan.edn
-step doc validate storage-plan.edn --app-file issue.app.edn
+step --store ladybug:x.db doc validate storage-plan.edn
+step doc validate storage-plan.edn --app-file issue.toml
 printf '(pim {:format :pim/document :version 1 :role :definition}\n  (namespace x {:app issue}\n    (issue a {:title "A" :n 99999999999999999999 :tags #{1 2}})))\n' > values.edn
 step doc validate values.edn
 step doc instantiate plan.edn copy.edn
@@ -82,7 +98,6 @@ step doc restore plan.edn restored.db
 
 echo "## App definitions"
 step doc app-compile issue.app.edn
-cp "$root/apps/issue.toml" issue.toml
 step doc app-export issue.toml --out issue-exported.app.edn
 head -n 12 issue-exported.app.edn
 echo
@@ -105,7 +120,7 @@ step doc run-complete review.edn "$run:review/critique" --outputs '{"route":"acc
 step doc run-complete review.edn "$run:review/critique"
 step doc run-ready review.edn "$run"
 
-echo "## Process run continued in a frozen SQLite store"
+echo "## Process run continued in a frozen LadybugDB store"
 step doc freeze review.edn review.db
 step doc --frozen run-claim review.db "$run:review/publish"
 step doc --frozen run-claim review.db "$run:review/ok"
@@ -115,11 +130,11 @@ step doc --frozen run-claim review.db "$run:review/publish"
 step doc --frozen run-complete review.db "$run:review/publish" --result '{"url":"https://example.invalid/r"}'
 step doc --frozen run-show review.db "$run"
 
-echo "## pim run on a generic SQLite store (a second, separate run)"
+echo "## pim run on a generic LadybugDB store (a second, separate run)"
 step doc freeze review.edn generic.db
-step --store sqlite:generic.db --namespace review-process run start review
-step --store sqlite:generic.db --namespace review-process run show "$run"
-step --store sqlite:generic.db --namespace review-process run start review --by bob --reason x
+step --store ladybug:generic.db --namespace review-process run start review
+step --store ladybug:generic.db --namespace review-process run show "$run"
+step --store ladybug:generic.db --namespace review-process run start review --by bob --reason x
 
 echo "## Unsupported BPMN"
 printf '(pim {:format :pim/document :version 1 :role :definition}\n  (namespace p {:app process}\n    (process q {:title "Q"}\n      (start s)\n      (parallel-gateway split)\n      (end e))))\n' > par.edn
@@ -132,3 +147,13 @@ step doc format storage-plan.edn --out storage-plan.canonical.edn
 cmp <("$PIM" doc format storage-plan.edn) storage-plan.canonical.edn
 printf '[cmp stdout vs --out: exit %d]\n' "$?"
 tail -c 1 storage-plan.canonical.edn | od -An -c
+
+echo "## Bundled apps and historical hashes"
+step doc app-compile bundled-issue.app.edn
+old="6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5"
+sed "s/{:app issue}/{:app issue :app_hash \"$old\"}/" storage-plan.edn > pinned-old.edn
+step doc validate pinned-old.edn
+step doc validate pinned-old.edn --app-file issue.toml
+step --json --store ladybug:old.db init --app issue.toml
+step --json --store ladybug:old.db init --app issue
+step --store ladybug:old.db app list

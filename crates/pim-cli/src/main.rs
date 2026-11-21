@@ -63,6 +63,10 @@ enum Command {
     /// update, edit, freeze, restore, app-compile, app-export, run-start, run-ready, run-show,
     /// run-claim, run-complete, run-fail, export, format.
     Doc(doccmd::DocArgs),
+    /// Per-store LadybugDB owner lifecycle: init, start, status, stop, reconcile, locate,
+    /// maintenance, serve (the owner process itself), client (diagnostics).
+    #[command(subcommand)]
+    Owner(pim_owner::cli::OwnerCmd),
 }
 
 #[derive(Debug, Serialize)]
@@ -172,6 +176,9 @@ fn run(command: &Command, global: &store::GlobalArgs) -> pim_core::Result<Outcom
                 envelope: Envelope::success(data),
             })
         }
+        Command::Owner(_) => Err(pim_core::Error::Internal(
+            "owner commands are dispatched before run".into(),
+        )),
         Command::Doc(args) => {
             let result = doccmd::run(args, global, &cwd()?);
             Ok(match result {
@@ -228,7 +235,10 @@ fn clap_failure(err: clap::Error, wants_json: bool) -> ExitCode {
     exit(env.exit_code())
 }
 
-fn emit(outcome: Outcome, json: bool) -> ExitCode {
+fn emit(mut outcome: Outcome, json: bool) -> ExitCode {
+    // The durable receipt of the command this invocation committed on a
+    // journal-authority store (one command per process).
+    outcome.envelope = outcome.envelope.with_receipt(pim_app::take_last_receipt());
     if json {
         println!("{}", outcome.envelope.to_json());
     } else if outcome.envelope.is_ok() {
@@ -267,13 +277,15 @@ fn main() -> ExitCode {
     // subcommand is a built-in, resolve the bound spec first.
     let (mut global, sub) = appcli::prescan(&raw[1..]);
     global.actor = appcli::env_actor();
+    global.owner = owner_command();
     let generic = generic_verb_names();
     let mut tree = Cli::command();
     let mut app_cmds = Vec::new();
     let mut unresolved = None;
+    let mut unresolved_typed = None;
     if sub.as_ref().is_none_or(|s| !generic.contains(s)) {
         let cwd = std::env::current_dir().unwrap_or_default();
-        match appcmd::resolve_commands(&global, &cwd) {
+        match appcmd::resolve_commands_typed(&global, &cwd) {
             Ok(spec) => {
                 for c in spec.commands {
                     if generic.contains(&c.name) {
@@ -285,7 +297,10 @@ fn main() -> ExitCode {
                     }
                 }
             }
-            Err(reason) => unresolved = Some(reason),
+            Err(u) => {
+                unresolved = Some(u.reason());
+                unresolved_typed = u.typed();
+            }
         }
     }
 
@@ -300,6 +315,18 @@ fn main() -> ExitCode {
             if err.kind() == ErrorKind::InvalidSubcommand
                 && let Some(name) = &sub
             {
+                // A store the resolver refuses outright (a retired SQLite
+                // locator, an implicit Git journal holding history) is that
+                // refusal, not an unknown verb: report it as itself.
+                if let Some(refusal) = refused_store(&global) {
+                    return emit(outcome_of(Err(refusal)), wants_json);
+                }
+                // The app's commands could not be read because the store is
+                // not current or a command outcome is unresolved: report
+                // that typed result, never an unknown verb.
+                if let Some(typed) = unresolved_typed {
+                    return emit(outcome_of(Err(typed)), wants_json);
+                }
                 let retired = builtins::retired_verb(name);
                 let Some(message) = builtins::no_such_verb(name, retired, unresolved.as_deref())
                 else {
@@ -330,6 +357,10 @@ fn main() -> ExitCode {
         Err(err) => return clap_failure(err, wants_json),
     };
     cli.global.actor = appcli::env_actor();
+    cli.global.owner = owner_command();
+    if let Command::Owner(cmd) = &cli.command {
+        return owner(cmd, cli.json);
+    }
     let outcome = match run(&cli.command, &cli.global) {
         Ok(outcome) => outcome,
         Err(err) => Outcome {
@@ -339,6 +370,80 @@ fn main() -> ExitCode {
         },
     };
     emit(outcome, cli.json)
+}
+
+/// The `unsupported` refusal of the store this invocation resolves to, if
+/// resolution itself refuses it (nothing is opened or created).
+fn refused_store(global: &store::GlobalArgs) -> Option<pim_core::Error> {
+    let cwd = std::env::current_dir().ok()?;
+    let refused = store::find_local_config(&cwd)
+        .and_then(|local| store::resolve_uri(global, &cwd, local.as_ref()).map(|_| ()))
+        .err()?;
+    (refused.code() == "unsupported").then_some(refused)
+}
+
+/// The owner executable `ladybug:PATH` stores auto-start: this very
+/// executable (`pim owner serve`), never a PATH lookup. `None` when the
+/// running executable cannot be located (a missing owner is then
+/// `owner_unavailable`, never a fallback).
+fn owner_command() -> Option<pim_owner::client::OwnerCommand> {
+    let exe = std::env::current_exe().ok()?;
+    pim_owner::client::OwnerCommand::new(exe, &["owner", "serve"]).ok()
+}
+
+/// `pim owner ...`: the per-store owner entrypoints. Auto-start launches
+/// this very executable (`pim owner serve`), never a PATH lookup.
+fn owner(cmd: &pim_owner::cli::OwnerCmd, json: bool) -> ExitCode {
+    let exe = std::env::current_exe()
+        .map_err(|e| pim_core::Error::Internal(format!("cannot locate the pim executable: {e}")))
+        .and_then(|exe| {
+            pim_owner::client::OwnerCommand::new(exe, &["owner", "serve"])
+                .map_err(pim_core::Error::from)
+        });
+    let owner_cmd = match exe {
+        Ok(o) => o,
+        Err(err) => return emit(outcome_of(Err(err)), json),
+    };
+    let out = pim_owner::cli::run(cmd, &owner_cmd);
+    let ok = out.envelope["ok"] == serde_json::Value::Bool(true);
+    let envelope = if ok {
+        Envelope::success(out.envelope["data"].clone())
+    } else {
+        let code = out.envelope["error"]["code"]
+            .as_str()
+            .unwrap_or("internal_error");
+        let message = out.envelope["error"]["message"]
+            .as_str()
+            .unwrap_or("")
+            .to_string();
+        let mut env = Envelope::error(code, message, Map::new());
+        // `serve` keeps the owner protocol's exit codes (3 = already owned)
+        // that auto-starting clients rely on.
+        if matches!(cmd, pim_owner::cli::OwnerCmd::Serve(_))
+            && let Envelope::Error { exit_code, .. } = &mut env
+        {
+            *exit_code = out.exit;
+        }
+        env
+    };
+    let human = if ok {
+        serde_json::to_string_pretty(&out.envelope["data"]).unwrap_or_default()
+    } else {
+        out.envelope["error"]["message"]
+            .as_str()
+            .unwrap_or("")
+            .to_string()
+    };
+    // `serve` always reports JSON (its parent may parse it).
+    let json = json || matches!(cmd, pim_owner::cli::OwnerCmd::Serve(_));
+    emit(
+        Outcome {
+            envelope,
+            human,
+            note: None,
+        },
+        json,
+    )
 }
 
 fn cwd() -> pim_core::Result<std::path::PathBuf> {

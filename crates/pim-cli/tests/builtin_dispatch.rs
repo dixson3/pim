@@ -4,15 +4,15 @@
 //! issue app plus a commands section written by the test, so this file does
 //! not depend on what Issue 2.3 ships.
 
+mod support;
+
 use std::path::Path;
-use std::process::Command;
 
 use pim_core::gate::{self, Condition, GateSpec};
-use pim_core::{Mutation, Namespace, Props, ReplicaId, Store};
-use pim_sqlite::SqliteJournal;
+use pim_core::{Mutation, Namespace, Props};
 use serde_json::{Value, json};
 
-const ISSUE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/issue.toml");
+const ISSUE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/compat/issue.toml");
 
 // Two names for one builtin (`next`, `why`), the second with a pinned
 // default.
@@ -40,7 +40,7 @@ builtin = "gate.show"
 "#;
 
 fn pim(cwd: &Path, args: &[&str]) -> (i32, String, String) {
-    let out = Command::new(env!("CARGO_BIN_EXE_pim"))
+    let out = support::pim_command()
         .current_dir(cwd)
         .env("PIM_ACTOR", "alice")
         .args(args)
@@ -84,27 +84,28 @@ fn store() -> Seeded {
     ok(dir.path(), &["app", "import", spec.to_str().unwrap()]);
     ok(dir.path(), &["app", "bind", "work", "issue"]);
 
-    let journal = SqliteJournal::open(dir.path().join(".pim/pim.db")).unwrap();
-    let mut s = Store::open(journal, ReplicaId::new("seed")).unwrap();
-    let ns = Namespace::new("work");
-    let t = |x: &str| Props::from([("title".to_string(), json!(x))]);
-    let g = GateSpec::single(Condition::approver("release-bot"));
-    let ids = s
-        .apply(
+    let ids = support::with_session(&support::project_store(dir.path()), "seed", |s| {
+        let ns = Namespace::new("work");
+        let t = |x: &str| Props::from([("title".to_string(), json!(x))]);
+        let g = GateSpec::single(Condition::approver("release-bot"));
+        let ids = s
+            .apply(
+                &ns,
+                vec![
+                    Mutation::create("task", t("blocker")),
+                    Mutation::create("task", t("blocked")),
+                    gate::create_gate(&g, t("release")).unwrap(),
+                ],
+            )
+            .unwrap()
+            .created;
+        s.apply(
             &ns,
-            vec![
-                Mutation::create("task", t("blocker")),
-                Mutation::create("task", t("blocked")),
-                gate::create_gate(&g, t("release")).unwrap(),
-            ],
+            vec![Mutation::edge_add(ids[1], ids[0], "blocks", Props::new())],
         )
-        .unwrap()
-        .created;
-    s.apply(
-        &ns,
-        vec![Mutation::edge_add(ids[1], ids[0], "blocks", Props::new())],
-    )
-    .unwrap();
+        .unwrap();
+        ids
+    });
     Seeded {
         dir,
         blocker: ids[0].to_hex(),

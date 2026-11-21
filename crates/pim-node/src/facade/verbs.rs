@@ -69,6 +69,12 @@ pub struct OpenOpts {
     /// Create the store if it is missing (`OpenMode::Create`); otherwise a
     /// missing store is `not_found`.
     pub create: bool,
+    /// Rust callers only (never deserialized from a binding's options):
+    /// the directory holding the bundled `pim-owner` and its manifest.
+    /// Default: the loaded native library's directory (see
+    /// [`super::bundle`]). Verified identically either way.
+    #[serde(skip)]
+    pub owner_dir: Option<PathBuf>,
 }
 
 impl OpenOpts {
@@ -131,17 +137,39 @@ fn absolutize(path: &Path, base: &Path) -> PathBuf {
 /// An open pim store handle over `pim-app`: the envelope mirror.
 pub struct Pim {
     cx: Context,
+    /// Durable receipt of the last command this handle committed on a
+    /// journal-authority store ([`Pim::last_command`]).
+    last_command: Option<Value>,
 }
 
 impl Pim {
-    /// Open the store `store` (`sqlite:PATH` / `git:PATH`, as `--store`;
-    /// empty = discover from `cwd` like the CLI) on `namespace` (default:
-    /// the store's default namespace).
+    /// Open the store `store` (as `--store`: `ladybug:DIR` = a persistent
+    /// LadybugDB store served by its per-store owner, `ladybug-memory:` =
+    /// a store owned by this handle, `git:PATH`; a retired `sqlite:PATH` is
+    /// refused unchanged; empty =
+    /// discover from `cwd` like the CLI) on `namespace` (default: the
+    /// store's default namespace).
+    ///
+    /// A persistent LadybugDB store is always reached through its owner:
+    /// the bundled, verified `pim-owner` is auto-started when no live owner
+    /// serves the store (never a `PATH` lookup). A missing or mismatched
+    /// bundled owner is an error before anything is opened.
     pub fn open(store: &str, namespace: Option<&str>, opts: OpenOpts) -> Result<Pim> {
         let here = std::env::current_dir()?;
         let cwd = match opts.cwd {
             Some(c) => absolutize(&c, &here),
             None => here,
+        };
+        // Persistent LadybugDB requires the verified bundled owner; implicit
+        // discovery may resolve to one, so it gets the owner when it
+        // verifies (else a discovered LadybugDB store needs a live owner and
+        // fails with owner_unavailable).
+        let owner = if super::bundle::is_persistent_ladybug(store) {
+            Some(super::bundle::owner_command(opts.owner_dir.as_deref())?)
+        } else if store.is_empty() {
+            super::bundle::owner_command(opts.owner_dir.as_deref()).ok()
+        } else {
+            None
         };
         let locator = StoreLocator {
             store: (!store.is_empty()).then(|| store.to_string()),
@@ -150,6 +178,7 @@ impl Pim {
             replica: opts.replica,
             raw: opts.raw,
             actor: opts.actor,
+            owner,
         };
         let mode = if opts.create {
             OpenMode::Create
@@ -158,7 +187,31 @@ impl Pim {
         };
         Ok(Pim {
             cx: pim_app::open(&locator, &cwd, mode)?,
+            last_command: None,
         })
+    }
+
+    /// The durable receipt of the last mutating command this handle
+    /// committed on a journal-authority store (the CLI envelope's `command`
+    /// member: `{status: "committed_applied", journal_id, command_id, head:
+    /// {sequence, id}, request, event_count}`), or `None` when the last call
+    /// committed nothing (a read, a failure, a legacy store). A committed
+    /// but not yet materialized command is reported as an error with code
+    /// `committed_pending` and its receipt in `details.command`.
+    pub fn last_command(&self) -> Option<&Value> {
+        self.last_command.as_ref()
+    }
+
+    /// Run `f` as one front-end call, recording its receipt.
+    fn call<T>(&mut self, f: impl FnOnce(&mut Context) -> Result<T>) -> Result<T> {
+        pim_app::clear_last_receipt();
+        self.last_command = None;
+        let out = f(&mut self.cx);
+        let receipt = pim_app::take_last_receipt();
+        if out.is_ok() {
+            self.last_command = receipt.as_ref().map(pim_app::envelope::receipt_json);
+        }
+        out
     }
 
     /// The store URI (the envelope `store` field).
@@ -183,7 +236,7 @@ impl Pim {
     pub fn init(&mut self, dir: &str, app: &str, args: Value) -> Result<Value> {
         let args: InitArgs = from_value(args)?;
         let dir = absolutize(Path::new(dir), &self.cx.cwd);
-        let (data, _human) = pim_app::init::run_in(&mut self.cx, &dir, Some(app), &args)?;
+        let (data, _human) = self.call(|cx| pim_app::init::run_in(cx, &dir, Some(app), &args))?;
         Ok(data)
     }
 
@@ -191,8 +244,7 @@ impl Pim {
     /// object.
     pub fn verb(&mut self, name: &str, args: Value) -> Result<Value> {
         use pim_app::{app, dag, node, ref_cmd};
-        let cx = &mut self.cx;
-        let (data, _human) = match name {
+        let (data, _human) = self.call(|cx| match name {
             "node_create" => node::run_in(&NodeCommand::Create(from_value(args)?), cx),
             "node_show" => node::run_in(&NodeCommand::Show(from_value(args)?), cx),
             "node_update" => node::run_in(&NodeCommand::Update(from_value(args)?), cx),
@@ -218,7 +270,7 @@ impl Pim {
                 "unknown verb {other:?} (verbs: {})",
                 VERBS.join(", ")
             ))),
-        }?;
+        })?;
         Ok(data)
     }
 
@@ -230,7 +282,7 @@ impl Pim {
         args: &BTreeMap<String, String>,
         by: Option<&str>,
     ) -> Result<Value> {
-        let (data, _human) = pim_app::appcmd::run_command(&mut self.cx, command, args, by)?;
+        let (data, _human) = self.call(|cx| pim_app::appcmd::run_command(cx, command, args, by))?;
         Ok(data)
     }
 
@@ -238,7 +290,7 @@ impl Pim {
     /// as the bound app enables it: the spec row's `defaults` apply, and a
     /// builtin the bound app does not enable is the CLI's `invalid_args`.
     pub fn builtin(&mut self, id: &str, args: &BTreeMap<String, String>) -> Result<Value> {
-        let (data, _human) = pim_app::builtins::run_builtin(&mut self.cx, id, args)?;
+        let (data, _human) = self.call(|cx| pim_app::builtins::run_builtin(cx, id, args))?;
         Ok(data)
     }
 }

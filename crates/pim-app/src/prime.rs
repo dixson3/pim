@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use clap::Args;
-use pim_core::{Error, Journal, Result, SCHEMA_VERSION};
+use pim_core::{Error, Result, SCHEMA_VERSION};
 use serde::Serialize;
 use serde_json::{Value, json};
 
@@ -83,7 +83,10 @@ const GLOBAL_OPTIONS: &[(&str, &str)] = &[
         "--json",
         "emit one JSON envelope on stdout (always pass it)",
     ),
-    ("--store <sqlite:PATH|git:PATH>", "the physical journal"),
+    (
+        "--store <ladybug:DIR|ladybug-memory:|git:PATH>",
+        "the physical store (sqlite: is retired and refused)",
+    ),
     (
         "--namespace <NS>",
         "the sub-store / app instance to operate on",
@@ -102,8 +105,8 @@ const GLOBAL_OPTIONS: &[(&str, &str)] = &[
 const RESOLUTION_STORE: &[&str] = &[
     "--store",
     ".pim/pim.toml `store` (nearest, searching upward)",
-    "the git repository enclosing the cwd -> git:<worktree> (refs/pim/*)",
-    "sqlite:<cwd>/.pim/pim.db",
+    "the git repository enclosing the cwd -> ladybug:<git-common-dir>/pim/store (shared by its worktrees)",
+    "ladybug:<cwd>/.pim/store",
 ];
 const RESOLUTION_NS: &[&str] = &[
     "--namespace",
@@ -193,10 +196,11 @@ fn summarize(global: &GlobalArgs, cwd: &Path) -> Result<(StoreSummary, Vec<Comma
     };
     summary.exists = true;
     summary.replica = Some(ctx.handle.replica.clone());
-    summary.namespaces = with_store!(&ctx.handle.opened, s => s.journal().namespaces())?
-        .iter()
-        .map(|n| n.as_str().to_string())
-        .collect();
+    summary.namespaces =
+        with_store!(&ctx.handle.opened, s => pim_core::CommandStore::journal_namespaces(s))?
+            .iter()
+            .map(|n| n.as_str().to_string())
+            .collect();
     let default = ctx
         .view
         .settings
@@ -230,18 +234,18 @@ fn summarize(global: &GlobalArgs, cwd: &Path) -> Result<(StoreSummary, Vec<Comma
     };
     summary.ns = Some(resolved.ns.to_string());
     summary.app = resolved.app().map(str::to_string);
-    with_store!(&ctx.handle.opened, s => {
-        for node in s.nodes(&resolved.ns) {
-            if node.tombstoned {
-                continue;
-            }
-            summary.nodes += 1;
-            if node.status != "closed" {
-                summary.open += 1;
-            }
-            *summary.by_kind.entry(node.kind.clone()).or_default() += 1;
+    let nodes =
+        with_store!(&ctx.handle.opened, s => pim_core::GraphRead::nodes_in(s, &resolved.ns))?;
+    for node in nodes {
+        if node.tombstoned {
+            continue;
         }
-    });
+        summary.nodes += 1;
+        if node.status != "closed" {
+            summary.open += 1;
+        }
+        *summary.by_kind.entry(node.kind.clone()).or_default() += 1;
+    }
     let app_commands = resolved
         .spec
         .iter()

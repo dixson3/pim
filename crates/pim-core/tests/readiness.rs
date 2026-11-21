@@ -12,7 +12,7 @@ use serde_json::json;
 
 const ISSUE: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../../apps/issue.toml"
+    "/../../apps/compat/issue.toml"
 ));
 
 fn ns() -> Namespace {
@@ -95,7 +95,11 @@ impl World {
     }
 
     fn ready(&self) -> BTreeSet<String> {
-        self.titles(&readiness(&self.spec, self.s.projection(), &ns()).ready_ids())
+        self.titles(
+            &readiness(&self.spec, self.s.projection(), &ns())
+                .unwrap()
+                .ready_ids(),
+        )
     }
 }
 
@@ -216,7 +220,7 @@ fn readiness_custom_gate_predicate() {
     // A richer gate state (e.g. pim_core::gate::gate_satisfied with a
     // clock) plugs in as a predicate: here, a prop flips it.
     let pred = |n: &Node| n.props.get("approved") == Some(&json!(true));
-    let r = readiness_with(&w.spec, w.s.projection(), &ns(), &pred);
+    let r = readiness_with(&w.spec, w.s.projection(), &ns(), &pred).unwrap();
     assert!(!r.is_ready(&w.id("step")));
     w.apply(vec![Mutation::on(
         g,
@@ -225,13 +229,13 @@ fn readiness_custom_gate_predicate() {
             value: json!(true),
         },
     )]);
-    let r = readiness_with(&w.spec, w.s.projection(), &ns(), &pred);
+    let r = readiness_with(&w.spec, w.s.projection(), &ns(), &pred).unwrap();
     assert!(r.is_ready(&w.id("step")));
     // The custom predicate replaces the default: a GateResolve alone no
     // longer counts.
     let never = |_: &Node| false;
     w.apply(vec![Mutation::on(g, Op::GateResolve { by: "bob".into() })]);
-    let r = readiness_with(&w.spec, w.s.projection(), &ns(), &never);
+    let r = readiness_with(&w.spec, w.s.projection(), &ns(), &never).unwrap();
     assert!(!r.is_ready(&w.id("step")));
 }
 
@@ -249,7 +253,9 @@ fn readiness_uses_gate_module_state() {
     w.dep("deploy", "soak", "blocks");
     let at = |now: i64| {
         let pred = move |n: &Node| gate_satisfied(n, now);
-        readiness_with(&w.spec, w.s.projection(), &ns(), &pred).is_ready(&w.id("deploy"))
+        readiness_with(&w.spec, w.s.projection(), &ns(), &pred)
+            .unwrap()
+            .is_ready(&w.id("deploy"))
     };
     assert!(!at(999));
     assert!(at(1_000));
@@ -268,7 +274,7 @@ fn readiness_parent_propagation_is_transitive_and_explained() {
     w.dep("root", "blocker", "blocks");
     assert_eq!(w.ready(), set_of(&["blocker"]));
 
-    let r = readiness(&w.spec, w.s.projection(), &ns());
+    let r = readiness(&w.spec, w.s.projection(), &ns()).unwrap();
     let leaf = &r.nodes[&w.id("leaf")];
     assert!(leaf.blocked && !leaf.ready);
     assert_eq!(leaf.blockers.len(), 1);
@@ -290,7 +296,7 @@ fn readiness_status_gating_is_separate_from_blocking() {
     let mut w = World::issue();
     w.create("task", "busy");
     w.status("busy", "in_progress");
-    let r = readiness(&w.spec, w.s.projection(), &ns());
+    let r = readiness(&w.spec, w.s.projection(), &ns()).unwrap();
     let n = &r.nodes[&w.id("busy")];
     assert!(!n.ready && !n.blocked);
     assert_eq!(n.status, "in_progress");
@@ -328,7 +334,7 @@ readiness = "blocker"
     // `holds`: from holds back to.
     w.dep("a", "d", "holds");
     assert_eq!(w.ready(), set_of(&["a", "b"]));
-    let r = readiness(&w.spec, w.s.projection(), &ns());
+    let r = readiness(&w.spec, w.s.projection(), &ns()).unwrap();
     assert_eq!(r.nodes[&w.id("d")].blockers[0].role, ReadinessRole::Blocker);
     w.close("a");
     assert_eq!(w.ready(), set_of(&["b", "c", "d"]));
@@ -399,7 +405,7 @@ fn readiness_survives_post_merge_parent_cycle() {
         ],
     )
     .unwrap();
-    let rep = readiness(&spec, s.projection(), &ns());
+    let rep = readiness(&spec, s.projection(), &ns()).unwrap();
     assert!(!rep.cycles.is_empty());
     assert_eq!(rep.ready_ids().len(), 2, "nothing actually blocks");
 }
@@ -466,6 +472,6 @@ fn readiness_ignores_other_namespaces_and_tombstones() {
         "tombstoned blocker no longer blocks"
     );
     let other = Namespace::new("other");
-    let r = readiness(&w.spec, w.s.projection(), &other);
+    let r = readiness(&w.spec, w.s.projection(), &other).unwrap();
     assert!(r.nodes.is_empty());
 }

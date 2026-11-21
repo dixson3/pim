@@ -32,6 +32,7 @@ pub mod document;
 pub mod envelope;
 pub mod formula;
 pub mod init;
+pub mod ladybug;
 pub mod node;
 pub mod prime;
 pub mod process;
@@ -39,5 +40,5 @@ pub mod ref_cmd;
 pub mod store;
 
 pub use args::{ArgDef, collect_args, from_value};
-pub use context::{Context, open};
+pub use context::{Context, clear_last_receipt, open, take_last_receipt};
 pub use store::{OpenMode, StoreLocator};

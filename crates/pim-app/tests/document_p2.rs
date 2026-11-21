@@ -16,12 +16,14 @@ use pim_app::document::{
     self, AliasMap, AppCatalog, Code, DocumentError, Instance, InstantiateOptions, instantiate,
     instantiate_into, resume,
 };
-use pim_app::store::{GlobalArgs, OpenMode, Opened, StoreUri, open_uri, with_store};
+use pim_app::store::{
+    GlobalArgs, OpenMode, Opened, StoreUri, open_uri, with_journal_store, with_store,
+};
 use pim_app::{appcmd, builtins, config, context::Context, dag, init, node};
 use pim_core::{Iota, Journal, MemoryJournal, Namespace, NodeId, Op, Props, ReplicaId, Store};
 use serde_json::{Value, json};
 
-const ISSUE_TOML: &str = include_str!("../../../apps/issue.toml");
+const ISSUE_TOML: &str = include_str!("../../../apps/compat/issue.toml");
 const ISSUE_HASH: &str = "6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5";
 const ACTOR: &str = "planner";
 const REPLICA: &str = "r-test";
@@ -628,7 +630,7 @@ fn forged_alias_is_ambiguous() {
     // Unaffected aliases still resolve.
     inst.node_id("decide").unwrap();
     // A tombstoned carrier is not live.
-    let id = AliasMap::derive(inst.store(), &inst.ns()).nodes["research"]
+    let id = AliasMap::derive(inst.store(), &inst.ns()).unwrap().nodes["research"]
         .iter()
         .copied()
         .find(|id| inst.store().get(id).unwrap().props["title"] == "forged")
@@ -658,7 +660,7 @@ fn memory_backend_is_not_openable_by_uri() {
             assert_eq!(cx.store_uri, "memory:");
             assert_eq!(cx.opened().backend(), "memory");
             assert!(matches!(cx.opened(), Opened::Memory(_)));
-            Ok(with_store!(cx.opened(), s => s.nodes(&Namespace::new(NS)).count()))
+            Ok(with_journal_store!(cx.opened(), s => s.nodes(&Namespace::new(NS)).count()))
         })
         .unwrap();
     assert_eq!(n, 4);
@@ -670,17 +672,17 @@ fn memory_backend_is_not_openable_by_uri() {
 /// non-EDN input path — `pim init --app issue` then the generic `node
 /// create` / `edge add` verbs (as `pim node create --kind ... --prop
 /// k=JSON --label ...` / `pim edge add FROM TO --type ... --prop ...`) on a
-/// SQLite store — behaves the same as the EDN instance under the issue
+/// LadybugDB store — behaves the same as the EDN instance under the issue
 /// app: kinds, props (stamps included), labels, edge types, directions and
 /// props, and the ready-set evolution through `claim` / `close`. Birth ids
 /// differ. Representational gap: the old path has no source aliases, so
 /// the `pim-alias:` label and `pim-alias` edge prop carriers are excluded
 /// from the comparison; nodes are matched by title.
 #[test]
-fn equivalent_to_generic_verb_input_on_sqlite() {
+fn equivalent_to_generic_verb_input_on_ladybug() {
     let dir = tempfile::tempdir().unwrap();
     let locator = GlobalArgs {
-        store: Some(format!("sqlite:{}", dir.path().join("pim.db").display())),
+        store: Some("ladybug-memory:".into()),
         namespace: Some(NS.into()),
         actor: Some(ACTOR.into()),
         ..GlobalArgs::default()
@@ -773,7 +775,11 @@ fn equivalent_to_generic_verb_input_on_sqlite() {
         &["reason=Decision must cite the research"],
     );
 
-    let mut new = load(F01);
+    // The EDN instance under the shipped default (the embedded catalog,
+    // compiled from apps/issue.app.edn) is bound to the same app document as
+    // `pim init --app issue`.
+    let mut new = instantiate(&fixture(F01), &AppCatalog::embedded(), &opts()).unwrap();
+    let shipped_hash = config::spec_hash(init::shipped("issue").unwrap());
 
     // Same app binding on both.
     let (a, b) = (
@@ -782,8 +788,9 @@ fn equivalent_to_generic_verb_input_on_sqlite() {
     );
     assert_eq!(
         (a.app(), a.binding.as_ref().unwrap().hash.as_str()),
-        (Some("issue"), ISSUE_HASH)
+        (Some("issue"), shipped_hash.as_str())
     );
+    assert_ne!(shipped_hash, ISSUE_HASH);
     assert_eq!(b.app(), a.app());
     assert_eq!(
         b.binding.as_ref().unwrap().hash,
@@ -798,7 +805,7 @@ fn equivalent_to_generic_verb_input_on_sqlite() {
     assert_eq!(old_graph["edges"].as_array().unwrap().len(), 4);
 
     // Same ready-set evolution through the app's own commands, on both
-    // backends (SQLite and memory) through the same dispatch.
+    // backends (LadybugDB and memory) through the same dispatch.
     let r = "Research candidate engines";
     let d = "Write the decision record";
     let steps: [(&str, Option<&str>, &[&str]); 5] = [
@@ -832,7 +839,11 @@ fn equivalent_to_generic_verb_input_on_sqlite() {
     // The claim set status and assignee the same way on both.
     let user = ns();
     let old_state = with_store!(old.opened(), s => {
-        let n = s.nodes(&user).find(|n| n.props["title"] == d).unwrap();
+        let n = pim_core::GraphRead::nodes_in(s, &user)
+            .unwrap()
+            .into_iter()
+            .find(|n| n.props["title"] == d)
+            .unwrap();
         (n.status.clone(), n.props.get("assignee").cloned())
     });
     let n = new
@@ -845,8 +856,10 @@ fn equivalent_to_generic_verb_input_on_sqlite() {
     assert_eq!(new_state, old_state);
 }
 
-fn by_title(s: &Store<impl Journal>, title: &str) -> String {
-    s.nodes(&ns())
+fn by_title<R: pim_core::GraphRead + ?Sized>(s: &R, title: &str) -> String {
+    s.nodes_in(&ns())
+        .unwrap()
+        .into_iter()
         .find(|n| n.props["title"] == title)
         .unwrap()
         .id
@@ -863,7 +876,12 @@ fn ready_titles(cx: &mut Context) -> Vec<String> {
         .collect();
     let mut titles: Vec<String> = with_store!(cx.opened(), s => ids
         .iter()
-        .map(|id| s.get(&NodeId::parse(id).unwrap()).unwrap().props["title"].as_str().unwrap().to_string())
+        .map(|id| {
+            pim_core::GraphRead::node(s, &NodeId::parse(id).unwrap()).unwrap().unwrap().props["title"]
+                .as_str()
+                .unwrap()
+                .to_string()
+        })
         .collect());
     titles.sort();
     titles
@@ -871,16 +889,16 @@ fn ready_titles(cx: &mut Context) -> Vec<String> {
 
 /// Kinds, status, props, labels (minus alias carriers) by title; edges by
 /// (type, from title, to title) with props minus the `pim-alias` carrier.
-fn titled_graph(s: &Store<impl Journal>) -> Value {
+fn titled_graph<R: pim_core::GraphRead + ?Sized>(s: &R) -> Value {
     let title = |id: &NodeId| {
-        s.get(id).unwrap().props["title"]
+        s.node(id).unwrap().unwrap().props["title"]
             .as_str()
             .unwrap()
             .to_string()
     };
     let mut nodes = BTreeMap::new();
     let mut edges = Vec::new();
-    for n in s.nodes(&ns()) {
+    for n in s.nodes_in(&ns()).unwrap() {
         let labels: BTreeSet<&String> = n
             .labels
             .iter()
@@ -890,7 +908,7 @@ fn titled_graph(s: &Store<impl Journal>) -> Value {
             title(&n.id),
             json!({"kind": n.kind, "status": n.status, "props": n.props, "labels": labels}),
         );
-        for e in s.projection().edges_out(&n.id) {
+        for e in s.outgoing(&n.id).unwrap() {
             let mut props = e.props.clone();
             props.remove("pim-alias");
             edges.push(json!([e.ty, title(&e.from), title(&e.to), props]));
@@ -915,7 +933,7 @@ fn journal_snapshot(i: &Instance) -> (Vec<Iota>, pim_core::Projection, pim_core:
 }
 
 /// Replacing the handle inside a dispatch (with another memory store or a
-/// SQLite store) is refused and rolled back; `store()` / `into_parts()`
+/// Git store) is refused and rolled back; `store()` / `into_parts()`
 /// keep working on the instance's own store (reviewer probe item 4).
 #[test]
 fn dispatch_handle_swap_is_rolled_back() {
@@ -926,7 +944,7 @@ fn dispatch_handle_swap_is_rolled_back() {
         Box::new(|| Opened::Memory(Store::new(MemoryJournal::new(), ReplicaId::new(REPLICA)))),
         Box::new(|| {
             open_uri(
-                &StoreUri::Sqlite(dir.path().join("x.db")),
+                &StoreUri::Git(dir.path().join("x.git")),
                 REPLICA,
                 OpenMode::Create,
             )
@@ -979,7 +997,7 @@ fn dispatch_locator_change_is_rolled_back_and_repinned() {
         |cx| cx.locator.app = None,
         |cx| cx.locator.raw = true,
         |cx| cx.raw = true,
-        |cx| cx.locator.store = Some("sqlite:/tmp/x.db".into()),
+        |cx| cx.locator.store = Some("ladybug:/tmp/x".into()),
     ];
     for change in changes {
         let e = inst
@@ -1017,7 +1035,7 @@ fn dispatch_locator_change_is_rolled_back_and_repinned() {
 #[test]
 fn dispatch_repins_app_hash() {
     let mut inst = load(F01);
-    let guidance = include_str!("../../../apps/guidance.toml");
+    let guidance = include_str!("../../../apps/compat/guidance.toml");
     inst.dispatch(|cx| {
         cx.enter_config()?;
         let s = match cx.opened() {

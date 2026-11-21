@@ -36,8 +36,9 @@ the process exit status. The two example definitions are
 `pim doc` operates on document **files**, not on a store. The global `--store`, `--namespace`,
 `--app` and `--raw` options are refused. `--json` returns the usual envelope, whose `data` is
 also what the bindings return. `--app-file PATH` (repeatable) adds an app document, TOML or EDN,
-to the app catalog. `--frozen` makes the INSTANCE argument a frozen SQLite store instead of a
-file.
+to the app catalog. `--frozen` makes the INSTANCE argument a frozen LadybugDB store instead of a
+file. (Frozen stores were SQLite files before SQLite was retired; such a file is now refused
+unchanged with `unsupported`.)
 
 | Command | Role it reads | Writes | Purpose |
 | :-- | :-- | :-- | :-- |
@@ -51,8 +52,8 @@ file.
 | `edit DEF ALIAS [--set ...] [--set-str ...] [--unset K] [--expected-sha256 H]` | `:definition` | the definition file | localized source patch; every other byte kept |
 | `format DEF [--out F]` | `:definition` | stdout, or new file F (refused if it exists) | canonical layout of a definition (C8.6); the source file is never changed |
 | `export INST [--definition] [--out F]` | `:instance` | stdout or new file F | canonical instance document, or a reusable definition snapshot |
-| `freeze INST DB` | `:instance` | SQLite DB (new, or an empty store) | verbatim copy of the journal; INST is not changed |
-| `restore INST DB` | `:instance` | SQLite DB | verbatim restore with full checks (see [roles-and-persistence.md](roles-and-persistence.md)) |
+| `freeze INST DB` | `:instance` | LadybugDB store DB (new, or an existing empty store) | verbatim copy of the journal; INST is not changed |
+| `restore INST DB` | `:instance` | LadybugDB store DB | verbatim restore with full checks (see [roles-and-persistence.md](roles-and-persistence.md)) |
 | `app-compile APP.edn` | `:app-definition` | nothing | canonical AppSpec TOML on stdout, `# app_hash H` on stderr |
 | `app-export APP.toml [--out F]` | AppSpec TOML | stdout or new file F | canonical EDN app-definition |
 | `run-start INST PROCESS` | `:instance` (process app) | the instance | start a run; see [process runs](#process-runs) |
@@ -92,9 +93,11 @@ Errors carry the exact location. The human form shows the first diagnostic, and 
 carries all of them with `document_code`:
 
 @@11-17@@
-The `app_ambiguous` refusal is expected. The embedded TOML `issue` app is always in the
-catalog, so a second `issue` app passed with `--app-file` needs an `:app_hash` pin in the
-namespace header. The last refusal shows that a definition is never "re-imported" into an
+The `app_ambiguous` refusal is expected. The bundled `issue` app (compiled from
+`apps/issue.app.edn`) is always in the catalog. The pre-EDN `apps/compat/issue.toml` passed with
+`--app-file` is a second, different `issue` document, so the namespace header needs an
+`:app_hash` pin to choose between them. An `--app-file` that compiles to the same canonical TOML
+as the default is the same document and adds no second entry. The last refusal shows that a definition is never "re-imported" into an
 instance: `instantiate` accepts only `:definition` documents.
 
 ## Editing a definition and updating an instance
@@ -125,9 +128,11 @@ The script then checks that the stdout form and the `--out` file are byte-identi
 
 ## Freeze, continue frozen, restore
 
-`freeze` copies the instance's journal verbatim into SQLite. The SQLite store is then the
-instance's authority, and `--frozen` operates on it. `restore` runs every integrity check,
-writes all namespaces in one transaction, and treats an identical store as `already_restored`.
+`freeze` copies the instance's journal verbatim into a LadybugDB store. The store is then the
+instance's authority, and `--frozen` operates on it under the store's exclusive owner-protocol
+lock. `restore` runs every integrity check, writes all namespaces in one native transaction
+(an absent destination is built aside and published without clobbering), and treats an
+identical store as `already_restored`.
 A different non-empty store is refused, and nothing changes:
 
 @@21-27@@
@@ -136,7 +141,7 @@ A different non-empty store is refused, and nothing changes:
 `app-compile` compiles an EDN app-definition to canonical AppSpec TOML. The output below is
 abbreviated after the `[app]` table; the full TOML is in the transcript. The `# app_hash` line
 goes to stderr, and stdout is exactly the hashed TOML. `app-export` goes the
-other way:
+other way; here it exports the pre-EDN `apps/compat/issue.toml`:
 
 @@28:6@@
 @@29@@
@@ -146,6 +151,22 @@ The first lines of the exported `issue-exported.app.edn`:
 @@HEAD@@
 ```
 
+## Bundled apps and historical hashes
+
+The shipped apps are authored in `apps/*.app.edn` and compiled to canonical AppSpec TOML, which
+is what is stored and hashed (see [the language reference](reference.md#bundled-apps)). The
+bundled `issue` app compiles to the `bc4ad215…` document:
+
+@@59:6@@
+A definition pinned to the historical raw-TOML hash `6756aa8d…` is refused against the defaults
+with `app_hash_mismatch`, and resolves when the old document is supplied with `--app-file`:
+
+@@60-61@@
+A store initialized from the old document keeps its stored bytes and binding. `pim init --app
+issue` refuses to rebind it (`conflict`). The refusal imports no spec and writes no journal
+entries, binding or `.pim/pim.toml` change: the store still holds exactly one `issue` document. The scratch directory is shown as `$WORK`:
+
+@@62-64@@
 ## Process runs
 
 A process instance has no dependency readiness (`ready` is refused). Runs use **process
@@ -160,7 +181,7 @@ script reads it back from `doc show --json`:
 A failed attempt is kept, and the retry is a new attempt. `critique` reported
 `outputs.route = "accept"`. The gateway `review/ok` is an occurrence that the executor claims
 and completes with no outputs, and PIM picks the route from its predecessor. Here the run
-continues in a frozen SQLite store; `publish` is not actionable until the gateway has routed,
+continues in a frozen LadybugDB store; `publish` is not actionable until the gateway has routed,
 and the unselected `refine` is skipped:
 
 @@43-50@@
@@ -168,8 +189,8 @@ and the unselected `refine` is skipped:
 
 On a store opened with `--store`/`--namespace`, the process app adds the `run` verb:
 `pim run start|ready|show|claim|complete|fail TARGET`, with the same semantics as `doc run-*`.
-Writes need SQLite: each one runs in a single `BEGIN IMMEDIATE` transaction, so concurrent
-writers serialize, and the loser is refused with `conflict`. On a Git store, runs are read-only
+Writes need a LadybugDB store: each command is one transaction through the store's owner, so
+concurrent writers serialize, and the loser is refused with `conflict`. On a Git store, runs are read-only
 (`unsupported`). A second run of the same definition has its own identity and shares no
 occurrences with the first:
 

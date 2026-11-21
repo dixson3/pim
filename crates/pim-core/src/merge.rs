@@ -61,33 +61,261 @@ pub trait Materializer {
     fn fold(&mut self, iota: &Iota, policy: &MergeTable);
 }
 
-/// Per-node bookkeeping the fold needs for convergence. Not part of the
-/// public [`Node`] view.
+/// Per-node merge bookkeeping: the deterministic reducer's complete hidden
+/// state. Not part of the public [`Node`] view, but a storage backend must
+/// persist it exactly (and compare it in parity checks): together with the
+/// visible [`Node`] it is everything [`reduce`] reads and writes, so a
+/// backend that stores [`NodeRecord`]s and applies [`reduce`] converges on
+/// the same state as [`Projection`] for the same set of iotas.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-struct NodeMeta {
-    /// Stamp of the create iota, if seen.
-    created: Option<Stamp>,
+pub struct NodeMergeState {
+    /// Stamp of the winning create iota, if seen.
+    pub created: Option<Stamp>,
     /// Last-writer stamp per property.
-    field_stamps: BTreeMap<String, Stamp>,
+    pub field_stamps: BTreeMap<String, Stamp>,
     /// Last-writer stamp for status (close / reopen).
-    status_stamp: Option<Stamp>,
+    pub status_stamp: Option<Stamp>,
     /// Per-label last-writer stamp and liveness.
-    labels: BTreeMap<String, (Stamp, bool)>,
-    /// Per-edge last-writer stamp and liveness.
-    edges: BTreeMap<EdgeId, (Stamp, bool)>,
+    pub labels: BTreeMap<String, (Stamp, bool)>,
+    /// Per-edge last-writer stamp and liveness (tombstoned edges stay here).
+    pub edges: BTreeMap<EdgeId, (Stamp, bool)>,
     /// Per-ref last-writer stamp and liveness.
-    refs: BTreeMap<RefId, (Stamp, bool)>,
+    pub refs: BTreeMap<RefId, (Stamp, bool)>,
     /// Stamps of folded comments (dedup on replay).
-    comments: BTreeSet<Stamp>,
+    pub comments: BTreeSet<Stamp>,
     /// Folded gate resolutions by stamp.
-    gates: BTreeMap<Stamp, ActorId>,
+    pub gates: BTreeMap<Stamp, ActorId>,
 }
 
-/// In-memory materialized graph.
+/// One node's complete reducer state: the visible [`Node`] plus its hidden
+/// [`NodeMergeState`]. A record exists as soon as any iota targeting the
+/// node has been folded; it is a *skeleton* (not visible through
+/// [`Projection::get`] or [`crate::read::GraphRead::node`]) until a create
+/// has been folded.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NodeRecord {
+    /// Visible node state (for a skeleton: [`Node::skeleton`] plus whatever
+    /// non-create iotas have been folded).
+    pub node: Node,
+    /// Hidden merge state.
+    pub state: NodeMergeState,
+}
+
+impl NodeRecord {
+    /// An empty skeleton record for `id` in `ns`.
+    pub fn skeleton(id: NodeId, ns: crate::ids::Namespace) -> Self {
+        NodeRecord {
+            node: Node::skeleton(id, ns),
+            state: NodeMergeState::default(),
+        }
+    }
+
+    /// True once a create has been folded.
+    pub fn is_created(&self) -> bool {
+        self.state.created.is_some()
+    }
+
+    /// The node, if it is visible (created).
+    pub fn visible(&self) -> Option<&Node> {
+        self.is_created().then_some(&self.node)
+    }
+}
+
+/// A change to the derived incoming-edge index produced by [`reduce`]. The
+/// index is fully derivable from the live `edges_out` of every record;
+/// backends that keep a native adjacency structure apply these deltas.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum AdjacencyChange {
+    /// Live edge `from -> to` with id `id` was inserted (or replaced).
+    Insert {
+        /// Owning (source) node.
+        from: NodeId,
+        /// Target node.
+        to: NodeId,
+        /// Edge id.
+        id: EdgeId,
+    },
+    /// Live edge `from -> to` with id `id` was removed.
+    Remove {
+        /// Owning (source) node.
+        from: NodeId,
+        /// Target node.
+        to: NodeId,
+        /// Edge id.
+        id: EdgeId,
+    },
+}
+
+/// What [`reduce`] did.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Reduction {
+    /// Adjacency change to apply to the incoming-edge index, if any.
+    pub adjacency: Option<AdjacencyChange>,
+}
+
+/// The deterministic, backend-independent reducer: fold `iota` into the
+/// target's `record` (create it with [`NodeRecord::skeleton`] when absent).
+///
+/// Every decision is keyed on the iota's [`Stamp`], never arrival order, so
+/// reducing the same set of iotas in any order converges. Reduction is
+/// total: validation happens before an iota is journaled
+/// ([`crate::store::admit`]); replayed history is never rejected here.
+pub fn reduce(record: &mut NodeRecord, iota: &Iota, policy: &MergeTable) -> Reduction {
+    let stamp = iota.stamp();
+    let NodeRecord { node, state: meta } = record;
+    let mut out = Reduction::default();
+    match &iota.op {
+        Op::Create { kind, props } => {
+            if !wins(meta.created.as_ref(), &stamp) {
+                return out;
+            }
+            meta.created = Some(stamp.clone());
+            node.kind = kind.clone();
+            node.created_at = iota.at;
+            node.ns = iota.ns.clone();
+            for (field, value) in props {
+                let cur = meta.field_stamps.get(field);
+                if wins(cur, &stamp) {
+                    node.props.insert(field.clone(), value.clone());
+                    meta.field_stamps.insert(field.clone(), stamp.clone());
+                }
+            }
+        }
+        Op::Set { field, value } => {
+            let merge = policy.policy(field);
+            let cur = meta.field_stamps.get(field);
+            match merge {
+                Merge::Lww => {
+                    if wins(cur, &stamp) {
+                        node.props.insert(field.clone(), value.clone());
+                        meta.field_stamps.insert(field.clone(), stamp);
+                    }
+                }
+                Merge::Union | Merge::Max => {
+                    // Commutative policies: apply regardless of stamp
+                    // order, but keep the field stamp monotonic.
+                    let merged = merge_value(merge, node.props.get(field), value.clone());
+                    node.props.insert(field.clone(), merged);
+                    if wins(cur, &stamp) {
+                        meta.field_stamps.insert(field.clone(), stamp);
+                    }
+                }
+            }
+        }
+        Op::Close { reason } => {
+            if wins(meta.status_stamp.as_ref(), &stamp) {
+                meta.status_stamp = Some(stamp);
+                node.status = STATUS_CLOSED.to_string();
+                node.closed_at = Some(iota.at);
+                node.close_reason = reason.clone();
+            }
+        }
+        Op::Reopen => {
+            if wins(meta.status_stamp.as_ref(), &stamp) {
+                meta.status_stamp = Some(stamp);
+                node.status = STATUS_OPEN.to_string();
+                node.closed_at = None;
+                node.close_reason = None;
+            }
+        }
+        Op::Tombstone => {
+            node.tombstoned = true;
+        }
+        Op::EdgeAdd(edge) => {
+            let cur = meta.edges.get(&edge.id).map(|(s, _)| s);
+            if !wins(cur, &stamp) {
+                return out;
+            }
+            meta.edges.insert(edge.id, (stamp, true));
+            match node.edges_out.binary_search_by(|e| e.id.cmp(&edge.id)) {
+                Ok(i) => node.edges_out[i] = edge.clone(),
+                Err(i) => node.edges_out.insert(i, edge.clone()),
+            }
+            out.adjacency = Some(AdjacencyChange::Insert {
+                from: iota.target,
+                to: edge.to,
+                id: edge.id,
+            });
+        }
+        Op::EdgeRemove { id } => {
+            let cur = meta.edges.get(id).map(|(s, _)| s);
+            if !wins(cur, &stamp) {
+                return out;
+            }
+            meta.edges.insert(*id, (stamp, false));
+            if let Ok(i) = node.edges_out.binary_search_by(|e| e.id.cmp(id)) {
+                let edge = node.edges_out.remove(i);
+                out.adjacency = Some(AdjacencyChange::Remove {
+                    from: iota.target,
+                    to: edge.to,
+                    id: *id,
+                });
+            }
+        }
+        Op::LabelAdd { label } => {
+            let cur = meta.labels.get(label).map(|(s, _)| s);
+            if wins(cur, &stamp) {
+                meta.labels.insert(label.clone(), (stamp, true));
+                node.labels.insert(label.clone());
+            }
+        }
+        Op::LabelRemove { label } => {
+            let cur = meta.labels.get(label).map(|(s, _)| s);
+            if wins(cur, &stamp) {
+                meta.labels.insert(label.clone(), (stamp, false));
+                node.labels.remove(label);
+            }
+        }
+        Op::RefAdd(r) => {
+            let cur = meta.refs.get(&r.id).map(|(s, _)| s);
+            if !wins(cur, &stamp) {
+                return out;
+            }
+            meta.refs.insert(r.id, (stamp, true));
+            match node.refs.binary_search_by(|x| x.id.cmp(&r.id)) {
+                Ok(i) => node.refs[i] = r.clone(),
+                Err(i) => node.refs.insert(i, r.clone()),
+            }
+        }
+        Op::RefRemove { id } => {
+            let cur = meta.refs.get(id).map(|(s, _)| s);
+            if !wins(cur, &stamp) {
+                return out;
+            }
+            meta.refs.insert(*id, (stamp, false));
+            if let Ok(i) = node.refs.binary_search_by(|x| x.id.cmp(id)) {
+                node.refs.remove(i);
+            }
+        }
+        Op::Comment { body } => {
+            if !meta.comments.insert(stamp.clone()) {
+                return out;
+            }
+            let comment = Comment {
+                stamp: stamp.clone(),
+                at: iota.at,
+                by: iota.by.clone(),
+                body: body.clone(),
+            };
+            let i = node
+                .comments
+                .binary_search_by(|c| c.stamp.cmp(&stamp))
+                .unwrap_or_else(|i| i);
+            node.comments.insert(i, comment);
+        }
+        Op::GateResolve { by } => {
+            meta.gates.insert(stamp, by.clone());
+            node.gate_resolved_by = meta.gates.values().cloned().collect();
+        }
+    }
+    out
+}
+
+/// In-memory materialized graph: the reference implementation of the
+/// reducer state ([`NodeRecord`]s) plus the derived incoming-edge index.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Projection {
-    nodes: BTreeMap<NodeId, Node>,
-    meta: BTreeMap<NodeId, NodeMeta>,
+    records: BTreeMap<NodeId, NodeRecord>,
     /// `to` -> set of `(from, edge id)` for live edges.
     edges_in: BTreeMap<NodeId, BTreeSet<(NodeId, EdgeId)>>,
 }
@@ -98,21 +326,53 @@ impl Projection {
         Self::default()
     }
 
+    /// Rebuild a projection from complete reducer records (e.g. loaded from
+    /// a storage backend). The incoming-edge index is derived from the live
+    /// `edges_out` of every record, so `from_records(p.records())` equals
+    /// `p` exactly: the records are the complete state.
+    pub fn from_records(records: impl IntoIterator<Item = NodeRecord>) -> Self {
+        let mut p = Projection::new();
+        for rec in records {
+            p.records.insert(rec.node.id, rec);
+        }
+        let mut edges_in: BTreeMap<NodeId, BTreeSet<(NodeId, EdgeId)>> = BTreeMap::new();
+        for rec in p.records.values() {
+            for e in &rec.node.edges_out {
+                edges_in
+                    .entry(e.to)
+                    .or_default()
+                    .insert((rec.node.id, e.id));
+            }
+        }
+        p.edges_in = edges_in;
+        p
+    }
+
     /// Drop everything.
     pub fn clear(&mut self) {
-        self.nodes.clear();
-        self.meta.clear();
+        self.records.clear();
         self.edges_in.clear();
     }
 
     /// Look up a node. Skeleton nodes (iotas seen but no create yet) are
     /// not returned.
     pub fn get(&self, id: &NodeId) -> Option<&Node> {
-        let node = self.nodes.get(id)?;
-        self.meta
-            .get(id)
-            .and_then(|m| m.created.as_ref())
-            .map(|_| node)
+        self.records.get(id).and_then(NodeRecord::visible)
+    }
+
+    /// The complete reducer record for `id`, including skeletons.
+    pub fn record(&self, id: &NodeId) -> Option<&NodeRecord> {
+        self.records.get(id)
+    }
+
+    /// Every reducer record (skeletons included), in id order.
+    pub fn records(&self) -> impl Iterator<Item = &NodeRecord> {
+        self.records.values()
+    }
+
+    /// The hidden merge state for `id` (skeletons included).
+    pub fn merge_state(&self, id: &NodeId) -> Option<&NodeMergeState> {
+        self.records.get(id).map(|r| &r.state)
     }
 
     /// True if a create has been folded for `id`.
@@ -122,7 +382,23 @@ impl Projection {
 
     /// All fully created nodes, in id order.
     pub fn nodes(&self) -> impl Iterator<Item = &Node> {
-        self.nodes.values().filter(|n| self.contains(&n.id))
+        self.records.values().filter_map(NodeRecord::visible)
+    }
+
+    /// Fully created nodes with id strictly greater than `after` (or from the
+    /// start), in id order.
+    pub fn nodes_after<'a>(
+        &'a self,
+        after: Option<&NodeId>,
+    ) -> impl Iterator<Item = &'a Node> + 'a {
+        use std::ops::Bound;
+        let lower = match after {
+            Some(id) => Bound::Excluded(*id),
+            None => Bound::Unbounded,
+        };
+        self.records
+            .range((lower, Bound::Unbounded))
+            .filter_map(|(_, r)| r.visible())
     }
 
     /// Number of fully created nodes.
@@ -146,15 +422,15 @@ impl Projection {
 
     /// Live outgoing edges of `id`.
     pub fn edges_out(&self, id: &NodeId) -> impl Iterator<Item = &Edge> {
-        self.nodes
+        self.records
             .get(id)
             .into_iter()
-            .flat_map(|n| n.edges_out.iter())
+            .flat_map(|r| r.node.edges_out.iter())
     }
 
     /// Find a live edge by owner and id.
     pub fn find_edge(&self, from: &NodeId, id: &EdgeId) -> Option<&Edge> {
-        let node = self.nodes.get(from)?;
+        let node = &self.records.get(from)?.node;
         node.edges_out
             .binary_search_by(|e| e.id.cmp(id))
             .ok()
@@ -186,37 +462,17 @@ impl Projection {
         false
     }
 
-    fn entry(&mut self, iota: &Iota) -> (&mut Node, &mut NodeMeta) {
-        let node = self
-            .nodes
-            .entry(iota.target)
-            .or_insert_with(|| Node::skeleton(iota.target, iota.ns.clone()));
-        let meta = self.meta.entry(iota.target).or_default();
-        (node, meta)
-    }
-
-    fn insert_edge(&mut self, from: NodeId, edge: Edge) {
-        let to = edge.to;
-        let id = edge.id;
-        if let Some(node) = self.nodes.get_mut(&from) {
-            match node.edges_out.binary_search_by(|e| e.id.cmp(&id)) {
-                Ok(i) => node.edges_out[i] = edge,
-                Err(i) => node.edges_out.insert(i, edge),
+    fn apply_adjacency(&mut self, change: AdjacencyChange) {
+        match change {
+            AdjacencyChange::Insert { from, to, id } => {
+                self.edges_in.entry(to).or_default().insert((from, id));
             }
-        }
-        self.edges_in.entry(to).or_default().insert((from, id));
-    }
-
-    fn remove_edge(&mut self, from: NodeId, id: EdgeId) {
-        let Some(node) = self.nodes.get_mut(&from) else {
-            return;
-        };
-        if let Ok(i) = node.edges_out.binary_search_by(|e| e.id.cmp(&id)) {
-            let edge = node.edges_out.remove(i);
-            if let Some(set) = self.edges_in.get_mut(&edge.to) {
-                set.remove(&(from, id));
-                if set.is_empty() {
-                    self.edges_in.remove(&edge.to);
+            AdjacencyChange::Remove { from, to, id } => {
+                if let Some(set) = self.edges_in.get_mut(&to) {
+                    set.remove(&(from, id));
+                    if set.is_empty() {
+                        self.edges_in.remove(&to);
+                    }
                 }
             }
         }
@@ -267,150 +523,12 @@ fn merge_value(policy: Merge, existing: Option<&Value>, incoming: Value) -> Valu
 
 impl Materializer for Projection {
     fn fold(&mut self, iota: &Iota, policy: &MergeTable) {
-        let stamp = iota.stamp();
-        match &iota.op {
-            Op::Create { kind, props } => {
-                let (node, meta) = self.entry(iota);
-                if !wins(meta.created.as_ref(), &stamp) {
-                    return;
-                }
-                meta.created = Some(stamp.clone());
-                node.kind = kind.clone();
-                node.created_at = iota.at;
-                node.ns = iota.ns.clone();
-                for (field, value) in props {
-                    let cur = meta.field_stamps.get(field);
-                    if wins(cur, &stamp) {
-                        node.props.insert(field.clone(), value.clone());
-                        meta.field_stamps.insert(field.clone(), stamp.clone());
-                    }
-                }
-            }
-            Op::Set { field, value } => {
-                let merge = policy.policy(field);
-                let (node, meta) = self.entry(iota);
-                let cur = meta.field_stamps.get(field);
-                match merge {
-                    Merge::Lww => {
-                        if wins(cur, &stamp) {
-                            node.props.insert(field.clone(), value.clone());
-                            meta.field_stamps.insert(field.clone(), stamp);
-                        }
-                    }
-                    Merge::Union | Merge::Max => {
-                        // Commutative policies: apply regardless of stamp
-                        // order, but keep the field stamp monotonic.
-                        let merged = merge_value(merge, node.props.get(field), value.clone());
-                        node.props.insert(field.clone(), merged);
-                        if wins(cur, &stamp) {
-                            meta.field_stamps.insert(field.clone(), stamp);
-                        }
-                    }
-                }
-            }
-            Op::Close { reason } => {
-                let (node, meta) = self.entry(iota);
-                if wins(meta.status_stamp.as_ref(), &stamp) {
-                    meta.status_stamp = Some(stamp);
-                    node.status = STATUS_CLOSED.to_string();
-                    node.closed_at = Some(iota.at);
-                    node.close_reason = reason.clone();
-                }
-            }
-            Op::Reopen => {
-                let (node, meta) = self.entry(iota);
-                if wins(meta.status_stamp.as_ref(), &stamp) {
-                    meta.status_stamp = Some(stamp);
-                    node.status = STATUS_OPEN.to_string();
-                    node.closed_at = None;
-                    node.close_reason = None;
-                }
-            }
-            Op::Tombstone => {
-                let (node, _) = self.entry(iota);
-                node.tombstoned = true;
-            }
-            Op::EdgeAdd(edge) => {
-                let from = iota.target;
-                let (_, meta) = self.entry(iota);
-                let cur = meta.edges.get(&edge.id).map(|(s, _)| s);
-                if !wins(cur, &stamp) {
-                    return;
-                }
-                meta.edges.insert(edge.id, (stamp, true));
-                self.insert_edge(from, edge.clone());
-            }
-            Op::EdgeRemove { id } => {
-                let from = iota.target;
-                let (_, meta) = self.entry(iota);
-                let cur = meta.edges.get(id).map(|(s, _)| s);
-                if !wins(cur, &stamp) {
-                    return;
-                }
-                meta.edges.insert(*id, (stamp, false));
-                self.remove_edge(from, *id);
-            }
-            Op::LabelAdd { label } => {
-                let (node, meta) = self.entry(iota);
-                let cur = meta.labels.get(label).map(|(s, _)| s);
-                if wins(cur, &stamp) {
-                    meta.labels.insert(label.clone(), (stamp, true));
-                    node.labels.insert(label.clone());
-                }
-            }
-            Op::LabelRemove { label } => {
-                let (node, meta) = self.entry(iota);
-                let cur = meta.labels.get(label).map(|(s, _)| s);
-                if wins(cur, &stamp) {
-                    meta.labels.insert(label.clone(), (stamp, false));
-                    node.labels.remove(label);
-                }
-            }
-            Op::RefAdd(r) => {
-                let (node, meta) = self.entry(iota);
-                let cur = meta.refs.get(&r.id).map(|(s, _)| s);
-                if !wins(cur, &stamp) {
-                    return;
-                }
-                meta.refs.insert(r.id, (stamp, true));
-                match node.refs.binary_search_by(|x| x.id.cmp(&r.id)) {
-                    Ok(i) => node.refs[i] = r.clone(),
-                    Err(i) => node.refs.insert(i, r.clone()),
-                }
-            }
-            Op::RefRemove { id } => {
-                let (node, meta) = self.entry(iota);
-                let cur = meta.refs.get(id).map(|(s, _)| s);
-                if !wins(cur, &stamp) {
-                    return;
-                }
-                meta.refs.insert(*id, (stamp, false));
-                if let Ok(i) = node.refs.binary_search_by(|x| x.id.cmp(id)) {
-                    node.refs.remove(i);
-                }
-            }
-            Op::Comment { body } => {
-                let (node, meta) = self.entry(iota);
-                if !meta.comments.insert(stamp.clone()) {
-                    return;
-                }
-                let comment = Comment {
-                    stamp: stamp.clone(),
-                    at: iota.at,
-                    by: iota.by.clone(),
-                    body: body.clone(),
-                };
-                let i = node
-                    .comments
-                    .binary_search_by(|c| c.stamp.cmp(&stamp))
-                    .unwrap_or_else(|i| i);
-                node.comments.insert(i, comment);
-            }
-            Op::GateResolve { by } => {
-                let (node, meta) = self.entry(iota);
-                meta.gates.insert(stamp, by.clone());
-                node.gate_resolved_by = meta.gates.values().cloned().collect();
-            }
+        let record = self
+            .records
+            .entry(iota.target)
+            .or_insert_with(|| NodeRecord::skeleton(iota.target, iota.ns.clone()));
+        if let Some(change) = reduce(record, iota, policy).adjacency {
+            self.apply_adjacency(change);
         }
     }
 }

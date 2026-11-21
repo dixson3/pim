@@ -13,8 +13,9 @@ path = "src/lib.rs"
 [dependencies]
 pim-core = { path = "../pim-core" }
 pim-formula = { path = "../pim-formula" }
-pim-sqlite = { path = "../pim-sqlite" }
 pim-git = { path = "../pim-git" }
+pim-ladybug = { path = "../pim-ladybug" }
+pim-owner = { path = "../pim-owner" }
 pim-document = { path = "../pim-document" }
 clap = { workspace = true, features = ["string"] }
 serde = { workspace = true }

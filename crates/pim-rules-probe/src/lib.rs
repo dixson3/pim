@@ -1,6 +1,7 @@
 //! Rule-layer probe (plan-001 Issue 3.4, risk R4).
 //!
-//! `apps/provenance.toml`'s rules are evaluated three ways against one set
+//! The provenance app's rules (`apps/compat/provenance.toml`, the pre-EDN
+//! TOML kept as a compatibility fixture) are evaluated three ways against one set
 //! of fixtures:
 //!
 //! * **toml** — the AppSpec validator in `pim-core`, enforced by
@@ -31,8 +32,12 @@ pub mod ascent_engine;
 #[cfg(feature = "rhai")]
 pub mod rhai_engine;
 
-/// `apps/provenance.toml`.
-pub const PROVENANCE_TOML: &str = include_str!("../../../apps/provenance.toml");
+/// `apps/compat/provenance.toml`: the pre-EDN provenance TOML, kept as a
+/// compatibility fixture (the authoritative source is
+/// `apps/provenance.app.edn`; it compiles to the same AppSpec, checked in
+/// pim-document's `appdef` tests). This crate depends only on pim-core, so
+/// it reads the TOML directly.
+pub const PROVENANCE_TOML: &str = include_str!("../../../apps/compat/provenance.toml");
 
 /// Rule catalogue: every provenance rule, by probe id.
 pub const RULES: &[(&str, &str)] = &[

@@ -47,7 +47,7 @@
 
 use std::collections::BTreeMap;
 
-use pim_core::{ActorId, Journal, Mutation, Namespace, NodeId, Op, Props, Store};
+use pim_core::{ActorId, CommandStore, Mutation, Namespace, NodeId, Op, Props};
 use serde::Serialize;
 use serde_json::{Value, json};
 
@@ -147,9 +147,9 @@ struct Pending {
 impl Formula {
     /// Hydrate with `opts.vars` and compute the pour batch against `store`'s
     /// current state without writing anything (a dry run).
-    pub fn plan_pour<J: Journal>(
+    pub fn plan_pour<S: CommandStore>(
         &self,
-        store: &Store<J>,
+        store: &S,
         ns: &Namespace,
         opts: &PourOptions,
     ) -> Result<PourPlan> {
@@ -359,8 +359,8 @@ fn step_props(formula: &str, step: &Step) -> Result<Props> {
 ///
 /// This is the library entry point used by the CLI and by triggers that
 /// re-pour a formula partial.
-pub fn pour<J: Journal>(
-    store: &mut Store<J>,
+pub fn pour<S: CommandStore>(
+    store: &mut S,
     ns: &Namespace,
     formula: &Formula,
     opts: &PourOptions,

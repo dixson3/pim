@@ -1,0 +1,31 @@
+(pim {:format :pim/document :version 1 :role :app-definition}
+  (app provenance {:version 1}
+    (kind claim {:required_props ["statement"] :statuses [:proposed :accepted :contested :retracted] :initial_status :proposed})
+    (kind source {:required_props ["title"] :statuses [:open :closed]})
+    (kind evidence {:required_props ["summary"] :statuses [:open :closed]})
+    (label-set evidence {:values [:observation :experiment :measurement :citation :testimony :inference] :exclusive true :applies_to [evidence]})
+    (label-set source {:values [:paper :web :code :dataset :conversation] :exclusive true :applies_to [source]})
+    (edge-type supports {:blocking true :from [evidence claim] :to [claim] :required_props ["confidence"] :readiness :blocker})
+    (edge-type refutes {:blocking true :from [evidence claim] :to [claim] :required_props ["confidence"] :readiness :blocker})
+    (edge-type cites {:from [claim evidence] :to [source]})
+    (edge-type derived-from {:blocking true :from [claim] :to [claim] :readiness :dependency})
+    (readiness {:actionable_statuses [:proposed :contested] :done_statuses [:closed :accepted :retracted] :exclude_kinds [source evidence]})
+    (transition claim {:from :proposed :to [:accepted :contested :retracted]})
+    (transition claim {:from :accepted :to [:contested :retracted]})
+    (transition claim {:from :contested :to [:accepted :retracted]})
+    (transition claim {:from :retracted :to [:proposed]})
+    (command claim-fact {:description "record a claim (optionally citing a source node)"
+                         :args [{:name "statement" :positional true :required true} {:name "source" :flag true :node true}]
+                         :create {:kind "claim" :props {:statement "{statement}"} :edges [{:when "source" :to "{source}" :type "cites"}]}})
+    (command cite {:description "cite a source node from a claim"
+                   :args [{:name "claim" :positional true :required true :node true} {:name "source" :positional true :required true :node true}]
+                   :update {:target "{claim}" :edges [{:to "{source}" :type "cites"}]}})
+    (command support {:description "record evidence supporting a claim"
+                      :args [{:name "claim" :positional true :required true :node true} {:name "summary" :positional true :required true} {:name "confidence" :flag true :default "0.8"} {:name "evidence" :flag true :enum ["observation" "experiment" "measurement" "citation" "testimony" "inference"]}]
+                      :create {:kind "evidence" :props {:summary "{summary}"} :labels ["evidence:{evidence}"] :edges [{:to "{claim}" :type "supports" :props {:confidence "{confidence}"}}]}})
+    (command refute {:description "record evidence refuting a claim"
+                     :args [{:name "claim" :positional true :required true :node true} {:name "summary" :positional true :required true} {:name "confidence" :flag true :default "0.8"} {:name "evidence" :flag true :enum ["observation" "experiment" "measurement" "citation" "testimony" "inference"]}]
+                     :create {:kind "evidence" :props {:summary "{summary}"} :labels ["evidence:{evidence}"] :edges [{:to "{claim}" :type "refutes" :props {:confidence "{confidence}"}}]}})
+    (command pending {:description "claims awaiting review, and what holds the rest"
+                      :builtin "readiness"
+                      :defaults {:explain true}})))

@@ -340,7 +340,7 @@ fn props_text(props: &BTreeMap<String, Value>) -> Result<String, DocumentError> 
 /// Refused: `ambiguous_alias` / `invalid_alias` carriers; a scoped alias
 /// (`scope/alias`, process instances) is `unsupported` in this version.
 pub fn export_definition(inst: &Instance) -> Result<Vec<u8>, DocumentError> {
-    let map = inst.aliases();
+    let map = inst.try_aliases()?;
     let diags = map.diagnostics();
     if !diags.is_empty() {
         return Err(DocumentError::Diagnostics(diags));
