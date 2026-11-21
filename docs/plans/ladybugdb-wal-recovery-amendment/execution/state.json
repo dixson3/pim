@@ -101,9 +101,15 @@
     },
     "session": "momo-ladybugdb-wal-recove-prove-recovery-design-a4c412c66268c6255795"
    },
+   "recovery": {
+    "action": "retry",
+    "actor": "james-dixson",
+    "at": "2026-11-21T02:42:46.188898Z",
+    "evidence": "Standing operator authorization for automatic operational mitigation. ACP disconnected without result; native session now idle. Exact owned orphan C01 tree verified and terminated, all five PIDs confirmed absent; receipt in runtime orphan-campaign-stop.json. Retry limited to preserved-evidence reconciliation and honest result/report completion: no further experiments, no budget reset, no proof acceptance or weakened requirements."
+   },
    "result": null,
    "run": "product",
-   "state": "interrupted"
+   "state": "abandoned"
   },
   "review-1:review/conformance#1": {
    "adapter": "internal",
@@ -342,6 +348,11 @@
    "at": "2026-11-21T01:36:03.942323Z",
    "event": "resume reconciliation",
    "revision": 24
+  },
+  {
+   "at": "2026-11-21T02:42:46.201428Z",
+   "event": "recover product:prove-recovery-design#1: retry by james-dixson",
+   "revision": 25
   }
  ],
  "identity": {
@@ -375,7 +386,7 @@
  ],
  "plan_id": "ladybugdb-wal-recovery-amendment",
  "planning": null,
- "revision": 24,
+ "revision": 25,
  "runs": {
   "product": {
    "created_at": "2026-11-20T23:42:04.913842Z",
@@ -398,7 +409,7 @@
       "product:prove-recovery-design#1"
      ],
      "cycles": 0,
-     "state": "blocked"
+     "state": "pending"
     },
     "repair-queries": {
      "attempts": [],
