@@ -546,9 +546,32 @@
   },
   "product:verify#1": {
    "adapter": "current",
+   "checks": [
+    {
+     "argv": [
+      "git",
+      "diff",
+      "--check"
+     ],
+     "exit": 0,
+     "name": "Patch integrity",
+     "output": "",
+     "passed": true
+    }
+   ],
    "claimant": "run:current",
    "claimed_at": "2026-11-21T23:40:37.300917Z",
-   "decision": null,
+   "decision": {
+    "at": "2026-11-21T23:40:51.146068Z",
+    "controller": "rules_controller",
+    "decision": "accept",
+    "effect": "succeeded",
+    "evidence": [
+     "Patch integrity: exit 0"
+    ],
+    "reason": "worker succeeded and all acceptance checks passed",
+    "revision": 107
+   },
    "id": "product:verify#1",
    "n": 1,
    "node": "verify",
@@ -558,9 +581,9 @@
     "phase": "handed-off",
     "recorded_at": "2026-11-21T23:40:37.318710Z"
    },
-   "result": null,
+   "result": "execution/blobs/results/5cc380b821624f80b243038eefd82e6c9b1327d5df98f555d04d452a40117de6.json",
    "run": "product",
-   "state": "running"
+   "state": "decided"
   },
   "review-1:review/conformance#1": {
    "adapter": "internal",
@@ -1005,6 +1028,17 @@
    ],
    "reason": "worker succeeded and all acceptance checks passed",
    "revision": 103
+  },
+  "product:verify#1": {
+   "at": "2026-11-21T23:40:51.146068Z",
+   "controller": "rules_controller",
+   "decision": "accept",
+   "effect": "succeeded",
+   "evidence": [
+    "Patch integrity: exit 0"
+   ],
+   "reason": "worker succeeded and all acceptance checks passed",
+   "revision": 107
   },
   "review-1:review/conformance#1": {
    "at": "2026-11-21T23:10:12.019062Z",
@@ -1545,6 +1579,16 @@
    "at": "2026-11-21T23:40:37.312688Z",
    "event": "claim",
    "revision": 104
+  },
+  {
+   "at": "2026-11-21T23:40:50.972990Z",
+   "event": "result submitted for product:verify#1",
+   "revision": 106
+  },
+  {
+   "at": "2026-11-21T23:40:51.146537Z",
+   "event": "decision for product:verify#1",
+   "revision": 107
   }
  ],
  "locked_digest": "35b83bd1f7715ae008d2f04bb16504b99774b9a4642c53427c6d668acea534be",
@@ -1779,9 +1823,41 @@
      "Formatting"
     ]
    }
+  },
+  "product:verify#1": {
+   "archives": [],
+   "asserted": null,
+   "event_ids": [],
+   "events": [
+    {
+     "at": "2026-11-21T23:40:50.972587Z",
+     "data": {
+      "checks": [
+       {
+        "exit": 0,
+        "name": "Patch integrity",
+        "passed": true
+       }
+      ]
+     },
+     "kind": "check-result",
+     "seq": null,
+     "source": "runner"
+    }
+   ],
+   "heartbeats": 0,
+   "liveness": null,
+   "seq": 0,
+   "verified": {
+    "at": "2026-11-21T23:40:50.972587Z",
+    "by": "runner-checks",
+    "checks": [
+     "Patch integrity"
+    ]
+   }
   }
  },
- "revision": 105,
+ "revision": 107,
  "runs": {
   "planning-1": {
    "created_at": "2026-11-21T23:08:44.114010Z",
@@ -2015,6 +2091,7 @@
   "product": {
    "created_at": "2026-11-21T23:15:40.307251Z",
    "digest": "35b83bd1f7715ae008d2f04bb16504b99774b9a4642c53427c6d668acea534be",
+   "finished_at": "2026-11-21T23:40:51.146506Z",
    "id": "product",
    "kind": "product",
    "nodes": {
@@ -2031,11 +2108,11 @@
       "product:verify#1"
      ],
      "cycles": 0,
-     "state": "running"
+     "state": "succeeded"
     }
    },
    "process_digest": null,
-   "status": "active"
+   "status": "completed"
   },
   "review-1": {
    "candidate_revision": 1,

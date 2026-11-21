@@ -1,0 +1,1 @@
+{"status": "succeeded", "summary": "Controller accepted the verified implementation.", "outputs": {"decision": "accept", "evidence": "artifacts/controller-decision.json"}, "artifacts": []}
