@@ -1,6 +1,11 @@
 # Journal-authority implementation handoff
 
-Status: definition frozen; independent review in progress. No product execution has started.
+Status: conformance, independent review and portability passed. The designated `review/approval` gate is pending; no product execution has started.
+
+Reviewed definition: `20351dbe74cc0427680a415c0c1ee5faec7d77636a4aa8c2b93082fcfd779bf1`.
+
+- [Rendered workflow](plan.html)
+- [Independent review](reviews/red-team-review-1-review-red-team-1.md): no blocking concerns; one optional readability note and four implementation obligations already covered by the plan. `verify-baseline` checks frozen source hashes and every required archive member's content before product edits.
 
 James Dixson selected the second recovery approach: persist the exact original command before applying it to Ladybug. This is a recorded architectural re-scope after two failed repair successors. Earlier failures stay blocked.
 
