@@ -1,6 +1,10 @@
 # Journal-authority implementation handoff
 
-Status: conformance, independent review and portability passed. James Dixson approved the reviewed definition with **approve and proceed** on 2026-11-21. Execution has started in the isolated checkout with pi ACPX Opus 5.5 workers and an independent controller. The initial active attempt is `capture-baseline#1`; see [execution handoff](execution-handoff.md) and the native ledger for current status.
+Status: six implementation stages were accepted; execution is blocked at `performance-retirement#1` after the frozen 64 MiB workload exhausted its native pool and the required parity target was absent. `verify-all` and `independent-acceptance` have not run. The driver is stopped; no criterion has been waived.
+
+Under the operator's integration-first direction, the accepted macOS `documents-bindings#1` packages have been pinned separately and passed a bounded actual Momotron lifecycle probe. Controlled integration can proceed with that candidate while memory/layout optimization is deferred (`pim-6y3`). See the [integration handoff](../../research/005-memory-and-integration-readiness/README.md) for artifact hashes, measured scope and remaining owner/pending-outcome gaps. This does not accept the blocked stage, include its unaccepted source edits, or authorize landing/publication.
+
+James Dixson approved the reviewed definition with **approve and proceed** on 2026-11-21. See [execution handoff](execution-handoff.md) and the native ledger for attempt history.
 
 Reviewed definition: `20351dbe74cc0427680a415c0c1ee5faec7d77636a4aa8c2b93082fcfd779bf1`.
 
