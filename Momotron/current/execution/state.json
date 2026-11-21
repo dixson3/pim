@@ -437,9 +437,45 @@
   },
   "product:implement#1": {
    "adapter": "current",
+   "checks": [
+    {
+     "argv": [
+      "cargo",
+      "test",
+      "--workspace"
+     ],
+     "exit": 101,
+     "name": "Workspace tests",
+     "output": "c.rs (target/debug/build/pim-formula/7e3e06dabb8607b7/out/trigger_sync-7e3e06dabb8607b7)\n     Running unittests src/lib.rs (target/debug/build/pim-git/9228fb2ae7f4f4d7/out/pim_git-9228fb2ae7f4f4d7)\n     Running tests/bench.rs (target/debug/build/pim-git/ed3bd3ba4a049d82/out/bench-ed3bd3ba4a049d82)\n     Running tests/command_authority_contract.rs (target/debug/build/pim-git/ef7da121250abada/out/command_authority_contract-ef7da121250abada)\n     Running tests/journal.rs (target/debug/build/pim-git/0f2a34c89fe36a09/out/journal-0f2a34c89fe36a09)\n     Running tests/shapes.rs (target/debug/build/pim-git/d2834075990ed2c3/out/shapes-d2834075990ed2c3)\n     Running tests/strict_decode.rs (target/debug/build/pim-git/b7f637e6a06d2050/out/strict_decode-b7f637e6a06d2050)\n     Running tests/sync.rs (target/debug/build/pim-git/c4566f3b02f7782e/out/sync-c4566f3b02f7782e)\n     Running unittests src/lib.rs (target/debug/build/pim-ladybug/6a57ce505ef00faa/out/pim_ladybug-6a57ce505ef00faa)\n     Running tests/atomic_store.rs (target/debug/build/pim-ladybug/6d3c407eed24dce2/out/atomic_store-6d3c407eed24dce2)\n     Running tests/format_admission.rs (target/debug/build/pim-ladybug/18365de871f7d72e/out/format_admission-18365de871f7d72e)\n     Running tests/journal_materialization_contract.rs (target/debug/build/pim-ladybug/713c047f0518b59f/out/journal_materialization_contract-713c047f0518b59f)\n     Running tests/native_artifact.rs (target/debug/build/pim-ladybug/b67c5f7c4d49a301/out/native_artifact-b67c5f7c4d49a301)\n     Running tests/query_read_contract.rs (target/debug/build/pim-ladybug/424ae4b9aa2a2c68/out/query_read_contract-424ae4b9aa2a2c68)\n     Running tests/query_write_memory_contract.rs (target/debug/build/pim-ladybug/607736d7d9794754/out/query_write_memory_contract-607736d7d9794754)\n     Running tests/recovery_contract.rs (target/debug/build/pim-ladybug/04260623bc35a630/out/recovery_contract-04260623bc35a630)\nerror: test failed, to rerun pass `-p pim-ladybug --test recovery_contract`\n",
+     "passed": false
+    },
+    {
+     "argv": [
+      "cargo",
+      "fmt",
+      "--all",
+      "--",
+      "--check"
+     ],
+     "exit": 0,
+     "name": "Formatting",
+     "output": "",
+     "passed": true
+    }
+   ],
    "claimant": "run:current",
    "claimed_at": "2026-11-21T23:15:40.594649Z",
-   "decision": null,
+   "decision": {
+    "at": "2026-11-21T23:34:40.416247Z",
+    "controller": "rules_controller",
+    "decision": "retry",
+    "effect": "retry 1/2",
+    "evidence": [
+     "Implemented persistent Ladybug storage, local EDN file DSNs and whole-store interchange, JSON project configuration, current ADRs, four app tutorials and the shared-store calculator review gate. Restored the archived tracker to verify 329 issues. Retained the disposition of all 18 former product plans."
+    ],
+    "reason": "checks failed: ['Workspace tests']",
+    "revision": 98
+   },
    "id": "product:implement#1",
    "n": 1,
    "node": "implement",
@@ -448,6 +484,24 @@
     "adapter": "current",
     "phase": "handed-off",
     "recorded_at": "2026-11-21T23:15:40.604442Z"
+   },
+   "result": "execution/blobs/results/eb3cd449e73df8b9bb9904750accfcaa6e7bee4035a9505acd32f4a62095adc1.json",
+   "run": "product",
+   "state": "decided"
+  },
+  "product:implement#2": {
+   "adapter": "current",
+   "claimant": "run:current",
+   "claimed_at": "2026-11-21T23:34:40.439279Z",
+   "decision": null,
+   "id": "product:implement#2",
+   "n": 2,
+   "node": "implement",
+   "packet": "execution/blobs/packets/c90436e7566c439e4c36af99e448f6cf2e697f9259c77df02e162769583efda7.json",
+   "receipt": {
+    "adapter": "current",
+    "phase": "handed-off",
+    "recorded_at": "2026-11-21T23:34:40.450265Z"
    },
    "result": null,
    "run": "product",
@@ -873,6 +927,17 @@
    ],
    "reason": "worker succeeded and all acceptance checks passed",
    "revision": 70
+  },
+  "product:implement#1": {
+   "at": "2026-11-21T23:34:40.416247Z",
+   "controller": "rules_controller",
+   "decision": "retry",
+   "effect": "retry 1/2",
+   "evidence": [
+    "Implemented persistent Ladybug storage, local EDN file DSNs and whole-store interchange, JSON project configuration, current ADRs, four app tutorials and the shared-store calculator review gate. Restored the archived tracker to verify 329 issues. Retained the disposition of all 18 former product plans."
+   ],
+   "reason": "checks failed: ['Workspace tests']",
+   "revision": 98
   },
   "review-1:review/conformance#1": {
    "at": "2026-11-21T23:10:12.019062Z",
@@ -1373,12 +1438,40 @@
    "at": "2026-11-21T23:21:27.786053Z",
    "event": "progress milestone for product:implement#1",
    "revision": 95
+  },
+  {
+   "at": "2026-11-21T23:34:26.211981Z",
+   "event": "result submitted for product:implement#1",
+   "revision": 96
+  },
+  {
+   "at": "2026-11-21T23:34:40.367936Z",
+   "event": "bindings recorded: ['repo']",
+   "revision": 97
+  },
+  {
+   "at": "2026-11-21T23:34:40.416323Z",
+   "event": "decision for product:implement#1",
+   "revision": 98
+  },
+  {
+   "at": "2026-11-21T23:34:40.446022Z",
+   "event": "claim",
+   "revision": 99
   }
  ],
  "locked_digest": "35b83bd1f7715ae008d2f04bb16504b99774b9a4642c53427c6d668acea534be",
  "observations": [
   {
    "at": "2026-11-21T23:15:40.554044Z",
+   "bindings": {
+    "repo": "/Users/james/workspace/dixson3/pim"
+   },
+   "host": "d3-mbp-m5.local",
+   "kind": "bindings"
+  },
+  {
+   "at": "2026-11-21T23:34:40.367623Z",
    "bindings": {
     "repo": "/Users/james/workspace/dixson3/pim"
    },
@@ -1523,6 +1616,26 @@
      "kind": "milestone",
      "seq": 2,
      "source": "worker"
+    },
+    {
+     "at": "2026-11-21T23:34:26.211349Z",
+     "data": {
+      "checks": [
+       {
+        "exit": 101,
+        "name": "Workspace tests",
+        "passed": false
+       },
+       {
+        "exit": 0,
+        "name": "Formatting",
+        "passed": true
+       }
+      ]
+     },
+     "kind": "check-result",
+     "seq": null,
+     "source": "runner"
     }
    ],
    "heartbeats": 0,
@@ -1535,7 +1648,7 @@
    "verified": null
   }
  },
- "revision": 95,
+ "revision": 100,
  "runs": {
   "planning-1": {
    "created_at": "2026-11-21T23:08:44.114010Z",
@@ -1774,9 +1887,10 @@
    "nodes": {
     "implement": {
      "attempts": [
-      "product:implement#1"
+      "product:implement#1",
+      "product:implement#2"
      ],
-     "cycles": 0,
+     "cycles": 1,
      "state": "running"
     },
     "verify": {

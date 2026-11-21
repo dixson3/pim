@@ -1,0 +1,195 @@
+{
+ "allowed_operations": [
+  "read-bundle",
+  "write-artifacts",
+  "edit-working-dir"
+ ],
+ "artifact_dir": "/Users/james/workspace/dixson3/pim/Momotron/current/execution/attempts/product@implement#2/artifacts",
+ "attempt": "product:implement#2",
+ "bindings": {
+  "repo": "/Users/james/workspace/dixson3/pim"
+ },
+ "bundle": "/Users/james/workspace/dixson3/pim/Momotron/current",
+ "checks": [
+  {
+   "argv": [
+    "cargo",
+    "test",
+    "--workspace"
+   ],
+   "cwd": "repo",
+   "name": "Workspace tests",
+   "timeout": 7200
+  },
+  {
+   "argv": [
+    "cargo",
+    "fmt",
+    "--all",
+    "--",
+    "--check"
+   ],
+   "cwd": "repo",
+   "name": "Formatting"
+  }
+ ],
+ "definition_digest": "35b83bd1f7715ae008d2f04bb16504b99774b9a4642c53427c6d668acea534be",
+ "dependency_outputs": {},
+ "independent": false,
+ "instructions": "Do only this node. Write the result JSON to result_path; put files in artifact_dir. Write permissions are exactly those in write_scope (allowed destinations; protected paths stay read-only), and never resolve a human gate.",
+ "node": {
+  "description": "Coordinate disjoint workers for app/core storage, CLI and file DSNs, native bindings, regression tests, ADRs and historical docs, and application tutorials. Master session owns root files, CI, skills and preservation of tracker data. Exercise failing and passing calculator review gates. Preserve real data. Confirm obsolete dependencies and references are removed. Before removing original tracker data, reopen its external backup and check expected records. Keep the original intact if readback fails. Inventory every former product plan objective and its surviving ADR or disposition.",
+  "id": "implement",
+  "inputs": [],
+  "kind": "task",
+  "outcomes": [],
+  "outputs": [],
+  "params": {},
+  "process": null,
+  "source": {
+   "step": "implement"
+  },
+  "title": "Implement and document the current storage contract"
+ },
+ "objective": "Ship a Ladybug-backed PIM with file DSNs, JSON configuration, current architecture records and executable application tutorials.",
+ "permissions": "You may write only these destinations:\n- /Users/james/workspace/dixson3/pim/Momotron/current/execution/attempts/product@implement#2/result.json \u2014 result JSON (this attempt)\n- /Users/james/workspace/dixson3/pim/Momotron/current/execution/attempts/product@implement#2/artifacts/ \u2014 files you produce (this attempt)\n- /Users/james/workspace/dixson3/pim/ \u2014 working directory (task changes)\nThese are the only paths under execution/ you may write. Everything below stays read-only, even where it lies inside an allowed directory:\n- /Users/james/workspace/dixson3/pim/Momotron/current/plan.yaml\n- /Users/james/workspace/dixson3/pim/Momotron/current/plan-assets/\n- /Users/james/workspace/dixson3/pim/Momotron/current/processes/\n- /Users/james/workspace/dixson3/pim/Momotron/current/planning/\n- /Users/james/workspace/dixson3/pim/Momotron/current/execution/state.json\n- /Users/james/workspace/dixson3/pim/Momotron/current/execution/blobs/\n- /Users/james/workspace/dixson3/pim/Momotron/current/execution/attempts/ (every other attempt, and this attempt's packet.json)\nNever resolve a human gate or invent operator evidence.",
+ "phase": "product",
+ "plan_id": "current",
+ "planning": {
+  "candidate": {
+   "at": "2026-11-21T23:14:39.090928Z",
+   "attempt": "planning-3:revision/publish#1",
+   "base_revision": 2,
+   "digest": "35b83bd1f7715ae008d2f04bb16504b99774b9a4642c53427c6d668acea534be",
+   "publication": "planning/publications/003-planning-3@revision~publish#1",
+   "revision": 3,
+   "source": "publish",
+   "source_attempt": "planning-3:revision/revise#1"
+  },
+  "objective": "Align implementation, specifications and tutorials to file DSNs, JSON configuration and Ladybug persistence, and retire superseded planning material.",
+  "params": {},
+  "questions": [],
+  "remaining_revision_rounds": 1,
+  "review_files": [
+   "reviews/conformance-20261121T231011961090Z.md",
+   "reviews/conformance-20261121T231206515491Z.md",
+   "reviews/conformance-20261121T231439427041Z.md",
+   "reviews/red-team-review-1@review~red-team#1.md",
+   "reviews/red-team-review-2@review~red-team#1.md",
+   "reviews/red-team-review-3@review~red-team#1.md",
+   "reviews/resolution-2.md",
+   "reviews/resolution-3.md",
+   "reviews/revision-request-1.md",
+   "reviews/revision-request-2.md"
+  ],
+  "reviews": [
+   {
+    "candidate_revision": 1,
+    "digest": "6b201cfd6851",
+    "run": "review-1",
+    "status": "revision-required"
+   },
+   {
+    "candidate_revision": 2,
+    "digest": "95d79fc84772",
+    "run": "review-2",
+    "status": "revision-required"
+   },
+   {
+    "candidate_revision": 3,
+    "digest": "35b83bd1f771",
+    "run": "review-3",
+    "status": "approved"
+   }
+  ],
+  "round": null,
+  "round_kind": null,
+  "rounds": [
+   {
+    "candidate_revision": 0,
+    "kind": "planning",
+    "n": 1,
+    "outcome": "revision-requested",
+    "review_run": "review-1"
+   },
+   {
+    "candidate_revision": 1,
+    "kind": "revision",
+    "n": 2,
+    "outcome": "revision-requested",
+    "review_run": "review-2"
+   },
+   {
+    "candidate_revision": 2,
+    "kind": "revision",
+    "n": 3,
+    "outcome": "approved",
+    "review_run": "review-3"
+   }
+  ],
+  "status": "approved"
+ },
+ "process_dir": null,
+ "result_path": "/Users/james/workspace/dixson3/pim/Momotron/current/execution/attempts/product@implement#2/result.json",
+ "result_schema": {
+  "additionalProperties": false,
+  "properties": {
+   "artifacts": {
+    "items": {
+     "type": "string"
+    },
+    "type": "array"
+   },
+   "outputs": {
+    "type": "object"
+   },
+   "status": {
+    "enum": [
+     "succeeded",
+     "failed"
+    ]
+   },
+   "summary": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "status"
+  ],
+  "type": "object"
+ },
+ "role": {
+  "path": "processes/_roles/worker.md",
+  "text": "# Role: worker\n\nYou execute exactly one node of a momotron plan. Your entire context is the **context packet**\nyou were given; do not rely on prior conversation.\n\n1. Read the packet: objective, node description, assets, dependency outputs, bound working\n   directory, required checks, allowed operations and the result schema.\n2. Do the work inside the bound working directory, using only the allowed operations.\n3. Write the result JSON to the packet's `result_path`:\n   `{\"status\": \"succeeded\" | \"failed\", \"summary\": \"...\", \"outputs\": {...}, \"artifacts\": [\"...\"]}`.\n   Report `failed` honestly; a controller will decide whether to retry.\n4. Write only the destinations listed in the packet's `write_scope.allowed` (always your\n   `result_path` and `artifact_dir`; a staged `candidate_dir` when present). Everything in\n   `write_scope.protected` \u2014 the live `plan.yaml`, `plan-assets/`, `processes/`, `planning/`,\n   the ledger and every other attempt \u2014 stays read-only, even inside your working directory.\n   Never resolve human gates.\n"
+ },
+ "run": "product",
+ "run_kind": "product",
+ "schema": "momotron-packet/1",
+ "session": null,
+ "working_dir": "/Users/james/workspace/dixson3/pim",
+ "write_scope": {
+  "allowed": [
+   {
+    "path": "/Users/james/workspace/dixson3/pim/Momotron/current/execution/attempts/product@implement#2/result.json",
+    "what": "result JSON (this attempt)"
+   },
+   {
+    "path": "/Users/james/workspace/dixson3/pim/Momotron/current/execution/attempts/product@implement#2/artifacts/",
+    "what": "files you produce (this attempt)"
+   },
+   {
+    "path": "/Users/james/workspace/dixson3/pim/",
+    "what": "working directory (task changes)"
+   }
+  ],
+  "protected": [
+   "/Users/james/workspace/dixson3/pim/Momotron/current/plan.yaml",
+   "/Users/james/workspace/dixson3/pim/Momotron/current/plan-assets/",
+   "/Users/james/workspace/dixson3/pim/Momotron/current/processes/",
+   "/Users/james/workspace/dixson3/pim/Momotron/current/planning/",
+   "/Users/james/workspace/dixson3/pim/Momotron/current/execution/state.json",
+   "/Users/james/workspace/dixson3/pim/Momotron/current/execution/blobs/",
+   "/Users/james/workspace/dixson3/pim/Momotron/current/execution/attempts/ (every other attempt, and this attempt's packet.json)"
+  ]
+ }
+}
