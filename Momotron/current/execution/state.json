@@ -491,9 +491,46 @@
   },
   "product:implement#2": {
    "adapter": "current",
+   "checks": [
+    {
+     "argv": [
+      "cargo",
+      "test",
+      "--workspace"
+     ],
+     "exit": 0,
+     "name": "Workspace tests",
+     "output": "f66bbb8c/out/app_verbs-5cf5f68ef66bbb8c)\n     Running tests/doc_facade.rs (target/debug/build/pim-node/19a2c7abc96b2d55/out/doc_facade-19a2c7abc96b2d55)\n     Running tests/ladybug_bindings.rs (target/debug/build/pim-node/10d8705baa8ead59/out/ladybug_bindings-10d8705baa8ead59)\n     Running tests/roundtrip.rs (target/debug/build/pim-node/14e2aabec9c7a278/out/roundtrip-14e2aabec9c7a278)\n     Running tests/safe_open_facade.rs (target/debug/build/pim-node/62c53185b9754292/out/safe_open_facade-62c53185b9754292)\n     Running tests/verbs_roundtrip.rs (target/debug/build/pim-node/1ff8191735b6bb4a/out/verbs_roundtrip-1ff8191735b6bb4a)\n     Running unittests src/lib.rs (target/debug/build/pim-owner/832ff2b1f6fbd096/out/pim_owner-832ff2b1f6fbd096)\n     Running unittests src/bin/pim-owner.rs (target/debug/build/pim-owner/d73ddd7be78a64d3/out/pim_owner-d73ddd7be78a64d3)\n     Running tests/command_outcome_contract.rs (target/debug/build/pim-owner/aebfb20ea8692413/out/command_outcome_contract-aebfb20ea8692413)\n     Running tests/owner_contract.rs (target/debug/build/pim-owner/87d1541f96331c68/out/owner_contract-87d1541f96331c68)\n     Running tests/query_snapshot_contract.rs (target/debug/build/pim-owner/a30e79d88fcb6f94/out/query_snapshot_contract-a30e79d88fcb6f94)\n     Running unittests src/lib.rs (target/debug/build/pim-regression/ad1368fce4d9a2b2/out/pim_regression-ad1368fce4d9a2b2)\n     Running tests/exact_stream_persistence.rs (target/debug/build/pim-regression/1538c59f7790e25a/out/exact_stream_persistence-1538c59f7790e25a)\n     Running tests/ladybug_parity.rs (target/debug/build/pim-regression/a545ef18b99c8fe3/out/ladybug_parity-a545ef18b99c8fe3)\n     Running tests/shared_store.rs (target/debug/build/pim-regression/d1165641bc11704f/out/shared_store-d1165641bc11704f)\n   Doc-tests pim_app\n   Doc-tests pim_core\n   Doc-tests pim_document\n   Doc-tests pim_formula\n   Doc-tests pim_git\n   Doc-tests pim_ladybug\n   Doc-tests pim_node\n   Doc-tests pim_owner\n   Doc-tests pim_regression\n",
+     "passed": true
+    },
+    {
+     "argv": [
+      "cargo",
+      "fmt",
+      "--all",
+      "--",
+      "--check"
+     ],
+     "exit": 0,
+     "name": "Formatting",
+     "output": "",
+     "passed": true
+    }
+   ],
    "claimant": "run:current",
    "claimed_at": "2026-11-21T23:34:40.439279Z",
-   "decision": null,
+   "decision": {
+    "at": "2026-11-21T23:40:37.270139Z",
+    "controller": "rules_controller",
+    "decision": "accept",
+    "effect": "succeeded",
+    "evidence": [
+     "Workspace tests: exit 0",
+     "Formatting: exit 0"
+    ],
+    "reason": "worker succeeded and all acceptance checks passed",
+    "revision": 103
+   },
    "id": "product:implement#2",
    "n": 2,
    "node": "implement",
@@ -502,6 +539,24 @@
     "adapter": "current",
     "phase": "handed-off",
     "recorded_at": "2026-11-21T23:34:40.450265Z"
+   },
+   "result": "execution/blobs/results/1200dd24495e99d277eac8ebf3b724de6a103b4301d91bc15f829a7640bdf8c0.json",
+   "run": "product",
+   "state": "decided"
+  },
+  "product:verify#1": {
+   "adapter": "current",
+   "claimant": "run:current",
+   "claimed_at": "2026-11-21T23:40:37.300917Z",
+   "decision": null,
+   "id": "product:verify#1",
+   "n": 1,
+   "node": "verify",
+   "packet": "execution/blobs/packets/85c2f96bbea464ad90ee7b0f9c9982f2ed98c8b39a87ec3116e0fa1d6a74d6b9.json",
+   "receipt": {
+    "adapter": "current",
+    "phase": "handed-off",
+    "recorded_at": "2026-11-21T23:40:37.318710Z"
    },
    "result": null,
    "run": "product",
@@ -938,6 +993,18 @@
    ],
    "reason": "checks failed: ['Workspace tests']",
    "revision": 98
+  },
+  "product:implement#2": {
+   "at": "2026-11-21T23:40:37.270139Z",
+   "controller": "rules_controller",
+   "decision": "accept",
+   "effect": "succeeded",
+   "evidence": [
+    "Workspace tests: exit 0",
+    "Formatting: exit 0"
+   ],
+   "reason": "worker succeeded and all acceptance checks passed",
+   "revision": 103
   },
   "review-1:review/conformance#1": {
    "at": "2026-11-21T23:10:12.019062Z",
@@ -1458,6 +1525,26 @@
    "at": "2026-11-21T23:34:40.446022Z",
    "event": "claim",
    "revision": 99
+  },
+  {
+   "at": "2026-11-21T23:40:26.695081Z",
+   "event": "result submitted for product:implement#2",
+   "revision": 101
+  },
+  {
+   "at": "2026-11-21T23:40:37.209604Z",
+   "event": "bindings recorded: ['repo']",
+   "revision": 102
+  },
+  {
+   "at": "2026-11-21T23:40:37.270248Z",
+   "event": "decision for product:implement#2",
+   "revision": 103
+  },
+  {
+   "at": "2026-11-21T23:40:37.312688Z",
+   "event": "claim",
+   "revision": 104
   }
  ],
  "locked_digest": "35b83bd1f7715ae008d2f04bb16504b99774b9a4642c53427c6d668acea534be",
@@ -1472,6 +1559,14 @@
   },
   {
    "at": "2026-11-21T23:34:40.367623Z",
+   "bindings": {
+    "repo": "/Users/james/workspace/dixson3/pim"
+   },
+   "host": "d3-mbp-m5.local",
+   "kind": "bindings"
+  },
+  {
+   "at": "2026-11-21T23:40:37.209038Z",
    "bindings": {
     "repo": "/Users/james/workspace/dixson3/pim"
    },
@@ -1646,9 +1741,47 @@
    },
    "seq": 2,
    "verified": null
+  },
+  "product:implement#2": {
+   "archives": [],
+   "asserted": null,
+   "event_ids": [],
+   "events": [
+    {
+     "at": "2026-11-21T23:40:26.694364Z",
+     "data": {
+      "checks": [
+       {
+        "exit": 0,
+        "name": "Workspace tests",
+        "passed": true
+       },
+       {
+        "exit": 0,
+        "name": "Formatting",
+        "passed": true
+       }
+      ]
+     },
+     "kind": "check-result",
+     "seq": null,
+     "source": "runner"
+    }
+   ],
+   "heartbeats": 0,
+   "liveness": null,
+   "seq": 0,
+   "verified": {
+    "at": "2026-11-21T23:40:26.694364Z",
+    "by": "runner-checks",
+    "checks": [
+     "Workspace tests",
+     "Formatting"
+    ]
+   }
   }
  },
- "revision": 100,
+ "revision": 105,
  "runs": {
   "planning-1": {
    "created_at": "2026-11-21T23:08:44.114010Z",
@@ -1891,12 +2024,14 @@
       "product:implement#2"
      ],
      "cycles": 1,
-     "state": "running"
+     "state": "succeeded"
     },
     "verify": {
-     "attempts": [],
+     "attempts": [
+      "product:verify#1"
+     ],
      "cycles": 0,
-     "state": "pending"
+     "state": "running"
     }
    },
    "process_digest": null,

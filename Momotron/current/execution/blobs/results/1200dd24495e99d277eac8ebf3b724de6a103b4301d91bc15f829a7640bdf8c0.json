@@ -1,0 +1,10 @@
+{
+ "artifacts": [],
+ "outputs": {
+  "documentation": "0 retired references, 0 unresolved local Markdown paths",
+  "plan_inventory": "execution/attempts/product@implement#1/artifacts/plan-objectives.md",
+  "recovery": "15 passed"
+ },
+ "status": "succeeded",
+ "summary": "Rechecked all 15 Ladybug recovery contract tests after the workspace failure. Checked all current code and docs for the retired backend, all Markdown links, and formatting. Repeating the full workspace run with two test threads to limit resource contention."
+}
