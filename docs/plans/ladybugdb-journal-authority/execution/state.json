@@ -484,6 +484,53 @@
   },
   "product:native-materialization#1": {
    "adapter": "acpx",
+   "checks": [
+    {
+     "argv": [
+      "cargo",
+      "test",
+      "--locked",
+      "-p",
+      "pim-ladybug",
+      "--test",
+      "journal_materialization_contract"
+     ],
+     "exit": 0,
+     "name": "journal_materialization_contract",
+     "output": "\nrunning 16 tests\ntest child_entry ... ok\ntest exact_retry_lost_reply_conflict_and_receipt_only_commands ... ok\ntest import_is_one_atomic_command_of_original_events ... ok\ntest commands_publish_once_then_materialize_completely ... ok\ntest native_failure_after_publication_is_committed_pending_never_rolled_back ... ok\ntest crash_after_ref_replacement_keeps_the_surviving_command ... ok\ntest rejected_unknown_and_resolution_outcomes_are_distinct ... ok\ntest death_after_publication_before_native_application ... ok\ntest death_inside_native_materialization ... ok\ntest death_after_native_commit_without_reply ... ok\ntest clean_boundary_history_loss_with_newer_native_evidence_is_refused ... ok\ntest damaged_missing_or_foreign_authority_is_refused_unchanged ... ok\ntest unknown_publication_resolves_in_process_against_the_chain ... ok\ntest concurrent_admission_serializes_one_chain ... ok\ntest crash_before_ref_replacement_never_promotes_preparation ... ok\ntest missing_or_damaged_native_data_is_rebuilt_from_the_intact_journal ... ok\n\ntest result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.39s\n\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.27s\n     Running tests/journal_materialization_contract.rs (target/debug/build/pim-ladybug/3b2759b1ed484773/out/journal_materialization_contract-3b2759b1ed484773)\n",
+     "passed": true
+    },
+    {
+     "argv": [
+      "cargo",
+      "test",
+      "--locked",
+      "-p",
+      "pim-ladybug",
+      "--test",
+      "atomic_store"
+     ],
+     "exit": 0,
+     "name": "atomic_store",
+     "output": "\nrunning 15 tests\ntest read_failures_are_errors_not_empty_results ... ok\ntest rejected_batches_and_rollback_publish_nothing ... ok\ntest request_ids_retry_conflict_and_unknown_outcome ... ok\ntest savepoints_nest_and_restore_working_state ... ok\ntest memory_command_commits_journal_graph_clocks_together ... ok\ntest conflicting_event_at_an_occupied_stamp_is_refused_unchanged ... ok\ntest sessions_keep_their_replica_and_writers_serialize_per_store ... ok\ntest writer_admission_is_bounded_never_a_deadlock ... ok\ntest persistent_command_commits_journal_graph_clocks_together ... ok\ntest genuine_native_failure_mid_commit_rolls_back_journal_and_graph ... ok\ntest typed_values_roundtrip_losslessly_through_persistent_storage ... ok\ntest journal_materialization_is_one_native_transaction ... ok\ntest export_is_consistent_and_reimports_into_a_fresh_identity ... ok\ntest verified_rebuild_repairs_a_damaged_graph_from_the_journal_only ... ok\ntest incremental_import_rebuild_and_reference_agree_on_hidden_state ... ok\n\ntest result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.22s\n\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.15s\n     Running tests/atomic_store.rs (target/debug/build/pim-ladybug/5d8f4e2766503e5d/out/atomic_store-5d8f4e2766503e5d)\n",
+     "passed": true
+    },
+    {
+     "argv": [
+      "cargo",
+      "test",
+      "--locked",
+      "-p",
+      "pim-ladybug",
+      "--test",
+      "format_admission"
+     ],
+     "exit": 0,
+     "name": "format_admission",
+     "output": "\nrunning 20 tests\ntest absent_and_empty_paths_are_refused ... ok\ntest memory_store_has_no_envelope_and_its_own_identity ... ok\ntest create_never_adopts_or_clobbers_an_existing_path ... ok\ntest pending_child ... ok\ntest foreign_files_and_directories_are_refused_unchanged ... ok\ntest legacy_native_authoritative_stores_are_never_adopted_as_journal_stores ... ok\ntest sqlite_store_is_refused_with_an_actionable_message ... ok\ntest created_store_is_published_admitted_and_reopens ... ok\ntest bare_native_and_scaffold_databases_are_not_pim_stores ... ok\ntest malformed_or_foreign_recovery_intents_are_refused_unchanged ... ok\ntest unsupported_targets_fail_clearly ... ok\ntest newer_or_incompatible_formats_are_refused_unchanged ... ok\ntest stale_recovery_staging_without_intent_does_not_block_open ... ok\ntest journal_authority_store_is_admitted_only_by_its_own_constructor ... ok\ntest newer_or_damaged_journal_store_envelopes_are_refused_unchanged ... ok\ntest symlinked_store_root_resolves_to_the_canonical_store ... ok\ntest symlinked_or_irregular_components_are_refused_unchanged ... ok\ntest truncated_corrupt_and_swapped_databases_are_refused_unchanged ... ok\ntest recovery_pending_store_is_admitted_and_recovered_not_refused ... ok\ntest irregular_recovery_artifacts_are_refused_unchanged ... ok\n\ntest result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.46s\n\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.15s\n     Running tests/format_admission.rs (target/debug/build/pim-ladybug/2785b2be3d514f13/out/format_admission-2785b2be3d514f13)\n",
+     "passed": true
+    }
+   ],
    "claimant": "run:acpx",
    "claimed_at": "2026-11-21T05:07:16.061535Z",
    "decision": null,
@@ -566,9 +613,9 @@
     },
     "session": "momo-ladybugdb-journal-au-native-materialization-40b1b37b542bbf70643a"
    },
-   "result": null,
+   "result": "execution/blobs/results/a4f6f5146b187e2d42f227ed99c7df00a7e2d27349c269663a6be18f69dd050e.json",
    "run": "product",
-   "state": "running"
+   "state": "submitted"
   },
   "product:verify-baseline#1": {
    "adapter": "internal",
@@ -1073,6 +1120,11 @@
    "at": "2026-11-21T05:07:16.130737Z",
    "event": "claim",
    "revision": 59
+  },
+  {
+   "at": "2026-11-21T05:35:40.600840Z",
+   "event": "result submitted for product:native-materialization#1",
+   "revision": 63
   }
  ],
  "identity": {
@@ -1266,9 +1318,53 @@
      "command_authority_contract"
     ]
    }
+  },
+  "product:native-materialization#1": {
+   "archives": [],
+   "asserted": null,
+   "event_ids": [],
+   "events": [
+    {
+     "at": "2026-11-21T05:35:40.600487Z",
+     "data": {
+      "checks": [
+       {
+        "exit": 0,
+        "name": "journal_materialization_contract",
+        "passed": true
+       },
+       {
+        "exit": 0,
+        "name": "atomic_store",
+        "passed": true
+       },
+       {
+        "exit": 0,
+        "name": "format_admission",
+        "passed": true
+       }
+      ]
+     },
+     "kind": "check-result",
+     "seq": null,
+     "source": "runner"
+    }
+   ],
+   "heartbeats": 0,
+   "liveness": null,
+   "seq": 0,
+   "verified": {
+    "at": "2026-11-21T05:35:40.600487Z",
+    "by": "runner-checks",
+    "checks": [
+     "journal_materialization_contract",
+     "atomic_store",
+     "format_admission"
+    ]
+   }
   }
  },
- "revision": 62,
+ "revision": 63,
  "runs": {
   "product": {
    "created_at": "2026-11-21T03:52:08.840495Z",
@@ -1307,7 +1403,7 @@
       "product:native-materialization#1"
      ],
      "cycles": 0,
-     "state": "running"
+     "state": "awaiting-decision"
     },
     "owner-client-outcomes": {
      "attempts": [],
