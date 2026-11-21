@@ -232,7 +232,27 @@
    "adapter": "acpx",
    "claimant": "run:acpx",
    "claimed_at": "2026-11-21T04:41:21.985629Z",
-   "decision": null,
+   "decision": {
+    "at": "2026-11-21T04:48:53.420064Z",
+    "controller": "agent-controller",
+    "decision": "block",
+    "effect": "blocked",
+    "evidence": [
+     "result.json status=succeeded; controller-packet.json checks=[]",
+     "plan.yaml node command-journal: checks command_outcome_contract and command_authority_contract (cargo test --locked, timeout 1800); rework max_cycles=1",
+     "execution/state.json attempts['product:command-journal#2']: state=submitted, no 'checks' key; events claim rev41, bindings rev45, 'resume reconciliation' rev46; no 'result submitted' event",
+     "attempts['product:command-journal#1'].decision: retry, effect 'retry 1/1' (rework budget exhausted)",
+     "momotron_lib/ledger.py resume(): record_result without run_checks; runner.py submit() L861 is the only path that calls run_checks",
+     "sha256 of all 18 result.outputs.changed_file_sha256 files in /Users/james/workspace/dixson3/pim-ladybugdb-option-b: match, none modified after result.json",
+     ".authority-evidence/command-journal/attempt-2/checks/summary.txt: fmt, outcome, authority, full_core_git, clippy, supervisor_selftest rc=0; tree_stable=yes",
+     "raw logs: command_outcome_contract 'test result: ok. 11 passed'; command_authority_contract 'test result: ok. 16 passed' (macOS and linux/)",
+     "Incubator/authoring-tools/prototype/receipts/shell/test.json sha256 4f1fc2ee1238478269a0f3eb4e77f734a4f00b7bec2226fb1aaddcafe14129ec equals the claimed restored baseline",
+     "fault_campaigns_run=0; fault_budget_consumed scenarios=0 fault_seconds=0 campaign_seconds=0; canonical fault ledger not created",
+     "limitations carried forward: Linux evidence is emulated x86_64 on an aarch64 Fedora kernel (podman VM, XFS); supervisor self-test is darwin-only"
+    ],
+    "reason": "Not acceptable: the node's two declared acceptance checks (command_outcome_contract, command_authority_contract) were again never executed by the runner, and retry is not available. As with attempt #1, the result was recorded by ledger 'resume reconciliation' (revision 46). That path (momotron_lib/ledger.py resume) records result.json without calling run_checks, so attempts['product:command-journal#2'] has no 'checks' field and controller-packet checks=[]. The role allows accept only when every acceptance check passed. The attempt #1 decision ruled that worker-reported counts cannot replace runner-verified checks, and accepting now would rely on the runner accept gate treating absent checks as no failures (runner.py ~L967). The substantive product evidence is credible: all 18 changed_file_sha256 match on disk with no post-result mtimes, so the formatting drift that defeated attempt #1 is settled. Raw logs show 11/11 and 16/16 on macOS arm64 and under the emulated Linux x86_64 userspace on XFS. The full pim-core+pim-git suite, clippy, fmt and supervisor self-test logs all exit 0. tree-pre equals tree-post. The tracked receipt was restored to its baseline sha256 4f1fc2ee\u2026, and no fault campaign ran, so 0 of the 12-scenario/120s/1800s/3600s/2 GiB budget is consumed. Retry is not available because rework max_cycles=1 was used by attempt #1, and the same runner path would repeat the gap. The defect is a missing runner-verification step, not a demonstrated product failure, so 'fail' would be wrong. Block for a human to have the runner execute and record the declared checks on this exact tree (re-submit through runner.submit or recover), then re-decide. Carry forward for later nodes and final acceptance: the Linux evidence is emulated x86_64 userspace on an aarch64 kernel, not a native x86_64 host. The supervisor self-tests ran on darwin only. The overview HTML was not regenerated because render.mjs fails on the deleted apps/issue.toml.",
+    "revision": 47
+   },
    "id": "product:command-journal#2",
    "n": 2,
    "node": "command-journal",
@@ -312,9 +332,9 @@
     },
     "session": "momo-ladybugdb-journal-au-command-journal-060332dced3d812aa90f"
    },
-   "result": null,
+   "result": "execution/blobs/results/247aace65880cddd5020c7493141ccf3aea8876b7324e5638959037371ef3267.json",
    "run": "product",
-   "state": "running"
+   "state": "decided"
   },
   "product:verify-baseline#1": {
    "adapter": "internal",
@@ -504,6 +524,27 @@
    ],
    "reason": "Not acceptable as submitted, but fixable within the remaining rework budget (node rework max_cycles=1, this is attempt #1). (1) The node declares two acceptance checks (command_outcome_contract, command_authority_contract), but they were never runner-verified. The attempt's result was recorded through 'resume reconciliation' (revision 38), which records the result without calling run_checks. state.json attempts['product:command-journal#1'] has no 'checks' field, and controller-packet checks=[]. Under the role's rule, worker-reported pass counts cannot replace runner-verified checks. (2) Source identity no longer matches the submitted evidence. After result.json was written (20:36:48), the worker harness's pi-lens 'deferred format' rewrote crates/pim-core/src/lib.rs, crates/pim-core/src/authority.rs, crates/pim-core/tests/command_outcome_contract.rs, crates/pim-git/src/authority.rs and crates/pim-git/tests/command_authority_contract.rs at 20:37:10. Their sha256 values now differ from result.outputs.changed_file_sha256, so the recorded test logs describe a source tree that no longer exists. The changes appear to be formatting only: compared with the submitted diff artifact, the token streams are equal once whitespace, commas and braces are ignored, except one reordered 'use pim_git::GitJournal' import. The defect is therefore a fixable evidence/identity gap, not a demonstrated semantic failure. Retry requirements: no further product redesign. Make the current tree final with formatting settled before hashing. Re-run the two declared checks plus the full pim-core/pim-git suites and clippy on that exact tree. Re-record changed-file hashes and the diff against the baseline, and resubmit through the normal submit path so the runner executes and records the declared checks. Write new evidence under .authority-evidence/command-journal without overwriting .repair-evidence or the baseline files. Items the retry must carry forward and report honestly, for later nodes and final acceptance: the Linux evidence ran x86_64 userspace under emulation on an aarch64 Fedora kernel inside the podman VM (XFS), so it is not a native x86_64 Linux host, and the supervisor self-tests ran on darwin only; overview index.html/overview.md were not regenerated because render.mjs fails on a pre-existing 'issue' source. No fault campaign was launched and no canonical fault ledger exists, so no part of the 12-scenario/120 s/1800 s/3600 s/2 GiB budget is consumed. Baseline capture (accepted, 03:57-04:01Z) precedes this node's claim (04:04Z).",
    "revision": 39
+  },
+  "product:command-journal#2": {
+   "at": "2026-11-21T04:48:53.420064Z",
+   "controller": "agent-controller",
+   "decision": "block",
+   "effect": "blocked",
+   "evidence": [
+    "result.json status=succeeded; controller-packet.json checks=[]",
+    "plan.yaml node command-journal: checks command_outcome_contract and command_authority_contract (cargo test --locked, timeout 1800); rework max_cycles=1",
+    "execution/state.json attempts['product:command-journal#2']: state=submitted, no 'checks' key; events claim rev41, bindings rev45, 'resume reconciliation' rev46; no 'result submitted' event",
+    "attempts['product:command-journal#1'].decision: retry, effect 'retry 1/1' (rework budget exhausted)",
+    "momotron_lib/ledger.py resume(): record_result without run_checks; runner.py submit() L861 is the only path that calls run_checks",
+    "sha256 of all 18 result.outputs.changed_file_sha256 files in /Users/james/workspace/dixson3/pim-ladybugdb-option-b: match, none modified after result.json",
+    ".authority-evidence/command-journal/attempt-2/checks/summary.txt: fmt, outcome, authority, full_core_git, clippy, supervisor_selftest rc=0; tree_stable=yes",
+    "raw logs: command_outcome_contract 'test result: ok. 11 passed'; command_authority_contract 'test result: ok. 16 passed' (macOS and linux/)",
+    "Incubator/authoring-tools/prototype/receipts/shell/test.json sha256 4f1fc2ee1238478269a0f3eb4e77f734a4f00b7bec2226fb1aaddcafe14129ec equals the claimed restored baseline",
+    "fault_campaigns_run=0; fault_budget_consumed scenarios=0 fault_seconds=0 campaign_seconds=0; canonical fault ledger not created",
+    "limitations carried forward: Linux evidence is emulated x86_64 on an aarch64 Fedora kernel (podman VM, XFS); supervisor self-test is darwin-only"
+   ],
+   "reason": "Not acceptable: the node's two declared acceptance checks (command_outcome_contract, command_authority_contract) were again never executed by the runner, and retry is not available. As with attempt #1, the result was recorded by ledger 'resume reconciliation' (revision 46). That path (momotron_lib/ledger.py resume) records result.json without calling run_checks, so attempts['product:command-journal#2'] has no 'checks' field and controller-packet checks=[]. The role allows accept only when every acceptance check passed. The attempt #1 decision ruled that worker-reported counts cannot replace runner-verified checks, and accepting now would rely on the runner accept gate treating absent checks as no failures (runner.py ~L967). The substantive product evidence is credible: all 18 changed_file_sha256 match on disk with no post-result mtimes, so the formatting drift that defeated attempt #1 is settled. Raw logs show 11/11 and 16/16 on macOS arm64 and under the emulated Linux x86_64 userspace on XFS. The full pim-core+pim-git suite, clippy, fmt and supervisor self-test logs all exit 0. tree-pre equals tree-post. The tracked receipt was restored to its baseline sha256 4f1fc2ee\u2026, and no fault campaign ran, so 0 of the 12-scenario/120s/1800s/3600s/2 GiB budget is consumed. Retry is not available because rework max_cycles=1 was used by attempt #1, and the same runner path would repeat the gap. The defect is a missing runner-verification step, not a demonstrated product failure, so 'fail' would be wrong. Block for a human to have the runner execute and record the declared checks on this exact tree (re-submit through runner.submit or recover), then re-decide. Carry forward for later nodes and final acceptance: the Linux evidence is emulated x86_64 userspace on an aarch64 kernel, not a native x86_64 host. The supervisor self-tests ran on darwin only. The overview HTML was not regenerated because render.mjs fails on the deleted apps/issue.toml.",
+   "revision": 47
   },
   "product:verify-baseline#1": {
    "at": "2026-11-21T04:04:01.030364Z",
@@ -717,6 +758,21 @@
    "at": "2026-11-21T04:41:22.039122Z",
    "event": "claim",
    "revision": 41
+  },
+  {
+   "at": "2026-11-21T04:47:13.219150Z",
+   "event": "bindings recorded: ['original', 'predecessor', 'repair', 'repo', 'source']",
+   "revision": 45
+  },
+  {
+   "at": "2026-11-21T04:47:13.283148Z",
+   "event": "resume reconciliation",
+   "revision": 46
+  },
+  {
+   "at": "2026-11-21T04:48:53.420198Z",
+   "event": "decision for product:command-journal#2",
+   "revision": 47
   }
  ],
  "identity": {
@@ -808,11 +864,23 @@
    },
    "host": "d3-mbp-m5.local",
    "kind": "bindings"
+  },
+  {
+   "at": "2026-11-21T04:47:13.218758Z",
+   "bindings": {
+    "original": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b",
+    "predecessor": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-wal-recovery-amendment",
+    "repair": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair",
+    "repo": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b",
+    "source": "/Users/james/workspace/dixson3/pim"
+   },
+   "host": "d3-mbp-m5.local",
+   "kind": "bindings"
   }
  ],
  "plan_id": "ladybugdb-journal-authority",
  "planning": null,
- "revision": 44,
+ "revision": 47,
  "runs": {
   "product": {
    "created_at": "2026-11-21T03:52:08.840495Z",
@@ -833,7 +901,7 @@
       "product:command-journal#2"
      ],
      "cycles": 1,
-     "state": "running"
+     "state": "blocked"
     },
     "documents-bindings": {
      "attempts": [],
