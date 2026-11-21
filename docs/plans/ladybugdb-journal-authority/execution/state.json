@@ -518,7 +518,27 @@
    ],
    "claimant": "run:acpx",
    "claimed_at": "2026-11-21T06:33:40.481457Z",
-   "decision": null,
+   "decision": {
+    "at": "2026-11-21T07:51:02.941484Z",
+    "controller": "agent-controller",
+    "decision": "accept",
+    "effect": "succeeded",
+    "evidence": [
+     "controller-packet.json checks: journal_documents exit 0 (9 passed, 0 ignored); journal_authority_cli exit 0 (6 passed, 0 ignored)",
+     "result.json status=succeeded; identical to controller-packet worker_result",
+     "artifacts/: 26/26 artifact_sha256 entries verified",
+     "/Users/james/workspace/dixson3/pim-ladybugdb-option-b: 37/37 changed_file_sha256 entries match current files; tree-pre/post diff has no undeclared changes",
+     "Cargo.lock sha256 46a673814501850ad702c960842e6924bba287827035a684bd348848af3e4745 unchanged; crates/pim-ladybug/native/ladybug-native.lock.json 256884ba... equals baseline native_pin_sha256; git HEAD 1dcdd08d unchanged",
+     "artifacts/evidence/prior-evidence-pre.sha256 == prior-evidence-post.sha256; checks/predecessor_evidence.log rc=0",
+     ".authority-evidence/documents-bindings/attempt-1/checks/*.log: core+git 168/0/1, ladybug 88, owner 33, app 183, cli 110, node 37, clippy/fmt/workspace_check rc=0; all logs postdate the last Rust edit",
+     "artifacts/evidence/packages/macos-arm64-installed-package-evidence.json 72 passed/0 failed (2026-11-21T07:37:08Z); linux-x86_64-installed-package-evidence.json 68 passed/0 failed (2026-11-21T07:41:30Z, emulated amd64)",
+     "artifacts/evidence/audit.json failures=[]; workspace.json failures=[]",
+     "fault_budget_consumed 0/0/0; no fault campaign run",
+     "Limitations for downstream audit: no Linux Rust suites; packages verb not run directly; overview index.html not regenerated and ADRs 0001/0005/0012 unchanged (C10)"
+    ],
+    "reason": "Worker result status is succeeded and both runner-recorded required checks passed (journal_documents exit 0, 9 passed/0 failed/0 ignored; journal_authority_cli exit 0, 6 passed/0 failed/0 ignored). Controller audit confirms current source identity and credible raw evidence: all 26 artifact hashes and all 37 changed-file hashes match the result; result.json is identical to the controller packet's worker_result; the tree-pre/tree-post diff contains only the declared changed files; Cargo.lock (46a67381...) and the native pin ladybug-native.lock.json (256884ba..., equal to the baseline) are unchanged; HEAD is still 1dcdd08d, so there are no product commits; and predecessor evidence pre/post manifests are identical with predecessor_evidence rc=0. The worker's raw logs show full core+git 168/0/1 ignored (pre-existing bench), ladybug 88, owner 33, app 183, cli 110, node 37, clippy -D warnings, fmt and workspace check all rc=0. Every Rust edit predates those logs; only scripts and docs/overview/content.json changed afterwards. The required tests bind independent oracles: captured pre-backup history for backup/restore, and the Git journal authority head for the CLI tests. The CLI tests run real pim processes, including typed committed_pending that resolves without re-execution. Installed-package evidence exists for aarch64-apple-darwin (72/72) and x86_64-unknown-linux-gnu (68/68). Both runs postdate the last check.py edit and include receipt, no-receipt-on-read, structured-error and journal-default-format checks. The node covers its contract surfaces: an atomic original-event import envelope without re-stamping, single-head export, authority backup/restore that is distinct and no-clobber, journal-authority as the default with explicit git:/sqlite:/legacy behavior unchanged, and structured outcomes through CLI, Node and Python. No fault campaign ran and no fault budget was consumed. The limitations are reported honestly and none is a required check of this node, so verify-all and independent-acceptance must audit them: Linux x86_64 evidence is installed-package evidence in a qemu-emulated amd64 container on an XFS volume, not native hardware, and no Rust suites ran on Linux; the check-journal-authority.py packages verb was not executed itself, though its underlying script ran on both targets; installed Node/Python packages cannot exercise a live pending outcome because they have no fault hooks; docs/overview/index.html was not regenerated and ADRs 0001/0005/0012 are unchanged, which remains open under C10.",
+    "revision": 89
+   },
    "id": "product:documents-bindings#1",
    "n": 1,
    "node": "documents-bindings",
@@ -600,7 +620,7 @@
    },
    "result": "execution/blobs/results/1d2ca2bb93bbca91876a909ef162f03e6d332dbc3bc68a362be2c5d267847687.json",
    "run": "product",
-   "state": "submitted"
+   "state": "decided"
   },
   "product:native-materialization#1": {
    "adapter": "acpx",
@@ -1323,6 +1343,27 @@
    "reason": "Accepted. Attempt #3 is an operational-recovery resubmission of the tree attempt #2 settled; attempt #2 was blocked only because the runner never recorded the declared checks. That gap is now closed. The result status is 'succeeded'. The runner recorded both declared acceptance checks through the submit path ('result submitted for product:command-journal#3', revision 55): command_outcome_contract, 11 passed with exit 0, and command_authority_contract, 16 passed with exit 0. Source identity is confirmed independently: all 18 files in attempt #2 changed_file_sha256 match on disk in pim-ladybugdb-option-b at HEAD 1dcdd08, and no source file changed after attempt #2's result. Tree-pre equals tree-post for this run. The worker's own logs show fmt, full pim-core+pim-git, clippy -D warnings and the supervisor self-test all exited 0, with no FAILED, panicked or error lines. Predecessor evidence is preserved: 37 of 37 prior authority-evidence hashes and 175 of 175 repair-evidence hashes verify. The baseline receipt still hashes to 4f1fc2ee.... No fault campaign ran and the canonical fault ledger does not exist, so the 12-scenario/120s/1800s/3600s/2 GiB budget is unconsumed. No product behavior or scope was changed. Limitations carried forward to later nodes and final acceptance; these are not waived. (1) The Linux evidence is attempt #2's emulated x86_64 userspace on an aarch64 kernel (podman VM, XFS), not a native x86_64 host; it was not rerun in attempt #3. (2) The supervisor self-test is darwin-only and used temporary ledgers. The native fault campaigns, which need the supervisor and the durable aggregate ledger, remain to be run. (3) The overview HTML was not regenerated because render.mjs fails on the deleted apps/issue.toml. Attempts #1 and #2 remain blocked history.",
    "revision": 57
   },
+  "product:documents-bindings#1": {
+   "at": "2026-11-21T07:51:02.941484Z",
+   "controller": "agent-controller",
+   "decision": "accept",
+   "effect": "succeeded",
+   "evidence": [
+    "controller-packet.json checks: journal_documents exit 0 (9 passed, 0 ignored); journal_authority_cli exit 0 (6 passed, 0 ignored)",
+    "result.json status=succeeded; identical to controller-packet worker_result",
+    "artifacts/: 26/26 artifact_sha256 entries verified",
+    "/Users/james/workspace/dixson3/pim-ladybugdb-option-b: 37/37 changed_file_sha256 entries match current files; tree-pre/post diff has no undeclared changes",
+    "Cargo.lock sha256 46a673814501850ad702c960842e6924bba287827035a684bd348848af3e4745 unchanged; crates/pim-ladybug/native/ladybug-native.lock.json 256884ba... equals baseline native_pin_sha256; git HEAD 1dcdd08d unchanged",
+    "artifacts/evidence/prior-evidence-pre.sha256 == prior-evidence-post.sha256; checks/predecessor_evidence.log rc=0",
+    ".authority-evidence/documents-bindings/attempt-1/checks/*.log: core+git 168/0/1, ladybug 88, owner 33, app 183, cli 110, node 37, clippy/fmt/workspace_check rc=0; all logs postdate the last Rust edit",
+    "artifacts/evidence/packages/macos-arm64-installed-package-evidence.json 72 passed/0 failed (2026-11-21T07:37:08Z); linux-x86_64-installed-package-evidence.json 68 passed/0 failed (2026-11-21T07:41:30Z, emulated amd64)",
+    "artifacts/evidence/audit.json failures=[]; workspace.json failures=[]",
+    "fault_budget_consumed 0/0/0; no fault campaign run",
+    "Limitations for downstream audit: no Linux Rust suites; packages verb not run directly; overview index.html not regenerated and ADRs 0001/0005/0012 unchanged (C10)"
+   ],
+   "reason": "Worker result status is succeeded and both runner-recorded required checks passed (journal_documents exit 0, 9 passed/0 failed/0 ignored; journal_authority_cli exit 0, 6 passed/0 failed/0 ignored). Controller audit confirms current source identity and credible raw evidence: all 26 artifact hashes and all 37 changed-file hashes match the result; result.json is identical to the controller packet's worker_result; the tree-pre/tree-post diff contains only the declared changed files; Cargo.lock (46a67381...) and the native pin ladybug-native.lock.json (256884ba..., equal to the baseline) are unchanged; HEAD is still 1dcdd08d, so there are no product commits; and predecessor evidence pre/post manifests are identical with predecessor_evidence rc=0. The worker's raw logs show full core+git 168/0/1 ignored (pre-existing bench), ladybug 88, owner 33, app 183, cli 110, node 37, clippy -D warnings, fmt and workspace check all rc=0. Every Rust edit predates those logs; only scripts and docs/overview/content.json changed afterwards. The required tests bind independent oracles: captured pre-backup history for backup/restore, and the Git journal authority head for the CLI tests. The CLI tests run real pim processes, including typed committed_pending that resolves without re-execution. Installed-package evidence exists for aarch64-apple-darwin (72/72) and x86_64-unknown-linux-gnu (68/68). Both runs postdate the last check.py edit and include receipt, no-receipt-on-read, structured-error and journal-default-format checks. The node covers its contract surfaces: an atomic original-event import envelope without re-stamping, single-head export, authority backup/restore that is distinct and no-clobber, journal-authority as the default with explicit git:/sqlite:/legacy behavior unchanged, and structured outcomes through CLI, Node and Python. No fault campaign ran and no fault budget was consumed. The limitations are reported honestly and none is a required check of this node, so verify-all and independent-acceptance must audit them: Linux x86_64 evidence is installed-package evidence in a qemu-emulated amd64 container on an XFS volume, not native hardware, and no Rust suites ran on Linux; the check-journal-authority.py packages verb was not executed itself, though its underlying script ran on both targets; installed Node/Python packages cannot exercise a live pending outcome because they have no fault hooks; docs/overview/index.html was not regenerated and ADRs 0001/0005/0012 are unchanged, which remains open under C10.",
+   "revision": 89
+  },
   "product:native-materialization#1": {
    "at": "2026-11-21T05:37:20.772109Z",
    "controller": "agent-controller",
@@ -1733,6 +1774,16 @@
    "at": "2026-11-21T07:49:01.276122Z",
    "event": "result submitted for product:documents-bindings#1",
    "revision": 87
+  },
+  {
+   "at": "2026-11-21T07:49:01.536149Z",
+   "event": "bindings recorded: ['original', 'predecessor', 'repair', 'repo', 'source']",
+   "revision": 88
+  },
+  {
+   "at": "2026-11-21T07:51:02.941563Z",
+   "event": "decision for product:documents-bindings#1",
+   "revision": 89
   }
  ],
  "identity": {
@@ -1947,6 +1998,18 @@
   },
   {
    "at": "2026-11-21T06:33:40.120102Z",
+   "bindings": {
+    "original": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b",
+    "predecessor": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-wal-recovery-amendment",
+    "repair": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair",
+    "repo": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b",
+    "source": "/Users/james/workspace/dixson3/pim"
+   },
+   "host": "d3-mbp-m5.local",
+   "kind": "bindings"
+  },
+  {
+   "at": "2026-11-21T07:49:01.535903Z",
    "bindings": {
     "original": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b",
     "predecessor": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-wal-recovery-amendment",
@@ -2173,7 +2236,7 @@
    }
   }
  },
- "revision": 87,
+ "revision": 89,
  "runs": {
   "product": {
    "created_at": "2026-11-21T03:52:08.840495Z",
@@ -2202,7 +2265,7 @@
       "product:documents-bindings#1"
      ],
      "cycles": 0,
-     "state": "awaiting-decision"
+     "state": "succeeded"
     },
     "independent-acceptance": {
      "attempts": [],
