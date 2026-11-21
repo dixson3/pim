@@ -1,0 +1,31 @@
+{
+  "status": "passed",
+  "count": 25,
+  "cases": [
+    "exact budget boundary",
+    "boolean metric",
+    "nonfinite metric",
+    "infinite metric",
+    "negative metric",
+    "missing metric",
+    "over budget",
+    "source_sha256",
+    "fixture_sha256",
+    "budget_sha256",
+    "missing platform",
+    "too few samples",
+    "nonempty tests",
+    "empty tests",
+    "ignored tests",
+    "absent target",
+    "normal clock",
+    "sleep invalidates",
+    "clock reversal invalidates",
+    "duplicate JSON",
+    "nonzero exit",
+    "owned process timeout",
+    "incomplete backup",
+    "duplicate backup member",
+    "complete source backup"
+  ]
+}

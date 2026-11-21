@@ -1,0 +1,24 @@
+# Journal-authority implementation handoff
+
+Status: definition frozen; independent review in progress. No product execution has started.
+
+James Dixson selected the second recovery approach: persist the exact original command before applying it to Ladybug. This is a recorded architectural re-scope after two failed repair successors. Earlier failures stay blocked.
+
+## Review the concrete change
+
+- [Implementation contract](plan-assets/journal-authority-contract.md): authoritative Git command ref, synchronization, uncertain outcomes, native application, freshness, documents and resource limits.
+- [Execution definition](plan.yaml): nine serialized stages, including baseline preservation, frozen full verification and independent acceptance.
+- [Git implementation assessment](references/git-journal-assessment.md): existing `gix` infrastructure and the durability work still required.
+- [Application/API map](references/materialization-map.md): exact-event staging, typed outcomes, clients and document semantics.
+- [Frozen numerical budget](plan-assets/performance-budget.json): unchanged thresholds, adopted for the complete journal-plus-native path on plan approval.
+- [Verifier self-tests](reviews/verify-selftest.json): 25 bounded synthetic cases; no native experiments or builds.
+
+One journal publication commits all command events, clocks/metadata and frozen result. A separate native transaction applies the complete command and its applied-head marker. A native failure after journal commitment is **committed, materialization pending**; it does not reject the command. New writes stop until catch-up, and default reads cannot claim an older graph is current. Client-generated tokens and stored results support exact retries.
+
+The default becomes Git authority plus Ladybug graph. Explicit `git:` remains distinct. SQLite stays retired, the native engine pin stays fixed, and current native-authoritative stores are not automatically migrated or discarded. Full authority backups preserve command receipts; ordinary EDN event transport does not implicitly promise that.
+
+There is one implementation approval gate after review; no second routine resource/design gate is added. Demonstrated infeasibility, missing platform durability, exhausted budgets or scope changes still stop execution. The previous 10k/20k fixture, 500-mutation commands and numerical limits remain required, including journal synchronization/storage costs.
+
+The primary-side work is planning and review only. Product changes stay in the existing isolated dirty checkout after approval. Landing, product commits, deployment, push and real-store migration remain excluded.
+
+Overview disposition during authoring: no change to the existing product overview yet. This bundle records the operator-selected replacement and pending implementation approval; the command-journal stage explicitly amends ADRs and overview with selected/implemented status. Existing overview pages must not present this unimplemented proposal as delivered behavior.

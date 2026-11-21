@@ -1,0 +1,8 @@
+{
+  "number": 1520,
+  "title": "fix(storage): throw instead of crashing on torn WAL tail reads",
+  "state": "closed",
+  "html_url": "https://github.com/LadybugDB/ladybug/pull/1520",
+  "updated_at": "2026-11-06T17:22:15Z",
+  "body": "A WAL truncated mid-record (ENOSPC, power loss, SIGKILL mid-commit) crashed recovery with SIGSEGV/SIGBUS in both strict and lenient modes: `BufferedFileReader::read` copied the full requested size after a page refill without checking the short final page, overrunning the heap buffer inside `WALRecord::deserialize <- dryReplay`.\n\nThis loops small reads across page boundaries and pre-validates large reads against the file size, so torn tails surface as catchable replay errors: strict mode throws, lenient mode drops the torn transaction (verified: strict raises `RuntimeError`, lenient opens with 0 rows on the 4233-byte repro WAL).\n\nAdds `WalTest.TornWALTailInsideLargeStringRecord` (verified to die with SIGSEGV without the fix, passes with it). Full `WalTest.*`, `FrozenWALRecoveryTest.*`, `CheckpointRetryAfterFailureTest.*` suites pass (82/82).\n\nAlso includes a one-line pre-existing `uintmax_t`/`uint64_t` fix in checkpoint_test.cpp needed to build the transaction tests with this toolchain."
+}

@@ -1,0 +1,151 @@
+{
+ "approvals": [],
+ "attempts": {
+  "review-1:review/conformance#1": {
+   "adapter": "internal",
+   "checks": [],
+   "claimant": "run:internal",
+   "claimed_at": "2026-11-21T03:44:03.222996Z",
+   "decision": {
+    "at": "2026-11-21T03:44:03.466326Z",
+    "controller": "rules_controller",
+    "decision": "accept",
+    "effect": "succeeded",
+    "evidence": [],
+    "reason": "worker succeeded and all acceptance checks passed",
+    "revision": 5
+   },
+   "id": "review-1:review/conformance#1",
+   "n": 1,
+   "node": "review/conformance",
+   "packet": "execution/blobs/packets/feaa3e7ca977f24a02aae099ac015c9e76879dd9972d513eba26162b05e0c974.json",
+   "receipt": {
+    "adapter": "script",
+    "recorded_at": "2026-11-21T03:44:03.265016Z"
+   },
+   "result": "execution/blobs/results/53d847afc8ccfa93b5be5e06725ed41f3f443752cde271a1c44db04c27f0d330.json",
+   "run": "review-1",
+   "state": "decided"
+  },
+  "review-1:review/red-team#1": {
+   "adapter": "current",
+   "claimant": "run:current",
+   "claimed_at": "2026-11-21T03:44:03.547226Z",
+   "decision": null,
+   "id": "review-1:review/red-team#1",
+   "n": 1,
+   "node": "review/red-team",
+   "packet": "execution/blobs/packets/bcb3f88e663e57ce8b2347b58d2514bb681cdf7f55e769f1403c13515fc03a4c.json",
+   "receipt": {
+    "adapter": "current",
+    "phase": "handed-off",
+    "recorded_at": "2026-11-21T03:44:03.601484Z"
+   },
+   "result": null,
+   "run": "review-1",
+   "state": "running"
+  }
+ },
+ "decisions": {
+  "review-1:review/conformance#1": {
+   "at": "2026-11-21T03:44:03.466326Z",
+   "controller": "rules_controller",
+   "decision": "accept",
+   "effect": "succeeded",
+   "evidence": [],
+   "reason": "worker succeeded and all acceptance checks passed",
+   "revision": 5
+  }
+ },
+ "events": [
+  {
+   "at": "2026-11-21T03:44:02.960676Z",
+   "event": "review run started by james-dixson",
+   "revision": 1
+  },
+  {
+   "at": "2026-11-21T03:44:03.250763Z",
+   "event": "claim",
+   "revision": 2
+  },
+  {
+   "at": "2026-11-21T03:44:03.388116Z",
+   "event": "result submitted for review-1:review/conformance#1",
+   "revision": 4
+  },
+  {
+   "at": "2026-11-21T03:44:03.466414Z",
+   "event": "decision for review-1:review/conformance#1",
+   "revision": 5
+  },
+  {
+   "at": "2026-11-21T03:44:03.587631Z",
+   "event": "claim",
+   "revision": 6
+  }
+ ],
+ "locked_digest": null,
+ "observations": [],
+ "plan_id": "ladybugdb-journal-authority",
+ "planning": null,
+ "revision": 7,
+ "runs": {
+  "review-1": {
+   "created_at": "2026-11-21T03:44:02.960339Z",
+   "digest": "20351dbe74cc0427680a415c0c1ee5faec7d77636a4aa8c2b93082fcfd779bf1",
+   "extended": false,
+   "id": "review-1",
+   "kind": "review",
+   "nodes": {
+    "review/approval": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    },
+    "review/conformance": {
+     "attempts": [
+      "review-1:review/conformance#1"
+     ],
+     "cycles": 0,
+     "state": "succeeded"
+    },
+    "review/end": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    },
+    "review/portability": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    },
+    "review/red-team": {
+     "attempts": [
+      "review-1:review/red-team#1"
+     ],
+     "cycles": 0,
+     "state": "running"
+    },
+    "review/revise": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    },
+    "review/start": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "succeeded"
+    },
+    "review/verdict": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    }
+   },
+   "process_digest": "4a5ccf44386e350b1495ff9159799c9b9d13a3d029123e3d060a67991929a465",
+   "started_by": "james-dixson",
+   "status": "active"
+  }
+ },
+ "schema_version": 2
+}

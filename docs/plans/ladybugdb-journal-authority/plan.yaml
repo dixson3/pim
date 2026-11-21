@@ -2,12 +2,16 @@ schema_version: 1
 id: ladybugdb-journal-authority
 type: Plan
 okf_spec: MOMOTRON-PLAN
-title: Amend torn-WAL recovery with a proved durable commit witness
-objective: Prove and review a witnessed recovery protocol before shipping changes; preserve acknowledged
-  and complete native history, repair the blocked recovery/query path, and finish inherited write/resource/retirement
-  acceptance.
-motivation: Existing bytes cannot distinguish interrupted unacknowledged append from damaged acknowledged
-  history. Permissive replay plus consistency verification cannot prove completeness.
+title: Make exact-event Git commands authoritative before Ladybug
+  materialization
+objective: Implement an irrevocable command-wide Git journal,
+  derive Ladybug state with explicit pending outcomes and fresh
+  snapshots, and complete original semantic, performance and package
+  acceptance without losing dirty work or real history.
+motivation: The failed post-commit witness could discard complete
+  native commits. Operator selected reconstructible original command
+  data committed before native application, explicitly replacing
+  native-only Option B.
 review_process: planning-review
 successor_of:
   plan: ladybugdb-wal-recovery-amendment
@@ -17,434 +21,516 @@ successor_of:
   rescoped_by: james-dixson
 scope:
   include:
-  - Bounded proof of independent durable commit validation metadata and precise fault model
-  - Human approval of the exact proved protocol, envelope feature and measured resource budget
-  - Conditional isolated-copy recovery preserving complete original evidence
-  - Revalidation of recovery and query changes and all unfinished predecessor obligations
+    - One authoritative Git ref and qualified object/ref/directory
+      durability using existing gix
+    - Exact original-event envelopes, frozen results, whole-command
+      metadata and idempotent native materialization
+    - Typed client outcomes, retry identities, freshness/backpressure,
+      documents, full backups and new-format admission
+    - Re-scoped ADRs, overview, bounded supervision and all unfinished
+      performance/platform/default acceptance
   exclude:
-  - Rewriting or restarting predecessor ledgers
-  - Native engine/version change, automatic legacy migration or weaker preserved tests
-  - Real-store mutation, destructive reset, product commits, landing, deployment, publication or push
+    - Native fork/version change, SQLite authority, custom append-WAL,
+      weaker durability mode or silent budget increase
+    - Legacy/live-store migration, data deletion, predecessor
+      retries or retroactive acceptance
+    - Product commits, landing, deployment, publication and push
 bindings:
   source:
-    description: Primary PIM checkout, read-only; not a source to overwrite the completed implementation.
+    description: Primary checkout, read-only. Never overwrite
+      isolated product source from it.
   repo:
-    description: Writable isolated failed Option B checkout including its existing dirty/untracked code;
-      verify captured source hashes before changes.
+    description: Existing dirty isolated implementation checkout;
+      preserve and archive before edits.
   predecessor:
-    description: Immediate query-memory repair bundle, read-only; blocked query attempt and prior resource
-      approval.
+    description: Failed WAL amendment bundle, read-only.
+  repair:
+    description: Query-memory repair bundle and original numeric
+      acceptance evidence, read-only.
   original:
-    description: Initial ladybugdb-option-b bundle, read-only; original C1-C10 and seven accepted stages.
+    description: Original Option B bundle, read-only; inherited
+      C1-C10 with explicit C2/C8 mapping.
 inputs:
-- references/request.md
-- references/recovery-investigation.md
-- references/recovery-block/query-retry-report.md
-- references/recovery-block/current-source-hashes.json
-- references/recovery-block/refused-stores-manifest.json
-- plan-assets/wal-recovery-amendment.md
-- plan-assets/repair-contract.md
-- plan-assets/implementation-contract.md
+  - references/request.md
+  - references/git-journal-assessment.md
+  - references/materialization-map.md
+  - references/authority-rescope/README.md
+  - references/authority-rescope/current-source-hashes.json
+  - plan-assets/journal-authority-contract.md
+  - plan-assets/performance-budget.json
+  - plan-assets/implementation-contract.md
 outputs:
-- Bounded protocol proof or explicit infeasibility; operator-approved exact design/resource hashes
-- Witnessed recovery and final query/write repairs with preserved acknowledged and committed history
-- Current installed-package, measurement and inherited C1-C10 acceptance evidence
+  - Qualified command-journal authority and reconstructible native
+    graph with exact retry outcomes
+  - Current CLI/Node/Python and document/backup behavior with
+    explicit freshness and pending states
+  - Frozen full-fixture resource evidence, installed-client platform
+    evidence, and independent C1-C10 acceptance
 steps:
-- id: prove-recovery-design
-  title: Preserve evidence and prove witness/recovery feasibility
-  type: task
-  description: Read wal-recovery-amendment.md in full. Preserve the current dirty implementation and matched
-    archived fixtures. Prototype only in disposable copies; shipping repo behavior remains unchanged.
-    Prove the specified witness acknowledgement ordering, ambiguity/refusal rules and all mutation paths
-    against the pinned release library and independent expected-history evidence. Stay within the 12-scenario/120s,
-    one 1800s campaign, 3600s aggregate and 2 GiB proof limits. Preserve prior approved design/budget,
-    then write wal-amendment-proof.json, a precise protocol state table, proposed repair-decision.md and
-    repair-budget.json with finite recovery/backup costs, and implement fail-closed check-query-memory-repair.py
-    wal-proof validation. No inference of uncommitted from merely unwitnessed. Infeasible or missing proof
-    is failure, not success or scope expansion. No shipping edits or gates.
-  attachments:
-  - plan-assets/wal-recovery-amendment.md
-  executor:
-    kind: agent
-    role: plan-assets/roles/repair-worker.md
-    cwd: repo
-  checks:
-  - name: wal-proof
-    argv:
-    - uv
-    - run
-    - --no-project
-    - scripts/check-query-memory-repair.py
-    - wal-proof
-    cwd: repo
-    timeout: 600
-  rework:
-    max_cycles: 1
-- id: resource-decision
-  title: Operator approves measured repair design and resource budget
-  type: gate
-  description: HUMAN decision on the proved witness/recovery protocol, required PIM envelope feature,
-    fault-model exclusions, full mutation/receipt coverage, immutable history preservation and finite
-    resource costs. Prior approval does not authorize the new design. Approve with JSON evidence containing
-    exact budget_sha256 and design_sha256 of repo/.repair-evidence/repair-budget.json and repair-decision.md.
-    Reject or infeasibility cannot authorize implementation; verify-budget enforces this.
-  depends_on:
-  - prove-recovery-design
-  outcomes:
-  - approve
-  - reject
-- id: verify-budget
-  title: Verify operator authorization and freeze chosen budget
-  type: task
-  description: Execute frozen verification directly. Any failed/missing command, unapproved or modified
-    budget/design, or timeout fails this node. Agent summaries and empty checks arrays cannot substitute.
-  depends_on:
-  - resource-decision
-  executor:
-    kind: script
-    argv:
-    - uv
-    - run
-    - --no-project
-    - '{bundle}/plan-assets/verify.py'
-    - --packet
-    - '{packet}'
-    - --suite
-    - budget
-    cwd: repo
-    env:
-    - PATH
-    - HOME
-    - CARGO_HOME
-    - RUSTUP_HOME
-    - TMPDIR
-    - UV_PYTHON_PREFERENCE
-    timeout: 14400
-  rework:
-    max_cycles: 1
-- id: repair-recovery
-  title: Repair recovery-pending admission and unknown commit outcomes
-  type: task
-  description: Implement only the witnessed recovery protocol approved by this successor resource-decision
-    gate. Follow wal-recovery-amendment.md, including required envelope feature, witness-before-success
-    on every mutation/retry path, unknown-outcome handling, legacy strict refusal, bounded isolated candidates
-    and recoverable multi-file publication. Keep original crash-test assertions. Add wal_tail_recovery_contract
-    and commit_witness_contract, deterministic corruption/acknowledged-loss negative controls, all fault
-    boundaries and full parallel recovery-suite evidence on final hashes. If classification or committed-history
-    preservation is impossible, fail; never fall back to blanket non-strict replay.
-  attachments:
-  - plan-assets/wal-recovery-amendment.md
-  - plan-assets/repair-contract.md
-  executor:
-    kind: agent
-    role: plan-assets/roles/repair-worker.md
-    cwd: repo
-  rework:
-    max_cycles: 2
-  depends_on:
-  - verify-budget
-  checks:
-  - name: recovery
-    argv:
-    - cargo
-    - test
-    - --locked
-    - -p
-    - pim-ladybug
-    - --test
-    - recovery_contract
-    cwd: repo
-    timeout: 1200
-  - name: safe-open
-    argv:
-    - cargo
-    - test
-    - --locked
-    - -p
-    - pim-ladybug
-    - --test
-    - format_admission
-    cwd: repo
-    timeout: 1200
-  - name: wal_tail_recovery_contract
-    argv:
-    - cargo
-    - test
-    - --locked
-    - -p
-    - pim-ladybug
-    - --test
-    - wal_tail_recovery_contract
-    cwd: repo
-    timeout: 1800
-  - name: commit_witness_contract
-    argv:
-    - cargo
-    - test
-    - --locked
-    - -p
-    - pim-ladybug
-    - --test
-    - commit_witness_contract
-    cwd: repo
-    timeout: 1800
-- id: repair-queries
-  title: Remove repeated read work within coherent bounded snapshots
-  type: task
-  description: Preserve and revalidate the existing unaccepted D1/D2/D3/D7 query improvements against
-    the approved witnessed recovery protocol; do not discard them or declare the predecessor accepted.
-    Fix actual remaining query defects within scope. Run current query, owner snapshot, app and complete
-    recovery tests. Investigate every failure; preserve assertions and verify final hashes after formatting.
-    Update the outstanding readiness overview/source-map drift with implemented/proposed status accurate.
-  attachments:
-  - plan-assets/repair-contract.md
-  - plan-assets/implementation-contract.md
-  executor:
-    kind: agent
-    role: plan-assets/roles/repair-worker.md
-    cwd: repo
-  rework:
-    max_cycles: 2
-  depends_on:
-  - repair-recovery
-  checks:
-  - name: query-reads
-    argv:
-    - cargo
-    - test
-    - --locked
-    - -p
-    - pim-ladybug
-    - --test
-    - query_read_contract
-    cwd: repo
-    timeout: 1200
-  - name: snapshots
-    argv:
-    - cargo
-    - test
-    - --locked
-    - -p
-    - pim-owner
-    - --test
-    - query_snapshot_contract
-    cwd: repo
-    timeout: 1200
-  - name: app-query
-    argv:
-    - cargo
-    - test
-    - --locked
-    - -p
-    - pim-app
-    - --test
-    - query_app_contract
-    cwd: repo
-    timeout: 1200
-  - name: recovery-after-query
-    argv:
-    - cargo
-    - test
-    - --locked
-    - -p
-    - pim-ladybug
-    - --test
-    - recovery_contract
-    cwd: repo
-    timeout: 1800
-- id: repair-writes
-  title: Bound command working sets and checkpoint costs
-  type: task
-  description: Follow wal-recovery-amendment.md as controlling authority for witness, history preservation,
-    source baseline and proof gates. Include all durability, acknowledgement, backup and recovery costs
-    in measured acceptance. Implement approved write/memory design, preserving whole-command atomicity
-    and nested apply/savepoint rollback. Reduce measured statement/overlay amplification; bound internal
-    batches without partial commits. Select finite pool/cache/connection/queue/checkpoint/WAL policies;
-    retain original events, clocks, metadata and request receipts. Complete query_write_memory_contract,
-    cover required 500-mutation command and predictable pre-publication rejection above supported limits,
-    failure and concurrent clients. Measure Rust/native/owner aggregate resources and drained checkpoint
-    costs. Never silently raise the approved budget or change the fixture.
-  attachments:
-  - plan-assets/repair-contract.md
-  - plan-assets/implementation-contract.md
-  - plan-assets/wal-recovery-amendment.md
-  executor:
-    kind: agent
-    role: plan-assets/roles/repair-worker.md
-    cwd: repo
-  rework:
-    max_cycles: 2
-  depends_on:
-  - repair-queries
-  checks:
-  - name: write-memory
-    argv:
-    - cargo
-    - test
-    - --locked
-    - -p
-    - pim-ladybug
-    - --test
-    - query_write_memory_contract
-    cwd: repo
-    timeout: 1800
-  - name: atomicity
-    argv:
-    - cargo
-    - test
-    - --locked
-    - -p
-    - pim-ladybug
-    - --test
-    - atomic_store
-    cwd: repo
-    timeout: 1200
-- id: integrate-measure
-  title: Complete calibrated measurements, packages and retirement regressions
-  type: task
-  description: Follow wal-recovery-amendment.md as controlling authority for witness, history preservation,
-    source baseline and proof gates. Include all durability, acknowledgement, backup and recovery costs
-    in measured acceptance. Complete scripts/check-query-memory-repair.py acceptance and negative-controls
-    modes; enforce approved exact budget/design/fixture hashes and finite measured limits, including current
-    source/native identities. Add scripts/check-workspace-repair.sh to provision surface_smoke/H0 preconditions
-    and run all intended workspace tests with genuine failure propagation. Run controlled serial release
-    benchmarks on final defaults, actual app/CLI owner paths and three-store resources. Preserve historical
-    comparison limits. Rebuild/test real installed Rust/Node/Python packages for macOS arm64 and Linux
-    x86_64 (label emulation); checker must validate Linux receipt source/artifact identity against final
-    code. Recheck SQLite retirement registry/dependency closure and original C1-C10. Update ADR amendments
-    and overview/user docs only where evidence supports implementation. Produce retirement-completion
-    report and receipts in .repair-evidence; do not change the predecessor ledger.
-  attachments:
-  - plan-assets/repair-contract.md
-  - plan-assets/implementation-contract.md
-  - plan-assets/wal-recovery-amendment.md
-  executor:
-    kind: agent
-    role: plan-assets/roles/repair-worker.md
-    cwd: repo
-  rework:
-    max_cycles: 2
-  depends_on:
-  - repair-writes
-- id: verify-final
-  title: Run all required correctness and budget checks independently
-  type: task
-  description: Execute frozen verification directly. Any failed/missing command, unapproved or modified
-    budget/design, or timeout fails this node. Agent summaries and empty checks arrays cannot substitute.
-  depends_on:
-  - integrate-measure
-  executor:
-    kind: script
-    argv:
-    - uv
-    - run
-    - --no-project
-    - '{bundle}/plan-assets/verify.py'
-    - --packet
-    - '{packet}'
-    - --suite
-    - all
-    cwd: repo
-    env:
-    - PATH
-    - HOME
-    - CARGO_HOME
-    - RUSTUP_HOME
-    - TMPDIR
-    - UV_PYTHON_PREFERENCE
-    timeout: 14400
-  rework:
-    max_cycles: 1
-- id: independent-acceptance
-  title: Independently accept repaired Option B and prepare landing handoff
-  type: task
-  description: Follow wal-recovery-amendment.md as controlling authority for witness, history preservation,
-    source baseline and proof gates. Include all durability, acknowledgement, backup and recovery costs
-    in measured acceptance. Inspect the final actual diff, exact approved budget, frozen verifier results
-    and final artifacts. Independently exercise one concurrent snapshot and one commit/reopen/retry and
-    one measurement-checker negative control. Verify every repair criterion and inherited original C1-C10
-    against current code and packages. Missing platform, semantic, budget or zero-exit verification evidence
-    fails; do not waive it because prior stages passed. Report known limits and operator landing handoff
-    only; no product edits, original-plan recovery, merge or publication.
-  attachments:
-  - plan-assets/repair-contract.md
-  - plan-assets/implementation-contract.md
-  - plan-assets/wal-recovery-amendment.md
-  executor:
-    kind: agent
-    role: plan-assets/roles/repair-reviewer.md
-    cwd: repo
-    independent: true
-  rework:
-    max_cycles: 1
-  depends_on:
-  - verify-final
+  - id: capture-baseline
+    title: Preserve dirty implementation and failed evidence
+    type: task
+    description: Before shipping edits, archive current source
+      at paths relative to the repo, including every captured
+      file, and retain all old evidence unchanged. Write
+      .authority-evidence/baseline.json
+      with source_files matching the frozen manifest, archive
+      path/hash and predecessors_preserved=true only after checking.
+      Record C2/C8 supersession and existing source identity;
+      do not implement yet.
+    attachments:
+      - plan-assets/journal-authority-contract.md
+      - plan-assets/performance-budget.json
+    executor:
+      kind: agent
+      role: plan-assets/roles/authority-worker.md
+      cwd: repo
+    checks: []
+    rework:
+      max_cycles: 1
+  - id: verify-baseline
+    title: Verify exact source preservation
+    type: task
+    depends_on:
+      - capture-baseline
+    executor:
+      kind: script
+      argv:
+        - uv
+        - run
+        - --no-project
+        - '{bundle}/plan-assets/verify.py'
+        - --packet
+        - '{packet}'
+        - --suite
+        - baseline
+      cwd: repo
+    rework:
+      max_cycles: 1
+  - id: command-journal
+    title: Implement authoritative command protocol and durability
+    type: task
+    description: Implement CommandJournal and versioned global
+      Git command history using gix, strict CAS, explicit durability
+      barriers/unknown outcomes, initialization safety, immutable
+      receipts and complete clock/result metadata. Preserve legacy
+      Journal transport. Implement and test the independent sleep-aware
+      experiment supervisor before native fault campaigns; preserve
+      aggregate ledgers. Qualify supported filesystem contracts
+      and fail unsupported admission. Amend ADR authority and
+      overview as selected/implemented status warrants.
+    attachments:
+      - plan-assets/journal-authority-contract.md
+      - plan-assets/performance-budget.json
+    executor:
+      kind: agent
+      role: plan-assets/roles/authority-worker.md
+      cwd: repo
+    checks:
+      - name: command_outcome_contract
+        argv:
+          - cargo
+          - test
+          - --locked
+          - -p
+          - pim-core
+          - --test
+          - command_outcome_contract
+        cwd: repo
+        timeout: 1800
+      - name: command_authority_contract
+        argv:
+          - cargo
+          - test
+          - --locked
+          - -p
+          - pim-git
+          - --test
+          - command_authority_contract
+        cwd: repo
+        timeout: 1800
+    rework:
+      max_cycles: 1
+    depends_on:
+      - verify-baseline
+  - id: native-materialization
+    title: Apply and rebuild native state from committed journal
+    type: task
+    description: Split native-authoritative persist into journal
+      publication and idempotent materialize_committed. Atomically
+      advance applied marker with native visible/hidden state,
+      derived events, clocks and receipts; source replay/export/verify
+      from Git. Add new-format identity/admission, isolated native
+      rebuild, strict authority/legacy refusal and incremental
+      normal path. Preserve complete authoritative history through
+      all failure points. Use bounded independent history-oracle
+      tests.
+    attachments:
+      - plan-assets/journal-authority-contract.md
+      - plan-assets/performance-budget.json
+    executor:
+      kind: agent
+      role: plan-assets/roles/authority-worker.md
+      cwd: repo
+    checks:
+      - name: journal_materialization_contract
+        argv:
+          - cargo
+          - test
+          - --locked
+          - -p
+          - pim-ladybug
+          - --test
+          - journal_materialization_contract
+        cwd: repo
+        timeout: 1800
+      - name: atomic_store
+        argv:
+          - cargo
+          - test
+          - --locked
+          - -p
+          - pim-ladybug
+          - --test
+          - atomic_store
+        cwd: repo
+        timeout: 1800
+      - name: format_admission
+        argv:
+          - cargo
+          - test
+          - --locked
+          - -p
+          - pim-ladybug
+          - --test
+          - format_admission
+        cwd: repo
+        timeout: 1800
+    rework:
+      max_cycles: 1
+    depends_on:
+      - command-journal
+  - id: owner-client-outcomes
+    title: Propagate durable results and enforce fresh snapshots
+    type: task
+    description: Implement immutable client-generated command
+      identity, begin/commit binding, canonical request digest/result
+      retries, typed rejected/unknown/committed-pending/applied
+      outcomes across core, owner and application paths. Cover
+      no-event commands and maintenance acceptance/completion.
+      Block new writes while pending; bind journal/applied heads
+      inside coherent snapshots and preserve owner lifetime/independent-store
+      behavior.
+    attachments:
+      - plan-assets/journal-authority-contract.md
+      - plan-assets/performance-budget.json
+    executor:
+      kind: agent
+      role: plan-assets/roles/authority-worker.md
+      cwd: repo
+    checks:
+      - name: command_outcome_contract
+        argv:
+          - cargo
+          - test
+          - --locked
+          - -p
+          - pim-owner
+          - --test
+          - command_outcome_contract
+        cwd: repo
+        timeout: 1800
+      - name: owner_contract
+        argv:
+          - cargo
+          - test
+          - --locked
+          - -p
+          - pim-owner
+          - --test
+          - owner_contract
+        cwd: repo
+        timeout: 1800
+      - name: query_snapshot_contract
+        argv:
+          - cargo
+          - test
+          - --locked
+          - -p
+          - pim-owner
+          - --test
+          - query_snapshot_contract
+        cwd: repo
+        timeout: 1800
+      - name: query_app_contract
+        argv:
+          - cargo
+          - test
+          - --locked
+          - -p
+          - pim-app
+          - --test
+          - query_app_contract
+        cwd: repo
+        timeout: 1800
+    rework:
+      max_cycles: 1
+    depends_on:
+      - native-materialization
+  - id: documents-bindings
+    title: Complete documents, installed clients and format surfaces
+    type: task
+    description: Implement authoritative event export/import/frozen
+      documents and complete authority backup/restore as distinct
+      contracts. Propagate structured command outcomes into actual
+      CLI, Node and Python installations on macOS arm64 and Linux
+      x86_64. Update default/explicit Git/memory format handling
+      without changing pin or real stores. Add
+      scripts/check-journal-authority.py
+      workspace/packages/audit verbs writing only .authority-evidence
+      and fresh package evidence; preserve old reports.
+    attachments:
+      - plan-assets/journal-authority-contract.md
+      - plan-assets/performance-budget.json
+    executor:
+      kind: agent
+      role: plan-assets/roles/authority-worker.md
+      cwd: repo
+    checks:
+      - name: journal_documents
+        argv:
+          - cargo
+          - test
+          - --locked
+          - -p
+          - pim-app
+          - --test
+          - journal_documents
+        cwd: repo
+        timeout: 1800
+      - name: journal_authority_cli
+        argv:
+          - cargo
+          - test
+          - --locked
+          - -p
+          - pim-cli
+          - --test
+          - journal_authority_cli
+        cwd: repo
+        timeout: 1800
+    rework:
+      max_cycles: 1
+    depends_on:
+      - owner-client-outcomes
+  - id: performance-retirement
+    title: Meet inherited full-workload budgets and finish retirement
+    type: task
+    description: Revalidate/fix query and write paths against
+      authoritative-journal costs, preserve bounded cache/working
+      sets and no full normal-path Projection. Implement checker
+      negative-controls/measure/fault-ledger verbs with finite
+      evidence for every frozen metric, exact fixture/sample/concurrency
+      definitions and source hash generated by frozen verify.py
+      source_digest. Write .authority-evidence/metrics.json with
+      exact budget and fixture hashes, all numeric metrics and
+      required checks. Never relax budgets or discard history.
+      Finish defaults/no-SQLite/platform/documentation obligations
+      and supervisor ledger audit.
+    attachments:
+      - plan-assets/journal-authority-contract.md
+      - plan-assets/performance-budget.json
+    executor:
+      kind: agent
+      role: plan-assets/roles/authority-worker.md
+      cwd: repo
+    checks:
+      - name: query_read_contract
+        argv:
+          - cargo
+          - test
+          - --locked
+          - -p
+          - pim-ladybug
+          - --test
+          - query_read_contract
+        cwd: repo
+        timeout: 1800
+      - name: query_write_memory_contract
+        argv:
+          - cargo
+          - test
+          - --locked
+          - -p
+          - pim-ladybug
+          - --test
+          - query_write_memory_contract
+        cwd: repo
+        timeout: 1800
+      - name: journal_authority_parity
+        argv:
+          - cargo
+          - test
+          - --locked
+          - -p
+          - pim-regression
+          - --test
+          - journal_authority_parity
+        cwd: repo
+        timeout: 1800
+      - name: defaults_retirement
+        argv:
+          - cargo
+          - test
+          - --locked
+          - -p
+          - pim-regression
+          - --test
+          - defaults_retirement
+        cwd: repo
+        timeout: 1800
+    rework:
+      max_cycles: 1
+    depends_on:
+      - documents-bindings
+  - id: verify-all
+    title: Run frozen complete acceptance checks
+    type: task
+    depends_on:
+      - performance-retirement
+    description: Execute all frozen named targets, workspace/packages,
+      negative controls, measurements and aggregate fault-ledger
+      audit. Missing/nonfinite/over-budget/stale/ignored/unsupported
+      evidence fails. The checker must implement the documented
+      frozen output schema; summaries cannot replace actual commands.
+      Preserve all logs.
+    executor:
+      kind: script
+      argv:
+        - uv
+        - run
+        - --no-project
+        - '{bundle}/plan-assets/verify.py'
+        - --packet
+        - '{packet}'
+        - --suite
+        - all
+      cwd: repo
+    rework:
+      max_cycles: 1
+  - id: independent-acceptance
+    title: Independently accept re-scoped C1-C10 or block
+    type: task
+    depends_on:
+      - verify-all
+    description: Audit actual source and current verifier logs
+      against contract/C1-C10 mapping, full history oracles, durability
+      limitations, full installed-platform coverage and all frozen
+      metrics. Verify source identity has not changed since verify-all.
+      Missing evidence blocks. No product commits or landing.
+    attachments:
+      - plan-assets/journal-authority-contract.md
+    executor:
+      kind: agent
+      role: plan-assets/roles/authority-reviewer.md
+      cwd: repo
+    checks:
+      - name: acceptance-source-and-ledger-audit
+        argv:
+          - uv
+          - run
+          - --no-project
+          - scripts/check-journal-authority.py
+          - audit
+          - --bundle
+          - '{bundle}'
+          - --budget
+          - '{bundle}/plan-assets/performance-budget.json'
+          - --evidence-dir
+          - .authority-evidence
+        cwd: repo
+        timeout: 600
+    rework:
+      max_cycles: 1
 criteria:
-- id: R1
-  text: Current dirty implementation and full matched refusal fixtures are preserved without resetting
-    unaccepted query changes; original C1-C10 remain required.
-  verified_by:
-  - prove-recovery-design
-  - independent-acceptance
-- id: R2
-  text: Bounded protocol proof precedes fresh exact-hash human approval; unproven, rejected or changed
-    protocols cannot dispatch shipping implementation.
-  verified_by:
-  - prove-recovery-design
-  - verify-budget
-- id: R3
-  text: Valid recovery-pending stores can recover and reconcile keyed/unkeyed unknown outcomes without
-    violating refusal-byte safety, identity or original-event authority.
-  verified_by:
-  - repair-recovery
-  - verify-final
-  - independent-acceptance
-- id: R4
-  text: Whole-query snapshots and bounded caches/bulk reads eliminate demonstrated amplification while
-    preserving app/reference semantic parity and fallible errors.
-  verified_by:
-  - repair-queries
-  - verify-final
-  - independent-acceptance
-- id: R5
-  text: The original 10k/20k history and 500-mutation command succeed under shipping defaults; complete-command
-    atomicity and pre-publication out-of-envelope refusal hold within approved memory/WAL/checkpoint limits.
-  verified_by:
-  - repair-writes
-  - verify-final
-- id: R6
-  text: Final controlled measurements meet every approved finite threshold, and missing/changed/failing
-    measurements cause failure; no hidden sample/fixture or budget relaxation.
-  verified_by:
-  - integrate-measure
-  - verify-final
-  - independent-acceptance
-- id: R7
-  text: Frozen script verification executes all required commands with recorded zero exits, including
-    full workspace prerequisites and actual installed final packages on both supported platforms.
-  verified_by:
-  - verify-final
-  - independent-acceptance
-- id: R8
-  text: Retirement and inherited original C1-C10 are satisfied on repaired final state, docs reflect evidence,
-    and independent acceptance provides a landing handoff without changing the blocked predecessor.
-  verified_by:
-  - independent-acceptance
-- id: W1
-  text: Every successful mutation and retry response has a durable matching witness; lost witnessed history,
-    ambiguous committed suffixes and unsupported/malformed states refuse unchanged. Native journal remains
-    sole event authority.
-  verified_by:
-  - prove-recovery-design
-  - repair-recovery
-  - verify-final
-  - independent-acceptance
-- id: W2
-  text: Originals are retained; checkpoint/recovery/publication interruptions never select mixed generations;
-    legacy missing-witness stores are not silently upgraded or salvaged. Required format, fault exclusions
-    and finite backup/recovery costs are explicit.
-  verified_by:
-  - repair-recovery
-  - integrate-measure
-  - verify-final
-  - independent-acceptance
+  - id: C1
+    text: The exact current source baseline is captured without
+      losing unrelated work, and every supported binary uses an
+      immutable verified native engine artifact rather than mutable
+      latest.
+    verified_by:
+      - verify-all
+      - independent-acceptance
+  - id: C2
+    text: One authoritative Git publication commits a complete
+      original-event command, semantic metadata and frozen result
+      atomically; a separate native transaction applies the complete
+      command and marker. Pre-authority rejection publishes no
+      command; post-authority failure is pending/unknown, never
+      rollback.
+    verified_by:
+      - verify-all
+      - independent-acceptance
+  - id: C3
+    text: Native incremental and rebuilt projections match the
+      reference including private merge state, identities, typed
+      values and multi-replica/reordered histories; real application
+      queries preserve accepted behavior.
+    verified_by:
+      - verify-all
+      - independent-acceptance
+  - id: C4
+    text: Multiple client processes safely share a current-state
+      owner per store; independent stores operate concurrently;
+      linked worktrees share only the resolved store and explicit
+      isolation remains possible.
+    verified_by:
+      - verify-all
+      - independent-acceptance
+  - id: C5
+    text: Identity-aware private IPC, bounded resources,
+      startup/lifetime/maintenance locks, retry outcomes and lifecycle
+      behavior refuse stale/wrong/live-ambiguous
+      owners and recover dead owners without cross-store interference.
+    verified_by:
+      - verify-all
+      - independent-acceptance
+  - id: C6
+    text: Memory and persistent stores, safe-open, export/freeze/restore
+      and no-clobber publication preserve original events and
+      refuse foreign/corrupt/unknown or conflicting inputs unchanged;
+      no real data migration occurs.
+    verified_by:
+      - verify-all
+      - independent-acceptance
+  - id: C7
+    text: Actual installed CLI, Node and Python clients pass shared-store
+      concurrency and native/protocol compatibility tests on the
+      initial macOS arm64 and Linux x86_64 owner platforms.
+    verified_by:
+      - verify-all
+      - independent-acceptance
+  - id: C8
+    text: Defaults select Git command authority plus Ladybug graph;
+      explicit Git remains honest, SQLite paths remain refused
+      unchanged, and no shipping SQLite or duplicate full normal-path
+      Rust Projection remains.
+    verified_by:
+      - verify-all
+      - independent-acceptance
+  - id: C9
+    text: Comparable baseline/final workloads and resource measurements
+      are retained, historical regression evidence is preserved,
+      and full required suites pass without weakening expected
+      semantics or hiding missing evidence.
+    verified_by:
+      - verify-all
+      - independent-acceptance
+  - id: C10
+    text: ADR and overview/user documentation describe the delivered
+      authority, defaults, owner model, format/platform limits
+      and measured tradeoffs; independent acceptance records all
+      material limits before operator-controlled landing.
+    verified_by:
+      - verify-all
+      - independent-acceptance

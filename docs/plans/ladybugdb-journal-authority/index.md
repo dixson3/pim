@@ -1,4 +1,4 @@
-# Amend torn-WAL recovery with a proved durable commit witness
+# Make exact-event Git commands authoritative before Ladybug materialization
 
 Bundle `ladybugdb-journal-authority` (okf_spec `MOMOTRON-PLAN`). Members listed only when present.
 
@@ -10,4 +10,5 @@ Bundle `ladybugdb-journal-authority` (okf_spec `MOMOTRON-PLAN`). Members listed 
 | [`reviews/`](reviews/) | Review passes and imported HTML feedback. |
 | [`plan-assets/`](plan-assets/) | Long descriptions and attachments referenced by plan.yaml. |
 | [`processes/`](processes/) | Frozen process closure pinned by processes/closure.yaml. |
+| [`execution/`](execution/) | Execution ledger (state.json), packets, results and receipts. |
 | [`log.md`](log.md) | Newest-first bundle history (projection of the ledger). |

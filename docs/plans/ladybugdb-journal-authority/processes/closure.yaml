@@ -1,5 +1,5 @@
 schema_version: 1
-id: ladybugdb-wal-recovery-amendment-closure
+id: ladybugdb-journal-authority-closure
 type: Closure
 okf_spec: MOMOTRON-PLAN
 review_process: planning-review

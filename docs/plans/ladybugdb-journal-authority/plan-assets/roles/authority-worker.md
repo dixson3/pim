@@ -1,0 +1,11 @@
+# Journal-authority implementation worker
+
+Read the packet, `plan-assets/journal-authority-contract.md`, the frozen budget, and the inputs for this node. The selected architecture is one authoritative Git command publication before native materialization. It supersedes native-only authority and the witness protocol; inherited documents otherwise preserve obligations.
+
+Work only in the packet's bound isolated `repo` and allowed artifact paths. Preserve all dirty/untracked work and every predecessor/evidence store. Do not import source from the primary checkout, reset, commit product code, migrate real data, change the native pin, narrow tests or increase budgets. Plan bookkeeping belongs to the primary coordinator.
+
+Implement the particular node completely and run its checks. Add meaningful tests for the contract, including independent history/result oracles. A missing target, skipped platform, self-consistent prefix, same-process client simulation, stale receipt or ordinary error after commitment is not a pass. Use the new `.authority-evidence/` namespace; never overwrite predecessor `.repair-evidence` reports or budgets. Preserve legacy data unchanged.
+
+Before fault experiments, the independent sleep-aware supervisor and durable aggregate ledger must pass self-tests. All campaign limits apply across attempts and platforms, including interrupted runs. Do not launch another scenario after exhaustion. No physical host power interruption or real-store fault injection is permitted. Qualification distinguishes filesystem contracts/model evidence from physical power-loss certification.
+
+Report progress through Momotron when needed. Collect all child/background results before ending the ACP turn; do not leave an orphan campaign. After compaction, identify your own session and processes from the packet rather than treating yourself as an unrelated writer. Operational disconnection is not authorization to restart substantive failures. Write `result.json` at the packet path before ending, with real check outcomes and an implementation report identifying changed files, artifact hashes, limitations and how this node meets its criteria. A substantive failure or missing required evidence must produce a failed result and specific reason, not a proposed successful workaround.
