@@ -1,0 +1,184 @@
+{
+ "schema": "momotron-controller-packet/1",
+ "attempt": "product:native-materialization#1",
+ "node": {
+  "description": "Split native-authoritative persist into journal publication and idempotent materialize_committed. Atomically advance applied marker with native visible/hidden state, derived events, clocks and receipts; source replay/export/verify from Git. Add new-format identity/admission, isolated native rebuild, strict authority/legacy refusal and incremental normal path. Preserve complete authoritative history through all failure points. Use bounded independent history-oracle tests.",
+  "id": "native-materialization",
+  "inputs": [],
+  "kind": "task",
+  "outcomes": [],
+  "outputs": [],
+  "params": {},
+  "process": null,
+  "source": {
+   "step": "native-materialization"
+  },
+  "title": "Apply and rebuild native state from committed journal"
+ },
+ "role": "# Role: controller\n\nYou assess one submitted attempt and propose a decision. The runner validates your decision;\nit does not trust it.\n\nInput: the context packet, the worker result, and the acceptance-check results.\n\nReturn JSON only:\n`{\"decision\": \"accept\" | \"retry\" | \"block\" | \"fail\" | \"choose:<outcome>\", \"reason\": \"...\", \"evidence\": [\"...\"]}`\n\n- `accept` only when the result status is `succeeded` **and** every acceptance check passed.\n- `retry` only when the failure is plausibly transient or fixable and budget remains.\n- `choose:<outcome>` only on a gateway node, naming one of its declared outcomes.\n- You can never approve a human gate.\n",
+ "worker_result": {
+  "artifacts": [
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-journal-authority/execution/attempts/product@native-materialization#1/artifacts/changed-files.sha256",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-journal-authority/execution/attempts/product@native-materialization#1/artifacts/evidence/checks/atomic_store.log",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-journal-authority/execution/attempts/product@native-materialization#1/artifacts/evidence/checks/clippy_ladybug_core_git.log",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-journal-authority/execution/attempts/product@native-materialization#1/artifacts/evidence/checks/fmt_check.log",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-journal-authority/execution/attempts/product@native-materialization#1/artifacts/evidence/checks/format_admission.log",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-journal-authority/execution/attempts/product@native-materialization#1/artifacts/evidence/checks/full_core_git.log",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-journal-authority/execution/attempts/product@native-materialization#1/artifacts/evidence/checks/full_pim_ladybug.log",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-journal-authority/execution/attempts/product@native-materialization#1/artifacts/evidence/checks/journal_materialization_contract.log",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-journal-authority/execution/attempts/product@native-materialization#1/artifacts/evidence/checks/predecessor_evidence.log",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-journal-authority/execution/attempts/product@native-materialization#1/artifacts/evidence/checks/summary.txt",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-journal-authority/execution/attempts/product@native-materialization#1/artifacts/evidence/checks/workspace_check.log",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-journal-authority/execution/attempts/product@native-materialization#1/artifacts/evidence/rustc.txt",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-journal-authority/execution/attempts/product@native-materialization#1/artifacts/evidence/tree-post.sha256",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-journal-authority/execution/attempts/product@native-materialization#1/artifacts/evidence/tree-pre.sha256",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-journal-authority/execution/attempts/product@native-materialization#1/artifacts/evidence/uname.txt",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-journal-authority/execution/attempts/product@native-materialization#1/artifacts/prior-evidence-post.sha256",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-journal-authority/execution/attempts/product@native-materialization#1/artifacts/prior-evidence-pre.sha256",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-journal-authority/execution/attempts/product@native-materialization#1/artifacts/run_checks.sh",
+   "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-journal-authority/execution/attempts/product@native-materialization#1/artifacts/artifact-sha256.txt"
+  ],
+  "outputs": {
+   "artifact_sha256": {
+    "changed-files.sha256": "fe401d27ddedf79a3259b9039d2ef7409aed1d2618940f985b270e4a0f4ac555",
+    "evidence/checks/atomic_store.log": "303e6bf2a56288e1de22971bb59a8e5f1df49d65a51a39e96cca4904ac77eaa5",
+    "evidence/checks/clippy_ladybug_core_git.log": "ad0c2e79e5033fb85162839ab2a78fd5e39da63b9be81dad84a8af1df2ba1fc3",
+    "evidence/checks/fmt_check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "evidence/checks/format_admission.log": "af111ba7045341e99a23a33a5107ea744f65a1524c8fc21c56957c99c6aedfca",
+    "evidence/checks/full_core_git.log": "a1af4565aa5b1dd0c14dba70aa2b2cf4f43affb6fb4dc5de409524863ff5ff1c",
+    "evidence/checks/full_pim_ladybug.log": "ac4c5d988a7e09cd7c1ac232d58a61d34a5c8ab4e8e809ffe7984a6d486dc034",
+    "evidence/checks/journal_materialization_contract.log": "5a235a35fcd0fe601165b53a72d5b4847c72bb997e9abb17229c3700a2072b40",
+    "evidence/checks/predecessor_evidence.log": "8cc161ff78487d9ab6a6c810dc19e017b22824745e9a77fb5b9c0c78fd06099c",
+    "evidence/checks/summary.txt": "193e3996fc60d44028a5c477ee7d0bf2a37e8a72d256f9327696ba3cd1704a44",
+    "evidence/checks/workspace_check.log": "beed191cf5cd39a57477a6d66e9acb53f3b4efe7566a30e0ada805357a0fe6ff",
+    "evidence/rustc.txt": "408acb044ad9f92dcbaeb61386ef4dc1c39dd1c92d20b02c82b694a783c4b809",
+    "evidence/tree-post.sha256": "fe401d27ddedf79a3259b9039d2ef7409aed1d2618940f985b270e4a0f4ac555",
+    "evidence/tree-pre.sha256": "fe401d27ddedf79a3259b9039d2ef7409aed1d2618940f985b270e4a0f4ac555",
+    "evidence/uname.txt": "d365c95f50a6f42b336494e1fc58707568b1791492a36cb6fa788e8d56d1c9c3",
+    "prior-evidence-post.sha256": "a48adbdf9eb788cd8f771513088444a3c67b1b50c6834010fd39691e599f620c",
+    "prior-evidence-pre.sha256": "a48adbdf9eb788cd8f771513088444a3c67b1b50c6834010fd39691e599f620c",
+    "run_checks.sh": "14fa210bc610b721e70356bf587d1eb7e1061735782b3504cefb47554dba390b"
+   },
+   "changed_file_sha256": {
+    "Cargo.lock": "46a673814501850ad702c960842e6924bba287827035a684bd348848af3e4745",
+    "crates/pim-ladybug/Cargo.toml": "8b3369313deaed8e55a0d08fdb26872789d200830cebec4afadd8d61561a6c1f",
+    "crates/pim-ladybug/src/envelope.rs": "f8019e212f36cad39dbae39b6b5290f2f5f4eb524870707bcf949aac913594f7",
+    "crates/pim-ladybug/src/error.rs": "320e6ffff9a8413d3d9880dd52977004e2e2f38766708f16abb103303adb3353",
+    "crates/pim-ladybug/src/repo.rs": "e8a249b0bfddd92f4983f1bf16e725e39fba7a7d108ba6357a2411b4bcb4ab4b",
+    "crates/pim-ladybug/src/schema.rs": "f5986489e714aa4f26847b4a2fe784b1effde79febba42b9aa5de5112c876a29",
+    "crates/pim-ladybug/src/store.rs": "604532221f625299fa305e39f5fc1206bb07237e07a77fc0964e352c476df87d",
+    "crates/pim-ladybug/src/store/authority.rs": "0147c9658d39d1da402caecd5d0ab61327184b51d2beec25cd78a339820fd963",
+    "crates/pim-ladybug/tests/atomic_store.rs": "743e0f73cd1e6475c296fcdf125d6eb63cf4d665f8bbf56da5ed0f57429b4f1b",
+    "crates/pim-ladybug/tests/format_admission.rs": "174d6eeee8badf4678a100ea2fb890770cefac5b8151f9347aa19662588d480b",
+    "crates/pim-ladybug/tests/journal_materialization_contract.rs": "a2ff701c8bb727bc10dd59b56b1b4c23e8ac005314f305598b16de8d4e7e4581"
+   },
+   "changed_files": [
+    "Cargo.lock",
+    "crates/pim-ladybug/Cargo.toml",
+    "crates/pim-ladybug/src/envelope.rs",
+    "crates/pim-ladybug/src/error.rs",
+    "crates/pim-ladybug/src/repo.rs",
+    "crates/pim-ladybug/src/schema.rs",
+    "crates/pim-ladybug/src/store.rs",
+    "crates/pim-ladybug/src/store/authority.rs",
+    "crates/pim-ladybug/tests/atomic_store.rs",
+    "crates/pim-ladybug/tests/format_admission.rs",
+    "crates/pim-ladybug/tests/journal_materialization_contract.rs"
+   ],
+   "checks": {
+    "atomic_store": "passed 15/15 (14 legacy + 1 journal atomicity)",
+    "clippy_ladybug_core_git": "clean (-D warnings, --all-targets)",
+    "fmt_check": "clean",
+    "format_admission": "passed 20/20 (17 legacy + 3 journal-format)",
+    "full_core_git": "passed 168, failed 0, ignored 1 (pre-existing)",
+    "full_pim_ladybug": "passed 88, failed 0",
+    "journal_materialization_contract": "passed 16/16",
+    "platform": "darwin arm64 only",
+    "predecessor_evidence": "175/175 match manifest",
+    "prior_evidence_unchanged": true,
+    "runner_verification": "pending: momotron submit",
+    "tree_stable_across_run": true,
+    "workspace_check": "clean (--all-targets)"
+   },
+   "evidence_dir": ".authority-evidence/native-materialization/attempt-1",
+   "fault_budget_consumed": {
+    "campaign_seconds": 0,
+    "fault_seconds": 0,
+    "scenarios": 0
+   },
+   "fault_campaigns_run": 0,
+   "fault_ledger": "absent; no scenario launched",
+   "limitations": [
+    "Linux x86_64 not run in this attempt: all checks are macOS arm64 (darwin) only.",
+    "No native fault campaign was run. The three SIGKILL process-death tests (after publish, inside the native transaction, after the native commit) are deterministic ordinary-suite tests at fixed hang points, not campaign scenarios. .authority-evidence/fault-ledger.jsonl does not exist, so no budget was consumed.",
+    "Journal-authority stores are additive (create_journal/open_journal/memory_journal/rebuild_native). The default persistent selection, owner, CLI and bindings still use the legacy native-authoritative path; switching the default belongs to later nodes.",
+    "Transactional::commit through pim_core::Error flattens CommandOutcome into a string. The structured outcome is kept in pim_ladybug::Error::CommandOutcome and is available from Session::commit_command/last_outcome. Wire/CLI/Node/Python propagation belongs to owner-client-outcomes.",
+    "Pending materialization makes a default read return Error::NotCurrent immediately. There is no bounded wait yet; owner-level waiting/backpressure belongs to owner-client-outcomes.",
+    "A recovery-pending native WAL in a journal store goes through the existing isolated native recovery path. That path modifies only derived native bytes, and no new test exercises it for the materialized format.",
+    "ADRs 0001/0006 and docs/overview were not changed. No-change rationale: this node adds an unexposed constructor set and does not change the default or the shipped behaviour. The overview should label it implemented-not-default when documents-bindings updates the docs.",
+    "Worker-run receipts only. momotron submit runs and records the declared checks after this turn.",
+    "cargo fmt reflowed two pre-existing baseline lines in tests/format_admission.rs (rustfmt drift, no semantic change)."
+   ],
+   "native_pin": "unchanged",
+   "product_commits": "none",
+   "real_stores_touched": "none"
+  },
+  "status": "succeeded",
+  "summary": "Implemented journal-authority mode in pim-ladybug (new src/store/authority.rs plus integration edits). Layout: <store>/pim-journal-store.json, journal/ (GitCommandJournal, the only authority), native/ (derived materialization, envelope format pim-ladybug-materialized-store, metadata format pim-ladybug-materialized), and native-evidence/. Each command takes the in-process writer lock and then the cross-process journal lease, resolves any unknown publication, catches up, and admits with applied head == journal head. It publishes one frozen envelope; only after a confirmed commit does it run materialize_committed, which writes events, clocks, visible and hidden graph rows, the commit row, the request index, the PimApplied row and the applied marker in one native transaction (idempotent when the command is already applied; a gap is refused). Outcomes are Rejected, AuthorityOutcomeUnknown, CommittedPending or CommittedApplied; a native failure after publication never rolls back the authority. Replay, export, verify and request status read the journal; import is one atomic Import envelope of original events. rebuild_native builds an isolated, verified candidate from the journal and preserves the replaced native bytes (retains 3). If the native applied head is not on the chain, the store is refused before any writable native open, and no bytes change. Legacy stores and materializations are refused across both paths without changes. Checks on macOS arm64: journal_materialization_contract 16/16, atomic_store 15/15, format_admission 20/20, all pim-ladybug tests 88/0, pim-core+pim-git 168/0/1 ignored, clippy -D warnings clean, fmt clean, workspace check clean, 175/175 predecessor files match, prior evidence unchanged, tree stable across the run. No fault campaign, no commits. See limitations."
+ },
+ "checks": [
+  {
+   "argv": [
+    "cargo",
+    "test",
+    "--locked",
+    "-p",
+    "pim-ladybug",
+    "--test",
+    "journal_materialization_contract"
+   ],
+   "exit": 0,
+   "name": "journal_materialization_contract",
+   "output": "\nrunning 16 tests\ntest child_entry ... ok\ntest exact_retry_lost_reply_conflict_and_receipt_only_commands ... ok\ntest import_is_one_atomic_command_of_original_events ... ok\ntest commands_publish_once_then_materialize_completely ... ok\ntest native_failure_after_publication_is_committed_pending_never_rolled_back ... ok\ntest crash_after_ref_replacement_keeps_the_surviving_command ... ok\ntest rejected_unknown_and_resolution_outcomes_are_distinct ... ok\ntest death_after_publication_before_native_application ... ok\ntest death_inside_native_materialization ... ok\ntest death_after_native_commit_without_reply ... ok\ntest clean_boundary_history_loss_with_newer_native_evidence_is_refused ... ok\ntest damaged_missing_or_foreign_authority_is_refused_unchanged ... ok\ntest unknown_publication_resolves_in_process_against_the_chain ... ok\ntest concurrent_admission_serializes_one_chain ... ok\ntest crash_before_ref_replacement_never_promotes_preparation ... ok\ntest missing_or_damaged_native_data_is_rebuilt_from_the_intact_journal ... ok\n\ntest result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.39s\n\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.27s\n     Running tests/journal_materialization_contract.rs (target/debug/build/pim-ladybug/3b2759b1ed484773/out/journal_materialization_contract-3b2759b1ed484773)\n",
+   "passed": true
+  },
+  {
+   "argv": [
+    "cargo",
+    "test",
+    "--locked",
+    "-p",
+    "pim-ladybug",
+    "--test",
+    "atomic_store"
+   ],
+   "exit": 0,
+   "name": "atomic_store",
+   "output": "\nrunning 15 tests\ntest read_failures_are_errors_not_empty_results ... ok\ntest rejected_batches_and_rollback_publish_nothing ... ok\ntest request_ids_retry_conflict_and_unknown_outcome ... ok\ntest savepoints_nest_and_restore_working_state ... ok\ntest memory_command_commits_journal_graph_clocks_together ... ok\ntest conflicting_event_at_an_occupied_stamp_is_refused_unchanged ... ok\ntest sessions_keep_their_replica_and_writers_serialize_per_store ... ok\ntest writer_admission_is_bounded_never_a_deadlock ... ok\ntest persistent_command_commits_journal_graph_clocks_together ... ok\ntest genuine_native_failure_mid_commit_rolls_back_journal_and_graph ... ok\ntest typed_values_roundtrip_losslessly_through_persistent_storage ... ok\ntest journal_materialization_is_one_native_transaction ... ok\ntest export_is_consistent_and_reimports_into_a_fresh_identity ... ok\ntest verified_rebuild_repairs_a_damaged_graph_from_the_journal_only ... ok\ntest incremental_import_rebuild_and_reference_agree_on_hidden_state ... ok\n\ntest result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.22s\n\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.15s\n     Running tests/atomic_store.rs (target/debug/build/pim-ladybug/5d8f4e2766503e5d/out/atomic_store-5d8f4e2766503e5d)\n",
+   "passed": true
+  },
+  {
+   "argv": [
+    "cargo",
+    "test",
+    "--locked",
+    "-p",
+    "pim-ladybug",
+    "--test",
+    "format_admission"
+   ],
+   "exit": 0,
+   "name": "format_admission",
+   "output": "\nrunning 20 tests\ntest absent_and_empty_paths_are_refused ... ok\ntest memory_store_has_no_envelope_and_its_own_identity ... ok\ntest create_never_adopts_or_clobbers_an_existing_path ... ok\ntest pending_child ... ok\ntest foreign_files_and_directories_are_refused_unchanged ... ok\ntest legacy_native_authoritative_stores_are_never_adopted_as_journal_stores ... ok\ntest sqlite_store_is_refused_with_an_actionable_message ... ok\ntest created_store_is_published_admitted_and_reopens ... ok\ntest bare_native_and_scaffold_databases_are_not_pim_stores ... ok\ntest malformed_or_foreign_recovery_intents_are_refused_unchanged ... ok\ntest unsupported_targets_fail_clearly ... ok\ntest newer_or_incompatible_formats_are_refused_unchanged ... ok\ntest stale_recovery_staging_without_intent_does_not_block_open ... ok\ntest journal_authority_store_is_admitted_only_by_its_own_constructor ... ok\ntest newer_or_damaged_journal_store_envelopes_are_refused_unchanged ... ok\ntest symlinked_store_root_resolves_to_the_canonical_store ... ok\ntest symlinked_or_irregular_components_are_refused_unchanged ... ok\ntest truncated_corrupt_and_swapped_databases_are_refused_unchanged ... ok\ntest recovery_pending_store_is_admitted_and_recovered_not_refused ... ok\ntest irregular_recovery_artifacts_are_refused_unchanged ... ok\n\ntest result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.46s\n\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.15s\n     Running tests/format_admission.rs (target/debug/build/pim-ladybug/2785b2be3d514f13/out/format_admission-2785b2be3d514f13)\n",
+   "passed": true
+  }
+ ],
+ "decision_path": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-journal-authority/execution/attempts/product@native-materialization#1/decision.json",
+ "decision_schema": {
+  "decision": "accept|retry|block|fail|choose:<outcome>",
+  "reason": "string",
+  "evidence": [
+   "string"
+  ]
+ }
+}

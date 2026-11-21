@@ -533,7 +533,25 @@
    ],
    "claimant": "run:acpx",
    "claimed_at": "2026-11-21T05:07:16.061535Z",
-   "decision": null,
+   "decision": {
+    "at": "2026-11-21T05:37:20.772109Z",
+    "controller": "agent-controller",
+    "decision": "accept",
+    "effect": "succeeded",
+    "evidence": [
+     "controller-packet.json checks[]: journal_materialization_contract exit 0 (16 passed), atomic_store exit 0 (15 passed), format_admission exit 0 (20 passed)",
+     "shasum -c artifacts/changed-files.sha256 in /Users/james/workspace/dixson3/pim-ladybugdb-option-b: 11/11 OK; find -newer result.json over crates/scripts/Cargo.*: none",
+     "artifacts/evidence/tree-pre.sha256 == tree-post.sha256 == changed-files.sha256 (fe401d27...); prior-evidence-pre == post (a48adbdf...)",
+     "artifacts/evidence/checks/full_pim_ladybug.log: 88 passed / 0 failed over 7 test binaries plus unit tests; full_core_git.log: 168 passed / 0 failed / 1 ignored (pre-existing)",
+     "clippy_ladybug_core_git.log and workspace_check.log: 0 warning/error lines; fmt_check.log empty (sha e3b0c442...); predecessor_evidence.log 175/175 OK",
+     "tests/journal_materialization_contract.rs: assert_complete checks test-issued request keys/titles, applied head == journal head, one applied row per command, and records == pim_core reference fold; death_case spawns current_exe child, SIGKILLs at marker, reopens twice",
+     ".authority-evidence/fault-ledger.jsonl absent; worker fault_budget_consumed scenarios=0 fault_seconds=0 campaign_seconds=0",
+     "plan.yaml: default selection, client outcome propagation, pending backpressure, documents/platform and ADR/overview work are scoped to owner-client-outcomes, documents-bindings, performance-retirement",
+     "artifacts/evidence/uname.txt: Darwin arm64; rustc 1.100.0"
+    ],
+    "reason": "Worker result status is succeeded and all three runner-recorded acceptance checks declared for native-materialization passed with exit 0: journal_materialization_contract 16/16, atomic_store 15/15, format_admission 20/20, none ignored or filtered. The current source matches the submission: all 11 changed files match changed-files.sha256 and no product file is newer than result.json. tree-pre and tree-post are identical, and the recorded artifact hashes match the files on disk. The node scope is covered. Journal publication is split from an idempotent materialize_committed. The applied marker advances in one native transaction with graph state, events, clocks and receipts. Replay, export and verify read Git. The node adds new-format admission, an isolated rebuild that preserves the replaced bytes, and refusal of legacy or damaged authority with no byte changes. The tests check results against independent oracles: request keys and titles issued by the test, plus a pim_core reference fold of the original events. The three process-death tests kill real child processes with SIGKILL at fixed points. They are bounded, deterministic tests in the ordinary suite, which the contract's required-test list expects; they are not fault campaigns. No fault campaign ran and no ledger exists, so no budget was consumed. No commits were made and no real stores were touched. The worker disclosed the deferred items: the default persistent selection, wire/CLI/binding outcome propagation, bounded pending waits, ADR/overview updates and Linux evidence. Each belongs to a later declared node (owner-client-outcomes, documents-bindings, performance-retirement), so none is missing from this node's criteria.",
+    "revision": 65
+   },
    "id": "product:native-materialization#1",
    "n": 1,
    "node": "native-materialization",
@@ -615,7 +633,7 @@
    },
    "result": "execution/blobs/results/a4f6f5146b187e2d42f227ed99c7df00a7e2d27349c269663a6be18f69dd050e.json",
    "run": "product",
-   "state": "submitted"
+   "state": "decided"
   },
   "product:verify-baseline#1": {
    "adapter": "internal",
@@ -847,6 +865,25 @@
    ],
    "reason": "Accepted. Attempt #3 is an operational-recovery resubmission of the tree attempt #2 settled; attempt #2 was blocked only because the runner never recorded the declared checks. That gap is now closed. The result status is 'succeeded'. The runner recorded both declared acceptance checks through the submit path ('result submitted for product:command-journal#3', revision 55): command_outcome_contract, 11 passed with exit 0, and command_authority_contract, 16 passed with exit 0. Source identity is confirmed independently: all 18 files in attempt #2 changed_file_sha256 match on disk in pim-ladybugdb-option-b at HEAD 1dcdd08, and no source file changed after attempt #2's result. Tree-pre equals tree-post for this run. The worker's own logs show fmt, full pim-core+pim-git, clippy -D warnings and the supervisor self-test all exited 0, with no FAILED, panicked or error lines. Predecessor evidence is preserved: 37 of 37 prior authority-evidence hashes and 175 of 175 repair-evidence hashes verify. The baseline receipt still hashes to 4f1fc2ee.... No fault campaign ran and the canonical fault ledger does not exist, so the 12-scenario/120s/1800s/3600s/2 GiB budget is unconsumed. No product behavior or scope was changed. Limitations carried forward to later nodes and final acceptance; these are not waived. (1) The Linux evidence is attempt #2's emulated x86_64 userspace on an aarch64 kernel (podman VM, XFS), not a native x86_64 host; it was not rerun in attempt #3. (2) The supervisor self-test is darwin-only and used temporary ledgers. The native fault campaigns, which need the supervisor and the durable aggregate ledger, remain to be run. (3) The overview HTML was not regenerated because render.mjs fails on the deleted apps/issue.toml. Attempts #1 and #2 remain blocked history.",
    "revision": 57
+  },
+  "product:native-materialization#1": {
+   "at": "2026-11-21T05:37:20.772109Z",
+   "controller": "agent-controller",
+   "decision": "accept",
+   "effect": "succeeded",
+   "evidence": [
+    "controller-packet.json checks[]: journal_materialization_contract exit 0 (16 passed), atomic_store exit 0 (15 passed), format_admission exit 0 (20 passed)",
+    "shasum -c artifacts/changed-files.sha256 in /Users/james/workspace/dixson3/pim-ladybugdb-option-b: 11/11 OK; find -newer result.json over crates/scripts/Cargo.*: none",
+    "artifacts/evidence/tree-pre.sha256 == tree-post.sha256 == changed-files.sha256 (fe401d27...); prior-evidence-pre == post (a48adbdf...)",
+    "artifacts/evidence/checks/full_pim_ladybug.log: 88 passed / 0 failed over 7 test binaries plus unit tests; full_core_git.log: 168 passed / 0 failed / 1 ignored (pre-existing)",
+    "clippy_ladybug_core_git.log and workspace_check.log: 0 warning/error lines; fmt_check.log empty (sha e3b0c442...); predecessor_evidence.log 175/175 OK",
+    "tests/journal_materialization_contract.rs: assert_complete checks test-issued request keys/titles, applied head == journal head, one applied row per command, and records == pim_core reference fold; death_case spawns current_exe child, SIGKILLs at marker, reopens twice",
+    ".authority-evidence/fault-ledger.jsonl absent; worker fault_budget_consumed scenarios=0 fault_seconds=0 campaign_seconds=0",
+    "plan.yaml: default selection, client outcome propagation, pending backpressure, documents/platform and ADR/overview work are scoped to owner-client-outcomes, documents-bindings, performance-retirement",
+    "artifacts/evidence/uname.txt: Darwin arm64; rustc 1.100.0"
+   ],
+   "reason": "Worker result status is succeeded and all three runner-recorded acceptance checks declared for native-materialization passed with exit 0: journal_materialization_contract 16/16, atomic_store 15/15, format_admission 20/20, none ignored or filtered. The current source matches the submission: all 11 changed files match changed-files.sha256 and no product file is newer than result.json. tree-pre and tree-post are identical, and the recorded artifact hashes match the files on disk. The node scope is covered. Journal publication is split from an idempotent materialize_committed. The applied marker advances in one native transaction with graph state, events, clocks and receipts. Replay, export and verify read Git. The node adds new-format admission, an isolated rebuild that preserves the replaced bytes, and refusal of legacy or damaged authority with no byte changes. The tests check results against independent oracles: request keys and titles issued by the test, plus a pim_core reference fold of the original events. The three process-death tests kill real child processes with SIGKILL at fixed points. They are bounded, deterministic tests in the ordinary suite, which the contract's required-test list expects; they are not fault campaigns. No fault campaign ran and no ledger exists, so no budget was consumed. No commits were made and no real stores were touched. The worker disclosed the deferred items: the default persistent selection, wire/CLI/binding outcome propagation, bounded pending waits, ADR/overview updates and Linux evidence. Each belongs to a later declared node (owner-client-outcomes, documents-bindings, performance-retirement), so none is missing from this node's criteria.",
+   "revision": 65
   },
   "product:verify-baseline#1": {
    "at": "2026-11-21T04:04:01.030364Z",
@@ -1125,6 +1162,16 @@
    "at": "2026-11-21T05:35:40.600840Z",
    "event": "result submitted for product:native-materialization#1",
    "revision": 63
+  },
+  {
+   "at": "2026-11-21T05:35:40.823384Z",
+   "event": "bindings recorded: ['original', 'predecessor', 'repair', 'repo', 'source']",
+   "revision": 64
+  },
+  {
+   "at": "2026-11-21T05:37:20.772186Z",
+   "event": "decision for product:native-materialization#1",
+   "revision": 65
   }
  ],
  "identity": {
@@ -1276,6 +1323,18 @@
    },
    "host": "d3-mbp-m5.local",
    "kind": "bindings"
+  },
+  {
+   "at": "2026-11-21T05:35:40.822984Z",
+   "bindings": {
+    "original": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b",
+    "predecessor": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-wal-recovery-amendment",
+    "repair": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair",
+    "repo": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b",
+    "source": "/Users/james/workspace/dixson3/pim"
+   },
+   "host": "d3-mbp-m5.local",
+   "kind": "bindings"
   }
  ],
  "plan_id": "ladybugdb-journal-authority",
@@ -1364,7 +1423,7 @@
    }
   }
  },
- "revision": 63,
+ "revision": 65,
  "runs": {
   "product": {
    "created_at": "2026-11-21T03:52:08.840495Z",
@@ -1403,7 +1462,7 @@
       "product:native-materialization#1"
      ],
      "cycles": 0,
-     "state": "awaiting-decision"
+     "state": "succeeded"
     },
     "owner-client-outcomes": {
      "attempts": [],
