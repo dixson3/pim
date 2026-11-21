@@ -1,0 +1,25 @@
+{
+  "root": "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/probe/run-3fd800a1",
+  "log": "/Users/james/workspace/dixson3/pim/docs/research/005-memory-and-integration-readiness/probe/run-3fd800a1",
+  "env_overrides": {
+    "PYTHONPATH": "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/site",
+    "MOMOTRON_PIM_SITE": "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/site",
+    "PIM_OWNER_RUNTIME_DIR": "/tmp/pim-probe-345rrdhb",
+    "PIM_OWNER_STATE_DIR": "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/probe/run-3fd800a1/state",
+    "XDG_CONFIG_HOME": "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/probe/run-3fd800a1/config",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "UV_PYTHON": "3.14"
+  },
+  "result": "blocked",
+  "error": "restart-stop-plan: return code 2; see preserved stdout/stderr",
+  "cleanup": [
+    {
+      "error": "stop-workspace: return code 2; see preserved stdout/stderr"
+    },
+    {
+      "error": "stop-processes: return code 2; see preserved stdout/stderr"
+    }
+  ],
+  "runtime": "/tmp/pim-probe-345rrdhb",
+  "elapsed_seconds": 4.062027624808252
+}

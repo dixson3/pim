@@ -1,0 +1,7 @@
+check-owner-clients-and-worktrees: exit=0
+check-engine-crash-recovery: exit=0
+pim-owner-all: exit=0
+pim-ladybug-all: exit=0
+pim-cli-all: exit=0
+pim-app-all: exit=0
+workspace-tests: exit=101

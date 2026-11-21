@@ -1,0 +1,11 @@
+{
+  "format": "pim-ladybug-store",
+  "envelope_version": 1,
+  "schema_version": 1,
+  "store_uuid": "1cacc8fb-e25d-4e5e-be92-b870eb91975b",
+  "native_library_source": "release:LadybugDB/ladybug/v0.22.3",
+  "native_storage_version": 49,
+  "native_database_id": "f007f59cc8b619b3f4421ffd78f034aa",
+  "database_file": "graph.lbug",
+  "created_at_ms": 1795215117872
+}

@@ -2,7 +2,7 @@
 
 Shared memory for agents: what exists, what has been decided, and what still needs design.
 
-Source baseline: `7fc06d32c869c70aad6bf4614c501b2595d503c5`. No live store connection. Tab 10 describes reviewed PIM EDN documents and bounded process runs, now committed locally in PIM 189d39f and Momotron 296cc44 (branch pim-edn-p7). These changes are later than this overview's pinned shipped baseline; neither commit has been pushed, and Momotron has not been merged to main. The EDN-authored bundled apps (pim-68y) are in the uncommitted working tree after 189d39f. Plan ladybugdb-option-b (LadybugDB default store, per-store owners, SQLite retired) exists only in an uncommitted, isolated implementation checkout derived from that working tree; none of it is committed, pushed or landed.
+Source baseline: `7fc06d32c869c70aad6bf4614c501b2595d503c5`. No live store connection. Tab 10 describes reviewed PIM EDN documents and bounded process runs after this overview's pinned shipped baseline. The PIM implementation, including EDN-authored bundled apps, LadybugDB storage and journal authority, is included in tested candidate ead5512, which has been pushed; main consolidation is underway. The Momotron integration was committed separately as 296cc44 (branch pim-edn-p7). Formal performance, fault-campaign and final acceptance remain incomplete; publication is not production acceptance.
 
 ## A memory system, not just a task list
 
@@ -87,6 +87,14 @@ Sources: [readme](index.html#src-readme), [core](index.html#src-core), [deletion
 In the plan ladybugdb-option-b checkout, a store keeps the original history together with an indexed graph rebuilt from it, in an embedded graph database (LadybugDB, pinned to one exact release). Every command commits both together, or neither. Each saved store is served by its own owner process, so several command-line, Node and Python clients can share one store, and separate stores stay independent. Inside a Git repository, all worktrees share one store unless told otherwise; Git storage stays available when chosen explicitly. SQLite stores are refused and left untouched, never silently replaced by a new empty store. Known limits: the owner and packages target macOS on Apple silicon and 64-bit Linux, and Linux has only been tested in emulation. On a 10,000-record test history the default memory setting ran out partway, so the run failed. With a larger setting it completed with the same results, but reads and writes were much slower than the old SQLite path. This blocks acceptance.
 
 Sources: [ladybug-decision](index.html#src-ladybug-decision), [ladybug-discovery](index.html#src-ladybug-discovery), [ladybug-owner](index.html#src-ladybug-owner).
+
+### A command journal decides what committed: built, not yet fully measured
+
+**Accepted · not implemented**
+
+The operator chose a new rule for deciding when a command has really happened. Each command is first written as one complete record to a private Git history, and only then applied to the LadybugDB graph, which becomes a copy that can be rebuilt from that history. In tested candidate ead5512, which has been pushed, this is built and tested; main consolidation is underway: the durable Git history (disk-flush steps, crash checks, refusal of unsupported filesystems), applying each command to the graph, telling the command line, Node and Python clients “committed”, “committed but not yet applied” or “outcome unknown” with the command’s receipt, and making it the default for new stores and frozen documents. Older stores keep their old format and are never converted. A full backup now keeps every command and its result; an event export keeps only the events. Formal performance, fault-campaign and final acceptance remain incomplete. The guarantee covers supported local disks that honour flush requests; it is not a promise about power cuts on arbitrary hardware.
+
+Sources: [journal-authority](index.html#src-journal-authority), [journal-authority-core](index.html#src-journal-authority-core).
 
 ## Done, hidden, excluded and deleted are different
 

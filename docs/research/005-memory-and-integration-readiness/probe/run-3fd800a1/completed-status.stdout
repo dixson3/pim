@@ -1,0 +1,25 @@
+{
+  "result": "ok",
+  "plan_id": "probe",
+  "mode": "frozen",
+  "ready": [],
+  "steps": [
+    {
+      "step": "work",
+      "status": "closed",
+      "assignee": "james@d3-mbp-m5:62375:c1568b",
+      "run": "640ad0285606d71ba16b9426e036eb413176018bb0e4988c506d933771378540",
+      "run_status": "completed",
+      "occurrences": {
+        "work/e": "succeeded",
+        "work/first": "succeeded",
+        "work/s": "succeeded",
+        "work/second": "succeeded"
+      }
+    }
+  ],
+  "abandoned_runs": [],
+  "orphan_runs": [],
+  "claimant": "james@d3-mbp-m5:62375:c1568b",
+  "claimant_source": "workspace-file"
+}

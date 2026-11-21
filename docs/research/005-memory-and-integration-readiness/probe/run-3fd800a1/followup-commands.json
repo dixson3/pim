@@ -1,0 +1,194 @@
+[
+  {
+    "label": "orderly-stop-plan",
+    "argv": [
+      "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/cli/pim-cli/bin/pim",
+      "--json",
+      "owner",
+      "stop",
+      "--store-dir",
+      "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/probe/run-3fd800a1/workspace/plan.db"
+    ],
+    "seconds": 0.020261749858036637,
+    "returncode": 0
+  },
+  {
+    "label": "orderly-stop-process",
+    "argv": [
+      "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/cli/pim-cli/bin/pim",
+      "--json",
+      "owner",
+      "stop",
+      "--store-dir",
+      "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/probe/run-3fd800a1/workspace/processes/two-task.db"
+    ],
+    "seconds": 0.005811749957501888,
+    "returncode": 0
+  },
+  {
+    "label": "owner-restart-status",
+    "argv": [
+      "uv",
+      "run",
+      "/Users/james/.agents/skills/momotron/scripts/momotron.py",
+      "pim",
+      "status",
+      "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/probe/run-3fd800a1/workspace",
+      "--project",
+      "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/probe/run-3fd800a1",
+      "--set",
+      "backend=pim"
+    ],
+    "seconds": 0.24897012510336936,
+    "returncode": 0
+  },
+  {
+    "label": "frozen-provenance",
+    "argv": [
+      "uv",
+      "run",
+      "/Users/james/.agents/skills/momotron/scripts/momotron.py",
+      "pim",
+      "provenance",
+      "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/probe/run-3fd800a1/workspace",
+      "--project",
+      "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/probe/run-3fd800a1",
+      "--set",
+      "backend=pim"
+    ],
+    "seconds": 0.1711046660784632,
+    "returncode": 0
+  },
+  {
+    "label": "export-plan",
+    "argv": [
+      "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/cli/pim-cli/bin/pim",
+      "--json",
+      "doc",
+      "export",
+      "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/probe/run-3fd800a1/workspace/plan.db",
+      "--frozen",
+      "--out",
+      "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/probe/run-3fd800a1/plan-export.edn"
+    ],
+    "seconds": 0.028012957889586687,
+    "returncode": 0
+  },
+  {
+    "label": "reload-plan",
+    "argv": [
+      "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/cli/pim-cli/bin/pim",
+      "--json",
+      "doc",
+      "show",
+      "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/probe/run-3fd800a1/plan-export.edn"
+    ],
+    "seconds": 0.006818624911829829,
+    "returncode": 0
+  },
+  {
+    "label": "native-show-plan",
+    "argv": [
+      "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/cli/pim-cli/bin/pim",
+      "--json",
+      "doc",
+      "show",
+      "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/probe/run-3fd800a1/workspace/plan.db",
+      "--frozen"
+    ],
+    "seconds": 0.010599417146295309,
+    "returncode": 0
+  },
+  {
+    "label": "export-process",
+    "argv": [
+      "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/cli/pim-cli/bin/pim",
+      "--json",
+      "doc",
+      "export",
+      "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/probe/run-3fd800a1/workspace/processes/two-task.db",
+      "--frozen",
+      "--out",
+      "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/probe/run-3fd800a1/process-export.edn"
+    ],
+    "seconds": 0.02056879084557295,
+    "returncode": 0
+  },
+  {
+    "label": "reload-process",
+    "argv": [
+      "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/cli/pim-cli/bin/pim",
+      "--json",
+      "doc",
+      "show",
+      "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/probe/run-3fd800a1/process-export.edn"
+    ],
+    "seconds": 0.007532542105764151,
+    "returncode": 0
+  },
+  {
+    "label": "native-show-process",
+    "argv": [
+      "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/cli/pim-cli/bin/pim",
+      "--json",
+      "doc",
+      "show",
+      "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/probe/run-3fd800a1/workspace/processes/two-task.db",
+      "--frozen"
+    ],
+    "seconds": 0.010735874995589256,
+    "returncode": 0
+  },
+  {
+    "label": "final-stop-plan",
+    "argv": [
+      "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/cli/pim-cli/bin/pim",
+      "--json",
+      "owner",
+      "stop",
+      "--store-dir",
+      "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/probe/run-3fd800a1/workspace/plan.db"
+    ],
+    "seconds": 0.006035583093762398,
+    "returncode": 0
+  },
+  {
+    "label": "final-status-plan",
+    "argv": [
+      "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/cli/pim-cli/bin/pim",
+      "--json",
+      "owner",
+      "status",
+      "--store-dir",
+      "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/probe/run-3fd800a1/workspace/plan.db"
+    ],
+    "seconds": 0.005839749937877059,
+    "returncode": 0
+  },
+  {
+    "label": "final-stop-process",
+    "argv": [
+      "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/cli/pim-cli/bin/pim",
+      "--json",
+      "owner",
+      "stop",
+      "--store-dir",
+      "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/probe/run-3fd800a1/workspace/processes/two-task.db"
+    ],
+    "seconds": 0.0055708750151097775,
+    "returncode": 0
+  },
+  {
+    "label": "final-status-process",
+    "argv": [
+      "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/cli/pim-cli/bin/pim",
+      "--json",
+      "owner",
+      "status",
+      "--store-dir",
+      "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/probe/run-3fd800a1/workspace/processes/two-task.db"
+    ],
+    "seconds": 0.005697374930605292,
+    "returncode": 0
+  }
+]

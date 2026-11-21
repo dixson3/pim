@@ -1,0 +1,12 @@
+{
+  "events": 42000,
+  "export_ms": 318.468209,
+  "import_one_transaction_ms": 12382.33125,
+  "journal_iotas": 42000,
+  "live_edges": 20000,
+  "mode": "import",
+  "projection_nodes": 10000,
+  "store_bytes": 58483051,
+  "verified_records": 10000,
+  "verify_ms": 395.1365
+}

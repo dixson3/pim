@@ -18,7 +18,7 @@
       ],
       "drift": {
         "sha256": "ed0df9296286b6f876b88a86a62913bc520526d27ffb11fb4828f2410c9fa3b7",
-        "note": "Changed after the baseline to mention PIM EDN documents and the process app, and (pim-68y, uncommitted) that the shipped apps are authored in apps/*.app.edn and compiled to canonical TOML; then (plan ladybugdb-option-b (uncommitted, isolated implementation checkout)) to describe the LadybugDB default store, per-store owners, store resolution, supported platforms and the retirement of SQLite."
+        "note": "Changed after the baseline to mention PIM EDN documents and the process app, and (pim-68y, included in pushed candidate ead5512) that the shipped apps are authored in apps/*.app.edn and compiled to canonical TOML; then (plan ladybugdb-option-b, included in pushed candidate ead5512) to describe the LadybugDB default store, per-store owners, store resolution, supported platforms and the retirement of SQLite."
       },
       "revision": "7fc06d32c869c70aad6bf4614c501b2595d503c5",
       "sha256": "45eb5d624a88a248e19d4eb8f49f68866347071f4c3f774d4197706226d8fe31",
@@ -45,8 +45,8 @@
         ]
       ],
       "drift": {
-        "sha256": "9161cb6cf9fa9b9f2d708dbfab897c3d7061cdac3b3eb45898e9048a6ce7bb58",
-        "note": "Changed in plan ladybugdb-option-b (uncommitted, isolated implementation checkout): the crate docs add transactional commands, fallible graph reads and the backend-independent reducer; journal-is-truth is unchanged. Then (plan ladybugdb-journal-authority, node command-journal, uncommitted) adds the authority module and its re-exports (CommandJournal, envelopes, outcomes); the excerpted crate docs are unchanged."
+        "sha256": "22e9d22ef82e5ba36b3eccec0d6e51aa349ec3ceb109a07a4dc83cdcbaa6857c",
+        "note": "Changed in plan ladybugdb-option-b (included in pushed candidate ead5512): the crate docs add transactional commands, fallible graph reads and the backend-independent reducer; journal-is-truth is unchanged. Then (plan ladybugdb-journal-authority, node command-journal, included in pushed candidate ead5512) adds the authority module and its re-exports (CommandJournal, envelopes, outcomes); the excerpted crate docs are unchanged. The drift hash matches tested, pushed candidate ead5512, including its final materializer and reducer re-exports."
       },
       "revision": "7fc06d32c869c70aad6bf4614c501b2595d503c5",
       "sha256": "e1838b9d7ee1b4c9765acec8330d65209c6dd24feccbe47918118ee55037e817",
@@ -68,8 +68,8 @@
         ]
       ],
       "drift": {
-        "sha256": "0e9546946df7dcfae6ffdfe89fb0c392de6969b69429ae966bef923e45447041",
-        "note": "The uncommitted working tree adds the doccmd, document and process modules and a doc comment on process activation; plan ladybugdb-option-b (uncommitted, isolated implementation checkout) adds the ladybug module (LadybugDB and owner-served sessions)."
+        "sha256": "37398b909b7cdb712565c79dee35003163014970a8662a232b0fdcc79040a265",
+        "note": "The reviewed implementation adds the doccmd, document and process modules and a doc comment on process activation; plan ladybugdb-option-b (included in pushed candidate ead5512) adds the ladybug module (LadybugDB and owner-served sessions). The drift hash matches tested, pushed candidate ead5512, including client receipt re-exports; the baseline excerpt is unchanged."
       },
       "revision": "7fc06d32c869c70aad6bf4614c501b2595d503c5",
       "sha256": "76471741ad0c54553bc107895d8eade16db5b512d5f0791add6aeac712947a0e",
@@ -211,7 +211,7 @@
       ],
       "drift": {
         "sha256": "a3f7c4ee093c0c3c45a2f6580462ab5038ea3dcb9a036e04dd75acb730fd867e",
-        "note": "Changed in plan ladybugdb-option-b (uncommitted, isolated implementation checkout): readiness reads through the fallible GraphRead boundary instead of the in-memory Projection; the readiness rules are unchanged. Then (query-memory repair, uncommitted; .repair-evidence/query-report.md section 5) single-snapshot readiness; that report states the readiness rules are unchanged. Acknowledged unchanged at the journal-authority baseline capture."
+        "note": "Changed in plan ladybugdb-option-b (included in pushed candidate ead5512): readiness reads through the fallible GraphRead boundary instead of the in-memory Projection; the readiness rules are unchanged. Then (query-memory repair, included in pushed candidate ead5512; .repair-evidence/query-report.md section 5) single-snapshot readiness; that report states the readiness rules are unchanged. Acknowledged unchanged at the journal-authority baseline capture."
       },
       "revision": "7fc06d32c869c70aad6bf4614c501b2595d503c5",
       "sha256": "7265dac6ede68d1ff368073795208937e91d9ea2ea478ceeddd417d51c659748",
@@ -276,7 +276,7 @@
       ],
       "drift": {
         "sha256": "de5faa228fcbeab2dd41ccd5956ecbb9b9efeeaf79e3f81180cde31784f55b01",
-        "note": "Changed in plan ladybugdb-option-b (uncommitted, isolated implementation checkout): pour is generic over the CommandStore boundary (any store, one command transaction); pour semantics are unchanged."
+        "note": "Changed in plan ladybugdb-option-b (included in pushed candidate ead5512): pour is generic over the CommandStore boundary (any store, one command transaction); pour semantics are unchanged."
       },
       "revision": "7fc06d32c869c70aad6bf4614c501b2595d503c5",
       "sha256": "bb4e924adfc6d8e2be7d9f0b494a8a6e8d00dd8bbe6bb74ef7729af3f4f0842f",
@@ -426,7 +426,7 @@
       "id": "edn-docs",
       "path": "docs/pim-edn/README.md",
       "origin": "working-tree",
-      "note": "Uncommitted, reviewed working tree on baseline d60bacc (plan edn-native-pim, P1–P8); pending operator review.",
+      "note": "Reviewed post-baseline EDN implementation (plan edn-native-pim, P1–P8), included in pushed candidate ead5512; main consolidation is underway.",
       "ranges": [
         [
           1,
@@ -447,7 +447,7 @@
       "id": "edn-language",
       "path": "crates/pim-document/src/lib.rs",
       "origin": "working-tree",
-      "note": "Uncommitted, reviewed working tree on baseline d60bacc (plan edn-native-pim, P1–P8); pending operator review.",
+      "note": "Reviewed post-baseline EDN implementation (plan edn-native-pim, P1–P8), included in pushed candidate ead5512; main consolidation is underway.",
       "ranges": [
         [
           1,
@@ -468,7 +468,7 @@
       "id": "edn-runtime",
       "path": "crates/pim-app/src/document.rs",
       "origin": "working-tree",
-      "note": "Uncommitted, reviewed working tree on baseline d60bacc (plan edn-native-pim, P1–P8); pending operator review.",
+      "note": "Reviewed post-baseline EDN implementation (plan edn-native-pim, P1–P8), included in pushed candidate ead5512; main consolidation is underway.",
       "ranges": [
         [
           1,
@@ -489,7 +489,7 @@
       "id": "edn-commands",
       "path": "crates/pim-app/src/doccmd.rs",
       "origin": "working-tree",
-      "note": "Uncommitted, reviewed working tree on baseline d60bacc (plan edn-native-pim, P1–P8); pending operator review.",
+      "note": "Reviewed post-baseline EDN implementation (plan edn-native-pim, P1–P8), included in pushed candidate ead5512; main consolidation is underway.",
       "ranges": [
         [
           1,
@@ -510,7 +510,7 @@
       "id": "edn-frozen",
       "path": "crates/pim-app/src/document/frozen.rs",
       "origin": "working-tree",
-      "note": "Uncommitted, reviewed working tree on baseline d60bacc (plan edn-native-pim, P1–P8); pending operator review.",
+      "note": "Reviewed post-baseline EDN implementation (plan edn-native-pim, P1–P8), included in pushed candidate ead5512; main consolidation is underway.",
       "ranges": [
         [
           1,
@@ -518,12 +518,12 @@
         ]
       ],
       "revision": null,
-      "sha256": "276b5dfd9cd72c6bbe74526d444cc0969940051de679f898c7282bf1b6100ee8",
+      "sha256": "18fae2dd25117c8ae0f4602dcac5eca5593be50c3b5cc917e89f0bb9468ed5fb",
       "excerpts": [
         {
           "start": 1,
           "end": 41,
-          "text": "//! Frozen instances (plan edn-native-pim P4; contracts.md C7.5, C9.6,\n//! C10.5, C11.2–C11.5; plan `ladybugdb-option-b` step `app-documents`): an\n//! instance's journal restored **verbatim** into a persistent LadybugDB\n//! store, which is then its authority, and operated on through the same\n//! app dispatch as a document instance.\n//!\n//! * [`restore`] runs the full C11.3 check order on an `:instance`\n//!   document: steps 1–8 ([`pim_document::read_instance`]) and step 9\n//!   (closure) never read the destination, so a bad document gets the same\n//!   code whatever the destination holds and the destination is not even\n//!   opened. Only then is step 10 (C11.5) evaluated:\n//!   - an **absent** path is never created half-way: a new store is built\n//!     and filled (one native import transaction) in a private staging\n//!     directory, then published with the crash-safe no-clobber protocol\n//!     ([`pim_ladybug::LadybugStore::create_from_events`]). A crash leaves\n//!     the path absent or fully restored. A concurrent restorer that loses\n//!     the publication race compares against the winner's complete store\n//!     and gets `already_restored` or the C11.5 refusal;\n//!   - an **existing** path must be admitted as a current LadybugDB store\n//!     by the safe-open rules ([`pim_ladybug::envelope::inspect`]), and is\n//!     handled under the owner protocol's **exclusive maintenance** lock\n//!     ([`pim_owner::owner::exclusive_maintenance`]: no owner can start or\n//!     run meanwhile; a live owner is `lock_unavailable`). The destination\n//!     is compared through a **read-only** native open: `restore_conflict`,\n//!     `destination_not_empty` and `already_restored` never open it\n//!     writable, so its bytes stay unchanged. Only an empty store is opened\n//!     writable and filled in **one** native transaction (all or nothing);\n//!   - an existing **SQLite** frozen store (the pre-LadybugDB format, now\n//!     retired) is refused `unsupported` with guidance and left unchanged,\n//!     by every frozen operation; it is never opened, converted or replaced.\n//! * [`freeze`] restores an in-memory [`Instance`] by way of its canonical\n//!   export (so C11.6 representability is enforced, and the stored events\n//!   are exactly the ones an instance file would hold); [`freeze_file`]\n//!   restores an instance file read under its document lock. The source\n//!   file is never written (C7.5).\n//! * [`open_frozen`] reads a frozen store (one consistent read-only export\n//!   under the exclusive lock) into a private memory projection (read-only\n//!   use: `show`, `ready`, export). [`export_frozen`] and\n//!   [`export_frozen_definition`] export it; the instance export is\n//!   byte-identical to the document that was restored when nothing changed.\n//! * [`with_frozen`] runs one operation under the exclusive lock (the"
+          "text": "//! Frozen instances (plan edn-native-pim P4; contracts.md C7.5, C9.6,\n//! C10.5, C11.2–C11.5; plan `ladybugdb-option-b` step `app-documents`): an\n//! instance's journal restored **verbatim** into a persistent LadybugDB\n//! store, which is then its authority, and operated on through the same\n//! app dispatch as a document instance.\n//!\n//! * [`restore`] runs the full C11.3 check order on an `:instance`\n//!   document: steps 1–8 ([`pim_document::read_instance`]) and step 9\n//!   (closure) never read the destination, so a bad document gets the same\n//!   code whatever the destination holds and the destination is not even\n//!   opened. Only then is step 10 (C11.5) evaluated:\n//!   - an **absent** path is never created half-way: a new store is built\n//!     and filled in a private staging directory, then published with the\n//!     crash-safe no-clobber protocol. New frozen stores are\n//!     journal-authority stores: the events become **one** import command\n//!     of the Git command journal, then the derived native graph is\n//!     materialized ([`pim_ladybug::LadybugStore::create_journal_from_events`]).\n//!     Existing legacy native-authoritative frozen stores are still read and\n//!     written in their own format and never converted. A crash leaves\n//!     the path absent or fully restored. A concurrent restorer that loses\n//!     the publication race compares against the winner's complete store\n//!     and gets `already_restored` or the C11.5 refusal;\n//!   - an **existing** path must be admitted as a current LadybugDB store\n//!     by the safe-open rules ([`pim_ladybug::envelope::inspect`]), and is\n//!     handled under the owner protocol's **exclusive maintenance** lock\n//!     ([`pim_owner::owner::exclusive_maintenance`]: no owner can start or\n//!     run meanwhile; a live owner is `lock_unavailable`). The destination\n//!     is compared through a **read-only** native open: `restore_conflict`,\n//!     `destination_not_empty` and `already_restored` never open it\n//!     writable, so its bytes stay unchanged. Only an empty store is opened\n//!     writable and filled in **one** native transaction (all or nothing);\n//!   - an existing **SQLite** frozen store (the pre-LadybugDB format, now\n//!     retired) is refused `unsupported` with guidance and left unchanged,\n//!     by every frozen operation; it is never opened, converted or replaced.\n//! * [`freeze`] restores an in-memory [`Instance`] by way of its canonical\n//!   export (so C11.6 representability is enforced, and the stored events\n//!   are exactly the ones an instance file would hold); [`freeze_file`]\n//!   restores an instance file read under its document lock. The source\n//!   file is never written (C7.5).\n//! * [`open_frozen`] reads a frozen store (one consistent read-only export\n//!   under the exclusive lock) into a private memory projection (read-only"
         }
       ]
     },
@@ -531,7 +531,7 @@
       "id": "process-app",
       "path": "apps/process.app.edn",
       "origin": "working-tree",
-      "note": "The bundled process app definition (EDN), the authoritative source since pim-68y (uncommitted working tree, after PIM 189d39f); it compiles to the canonical AppSpec TOML that is stored and hashed. The pre-EDN apps/process.toml, with its design comments, is kept as apps/compat/process.toml.",
+      "note": "The bundled process app definition (EDN), the authoritative source since pim-68y (included in pushed candidate ead5512, after PIM 189d39f); it compiles to the canonical AppSpec TOML that is stored and hashed. The pre-EDN apps/process.toml, with its design comments, is kept as apps/compat/process.toml.",
       "ranges": [
         [
           1,
@@ -552,7 +552,7 @@
       "id": "process-activation",
       "path": "crates/pim-app/src/process.rs",
       "origin": "working-tree",
-      "note": "Uncommitted, reviewed working tree on baseline d60bacc (plan edn-native-pim, P1–P8); pending operator review.",
+      "note": "Reviewed post-baseline EDN implementation (plan edn-native-pim, P1–P8), included in pushed candidate ead5512; main consolidation is underway.",
       "ranges": [
         [
           1,
@@ -666,7 +666,7 @@
       "id": "ladybug-decision",
       "path": "docs/adr/0006-storage-backends.md",
       "origin": "working-tree",
-      "note": "Plan ladybugdb-option-b (step defaults-retirement): uncommitted, isolated implementation checkout derived from the reviewed working tree; not committed, pushed or landed.",
+      "note": "Plan ladybugdb-option-b (step defaults-retirement), included in pushed candidate ead5512. Main consolidation is underway; formal performance, fault-campaign and final acceptance remain incomplete.",
       "ranges": [
         [
           186,
@@ -674,7 +674,7 @@
         ]
       ],
       "revision": null,
-      "sha256": "d5d4179eff6745faade67b96cbe709c233117abfea1cf2b3c1d7ddc8a0912a55",
+      "sha256": "28086cd7411c2eb4e2f4c443576c07b6d7b8387e129f0310c1ee1afdf8f865c9",
       "excerpts": [
         {
           "start": 186,
@@ -687,7 +687,7 @@
       "id": "ladybug-discovery",
       "path": "crates/pim-app/src/store.rs",
       "origin": "working-tree",
-      "note": "Plan ladybugdb-option-b (step defaults-retirement): uncommitted, isolated implementation checkout derived from the reviewed working tree; not committed, pushed or landed.",
+      "note": "Plan ladybugdb-option-b (step defaults-retirement), included in pushed candidate ead5512. Main consolidation is underway; formal performance, fault-campaign and final acceptance remain incomplete.",
       "ranges": [
         [
           1,
@@ -695,7 +695,7 @@
         ]
       ],
       "revision": null,
-      "sha256": "3fe72611972657798ee79c2a673fcc3f2225be41014858879e701c5096539d9d",
+      "sha256": "e47a73f6125a05f0f7ae89933b6b13aabce091d6f4a6f959db027389a8ce4e53",
       "excerpts": [
         {
           "start": 1,
@@ -708,7 +708,7 @@
       "id": "ladybug-owner",
       "path": "crates/pim-owner/src/lib.rs",
       "origin": "working-tree",
-      "note": "Plan ladybugdb-option-b (step defaults-retirement): uncommitted, isolated implementation checkout derived from the reviewed working tree; not committed, pushed or landed.",
+      "note": "Plan ladybugdb-option-b (step defaults-retirement), included in pushed candidate ead5512. Main consolidation is underway; formal performance, fault-campaign and final acceptance remain incomplete.",
       "ranges": [
         [
           1,
@@ -729,20 +729,20 @@
       "id": "journal-authority",
       "path": "docs/adr/0006-storage-backends.md",
       "origin": "working-tree",
-      "note": "Plan ladybugdb-journal-authority (node command-journal): uncommitted, isolated implementation checkout; not committed, pushed or landed. Separates implemented journal authority from selected, unimplemented materialization and client work.",
+      "note": "Plan ladybugdb-journal-authority: tested candidate ead5512 has been pushed; main consolidation is underway. Journal authority, materialization and client outcomes are implemented; formal performance, fault-campaign and final acceptance remain incomplete. This is not production acceptance.",
       "ranges": [
         [
           367,
-          418
+          449
         ]
       ],
       "revision": null,
-      "sha256": "d5d4179eff6745faade67b96cbe709c233117abfea1cf2b3c1d7ddc8a0912a55",
+      "sha256": "28086cd7411c2eb4e2f4c443576c07b6d7b8387e129f0310c1ee1afdf8f865c9",
       "excerpts": [
         {
           "start": 367,
-          "end": 418,
-          "text": "## Amendment 2 (2026-11-20): Git command-journal authority with LadybugDB materialization\n\n**Plan:** `ladybugdb-journal-authority`. Supersedes Amendment 1's native-only transaction\nauthority and the failed witnessed-WAL protocol (repair successor 3). Amendment 1's\nmeasurements and evidence stay as historical record. The selected default is **Git command\njournal (authority) + LadybugDB graph (derived, disposable only for the new format with an\nintact journal)**. Existing native-authoritative stores are never reinterpreted, migrated or\ndeleted.\n\n### Implemented (node `command-journal`)\n\n- **Publication protocol** (`crates/pim-git/src/authority.rs`), under a cross-process\n  `flock` writer/maintenance lease: write blob/tree/commit; barrier every loose object file,\n  its fan-out directory and, for new fan-outs, `objects/`; strictly re-read the ref (regular\n  file, 40-hex, not symbolic, not packed) and compare with the expected parent; create\n  `authority.lock` exclusively, write and barrier it; rename it over the ref; barrier\n  `refs/pim`. Only then is a commit acknowledged. Errors before the rename are certain\n  rejections; at or after it they are `Unknown` and block the handle until `resolve` decides\n  against the validated chain, re-running barriers before confirming.\n- **Barriers:** macOS `fcntl(F_FULLFSYNC)` on files and directories; Linux `fsync`. Errors are\n  never ignored or downgraded. `gix`'s tempfile rename is not treated as a barrier.\n- **Admission:** `qualify_filesystem` accepts APFS on macOS arm64 and ext4/XFS/btrfs on Linux\n  x86_64, and requires a file+directory barrier probe to succeed. Other filesystems (tmpfs,\n  network, FUSE, overlay, device) and other platforms are refused. There is no weaker mode.\n- **Initialization:** durable marker `initializing` → genesis with `MustNotExist` → marker\n  `initialized`. Initialized-without-ref, ref-without-marker, foreign identity, legacy\n  namespace journals and non-empty unmarked directories are refused unchanged.\n- **Retention:** `gc.auto=0`, `maintenance.auto=false`, `gc.pruneExpire=never`, no reflogs;\n  checked at open. No pruning is implemented.\n- **Experiment supervision:** `scripts/authority/supervise.py` (sleep-inclusive deadlines,\n  leash-owned process groups, hash-chained durable ledger, pre-launch limit refusal).\n\n### Evidence classes and limits\n\n| Class | Evidence |\n| :-- | :-- |\n| Documented OS guarantee | `F_FULLFSYNC` (Apple `fcntl(2)`), `fsync(2)` on ext4/XFS/btrfs |\n| Observed step ordering | `command_authority_contract::observed_barrier_order_precedes_acknowledgement` |\n| Deterministic persistence model | crash at every publication step, unsynchronized rename kept and reverted; negative control without object barriers fails |\n| Process death | child `abort()` at object/lock/rename/ref-dir steps; parent reopens |\n| Platforms | macOS arm64 APFS (native); Linux x86_64 binaries on XFS in a podman VM (x86_64 userspace emulated on an aarch64 Linux kernel) |\n\nThis is durable acknowledged publication **under the documented working filesystem/device\ncontract**. It is not a physical power-loss certification of arbitrary media. A device that\nacknowledges a flush it did not perform, coordinated destruction of all authoritative evidence,\nor a malicious rewrite of a valid historical ref is outside the contract. A clean rollback of\nthe ref is detected only while newer evidence survives (e.g. an open handle's validated head).\n\n### Selected, not yet implemented\n\nNative materialization and rebuild from the journal, owner/client outcome propagation,\nfreshness, documents/full backups, default selection and the inherited performance budget."
+          "end": 449,
+          "text": "## Amendment 2 (2026-11-20): Git command-journal authority with LadybugDB materialization\n\n**Plan:** `ladybugdb-journal-authority`. Supersedes Amendment 1's native-only transaction\nauthority and the failed witnessed-WAL protocol (repair successor 3). Amendment 1's\nmeasurements and evidence stay as historical record. The selected default is **Git command\njournal (authority) + LadybugDB graph (derived, disposable only for the new format with an\nintact journal)**. Existing native-authoritative stores are never reinterpreted, migrated or\ndeleted.\n\n### Implemented (node `command-journal`)\n\n- **Publication protocol** (`crates/pim-git/src/authority.rs`), under a cross-process\n  `flock` writer/maintenance lease: write blob/tree/commit; barrier every loose object file,\n  its fan-out directory and, for new fan-outs, `objects/`; strictly re-read the ref (regular\n  file, 40-hex, not symbolic, not packed) and compare with the expected parent; create\n  `authority.lock` exclusively, write and barrier it; rename it over the ref; barrier\n  `refs/pim`. Only then is a commit acknowledged. Errors before the rename are certain\n  rejections; at or after it they are `Unknown` and block the handle until `resolve` decides\n  against the validated chain, re-running barriers before confirming.\n- **Barriers:** macOS `fcntl(F_FULLFSYNC)` on files and directories; Linux `fsync`. Errors are\n  never ignored or downgraded. `gix`'s tempfile rename is not treated as a barrier.\n- **Admission:** `qualify_filesystem` accepts APFS on macOS arm64 and ext4/XFS/btrfs on Linux\n  x86_64, and requires a file+directory barrier probe to succeed. Other filesystems (tmpfs,\n  network, FUSE, overlay, device) and other platforms are refused. There is no weaker mode.\n- **Initialization:** durable marker `initializing` → genesis with `MustNotExist` → marker\n  `initialized`. Initialized-without-ref, ref-without-marker, foreign identity, legacy\n  namespace journals and non-empty unmarked directories are refused unchanged.\n- **Retention:** `gc.auto=0`, `maintenance.auto=false`, `gc.pruneExpire=never`, no reflogs;\n  checked at open. No pruning is implemented.\n- **Experiment supervision:** `scripts/authority/supervise.py` (sleep-inclusive deadlines,\n  leash-owned process groups, hash-chained durable ledger, pre-launch limit refusal).\n\n### Evidence classes and limits\n\n| Class | Evidence |\n| :-- | :-- |\n| Documented OS guarantee | `F_FULLFSYNC` (Apple `fcntl(2)`), `fsync(2)` on ext4/XFS/btrfs |\n| Observed step ordering | `command_authority_contract::observed_barrier_order_precedes_acknowledgement` |\n| Deterministic persistence model | crash at every publication step, unsynchronized rename kept and reverted; negative control without object barriers fails |\n| Process death | child `abort()` at object/lock/rename/ref-dir steps; parent reopens |\n| Platforms | macOS arm64 APFS (native); Linux x86_64 binaries on XFS in a podman VM (x86_64 userspace emulated on an aarch64 Linux kernel) |\n\nThis is durable acknowledged publication **under the documented working filesystem/device\ncontract**. It is not a physical power-loss certification of arbitrary media. A device that\nacknowledges a flush it did not perform, coordinated destruction of all authoritative evidence,\nor a malicious rewrite of a valid historical ref is outside the contract. A clean rollback of\nthe ref is detected only while newer evidence survives (e.g. an open handle's validated head).\n\n### Implemented (nodes `native-materialization`, `owner-client-outcomes`, `documents-bindings`)\n\n- **Native materialization.** One native transaction per committed envelope (graph, hidden\n  reducer state, derived events, clocks, request index, applied marker); idempotent on an\n  already-applied head, refusal on a gap; isolated `rebuild_native` from the journal with the\n  replaced native bytes preserved (finite retention).\n- **Outcomes.** `Rejected`, `AuthorityOutcomeUnknown`, `CommittedPending`, `CommittedApplied`\n  travel through the owner wire, the CLI envelope (`error.details.command_status` /\n  `error.details.command`, exit codes 4/6/7; `not_current` exit 5 with both heads), Node\n  (`lastError()` / `lastCommand()`) and Python (`PimError.details`, `Pim.last_command()`). A\n  committed command's success envelope carries its durable receipt as `command`. Read-only\n  work through the owner under an auto-generated token publishes nothing; keyed requests,\n  including zero-event ones, always publish a receipt-only envelope.\n- **Default selection.** New `ladybug:PATH` stores (`pim init`, implicit creation,\n  `pim owner init`) and new frozen EDN stores are journal-authority stores;\n  `ladybug-memory:` is the volatile journal-authority equivalent (in-memory command journal,\n  no durable-disk promise). `pim owner init --legacy-native` still creates a legacy\n  native-authoritative store for compatibility tests. Existing legacy stores are opened in\n  their own format and never converted. Explicit `git:` stays the namespace transport journal\n  and never resolves to the private command journal; `sqlite:` stays refused unchanged.\n- **Distinct document contracts.** *Event export/import* and frozen EDN documents carry\n  original events only: an import is one atomic `Import` envelope, never re-stamped, and does\n  not carry request-deduplication history. *Full authority backup*\n  (`pim owner backup --out FILE`, under the exclusive maintenance lock) captures the complete\n  validated command chain to one head; *restore* (`pim owner restore-backup`) re-creates the\n  journal from the backed-up genesis and republishes every command through the durable\n  protocol, refusing unless each republished root reproduces its recorded id. Both are\n  no-clobber and publish only a complete staged store. A restored store shares its source's\n  identity and is refused as a duplicate while the source exists (explicit `reconcile` after\n  loss of the original).\n\n### Selected, not yet implemented / not yet evidenced\n\nThe inherited performance budget measurement, the fault campaigns, and Linux x86_64\ninstalled-client evidence for the journal-authority surfaces."
         }
       ]
     },
@@ -750,7 +750,7 @@
       "id": "journal-authority-core",
       "path": "docs/adr/0001-journal-is-truth.md",
       "origin": "working-tree",
-      "note": "Plan ladybugdb-journal-authority (node command-journal): uncommitted, isolated implementation checkout; not committed, pushed or landed. Separates implemented journal authority from selected, unimplemented materialization and client work.",
+      "note": "Plan ladybugdb-journal-authority: tested candidate ead5512 has been pushed; main consolidation is underway. Journal authority, materialization and client outcomes are implemented; formal performance, fault-campaign and final acceptance remain incomplete. This is not production acceptance.",
       "ranges": [
         [
           120,

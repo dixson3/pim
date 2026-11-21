@@ -6,6 +6,8 @@ Under the operator's integration-first direction, the accepted macOS `documents-
 
 James Dixson approved the reviewed definition with **approve and proceed** on 2026-11-21. See [execution handoff](execution-handoff.md) and the native ledger for attempt history.
 
+Publication update: candidate `ead5512` is published. This merge consolidates it with the primary planning/research records and the overview source-relocation fix. Deferred performance code and evidence are preserved separately on `wip/journal-authority-performance` (`4a9e0b8`); they are not accepted production changes.
+
 Reviewed definition: `20351dbe74cc0427680a415c0c1ee5faec7d77636a4aa8c2b93082fcfd779bf1`.
 
 - [Rendered workflow](plan.html)
@@ -28,6 +30,6 @@ The default becomes Git authority plus Ladybug graph. Explicit `git:` remains di
 
 There is one implementation approval gate after review; no second routine resource/design gate is added. Demonstrated infeasibility, missing platform durability, exhausted budgets or scope changes still stop execution. The previous 10k/20k fixture, 500-mutation commands and numerical limits remain required, including journal synchronization/storage costs.
 
-The primary-side work is planning and review only. Product changes stay in the existing isolated dirty checkout after approval. Landing, product commits, deployment, push and real-store migration remain excluded.
+The original execution grant excluded product commits and publication. The operator subsequently authorized publishing the tested candidate, installing it in user scope, merging it into main and synchronizing remaining work. Real-store migration remains outside this work; blocked acceptance criteria have not been waived.
 
 Overview disposition during authoring: no change to the existing product overview yet. This bundle records the operator-selected replacement and pending implementation approval; the command-journal stage explicitly amends ADRs and overview with selected/implemented status. Existing overview pages must not present this unimplemented proposal as delivered behavior.

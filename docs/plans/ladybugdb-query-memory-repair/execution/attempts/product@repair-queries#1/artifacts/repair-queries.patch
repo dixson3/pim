@@ -1,0 +1,3093 @@
+--- a/crates/pim-ladybug/src/repo.rs
++++ b/crates/pim-ladybug/src/repo.rs
+@@ -11,17 +11,102 @@
+ use std::cell::RefCell;
+ use std::collections::{BTreeMap, BTreeSet, HashMap};
+ 
+-use lbug::{Connection, LogicalType, PreparedStatement, Value};
++use lbug::{Connection, PreparedStatement, Value};
+ use pim_core::model::{Comment, Edge, ExternalRef, Node, Props, RefKind, Stamp};
++use pim_core::read::NamespaceAdjacency;
+ use pim_core::{ActorId, EdgeId, Iota, Namespace, NodeId, NodeMergeState, NodeRecord, RefId};
+ 
+ use crate::codec::{self, *};
+ use crate::error::{Error, Result};
+ 
+-/// Statement-caching wrapper around one connection.
++/// Bound on prepared statements cached per connection (approved budget
++/// `session_statement_cache_entries`). Query texts are fixed strings, so
++/// the working set is finite; the least recently used entry is evicted.
++pub const STATEMENT_CACHE_ENTRIES: usize = 64;
++
++/// Native operation counts of one statement cache (instrumentation for the
++/// query contracts; never affects results).
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub struct OpCounts {
++    /// Statements prepared (cache misses).
++    pub prepares: u64,
++    /// Statements executed.
++    pub executions: u64,
++    /// Read-only transactions opened.
++    pub read_transactions: u64,
++    /// Statements currently cached.
++    pub cached_statements: usize,
++}
++
++/// Bounded LRU cache of prepared statements for one connection. A
++/// statement whose execution fails is dropped (re-prepared on next use).
++pub struct StatementCache {
++    entries: HashMap<String, (PreparedStatement, u64)>,
++    capacity: usize,
++    tick: u64,
++    counts: OpCounts,
++}
++
++// SAFETY: a `PreparedStatement` is an owned native object (cxx
++// `UniquePtr`) with no thread affinity; lbug already declares the
++// `Connection` it belongs to `Send + Sync`. A cache is owned by exactly one
++// session (or one `Repo`) together with that connection, is only reached
++// through `&mut`/`RefCell` (never shared between threads: no `Sync`), and
++// its statements execute only on that connection. Moving the whole cache
++// to another thread therefore moves it with its connection, as moving the
++// session did before statements were cached.
++unsafe impl Send for StatementCache {}
++
++impl StatementCache {
++    /// An empty cache holding at most `capacity` (>= 1) statements.
++    pub fn new(capacity: usize) -> Self {
++        Self {
++            entries: HashMap::new(),
++            capacity: capacity.max(1),
++            tick: 0,
++            counts: OpCounts::default(),
++        }
++    }
++
++    /// Current counters.
++    pub fn counts(&self) -> OpCounts {
++        OpCounts {
++            cached_statements: self.entries.len(),
++            ..self.counts
++        }
++    }
++
++    /// Change the bound (evicting down to it).
++    pub fn set_capacity(&mut self, capacity: usize) {
++        self.capacity = capacity.max(1);
++        while self.entries.len() > self.capacity {
++            self.evict_one();
++        }
++    }
++
++    fn evict_one(&mut self) {
++        if let Some(k) = self
++            .entries
++            .iter()
++            .min_by_key(|(_, (_, t))| *t)
++            .map(|(k, _)| k.clone())
++        {
++            self.entries.remove(&k);
++        }
++    }
++}
++
++enum CacheRef<'c> {
++    Owned(RefCell<StatementCache>),
++    Shared(&'c RefCell<StatementCache>),
++}
++
++/// Statement-caching wrapper around one connection. A session's `Repo`
++/// borrows the session's connection-lifetime cache; a one-off `Repo`
++/// owns a cache for its own lifetime.
+ pub struct Repo<'c, 'd> {
+     conn: &'c Connection<'d>,
+-    cache: RefCell<HashMap<String, PreparedStatement>>,
++    cache: CacheRef<'c>,
+ }
+ 
+ /// One row of `PimNamespace`.
+@@ -57,13 +142,6 @@
+     n.created_at, n.closed_at, n.close_reason, n.tombstoned, n.status_lamport, n.status_replica";
+ const EDGE_COLS: &str = "e.id, e.from_id, e.to_id, e.type, e.props, e.lamport, e.replica, e.live";
+ 
+-fn ids_param(ids: &[NodeId]) -> Value {
+-    Value::List(
+-        LogicalType::String,
+-        ids.iter().map(|i| Value::String(i.to_hex())).collect(),
+-    )
+-}
+-
+ fn node_id(s: &str) -> Result<NodeId> {
+     NodeId::parse(s).map_err(|e| Error::Decode(format!("node id: {e}")))
+ }
+@@ -84,6 +162,95 @@
+     serde_json::from_str(s).map_err(|e| Error::Decode(format!("edge props: {e}")))
+ }
+ 
++/// Which node rows a record load covers.
++enum Anchor<'a> {
++    /// One id, by primary-key equality.
++    Point(&'a NodeId),
++    /// Every record.
++    All,
++    /// Ids in `(after, upto]`, optionally in one namespace.
++    Range {
++        ns: Option<&'a Namespace>,
++        after: Option<&'a NodeId>,
++        upto: Option<&'a NodeId>,
++    },
++}
++
++impl Anchor<'_> {
++    /// `(pattern, filter, params)`. Statement texts are fixed per variant
++    /// (bounds are parameters), so the statement cache stays small.
++    fn parts(&self) -> (&'static str, &'static str, Vec<(&'static str, Value)>) {
++        match self {
++            Anchor::Point(id) => ("(n:PimNode {id: $id})", "", vec![("id", s(id.to_hex()))]),
++            Anchor::All => ("(n:PimNode)", "", vec![]),
++            Anchor::Range { ns, after, upto } => (
++                "(n:PimNode)",
++                "($every_ns OR n.ns = $ns) AND n.id > $lo AND n.id <= $hi",
++                vec![
++                    ("every_ns", Value::Bool(ns.is_none())),
++                    ("ns", s(ns.map_or("", |n| n.as_str()))),
++                    ("lo", s(after.map_or(String::new(), NodeId::to_hex))),
++                    // '~' sorts after every lowercase hex id.
++                    ("hi", s(upto.map_or("~".to_string(), NodeId::to_hex))),
++                ],
++            ),
++        }
++    }
++}
++
++/// The seven statement texts of a record load (node row, then props,
++/// labels, edges, refs, comments, gates). Exposed through
++/// [`point_read_statements`] so the query contract profiles exactly what
++/// runs.
++fn load_statements(anchor: &Anchor<'_>, visible: bool) -> [String; 7] {
++    let (pat, filter, _) = anchor.parts();
++    let child_where = if filter.is_empty() {
++        String::new()
++    } else {
++        format!(" WHERE {filter}")
++    };
++    let mut node_where = String::from(" WHERE n.has_record");
++    if visible {
++        node_where.push_str(" AND n.created_lamport IS NOT NULL");
++    }
++    if !filter.is_empty() {
++        node_where.push_str(" AND ");
++        node_where.push_str(filter);
++    }
++    [
++        format!("MATCH {pat}{node_where} RETURN {NODE_COLS}"),
++        format!(
++            "MATCH {pat}-[:HasProp]->(p:PimProp){child_where} \
++             RETURN n.id, p.field, p.value, p.lamport, p.replica"
++        ),
++        format!(
++            "MATCH {pat}-[:HasLabel]->(l:PimLabel){child_where} \
++             RETURN n.id, l.label, l.lamport, l.replica, l.live"
++        ),
++        format!("MATCH {pat}-[:HasEdge]->(e:PimEdge){child_where} RETURN n.id, {EDGE_COLS}"),
++        format!(
++            "MATCH {pat}-[:HasRef]->(r:PimRef){child_where} \
++             RETURN n.id, r.id, r.kind, r.target, r.role, r.lamport, r.replica, r.live"
++        ),
++        format!(
++            "MATCH {pat}-[:HasComment]->(c:PimComment){child_where} \
++             RETURN n.id, c.lamport, c.replica, c.at, c.by, c.body"
++        ),
++        format!(
++            "MATCH {pat}-[:HasGate]->(g:PimGate){child_where} \
++             RETURN n.id, g.lamport, g.replica, g.by"
++        ),
++    ]
++}
++
++/// Statement texts of a point read of one node (parameter `$id`): the
++/// full merge record (`visible = false`) or the visible node. The query
++/// contract asserts each uses a primary-key scan.
++pub fn point_read_statements(visible: bool) -> Vec<String> {
++    let id = NodeId::ZERO;
++    load_statements(&Anchor::Point(&id), visible).to_vec()
++}
++
+ /// Decode an edge from `EDGE_COLS` starting at column `o`; `None` for an
+ /// edge tombstone row (no live data).
+ fn edge_row(row: &[Value], o: usize) -> Result<(EdgeId, Stamp, bool, Option<Edge>)> {
+@@ -112,23 +279,63 @@
+ }
+ 
+ impl<'c, 'd> Repo<'c, 'd> {
++    /// A `Repo` with its own bounded cache (lives as long as the `Repo`).
+     pub fn new(conn: &'c Connection<'d>) -> Self {
+         Self {
+             conn,
+-            cache: RefCell::new(HashMap::new()),
++            cache: CacheRef::Owned(RefCell::new(StatementCache::new(STATEMENT_CACHE_ENTRIES))),
++        }
++    }
++
++    /// A `Repo` using `cache`, which belongs to the same connection.
++    pub fn shared(conn: &'c Connection<'d>, cache: &'c RefCell<StatementCache>) -> Self {
++        Self {
++            conn,
++            cache: CacheRef::Shared(cache),
+         }
+     }
+ 
+-    /// Execute a statement (prepared once per connection) and collect rows.
++    fn cache(&self) -> &RefCell<StatementCache> {
++        match &self.cache {
++            CacheRef::Owned(c) => c,
++            CacheRef::Shared(c) => c,
++        }
++    }
++
++    /// Counters of this repo's statement cache.
++    pub fn counts(&self) -> OpCounts {
++        self.cache().borrow().counts()
++    }
++
++    pub(crate) fn note_read_txn(&self) {
++        self.cache().borrow_mut().counts.read_transactions += 1;
++    }
++
++    /// Execute a statement (prepared once per cache lifetime, bounded LRU)
++    /// and collect rows. A failed execution drops the cached statement.
+     pub fn run(&self, q: &str, params: Vec<(&str, Value)>) -> Result<Vec<Vec<Value>>> {
+-        let mut cache = self.cache.borrow_mut();
+-        if !cache.contains_key(q) {
++        let mut c = self.cache().borrow_mut();
++        c.tick += 1;
++        let tick = c.tick;
++        if !c.entries.contains_key(q) {
++            if c.entries.len() >= c.capacity {
++                c.evict_one();
++            }
+             let st = self.conn.prepare(q)?;
+-            cache.insert(q.to_string(), st);
++            c.counts.prepares += 1;
++            c.entries.insert(q.to_string(), (st, tick));
+         }
+-        let st = cache.get_mut(q).expect("inserted above");
+-        let res = self.conn.execute(st, params)?;
+-        Ok(res.collect())
++        c.counts.executions += 1;
++        let entry = c.entries.get_mut(q).expect("inserted above");
++        entry.1 = tick;
++        let res = self.conn.execute(&mut entry.0, params);
++        match res {
++            Ok(rows) => Ok(rows.collect()),
++            Err(e) => {
++                c.entries.remove(q);
++                Err(e.into())
++            }
++        }
+     }
+ 
+     /// Execute an unparameterised control statement (BEGIN/COMMIT/DDL).
+@@ -374,26 +581,62 @@
+ 
+     /// Complete reducer records (visible node + hidden merge state) for
+     /// `ids` (or every record), skeletons included. Anchor rows are not
+-    /// records.
+-    pub fn records(&self, ids: Option<&[NodeId]>) -> Result<BTreeMap<NodeId, NodeRecord>> {
+-        if ids.is_some_and(<[NodeId]>::is_empty) {
+-            return Ok(BTreeMap::new());
++    /// records. Specific ids are read by primary-key equality, one id at a
++    /// time (an `IN` list or `UNWIND` join scans the whole node table).
++    pub fn records(&self, ids: Option<&[NodeId]>) -> Result<BTreeMap<NodeId, NodeRecord>> {
++        match ids {
++            None => self.load(&Anchor::All, false),
++            Some(ids) => {
++                let mut out = BTreeMap::new();
++                for id in ids {
++                    if let Some(r) = self.record(id)? {
++                        out.insert(*id, r);
++                    }
++                }
++                Ok(out)
++            }
+         }
+-        let (filter, params) = match ids {
+-            Some(ids) => (" WHERE n.id IN $ids", vec![("ids", ids_param(ids))]),
+-            None => ("", vec![]),
+-        };
++    }
++
++    /// The complete reducer record of `id` (primary-key anchored; used by
++    /// merge, admission replay and `verify`).
++    pub fn record(&self, id: &NodeId) -> Result<Option<NodeRecord>> {
++        Ok(self.load(&Anchor::Point(id), false)?.remove(id))
++    }
++
++    /// The visible node `id` (tombstoned or not; `None` for skeletons and
++    /// absent ids). Primary-key anchored; hidden merge state is not
++    /// assembled for the caller.
++    pub fn visible_node(&self, id: &NodeId) -> Result<Option<Node>> {
++        Ok(self
++            .load(&Anchor::Point(id), true)?
++            .remove(id)
++            .map(|r| r.node))
++    }
++
++    /// Visible nodes with `after < id <= upto` (unbounded when `None`),
++    /// optionally in `ns`, in id order. One bulk statement per child table.
++    pub fn visible_range(
++        &self,
++        ns: Option<&Namespace>,
++        after: Option<&NodeId>,
++        upto: Option<&NodeId>,
++    ) -> Result<Vec<Node>> {
++        Ok(self
++            .load(&Anchor::Range { ns, after, upto }, true)?
++            .into_values()
++            .map(|r| r.node)
++            .collect())
++    }
++
++    /// Load records for an anchor. `visible`: only created nodes (child
++    /// rows of skeletons in the range are skipped, not errors).
++    fn load(&self, anchor: &Anchor<'_>, visible: bool) -> Result<BTreeMap<NodeId, NodeRecord>> {
++        let (_, _, params) = anchor.parts();
+         let p = || params.clone();
++        let q = load_statements(anchor, visible);
+         let mut recs: BTreeMap<NodeId, NodeRecord> = BTreeMap::new();
+-        let node_q = format!(
+-            "MATCH (n:PimNode){} RETURN {NODE_COLS}",
+-            if filter.is_empty() {
+-                " WHERE n.has_record".to_string()
+-            } else {
+-                format!("{filter} AND n.has_record")
+-            }
+-        );
+-        for row in self.run(&node_q, p())? {
++        for row in self.run(&q[0], p())? {
+             let id = node_id(&get_s(&row, 0, "node id")?)?;
+             let created = get_stamp(&row, 4, 5, "node created")?;
+             let node = Node {
+@@ -419,17 +662,33 @@
+             };
+             recs.insert(id, NodeRecord { node, state });
+         }
+-        let missing = |id: &NodeId| Error::Decode(format!("child row of unknown node {id}"));
++        if recs.is_empty() {
++            return Ok(recs);
++        }
++        // Child rows of a node outside `recs`: an error for a full record
++        // read (corrupt store), skipped for a visible read (skeletons).
++        fn owner_of(
++            recs: &mut BTreeMap<NodeId, NodeRecord>,
++            id: NodeId,
++            visible: bool,
++        ) -> Result<Option<&mut NodeRecord>> {
++            match recs.get_mut(&id) {
++                Some(r) => Ok(Some(r)),
++                None if visible => Ok(None),
++                None => Err(Error::Decode(format!("child row of unknown node {id}"))),
++            }
++        }
++        macro_rules! rec_for {
++            ($id:expr) => {
++                match owner_of(&mut recs, $id, visible)? {
++                    Some(r) => r,
++                    None => continue,
++                }
++            };
++        }
+ 
+-        for row in self.run(
+-            &format!(
+-                "MATCH (n:PimNode)-[:HasProp]->(p:PimProp){filter} \
+-                 RETURN n.id, p.field, p.value, p.lamport, p.replica"
+-            ),
+-            p(),
+-        )? {
+-            let id = node_id(&get_s(&row, 0, "prop node")?)?;
+-            let rec = recs.get_mut(&id).ok_or_else(|| missing(&id))?;
++        for row in self.run(&q[1], p())? {
++            let rec = rec_for!(node_id(&get_s(&row, 0, "prop node")?)?);
+             let field = get_s(&row, 1, "prop field")?;
+             if let Some(v) = get_opt_s(&row, 2, "prop value")? {
+                 rec.node.props.insert(field.clone(), parse_json(&v)?);
+@@ -438,15 +697,8 @@
+                 rec.state.field_stamps.insert(field, st);
+             }
+         }
+-        for row in self.run(
+-            &format!(
+-                "MATCH (n:PimNode)-[:HasLabel]->(l:PimLabel){filter} \
+-                 RETURN n.id, l.label, l.lamport, l.replica, l.live"
+-            ),
+-            p(),
+-        )? {
+-            let id = node_id(&get_s(&row, 0, "label node")?)?;
+-            let rec = recs.get_mut(&id).ok_or_else(|| missing(&id))?;
++        for row in self.run(&q[2], p())? {
++            let rec = rec_for!(node_id(&get_s(&row, 0, "label node")?)?);
+             let label = get_s(&row, 1, "label")?;
+             let live = get_b(&row, 4, "label live")?;
+             if live {
+@@ -456,27 +708,16 @@
+                 .labels
+                 .insert(label, (req_stamp(&row, 2, 3, "label stamp")?, live));
+         }
+-        for row in self.run(
+-            &format!("MATCH (n:PimNode)-[:HasEdge]->(e:PimEdge){filter} RETURN n.id, {EDGE_COLS}"),
+-            p(),
+-        )? {
+-            let id = node_id(&get_s(&row, 0, "edge owner")?)?;
+-            let rec = recs.get_mut(&id).ok_or_else(|| missing(&id))?;
++        for row in self.run(&q[3], p())? {
++            let rec = rec_for!(node_id(&get_s(&row, 0, "edge owner")?)?);
+             let (eid, stamp, live, edge) = edge_row(&row, 1)?;
+             rec.state.edges.insert(eid, (stamp, live));
+             if let Some(e) = edge {
+                 rec.node.edges_out.push(e);
+             }
+         }
+-        for row in self.run(
+-            &format!(
+-                "MATCH (n:PimNode)-[:HasRef]->(r:PimRef){filter} \
+-                 RETURN n.id, r.id, r.kind, r.target, r.role, r.lamport, r.replica, r.live"
+-            ),
+-            p(),
+-        )? {
+-            let id = node_id(&get_s(&row, 0, "ref node")?)?;
+-            let rec = recs.get_mut(&id).ok_or_else(|| missing(&id))?;
++        for row in self.run(&q[4], p())? {
++            let rec = rec_for!(node_id(&get_s(&row, 0, "ref node")?)?);
+             let rid = ref_id(&get_s(&row, 1, "ref id")?)?;
+             let live = get_b(&row, 7, "ref live")?;
+             rec.state
+@@ -497,15 +738,8 @@
+                 });
+             }
+         }
+-        for row in self.run(
+-            &format!(
+-                "MATCH (n:PimNode)-[:HasComment]->(c:PimComment){filter} \
+-                 RETURN n.id, c.lamport, c.replica, c.at, c.by, c.body"
+-            ),
+-            p(),
+-        )? {
+-            let id = node_id(&get_s(&row, 0, "comment node")?)?;
+-            let rec = recs.get_mut(&id).ok_or_else(|| missing(&id))?;
++        for row in self.run(&q[5], p())? {
++            let rec = rec_for!(node_id(&get_s(&row, 0, "comment node")?)?);
+             let stamp = req_stamp(&row, 1, 2, "comment stamp")?;
+             rec.state.comments.insert(stamp.clone());
+             rec.node.comments.push(Comment {
+@@ -515,15 +749,8 @@
+                 body: get_s(&row, 5, "comment body")?,
+             });
+         }
+-        for row in self.run(
+-            &format!(
+-                "MATCH (n:PimNode)-[:HasGate]->(g:PimGate){filter} \
+-                 RETURN n.id, g.lamport, g.replica, g.by"
+-            ),
+-            p(),
+-        )? {
+-            let id = node_id(&get_s(&row, 0, "gate node")?)?;
+-            let rec = recs.get_mut(&id).ok_or_else(|| missing(&id))?;
++        for row in self.run(&q[6], p())? {
++            let rec = rec_for!(node_id(&get_s(&row, 0, "gate node")?)?);
+             rec.state.gates.insert(
+                 req_stamp(&row, 1, 2, "gate stamp")?,
+                 ActorId::new(get_s(&row, 3, "gate by")?),
+@@ -538,34 +765,84 @@
+         Ok(recs)
+     }
+ 
+-    pub fn record(&self, id: &NodeId) -> Result<Option<NodeRecord>> {
+-        Ok(self.records(Some(std::slice::from_ref(id)))?.remove(id))
+-    }
+-
+     /// Ids of visible (created) records with id > `after`, optionally in
+-    /// `ns`, in id order, at most `limit`.
++    /// `ns`, in id order, at most `limit`. One fixed statement text.
+     pub fn scan_ids(
+         &self,
+         ns: Option<&Namespace>,
+         after: Option<&NodeId>,
+         limit: usize,
+     ) -> Result<Vec<NodeId>> {
+-        let mut q =
+-            String::from("MATCH (n:PimNode) WHERE n.has_record AND n.created_lamport IS NOT NULL");
+-        let mut params = Vec::new();
+-        if let Some(ns) = ns {
+-            q.push_str(" AND n.ns = $ns");
+-            params.push(("ns", s(ns.as_str())));
+-        }
+-        if let Some(after) = after {
+-            q.push_str(" AND n.id > $after");
+-            params.push(("after", s(after.to_hex())));
++        self.run(
++            "MATCH (n:PimNode) WHERE n.has_record AND n.created_lamport IS NOT NULL \
++             AND ($every_ns OR n.ns = $ns) AND n.id > $lo RETURN n.id ORDER BY n.id LIMIT $lim",
++            vec![
++                ("every_ns", Value::Bool(ns.is_none())),
++                ("ns", s(ns.map_or("", Namespace::as_str))),
++                ("lo", s(after.map_or(String::new(), NodeId::to_hex))),
++                (
++                    "lim",
++                    Value::Int64(i64::try_from(limit).unwrap_or(i64::MAX)),
++                ),
++            ],
++        )?
++        .iter()
++        .map(|r| node_id(&get_s(r, 0, "scan id")?))
++        .collect()
++    }
++
++    /// Ids of the live (visible, not tombstoned) nodes of `ns`, in id order.
++    pub fn live_node_ids(&self, ns: &Namespace) -> Result<Vec<NodeId>> {
++        self.run(
++            "MATCH (n:PimNode) WHERE n.has_record AND n.created_lamport IS NOT NULL \
++             AND n.ns = $ns AND NOT n.tombstoned RETURN n.id ORDER BY n.id",
++            vec![("ns", s(ns.as_str()))],
++        )?
++        .iter()
++        .map(|r| node_id(&get_s(r, 0, "live id")?))
++        .collect()
++    }
++
++    /// Live adjacency of `ns` in two bulk statements: outgoing edges keyed
++    /// by owner (sorted by edge id) and incoming edges keyed by target
++    /// (ordered by `(owner, edge id)`), for every node row of `ns`.
++    pub fn namespace_adjacency(&self, ns: &Namespace) -> Result<NamespaceAdjacency> {
++        let mut adj = NamespaceAdjacency::default();
++        for row in self.run(
++            &format!(
++                "MATCH (n:PimNode)-[:HasEdge]->(e:PimEdge) WHERE n.ns = $ns AND e.live \
++                 RETURN n.id, {EDGE_COLS}"
++            ),
++            vec![("ns", s(ns.as_str()))],
++        )? {
++            let owner = node_id(&get_s(&row, 0, "edge owner")?)?;
++            if let (_, _, _, Some(e)) = edge_row(&row, 1)? {
++                adj.outgoing.entry(owner).or_default().push(e);
++            }
+         }
+-        q.push_str(&format!(" RETURN n.id ORDER BY n.id LIMIT {limit}"));
+-        self.run(&q, params)?
+-            .iter()
+-            .map(|r| node_id(&get_s(r, 0, "scan id")?))
+-            .collect()
++        let mut incoming: BTreeMap<NodeId, Vec<(NodeId, Edge)>> = BTreeMap::new();
++        for row in self.run(
++            &format!(
++                "MATCH (e:PimEdge)-[:EdgeTo]->(t:PimNode) WHERE t.ns = $ns AND e.live \
++                 RETURN t.id, e.owner, {EDGE_COLS}"
++            ),
++            vec![("ns", s(ns.as_str()))],
++        )? {
++            let target = node_id(&get_s(&row, 0, "edge target")?)?;
++            let owner = node_id(&get_s(&row, 1, "edge owner")?)?;
++            if let (_, _, _, Some(e)) = edge_row(&row, 2)? {
++                incoming.entry(target).or_default().push((owner, e));
++            }
++        }
++        for v in adj.outgoing.values_mut() {
++            v.sort_by_key(|a| a.id);
++        }
++        for (t, mut v) in incoming {
++            v.sort_by_key(|a| (a.0, a.1.id));
++            adj.incoming
++                .insert(t, v.into_iter().map(|(_, e)| e).collect());
++        }
++        Ok(adj)
+     }
+ 
+     /// Live outgoing edges of `id`, sorted by edge id.
+--- a/crates/pim-ladybug/src/store.rs
++++ b/crates/pim-ladybug/src/store.rs
+@@ -46,6 +46,7 @@
+ //! (they remain a reference-`Store` feature); front-end routing is a later
+ //! plan step.
+ 
++use std::cell::{Cell, RefCell};
+ use std::collections::{BTreeMap, BTreeSet, HashSet};
+ use std::path::{Path, PathBuf};
+ use std::sync::{Mutex, OnceLock};
+@@ -65,7 +66,7 @@
+ use crate::error::{Error, Result};
+ use crate::native::{self, NativeIdentity};
+ use crate::recovery;
+-use crate::repo::{CommitRow, Repo, RequestRow};
++use crate::repo::{CommitRow, OpCounts, Repo, RequestRow, STATEMENT_CACHE_ENTRIES, StatementCache};
+ use crate::schema::{self, keys};
+ 
+ fn now_ms() -> i64 {
+@@ -760,6 +761,8 @@
+             appspec: None,
+             blocking: BTreeSet::from(["blocks".to_string()]),
+             txn: None,
++            cache: RefCell::new(StatementCache::new(STATEMENT_CACHE_ENTRIES)),
++            snapshot: Cell::new(false),
+         })
+     }
+ 
+@@ -1212,6 +1215,12 @@
+     appspec: Option<AppSpec>,
+     blocking: BTreeSet<String>,
+     txn: Option<Txn<'s>>,
++    /// Prepared statements for this session's connection lifetime
++    /// (bounded LRU, design D1).
++    cache: RefCell<StatementCache>,
++    /// A read-only snapshot opened by [`GraphRead::read_snapshot`] is
++    /// active: native reads run inside it instead of opening their own.
++    snapshot: Cell<bool>,
+ }
+ 
+ impl<'s> Session<'s> {
+@@ -1252,9 +1261,21 @@
+     }
+ 
+     fn repo(&self) -> Repo<'_, 's> {
+-        Repo::new(&self.conn)
++        Repo::shared(&self.conn, &self.cache)
+     }
+ 
++    /// Native operation counters of this session (prepares, executions,
++    /// read transactions, cached statements). Instrumentation only.
++    pub fn op_counts(&self) -> OpCounts {
++        self.cache.borrow().counts()
++    }
++
++    /// Change this session's statement-cache bound (default
++    /// [`STATEMENT_CACHE_ENTRIES`]); evicts down to it.
++    pub fn set_statement_cache_entries(&self, entries: usize) {
++        self.cache.borrow_mut().set_capacity(entries);
++    }
++
+     #[cfg(feature = "fault-injection")]
+     fn read_fault(&self) -> Result<()> {
+         let fail = match self.store.fault() {
+@@ -1280,12 +1301,24 @@
+         Ok(())
+     }
+ 
+-    /// A consistent native read (read-only transaction).
++    /// A consistent native read: inside the active snapshot when one is
++    /// open, else its own read-only transaction.
+     fn native<T>(&self, f: impl FnOnce(&Repo<'_, '_>) -> Result<T>) -> Result<T> {
+         self.read_fault()?;
+-        read_txn(&self.repo(), f)
++        let repo = self.repo();
++        if self.snapshot.get() {
++            return f(&repo);
++        }
++        repo.note_read_txn();
++        read_txn(&repo, f)
+     }
+ 
++    /// True while reads can use the bulk native forms (no write
++    /// transaction overlay to merge).
++    fn plain(&self) -> bool {
++        self.txn.is_none()
++    }
++
+     /// Working clock: inside a transaction the transaction's clock;
+     /// otherwise this replica's clock caught up to the committed lamport.
+     pub fn clock(&self) -> Result<Clock> {
+@@ -1362,7 +1395,7 @@
+                 report.created.push(iota.target);
+             }
+             self.read_fault()?;
+-            let repo = Repo::new(&self.conn);
++            let repo = Repo::shared(&self.conn, &self.cache);
+             let policy = &self.store.policy;
+             let t = self.txn.as_mut().expect("in transaction");
+             t.overlay.fold(&repo, &iota, policy, true)?;
+@@ -1411,7 +1444,7 @@
+                 lamport: t.base_clock.lamport(),
+             });
+         }
+-        let repo = Repo::new(&self.conn);
++        let repo = Repo::shared(&self.conn, &self.cache);
+         let (_, namespaces) = self
+             .store
+             .persist(&repo, &t.overlay, &t.pending, "command", request)?;
+@@ -1581,7 +1614,12 @@
+ 
+     /// Committed namespaces, plus the open transaction's new ones.
+     fn journal_namespaces(&self) -> pim_core::Result<Vec<Namespace>> {
+-        let mut names: BTreeSet<Namespace> = self.store.namespaces()?.into_iter().collect();
++        let mut names: BTreeSet<Namespace> = self
++            .native(|r| r.namespaces())?
++            .into_iter()
++            .filter(|n| n.events > 0)
++            .map(|n| n.name)
++            .collect();
+         if let Some(t) = self.txn_ref() {
+             names.extend(t.pending.iter().map(|i| i.ns.clone()));
+         }
+@@ -1590,8 +1628,13 @@
+ }
+ 
+ impl GraphRead for Session<'_> {
++    /// Narrow visible read (design D3): primary-key anchored, live rows
++    /// only; merge state is read only by [`GraphRead::merge_record`].
+     fn node(&self, id: &NodeId) -> pim_core::Result<Option<Node>> {
+-        Ok(self.merge_record(id)?.and_then(|r| r.visible().cloned()))
++        if let Some(d) = self.txn_ref().and_then(|t| t.overlay.records.get(id)) {
++            return Ok(d.cur.visible().cloned());
++        }
++        Ok(self.native(|r| r.visible_node(id))?)
+     }
+ 
+     fn merge_record(&self, id: &NodeId) -> pim_core::Result<Option<NodeRecord>> {
+@@ -1611,10 +1654,16 @@
+         let extra = overlay.map_or(0, BTreeMap::len);
+         let mut page: BTreeMap<NodeId, Node> = self.native(|r| {
+             let ids = r.scan_ids(ns, after, limit + extra)?;
+-            Ok(r.records(Some(&ids))?
+-                .into_iter()
+-                .filter_map(|(id, rec)| rec.visible().cloned().map(|n| (id, n)))
+-                .collect())
++            // Same filters as `scan_ids`, bounded by its last id: exactly
++            // the scanned ids, in one bulk statement per child table.
++            match ids.last() {
++                None => Ok(BTreeMap::new()),
++                Some(last) => Ok(r
++                    .visible_range(ns, after, Some(last))?
++                    .into_iter()
++                    .map(|n| (n.id, n))
++                    .collect()),
++            }
+         })?;
+         if let Some(over) = overlay {
+             for (id, d) in over {
+@@ -1660,5 +1709,82 @@
+ 
+     fn edge(&self, from: &NodeId, id: &EdgeId) -> pim_core::Result<Option<Edge>> {
+         Ok(self.outgoing(from)?.into_iter().find(|e| &e.id == id))
++    }
++
++    fn nodes_in(&self, ns: &Namespace) -> pim_core::Result<Vec<Node>> {
++        if !self.plain() {
++            return pim_core::read::scan_all(self, Some(ns));
++        }
++        Ok(self.native(|r| r.visible_range(Some(ns), None, None))?)
+     }
++
++    fn all_nodes(&self) -> pim_core::Result<Vec<Node>> {
++        if !self.plain() {
++            return pim_core::read::scan_all(self, None);
++        }
++        Ok(self.native(|r| r.visible_range(None, None, None))?)
++    }
++
++    fn live_node_ids(&self, ns: &Namespace) -> pim_core::Result<Vec<NodeId>> {
++        if !self.plain() {
++            return Ok(self
++                .nodes_in(ns)?
++                .into_iter()
++                .filter(|n| !n.tombstoned)
++                .map(|n| n.id)
++                .collect());
++        }
++        Ok(self.native(|r| r.live_node_ids(ns))?)
++    }
++
++    /// Bulk adjacency of committed state; `None` inside a write
++    /// transaction (the overlay is merged by the point reads).
++    fn namespace_adjacency(
++        &self,
++        ns: &Namespace,
++    ) -> pim_core::Result<Option<pim_core::read::NamespaceAdjacency>> {
++        if !self.plain() {
++            return Ok(None);
++        }
++        Ok(Some(self.native(|r| r.namespace_adjacency(ns))?))
++    }
++
++    /// One native read-only transaction around `f` (nested calls join it).
++    /// Inside a write transaction the session holds the store's writer
++    /// lock, so committed state cannot change and `f` runs directly.
++    fn read_snapshot(&self, f: &mut dyn FnMut() -> pim_core::Result<()>) -> pim_core::Result<()> {
++        if self.snapshot.get() || !self.plain() {
++            return f();
++        }
++        self.read_fault()?;
++        let repo = self.repo();
++        repo.control("BEGIN TRANSACTION READ ONLY")?;
++        repo.note_read_txn();
++        self.snapshot.set(true);
++        let guard = SnapshotGuard { s: self };
++        let r = f();
++        drop(guard);
++        match r {
++            Ok(()) => Ok(self.repo().control("COMMIT")?),
++            Err(e) => {
++                let _ = self.repo().control("ROLLBACK");
++                Err(e)
++            }
++        }
++    }
+ }
++
++/// Clears the snapshot flag; if the snapshot body panicked, also rolls the
++/// read-only transaction back so the connection stays usable.
++struct SnapshotGuard<'a, 's> {
++    s: &'a Session<'s>,
++}
++
++impl Drop for SnapshotGuard<'_, '_> {
++    fn drop(&mut self) {
++        self.s.snapshot.set(false);
++        if std::thread::panicking() {
++            let _ = self.s.repo().control("ROLLBACK");
++        }
++    }
++}
+--- a/crates/pim-core/src/read.rs
++++ b/crates/pim-core/src/read.rs
+@@ -17,10 +17,22 @@
+ //!
+ //! [`Projection`] is the reference implementation (it never fails);
+ //! [`crate::Store`] implements it over its transaction-owned working view.
++//!
++//! # Whole logical reads
++//!
++//! A logical read made of many primitives (readiness is the main one) runs
++//! inside [`GraphRead::read_snapshot`], so a backend that has a native
++//! snapshot serves every primitive from one consistent state even while
++//! other clients commit. A backend may also serve whole-namespace reads in
++//! bulk ([`GraphRead::nodes_in`], [`GraphRead::namespace_adjacency`],
++//! [`GraphRead::live_node_ids`]) and a remote backend may answer a coarse
++//! [`GraphRead::readiness_view`] in one round trip. The defaults fall back
++//! to the point primitives, so results are identical either way.
+ 
+-use std::collections::BTreeSet;
++use std::collections::{BTreeMap, BTreeSet};
+ 
+ use crate::Result;
++use crate::appspec::readiness::{ReadinessQuery, ReadinessView};
+ use crate::ids::{EdgeId, Namespace, NodeId};
+ use crate::merge::{NodeRecord, Projection};
+ use crate::model::{Edge, Node};
+@@ -28,6 +40,21 @@
+ /// Page size used by the default whole-set reads.
+ pub const SCAN_PAGE: usize = 512;
+ 
++/// Live adjacency of one namespace, loaded in one bulk read.
++///
++/// Exact for every node whose namespace is `ns`: `outgoing[id]` equals
++/// [`GraphRead::outgoing`]`(id)` and `incoming[id]` holds the same edges as
++/// [`GraphRead::incoming`]`(id)` (a missing key means no live edges). It
++/// says nothing about nodes of other namespaces; callers fall back to the
++/// point primitives for those.
++#[derive(Clone, Debug, Default, PartialEq, Eq)]
++pub struct NamespaceAdjacency {
++    /// Live outgoing edges keyed by owner, each list sorted by edge id.
++    pub outgoing: BTreeMap<NodeId, Vec<Edge>>,
++    /// Live edges keyed by target, each list ordered by `(from, edge id)`.
++    pub incoming: BTreeMap<NodeId, Vec<Edge>>,
++}
++
+ /// Fallible, owned reads of materialized graph state.
+ pub trait GraphRead {
+     /// A visible (created) node, tombstoned or not. Skeletons are `None`.
+@@ -68,8 +95,40 @@
+     /// Every visible node in every namespace, in id order.
+     fn all_nodes(&self) -> Result<Vec<Node>> {
+         scan_all(self, None)
++    }
++
++    /// Ids of the live (visible, not tombstoned) nodes of `ns`, in id order.
++    fn live_node_ids(&self, ns: &Namespace) -> Result<Vec<NodeId>> {
++        Ok(self
++            .nodes_in(ns)?
++            .into_iter()
++            .filter(|n| !n.tombstoned)
++            .map(|n| n.id)
++            .collect())
++    }
++
++    /// The live adjacency of `ns` in one bulk read, or `None` when this
++    /// backend has no cheaper form than the point primitives (the default).
++    fn namespace_adjacency(&self, _ns: &Namespace) -> Result<Option<NamespaceAdjacency>> {
++        Ok(None)
++    }
++
++    /// Run `f` so that every read it makes through `self` observes one
++    /// consistent state. The default runs `f` directly (correct for
++    /// backends without concurrent writers, such as a [`Projection`]); a
++    /// native backend opens one read-only snapshot around it. Errors from
++    /// `f` or from opening/closing the snapshot are returned.
++    fn read_snapshot(&self, f: &mut dyn FnMut() -> Result<()>) -> Result<()> {
++        f()
+     }
+ 
++    /// Readiness of a namespace plus the display data its callers render
++    /// (titles, live ids for prefixes), computed in one snapshot. A remote
++    /// backend answers it in one round trip.
++    fn readiness_view(&self, q: &ReadinessQuery) -> Result<ReadinessView> {
++        crate::appspec::readiness::readiness_view(self, q)
++    }
++
+     /// True if `to` can reach `from` following live edges whose type is in
+     /// `types` (so adding `from -> to` would close a cycle), or if
+     /// `from == to`. Same semantics as [`Projection::would_cycle`].
+@@ -96,7 +155,10 @@
+     }
+ }
+ 
+-fn scan_all<R: GraphRead + ?Sized>(r: &R, ns: Option<&Namespace>) -> Result<Vec<Node>> {
++/// Page through [`GraphRead::scan_nodes`] (the default whole-set read; a
++/// backend overriding [`GraphRead::nodes_in`] can still use it as its
++/// fallback).
++pub fn scan_all<R: GraphRead + ?Sized>(r: &R, ns: Option<&Namespace>) -> Result<Vec<Node>> {
+     let mut out: Vec<Node> = Vec::new();
+     loop {
+         let page = r.scan_nodes(ns, out.last().map(|n| &n.id), SCAN_PAGE)?;
+@@ -175,6 +237,24 @@
+     fn closes_cycle(&self, from: &NodeId, to: &NodeId, types: &BTreeSet<String>) -> Result<bool> {
+         (**self).closes_cycle(from, to, types)
+     }
++    fn nodes_in(&self, ns: &Namespace) -> Result<Vec<Node>> {
++        (**self).nodes_in(ns)
++    }
++    fn all_nodes(&self) -> Result<Vec<Node>> {
++        (**self).all_nodes()
++    }
++    fn live_node_ids(&self, ns: &Namespace) -> Result<Vec<NodeId>> {
++        (**self).live_node_ids(ns)
++    }
++    fn namespace_adjacency(&self, ns: &Namespace) -> Result<Option<NamespaceAdjacency>> {
++        (**self).namespace_adjacency(ns)
++    }
++    fn read_snapshot(&self, f: &mut dyn FnMut() -> Result<()>) -> Result<()> {
++        (**self).read_snapshot(f)
++    }
++    fn readiness_view(&self, q: &ReadinessQuery) -> Result<ReadinessView> {
++        (**self).readiness_view(q)
++    }
+ }
+ 
+ impl<R: GraphRead + ?Sized> GraphRead for &R {
+@@ -204,4 +284,22 @@
+     fn closes_cycle(&self, from: &NodeId, to: &NodeId, types: &BTreeSet<String>) -> Result<bool> {
+         (**self).closes_cycle(from, to, types)
+     }
++    fn nodes_in(&self, ns: &Namespace) -> Result<Vec<Node>> {
++        (**self).nodes_in(ns)
++    }
++    fn all_nodes(&self) -> Result<Vec<Node>> {
++        (**self).all_nodes()
++    }
++    fn live_node_ids(&self, ns: &Namespace) -> Result<Vec<NodeId>> {
++        (**self).live_node_ids(ns)
++    }
++    fn namespace_adjacency(&self, ns: &Namespace) -> Result<Option<NamespaceAdjacency>> {
++        (**self).namespace_adjacency(ns)
++    }
++    fn read_snapshot(&self, f: &mut dyn FnMut() -> Result<()>) -> Result<()> {
++        (**self).read_snapshot(f)
++    }
++    fn readiness_view(&self, q: &ReadinessQuery) -> Result<ReadinessView> {
++        (**self).readiness_view(q)
++    }
+ }
+--- a/crates/pim-core/src/appspec/readiness.rs
++++ b/crates/pim-core/src/appspec/readiness.rs
+@@ -130,27 +130,189 @@
+     !node.gate_resolved_by.is_empty()
+ }
+ 
++/// Gate predicate of a [`ReadinessQuery`], in a form that can cross a
++/// process boundary (a closure cannot).
++#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
++#[serde(tag = "rule", rename_all = "snake_case")]
++pub enum GateRule {
++    /// [`gate_resolved`]: a `GateResolve` has been folded.
++    Resolved,
++    /// [`gate_resolved`] or [`crate::gate::gate_satisfied`] at `now_ms`
++    /// (what the app `readiness` verb uses).
++    ResolvedOrSatisfiedAt {
++        /// Evaluation time, milliseconds since the epoch.
++        now_ms: i64,
++    },
++}
++
++impl GateRule {
++    /// Evaluate the rule for a gate node.
++    pub fn holds(&self, node: &Node) -> bool {
++        match self {
++            GateRule::Resolved => gate_resolved(node),
++            GateRule::ResolvedOrSatisfiedAt { now_ms } => {
++                gate_resolved(node) || crate::gate::gate_satisfied(node, *now_ms)
++            }
++        }
++    }
++}
++
++/// A coarse readiness request: everything needed to evaluate readiness and
++/// the data its renderers need, in one snapshot and (remotely) one round trip.
++#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
++pub struct ReadinessQuery {
++    /// The bound app spec.
++    pub spec: AppSpec,
++    /// Namespace to evaluate.
++    pub ns: Namespace,
++    /// Gate predicate.
++    pub gate: GateRule,
++    /// Also return titles and live ids for display.
++    #[serde(default)]
++    pub display: bool,
++    /// Title properties, first present wins (only with `display`).
++    #[serde(default)]
++    pub title_props: Vec<String>,
++}
++
++/// Result of a [`ReadinessQuery`], all read from one snapshot.
++#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
++pub struct ReadinessView {
++    /// The readiness report.
++    pub report: ReadinessReport,
++    /// Title of every ready or blocked node (`display` only): the first
++    /// present `title_props` value if it is a string, else `""`.
++    #[serde(default)]
++    pub titles: BTreeMap<NodeId, String>,
++    /// Live node ids per namespace (`display` only) for the evaluated
++    /// namespace and every namespace holding a blocker, in id order; enough
++    /// to compute shortest unique prefixes of every displayed id.
++    #[serde(default)]
++    pub live_ids: BTreeMap<Namespace, Vec<NodeId>>,
++}
++
+ /// Readiness of every node in `ns` using the default gate predicate
+ /// ([`gate_resolved`]). Every graph read is fallible: a storage error is
+ /// returned, never treated as an absent (unsatisfied) node or an empty
+-/// adjacency list.
++/// adjacency list. Served by [`GraphRead::readiness_view`], so a remote
++/// backend answers it in one round trip and a native one in one snapshot.
+ pub fn readiness<R: GraphRead + ?Sized>(
+     spec: &AppSpec,
+     read: &R,
+     ns: &Namespace,
+ ) -> Result<ReadinessReport> {
+-    readiness_with(spec, read, ns, &gate_resolved)
++    let q = ReadinessQuery {
++        spec: spec.clone(),
++        ns: ns.clone(),
++        gate: GateRule::Resolved,
++        display: false,
++        title_props: Vec::new(),
++    };
++    Ok(read.readiness_view(&q)?.report)
+ }
+ 
+ /// Readiness of every node in `ns`; `gate_satisfied` decides whether a
+ /// gate node (per the spec's `gate_kinds` / `gate_labels`) that is not yet
+-/// done has been satisfied.
++/// done has been satisfied. Runs inside [`GraphRead::read_snapshot`]. An
++/// arbitrary closure cannot be sent to a remote owner, so over a remote
++/// backend without a snapshot this makes point reads; prefer
++/// [`GraphRead::readiness_view`] with a [`GateRule`].
+ pub fn readiness_with<R: GraphRead + ?Sized>(
+     spec: &AppSpec,
+     read: &R,
+     ns: &Namespace,
+     gate_satisfied: &dyn Fn(&Node) -> bool,
+ ) -> Result<ReadinessReport> {
++    let mut out = None;
++    read.read_snapshot(&mut || {
++        out = Some(evaluate(spec, read, ns, gate_satisfied)?.0);
++        Ok(())
++    })?;
++    out.ok_or_else(|| crate::Error::Internal("read snapshot did not run".into()))
++}
++
++/// The default [`GraphRead::readiness_view`]: evaluate `q` inside one
++/// [`GraphRead::read_snapshot`].
++pub fn readiness_view<R: GraphRead + ?Sized>(
++    read: &R,
++    q: &ReadinessQuery,
++) -> Result<ReadinessView> {
++    let mut out = None;
++    read.read_snapshot(&mut || {
++        out = Some(view_in(read, q)?);
++        Ok(())
++    })?;
++    out.ok_or_else(|| crate::Error::Internal("read snapshot did not run".into()))
++}
++
++fn view_in<R: GraphRead + ?Sized>(read: &R, q: &ReadinessQuery) -> Result<ReadinessView> {
++    let gate = |n: &Node| q.gate.holds(n);
++    let (report, nodes, mut eval_nodes) = evaluate(&q.spec, read, &q.ns, &gate)?;
++    let mut view = ReadinessView {
++        report,
++        ..ReadinessView::default()
++    };
++    if !q.display {
++        return Ok(view);
++    }
++    let shown = view.report.nodes.values().filter(|n| n.ready || n.blocked);
++    for n in shown {
++        let title = nodes
++            .get(&n.id)
++            .and_then(|node| q.title_props.iter().find_map(|p| node.props.get(p)))
++            .and_then(serde_json::Value::as_str)
++            .unwrap_or("")
++            .to_string();
++        view.titles.insert(n.id, title);
++    }
++    view.live_ids.insert(
++        q.ns.clone(),
++        nodes
++            .values()
++            .filter(|n| !n.tombstoned)
++            .map(|n| n.id)
++            .collect(),
++    );
++    // Namespaces of blockers outside `ns` (their nodes were already read
++    // while evaluating; absent/skeleton blockers display in full).
++    let mut other: BTreeSet<Namespace> = BTreeSet::new();
++    for b in view.report.nodes.values().flat_map(|n| &n.blockers) {
++        if nodes.contains_key(&b.node) {
++            continue;
++        }
++        let node = match eval_nodes.remove(&b.node) {
++            Some(n) => n,
++            None => read.node(&b.node)?,
++        };
++        if let Some(node) = node
++            && node.ns != q.ns
++        {
++            other.insert(node.ns);
++        }
++    }
++    for ns in other {
++        let ids = read.live_node_ids(&ns)?;
++        view.live_ids.insert(ns, ids);
++    }
++    Ok(view)
++}
++
++type Evaluated = (
++    ReadinessReport,
++    BTreeMap<NodeId, Node>,
++    BTreeMap<NodeId, Option<Node>>,
++);
++
++/// Evaluate readiness of `ns`. Returns the report, the namespace's visible
++/// nodes and the out-of-namespace nodes read along the way.
++fn evaluate<R: GraphRead + ?Sized>(
++    spec: &AppSpec,
++    read: &R,
++    ns: &Namespace,
++    gate_satisfied: &dyn Fn(&Node) -> bool,
++) -> Result<Evaluated> {
++    let nodes: BTreeMap<NodeId, Node> = read.nodes_in(ns)?.into_iter().map(|n| (n.id, n)).collect();
++    let adjacency = read.namespace_adjacency(ns)?;
+     let mut eval = Eval {
+         spec,
+         read,
+@@ -160,14 +322,18 @@
+             .iter()
+             .filter_map(|e| e.readiness_role().map(|r| (e.name.clone(), r)))
+             .collect(),
++        nodes: &nodes,
++        adjacency,
++        outside: BTreeMap::new(),
++        satisfied: BTreeMap::new(),
+         memo: BTreeMap::new(),
+         visiting: BTreeSet::new(),
+         cycles: BTreeSet::new(),
+     };
+     let mut report = ReadinessReport::default();
+-    for node in read.nodes_in(ns)?.into_iter().filter(|n| !n.tombstoned) {
++    for node in nodes.values().filter(|n| !n.tombstoned) {
+         let blockers = eval.blockers(&node.id)?;
+-        let status = AppSpec::effective_status(&node).to_string();
++        let status = AppSpec::effective_status(node).to_string();
+         let blocked = !blockers.is_empty();
+         let ready = !blocked
+             && spec.readiness.actionable_statuses.contains(&status)
+@@ -184,8 +350,9 @@
+             },
+         );
+     }
+-    report.cycles = eval.cycles;
+-    Ok(report)
++    report.cycles = std::mem::take(&mut eval.cycles);
++    let outside = std::mem::take(&mut eval.outside);
++    Ok((report, nodes, outside))
+ }
+ 
+ struct Eval<'a, R: ?Sized> {
+@@ -193,6 +360,14 @@
+     read: &'a R,
+     gate_satisfied: &'a dyn Fn(&Node) -> bool,
+     roles: BTreeMap<String, ReadinessRole>,
++    /// Visible nodes of the evaluated namespace (read once).
++    nodes: &'a BTreeMap<NodeId, Node>,
++    /// Bulk adjacency of the namespace, when the backend provides it.
++    adjacency: Option<crate::read::NamespaceAdjacency>,
++    /// Nodes outside the namespace read during this pass (None = absent).
++    outside: BTreeMap<NodeId, Option<Node>>,
++    /// Memoised `satisfied` results.
++    satisfied: BTreeMap<NodeId, bool>,
+     memo: BTreeMap<NodeId, Vec<Blocker>>,
+     visiting: BTreeSet<NodeId>,
+     cycles: BTreeSet<NodeId>,
+@@ -208,20 +383,59 @@
+         r.gate_kinds.contains(&node.kind) || node.labels.iter().any(|l| r.gate_labels.contains(l))
+     }
+ 
++    /// Live outgoing edges of `id`: from the bulk adjacency for a node of
++    /// the namespace, else a point read.
++    fn outgoing(&self, id: &NodeId) -> Result<Vec<crate::model::Edge>> {
++        match &self.adjacency {
++            Some(a) if self.nodes.contains_key(id) => {
++                Ok(a.outgoing.get(id).cloned().unwrap_or_default())
++            }
++            _ => self.read.outgoing(id),
++        }
++    }
++
++    /// Live incoming edges of `id` (bulk for a node of the namespace).
++    fn incoming(&self, id: &NodeId) -> Result<Vec<crate::model::Edge>> {
++        match &self.adjacency {
++            Some(a) if self.nodes.contains_key(id) => {
++                Ok(a.incoming.get(id).cloned().unwrap_or_default())
++            }
++            _ => self.read.incoming(id),
++        }
++    }
++
+     /// `Ok(false)` for a genuinely absent node (conservative); a read
+-    /// error propagates.
+-    fn satisfied(&self, id: &NodeId) -> Result<bool> {
+-        let Some(node) = self.read.node(id)? else {
+-            return Ok(false);
++    /// error propagates. Memoised per pass.
++    fn satisfied(&mut self, id: &NodeId) -> Result<bool> {
++        if let Some(s) = self.satisfied.get(id) {
++            return Ok(*s);
++        }
++        let node = match self.nodes.get(id) {
++            Some(n) => Some(n.clone()),
++            None => match self.outside.get(id) {
++                Some(n) => n.clone(),
++                None => {
++                    let n = self.read.node(id)?;
++                    self.outside.insert(*id, n.clone());
++                    n
++                }
++            },
+         };
+-        Ok(node.tombstoned
+-            || self
+-                .spec
+-                .readiness
+-                .done_statuses
+-                .iter()
+-                .any(|s| s == AppSpec::effective_status(&node))
+-            || (self.is_gate(&node) && (self.gate_satisfied)(&node)))
++        let s = match node {
++            None => false,
++            Some(node) => {
++                node.tombstoned
++                    || self
++                        .spec
++                        .readiness
++                        .done_statuses
++                        .iter()
++                        .any(|s| s == AppSpec::effective_status(&node))
++                    || (self.is_gate(&node) && (self.gate_satisfied)(&node))
++            }
++        };
++        self.satisfied.insert(*id, s);
++        Ok(s)
+     }
+ 
+     fn blockers(&mut self, id: &NodeId) -> Result<Vec<Blocker>> {
+@@ -235,7 +449,7 @@
+         }
+         let mut out = BTreeSet::new();
+         let mut parents = Vec::new();
+-        for e in self.read.outgoing(id)? {
++        for e in self.outgoing(id)? {
+             match self.role(&e.ty) {
+                 Some(ReadinessRole::Dependency) => {
+                     if !self.satisfied(&e.to)? {
+@@ -248,7 +462,7 @@
+                     }
+                 }
+                 Some(ReadinessRole::Children) => {
+-                    for c in self.read.incoming(&e.to)? {
++                    for c in self.incoming(&e.to)? {
+                         if self.role(&c.ty) == Some(ReadinessRole::Parent)
+                             && !self.satisfied(&c.from)?
+                         {
+@@ -265,7 +479,7 @@
+                 _ => {}
+             }
+         }
+-        for e in self.read.incoming(id)? {
++        for e in self.incoming(id)? {
+             if self.role(&e.ty) == Some(ReadinessRole::Blocker) && !self.satisfied(&e.from)? {
+                 out.insert(Blocker {
+                     node: e.from,
+--- a/crates/pim-owner/src/wire.rs
++++ b/crates/pim-owner/src/wire.rs
+@@ -19,7 +19,7 @@
+ use crate::error::{OwnerError, Result};
+ 
+ /// Owner protocol version. Client and owner must match exactly.
+-pub const PROTOCOL_VERSION: u32 = 1;
++pub const PROTOCOL_VERSION: u32 = 2;
+ /// Default request frame bound.
+ pub const DEFAULT_MAX_MESSAGE: u64 = 16 * 1024 * 1024;
+ /// Client-side bound on response frames (exports can be large).
+@@ -304,6 +304,11 @@
+     Outgoing { id: NodeId },
+     /// Incoming edges.
+     Incoming { id: NodeId },
++    /// Coarse readiness (protocol 2): the whole readiness pass plus its
++    /// display data, evaluated owner-side in one native snapshot.
++    Readiness {
++        query: Box<pim_core::appspec::readiness::ReadinessQuery>,
++    },
+     /// Working clock lamport.
+     Clock,
+     /// Committed clock lamport.
+--- a/crates/pim-owner/src/owner.rs
++++ b/crates/pim-owner/src/owner.rs
+@@ -1216,6 +1216,9 @@
+             ),
+             Request::Outgoing { id } => reply_core(self.session.outgoing(&id).map(to_value)),
+             Request::Incoming { id } => reply_core(self.session.incoming(&id).map(to_value)),
++            Request::Readiness { query } => {
++                reply_core(self.session.readiness_view(&query).map(to_value))
++            }
+             Request::Clock => reply_store(self.session.clock().map(|c| json!(c.lamport()))),
+             Request::CommittedClock => {
+                 reply_store(self.session.committed_clock().map(|c| json!(c.lamport())))
+--- a/crates/pim-owner/src/client.rs
++++ b/crates/pim-owner/src/client.rs
+@@ -538,6 +538,7 @@
+             replica: ReplicaId::new(self.opts.replica.clone()),
+             client: Mutex::new(self),
+             in_txn: false,
++            calls: std::sync::atomic::AtomicU64::new(0),
+         }
+     }
+ }
+@@ -627,6 +628,8 @@
+     client: Mutex<Client>,
+     replica: ReplicaId,
+     in_txn: bool,
++    /// Requests sent by this session (instrumentation).
++    calls: std::sync::atomic::AtomicU64,
+ }
+ 
+ fn ce(e: OwnerError) -> pim_core::Error {
+@@ -635,8 +638,16 @@
+ 
+ impl RemoteSession {
+     fn call<T: DeserializeOwned>(&self, req: &Request) -> Result<T> {
++        self.calls
++            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+         let mut c = self.client.lock().unwrap_or_else(|p| p.into_inner());
+         c.typed(req)
++    }
++
++    /// Requests this session has sent to the owner (instrumentation for
++    /// the query contracts).
++    pub fn request_count(&self) -> u64 {
++        self.calls.load(std::sync::atomic::Ordering::Relaxed)
+     }
+ 
+     /// This session's writer replica.
+@@ -781,6 +792,17 @@
+     fn edge(&self, from: &NodeId, id: &EdgeId) -> pim_core::Result<Option<Edge>> {
+         Ok(self.outgoing(from)?.into_iter().find(|e| &e.id == id))
+     }
++
++    /// One round trip: the owner evaluates the query in one snapshot.
++    fn readiness_view(
++        &self,
++        q: &pim_core::appspec::readiness::ReadinessQuery,
++    ) -> pim_core::Result<pim_core::appspec::readiness::ReadinessView> {
++        self.call(&Request::Readiness {
++            query: Box::new(q.clone()),
++        })
++        .map_err(ce)
++    }
+ }
+ 
+ impl Transactional for RemoteSession {
+--- a/crates/pim-app/src/builtins/readiness.rs
++++ b/crates/pim-app/src/builtins/readiness.rs
+@@ -8,8 +8,8 @@
+ 
+ use std::collections::BTreeMap;
+ 
+-use pim_core::appspec::readiness::{NodeReadiness, gate_resolved, readiness_with};
+-use pim_core::gate::{gate_satisfied, now_ms};
++use pim_core::appspec::readiness::{GateRule, NodeReadiness, ReadinessQuery};
++use pim_core::gate::now_ms;
+ use pim_core::{AppSpec, Error, GraphRead, Namespace, Result};
+ use serde::Serialize;
+ use serde_json::Value;
+@@ -57,16 +57,6 @@
+     cycles: Vec<String>,
+ }
+ 
+-fn title<R: GraphRead + ?Sized>(n: &NodeReadiness, store: &R) -> Result<String> {
+-    Ok(store
+-        .node(&n.id)?
+-        .as_ref()
+-        .and_then(|node| node.props.get("title").or(node.props.get("text")))
+-        .and_then(Value::as_str)
+-        .unwrap_or("")
+-        .to_string())
+-}
+-
+ /// Run readiness over the resolved namespace.
+ pub fn run(cx: &mut Context, explain: bool) -> Result<(Value, String)> {
+     let resolved = cx.enter_user()?.clone();
+@@ -92,9 +82,17 @@
+ ) -> Result<(Value, String)> {
+     // Gate state: a folded GateResolve, or the gate module's composition
+     // over recorded condition results and timers at the current time.
+-    let now = now_ms();
+-    let gate = |n: &pim_core::Node| gate_resolved(n) || gate_satisfied(n, now);
+-    let report = readiness_with(spec, store, ns, &gate)?;
++    // One coarse read (design D7): readiness, titles and the live ids for
++    // display prefixes come from one snapshot (one owner round trip).
++    let view = store.readiness_view(&ReadinessQuery {
++        spec: spec.clone(),
++        ns: ns.clone(),
++        gate: GateRule::ResolvedOrSatisfiedAt { now_ms: now_ms() },
++        display: true,
++        title_props: vec!["title".into(), "text".into()],
++    })?;
++    let report = view.report;
++    let title = |n: &NodeReadiness| view.titles.get(&n.id).cloned().unwrap_or_default();
+ 
+     let ready: Vec<NodeReadiness> = report.nodes.values().filter(|n| n.ready).cloned().collect();
+     let blocked: Vec<NodeReadiness> = report
+@@ -104,14 +102,14 @@
+         .cloned()
+         .collect();
+ 
+-    let ids = NodeIds::new(store)?;
++    let ids = NodeIds::from_groups(view.live_ids);
+     let mut human = format!("{} ready ({}):", ready.len(), spec.app.name);
+     for n in &ready {
+         human.push_str(&format!(
+             "\n  {} [{}] {}",
+             ids.display(&n.id),
+             n.kind,
+-            title(n, store)?
++            title(n)
+         ));
+     }
+     if explain {
+@@ -126,7 +124,7 @@
+                 "\n  {} [{}] {} <- {}",
+                 ids.display(&n.id),
+                 n.kind,
+-                title(n, store)?,
++                title(n),
+                 by.join(", ")
+             ));
+         }
+--- a/crates/pim-app/src/store.rs
++++ b/crates/pim-app/src/store.rs
+@@ -164,6 +164,13 @@
+             groups.entry(node.ns.clone()).or_default().push(node.id);
+         }
+         groups.entry(ns.clone()).or_default().extend(planned);
++        Ok(Self::from_groups(groups))
++    }
++
++    /// Prefixes from live ids already grouped by namespace (e.g. the
++    /// `live_ids` of a readiness view read in the same snapshot). Ids in
++    /// different namespaces never make each other's prefixes longer.
++    pub fn from_groups(groups: BTreeMap<Namespace, Vec<NodeId>>) -> Self {
+         let mut prefixes = BTreeMap::new();
+         for mut ids in groups.into_values() {
+             ids.sort_unstable();
+@@ -189,7 +196,7 @@
+                 prefixes.insert(*id, hex[i][..len].to_owned());
+             }
+         }
+-        Ok(Self { prefixes })
++        Self { prefixes }
+     }
+ 
+     /// A shortest unique prefix, or full hex for missing/deleted nodes.
+--- a/crates/pim-app/src/ladybug.rs
++++ b/crates/pim-app/src/ladybug.rs
+@@ -20,6 +20,7 @@
+ use std::mem::ManuallyDrop;
+ use std::sync::Arc;
+ 
++use pim_core::appspec::readiness::{ReadinessQuery, ReadinessView};
+ use pim_core::{
+     AppSpec, ApplyReport, CommandStore, CommitReport, Edge, EdgeId, GraphRead, Mutation, Namespace,
+     Node, NodeId, NodeRecord, ReplicaId, Result, SavepointId, Transactional,
+@@ -130,7 +131,28 @@
+     }
+     fn edge(&self, from: &NodeId, id: &EdgeId) -> Result<Option<Edge>> {
+         self.s().edge(from, id)
++    }
++    fn nodes_in(&self, ns: &Namespace) -> Result<Vec<Node>> {
++        self.s().nodes_in(ns)
++    }
++    fn all_nodes(&self) -> Result<Vec<Node>> {
++        self.s().all_nodes()
++    }
++    fn live_node_ids(&self, ns: &Namespace) -> Result<Vec<NodeId>> {
++        self.s().live_node_ids(ns)
++    }
++    fn namespace_adjacency(
++        &self,
++        ns: &Namespace,
++    ) -> Result<Option<pim_core::read::NamespaceAdjacency>> {
++        self.s().namespace_adjacency(ns)
+     }
++    fn read_snapshot(&self, f: &mut dyn FnMut() -> Result<()>) -> Result<()> {
++        self.s().read_snapshot(f)
++    }
++    fn readiness_view(&self, q: &ReadinessQuery) -> Result<ReadinessView> {
++        self.s().readiness_view(q)
++    }
+ }
+ 
+ impl Transactional for LadybugLocal {
+@@ -248,6 +270,10 @@
+     fn edge(&self, from: &NodeId, id: &EdgeId) -> Result<Option<Edge>> {
+         self.session.edge(from, id)
+     }
++    /// One owner round trip, evaluated owner-side in one snapshot (D7).
++    fn readiness_view(&self, q: &ReadinessQuery) -> Result<ReadinessView> {
++        self.session.readiness_view(q)
++    }
+ }
+ 
+ impl Transactional for OwnerSession {
+--- a/crates/pim-core/tests/storage_contract.rs
++++ b/crates/pim-core/tests/storage_contract.rs
+@@ -450,12 +450,30 @@
+         (Fault::Outgoing, 0),
+         (Fault::Outgoing, 1),
+         (Fault::Incoming, 0),
+-        (Fault::Node, 0),
+     ] {
+         let r = FaultyRead::new(&proj, Some(fault), after);
+         let err = readiness(&spec, &r, &n).unwrap_err();
+         assert_eq!(err.code(), "internal_error", "{fault:?}/{after}");
+     }
++
++    // `node()` failures. Since plan ladybugdb-query-memory-repair design D7
++    // readiness reads the namespace's nodes once (`nodes_in`) and looks up
++    // only nodes outside it with `node()`, so the fixture needs a blocker
++    // in another namespace for `node()` to be reached at all.
++    let other = Namespace::new("other");
++    let x = s
++        .apply(&other, vec![Mutation::create("task", title("x"))])
++        .unwrap()
++        .created[0];
++    s.apply(&n, vec![Mutation::edge_add(b, x, "blocks", Props::new())])
++        .unwrap();
++    let proj = s.projection().clone();
++    let ok = FaultyRead::new(&proj, None, 0);
++    assert!(readiness(&spec, &ok, &n).unwrap().is_blocked(&b));
++    let r = FaultyRead::new(&proj, Some(Fault::Node), 0);
++    let err = readiness(&spec, &r, &n).unwrap_err();
++    assert_eq!(err.code(), "internal_error", "Node/0: {err}");
++    assert!(err.to_string().contains("injected"), "{err}");
+ }
+ 
+ #[test]
+--- a/crates/pim-ladybug/tests/query_read_contract.rs
++++ b/crates/pim-ladybug/tests/query_read_contract.rs
+@@ -0,0 +1,657 @@
++//! query_read_contract: read-path contract of the repaired Ladybug store
++//! (plan `ladybugdb-query-memory-repair`, node `repair-queries`, design
++//! D1/D2/D3/D7).
++//!
++//! * D2: the exact point-read statements (`repo::point_read_statements`)
++//!   use a primary-key scan; a negative control shows the check detects the
++//!   old `IN $ids` full node-table scan.
++//! * D1: statements are prepared once per session (connection lifetime),
++//!   bounded LRU; a point read on a warm session prepares nothing.
++//! * D3: the narrow visible read and the full merge record both match the
++//!   Rust reference projection (visible values and hidden merge state).
++//! * D7: readiness, nodes, adjacency and live ids match the reference; a
++//!   readiness pass is one read transaction whose statement count does not
++//!   grow with the namespace; it observes one snapshot while other sessions
++//!   commit and checkpoint; storage errors are errors (never empty / not
++//!   found); a write transaction's own pending writes are visible.
++
++use std::collections::{BTreeMap, BTreeSet};
++
++use pim_core::appspec::readiness::{GateRule, ReadinessQuery, ReadinessView, readiness};
++use pim_core::model::{Edge, Node, Op, Props};
++use pim_core::{
++    ActorId, AppSpec, GraphRead, Iota, Journal, MemoryJournal, Mutation, Namespace, NodeId,
++    NodeRecord, Projection, ReplicaId, Store, Transactional,
++};
++use pim_ladybug::{EngineConfig, Fault, LadybugStore, Session};
++use serde_json::json;
++
++const ISSUE: &str = include_str!(concat!(
++    env!("CARGO_MANIFEST_DIR"),
++    "/../../apps/compat/issue.toml"
++));
++
++fn spec() -> AppSpec {
++    AppSpec::from_toml(ISSUE).unwrap()
++}
++
++fn ns(s: &str) -> Namespace {
++    Namespace::new(s)
++}
++
++fn titled(t: &str) -> Props {
++    serde_json::from_value(json!({ "title": t })).unwrap()
++}
++
++fn cfg() -> EngineConfig {
++    EngineConfig::default()
++}
++
++fn create(s: &mut Session<'_>, n: &str, kind: &str, props: Props) -> NodeId {
++    s.apply(&ns(n), vec![Mutation::create(kind, props)])
++        .unwrap()
++        .created[0]
++}
++
++fn on(s: &mut Session<'_>, n: &str, id: NodeId, op: Op) {
++    s.apply(&ns(n), vec![Mutation::on(id, op)]).unwrap();
++}
++
++fn edge(s: &mut Session<'_>, n: &str, from: NodeId, to: NodeId, ty: &str) {
++    s.apply(&ns(n), vec![Mutation::edge_add(from, to, ty, Props::new())])
++        .unwrap();
++}
++
++fn query(display: bool, gate: GateRule, n: &str) -> ReadinessQuery {
++    ReadinessQuery {
++        spec: spec(),
++        ns: ns(n),
++        gate,
++        display,
++        title_props: vec!["title".into(), "text".into()],
++    }
++}
++
++/// A history covering labels (add/remove), props (`title` and `text`),
++/// comments, gates (resolved and not), close, tombstone, edge removal,
++/// dependency / parent / children roles, a cross-namespace blocker and a
++/// skeleton (an iota folded without its create) that owns an edge and
++/// blocks a visible node.
++fn build(store: &LadybugStore) {
++    let mut w = store.session(ReplicaId::new("w")).unwrap();
++    let t1 = create(&mut w, "work", "task", titled("T1"));
++    let t2 = create(&mut w, "work", "task", titled("T2"));
++    let t3 = create(&mut w, "work", "task", titled("T3 done"));
++    let g1 = create(&mut w, "work", "gate", titled("G open"));
++    let g2 = create(&mut w, "work", "gate", titled("G resolved"));
++    let t4 = create(&mut w, "work", "task", titled("T4"));
++    let t5 = create(&mut w, "work", "task", titled("T5"));
++    let t6 = create(&mut w, "work", "task", titled("T6 gone"));
++    let t7 = create(&mut w, "work", "task", titled("T7"));
++    let t8 = create(
++        &mut w,
++        "work",
++        "task",
++        serde_json::from_value(json!({"text": "T8 text"})).unwrap(),
++    );
++    let ep = create(&mut w, "work", "epic", titled("Epic"));
++    let ch = create(&mut w, "work", "task", titled("Child"));
++    let wt = create(&mut w, "work", "task", titled("Waiter"));
++    let o1 = create(&mut w, "other", "task", titled("Other open"));
++    let _o2 = create(&mut w, "other", "task", titled("Other 2"));
++    edge(&mut w, "work", t1, o1, "blocks");
++    edge(&mut w, "work", t2, t3, "blocks");
++    on(&mut w, "work", t3, Op::Close { reason: None });
++    edge(&mut w, "work", t4, g1, "blocks");
++    edge(&mut w, "work", t5, g2, "blocks");
++    on(
++        &mut w,
++        "work",
++        g2,
++        Op::GateResolve {
++            by: ActorId::new("op"),
++        },
++    );
++    edge(&mut w, "work", t7, t6, "blocks");
++    on(&mut w, "work", t6, Op::Tombstone);
++    edge(&mut w, "work", ch, ep, "parent-child");
++    edge(&mut w, "work", wt, ep, "waits-for");
++    on(&mut w, "work", t1, Op::LabelAdd { label: "x".into() });
++    on(&mut w, "work", t1, Op::LabelAdd { label: "y".into() });
++    on(&mut w, "work", t1, Op::LabelRemove { label: "y".into() });
++    on(
++        &mut w,
++        "work",
++        t1,
++        Op::Comment {
++            body: "hello".into(),
++        },
++    );
++    on(
++        &mut w,
++        "work",
++        t2,
++        Op::Set {
++            field: "score".into(),
++            value: json!(3),
++        },
++    );
++    edge(&mut w, "work", t8, t2, "blocks");
++    let removed = w.outgoing(&t8).unwrap()[0].id;
++    on(&mut w, "work", t8, Op::EdgeRemove { id: removed });
++    edge(&mut w, "work", t8, t1, "related");
++
++    // Skeleton: a scratch store makes S (with a label and an edge S -> U)
++    // and U (blocked by S); importing everything but S's create leaves S a
++    // skeleton in `store`.
++    let scratch = LadybugStore::memory(&cfg()).unwrap();
++    let mut x = scratch.session(ReplicaId::new("x")).unwrap();
++    let s = create(&mut x, "work", "task", titled("Skeleton"));
++    let u = create(&mut x, "work", "task", titled("U"));
++    on(&mut x, "work", s, Op::LabelAdd { label: "z".into() });
++    edge(&mut x, "work", s, u, "related");
++    edge(&mut x, "work", u, s, "blocks");
++    let events: Vec<Iota> = scratch
++        .export()
++        .unwrap()
++        .events()
++        .into_iter()
++        .filter(|i| !(i.target == s && i.op.is_create()))
++        .collect();
++    store.import_events(&events).unwrap();
++}
++
++/// The Rust reference projection of the store's committed journal.
++fn reference(store: &LadybugStore) -> Store<MemoryJournal> {
++    let mut j = MemoryJournal::new();
++    for iota in store.export().unwrap().events() {
++        j.append(&iota.ns, std::slice::from_ref(&iota)).unwrap();
++    }
++    let mut r = Store::open(j, ReplicaId::new("ref")).unwrap();
++    r.rebuild().unwrap();
++    r
++}
++
++fn all_ids(p: &Projection) -> Vec<NodeId> {
++    p.records().map(|r| r.node.id).collect()
++}
++
++/// Every read the contract covers, native vs reference.
++fn assert_parity(s: &Session<'_>, p: &Projection) {
++    let ids = all_ids(p);
++    assert!(
++        p.records().any(|r| r.visible().is_none()),
++        "fixture must contain a skeleton"
++    );
++    for id in &ids {
++        assert_eq!(s.node(id).unwrap(), p.node(id).unwrap(), "node {id}");
++        let a: Option<NodeRecord> = s.merge_record(id).unwrap();
++        assert_eq!(a, p.merge_record(id).unwrap(), "merge_record {id}");
++        assert_eq!(s.outgoing(id).unwrap(), p.outgoing(id).unwrap(), "out {id}");
++        assert_eq!(s.incoming(id).unwrap(), p.incoming(id).unwrap(), "in {id}");
++    }
++    assert_eq!(s.all_nodes().unwrap(), p.all_nodes().unwrap());
++    for n in ["work", "other", "absent"] {
++        let n = ns(n);
++        assert_eq!(s.nodes_in(&n).unwrap(), p.nodes_in(&n).unwrap());
++        assert_eq!(s.live_node_ids(&n).unwrap(), p.live_node_ids(&n).unwrap());
++        // Paged scans with every cursor.
++        let mut after: Option<NodeId> = None;
++        loop {
++            let a = s.scan_nodes(Some(&n), after.as_ref(), 3).unwrap();
++            assert_eq!(a, p.scan_nodes(Some(&n), after.as_ref(), 3).unwrap());
++            if a.len() < 3 {
++                break;
++            }
++            after = a.last().map(|x| x.id);
++        }
++        // Bulk adjacency is exact for every visible node of the namespace.
++        let adj = s.namespace_adjacency(&n).unwrap().expect("plain session");
++        for node in p.nodes_in(&n).unwrap() {
++            let out: Vec<Edge> = adj.outgoing.get(&node.id).cloned().unwrap_or_default();
++            let inc: Vec<Edge> = adj.incoming.get(&node.id).cloned().unwrap_or_default();
++            assert_eq!(out, p.outgoing(&node.id).unwrap(), "bulk out {}", node.id);
++            assert_eq!(inc, p.incoming(&node.id).unwrap(), "bulk in {}", node.id);
++        }
++        for gate in [
++            GateRule::Resolved,
++            GateRule::ResolvedOrSatisfiedAt { now_ms: 1 },
++        ] {
++            for display in [false, true] {
++                let q = ReadinessQuery {
++                    ns: n.clone(),
++                    ..query(display, gate.clone(), "work")
++                };
++                assert_eq!(
++                    s.readiness_view(&q).unwrap(),
++                    p.readiness_view(&q).unwrap(),
++                    "readiness_view {n} {display}"
++                );
++            }
++        }
++        assert_eq!(
++            readiness(&spec(), s, &n).unwrap(),
++            readiness(&spec(), p, &n).unwrap()
++        );
++    }
++}
++
++#[test]
++fn native_reads_match_the_reference_projection_including_hidden_state() {
++    for store in [
++        LadybugStore::memory(&cfg()).unwrap(),
++        LadybugStore::create(tempfile::tempdir().unwrap().keep().join("s"), &cfg()).unwrap(),
++    ] {
++        build(&store);
++        let r = reference(&store);
++        let s = store.session(ReplicaId::new("r")).unwrap();
++        assert_parity(&s, r.projection());
++
++        // The fixture exercises what it claims.
++        let v = s
++            .readiness_view(&query(true, GateRule::Resolved, "work"))
++            .unwrap();
++        let blocked: BTreeSet<String> = v
++            .report
++            .nodes
++            .values()
++            .filter(|n| n.blocked)
++            .map(|n| v.titles[&n.id].clone())
++            .collect();
++        assert_eq!(
++            blocked,
++            BTreeSet::from(["T1".to_string(), "T4".into(), "U".into(), "Waiter".into()])
++        );
++        // Cross-namespace blocker: its namespace's live ids are included.
++        assert!(v.live_ids.contains_key(&ns("other")), "{:?}", v.live_ids);
++        assert_eq!(v.live_ids[&ns("other")].len(), 2);
++        assert!(v.titles.values().any(|t| t == "T8 text"));
++        // A default-sized cache stays within its bound.
++        assert!(s.op_counts().cached_statements <= 64);
++    }
++}
++
++// ---------------------------------------------------------------------------
++// D2: primary-key plans for the exact statements that run.
++
++/// Largest `NumOutputTuples` of any operator in a PROFILE result, and
++/// whether it uses a primary-key scan/lookup.
++fn profile(conn: &lbug::Connection<'_>, q: &str, id: &str) -> (u64, bool) {
++    let mut st = conn.prepare(&format!("PROFILE {q}")).unwrap();
++    let text: String = conn
++        .execute(&mut st, vec![("id", lbug::Value::String(id.into()))])
++        .unwrap()
++        .map(|r| format!("{r:?}"))
++        .collect();
++    let max = text
++        .split("NumOutputTuples: ")
++        .skip(1)
++        .filter_map(|p| {
++            p.chars()
++                .take_while(char::is_ascii_digit)
++                .collect::<String>()
++                .parse::<u64>()
++                .ok()
++        })
++        .max()
++        .unwrap_or(0);
++    (max, text.contains("PRIMARY_KEY"))
++}
++
++#[test]
++fn point_reads_use_primary_key_scans_not_node_table_scans() {
++    const N: usize = 2000;
++    let dir = tempfile::tempdir().unwrap();
++    let path = dir.path().join("store");
++    let ids = {
++        let store = LadybugStore::create(&path, &cfg()).unwrap();
++        let mut s = store.session(ReplicaId::new("w")).unwrap();
++        s.begin().unwrap();
++        let muts = (0..N)
++            .map(|i| Mutation::create("task", titled(&format!("t{i}"))))
++            .collect();
++        let ids = s.apply(&ns("work"), muts).unwrap().created;
++        let edges = (1..N)
++            .map(|i| Mutation::edge_add(ids[i], ids[i - 1], "blocks", Props::new()))
++            .collect();
++        s.apply(&ns("work"), edges).unwrap();
++        s.commit().unwrap();
++        store.checkpoint().unwrap();
++        ids
++    };
++    let db = lbug::Database::new(
++        path.join(pim_ladybug::envelope::DATABASE_FILE),
++        lbug::SystemConfig::default(),
++    )
++    .unwrap();
++    let conn = lbug::Connection::new(&db).unwrap();
++    let probe = ids[N / 2].to_hex();
++    for visible in [false, true] {
++        for q in pim_ladybug::repo::point_read_statements(visible) {
++            let (max, pk) = profile(&conn, &q, &probe);
++            assert!(pk, "no primary-key scan: {q}");
++            assert!(max <= 10, "{max} tuples (table has {N} nodes): {q}");
++        }
++    }
++    // Negative control: the pre-repair singleton `IN` form scans the table.
++    let (max, _) = profile(
++        &conn,
++        "MATCH (n:PimNode) WHERE n.id IN [$id] AND n.has_record RETURN n.id",
++        &probe,
++    );
++    assert!(max >= N as u64, "control should scan {N} nodes, saw {max}");
++}
++
++// ---------------------------------------------------------------------------
++// D1: session-lifetime prepared statements, bounded.
++
++#[test]
++fn statements_are_prepared_once_per_session_and_the_cache_is_bounded() {
++    let store = LadybugStore::memory(&cfg()).unwrap();
++    build(&store);
++    let r = reference(&store);
++    let p = r.projection();
++    let id = p.nodes_in(&ns("work")).unwrap()[0].id;
++
++    let s = store.session(ReplicaId::new("r")).unwrap();
++    let c0 = s.op_counts();
++    s.node(&id).unwrap();
++    let c1 = s.op_counts();
++    assert_eq!(c1.prepares - c0.prepares, 7, "cold visible read");
++    for _ in 0..5 {
++        assert_eq!(s.node(&id).unwrap(), p.node(&id).unwrap());
++    }
++    let c2 = s.op_counts();
++    assert_eq!(c2.prepares, c1.prepares, "warm reads prepare nothing");
++    assert_eq!(c2.executions - c1.executions, 5 * 7);
++    assert_eq!(c2.read_transactions - c1.read_transactions, 5);
++    s.merge_record(&id).unwrap();
++    let c3 = s.op_counts();
++    s.merge_record(&id).unwrap();
++    let c4 = s.op_counts();
++    assert_eq!(c4.prepares, c3.prepares);
++    assert_eq!(c4.executions - c3.executions, 7);
++
++    // A tiny bound evicts (LRU) and still returns correct results.
++    let t = store.session(ReplicaId::new("t")).unwrap();
++    t.set_statement_cache_entries(3);
++    assert_parity(&t, p);
++    assert!(t.op_counts().cached_statements <= 3);
++
++    // Statement reuse never serves stale data: a warm session sees a
++    // later commit from another session (cache invalidation is by
++    // snapshot, not by statement).
++    let mut w = store.session(ReplicaId::new("w2")).unwrap();
++    on(
++        &mut w,
++        "work",
++        id,
++        Op::Set {
++            field: "title".into(),
++            value: json!("changed"),
++        },
++    );
++    assert_eq!(
++        s.node(&id).unwrap().unwrap().props["title"],
++        json!("changed")
++    );
++}
++
++// ---------------------------------------------------------------------------
++// D7: one snapshot, bounded statements.
++
++fn chain(store: &LadybugStore, n: &str, len: usize) {
++    let mut w = store.session(ReplicaId::new("c")).unwrap();
++    w.begin().unwrap();
++    let muts = (0..len)
++        .map(|i| Mutation::create("task", titled(&format!("{n}{i}"))))
++        .collect();
++    let ids = w.apply(&ns(n), muts).unwrap().created;
++    let edges = (1..len)
++        .map(|i| Mutation::edge_add(ids[i], ids[i - 1], "blocks", Props::new()))
++        .collect();
++    w.apply(&ns(n), edges).unwrap();
++    w.commit().unwrap();
++}
++
++/// Only the point primitives (the pre-repair access shape), for counting.
++struct PointsOnly<'a, 's>(&'a Session<'s>);
++
++impl GraphRead for PointsOnly<'_, '_> {
++    fn node(&self, id: &NodeId) -> pim_core::Result<Option<Node>> {
++        self.0.node(id)
++    }
++    fn merge_record(&self, id: &NodeId) -> pim_core::Result<Option<NodeRecord>> {
++        self.0.merge_record(id)
++    }
++    fn scan_nodes(
++        &self,
++        ns: Option<&Namespace>,
++        after: Option<&NodeId>,
++        limit: usize,
++    ) -> pim_core::Result<Vec<Node>> {
++        self.0.scan_nodes(ns, after, limit)
++    }
++    fn outgoing(&self, id: &NodeId) -> pim_core::Result<Vec<Edge>> {
++        self.0.outgoing(id)
++    }
++    fn incoming(&self, id: &NodeId) -> pim_core::Result<Vec<Edge>> {
++        self.0.incoming(id)
++    }
++}
++
++#[test]
++fn readiness_is_one_read_transaction_with_statements_independent_of_size() {
++    let store = LadybugStore::memory(&cfg()).unwrap();
++    chain(&store, "small", 20);
++    chain(&store, "large", 200);
++    let s = store.session(ReplicaId::new("r")).unwrap();
++    let mut per_ns = BTreeMap::new();
++    for n in ["small", "large"] {
++        for display in [false, true] {
++            // Warm the statement cache, then count.
++            s.readiness_view(&query(display, GateRule::Resolved, n))
++                .unwrap();
++            let a = s.op_counts();
++            let v = s
++                .readiness_view(&query(display, GateRule::Resolved, n))
++                .unwrap();
++            let b = s.op_counts();
++            assert_eq!(b.read_transactions - a.read_transactions, 1, "{n}");
++            assert_eq!(b.prepares, a.prepares, "{n}: warm pass prepared");
++            per_ns.insert((n, display), b.executions - a.executions);
++            assert_eq!(v.report.ready_ids().len(), 1, "{n}: chain head");
++        }
++    }
++    // nodes_in (7 bulk statements) + adjacency (2): nothing per node.
++    for (k, v) in &per_ns {
++        assert_eq!(*v, 9, "{k:?}");
++    }
++    // The point-primitive shape it replaces grows with the namespace
++    // (outgoing + incoming per node, plus paged scans).
++    let p = PointsOnly(&s);
++    let a = s.op_counts();
++    p.readiness_view(&query(false, GateRule::Resolved, "large"))
++        .unwrap();
++    let b = s.op_counts();
++    assert!(
++        b.executions - a.executions > 2 * 200,
++        "point shape executed {}",
++        b.executions - a.executions
++    );
++    // Same answer either way.
++    assert_eq!(
++        p.readiness_view(&query(true, GateRule::Resolved, "large"))
++            .unwrap(),
++        s.readiness_view(&query(true, GateRule::Resolved, "large"))
++            .unwrap()
++    );
++}
++
++#[test]
++fn a_snapshot_is_stable_across_concurrent_commits_and_checkpoints() {
++    let dir = tempfile::tempdir().unwrap();
++    let store = LadybugStore::create(dir.path().join("s"), &cfg()).unwrap();
++    build(&store);
++    let r = store.session(ReplicaId::new("r")).unwrap();
++    let mut w = store.session(ReplicaId::new("w")).unwrap();
++    let before = r
++        .readiness_view(&query(true, GateRule::Resolved, "work"))
++        .unwrap();
++    let mut added = None;
++    r.read_snapshot(&mut || {
++        let a = r.nodes_in(&ns("work"))?;
++        let id = create(&mut w, "work", "task", titled("late"));
++        store.checkpoint().unwrap();
++        added = Some(id);
++        assert_eq!(r.nodes_in(&ns("work"))?, a, "snapshot moved");
++        assert_eq!(r.node(&id)?, None, "uncommitted-for-snapshot node seen");
++        let v = r.readiness_view(&query(true, GateRule::Resolved, "work"))?;
++        assert_eq!(v, before);
++        Ok(())
++    })
++    .unwrap();
++    let added = added.unwrap();
++    assert!(r.node(&added).unwrap().is_some(), "after the snapshot");
++    let after = r
++        .readiness_view(&query(true, GateRule::Resolved, "work"))
++        .unwrap();
++    assert!(after.report.is_ready(&added));
++}
++
++#[test]
++fn readiness_never_observes_half_of_a_concurrent_command() {
++    const PAIRS: usize = 25;
++    let dir = tempfile::tempdir().unwrap();
++    let store = LadybugStore::create(dir.path().join("s"), &cfg()).unwrap();
++    let check = |v: &ReadinessView| {
++        let role = |t: &str| v.titles.values().filter(|x| x.starts_with(t)).count();
++        let (ts, ds) = (role("t"), role("d"));
++        // Every pair is all-or-nothing: each t is blocked by its d.
++        let blocked = v.report.nodes.values().filter(|n| n.blocked).count();
++        assert_eq!(v.report.nodes.len(), 2 * blocked, "{v:?}");
++        assert_eq!(v.live_ids[&ns("pairs")].len(), v.report.nodes.len());
++        let _ = (ts, ds);
++    };
++    std::thread::scope(|sc| {
++        let st = &store;
++        let writer = sc.spawn(move || {
++            let mut w = st.session(ReplicaId::new("w")).unwrap();
++            for i in 0..PAIRS {
++                w.begin().unwrap();
++                let ids = w
++                    .apply(
++                        &ns("pairs"),
++                        vec![
++                            Mutation::create("task", titled(&format!("t{i}"))),
++                            Mutation::create("task", titled(&format!("d{i}"))),
++                        ],
++                    )
++                    .unwrap()
++                    .created;
++                w.apply(
++                    &ns("pairs"),
++                    vec![Mutation::edge_add(ids[0], ids[1], "blocks", Props::new())],
++                )
++                .unwrap();
++                w.commit().unwrap();
++                if i % 5 == 4 {
++                    st.checkpoint().unwrap();
++                }
++            }
++        });
++        let reader = sc.spawn(move || {
++            let r = st.session(ReplicaId::new("r")).unwrap();
++            let mut seen = BTreeSet::new();
++            loop {
++                let done = writer.is_finished();
++                let v = r
++                    .readiness_view(&query(true, GateRule::Resolved, "pairs"))
++                    .unwrap();
++                // `display` lists blocked and ready nodes only; d nodes are
++                // ready, t nodes blocked: count from the report.
++                assert_eq!(
++                    v.report.nodes.values().filter(|n| n.ready).count(),
++                    v.report.nodes.values().filter(|n| n.blocked).count()
++                );
++                check(&v);
++                seen.insert(v.report.nodes.len());
++                if done {
++                    assert_eq!(v.report.nodes.len(), 2 * PAIRS);
++                    return seen;
++                }
++            }
++        });
++        let seen = reader.join().unwrap();
++        assert!(seen.len() >= 2, "reader overlapped the writer: {seen:?}");
++    });
++}
++
++// ---------------------------------------------------------------------------
++// Errors are errors; write transactions see their own writes.
++
++#[test]
++fn storage_errors_propagate_and_the_session_stays_usable() {
++    let store = LadybugStore::memory(&cfg()).unwrap();
++    build(&store);
++    let s = store.session(ReplicaId::new("r")).unwrap();
++    let q = query(true, GateRule::Resolved, "work");
++    let baseline = s.readiness_view(&q).unwrap();
++    let id = *baseline.report.nodes.keys().next().unwrap();
++
++    store.inject_fault(Some(Fault::ReadFailure));
++    assert!(s.node(&id).is_err());
++    assert!(s.merge_record(&id).is_err());
++    assert!(s.nodes_in(&ns("work")).is_err());
++    assert!(s.all_nodes().is_err());
++    assert!(s.live_node_ids(&ns("work")).is_err());
++    assert!(s.namespace_adjacency(&ns("work")).is_err());
++    assert!(s.readiness_view(&q).is_err());
++    assert!(readiness(&spec(), &s, &ns("work")).is_err());
++    assert!(s.read_snapshot(&mut || Ok(())).is_err());
++
++    // Failure part-way through one snapshot (after 1..6 native reads).
++    for n in 1..6 {
++        store.inject_fault(Some(Fault::ReadFailureAfter(n)));
++        assert!(s.readiness_view(&q).is_err(), "after {n}");
++        store.inject_fault(None);
++        assert_eq!(s.readiness_view(&q).unwrap(), baseline, "after {n}");
++    }
++
++    // An error from the body is returned unchanged; the snapshot ends.
++    let e = s
++        .read_snapshot(&mut || Err(pim_core::Error::NotFound("body".into())))
++        .unwrap_err();
++    assert!(matches!(e, pim_core::Error::NotFound(ref m) if m == "body"));
++    assert_eq!(s.readiness_view(&q).unwrap(), baseline);
++}
++
++#[test]
++fn a_write_transaction_reads_its_own_pending_state() {
++    let store = LadybugStore::memory(&cfg()).unwrap();
++    build(&store);
++    let mut w = store.session(ReplicaId::new("w")).unwrap();
++    let other = store.session(ReplicaId::new("o")).unwrap();
++    let q = query(true, GateRule::Resolved, "work");
++    let committed = other.readiness_view(&q).unwrap();
++    let head = committed.report.ready_ids()[0];
++
++    w.begin().unwrap();
++    let n = create(&mut w, "work", "task", titled("pending"));
++    edge(&mut w, "work", head, n, "blocks");
++    assert!(w.namespace_adjacency(&ns("work")).unwrap().is_none());
++    assert!(w.nodes_in(&ns("work")).unwrap().iter().any(|x| x.id == n));
++    assert!(w.live_node_ids(&ns("work")).unwrap().contains(&n));
++    let inside = w.readiness_view(&q).unwrap();
++    assert!(inside.report.is_blocked(&head));
++    assert!(inside.report.is_ready(&n));
++    assert_eq!(other.readiness_view(&q).unwrap(), committed, "isolation");
++    w.commit().unwrap();
++    assert_eq!(w.readiness_view(&q).unwrap(), inside);
++    assert_eq!(other.readiness_view(&q).unwrap(), inside);
++
++    // Per-pass memo is not reused across passes: closing the blocker
++    // unblocks the head on the next pass.
++    on(&mut w, "work", n, Op::Close { reason: None });
++    assert!(!other.readiness_view(&q).unwrap().report.is_blocked(&head));
++}
+--- a/crates/pim-owner/tests/query_snapshot_contract.rs
++++ b/crates/pim-owner/tests/query_snapshot_contract.rs
+@@ -0,0 +1,351 @@
++//! query_snapshot_contract: owner-side coarse readiness (plan
++//! `ladybugdb-query-memory-repair`, node `repair-queries`, design D7).
++//!
++//! * A client's readiness pass is ONE owner request (`Request::Readiness`,
++//!   protocol 2), evaluated owner-side in one native snapshot, instead of
++//!   one RPC per graph primitive.
++//! * The result equals the Rust reference projection of the owner's own
++//!   export (typed parity), including titles and live ids for display.
++//! * Concurrent commits from another client are never half-observed.
++//! * A transaction's own pending writes are visible to it, not to others.
++//! * Namespace boundaries hold; an owner that is gone is an error, never an
++//!   empty report.
++
++use std::path::{Path, PathBuf};
++use std::process::{Command, Stdio};
++
++use pim_core::appspec::readiness::{GateRule, ReadinessQuery, ReadinessView};
++use pim_core::model::Props;
++use pim_core::{
++    AppSpec, GraphRead, Iota, Journal, MemoryJournal, Mutation, Namespace, NodeId, ReplicaId,
++    Store, Transactional,
++};
++use pim_owner::client::OwnerCommand;
++use pim_owner::{Client, ClientOptions, RemoteSession, Runtime};
++use serde_json::{Value, json};
++
++const BIN: &str = env!("CARGO_BIN_EXE_pim-owner");
++const ISSUE: &str = include_str!(concat!(
++    env!("CARGO_MANIFEST_DIR"),
++    "/../../apps/compat/issue.toml"
++));
++
++struct Env {
++    _tmp: tempfile::TempDir,
++    root: PathBuf,
++    rt: PathBuf,
++    st: PathBuf,
++    stores: std::sync::Mutex<Vec<PathBuf>>,
++}
++
++impl Env {
++    fn new() -> Env {
++        let tmp = tempfile::Builder::new()
++            .prefix("qs")
++            .tempdir_in("/tmp")
++            .unwrap();
++        let root = std::fs::canonicalize(tmp.path()).unwrap();
++        Env {
++            rt: root.join("rt"),
++            st: root.join("st"),
++            root,
++            _tmp: tmp,
++            stores: Default::default(),
++        }
++    }
++
++    fn cmd(&self, args: &[&str]) -> Command {
++        let mut c = Command::new(BIN);
++        c.args(args)
++            .env("PIM_OWNER_RUNTIME_DIR", &self.rt)
++            .env("PIM_OWNER_STATE_DIR", &self.st)
++            .env_remove("PIM_OWNER_FAULT")
++            .stdin(Stdio::null());
++        c
++    }
++
++    fn init(&self, name: &str) -> PathBuf {
++        let p = self.root.join(name);
++        let out = self
++            .cmd(&["init", "--store-dir", p.to_str().unwrap()])
++            .output()
++            .unwrap();
++        assert!(out.status.success(), "init: {out:?}");
++        self.stores.lock().unwrap().push(p.clone());
++        p
++    }
++
++    fn session(&self, store: &Path, replica: &str) -> RemoteSession {
++        let mut o = ClientOptions::new(replica);
++        o.runtime = Some(Runtime::at(self.rt.clone(), self.st.clone()).unwrap());
++        o.owner = Some(OwnerCommand::new(BIN, &["serve"]).unwrap());
++        o.serve_args = vec!["--idle-timeout-ms".into(), "60000".into()];
++        Client::connect(store, o).unwrap().into_session()
++    }
++
++    fn stop(&self, store: &Path) {
++        let _ = self
++            .cmd(&[
++                "stop",
++                "--store-dir",
++                store.to_str().unwrap(),
++                "--wait-ms",
++                "5000",
++            ])
++            .stdout(Stdio::null())
++            .status();
++    }
++}
++
++impl Drop for Env {
++    fn drop(&mut self) {
++        for s in self.stores.lock().unwrap().iter() {
++            if s.exists() {
++                self.stop(s);
++            }
++        }
++    }
++}
++
++fn ns(s: &str) -> Namespace {
++    Namespace::new(s)
++}
++
++fn titled(t: &str) -> Props {
++    serde_json::from_value(json!({ "title": t })).unwrap()
++}
++
++fn query(n: &str, display: bool) -> ReadinessQuery {
++    ReadinessQuery {
++        spec: AppSpec::from_toml(ISSUE).unwrap(),
++        ns: ns(n),
++        gate: GateRule::ResolvedOrSatisfiedAt { now_ms: 1 },
++        display,
++        title_props: vec!["title".into(), "text".into()],
++    }
++}
++
++/// One committed command creating `titles` in `n`; returns their ids.
++fn create(s: &mut RemoteSession, n: &str, titles: &[&str]) -> Vec<NodeId> {
++    s.begin().unwrap();
++    let ids = s
++        .apply(
++            &ns(n),
++            titles
++                .iter()
++                .map(|t| Mutation::create("task", titled(t)))
++                .collect(),
++        )
++        .unwrap()
++        .created;
++    s.commit().unwrap();
++    ids
++}
++
++fn edges(s: &mut RemoteSession, n: &str, e: &[(NodeId, NodeId, &str)]) {
++    s.begin().unwrap();
++    s.apply(
++        &ns(n),
++        e.iter()
++            .map(|(a, b, t)| Mutation::edge_add(*a, *b, *t, Props::new()))
++            .collect(),
++    )
++    .unwrap();
++    s.commit().unwrap();
++}
++
++/// Reference projection of the owner's consistent export.
++fn reference(s: &RemoteSession) -> Store<MemoryJournal> {
++    let v: Value = s.with_client(|c| c.export()).unwrap();
++    let events: Vec<Iota> = serde_json::from_value(v["events"].clone()).unwrap();
++    let mut j = MemoryJournal::new();
++    for i in &events {
++        j.append(&i.ns, std::slice::from_ref(i)).unwrap();
++    }
++    let mut r = Store::open(j, ReplicaId::new("ref")).unwrap();
++    r.rebuild().unwrap();
++    r
++}
++
++/// Same answer through point RPCs (the pre-repair access shape).
++struct PointRpc<'a>(&'a RemoteSession);
++
++impl GraphRead for PointRpc<'_> {
++    fn node(&self, id: &NodeId) -> pim_core::Result<Option<pim_core::Node>> {
++        self.0.node(id)
++    }
++    fn merge_record(&self, id: &NodeId) -> pim_core::Result<Option<pim_core::NodeRecord>> {
++        self.0.merge_record(id)
++    }
++    fn scan_nodes(
++        &self,
++        ns: Option<&Namespace>,
++        after: Option<&NodeId>,
++        limit: usize,
++    ) -> pim_core::Result<Vec<pim_core::Node>> {
++        self.0.scan_nodes(ns, after, limit)
++    }
++    fn outgoing(&self, id: &NodeId) -> pim_core::Result<Vec<pim_core::Edge>> {
++        self.0.outgoing(id)
++    }
++    fn incoming(&self, id: &NodeId) -> pim_core::Result<Vec<pim_core::Edge>> {
++        self.0.incoming(id)
++    }
++}
++
++#[test]
++fn readiness_is_one_owner_request_with_reference_parity() {
++    let env = Env::new();
++    let store = env.init("s");
++    let mut w = env.session(&store, "w");
++    let work = create(&mut w, "work", &["a", "b", "c", "d"]);
++    let other = create(&mut w, "other", &["o1", "o2"]);
++    edges(
++        &mut w,
++        "work",
++        &[
++            (work[0], work[1], "blocks"),
++            (work[1], other[0], "blocks"),
++            (work[3], work[2], "related"),
++        ],
++    );
++    let r = env.session(&store, "r");
++    let reference = reference(&r);
++    let p = reference.projection();
++
++    for n in ["work", "other", "absent"] {
++        for display in [false, true] {
++            let q = query(n, display);
++            let before = r.request_count();
++            let remote = r.readiness_view(&q).unwrap();
++            assert_eq!(r.request_count() - before, 1, "{n}: one round trip");
++            assert_eq!(remote, p.readiness_view(&q).unwrap(), "{n} parity");
++            let before = r.request_count();
++            let points = PointRpc(&r).readiness_view(&q).unwrap();
++            assert_eq!(points, remote, "{n}: same as point RPCs");
++            if n == "work" {
++                assert!(r.request_count() - before > 4, "point shape is per node");
++            }
++        }
++    }
++    let v = r.readiness_view(&query("work", true)).unwrap();
++    // a <- b <- o1 (other namespace): both a and b blocked.
++    assert!(v.report.is_blocked(&work[0]) && v.report.is_blocked(&work[1]));
++    assert!(v.report.is_ready(&work[2]) && v.report.is_ready(&work[3]));
++    assert_eq!(v.titles[&work[0]], "a");
++    // Namespace boundary: `work` holds only work nodes; the other
++    // namespace's live ids come along only because it holds a blocker.
++    assert!(v.report.nodes.keys().all(|id| work.contains(id)));
++    assert_eq!(v.live_ids[&ns("other")], {
++        let mut o = other.clone();
++        o.sort();
++        o
++    });
++    let o = r.readiness_view(&query("other", true)).unwrap();
++    assert!(o.report.nodes.keys().all(|id| other.contains(id)));
++    assert!(!o.live_ids.contains_key(&ns("work")));
++}
++
++#[test]
++fn concurrent_commits_are_never_half_observed_by_a_readiness_pass() {
++    const PAIRS: usize = 15;
++    let env = Env::new();
++    let store = env.init("s");
++    let mut w = env.session(&store, "w");
++    let r = env.session(&store, "r");
++    let check = |v: &ReadinessView| {
++        let ready = v.report.nodes.values().filter(|n| n.ready).count();
++        let blocked = v.report.nodes.values().filter(|n| n.blocked).count();
++        assert_eq!(ready, blocked, "half a pair: {v:?}");
++        assert_eq!(v.report.nodes.len(), ready + blocked);
++        assert_eq!(v.live_ids[&ns("pairs")].len(), v.report.nodes.len());
++    };
++    std::thread::scope(|sc| {
++        let writer = sc.spawn(move || {
++            for i in 0..PAIRS {
++                w.begin().unwrap();
++                let ids = w
++                    .apply(
++                        &ns("pairs"),
++                        vec![
++                            Mutation::create("task", titled(&format!("t{i}"))),
++                            Mutation::create("task", titled(&format!("d{i}"))),
++                        ],
++                    )
++                    .unwrap()
++                    .created;
++                w.apply(
++                    &ns("pairs"),
++                    vec![Mutation::edge_add(ids[0], ids[1], "blocks", Props::new())],
++                )
++                .unwrap();
++                w.commit().unwrap();
++            }
++        });
++        let mut sizes = std::collections::BTreeSet::new();
++        loop {
++            let done = writer.is_finished();
++            let v = r.readiness_view(&query("pairs", true)).unwrap();
++            check(&v);
++            sizes.insert(v.report.nodes.len());
++            if done {
++                assert_eq!(v.report.nodes.len(), 2 * PAIRS);
++                break;
++            }
++        }
++        writer.join().unwrap();
++        assert!(sizes.len() >= 2, "reader overlapped the writer: {sizes:?}");
++    });
++}
++
++#[test]
++fn a_transaction_sees_its_own_pending_writes_and_others_do_not() {
++    let env = Env::new();
++    let store = env.init("s");
++    let mut a = env.session(&store, "a");
++    let b = env.session(&store, "b");
++    let head = create(&mut a, "work", &["head"])[0];
++    let q = query("work", true);
++    let committed = b.readiness_view(&q).unwrap();
++    assert!(committed.report.is_ready(&head));
++
++    a.begin().unwrap();
++    let n = a
++        .apply(
++            &ns("work"),
++            vec![Mutation::create("task", titled("pending"))],
++        )
++        .unwrap()
++        .created[0];
++    a.apply(
++        &ns("work"),
++        vec![Mutation::edge_add(head, n, "blocks", Props::new())],
++    )
++    .unwrap();
++    let inside = a.readiness_view(&q).unwrap();
++    assert!(inside.report.is_blocked(&head) && inside.report.is_ready(&n));
++    assert_eq!(inside.titles[&n], "pending");
++    assert_eq!(b.readiness_view(&q).unwrap(), committed, "isolation");
++    a.rollback().unwrap();
++    assert_eq!(a.readiness_view(&q).unwrap(), committed, "rolled back");
++}
++
++#[test]
++fn an_unreachable_owner_is_an_error_not_an_empty_report() {
++    let env = Env::new();
++    let store = env.init("s");
++    let mut w = env.session(&store, "w");
++    create(&mut w, "work", &["x"]);
++    let r = env.session(&store, "r");
++    assert_eq!(
++        r.readiness_view(&query("work", false))
++            .unwrap()
++            .report
++            .nodes
++            .len(),
++        1
++    );
++    env.stop(&store);
++    assert!(r.readiness_view(&query("work", false)).is_err());
++    assert!(r.readiness_view(&query("work", true)).is_err());
++}
+--- a/crates/pim-app/tests/query_app_contract.rs
++++ b/crates/pim-app/tests/query_app_contract.rs
+@@ -0,0 +1,463 @@
++//! query_app_contract: the real app `readiness` verb on LadybugDB (plan
++//! `ladybugdb-query-memory-repair`, node `repair-queries`, design D7).
++//!
++//! History is built only with real app commands (init/bind, node create,
++//! edge add incl. cross-namespace, gate resolve, close). Then:
++//!
++//! * typed parity: the verb's JSON and human output on a `ladybug-memory:`
++//!   store equal the same report over the Rust reference projection of the
++//!   store's own journal, and equal the pre-repair rendering (per-primitive
++//!   `readiness_with` + `NodeIds::new` over every namespace + one `node()`
++//!   per title);
++//! * the owner path (`ladybug:` served by a private owner) gives the same
++//!   output, and a readiness report costs ONE owner request where the
++//!   pre-repair shape costs one per primitive;
++//! * concurrent commands from another client are never half-observed;
++//!   later commits (close, gate resolve) are seen (no stale cache);
++//! * namespace boundaries hold; an unreachable owner is an error.
++
++use std::collections::{BTreeMap, BTreeSet};
++use std::path::{Path, PathBuf};
++use std::time::Duration;
++
++use pim_app::store::{NodeIds, Opened};
++use pim_app::{Context, builtins, dag, node};
++use pim_core::appspec::readiness::{NodeReadiness, gate_resolved, readiness_with};
++use pim_core::gate::{gate_satisfied, now_ms};
++use pim_core::{
++    AppSpec, GraphRead, Iota, Journal, MemoryJournal, Namespace, NodeId, ReplicaId, Store,
++};
++use serde_json::{Value, json};
++
++/// Private owner runtime/state directories for this test binary.
++fn owner_env() -> (PathBuf, PathBuf) {
++    static DIRS: std::sync::OnceLock<(PathBuf, PathBuf)> = std::sync::OnceLock::new();
++    DIRS.get_or_init(|| {
++        use std::os::unix::fs::DirBuilderExt;
++        let base = PathBuf::from(format!(
++            "/tmp/pim-qapp-{}",
++            std::env::var("USER").unwrap_or_default()
++        ));
++        let (rt, st) = (base.join("rt"), base.join("st"));
++        for d in [&base, &rt, &st] {
++            std::fs::DirBuilder::new()
++                .recursive(true)
++                .mode(0o700)
++                .create(d)
++                .unwrap();
++        }
++        // SAFETY: once, under the OnceLock, before any store is opened.
++        unsafe {
++            std::env::set_var("PIM_OWNER_RUNTIME_DIR", &rt);
++            std::env::set_var("PIM_OWNER_STATE_DIR", &st);
++        }
++        (rt, st)
++    })
++    .clone()
++}
++
++fn locator(store: &str, replica: &str) -> pim_app::StoreLocator {
++    pim_app::StoreLocator {
++        store: Some(store.into()),
++        namespace: Some("work".into()),
++        replica: Some(replica.into()),
++        actor: Some("tester".into()),
++        ..pim_app::StoreLocator::default()
++    }
++}
++
++fn create(cx: &mut Context, kind: &str, title: &str) -> String {
++    let (v, _) = node::run_in(
++        &node::NodeCommand::Create(node::CreateArgs {
++            kind: kind.into(),
++            // A gate carries a human-approval gate spec (`pim_core::gate`).
++            props: if kind == "gate" {
++                vec![
++                    r#"gate={"composition":{"mode":"all"},"conditions":[{"id":"approve","kind":"human"}]}"#
++                        .into(),
++                ]
++            } else {
++                vec![]
++            },
++            prop_strs: vec![format!("title={title}")],
++            labels: vec![],
++            by: None,
++        }),
++        cx,
++    )
++    .unwrap();
++    v["node"]["id"].as_str().unwrap().to_string()
++}
++
++fn edge(cx: &mut Context, from: &str, to: &str, ty: &str, to_ns: Option<&str>) {
++    dag::run_edge_in(
++        &dag::EdgeCommand::Add(dag::EdgeAddArgs {
++            from: from.into(),
++            to: to.into(),
++            ty: ty.into(),
++            props: vec![],
++            to_namespace: to_ns.map(Into::into),
++            by: None,
++        }),
++        cx,
++    )
++    .unwrap();
++}
++
++fn events_of(cx: &Context) -> Vec<Iota> {
++    match &cx.handle.opened {
++        Opened::Ladybug(l) => l.store().export().unwrap().events(),
++        _ => panic!("not a local ladybug handle"),
++    }
++}
++
++fn reference(events: &[Iota]) -> Store<MemoryJournal> {
++    let mut j = MemoryJournal::new();
++    for i in events {
++        j.append(&i.ns, std::slice::from_ref(i)).unwrap();
++    }
++    let mut r = Store::open(j, ReplicaId::new("ref")).unwrap();
++    r.rebuild().unwrap();
++    r
++}
++
++fn spec_ns(cx: &mut Context) -> (AppSpec, Namespace) {
++    let r = cx.enter_user().unwrap().clone();
++    (r.spec.unwrap(), r.ns)
++}
++
++/// The pre-repair rendering of the readiness verb (point primitives,
++/// all-namespace id index, one `node()` per title), human text only.
++fn legacy_human<R: GraphRead + ?Sized>(store: &R, ns: &Namespace, spec: &AppSpec) -> String {
++    let now = now_ms();
++    let gate = |n: &pim_core::Node| gate_resolved(n) || gate_satisfied(n, now);
++    let report = readiness_with(spec, store, ns, &gate).unwrap();
++    let title = |n: &NodeReadiness| -> String {
++        store
++            .node(&n.id)
++            .unwrap()
++            .as_ref()
++            .and_then(|node| node.props.get("title").or(node.props.get("text")))
++            .and_then(Value::as_str)
++            .unwrap_or("")
++            .to_string()
++    };
++    let ready: Vec<&NodeReadiness> = report.nodes.values().filter(|n| n.ready).collect();
++    let blocked: Vec<&NodeReadiness> = report.nodes.values().filter(|n| n.blocked).collect();
++    let ids = NodeIds::new(store).unwrap();
++    let mut human = format!("{} ready ({}):", ready.len(), spec.app.name);
++    for n in &ready {
++        human.push_str(&format!(
++            "\n  {} [{}] {}",
++            ids.display(&n.id),
++            n.kind,
++            title(n)
++        ));
++    }
++    human.push_str(&format!("\n{} blocked:", blocked.len()));
++    for n in &blocked {
++        let by: Vec<String> = n
++            .blockers
++            .iter()
++            .map(|b| format!("{} via {}", ids.display(&b.node), b.edge_type))
++            .collect();
++        human.push_str(&format!(
++            "\n  {} [{}] {} <- {}",
++            ids.display(&n.id),
++            n.kind,
++            title(n),
++            by.join(", ")
++        ));
++    }
++    human
++}
++
++struct Fixture {
++    work: BTreeMap<String, String>,
++    other: String,
++}
++
++/// Issue app bound to `work`; a dependency chain, an open and a resolved
++/// gate, a closed blocker, a parent/children epic and a blocker in the
++/// unbound namespace `other`.
++fn build(cx: &mut Context, dir: &Path) -> Fixture {
++    pim_app::init::run_in(cx, dir, Some("issue"), &Default::default()).unwrap();
++    let mut work = BTreeMap::new();
++    for (name, kind) in [
++        ("a", "task"),
++        ("b", "task"),
++        ("c", "task"),
++        ("done", "task"),
++        ("g-open", "gate"),
++        ("g-res", "gate"),
++        ("t-gate", "task"),
++        ("t-res", "task"),
++        ("epic", "epic"),
++        ("child", "task"),
++        ("waiter", "task"),
++        ("x-blocked", "task"),
++    ] {
++        work.insert(name.to_string(), create(cx, kind, name));
++    }
++    cx.locator.namespace = Some("other".into());
++    let other = create(cx, "task", "o-open");
++    cx.locator.namespace = Some("work".into());
++    let w = |k: &str| work[k].clone();
++    edge(cx, &w("a"), &w("b"), "blocks", None);
++    edge(cx, &w("b"), &w("c"), "blocks", None);
++    edge(cx, &w("c"), &w("done"), "blocks", None);
++    edge(cx, &w("t-gate"), &w("g-open"), "blocks", None);
++    edge(cx, &w("t-res"), &w("g-res"), "blocks", None);
++    edge(cx, &w("child"), &w("epic"), "parent-child", None);
++    edge(cx, &w("waiter"), &w("epic"), "waits-for", None);
++    edge(cx, &w("x-blocked"), &other, "blocks", Some("other"));
++    node::run_in(
++        &node::NodeCommand::Close(node::CloseArgs {
++            id: w("done"),
++            reason: None,
++            by: None,
++        }),
++        cx,
++    )
++    .unwrap();
++    builtins::gate_resolve::run(
++        cx,
++        &builtins::gate_resolve::ResolveOpts {
++            gate: w("g-res"),
++            condition: Some("approve".into()),
++            ..Default::default()
++        },
++    )
++    .unwrap();
++    Fixture { work, other }
++}
++
++fn ids_of(v: &Value, key: &str) -> BTreeSet<String> {
++    v[key]
++        .as_array()
++        .unwrap()
++        .iter()
++        .map(|n| n["id"].as_str().unwrap().to_string())
++        .collect()
++}
++
++/// Serve `store` in this process (no owner executable in this crate's
++/// tests); returns the join handle once the owner is ready.
++fn serve(store: &Path) -> std::thread::JoinHandle<pim_owner::Result<pim_owner::ServeOutcome>> {
++    let (rt, st) = owner_env();
++    let mut cfg = pim_owner::OwnerConfig::new(store);
++    cfg.runtime = Some(pim_owner::Runtime::at(rt, st).unwrap());
++    let (tx, rx) = std::sync::mpsc::channel();
++    let h = std::thread::spawn(move || {
++        pim_owner::serve(cfg, move |_| {
++            let _ = tx.send(());
++        })
++    });
++    rx.recv_timeout(Duration::from_secs(30))
++        .expect("owner ready");
++    h
++}
++
++#[test]
++fn readiness_verb_parity_on_memory_and_owner_paths_with_one_owner_request() {
++    owner_env();
++    let tmp = tempfile::tempdir().unwrap();
++    let d = tmp.path();
++    let mut m = pim_app::open(
++        &locator("ladybug-memory:", "r-m"),
++        d,
++        pim_app::OpenMode::Create,
++    )
++    .unwrap();
++    let f = build(&mut m, d);
++    let (spec, ns) = spec_ns(&mut m);
++    assert_eq!(ns, Namespace::new("work"));
++
++    // Memory path vs the Rust reference and vs the pre-repair rendering.
++    let (mv, mh) = builtins::readiness::run(&mut m, true).unwrap();
++    let events = events_of(&m);
++    let reference = reference(&events);
++    let p = reference.projection();
++    let (rv, rh) = builtins::readiness::report(true, p, &ns, &spec).unwrap();
++    assert_eq!(mv, rv, "typed parity with the reference");
++    assert_eq!(mh, rh);
++    assert_eq!(mh, legacy_human(p, &ns, &spec), "pre-repair rendering");
++    let local = match &m.handle.opened {
++        Opened::Ladybug(l) => l,
++        _ => unreachable!(),
++    };
++    assert_eq!(mh, legacy_human(local, &ns, &spec));
++
++    // What the fixture claims.
++    let w = |k: &str| f.work[k].clone();
++    let blocked = ids_of(&mv, "blocked");
++    let ready = ids_of(&mv, "ready");
++    for k in ["a", "b", "t-gate", "x-blocked", "waiter"] {
++        assert!(blocked.contains(&w(k)), "{k} blocked: {mh}");
++    }
++    for k in ["c", "t-res", "child"] {
++        assert!(ready.contains(&w(k)), "{k} ready: {mh}");
++    }
++    // Namespace boundary: only `work` nodes are reported; the `other`
++    // blocker is displayed but never listed as work.
++    let all_work: BTreeSet<String> = f.work.values().cloned().collect();
++    assert!(ready.union(&blocked).all(|id| all_work.contains(id)));
++    assert!(!ready.contains(&f.other) && !blocked.contains(&f.other));
++    let x = mv["blocked"]
++        .as_array()
++        .unwrap()
++        .iter()
++        .find(|n| n["id"] == json!(w("x-blocked")))
++        .unwrap();
++    assert_eq!(x["blockers"][0]["node"], json!(f.other));
++
++    // Owner path: the same journal in a persistent store, served by an
++    // owner; the app opens it as `ladybug:PATH`.
++    let path = d.join("store");
++    pim_ladybug::LadybugStore::create_from_events(
++        &path,
++        &pim_ladybug::EngineConfig::default(),
++        &events,
++        |_| Ok(()),
++    )
++    .unwrap();
++    let owner = serve(&path);
++    let uri = format!("ladybug:{}", path.display());
++    let mut o = pim_app::open(&locator(&uri, "r-o"), d, pim_app::OpenMode::Existing).unwrap();
++    assert!(matches!(o.handle.opened, Opened::Owner(_)));
++    let (ov, oh) = builtins::readiness::run(&mut o, true).unwrap();
++    assert_eq!(ov, mv, "owner path typed parity");
++    assert_eq!(oh, mh);
++
++    // One owner request for the whole report; the per-primitive shape it
++    // replaces makes a request per primitive.
++    let (spec_o, ns_o) = spec_ns(&mut o);
++    let s = match &o.handle.opened {
++        Opened::Owner(s) => s,
++        _ => unreachable!(),
++    };
++    let before = s.remote().request_count();
++    let (v1, h1) = builtins::readiness::report(true, s, &ns_o, &spec_o).unwrap();
++    let coarse = s.remote().request_count() - before;
++    assert_eq!(coarse, 1, "one owner round trip");
++    assert_eq!((v1, h1.clone()), (ov.clone(), oh.clone()));
++    let before = s.remote().request_count();
++    assert_eq!(legacy_human(s, &ns_o, &spec_o), h1);
++    let points = s.remote().request_count() - before;
++    assert!(points > 3 * f.work.len() as u64, "point shape: {points}");
++
++    // Later commits are seen (no stale statement/result cache): resolving
++    // the open gate unblocks its task, closing `c` unblocks `b`.
++    // A second client of the same owner (own connection, replica, actor).
++    let mut writer = pim_app::open(&locator(&uri, "r-w"), d, pim_app::OpenMode::Existing).unwrap();
++    builtins::gate_resolve::run(
++        &mut writer,
++        &builtins::gate_resolve::ResolveOpts {
++            gate: w("g-open"),
++            condition: Some("approve".into()),
++            ..Default::default()
++        },
++    )
++    .unwrap();
++    node::run_in(
++        &node::NodeCommand::Close(node::CloseArgs {
++            id: w("c"),
++            reason: None,
++            by: None,
++        }),
++        &mut writer,
++    )
++    .unwrap();
++    let (v2, _) = builtins::readiness::run(&mut o, true).unwrap();
++    assert!(ids_of(&v2, "ready").contains(&w("t-gate")));
++    assert!(ids_of(&v2, "ready").contains(&w("b")));
++    assert!(ids_of(&v2, "blocked").contains(&w("a")));
++
++    // Concurrent app commands from another client: each adds a blocked
++    // task and its open blocker in one command; a reader never sees half.
++    let base_ready = ids_of(&v2, "ready").len();
++    let base_blocked = ids_of(&v2, "blocked").len();
++    const PAIRS: usize = 10;
++    std::thread::scope(|sc| {
++        let wr = sc.spawn(move || {
++            for i in 0..PAIRS {
++                writer
++                    .transact(|cx| {
++                        let t = create(cx, "task", &format!("t{i}"));
++                        let dd = create(cx, "task", &format!("d{i}"));
++                        edge(cx, &t, &dd, "blocks", None);
++                        Ok(())
++                    })
++                    .unwrap();
++            }
++        });
++        let mut sizes = BTreeSet::new();
++        loop {
++            let done = wr.is_finished();
++            let (v, _) = builtins::readiness::run(&mut o, true).unwrap();
++            let r = ids_of(&v, "ready").len() - base_ready;
++            let b = ids_of(&v, "blocked").len() - base_blocked;
++            assert_eq!(r, b, "half a command observed");
++            sizes.insert(r);
++            if done {
++                assert_eq!(r, PAIRS);
++                break;
++            }
++        }
++        wr.join().unwrap();
++        assert!(sizes.len() >= 2, "reader overlapped the writer: {sizes:?}");
++    });
++
++    // An owner that is gone is an error, never an empty report.
++    let s = match &o.handle.opened {
++        Opened::Owner(s) => s,
++        _ => unreachable!(),
++    };
++    s.remote().with_client(|c| c.shutdown()).unwrap();
++    owner.join().unwrap().unwrap();
++    assert!(builtins::readiness::report(true, s, &ns_o, &spec_o).is_err());
++    assert!(builtins::readiness::run(&mut o, true).is_err());
++}
++
++/// A node shown by the verb but absent from its namespace's live set
++/// (tombstoned) does not affect the ids displayed for live nodes, and the
++/// verb's index equals the all-namespace index the old code built.
++#[test]
++fn display_ids_equal_the_all_namespace_index() {
++    let tmp = tempfile::tempdir().unwrap();
++    let d = tmp.path();
++    let mut m = pim_app::open(
++        &locator("ladybug-memory:", "r-m"),
++        d,
++        pim_app::OpenMode::Create,
++    )
++    .unwrap();
++    let f = build(&mut m, d);
++    let (spec, ns) = spec_ns(&mut m);
++    let local = match &m.handle.opened {
++        Opened::Ladybug(l) => l,
++        _ => unreachable!(),
++    };
++    let view = local
++        .readiness_view(&pim_core::appspec::readiness::ReadinessQuery {
++            spec: spec.clone(),
++            ns: ns.clone(),
++            gate: pim_core::appspec::readiness::GateRule::Resolved,
++            display: true,
++            title_props: vec!["title".into()],
++        })
++        .unwrap();
++    let ours = NodeIds::from_groups(view.live_ids.clone());
++    let all = NodeIds::new(local).unwrap();
++    let shown: BTreeSet<NodeId> = view
++        .report
++        .nodes
++        .values()
++        .filter(|n| n.ready || n.blocked)
++        .flat_map(|n| std::iter::once(n.id).chain(n.blockers.iter().map(|b| b.node)))
++        .collect();
++    assert!(shown.contains(&NodeId::parse(&f.other).unwrap()));
++    for id in shown {
++        assert_eq!(ours.display(&id), all.display(&id), "{id}");
++    }
++}

@@ -1,0 +1,1875 @@
+{
+ "schema": "pim-source-capture/1",
+ "captured_at": "2026-11-17T05:31:47.821155+00:00",
+ "source": {
+  "canonical_path": "/Users/james/workspace/dixson3/pim",
+  "head": "4e6ec4ddd9f83fe423157cf301b92b6bea0505ed",
+  "branch": "main"
+ },
+ "repo": {
+  "canonical_path": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b",
+  "head_before_import": "1dcdd08d611a2c25b00b5d7a90a6d98a97b429c3",
+  "branch": "impl/ladybugdb-option-b",
+  "status_before_import": []
+ },
+ "distinct_canonical_paths": true,
+ "repo_head_is_ancestor_of_source_head": true,
+ "committed_diff_repo_to_source": [
+  "docs/plans/ladybugdb-option-b/execution/attempts/product@baseline-native#1/packet.json",
+  "docs/plans/ladybugdb-option-b/execution/blobs/packets/74ea3dd7998f224887adf963969fec8bd95e7cc8127962a3390a9bb48343a367.json",
+  "docs/plans/ladybugdb-option-b/execution/state.json"
+ ],
+ "included_count": 118,
+ "included": [
+  {
+   "status": " M",
+   "path": "README.md",
+   "source_sha256": "82bf7106212b822dc1b5aea7ae14c6a62303c9e4b48f4e3e9f71141fc830d0e9"
+  },
+  {
+   "status": " D",
+   "path": "apps/guidance.toml",
+   "source_sha256": null
+  },
+  {
+   "status": " D",
+   "path": "apps/issue.toml",
+   "source_sha256": null
+  },
+  {
+   "status": " D",
+   "path": "apps/process.toml",
+   "source_sha256": null
+  },
+  {
+   "status": " D",
+   "path": "apps/provenance.toml",
+   "source_sha256": null
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-app/src/app.rs",
+   "source_sha256": "3d077b1527ab71f53bc806761e23cb468bdb70eb5989bec1544cea1165ed5d10"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-app/src/config.rs",
+   "source_sha256": "00b4fed41d966dfd09efffa22c092929bb7f5800dc44d9eb826be2f3324c1ffd"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-app/src/context.rs",
+   "source_sha256": "624b78f1b1a70546c761c0f6df703be082b61ad13dacd3ed33117b8d874cb074"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-app/src/init.rs",
+   "source_sha256": "ef3db427132cdb7dd7dae5e4cea902b9df2818bcac86b80af1821228e083d351"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-app/tests/document_p2.rs",
+   "source_sha256": "515e24cbf095c6d6e9f5a1419ffa13b7e47dc0eaf5ba3547640c4f02d450ff22"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-app/tests/document_p3.rs",
+   "source_sha256": "d966eedb986a97f3dfbd4164a0ae2bc0fe8e0b6d090f799903695628abc071c9"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-app/tests/document_p4.rs",
+   "source_sha256": "6faef702e7be35132384b38e4a2310157297a76baa21237210aad9ac21b795d9"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-app/tests/document_p5.rs",
+   "source_sha256": "4cd00da659f56558ef580d344a41888a5dff277fa6968b63d6a9eef8b3ebd28a"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-app/tests/document_p6.rs",
+   "source_sha256": "8581eda4538eab88d3de84927bee5b88596e980673a747589e62173e27776332"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-app/tests/short_node_ids.rs",
+   "source_sha256": "51620c6b9e6e30685664f46c6040202ea1c045277b84c6c6a99b31c1bf23e4d4"
+  },
+  {
+   "status": " D",
+   "path": "crates/pim-cli/apps/guidance.toml",
+   "source_sha256": null
+  },
+  {
+   "status": " D",
+   "path": "crates/pim-cli/apps/issue.toml",
+   "source_sha256": null
+  },
+  {
+   "status": " D",
+   "path": "crates/pim-cli/apps/process.toml",
+   "source_sha256": null
+  },
+  {
+   "status": " D",
+   "path": "crates/pim-cli/apps/provenance.toml",
+   "source_sha256": null
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-cli/tests/app_cli.rs",
+   "source_sha256": "eb35f889eac1fba22b05c10dea5eb973ecabfaa58f4da8cb244d442c9eef70d3"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-cli/tests/appcmd_cli.rs",
+   "source_sha256": "adf71e21706cfaddd316a3792090a684988ee8574bf9e73b973d3488a561a459"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-cli/tests/builtin_dispatch.rs",
+   "source_sha256": "b1652505685f4a880f4b983a54ab59591b9478ad05760a9cebd5b53b82514500"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-cli/tests/convenience_cli.rs",
+   "source_sha256": "7883b71255796aa12b3c4fabc381ca9a09ba01b517e4f7a1d9dadbf744cc7170"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-cli/tests/dag_cli.rs",
+   "source_sha256": "ad5f8dc459d1f99af7fd7eef7e63fc88c2c887f4a6aa2d7c69a7fc17d1dc3335"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-cli/tests/doc_cli.rs",
+   "source_sha256": "ae26145c1e15c78626216b426f40d716473c068e66e3795a4dee172bc75fe8a7"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-cli/tests/init_cli.rs",
+   "source_sha256": "aa21792d213e8aa2e38e955ec62aa23f3055cab6feeecc36a61b04925b39be1e"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-cli/tests/node_cli.rs",
+   "source_sha256": "b4d8b949e3348cb1e6b58e24a93b832e93f3aba5792c7d1adc73e2831b449b3f"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-cli/tests/ready.rs",
+   "source_sha256": "a158f888619f0b800f6f3a30118d8797dd1fa74982e0d86117dd5b77bb1d12a6"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-core/src/appspec/commands.rs",
+   "source_sha256": "8c5b741a9586e8ce98db8857dd419fa83188a6feb566efe726ba37fd5c49806b"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-core/tests/appspec_apps.rs",
+   "source_sha256": "e34f23948b5fb6481e04599c9fdbf21dfa99316c75093037a696a2481eeb80dd"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-core/tests/readiness.rs",
+   "source_sha256": "0bb4acb73378e7ed85bbe71edbcef82e383898186b85cbba1f58eae40bf1d9c4"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-document/src/lib.rs",
+   "source_sha256": "c5834e49af7ef9c6613f85167cb02229ab1e468861e8f358c8e51cc5875f771d"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-document/src/vocab.rs",
+   "source_sha256": "b3c8ab6e2c05f7c3b94938bdbb4c5e353739001accce3e65e75e69cd9767d7aa"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-document/tests/app_resolution.rs",
+   "source_sha256": "99a4e1ba6bffa5cd225c2337511b2adcf9baeb8ab91a9674e4039907e8366c53"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-document/tests/appdef.rs",
+   "source_sha256": "654671d33236f8e812d46c74db796092b745571054c93119615dfcc16f89a11d"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-document/tests/common/mod.rs",
+   "source_sha256": "fd8c659f48db36747a956e45141ef63fabde4ef9d4954d320e3125e22aabc656"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-document/tests/format.rs",
+   "source_sha256": "dc7cd24cc1efc3a69e7a55c06202cd3562dd23ed7ec6e667145f34e7131f9a39"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-document/tests/process.rs",
+   "source_sha256": "68ed9035b131df1512366e7c6b765ec2b703922cae2885d96730b23b1a7939ed"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-node/tests/doc_facade.rs",
+   "source_sha256": "31e49d902304b36a3e558975c261234fffabada56f6ed84c22b540663baf39f0"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-py/tests/test_doc.py",
+   "source_sha256": "4d3851cf2f4d70d4956a21109b52691a80e1f595f59aee65f7a49bbc181edd29"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-regression/src/adapter.rs",
+   "source_sha256": "6c96d4e3aa0b2bb65eb6ba430cefca2fb53d429f21922e1132fdd2da2446fcaa"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-regression/src/adversarial.rs",
+   "source_sha256": "99d4d05f05f4003926d9dcee1d2c09da19a25a161c73bdf312b4a05b250e057a"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-regression/src/bin/pim-regression.rs",
+   "source_sha256": "e11403a2bc7adc8b05a9004066b023bc93361e884a91a9947b94607e6bcd9aaa"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-regression/src/controls.rs",
+   "source_sha256": "613dc9ffd629d61ed04cf8311141507639f2e1c43f808201876394a716088387"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-regression/src/defects.rs",
+   "source_sha256": "91f6cf0b032588bf8e9d775795f4a7bc8ab1151b5e4e6b7a446b0b7ebe82fbcd"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-regression/src/derived.rs",
+   "source_sha256": "cfb03198b87925cb80a5e08cd45f20933053b3bcd3ddc862442b6274810247dc"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-regression/src/evidence.rs",
+   "source_sha256": "46083b89f1c807fe95bf84b8d82079b43137004ff05ca407634ceccdb59eeb65"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-regression/src/fixture.rs",
+   "source_sha256": "0646fd3974dbe5e828c1c54eb59ff4e757b526f1812853fae7a9f6bda2fe9f56"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-regression/src/isolation.rs",
+   "source_sha256": "54dcb87b73efece7fcebc11adfb52ccd9e8d08237bb40022c4407e497c30af84"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-regression/src/lib.rs",
+   "source_sha256": "42a8863abbebf13e7394f87e613b890ac2728ab05cc52361e7156b301ace9360"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-regression/src/loader.rs",
+   "source_sha256": "2f5b478750bcf0d371a3b0b0b2906fc91ee2cde0e85c8876e9954e162a14e93c"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-regression/src/oracle.rs",
+   "source_sha256": "d562d985cfedad9ad54dd5f7d33e6cdc6fbeb9bbeb818879655dc22bb10f194f"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-regression/src/replay.rs",
+   "source_sha256": "0a66f27354c9e237334da6ff50fa4789f5edffbc7b952fa41c9e458d2601c763"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-regression/src/result.rs",
+   "source_sha256": "27b3fb96443aa8beea04a75e073e221ddc06ba19e56c88ab566b4b70d2403c86"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-regression/src/runner.rs",
+   "source_sha256": "f5dce47be78e1395dd41afc74d08fdb1d200650daecb38c84c54f10152e28a72"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-regression/src/scratch.rs",
+   "source_sha256": "5c05a59a05167ea55196a03bb555655f6c4d81e337c546da22953b3832dec133"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-regression/src/special.rs",
+   "source_sha256": "b9bf103a2291758bde884baca24d163513bcf15ef26da3f9165fe7826d286192"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-regression/src/surface.rs",
+   "source_sha256": "3711b4da5cc037e2943565c87f1dfcc3028d86532ef702e15476835af7563ea0"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-regression/src/sync.rs",
+   "source_sha256": "8178b6ab4add834f375e4e3bbd511b94b7ad54e8d19266c4e3eb7c3287a1098a"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-regression/tests/backend_matrix.rs",
+   "source_sha256": "636fd367268acc32042edbc45b3e6cacf016ede252304763c64f4562b73732d1"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-regression/tests/exact_stream_persistence.rs",
+   "source_sha256": "8ca6c3ef3b1023cb8fb3c276a67db74acab4892bcb2fd9946c500aaff05d0956"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-regression/tests/report_contract.rs",
+   "source_sha256": "624e080ece8a6dbb605b10eb292fed45ba8d4f9e9499a1aac4c57b0a46fec4d6"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-regression/tests/surface_smoke.rs",
+   "source_sha256": "af1636e0bb23f615346aa56ab68ebe285f31df78b30decc6775465fd5a84be4d"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-rules-probe/src/bin/probe-report.rs",
+   "source_sha256": "e54197f8d935588b7315f4ebf7cb308f3f5f02c0c11df23cc9b8e35a1a7ebd25"
+  },
+  {
+   "status": " M",
+   "path": "crates/pim-rules-probe/src/lib.rs",
+   "source_sha256": "3c1f4bef96b0b5d5bf24dd191da599e1df153c0f60fdb2e32d12b2b5cf8d32fa"
+  },
+  {
+   "status": " M",
+   "path": "docs/overview/content.json",
+   "source_sha256": "467e95fc28b32206775ec1e42d46257842c892dd89d38858b422d0f9508b6d8c"
+  },
+  {
+   "status": " M",
+   "path": "docs/overview/index.html",
+   "source_sha256": "b0b5fe26e19126590060e8d2ed2c0fffcdde5964155e7f1050d2ad084876b70e"
+  },
+  {
+   "status": " M",
+   "path": "docs/overview/overview.md",
+   "source_sha256": "f1f4f5e1619fa7955b00a2f0144f3cc6bdf87392981933c458abea069a214f7d"
+  },
+  {
+   "status": " M",
+   "path": "docs/overview/source-map.json",
+   "source_sha256": "52bbe9ac74050a33ad40e4ad3fb65d276340edf059adf33f670741a9d681e1c4"
+  },
+  {
+   "status": " M",
+   "path": "docs/overview/sources.json",
+   "source_sha256": "794984ae4ef59d96c722bcdc5fe37ec569916a333152561e4fd71fdc30b9f97d"
+  },
+  {
+   "status": " M",
+   "path": "docs/pim-edn/examples/bindings.out",
+   "source_sha256": "13b5eda122ae96232f4623da82a9e086dcfcd3d1dd346103fb1fc2dc2681721c"
+  },
+  {
+   "status": " M",
+   "path": "docs/pim-edn/examples/operations.md.in",
+   "source_sha256": "1f7f8f294113a40060474fbd65d8aa381d1e1781cd60a9b6f4b1b2abb2379610"
+  },
+  {
+   "status": " M",
+   "path": "docs/pim-edn/examples/walkthrough.out",
+   "source_sha256": "c0efd125189c7c5d5528a475ec01eb13290a4b6e7b2bff2f8007dda0ee0e3a22"
+  },
+  {
+   "status": " M",
+   "path": "docs/pim-edn/examples/walkthrough.sh",
+   "source_sha256": "22f0b965109bf376eb991f0aa7b0a1d80f70e8b2cc38a0096fa3764dba8b5b66"
+  },
+  {
+   "status": " M",
+   "path": "docs/pim-edn/format-transition.md",
+   "source_sha256": "9972aa0c51232fc8ff7b11c543368b94d2cc1c1089cf6effa97e95dc3d1e9b39"
+  },
+  {
+   "status": " M",
+   "path": "docs/pim-edn/limits.md",
+   "source_sha256": "d67d1a0e94d8f86f0cf4901ee04a4edda51ea867896372329280662f1a604ed3"
+  },
+  {
+   "status": " M",
+   "path": "docs/pim-edn/operations.md",
+   "source_sha256": "72a0c8155f2ae42727d2bbeaccdb06272ecfc94506abbce779200fd116c0e7fd"
+  },
+  {
+   "status": " M",
+   "path": "docs/pim-edn/process-profile.md",
+   "source_sha256": "9baf6d43f29031aabf06078dacb7228697d18d342ae809374c2c93782e4c8c37"
+  },
+  {
+   "status": " M",
+   "path": "docs/pim-edn/reference.md",
+   "source_sha256": "9fcccd6b03509063157b0c40b0a0a89eac7d0866b46fff54b1e7d1adcf29ff79"
+  },
+  {
+   "status": " M",
+   "path": "skills/pim/SKILL.md",
+   "source_sha256": "f3f434d1d0da838d30aa2659aeda87918d5a1152c1417dd267807e3329834d2c"
+  },
+  {
+   "status": " M",
+   "path": "tests/regression/check-oracle-mapping.py",
+   "source_sha256": "52acc279c0faa8f440acad4228c25e1140a368dc342d4587a3da125ee90e0459"
+  },
+  {
+   "status": " M",
+   "path": "tests/regression/gen-corpus.py",
+   "source_sha256": "a0a964d135f44526ac5bfb7af6e6c64919aa5c288ce29b1aa0a621184c5e3716"
+  },
+  {
+   "status": " M",
+   "path": "tests/regression/manifest.json",
+   "source_sha256": "468f14bc1f5167354818d81631157ce3ef7e07ef1ab878e4871dc727f7c46068"
+  },
+  {
+   "status": " M",
+   "path": "tests/regression/oracles/G1.json",
+   "source_sha256": "739aaff33c68166a1fd8419f3f76a94c4da2a72cb6820a0f490970604926b59e"
+  },
+  {
+   "status": " M",
+   "path": "tests/regression/oracles/I1.json",
+   "source_sha256": "ec43b16db42b90ed27b07d7eaca8a861451b7d10f0a2a1403846d1b2e93e7aef"
+  },
+  {
+   "status": " M",
+   "path": "tests/regression/oracles/P1.json",
+   "source_sha256": "d4815339d974d4ae65d54cb83db1463a3c7bfb4d4e10abed037ad9a1bdb290c6"
+  },
+  {
+   "status": "??",
+   "path": "apps/README.md",
+   "source_sha256": "1f0feb67e04504ba118764f8a370b743b2236b968b2173660593133f52de3cec"
+  },
+  {
+   "status": "??",
+   "path": "apps/_config.app.edn",
+   "source_sha256": "c4c464997d54947c10fd519c5076377232b6b47b19995899ef88a3b8273b6560"
+  },
+  {
+   "status": "??",
+   "path": "apps/compat/_config.toml",
+   "source_sha256": "6d761efe13b2bf8f34ade0fe50c125a3143b9c3a72641de19c36659111375a4f"
+  },
+  {
+   "status": "??",
+   "path": "apps/compat/guidance.toml",
+   "source_sha256": "ae67be0236e7c3750cbab28b19b2259e7865cb89e959118d73c25bf7338dbdde"
+  },
+  {
+   "status": "??",
+   "path": "apps/compat/issue.toml",
+   "source_sha256": "97bc58ceab8dc0b6d6e549b86faaae419b4813173ae7b6da6e82ca42eb8407eb"
+  },
+  {
+   "status": "??",
+   "path": "apps/compat/process.toml",
+   "source_sha256": "4bda98b3f19a6e273133a4932ac8d0724ae1c9d750a914b20d60955a135afb1d"
+  },
+  {
+   "status": "??",
+   "path": "apps/compat/provenance.toml",
+   "source_sha256": "b8a4b229a22ad0017021375648e3e737361445962d31fc05f2c168351d933921"
+  },
+  {
+   "status": "??",
+   "path": "apps/guidance.app.edn",
+   "source_sha256": "29ba10d5182c7bc4b7741895497d7b666801e2f29f4fb66468b18fb2e4863fee"
+  },
+  {
+   "status": "??",
+   "path": "apps/issue.app.edn",
+   "source_sha256": "c0a34950b191ec74c44485f5bfc4f8a772cde81e8ff09f5c555ed265bfa1961b"
+  },
+  {
+   "status": "??",
+   "path": "apps/process.app.edn",
+   "source_sha256": "fa1217968475856ea9de5e661363f3e03d67777c69e82f6659ead61e918de05e"
+  },
+  {
+   "status": "??",
+   "path": "apps/provenance.app.edn",
+   "source_sha256": "3b6b137e13ff2155ce8385dfb7e6ab049f5542936c2ca34affe04971bdd8b701"
+  },
+  {
+   "status": "??",
+   "path": "crates/pim-document/src/bundled.rs",
+   "source_sha256": "e5d8aaa722dc76aa769dc24d6cc83303bda98601177a4f24d6bdd8c958bf752e"
+  },
+  {
+   "status": "??",
+   "path": "docs/research/003-ladybugdb-backends/.gitignore",
+   "source_sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b"
+  },
+  {
+   "status": "??",
+   "path": "docs/research/003-ladybugdb-backends/README.md",
+   "source_sha256": "6fc162d309838f684edef6ca66df9997676730a0142df9792ca410028ca78b65"
+  },
+  {
+   "status": "??",
+   "path": "docs/research/003-ladybugdb-backends/discovery.py",
+   "source_sha256": "6258d704b57e4d80f425c0967c984629ef34dc1795140cff1ce001d37b8828dc"
+  },
+  {
+   "status": "??",
+   "path": "docs/research/003-ladybugdb-backends/owner_boundary.py",
+   "source_sha256": "b7f982531a028575f6877958b18ffc089df7210435342b1db1ce32515398d0d7"
+  },
+  {
+   "status": "??",
+   "path": "docs/research/003-ladybugdb-backends/probe.py",
+   "source_sha256": "396826e329cc94c0f770fb6562c3d87efdeb6a1ddc99db2126da51d9f598d91a"
+  },
+  {
+   "status": "??",
+   "path": "docs/research/003-ladybugdb-backends/receipts/discovery.json",
+   "source_sha256": "46d800d96eb6b5114699ba54143474b6e16c82a076ec21f487169671d7689515"
+  },
+  {
+   "status": "??",
+   "path": "docs/research/003-ladybugdb-backends/receipts/owner-boundary.json",
+   "source_sha256": "9ac3ff7156b65a1011e425efcc04c87b9f2e7d78dd1b3712c8d9f11a26917e9b"
+  },
+  {
+   "status": "??",
+   "path": "docs/research/003-ladybugdb-backends/receipts/python.json",
+   "source_sha256": "45066e87d82e5b0a97608cf83d92ae7e40496d80ac6db8dca0219c507cf68108"
+  },
+  {
+   "status": "??",
+   "path": "docs/research/003-ladybugdb-backends/receipts/rust-api.txt",
+   "source_sha256": "9057139eff107c91692ca619209f4c7850b2da7cafb187d74b7895064ad2e9a6"
+  },
+  {
+   "status": "??",
+   "path": "docs/research/003-ladybugdb-backends/receipts/rust-bootstrap-build.txt",
+   "source_sha256": "4676a8addbab5bdc22384ff811ea573c4cc7ab3bb840b05b115b357dd8623c57"
+  },
+  {
+   "status": "??",
+   "path": "docs/research/003-ladybugdb-backends/receipts/rust-linkage.txt",
+   "source_sha256": "afbcdd2231cf58fc110db729f742ecedf0424c33f0aaac8739bb006afac1690c"
+  },
+  {
+   "status": "??",
+   "path": "docs/research/003-ladybugdb-backends/receipts/rust-native.txt",
+   "source_sha256": "1647d02b2f3bfd63fe512efb92bba9ae435faa53ac72dc65912971f9904c5049"
+  },
+  {
+   "status": "??",
+   "path": "docs/research/003-ladybugdb-backends/receipts/rust-parity.txt",
+   "source_sha256": "535d1e3f6989b0a7919910ad2493e76c948811544d18e0a1bac29111df658c61"
+  },
+  {
+   "status": "??",
+   "path": "docs/research/003-ladybugdb-backends/rust-probe/.gitignore",
+   "source_sha256": "06ea2b2095fad3483121e30ed38fe844739e211f48344026d3de4f845fcd8171"
+  },
+  {
+   "status": "??",
+   "path": "docs/research/003-ladybugdb-backends/rust-probe/Cargo.lock",
+   "source_sha256": "bbacd114cc2a880ae6aff1323af81df9dff012519b65cb906d29596fa4667364"
+  },
+  {
+   "status": "??",
+   "path": "docs/research/003-ladybugdb-backends/rust-probe/Cargo.toml",
+   "source_sha256": "6f522b4eaabd47bf026903119432a2b9a5546c41852fcd76bafb76bfce4582f0"
+  },
+  {
+   "status": "??",
+   "path": "docs/research/003-ladybugdb-backends/rust-probe/LICENSE",
+   "source_sha256": "fbcb1fe3694d7e881a8bf24d4c081604df40fbeec84d08276e5ddae9df94f80c"
+  },
+  {
+   "status": "??",
+   "path": "docs/research/003-ladybugdb-backends/rust-probe/README.md",
+   "source_sha256": "7e62a72c573ffa8231512b235abdab13a23ab1aa7a581d228e160aa933923efe"
+  },
+  {
+   "status": "??",
+   "path": "docs/research/003-ladybugdb-backends/rust-probe/src/bin/pim_parity.rs",
+   "source_sha256": "ad4c961354633f599f308a2c082d63e6c18ec708f637ac893c9a9aee92a61eb8"
+  },
+  {
+   "status": "??",
+   "path": "docs/research/003-ladybugdb-backends/rust-probe/src/main.rs",
+   "source_sha256": "57c88fa250f17b7aaa6ad3fe5d698451de756810c9abde3dd5dd6198617845b3"
+  }
+ ],
+ "excluded_counts": {
+  "unrelated incubator/authoring-tool artifacts (AGENTS.md: tooling is outside PIM product)": 31,
+  "local agent scheduler state": 1,
+  "generated clj-kondo editor cache": 28197,
+  "generated clojure-lsp editor cache": 3,
+  "planning bundle / Momotron execution ledger; not product source": 3
+ },
+ "excluded_sample": {
+  "unrelated incubator/authoring-tool artifacts (AGENTS.md: tooling is outside PIM product)": [
+   "Incubator/authoring-tools/prototype/README.md",
+   "Incubator/authoring-tools/prototype/receipts/shell/desktop-beads-use-case.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/desktop-definitions.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/desktop-desired-process.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/desktop-edn.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/desktop-example-embedded.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/desktop-example.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/desktop-guidance-use-case.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/desktop-knowledge-use-case.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/desktop-lifecycle.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/desktop-process-use-case.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/desktop-records.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/desktop-sources.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/desktop-start.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/mobile-beads-use-case.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/mobile-definitions.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/mobile-edn.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/mobile-example-embedded.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/mobile-example.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/mobile-guidance-use-case.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/mobile-knowledge-use-case.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/mobile-lifecycle.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/mobile-process-use-case.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/mobile-records.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/mobile-sources.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/mobile-start-embedded.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/mobile-start.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/no-js-mobile.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/test.json",
+   "Incubator/authoring-tools/prototype/render.mjs",
+   "Incubator/authoring-tools/prototype/test_overview.py"
+  ],
+  "local agent scheduler state": [
+   ".pi/subagent-schedules/01a1e02f-cf41-7110-94d2-b4c2090c68d8.json"
+  ],
+  "generated clj-kondo editor cache": [
+   "apps/.clj-kondo/.cache/v1/java/JavaSourceFromString.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/PackageSnippets.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/ProcessExamples.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIConstants$AlignmentHorizontal.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIConstants$AlignmentVertical.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIConstants$Animating.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIConstants$ArrowsOnly.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIConstants$BooleanValue.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIConstants$Direction.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIConstants$DoubleValue.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIConstants$Focused.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIConstants$FrameOnly.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIConstants$Hit.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIConstants$IndicatorOnly.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIConstants$Key.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIConstants$NoIndicator.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIConstants$NothingToScroll.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIConstants$Orientation.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIConstants$Property.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIConstants$PropertyEncoding.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIConstants$ScrollBarHit.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIConstants$ScrollBarPart.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIConstants$SegmentLeadingSeparator.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIConstants$SegmentPosition.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIConstants$SegmentTrailingSeparator.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIConstants$ShowArrows.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIConstants$Size.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIConstants$State.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIConstants$Variant.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIConstants$Widget.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIConstants$WindowClipCorners.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIConstants$WindowTitleBarSeparator.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIConstants$WindowType.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIConstants.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIControl$BufferState.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIControl.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIFocus.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIState$AnimationFrameState.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIState$ScrollBarState.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIState$TitleBarHeightState.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIState$ValueState.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIState.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIStateFactory.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIUtils$HitDetection.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIUtils$Images.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIUtils$InternalFrame.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIUtils$NineSliceMetricsProvider.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIUtils$ScrollBar.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIUtils$TabbedPane.transit.json",
+   "apps/.clj-kondo/.cache/v1/java/apple.laf.JRSUIUtils$Tree.transit.json"
+  ],
+  "generated clojure-lsp editor cache": [
+   "apps/.lsp/.cache/db.transit.json",
+   "crates/pim-document/tests/appdef/.lsp/.cache/db.transit.json",
+   "docs/pim-edn/examples/.lsp/.cache/db.transit.json"
+  ],
+  "planning bundle / Momotron execution ledger; not product source": [
+   "docs/plans/ladybugdb-option-b/execution/attempts/product@baseline-native#1/artifacts/capture_source.py",
+   "docs/plans/ladybugdb-option-b/execution/attempts/product@baseline-native#1/artifacts/source-status-before.sha",
+   "docs/plans/ladybugdb-option-b/execution/attempts/product@baseline-native#1/prompt.txt"
+  ]
+ },
+ "excluded_non_cache_paths": [
+  ".pi/subagent-schedules/01a1e02f-cf41-7110-94d2-b4c2090c68d8.json",
+  "Incubator/authoring-tools/prototype/README.md",
+  "Incubator/authoring-tools/prototype/receipts/shell/desktop-beads-use-case.png",
+  "Incubator/authoring-tools/prototype/receipts/shell/desktop-definitions.png",
+  "Incubator/authoring-tools/prototype/receipts/shell/desktop-desired-process.png",
+  "Incubator/authoring-tools/prototype/receipts/shell/desktop-edn.png",
+  "Incubator/authoring-tools/prototype/receipts/shell/desktop-example-embedded.png",
+  "Incubator/authoring-tools/prototype/receipts/shell/desktop-example.png",
+  "Incubator/authoring-tools/prototype/receipts/shell/desktop-guidance-use-case.png",
+  "Incubator/authoring-tools/prototype/receipts/shell/desktop-knowledge-use-case.png",
+  "Incubator/authoring-tools/prototype/receipts/shell/desktop-lifecycle.png",
+  "Incubator/authoring-tools/prototype/receipts/shell/desktop-process-use-case.png",
+  "Incubator/authoring-tools/prototype/receipts/shell/desktop-records.png",
+  "Incubator/authoring-tools/prototype/receipts/shell/desktop-sources.png",
+  "Incubator/authoring-tools/prototype/receipts/shell/desktop-start.png",
+  "Incubator/authoring-tools/prototype/receipts/shell/mobile-beads-use-case.png",
+  "Incubator/authoring-tools/prototype/receipts/shell/mobile-definitions.png",
+  "Incubator/authoring-tools/prototype/receipts/shell/mobile-edn.png",
+  "Incubator/authoring-tools/prototype/receipts/shell/mobile-example-embedded.png",
+  "Incubator/authoring-tools/prototype/receipts/shell/mobile-example.png",
+  "Incubator/authoring-tools/prototype/receipts/shell/mobile-guidance-use-case.png",
+  "Incubator/authoring-tools/prototype/receipts/shell/mobile-knowledge-use-case.png",
+  "Incubator/authoring-tools/prototype/receipts/shell/mobile-lifecycle.png",
+  "Incubator/authoring-tools/prototype/receipts/shell/mobile-process-use-case.png",
+  "Incubator/authoring-tools/prototype/receipts/shell/mobile-records.png",
+  "Incubator/authoring-tools/prototype/receipts/shell/mobile-sources.png",
+  "Incubator/authoring-tools/prototype/receipts/shell/mobile-start-embedded.png",
+  "Incubator/authoring-tools/prototype/receipts/shell/mobile-start.png",
+  "Incubator/authoring-tools/prototype/receipts/shell/no-js-mobile.png",
+  "Incubator/authoring-tools/prototype/receipts/shell/test.json",
+  "Incubator/authoring-tools/prototype/render.mjs",
+  "Incubator/authoring-tools/prototype/test_overview.py",
+  "docs/plans/ladybugdb-option-b/execution/attempts/product@baseline-native#1/artifacts/capture_source.py",
+  "docs/plans/ladybugdb-option-b/execution/attempts/product@baseline-native#1/artifacts/source-status-before.sha",
+  "docs/plans/ladybugdb-option-b/execution/attempts/product@baseline-native#1/prompt.txt"
+ ],
+ "applied": false,
+ "actions": [],
+ "verification": {
+  "tracked_files_compared": 472,
+  "included_compared": 118,
+  "mismatches": [
+   {
+    "path": "README.md",
+    "expected": "82bf7106212b822dc1b5aea7ae14c6a62303c9e4b48f4e3e9f71141fc830d0e9",
+    "repo": "48b0297a8f6fb0c5b336927e833f0cb1b873bfcd8134521e05c71cb9fa0ad22f"
+   },
+   {
+    "path": "apps/guidance.toml",
+    "expected": null,
+    "repo": "ae67be0236e7c3750cbab28b19b2259e7865cb89e959118d73c25bf7338dbdde"
+   },
+   {
+    "path": "apps/issue.toml",
+    "expected": null,
+    "repo": "97bc58ceab8dc0b6d6e549b86faaae419b4813173ae7b6da6e82ca42eb8407eb"
+   },
+   {
+    "path": "apps/process.toml",
+    "expected": null,
+    "repo": "4bda98b3f19a6e273133a4932ac8d0724ae1c9d750a914b20d60955a135afb1d"
+   },
+   {
+    "path": "apps/provenance.toml",
+    "expected": null,
+    "repo": "b8a4b229a22ad0017021375648e3e737361445962d31fc05f2c168351d933921"
+   },
+   {
+    "path": "crates/pim-app/src/app.rs",
+    "expected": "3d077b1527ab71f53bc806761e23cb468bdb70eb5989bec1544cea1165ed5d10",
+    "repo": "0b816a37518c63457623d8a0029622b5d86d351fc415c95bbd0ee9409bf5bd02"
+   },
+   {
+    "path": "crates/pim-app/src/config.rs",
+    "expected": "00b4fed41d966dfd09efffa22c092929bb7f5800dc44d9eb826be2f3324c1ffd",
+    "repo": "1bfbb363a4461a607025121b4ec6298ba8fbd3e7bd8cc69d09ac5fd0e74db0d5"
+   },
+   {
+    "path": "crates/pim-app/src/context.rs",
+    "expected": "624b78f1b1a70546c761c0f6df703be082b61ad13dacd3ed33117b8d874cb074",
+    "repo": "b6e539c84342b4f84643055b92ff185df3e63dd064a79939a850dab563f84602"
+   },
+   {
+    "path": "crates/pim-app/src/init.rs",
+    "expected": "ef3db427132cdb7dd7dae5e4cea902b9df2818bcac86b80af1821228e083d351",
+    "repo": "283d18409ed628b1f39e2c6b99256bbd849446164c2982a721beb126cd2b8bfd"
+   },
+   {
+    "path": "crates/pim-app/tests/document_p2.rs",
+    "expected": "515e24cbf095c6d6e9f5a1419ffa13b7e47dc0eaf5ba3547640c4f02d450ff22",
+    "repo": "c299e77124226a1f3f8716add786cdaa17e92e8ae05ccc357a75056c199dcb7d"
+   },
+   {
+    "path": "crates/pim-app/tests/document_p3.rs",
+    "expected": "d966eedb986a97f3dfbd4164a0ae2bc0fe8e0b6d090f799903695628abc071c9",
+    "repo": "04f37f56b333a8a62272d3189d1d4b444460369d3ed6e6dfcdadaf049421ad3d"
+   },
+   {
+    "path": "crates/pim-app/tests/document_p4.rs",
+    "expected": "6faef702e7be35132384b38e4a2310157297a76baa21237210aad9ac21b795d9",
+    "repo": "7df3d7c902518b2f6e97a58fdfe4bc428a59ce40d90d37b7b013c368a5b40019"
+   },
+   {
+    "path": "crates/pim-app/tests/document_p5.rs",
+    "expected": "4cd00da659f56558ef580d344a41888a5dff277fa6968b63d6a9eef8b3ebd28a",
+    "repo": "79ecb70becd4af20b7d704b7ee01d21c8bce2ede036b85d5cdfdecdec7f8c37d"
+   },
+   {
+    "path": "crates/pim-app/tests/document_p6.rs",
+    "expected": "8581eda4538eab88d3de84927bee5b88596e980673a747589e62173e27776332",
+    "repo": "881a6c177a677021b64840af2a75338eb21b88bb116bc690f5e388adc069bdd8"
+   },
+   {
+    "path": "crates/pim-app/tests/short_node_ids.rs",
+    "expected": "51620c6b9e6e30685664f46c6040202ea1c045277b84c6c6a99b31c1bf23e4d4",
+    "repo": "7bb3ec9311620006a7e6b96bfd67741a95d3bff5331c468c8ba8367f3ad055cb"
+   },
+   {
+    "path": "crates/pim-cli/apps/guidance.toml",
+    "expected": null,
+    "repo": "ae67be0236e7c3750cbab28b19b2259e7865cb89e959118d73c25bf7338dbdde"
+   },
+   {
+    "path": "crates/pim-cli/apps/issue.toml",
+    "expected": null,
+    "repo": "97bc58ceab8dc0b6d6e549b86faaae419b4813173ae7b6da6e82ca42eb8407eb"
+   },
+   {
+    "path": "crates/pim-cli/apps/process.toml",
+    "expected": null,
+    "repo": "4bda98b3f19a6e273133a4932ac8d0724ae1c9d750a914b20d60955a135afb1d"
+   },
+   {
+    "path": "crates/pim-cli/apps/provenance.toml",
+    "expected": null,
+    "repo": "b8a4b229a22ad0017021375648e3e737361445962d31fc05f2c168351d933921"
+   },
+   {
+    "path": "crates/pim-cli/tests/app_cli.rs",
+    "expected": "eb35f889eac1fba22b05c10dea5eb973ecabfaa58f4da8cb244d442c9eef70d3",
+    "repo": "427c048b9239473c4a1492c4affb20f1f2417b450767313b586292558eece725"
+   },
+   {
+    "path": "crates/pim-cli/tests/appcmd_cli.rs",
+    "expected": "adf71e21706cfaddd316a3792090a684988ee8574bf9e73b973d3488a561a459",
+    "repo": "a1b9685337ddf1af130999cf8b7c3ac1dd18cabd7739ec67b0fbc50b05386f3b"
+   },
+   {
+    "path": "crates/pim-cli/tests/builtin_dispatch.rs",
+    "expected": "b1652505685f4a880f4b983a54ab59591b9478ad05760a9cebd5b53b82514500",
+    "repo": "18355629a0bbe714e7c982cc2d7734899c8e4b18163aabe69ed0c1fb1f32d554"
+   },
+   {
+    "path": "crates/pim-cli/tests/convenience_cli.rs",
+    "expected": "7883b71255796aa12b3c4fabc381ca9a09ba01b517e4f7a1d9dadbf744cc7170",
+    "repo": "81adbced6fdcc03ccab5d706645ec7b4f84bba448e0ab988d3756dbe25037f01"
+   },
+   {
+    "path": "crates/pim-cli/tests/dag_cli.rs",
+    "expected": "ad5f8dc459d1f99af7fd7eef7e63fc88c2c887f4a6aa2d7c69a7fc17d1dc3335",
+    "repo": "1938a776b948fd131780c0b22bdd3ae441fb471d562b41f1c1711efae8a2d11f"
+   },
+   {
+    "path": "crates/pim-cli/tests/doc_cli.rs",
+    "expected": "ae26145c1e15c78626216b426f40d716473c068e66e3795a4dee172bc75fe8a7",
+    "repo": "2e7b73a08b9acc924b21ea4282cc490aa0b43435ce6cba1be127064d15d91ff0"
+   },
+   {
+    "path": "crates/pim-cli/tests/init_cli.rs",
+    "expected": "aa21792d213e8aa2e38e955ec62aa23f3055cab6feeecc36a61b04925b39be1e",
+    "repo": "992b8e8a8b42e2214a9c77b87969a8c0f1f2eee6c3d2986d36effe37ace9e0ae"
+   },
+   {
+    "path": "crates/pim-cli/tests/node_cli.rs",
+    "expected": "b4d8b949e3348cb1e6b58e24a93b832e93f3aba5792c7d1adc73e2831b449b3f",
+    "repo": "fa7ef9ddb84e0bde74a4462ae39f3099f64f33f349ecfe5cc7628c93c262dd58"
+   },
+   {
+    "path": "crates/pim-cli/tests/ready.rs",
+    "expected": "a158f888619f0b800f6f3a30118d8797dd1fa74982e0d86117dd5b77bb1d12a6",
+    "repo": "005c7af7c0155b67bf1303a33ed19c9be72c8800e08af5cc278a63edca7c0b44"
+   },
+   {
+    "path": "crates/pim-core/src/appspec/commands.rs",
+    "expected": "8c5b741a9586e8ce98db8857dd419fa83188a6feb566efe726ba37fd5c49806b",
+    "repo": "ca5165a6818aae0b2334ddb3fedd4cde97322078f1fdddbb5f073944771d8af6"
+   },
+   {
+    "path": "crates/pim-core/tests/appspec_apps.rs",
+    "expected": "e34f23948b5fb6481e04599c9fdbf21dfa99316c75093037a696a2481eeb80dd",
+    "repo": "8b1c68167f652f04954aeb35f38362cf2945fd155fcece7bc6675af8362bfad4"
+   },
+   {
+    "path": "crates/pim-core/tests/readiness.rs",
+    "expected": "0bb4acb73378e7ed85bbe71edbcef82e383898186b85cbba1f58eae40bf1d9c4",
+    "repo": "ea76c575833f8e44e9af89b8d6ac4af9122e4763e67e381c15dc05cf8e498cfa"
+   },
+   {
+    "path": "crates/pim-document/src/lib.rs",
+    "expected": "c5834e49af7ef9c6613f85167cb02229ab1e468861e8f358c8e51cc5875f771d",
+    "repo": "997f95bf54687a6f64b2fee0e331fec3db03136179e9c957d157a853b36c7712"
+   },
+   {
+    "path": "crates/pim-document/src/vocab.rs",
+    "expected": "b3c8ab6e2c05f7c3b94938bdbb4c5e353739001accce3e65e75e69cd9767d7aa",
+    "repo": "208aa0eb91245cb3c269ccd61cba1f6c126f88d8b12858ec9b9d843c11c7d49d"
+   },
+   {
+    "path": "crates/pim-document/tests/app_resolution.rs",
+    "expected": "99a4e1ba6bffa5cd225c2337511b2adcf9baeb8ab91a9674e4039907e8366c53",
+    "repo": "6af610234ac1ed9b18c6e351072844fee92fd5b5d9c12193b2a8c315d7b30e9c"
+   },
+   {
+    "path": "crates/pim-document/tests/appdef.rs",
+    "expected": "654671d33236f8e812d46c74db796092b745571054c93119615dfcc16f89a11d",
+    "repo": "9db77b3e5b0d23b0628e5b272e0d4179a608bc42172caf841da7897e30b13f4e"
+   },
+   {
+    "path": "crates/pim-document/tests/common/mod.rs",
+    "expected": "fd8c659f48db36747a956e45141ef63fabde4ef9d4954d320e3125e22aabc656",
+    "repo": "93554c206ab10be7a9e4c9b5a10bd12f0d3a17fc8c23e67b579541f3262a8216"
+   },
+   {
+    "path": "crates/pim-document/tests/format.rs",
+    "expected": "dc7cd24cc1efc3a69e7a55c06202cd3562dd23ed7ec6e667145f34e7131f9a39",
+    "repo": "82dec5c191f94f5ff552c1749ab1614d185e6684947178003adf440ff7cd83f2"
+   },
+   {
+    "path": "crates/pim-document/tests/process.rs",
+    "expected": "68ed9035b131df1512366e7c6b765ec2b703922cae2885d96730b23b1a7939ed",
+    "repo": "bed53026cb3d1eb2cdf8fe92b10288df1b6a9d43a0d256792ef8e874fb520870"
+   },
+   {
+    "path": "crates/pim-node/tests/doc_facade.rs",
+    "expected": "31e49d902304b36a3e558975c261234fffabada56f6ed84c22b540663baf39f0",
+    "repo": "fe8de54c987ba88a884dfe5dc213b62a4d9486b4292d071d4309755b225b0e29"
+   },
+   {
+    "path": "crates/pim-py/tests/test_doc.py",
+    "expected": "4d3851cf2f4d70d4956a21109b52691a80e1f595f59aee65f7a49bbc181edd29",
+    "repo": "97a11b5d36fea1f550785323fcd9dc9fad78d8a76433027c183f06342d921489"
+   },
+   {
+    "path": "crates/pim-regression/src/adapter.rs",
+    "expected": "6c96d4e3aa0b2bb65eb6ba430cefca2fb53d429f21922e1132fdd2da2446fcaa",
+    "repo": "d19b3a714c8da8e7025d82c7f66923fea07b92fdc5ca12afc106678a4ef6225d"
+   },
+   {
+    "path": "crates/pim-regression/src/adversarial.rs",
+    "expected": "99d4d05f05f4003926d9dcee1d2c09da19a25a161c73bdf312b4a05b250e057a",
+    "repo": "48920a35982cb86cdce2e72426297d20b1174bd8af85a411d4d4aa3a8262ba38"
+   },
+   {
+    "path": "crates/pim-regression/src/bin/pim-regression.rs",
+    "expected": "e11403a2bc7adc8b05a9004066b023bc93361e884a91a9947b94607e6bcd9aaa",
+    "repo": "4b15e6e2e76e5b80360b7754d513fa65df682556509149a1c020b7e47e2c34e6"
+   },
+   {
+    "path": "crates/pim-regression/src/controls.rs",
+    "expected": "613dc9ffd629d61ed04cf8311141507639f2e1c43f808201876394a716088387",
+    "repo": "8af956c48da83e1a66571f99f278b1f32c8d6ca0e6e29ab48c3bc8c95d25965a"
+   },
+   {
+    "path": "crates/pim-regression/src/defects.rs",
+    "expected": "91f6cf0b032588bf8e9d775795f4a7bc8ab1151b5e4e6b7a446b0b7ebe82fbcd",
+    "repo": "fb587d799ba3b120bc1d603ae09b74a26b4c17c2b7fb670383f186f3b80bfeec"
+   },
+   {
+    "path": "crates/pim-regression/src/derived.rs",
+    "expected": "cfb03198b87925cb80a5e08cd45f20933053b3bcd3ddc862442b6274810247dc",
+    "repo": "6fac14df3645e3392808f2a251aef4b6351a9347630af5b5005f7d072acc39fd"
+   },
+   {
+    "path": "crates/pim-regression/src/evidence.rs",
+    "expected": "46083b89f1c807fe95bf84b8d82079b43137004ff05ca407634ceccdb59eeb65",
+    "repo": "b4bdfacb7e9abd8f14658585592ef1f847c80fce49958c89b5be7c3092fdafd4"
+   },
+   {
+    "path": "crates/pim-regression/src/fixture.rs",
+    "expected": "0646fd3974dbe5e828c1c54eb59ff4e757b526f1812853fae7a9f6bda2fe9f56",
+    "repo": "e92174068df6cc223eb42eeb5e4976396b81bcd922899c04e4d3c6bf0a723342"
+   },
+   {
+    "path": "crates/pim-regression/src/isolation.rs",
+    "expected": "54dcb87b73efece7fcebc11adfb52ccd9e8d08237bb40022c4407e497c30af84",
+    "repo": "9f27bddd5da3e4ace74958c9ba8376d4ce4edba257427562feb52f5c43c66f52"
+   },
+   {
+    "path": "crates/pim-regression/src/lib.rs",
+    "expected": "42a8863abbebf13e7394f87e613b890ac2728ab05cc52361e7156b301ace9360",
+    "repo": "45222952284a0072b953793a7dccfa9964fec1d05613418bcf3f58ef1f57454a"
+   },
+   {
+    "path": "crates/pim-regression/src/loader.rs",
+    "expected": "2f5b478750bcf0d371a3b0b0b2906fc91ee2cde0e85c8876e9954e162a14e93c",
+    "repo": "7e1fe521c6646d149d1fb19f2551738fc480edc2f847a12b18eeb1ee8e8958bb"
+   },
+   {
+    "path": "crates/pim-regression/src/oracle.rs",
+    "expected": "d562d985cfedad9ad54dd5f7d33e6cdc6fbeb9bbeb818879655dc22bb10f194f",
+    "repo": "91ec12b52ae99dae6e9bd94a0c924cc02fe76c5a10fa635cb548f2ddec3b6bf2"
+   },
+   {
+    "path": "crates/pim-regression/src/replay.rs",
+    "expected": "0a66f27354c9e237334da6ff50fa4789f5edffbc7b952fa41c9e458d2601c763",
+    "repo": "c8e5f97ec0a644cfc33e2d8dff51f4fe48a473159833b1bb2ef119f673ef0797"
+   },
+   {
+    "path": "crates/pim-regression/src/result.rs",
+    "expected": "27b3fb96443aa8beea04a75e073e221ddc06ba19e56c88ab566b4b70d2403c86",
+    "repo": "998c59f930151f17d38a3c863cb685fac2961fe279eae719a6e0cd88ca1b21d7"
+   },
+   {
+    "path": "crates/pim-regression/src/runner.rs",
+    "expected": "f5dce47be78e1395dd41afc74d08fdb1d200650daecb38c84c54f10152e28a72",
+    "repo": "2efd95e3d38abdb4f86bb29d0116191fe16b3556ca4c0019ce83637aedf4af85"
+   },
+   {
+    "path": "crates/pim-regression/src/scratch.rs",
+    "expected": "5c05a59a05167ea55196a03bb555655f6c4d81e337c546da22953b3832dec133",
+    "repo": "d3669dea8faa375aa99b1cf030463d14254a9ba6535b491923c77d0db369edb5"
+   },
+   {
+    "path": "crates/pim-regression/src/special.rs",
+    "expected": "b9bf103a2291758bde884baca24d163513bcf15ef26da3f9165fe7826d286192",
+    "repo": "f54b50280a1c44f07c127bc7b3ad02b2600fbc8e2041ecc280d5944a9136e8b4"
+   },
+   {
+    "path": "crates/pim-regression/src/surface.rs",
+    "expected": "3711b4da5cc037e2943565c87f1dfcc3028d86532ef702e15476835af7563ea0",
+    "repo": "9ed03eab728cf549d2061df952bed22261d455ad4e3fd3eb46ee8abd7f91fd5b"
+   },
+   {
+    "path": "crates/pim-regression/src/sync.rs",
+    "expected": "8178b6ab4add834f375e4e3bbd511b94b7ad54e8d19266c4e3eb7c3287a1098a",
+    "repo": "ee9636cd23d26926084bc2cf5781ff4a279896107a975a6e7d7af4470c7f3236"
+   },
+   {
+    "path": "crates/pim-regression/tests/backend_matrix.rs",
+    "expected": "636fd367268acc32042edbc45b3e6cacf016ede252304763c64f4562b73732d1",
+    "repo": "8c86894b4ba1eae01db4365434c66e03deacf3d5b1b154d02fe91f94d4c70370"
+   },
+   {
+    "path": "crates/pim-regression/tests/exact_stream_persistence.rs",
+    "expected": "8ca6c3ef3b1023cb8fb3c276a67db74acab4892bcb2fd9946c500aaff05d0956",
+    "repo": "7b12bb500232daa67c1bc6c20c80021c39683fd5201f02d3fe8a53ada6ae3bf5"
+   },
+   {
+    "path": "crates/pim-regression/tests/report_contract.rs",
+    "expected": "624e080ece8a6dbb605b10eb292fed45ba8d4f9e9499a1aac4c57b0a46fec4d6",
+    "repo": "ab1d84436a2138628c00b5ce6bf6ab5331c06d66053da91697af260d43220d57"
+   },
+   {
+    "path": "crates/pim-regression/tests/surface_smoke.rs",
+    "expected": "af1636e0bb23f615346aa56ab68ebe285f31df78b30decc6775465fd5a84be4d",
+    "repo": "7c02fd8c8951c11b960827d8e78589776702bbdbb594b45b4af5a18a846ec361"
+   },
+   {
+    "path": "crates/pim-rules-probe/src/bin/probe-report.rs",
+    "expected": "e54197f8d935588b7315f4ebf7cb308f3f5f02c0c11df23cc9b8e35a1a7ebd25",
+    "repo": "7ed82e70c71976ebfe5a8e635b76d4532ed2cd355cc8b7f30e11c1a6a2b61b71"
+   },
+   {
+    "path": "crates/pim-rules-probe/src/lib.rs",
+    "expected": "3c1f4bef96b0b5d5bf24dd191da599e1df153c0f60fdb2e32d12b2b5cf8d32fa",
+    "repo": "ce37932a3e00b93ada5f295e25729e94c716c7f47f305b4df2f213dbce6fab40"
+   },
+   {
+    "path": "docs/overview/content.json",
+    "expected": "467e95fc28b32206775ec1e42d46257842c892dd89d38858b422d0f9508b6d8c",
+    "repo": "95b88eeae4bff3fd0caf7dddbed7e8e2b84315c9938207f1eb2a1647639a3e76"
+   },
+   {
+    "path": "docs/overview/index.html",
+    "expected": "b0b5fe26e19126590060e8d2ed2c0fffcdde5964155e7f1050d2ad084876b70e",
+    "repo": "860e4358bd8c42858bceb757e5005070b05c23290d855b89be3a09c26ac47917"
+   },
+   {
+    "path": "docs/overview/overview.md",
+    "expected": "f1f4f5e1619fa7955b00a2f0144f3cc6bdf87392981933c458abea069a214f7d",
+    "repo": "7e2ec981f9f8526e11b14a9f1aed171451e3040aff1f42dd070a3a3325f02640"
+   },
+   {
+    "path": "docs/overview/source-map.json",
+    "expected": "52bbe9ac74050a33ad40e4ad3fb65d276340edf059adf33f670741a9d681e1c4",
+    "repo": "00fe3e668a958541796c9457a539ac4d81741e9d4b0793d5d7c1cb9ad4ae08e1"
+   },
+   {
+    "path": "docs/overview/sources.json",
+    "expected": "794984ae4ef59d96c722bcdc5fe37ec569916a333152561e4fd71fdc30b9f97d",
+    "repo": "928ea13f5570aef22f8f3c6553b30fe7ac40a6e7adfe1dd6ee6844689ddad68d"
+   },
+   {
+    "path": "docs/pim-edn/examples/bindings.out",
+    "expected": "13b5eda122ae96232f4623da82a9e086dcfcd3d1dd346103fb1fc2dc2681721c",
+    "repo": "a8e75fdd0d677c2ab3bb41e7dad68428065a9e01f43d2c5683b12a5ccd140514"
+   },
+   {
+    "path": "docs/pim-edn/examples/operations.md.in",
+    "expected": "1f7f8f294113a40060474fbd65d8aa381d1e1781cd60a9b6f4b1b2abb2379610",
+    "repo": "f57fac5458b4c7703d7b83283f612b8bc9c9893ddb2bc0b51b95f8ddbe50928b"
+   },
+   {
+    "path": "docs/pim-edn/examples/walkthrough.out",
+    "expected": "c0efd125189c7c5d5528a475ec01eb13290a4b6e7b2bff2f8007dda0ee0e3a22",
+    "repo": "96d21b655b86cc7aec79d1dc35e4c9479644c9c2b3db225a67d3755c829a8342"
+   },
+   {
+    "path": "docs/pim-edn/examples/walkthrough.sh",
+    "expected": "22f0b965109bf376eb991f0aa7b0a1d80f70e8b2cc38a0096fa3764dba8b5b66",
+    "repo": "bab3fac8f59825bfeeb06af06a6689c9f6dad7b86d111931b7aad2ef03c35420"
+   },
+   {
+    "path": "docs/pim-edn/format-transition.md",
+    "expected": "9972aa0c51232fc8ff7b11c543368b94d2cc1c1089cf6effa97e95dc3d1e9b39",
+    "repo": "c82c75dd7aeb69a15d06fc7ebf568aac5a4570249f0336ef4a4045d9a3269ced"
+   },
+   {
+    "path": "docs/pim-edn/limits.md",
+    "expected": "d67d1a0e94d8f86f0cf4901ee04a4edda51ea867896372329280662f1a604ed3",
+    "repo": "7cd7d0471ca857fa0ed77ca0d6d2e23173cd42038e335957d94f0ebac413754d"
+   },
+   {
+    "path": "docs/pim-edn/operations.md",
+    "expected": "72a0c8155f2ae42727d2bbeaccdb06272ecfc94506abbce779200fd116c0e7fd",
+    "repo": "0d24d5c1a5d74f3b6eb9447d9ee85b00bbca1be27b132b73adefda06eebabc0f"
+   },
+   {
+    "path": "docs/pim-edn/process-profile.md",
+    "expected": "9baf6d43f29031aabf06078dacb7228697d18d342ae809374c2c93782e4c8c37",
+    "repo": "8f56824edcc9c9ef7d6fb0498b1f0bc9619a2132fe977a58876170a92601437d"
+   },
+   {
+    "path": "docs/pim-edn/reference.md",
+    "expected": "9fcccd6b03509063157b0c40b0a0a89eac7d0866b46fff54b1e7d1adcf29ff79",
+    "repo": "81b4fb307e09801610cb4e3eab9c66a8a28cdc1a680650798adcc64201cc092c"
+   },
+   {
+    "path": "skills/pim/SKILL.md",
+    "expected": "f3f434d1d0da838d30aa2659aeda87918d5a1152c1417dd267807e3329834d2c",
+    "repo": "168e5fc8a645fc1d4bd913eb9fadd9782e19b0b306e3f9fc6db94f27f282b7bd"
+   },
+   {
+    "path": "tests/regression/check-oracle-mapping.py",
+    "expected": "52acc279c0faa8f440acad4228c25e1140a368dc342d4587a3da125ee90e0459",
+    "repo": "d7715e19cb670e24e5221a8e6f348f501d2dd107a2c70a18765079b02121b433"
+   },
+   {
+    "path": "tests/regression/gen-corpus.py",
+    "expected": "a0a964d135f44526ac5bfb7af6e6c64919aa5c288ce29b1aa0a621184c5e3716",
+    "repo": "1d26d53efb730edc0230152858c196599ef39cd3ec74d2a74da279c97f2bb1a0"
+   },
+   {
+    "path": "tests/regression/manifest.json",
+    "expected": "468f14bc1f5167354818d81631157ce3ef7e07ef1ab878e4871dc727f7c46068",
+    "repo": "b30adaee238574469011be991bcfe3e54e1ff6458aa12c889e587d617d7de272"
+   },
+   {
+    "path": "tests/regression/oracles/G1.json",
+    "expected": "739aaff33c68166a1fd8419f3f76a94c4da2a72cb6820a0f490970604926b59e",
+    "repo": "00a29b3b0b199741d5f2eadee5ac9392ef35ded368f824a04d73a490783d3061"
+   },
+   {
+    "path": "tests/regression/oracles/I1.json",
+    "expected": "ec43b16db42b90ed27b07d7eaca8a861451b7d10f0a2a1403846d1b2e93e7aef",
+    "repo": "0a66795e542e28e61556d2fd1fe5dfb55f7475b53760a9b3d6b821b0b0d329ca"
+   },
+   {
+    "path": "tests/regression/oracles/P1.json",
+    "expected": "d4815339d974d4ae65d54cb83db1463a3c7bfb4d4e10abed037ad9a1bdb290c6",
+    "repo": "822ae345232aa52117bb58f932532a7c257b573bb60637c9364b43624e0048fa"
+   },
+   {
+    "path": "apps/README.md",
+    "expected": "1f0feb67e04504ba118764f8a370b743b2236b968b2173660593133f52de3cec",
+    "repo": null
+   },
+   {
+    "path": "apps/_config.app.edn",
+    "expected": "c4c464997d54947c10fd519c5076377232b6b47b19995899ef88a3b8273b6560",
+    "repo": null
+   },
+   {
+    "path": "apps/compat/_config.toml",
+    "expected": "6d761efe13b2bf8f34ade0fe50c125a3143b9c3a72641de19c36659111375a4f",
+    "repo": null
+   },
+   {
+    "path": "apps/compat/guidance.toml",
+    "expected": "ae67be0236e7c3750cbab28b19b2259e7865cb89e959118d73c25bf7338dbdde",
+    "repo": null
+   },
+   {
+    "path": "apps/compat/issue.toml",
+    "expected": "97bc58ceab8dc0b6d6e549b86faaae419b4813173ae7b6da6e82ca42eb8407eb",
+    "repo": null
+   },
+   {
+    "path": "apps/compat/process.toml",
+    "expected": "4bda98b3f19a6e273133a4932ac8d0724ae1c9d750a914b20d60955a135afb1d",
+    "repo": null
+   },
+   {
+    "path": "apps/compat/provenance.toml",
+    "expected": "b8a4b229a22ad0017021375648e3e737361445962d31fc05f2c168351d933921",
+    "repo": null
+   },
+   {
+    "path": "apps/guidance.app.edn",
+    "expected": "29ba10d5182c7bc4b7741895497d7b666801e2f29f4fb66468b18fb2e4863fee",
+    "repo": null
+   },
+   {
+    "path": "apps/issue.app.edn",
+    "expected": "c0a34950b191ec74c44485f5bfc4f8a772cde81e8ff09f5c555ed265bfa1961b",
+    "repo": null
+   },
+   {
+    "path": "apps/process.app.edn",
+    "expected": "fa1217968475856ea9de5e661363f3e03d67777c69e82f6659ead61e918de05e",
+    "repo": null
+   },
+   {
+    "path": "apps/provenance.app.edn",
+    "expected": "3b6b137e13ff2155ce8385dfb7e6ab049f5542936c2ca34affe04971bdd8b701",
+    "repo": null
+   },
+   {
+    "path": "crates/pim-document/src/bundled.rs",
+    "expected": "e5d8aaa722dc76aa769dc24d6cc83303bda98601177a4f24d6bdd8c958bf752e",
+    "repo": null
+   },
+   {
+    "path": "docs/research/003-ladybugdb-backends/.gitignore",
+    "expected": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+    "repo": null
+   },
+   {
+    "path": "docs/research/003-ladybugdb-backends/README.md",
+    "expected": "6fc162d309838f684edef6ca66df9997676730a0142df9792ca410028ca78b65",
+    "repo": null
+   },
+   {
+    "path": "docs/research/003-ladybugdb-backends/discovery.py",
+    "expected": "6258d704b57e4d80f425c0967c984629ef34dc1795140cff1ce001d37b8828dc",
+    "repo": null
+   },
+   {
+    "path": "docs/research/003-ladybugdb-backends/owner_boundary.py",
+    "expected": "b7f982531a028575f6877958b18ffc089df7210435342b1db1ce32515398d0d7",
+    "repo": null
+   },
+   {
+    "path": "docs/research/003-ladybugdb-backends/probe.py",
+    "expected": "396826e329cc94c0f770fb6562c3d87efdeb6a1ddc99db2126da51d9f598d91a",
+    "repo": null
+   },
+   {
+    "path": "docs/research/003-ladybugdb-backends/receipts/discovery.json",
+    "expected": "46d800d96eb6b5114699ba54143474b6e16c82a076ec21f487169671d7689515",
+    "repo": null
+   },
+   {
+    "path": "docs/research/003-ladybugdb-backends/receipts/owner-boundary.json",
+    "expected": "9ac3ff7156b65a1011e425efcc04c87b9f2e7d78dd1b3712c8d9f11a26917e9b",
+    "repo": null
+   },
+   {
+    "path": "docs/research/003-ladybugdb-backends/receipts/python.json",
+    "expected": "45066e87d82e5b0a97608cf83d92ae7e40496d80ac6db8dca0219c507cf68108",
+    "repo": null
+   },
+   {
+    "path": "docs/research/003-ladybugdb-backends/receipts/rust-api.txt",
+    "expected": "9057139eff107c91692ca619209f4c7850b2da7cafb187d74b7895064ad2e9a6",
+    "repo": null
+   },
+   {
+    "path": "docs/research/003-ladybugdb-backends/receipts/rust-bootstrap-build.txt",
+    "expected": "4676a8addbab5bdc22384ff811ea573c4cc7ab3bb840b05b115b357dd8623c57",
+    "repo": null
+   },
+   {
+    "path": "docs/research/003-ladybugdb-backends/receipts/rust-linkage.txt",
+    "expected": "afbcdd2231cf58fc110db729f742ecedf0424c33f0aaac8739bb006afac1690c",
+    "repo": null
+   },
+   {
+    "path": "docs/research/003-ladybugdb-backends/receipts/rust-native.txt",
+    "expected": "1647d02b2f3bfd63fe512efb92bba9ae435faa53ac72dc65912971f9904c5049",
+    "repo": null
+   },
+   {
+    "path": "docs/research/003-ladybugdb-backends/receipts/rust-parity.txt",
+    "expected": "535d1e3f6989b0a7919910ad2493e76c948811544d18e0a1bac29111df658c61",
+    "repo": null
+   },
+   {
+    "path": "docs/research/003-ladybugdb-backends/rust-probe/.gitignore",
+    "expected": "06ea2b2095fad3483121e30ed38fe844739e211f48344026d3de4f845fcd8171",
+    "repo": null
+   },
+   {
+    "path": "docs/research/003-ladybugdb-backends/rust-probe/Cargo.lock",
+    "expected": "bbacd114cc2a880ae6aff1323af81df9dff012519b65cb906d29596fa4667364",
+    "repo": null
+   },
+   {
+    "path": "docs/research/003-ladybugdb-backends/rust-probe/Cargo.toml",
+    "expected": "6f522b4eaabd47bf026903119432a2b9a5546c41852fcd76bafb76bfce4582f0",
+    "repo": null
+   },
+   {
+    "path": "docs/research/003-ladybugdb-backends/rust-probe/LICENSE",
+    "expected": "fbcb1fe3694d7e881a8bf24d4c081604df40fbeec84d08276e5ddae9df94f80c",
+    "repo": null
+   },
+   {
+    "path": "docs/research/003-ladybugdb-backends/rust-probe/README.md",
+    "expected": "7e62a72c573ffa8231512b235abdab13a23ab1aa7a581d228e160aa933923efe",
+    "repo": null
+   },
+   {
+    "path": "docs/research/003-ladybugdb-backends/rust-probe/src/bin/pim_parity.rs",
+    "expected": "ad4c961354633f599f308a2c082d63e6c18ec708f637ac893c9a9aee92a61eb8",
+    "repo": null
+   },
+   {
+    "path": "docs/research/003-ladybugdb-backends/rust-probe/src/main.rs",
+    "expected": "57c88fa250f17b7aaa6ad3fe5d698451de756810c9abde3dd5dd6198617845b3",
+    "repo": null
+   },
+   {
+    "path": "README.md",
+    "expected": "82bf7106212b822dc1b5aea7ae14c6a62303c9e4b48f4e3e9f71141fc830d0e9",
+    "repo": "48b0297a8f6fb0c5b336927e833f0cb1b873bfcd8134521e05c71cb9fa0ad22f",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "apps/guidance.toml",
+    "expected": null,
+    "repo": "ae67be0236e7c3750cbab28b19b2259e7865cb89e959118d73c25bf7338dbdde",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "apps/issue.toml",
+    "expected": null,
+    "repo": "97bc58ceab8dc0b6d6e549b86faaae419b4813173ae7b6da6e82ca42eb8407eb",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "apps/process.toml",
+    "expected": null,
+    "repo": "4bda98b3f19a6e273133a4932ac8d0724ae1c9d750a914b20d60955a135afb1d",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "apps/provenance.toml",
+    "expected": null,
+    "repo": "b8a4b229a22ad0017021375648e3e737361445962d31fc05f2c168351d933921",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-app/src/app.rs",
+    "expected": "3d077b1527ab71f53bc806761e23cb468bdb70eb5989bec1544cea1165ed5d10",
+    "repo": "0b816a37518c63457623d8a0029622b5d86d351fc415c95bbd0ee9409bf5bd02",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-app/src/config.rs",
+    "expected": "00b4fed41d966dfd09efffa22c092929bb7f5800dc44d9eb826be2f3324c1ffd",
+    "repo": "1bfbb363a4461a607025121b4ec6298ba8fbd3e7bd8cc69d09ac5fd0e74db0d5",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-app/src/context.rs",
+    "expected": "624b78f1b1a70546c761c0f6df703be082b61ad13dacd3ed33117b8d874cb074",
+    "repo": "b6e539c84342b4f84643055b92ff185df3e63dd064a79939a850dab563f84602",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-app/src/init.rs",
+    "expected": "ef3db427132cdb7dd7dae5e4cea902b9df2818bcac86b80af1821228e083d351",
+    "repo": "283d18409ed628b1f39e2c6b99256bbd849446164c2982a721beb126cd2b8bfd",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-app/tests/document_p2.rs",
+    "expected": "515e24cbf095c6d6e9f5a1419ffa13b7e47dc0eaf5ba3547640c4f02d450ff22",
+    "repo": "c299e77124226a1f3f8716add786cdaa17e92e8ae05ccc357a75056c199dcb7d",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-app/tests/document_p3.rs",
+    "expected": "d966eedb986a97f3dfbd4164a0ae2bc0fe8e0b6d090f799903695628abc071c9",
+    "repo": "04f37f56b333a8a62272d3189d1d4b444460369d3ed6e6dfcdadaf049421ad3d",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-app/tests/document_p4.rs",
+    "expected": "6faef702e7be35132384b38e4a2310157297a76baa21237210aad9ac21b795d9",
+    "repo": "7df3d7c902518b2f6e97a58fdfe4bc428a59ce40d90d37b7b013c368a5b40019",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-app/tests/document_p5.rs",
+    "expected": "4cd00da659f56558ef580d344a41888a5dff277fa6968b63d6a9eef8b3ebd28a",
+    "repo": "79ecb70becd4af20b7d704b7ee01d21c8bce2ede036b85d5cdfdecdec7f8c37d",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-app/tests/document_p6.rs",
+    "expected": "8581eda4538eab88d3de84927bee5b88596e980673a747589e62173e27776332",
+    "repo": "881a6c177a677021b64840af2a75338eb21b88bb116bc690f5e388adc069bdd8",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-app/tests/short_node_ids.rs",
+    "expected": "51620c6b9e6e30685664f46c6040202ea1c045277b84c6c6a99b31c1bf23e4d4",
+    "repo": "7bb3ec9311620006a7e6b96bfd67741a95d3bff5331c468c8ba8367f3ad055cb",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-cli/apps/guidance.toml",
+    "expected": null,
+    "repo": "ae67be0236e7c3750cbab28b19b2259e7865cb89e959118d73c25bf7338dbdde",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-cli/apps/issue.toml",
+    "expected": null,
+    "repo": "97bc58ceab8dc0b6d6e549b86faaae419b4813173ae7b6da6e82ca42eb8407eb",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-cli/apps/process.toml",
+    "expected": null,
+    "repo": "4bda98b3f19a6e273133a4932ac8d0724ae1c9d750a914b20d60955a135afb1d",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-cli/apps/provenance.toml",
+    "expected": null,
+    "repo": "b8a4b229a22ad0017021375648e3e737361445962d31fc05f2c168351d933921",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-cli/tests/app_cli.rs",
+    "expected": "eb35f889eac1fba22b05c10dea5eb973ecabfaa58f4da8cb244d442c9eef70d3",
+    "repo": "427c048b9239473c4a1492c4affb20f1f2417b450767313b586292558eece725",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-cli/tests/appcmd_cli.rs",
+    "expected": "adf71e21706cfaddd316a3792090a684988ee8574bf9e73b973d3488a561a459",
+    "repo": "a1b9685337ddf1af130999cf8b7c3ac1dd18cabd7739ec67b0fbc50b05386f3b",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-cli/tests/builtin_dispatch.rs",
+    "expected": "b1652505685f4a880f4b983a54ab59591b9478ad05760a9cebd5b53b82514500",
+    "repo": "18355629a0bbe714e7c982cc2d7734899c8e4b18163aabe69ed0c1fb1f32d554",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-cli/tests/convenience_cli.rs",
+    "expected": "7883b71255796aa12b3c4fabc381ca9a09ba01b517e4f7a1d9dadbf744cc7170",
+    "repo": "81adbced6fdcc03ccab5d706645ec7b4f84bba448e0ab988d3756dbe25037f01",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-cli/tests/dag_cli.rs",
+    "expected": "ad5f8dc459d1f99af7fd7eef7e63fc88c2c887f4a6aa2d7c69a7fc17d1dc3335",
+    "repo": "1938a776b948fd131780c0b22bdd3ae441fb471d562b41f1c1711efae8a2d11f",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-cli/tests/doc_cli.rs",
+    "expected": "ae26145c1e15c78626216b426f40d716473c068e66e3795a4dee172bc75fe8a7",
+    "repo": "2e7b73a08b9acc924b21ea4282cc490aa0b43435ce6cba1be127064d15d91ff0",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-cli/tests/init_cli.rs",
+    "expected": "aa21792d213e8aa2e38e955ec62aa23f3055cab6feeecc36a61b04925b39be1e",
+    "repo": "992b8e8a8b42e2214a9c77b87969a8c0f1f2eee6c3d2986d36effe37ace9e0ae",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-cli/tests/node_cli.rs",
+    "expected": "b4d8b949e3348cb1e6b58e24a93b832e93f3aba5792c7d1adc73e2831b449b3f",
+    "repo": "fa7ef9ddb84e0bde74a4462ae39f3099f64f33f349ecfe5cc7628c93c262dd58",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-cli/tests/ready.rs",
+    "expected": "a158f888619f0b800f6f3a30118d8797dd1fa74982e0d86117dd5b77bb1d12a6",
+    "repo": "005c7af7c0155b67bf1303a33ed19c9be72c8800e08af5cc278a63edca7c0b44",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-core/src/appspec/commands.rs",
+    "expected": "8c5b741a9586e8ce98db8857dd419fa83188a6feb566efe726ba37fd5c49806b",
+    "repo": "ca5165a6818aae0b2334ddb3fedd4cde97322078f1fdddbb5f073944771d8af6",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-core/tests/appspec_apps.rs",
+    "expected": "e34f23948b5fb6481e04599c9fdbf21dfa99316c75093037a696a2481eeb80dd",
+    "repo": "8b1c68167f652f04954aeb35f38362cf2945fd155fcece7bc6675af8362bfad4",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-core/tests/readiness.rs",
+    "expected": "0bb4acb73378e7ed85bbe71edbcef82e383898186b85cbba1f58eae40bf1d9c4",
+    "repo": "ea76c575833f8e44e9af89b8d6ac4af9122e4763e67e381c15dc05cf8e498cfa",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-document/src/lib.rs",
+    "expected": "c5834e49af7ef9c6613f85167cb02229ab1e468861e8f358c8e51cc5875f771d",
+    "repo": "997f95bf54687a6f64b2fee0e331fec3db03136179e9c957d157a853b36c7712",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-document/src/vocab.rs",
+    "expected": "b3c8ab6e2c05f7c3b94938bdbb4c5e353739001accce3e65e75e69cd9767d7aa",
+    "repo": "208aa0eb91245cb3c269ccd61cba1f6c126f88d8b12858ec9b9d843c11c7d49d",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-document/tests/app_resolution.rs",
+    "expected": "99a4e1ba6bffa5cd225c2337511b2adcf9baeb8ab91a9674e4039907e8366c53",
+    "repo": "6af610234ac1ed9b18c6e351072844fee92fd5b5d9c12193b2a8c315d7b30e9c",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-document/tests/appdef.rs",
+    "expected": "654671d33236f8e812d46c74db796092b745571054c93119615dfcc16f89a11d",
+    "repo": "9db77b3e5b0d23b0628e5b272e0d4179a608bc42172caf841da7897e30b13f4e",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-document/tests/common/mod.rs",
+    "expected": "fd8c659f48db36747a956e45141ef63fabde4ef9d4954d320e3125e22aabc656",
+    "repo": "93554c206ab10be7a9e4c9b5a10bd12f0d3a17fc8c23e67b579541f3262a8216",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-document/tests/format.rs",
+    "expected": "dc7cd24cc1efc3a69e7a55c06202cd3562dd23ed7ec6e667145f34e7131f9a39",
+    "repo": "82dec5c191f94f5ff552c1749ab1614d185e6684947178003adf440ff7cd83f2",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-document/tests/process.rs",
+    "expected": "68ed9035b131df1512366e7c6b765ec2b703922cae2885d96730b23b1a7939ed",
+    "repo": "bed53026cb3d1eb2cdf8fe92b10288df1b6a9d43a0d256792ef8e874fb520870",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-node/tests/doc_facade.rs",
+    "expected": "31e49d902304b36a3e558975c261234fffabada56f6ed84c22b540663baf39f0",
+    "repo": "fe8de54c987ba88a884dfe5dc213b62a4d9486b4292d071d4309755b225b0e29",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-py/tests/test_doc.py",
+    "expected": "4d3851cf2f4d70d4956a21109b52691a80e1f595f59aee65f7a49bbc181edd29",
+    "repo": "97a11b5d36fea1f550785323fcd9dc9fad78d8a76433027c183f06342d921489",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-regression/src/adapter.rs",
+    "expected": "6c96d4e3aa0b2bb65eb6ba430cefca2fb53d429f21922e1132fdd2da2446fcaa",
+    "repo": "d19b3a714c8da8e7025d82c7f66923fea07b92fdc5ca12afc106678a4ef6225d",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-regression/src/adversarial.rs",
+    "expected": "99d4d05f05f4003926d9dcee1d2c09da19a25a161c73bdf312b4a05b250e057a",
+    "repo": "48920a35982cb86cdce2e72426297d20b1174bd8af85a411d4d4aa3a8262ba38",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-regression/src/bin/pim-regression.rs",
+    "expected": "e11403a2bc7adc8b05a9004066b023bc93361e884a91a9947b94607e6bcd9aaa",
+    "repo": "4b15e6e2e76e5b80360b7754d513fa65df682556509149a1c020b7e47e2c34e6",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-regression/src/controls.rs",
+    "expected": "613dc9ffd629d61ed04cf8311141507639f2e1c43f808201876394a716088387",
+    "repo": "8af956c48da83e1a66571f99f278b1f32c8d6ca0e6e29ab48c3bc8c95d25965a",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-regression/src/defects.rs",
+    "expected": "91f6cf0b032588bf8e9d775795f4a7bc8ab1151b5e4e6b7a446b0b7ebe82fbcd",
+    "repo": "fb587d799ba3b120bc1d603ae09b74a26b4c17c2b7fb670383f186f3b80bfeec",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-regression/src/derived.rs",
+    "expected": "cfb03198b87925cb80a5e08cd45f20933053b3bcd3ddc862442b6274810247dc",
+    "repo": "6fac14df3645e3392808f2a251aef4b6351a9347630af5b5005f7d072acc39fd",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-regression/src/evidence.rs",
+    "expected": "46083b89f1c807fe95bf84b8d82079b43137004ff05ca407634ceccdb59eeb65",
+    "repo": "b4bdfacb7e9abd8f14658585592ef1f847c80fce49958c89b5be7c3092fdafd4",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-regression/src/fixture.rs",
+    "expected": "0646fd3974dbe5e828c1c54eb59ff4e757b526f1812853fae7a9f6bda2fe9f56",
+    "repo": "e92174068df6cc223eb42eeb5e4976396b81bcd922899c04e4d3c6bf0a723342",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-regression/src/isolation.rs",
+    "expected": "54dcb87b73efece7fcebc11adfb52ccd9e8d08237bb40022c4407e497c30af84",
+    "repo": "9f27bddd5da3e4ace74958c9ba8376d4ce4edba257427562feb52f5c43c66f52",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-regression/src/lib.rs",
+    "expected": "42a8863abbebf13e7394f87e613b890ac2728ab05cc52361e7156b301ace9360",
+    "repo": "45222952284a0072b953793a7dccfa9964fec1d05613418bcf3f58ef1f57454a",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-regression/src/loader.rs",
+    "expected": "2f5b478750bcf0d371a3b0b0b2906fc91ee2cde0e85c8876e9954e162a14e93c",
+    "repo": "7e1fe521c6646d149d1fb19f2551738fc480edc2f847a12b18eeb1ee8e8958bb",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-regression/src/oracle.rs",
+    "expected": "d562d985cfedad9ad54dd5f7d33e6cdc6fbeb9bbeb818879655dc22bb10f194f",
+    "repo": "91ec12b52ae99dae6e9bd94a0c924cc02fe76c5a10fa635cb548f2ddec3b6bf2",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-regression/src/replay.rs",
+    "expected": "0a66f27354c9e237334da6ff50fa4789f5edffbc7b952fa41c9e458d2601c763",
+    "repo": "c8e5f97ec0a644cfc33e2d8dff51f4fe48a473159833b1bb2ef119f673ef0797",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-regression/src/result.rs",
+    "expected": "27b3fb96443aa8beea04a75e073e221ddc06ba19e56c88ab566b4b70d2403c86",
+    "repo": "998c59f930151f17d38a3c863cb685fac2961fe279eae719a6e0cd88ca1b21d7",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-regression/src/runner.rs",
+    "expected": "f5dce47be78e1395dd41afc74d08fdb1d200650daecb38c84c54f10152e28a72",
+    "repo": "2efd95e3d38abdb4f86bb29d0116191fe16b3556ca4c0019ce83637aedf4af85",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-regression/src/scratch.rs",
+    "expected": "5c05a59a05167ea55196a03bb555655f6c4d81e337c546da22953b3832dec133",
+    "repo": "d3669dea8faa375aa99b1cf030463d14254a9ba6535b491923c77d0db369edb5",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-regression/src/special.rs",
+    "expected": "b9bf103a2291758bde884baca24d163513bcf15ef26da3f9165fe7826d286192",
+    "repo": "f54b50280a1c44f07c127bc7b3ad02b2600fbc8e2041ecc280d5944a9136e8b4",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-regression/src/surface.rs",
+    "expected": "3711b4da5cc037e2943565c87f1dfcc3028d86532ef702e15476835af7563ea0",
+    "repo": "9ed03eab728cf549d2061df952bed22261d455ad4e3fd3eb46ee8abd7f91fd5b",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-regression/src/sync.rs",
+    "expected": "8178b6ab4add834f375e4e3bbd511b94b7ad54e8d19266c4e3eb7c3287a1098a",
+    "repo": "ee9636cd23d26926084bc2cf5781ff4a279896107a975a6e7d7af4470c7f3236",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-regression/tests/backend_matrix.rs",
+    "expected": "636fd367268acc32042edbc45b3e6cacf016ede252304763c64f4562b73732d1",
+    "repo": "8c86894b4ba1eae01db4365434c66e03deacf3d5b1b154d02fe91f94d4c70370",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-regression/tests/exact_stream_persistence.rs",
+    "expected": "8ca6c3ef3b1023cb8fb3c276a67db74acab4892bcb2fd9946c500aaff05d0956",
+    "repo": "7b12bb500232daa67c1bc6c20c80021c39683fd5201f02d3fe8a53ada6ae3bf5",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-regression/tests/report_contract.rs",
+    "expected": "624e080ece8a6dbb605b10eb292fed45ba8d4f9e9499a1aac4c57b0a46fec4d6",
+    "repo": "ab1d84436a2138628c00b5ce6bf6ab5331c06d66053da91697af260d43220d57",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-regression/tests/surface_smoke.rs",
+    "expected": "af1636e0bb23f615346aa56ab68ebe285f31df78b30decc6775465fd5a84be4d",
+    "repo": "7c02fd8c8951c11b960827d8e78589776702bbdbb594b45b4af5a18a846ec361",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-rules-probe/src/bin/probe-report.rs",
+    "expected": "e54197f8d935588b7315f4ebf7cb308f3f5f02c0c11df23cc9b8e35a1a7ebd25",
+    "repo": "7ed82e70c71976ebfe5a8e635b76d4532ed2cd355cc8b7f30e11c1a6a2b61b71",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "crates/pim-rules-probe/src/lib.rs",
+    "expected": "3c1f4bef96b0b5d5bf24dd191da599e1df153c0f60fdb2e32d12b2b5cf8d32fa",
+    "repo": "ce37932a3e00b93ada5f295e25729e94c716c7f47f305b4df2f213dbce6fab40",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "docs/overview/content.json",
+    "expected": "467e95fc28b32206775ec1e42d46257842c892dd89d38858b422d0f9508b6d8c",
+    "repo": "95b88eeae4bff3fd0caf7dddbed7e8e2b84315c9938207f1eb2a1647639a3e76",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "docs/overview/index.html",
+    "expected": "b0b5fe26e19126590060e8d2ed2c0fffcdde5964155e7f1050d2ad084876b70e",
+    "repo": "860e4358bd8c42858bceb757e5005070b05c23290d855b89be3a09c26ac47917",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "docs/overview/overview.md",
+    "expected": "f1f4f5e1619fa7955b00a2f0144f3cc6bdf87392981933c458abea069a214f7d",
+    "repo": "7e2ec981f9f8526e11b14a9f1aed171451e3040aff1f42dd070a3a3325f02640",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "docs/overview/source-map.json",
+    "expected": "52bbe9ac74050a33ad40e4ad3fb65d276340edf059adf33f670741a9d681e1c4",
+    "repo": "00fe3e668a958541796c9457a539ac4d81741e9d4b0793d5d7c1cb9ad4ae08e1",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "docs/overview/sources.json",
+    "expected": "794984ae4ef59d96c722bcdc5fe37ec569916a333152561e4fd71fdc30b9f97d",
+    "repo": "928ea13f5570aef22f8f3c6553b30fe7ac40a6e7adfe1dd6ee6844689ddad68d",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "docs/pim-edn/examples/bindings.out",
+    "expected": "13b5eda122ae96232f4623da82a9e086dcfcd3d1dd346103fb1fc2dc2681721c",
+    "repo": "a8e75fdd0d677c2ab3bb41e7dad68428065a9e01f43d2c5683b12a5ccd140514",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "docs/pim-edn/examples/operations.md.in",
+    "expected": "1f7f8f294113a40060474fbd65d8aa381d1e1781cd60a9b6f4b1b2abb2379610",
+    "repo": "f57fac5458b4c7703d7b83283f612b8bc9c9893ddb2bc0b51b95f8ddbe50928b",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "docs/pim-edn/examples/walkthrough.out",
+    "expected": "c0efd125189c7c5d5528a475ec01eb13290a4b6e7b2bff2f8007dda0ee0e3a22",
+    "repo": "96d21b655b86cc7aec79d1dc35e4c9479644c9c2b3db225a67d3755c829a8342",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "docs/pim-edn/examples/walkthrough.sh",
+    "expected": "22f0b965109bf376eb991f0aa7b0a1d80f70e8b2cc38a0096fa3764dba8b5b66",
+    "repo": "bab3fac8f59825bfeeb06af06a6689c9f6dad7b86d111931b7aad2ef03c35420",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "docs/pim-edn/format-transition.md",
+    "expected": "9972aa0c51232fc8ff7b11c543368b94d2cc1c1089cf6effa97e95dc3d1e9b39",
+    "repo": "c82c75dd7aeb69a15d06fc7ebf568aac5a4570249f0336ef4a4045d9a3269ced",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "docs/pim-edn/limits.md",
+    "expected": "d67d1a0e94d8f86f0cf4901ee04a4edda51ea867896372329280662f1a604ed3",
+    "repo": "7cd7d0471ca857fa0ed77ca0d6d2e23173cd42038e335957d94f0ebac413754d",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "docs/pim-edn/operations.md",
+    "expected": "72a0c8155f2ae42727d2bbeaccdb06272ecfc94506abbce779200fd116c0e7fd",
+    "repo": "0d24d5c1a5d74f3b6eb9447d9ee85b00bbca1be27b132b73adefda06eebabc0f",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "docs/pim-edn/process-profile.md",
+    "expected": "9baf6d43f29031aabf06078dacb7228697d18d342ae809374c2c93782e4c8c37",
+    "repo": "8f56824edcc9c9ef7d6fb0498b1f0bc9619a2132fe977a58876170a92601437d",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "docs/pim-edn/reference.md",
+    "expected": "9fcccd6b03509063157b0c40b0a0a89eac7d0866b46fff54b1e7d1adcf29ff79",
+    "repo": "81b4fb307e09801610cb4e3eab9c66a8a28cdc1a680650798adcc64201cc092c",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "skills/pim/SKILL.md",
+    "expected": "f3f434d1d0da838d30aa2659aeda87918d5a1152c1417dd267807e3329834d2c",
+    "repo": "168e5fc8a645fc1d4bd913eb9fadd9782e19b0b306e3f9fc6db94f27f282b7bd",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "tests/regression/check-oracle-mapping.py",
+    "expected": "52acc279c0faa8f440acad4228c25e1140a368dc342d4587a3da125ee90e0459",
+    "repo": "d7715e19cb670e24e5221a8e6f348f501d2dd107a2c70a18765079b02121b433",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "tests/regression/gen-corpus.py",
+    "expected": "a0a964d135f44526ac5bfb7af6e6c64919aa5c288ce29b1aa0a621184c5e3716",
+    "repo": "1d26d53efb730edc0230152858c196599ef39cd3ec74d2a74da279c97f2bb1a0",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "tests/regression/manifest.json",
+    "expected": "468f14bc1f5167354818d81631157ce3ef7e07ef1ab878e4871dc727f7c46068",
+    "repo": "b30adaee238574469011be991bcfe3e54e1ff6458aa12c889e587d617d7de272",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "tests/regression/oracles/G1.json",
+    "expected": "739aaff33c68166a1fd8419f3f76a94c4da2a72cb6820a0f490970604926b59e",
+    "repo": "00a29b3b0b199741d5f2eadee5ac9392ef35ded368f824a04d73a490783d3061",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "tests/regression/oracles/I1.json",
+    "expected": "ec43b16db42b90ed27b07d7eaca8a861451b7d10f0a2a1403846d1b2e93e7aef",
+    "repo": "0a66795e542e28e61556d2fd1fe5dfb55f7475b53760a9b3d6b821b0b0d329ca",
+    "scope": "tracked-tree"
+   },
+   {
+    "path": "tests/regression/oracles/P1.json",
+    "expected": "d4815339d974d4ae65d54cb83db1463a3c7bfb4d4e10abed037ad9a1bdb290c6",
+    "repo": "822ae345232aa52117bb58f932532a7c257b573bb60637c9364b43624e0048fa",
+    "scope": "tracked-tree"
+   }
+  ],
+  "pass": false
+ },
+ "source_unmodified_note": "Script only reads source: git status/diff/ls-files/rev-parse and file reads."
+}

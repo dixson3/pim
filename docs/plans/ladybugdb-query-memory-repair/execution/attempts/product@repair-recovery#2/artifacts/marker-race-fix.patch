@@ -1,0 +1,55 @@
+--- crates/pim-ladybug/tests/recovery_contract.rs	2026-11-20 13:26:09
++++ crates/pim-ladybug/tests/recovery_contract.rs	2026-11-20 13:34:31
+@@ -157,6 +157,26 @@
+         assert!(
+             t.elapsed() < timeout,
+             "child never reached {}",
++            path.display()
++        );
++        std::thread::sleep(Duration::from_millis(5));
++    }
++}
++
++/// Wait until the child has written a non-empty marker and return it. The
++/// fault hook writes with `fs::write`, which creates the file before it
++/// writes the bytes, so existence alone can be observed with empty contents.
++fn wait_for_content(path: &Path, timeout: Duration) -> String {
++    let t = Instant::now();
++    loop {
++        if let Ok(s) = std::fs::read_to_string(path)
++            && !s.is_empty()
++        {
++            return s;
++        }
++        assert!(
++            t.elapsed() < timeout,
++            "child never wrote {}",
+             path.display()
+         );
+         std::thread::sleep(Duration::from_millis(5));
+@@ -264,8 +284,10 @@
+         &path,
+         &[(MARKER_ENV, marker.to_str().unwrap())],
+     );
+-    wait_for(&marker, Duration::from_secs(60));
+-    assert_eq!(std::fs::read_to_string(&marker).unwrap(), "before-commit");
++    assert_eq!(
++        wait_for_content(&marker, Duration::from_secs(60)),
++        "before-commit"
++    );
+     // While the owner process lives, another process cannot open it.
+     assert!(
+         LadybugStore::open(&path, &cfg()).is_err(),
+@@ -301,8 +323,10 @@
+         &path,
+         &[(MARKER_ENV, marker.to_str().unwrap())],
+     );
+-    wait_for(&marker, Duration::from_secs(60));
+-    assert_eq!(std::fs::read_to_string(&marker).unwrap(), "after-commit");
++    assert_eq!(
++        wait_for_content(&marker, Duration::from_secs(60)),
++        "after-commit"
++    );
+     sigkill(&mut child);
+ 
+     let store = LadybugStore::open(&path, &cfg()).unwrap();

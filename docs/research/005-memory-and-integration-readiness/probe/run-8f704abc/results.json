@@ -1,0 +1,15 @@
+{
+  "root": "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/probe/run-8f704abc",
+  "log": "/Users/james/workspace/dixson3/pim/docs/research/005-memory-and-integration-readiness/probe/run-8f704abc",
+  "env_overrides": {
+    "MOMOTRON_PIM_SITE": "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/site",
+    "PIM_OWNER_RUNTIME_DIR": "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/probe/run-8f704abc/rt",
+    "PIM_OWNER_STATE_DIR": "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/probe/run-8f704abc/state",
+    "XDG_CONFIG_HOME": "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/probe/run-8f704abc/config",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "UV_PYTHON": "3.14"
+  },
+  "result": "blocked",
+  "error": "binding: return code 2; see preserved stdout/stderr",
+  "elapsed_seconds": 1.0293316249735653
+}

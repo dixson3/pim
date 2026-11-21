@@ -1,0 +1,299 @@
+{
+ "schema": "pim-fixture-inventory/1",
+ "repo_head": "1dcdd08d611a2c25b00b5d7a90a6d98a97b429c3",
+ "note": "Hashes of working bytes after source import (identical to source). Historical evidence is frozen; later steps add current-format oracles without rewriting these.",
+ "untracked_in_repo_head": [
+  "apps/README.md",
+  "apps/_config.app.edn",
+  "apps/compat/_config.toml",
+  "apps/compat/guidance.toml",
+  "apps/compat/issue.toml",
+  "apps/compat/process.toml",
+  "apps/compat/provenance.toml",
+  "apps/guidance.app.edn",
+  "apps/issue.app.edn",
+  "apps/process.app.edn",
+  "apps/provenance.app.edn"
+ ],
+ "roots": {
+  "tests/regression": {
+   "files": 37,
+   "sha256": {
+    "tests/regression/check-oracle-mapping.py": "52acc279c0faa8f440acad4228c25e1140a368dc342d4587a3da125ee90e0459",
+    "tests/regression/fixtures/A8.json": "07a9056932ed22f8d7ca0c15c9604b3e8e745f52c6ad66328ed1cfa65e532f72",
+    "tests/regression/fixtures/A9.json": "f3d34d49b800af5e9ccea98c69cbea993d8dce1fa22dee55137d354c241312b5",
+    "tests/regression/fixtures/F1.json": "7b610556953490908c840d9b7b75f52588c8e1561a0010fd197250ca04ae1d64",
+    "tests/regression/fixtures/G1.json": "54eb91f36785d0d2e8b23429d1ec532bb244178a3db2ebf4e6bca1178da7e2c5",
+    "tests/regression/fixtures/G2.json": "3642dbef4c588d622d96f054dcb8c9a4e5cf462cfd73b14ee2e2a3c231d492fd",
+    "tests/regression/fixtures/I1.json": "1edbc5d6f293de5339afd5dc8ed3b987f60754814dd775ca6126a0d399fd9bf9",
+    "tests/regression/fixtures/I2.json": "8c517a5b799228e7c0e8ef616e0daeff2532ead6b69f35437258f652832351fe",
+    "tests/regression/fixtures/N1.json": "d3f69d55f3cb5a2a7b7341454e0fcbc9e4ec29bd3aff5bbb990adbb62b815916",
+    "tests/regression/fixtures/P1.json": "ec63018a142388b3df49249366ac85cc6e6010e6a2c435efcdd8394abf6f26ab",
+    "tests/regression/fixtures/P2.json": "977b2c53681338a6cccf0c37912239596f217853c34eb5caa11ef631ccd272e3",
+    "tests/regression/fixtures/X1.json": "74beccb4f0c0ec0408cc840eb4ded45ba410a36123b30ba63f6d67a68cd7a021",
+    "tests/regression/fixtures/X2.json": "b1c7ab8d446ab9c14feff0605ce4e43bad64348a395e1078b63f371553117fc5",
+    "tests/regression/gen-corpus.py": "a0a964d135f44526ac5bfb7af6e6c64919aa5c288ce29b1aa0a621184c5e3716",
+    "tests/regression/gen-coverage.py": "0e736a1113e16a36d8d328a502a920a311aa54f5e42697b790fc64b52ac02317",
+    "tests/regression/gen-source-index.py": "91c8db5083bc775071860f66b8c6dd7b6f3406a4e938b98b71ec20620dec70bc",
+    "tests/regression/manifest.json": "468f14bc1f5167354818d81631157ce3ef7e07ef1ab878e4871dc727f7c46068",
+    "tests/regression/oracles/A8.json": "b9c95692cd03435f8ad3c599faa8d4be2accfc6c48054d3750081ce3b94d6d13",
+    "tests/regression/oracles/A9.json": "673d9e3e3b9e4a49ff02e1e368b5f78f5f626928a17fae35178e4cc579ce4e1a",
+    "tests/regression/oracles/D17.json": "699826f586246922b24248a2ce42cd58e9b85cc07a8c3c057c4623a11610de14",
+    "tests/regression/oracles/D18.json": "dae5c67910d3eab9e7d47fa1254773c8b72f3b94ff7dec9b24c95a9dc7d669e3",
+    "tests/regression/oracles/D21.json": "260b0e0a53e4f5472ed94b54f1af926030a609b30b12a1112481093949ae8829",
+    "tests/regression/oracles/D22.json": "4531d7da26da700fdb3c961f69e76e1ad07d2fd7f7f288e1d77da925ef0872c6",
+    "tests/regression/oracles/F1.json": "c907dbc5c5b05a817134d78f32d4a0721da80125a18fdd0a3ce4ce40fcdc0053",
+    "tests/regression/oracles/G1.json": "739aaff33c68166a1fd8419f3f76a94c4da2a72cb6820a0f490970604926b59e",
+    "tests/regression/oracles/G2.json": "dca28c04fea0f098179c179e1bd003dcd05f8a8b01522cf558d5d731e8394ff3",
+    "tests/regression/oracles/I1.json": "ec43b16db42b90ed27b07d7eaca8a861451b7d10f0a2a1403846d1b2e93e7aef",
+    "tests/regression/oracles/I2.json": "e583d417db1e33592f071dddadce3d7543d730a8cf735a368a7ca65ef794eda8",
+    "tests/regression/oracles/N1.json": "8d2e4a0b27c370a5a530bd0024a1fb79a4921c1a817a78add81d1c081c3568b6",
+    "tests/regression/oracles/P1.json": "d4815339d974d4ae65d54cb83db1463a3c7bfb4d4e10abed037ad9a1bdb290c6",
+    "tests/regression/oracles/P2.json": "a1bfce969c7fa5c239ffe9d26f5288f5fb6efa81973c2e8e2f2e150ff179058e",
+    "tests/regression/oracles/RF.json": "488d559b3785ca0445e37acaa64105326c385d234b028b4c058cdf4c8fd6686e",
+    "tests/regression/oracles/X1.json": "4d81b250dea8887d126e47d062b6edac136866e69e216fb7cca74fec37263645",
+    "tests/regression/oracles/X2.json": "95779d90d8a9df157e676ed11bcd451a19f9d9341982c4c04d05227565ffaf8f",
+    "tests/regression/source-index.json": "b1c3449923d682fed8d9a561cff43436d080756395308aa8b4ab32b77665fbfb",
+    "tests/regression/streams/pxx-valid.jsonl": "34d1562e873ddf822f5fd3cc8b77d9d834b9a785852fa387fea3563da89c032d",
+    "tests/regression/streams/pxx-valid.labels.json": "170d2d0af79e7e7a3e2c2154c289c624f2689ec061167f7fee6179bbeeb8ae65"
+   }
+  },
+  "docs/regression": {
+   "files": 3,
+   "sha256": {
+    "docs/regression/coverage.md": "f48d76d889d4da76fa205d8cf45e83a592720a0eaf92cbe7780160013ce8ee84",
+    "docs/regression/current-format-contract.md": "26cbf3d4f8450f6f41d62aafd7522c39be2dec1b26a56f779b161e8e78911653",
+    "docs/regression/format-inventory.md": "ad92de334e63c8a68321f6c1e6e32158c4acd6947ad1396ab6898f6ef77ae128"
+   }
+  },
+  "crates/pim-document/tests/fixtures": {
+   "files": 46,
+   "sha256": {
+    "crates/pim-document/tests/fixtures/invalid/app-hash-mismatch.edn": "d9d262d47e938085a48d902ed9c1f79822f4f4719a02235fa29ab449ea392720",
+    "crates/pim-document/tests/fixtures/invalid/app-locator.edn": "13ad602b02b82938656b23c9936760142ffaba7aaea44c845a81c5e84dc6559b",
+    "crates/pim-document/tests/fixtures/invalid/app-unresolved.edn": "61930816ff9fb568a461e795f64f356c33ee56c1eb7ad38e43a387c8fa81838b",
+    "crates/pim-document/tests/fixtures/invalid/bad-arity.edn": "df29a92ebfc19fe8e49f49f8cb65c5fedc4a2ab6d65e9ce8a434dd3a5722f461",
+    "crates/pim-document/tests/fixtures/invalid/bigdec.edn": "540b4750fc45d67b278a57cdf2b0e0311c65714eea13f7d0bc9ac860803629ed",
+    "crates/pim-document/tests/fixtures/invalid/blocking-cycle.edn": "778b7fd585d0af5c960557af801b4b57f70815752546233630fc325509afe4a8",
+    "crates/pim-document/tests/fixtures/invalid/char-in-props.edn": "dfcc2c167457a0461953997e830490a72528aad72b9f98be3e23ca176c7469b9",
+    "crates/pim-document/tests/fixtures/invalid/duplicate-alias.edn": "49bae3cc725a24fca19d7baa3a45746ea1fa851bccafa58bb3298d90f340abb3",
+    "crates/pim-document/tests/fixtures/invalid/duplicate-map-key.edn": "53a3e9a58cfcf40f32517b41fd13fc6950692abbafc5dc03aa7e58c3e7ea079b",
+    "crates/pim-document/tests/fixtures/invalid/duplicate-property-key.edn": "e835c967dffb036c8928b83e8a5ac74a1e3e849e48c23e117f63fe6c0e1b805f",
+    "crates/pim-document/tests/fixtures/invalid/extension-mismatch.toml": "54c44ffc3832cf33487f4757d63122703b1407350f911d6a2c2f64284cfbf98a",
+    "crates/pim-document/tests/fixtures/invalid/extra-top-level-form.edn": "cbe4262766402b2124eaa7e3c55bcd2d110433ed2525909bf20a81ff72303dad",
+    "crates/pim-document/tests/fixtures/invalid/instance-role-to-instantiate.edn": "ec58f32f460a05df1ea5b93b3320f9b0ad667f96c9b1a04fb7235feb01bb9a29",
+    "crates/pim-document/tests/fixtures/invalid/integer-out-of-range.edn": "90107834dd0686196bab66aa47fa5ed4af660b31ebbe83499f8c39c10f50faad",
+    "crates/pim-document/tests/fixtures/invalid/invalid-alias.edn": "1d07b7d9e69b279a2f3c5b8613992f15b79a05d74a07c08a60da397f774ecc4e",
+    "crates/pim-document/tests/fixtures/invalid/list-in-value.edn": "cef5723e88976cd91de4552b28efdc27f5b22f6ca2d9fe3dbd67901f7b6ddbb8",
+    "crates/pim-document/tests/fixtures/invalid/missing-app.edn": "9d59faabc1b2f7bcaddd0ecfa9e53ea424360a5fdc08ee57c9ac04f9074cde53",
+    "crates/pim-document/tests/fixtures/invalid/missing-format.edn": "81460392f30e11a9ced18ff54919de610c7d685e1dcbbff0c9b1c45ba079beee",
+    "crates/pim-document/tests/fixtures/invalid/missing-required-prop.edn": "91b80e5b8319e8c4bbfb32bae27ecac30f58dca05c5cb7c5d23eedee71da2563",
+    "crates/pim-document/tests/fixtures/invalid/missing-role.edn": "2fa0dd8ebd1f4709b413173fe3e1a47d56128966e20e342bb89522ad37093428",
+    "crates/pim-document/tests/fixtures/invalid/multi-namespace.edn": "c84fecae9d6a10b179975e34ecc8e762eb4c1d97214c5b2b404ed1f2ff721640",
+    "crates/pim-document/tests/fixtures/invalid/not-pim-document.edn": "c5a39b56cd69ea21d50d37baa4af392f0ed471396d99c621517e60f0567cdec2",
+    "crates/pim-document/tests/fixtures/invalid/process-cycle.edn": "07dfed3f155714bb914ee2ee170b9bb00cbc18ee584d13093fbde2cb48aa112d",
+    "crates/pim-document/tests/fixtures/invalid/process-parallel.edn": "64c03027f3aa2e4c56fd382ee1134d7f6beaaea850dfd09ac5af6f38b899bf5c",
+    "crates/pim-document/tests/fixtures/invalid/process-undeclared-outcome.edn": "47c44d6dfd60c7b9e53cdf693753034a6f279e7b34a964a53b5ccc3f16209a5e",
+    "crates/pim-document/tests/fixtures/invalid/reader-macro.edn": "9bbff822b1546c23d58bf3579a465f1f83f7a258205e8d77ccbd8f08e8a306fa",
+    "crates/pim-document/tests/fixtures/invalid/reserved-property.edn": "4824b0843f6b263a81cf57dc729e7cce5232ee1fa4cdc01f980da253aaab876d",
+    "crates/pim-document/tests/fixtures/invalid/set-in-props.edn": "a3f34b0175b1ebbdeb032fdb8779723a2915983233a419756ef04dc486fda11b",
+    "crates/pim-document/tests/fixtures/invalid/symbol-in-value.edn": "9305250883f6c8333c744961b3ec86b6ab0313f788e761f1e7a65bf140ceebd1",
+    "crates/pim-document/tests/fixtures/invalid/tag-in-props.edn": "4ef005f944fb285d79c8b7ee4070603f166a2ef656e5a3fc1e097d2020a3eb2b",
+    "crates/pim-document/tests/fixtures/invalid/unbalanced.edn": "3809f0873804e7d2572bbda5a0c672880fb29fb8dec0e6533d5f1a6ae702ea82",
+    "crates/pim-document/tests/fixtures/invalid/unknown-form.edn": "c7f07baae3a709bf495ee51be43941452e2e6b0885617191bad27b2765119a74",
+    "crates/pim-document/tests/fixtures/invalid/unknown-format.edn": "95d34a6545bba924fd95714af4fc15de883951278faf920c5987ac67b10e5e2e",
+    "crates/pim-document/tests/fixtures/invalid/unknown-header-key.edn": "2e6540b96453eddd47ba96bd50f71295ea0534167eeb972b6116859dd6cf965f",
+    "crates/pim-document/tests/fixtures/invalid/unknown-role.edn": "48ff76af9a5deb960999afd72e20c6c132d1ef29255ff3dcd617229b9ba2d6cf",
+    "crates/pim-document/tests/fixtures/invalid/unknown-status.edn": "90bde57f5d774793d3e5a93a48f24e89d7873aa85892d04dcb41d2b7c25b4722",
+    "crates/pim-document/tests/fixtures/invalid/unresolved-reference.edn": "080548beb1bbcd1aafadac9c1980e891c613bf54609d0d777aa058e98e6c64bd",
+    "crates/pim-document/tests/fixtures/invalid/unsupported-version.edn": "ffdba5d6f3240529b14e0a5aa94b14c75891eb7c756f96fc0c8ef5047ead20a9",
+    "crates/pim-document/tests/fixtures/invalid/yaml-content.edn": "c2ef589a41305c8a026760ef2241e20f60c3e6959246fa1d6697f8f7ee5ed178",
+    "crates/pim-document/tests/fixtures/sketch/app-definition-issue.sketch.edn": "3067e0c336f4ae1364364ba60e50f565ec7543a52b2c96fc83f8c7b7f93fe7bb",
+    "crates/pim-document/tests/fixtures/sketch/instance-issue-plan.sketch.edn": "a4eb4c3ae62eb5395fe3acd5c6aabe2f622947eadfd0d28a729081ae0f74ab3f",
+    "crates/pim-document/tests/fixtures/sketch/process-app.sketch.toml": "b0a9af44dda51f337dffa62953a701149c2ec3aca0d1b525add16fd6c4112b17",
+    "crates/pim-document/tests/fixtures/valid/issue-plan.edn": "fe603f47ae2af75a445ecc5a92e299e45d5a700173bdbc2f0028ff65a4fd1c2b",
+    "crates/pim-document/tests/fixtures/valid/issue-plan.generic.edn": "8835403dc2e7969410093a96a4dfce6f5b5657adec3b29be43485b0981dcbd03",
+    "crates/pim-document/tests/fixtures/valid/issue-plan.reformatted.edn": "42510161e722a37b1098efa09954d62e839b9154870b0211fc89214513074576",
+    "crates/pim-document/tests/fixtures/valid/research-process.edn": "adc3f5115b50ca2e99287a209d162bfe80a47ebd7bc1b791984b3abca47f7448"
+   }
+  },
+  "crates/pim-formula/tests/fixtures": {
+   "files": 3,
+   "sha256": {
+    "crates/pim-formula/tests/fixtures/plan-execute.formula.toml": "792fa24f8f707be7bc46b8031053d2f5b19066b994ec592c61d76dc7af31d65c",
+    "crates/pim-formula/tests/fixtures/plan-investigate.formula.toml": "3f6afe976b67d79ddea615132d717a75218276d7cefd21239e43e200795cb616",
+    "crates/pim-formula/tests/fixtures/yf-research.formula.toml": "a4598e494111f63c218b5178d49dc33f2135702d98249a2e8c8aee992c09ad35"
+   }
+  },
+  "crates/pim-app/tests/fixtures": {
+   "files": 1,
+   "sha256": {
+    "crates/pim-app/tests/fixtures/s02-instance-issue-plan.edn": "5b1870ee2bc95df0091f2f4d67ede6bc649238a2dbe7669fea4aa61ad3ab34a4"
+   }
+  },
+  "docs/pim-edn/examples": {
+   "files": 10,
+   "sha256": {
+    "docs/pim-edn/examples/bindings.mjs": "5810b29e5b56c4f35a93fa5ba3d4696882078b48f88ca98e01698ddf4a5725fe",
+    "docs/pim-edn/examples/bindings.out": "13b5eda122ae96232f4623da82a9e086dcfcd3d1dd346103fb1fc2dc2681721c",
+    "docs/pim-edn/examples/bindings.py": "b22fbe916e7b7f7bb005a796f499143a594f4e5175c3750b6dc152cff26e1292",
+    "docs/pim-edn/examples/bindings.sh": "cb41b56a95983aaaa0536a8343d2bfa6168bbc2faf368f328e3ebf0645fed035",
+    "docs/pim-edn/examples/operations.md.in": "1f7f8f294113a40060474fbd65d8aa381d1e1781cd60a9b6f4b1b2abb2379610",
+    "docs/pim-edn/examples/render_operations.py": "30c141fed3fa405e26fa3d00f9fc6f3f94b487023a2f5dc59ba73485afdac4bc",
+    "docs/pim-edn/examples/review-process.edn": "a0e33293d6736f16d33c1ae1dc097e99bf35d710ab755a9afbebf140fc62cb9d",
+    "docs/pim-edn/examples/storage-plan.edn": "bd10b4bc1f569c41b962892f7817e4bf5273a4bc2d73bb5560eca42320c3e0a8",
+    "docs/pim-edn/examples/walkthrough.out": "c0efd125189c7c5d5528a475ec01eb13290a4b6e7b2bff2f8007dda0ee0e3a22",
+    "docs/pim-edn/examples/walkthrough.sh": "22f0b965109bf376eb991f0aa7b0a1d80f70e8b2cc38a0096fa3764dba8b5b66"
+   }
+  },
+  "examples": {
+   "files": 7,
+   "sha256": {
+    "examples/pi-durable-ext/.gitignore": "e4f11a56badfdd5a4676bd15d19b9a8da00a54b1e843e8c5dc4717894b97fb0e",
+    "examples/pi-durable-ext/README.md": "56ec18ba174f3928e2c431e4f0f0d33a32d125f5d21241c989a94f96bd6f339f",
+    "examples/pi-durable-ext/package.json": "5469a3807ab60df4c710961181a261aac4320a2d0679a1233472f33bef0e850a",
+    "examples/pi-durable-ext/run-test.sh": "4605cdf0007eaa0d8dd4502f5a6adefb5b5e3a98b4a9d442c96369ad5451cd4b",
+    "examples/pi-durable-ext/src/extension.ts": "5d828e37c19666d47e15b9acf4eb6e5ba61b9dcac6c0191262317b5c1c6cd518",
+    "examples/pi-durable-ext/test/extension.test.ts": "c1fe4ac9f3c37b664f0ba604403a9366b2a36246936d42e2320f745596bb99dc",
+    "examples/pi-durable-ext/vitest.config.ts": "43317f3725274a30fab1d836f7f963986577e617875affac31c7648cf86098aa"
+   }
+  },
+  "apps": {
+   "files": 11,
+   "sha256": {
+    "apps/README.md": "1f0feb67e04504ba118764f8a370b743b2236b968b2173660593133f52de3cec",
+    "apps/_config.app.edn": "c4c464997d54947c10fd519c5076377232b6b47b19995899ef88a3b8273b6560",
+    "apps/compat/_config.toml": "6d761efe13b2bf8f34ade0fe50c125a3143b9c3a72641de19c36659111375a4f",
+    "apps/compat/guidance.toml": "ae67be0236e7c3750cbab28b19b2259e7865cb89e959118d73c25bf7338dbdde",
+    "apps/compat/issue.toml": "97bc58ceab8dc0b6d6e549b86faaae419b4813173ae7b6da6e82ca42eb8407eb",
+    "apps/compat/process.toml": "4bda98b3f19a6e273133a4932ac8d0724ae1c9d750a914b20d60955a135afb1d",
+    "apps/compat/provenance.toml": "b8a4b229a22ad0017021375648e3e737361445962d31fc05f2c168351d933921",
+    "apps/guidance.app.edn": "29ba10d5182c7bc4b7741895497d7b666801e2f29f4fb66468b18fb2e4863fee",
+    "apps/issue.app.edn": "c0a34950b191ec74c44485f5bfc4f8a772cde81e8ff09f5c555ed265bfa1961b",
+    "apps/process.app.edn": "fa1217968475856ea9de5e661363f3e03d67777c69e82f6659ead61e918de05e",
+    "apps/provenance.app.edn": "3b6b137e13ff2155ce8385dfb7e6ab049f5542936c2ca34affe04971bdd8b701"
+   }
+  },
+  "crates/pim-document/tests/appdef": {
+   "files": 1,
+   "sha256": {
+    "crates/pim-document/tests/appdef/issue.app.edn": "ec9c0b54a3d78e9abee073169246262aa286c8bfb8bc72575835ceda8859b95f"
+   }
+  },
+  "docs/plans/edn-native-pim/fixtures": {
+   "files": 46,
+   "sha256": {
+    "docs/plans/edn-native-pim/fixtures/invalid/app-hash-mismatch.edn": "d9d262d47e938085a48d902ed9c1f79822f4f4719a02235fa29ab449ea392720",
+    "docs/plans/edn-native-pim/fixtures/invalid/app-locator.edn": "13ad602b02b82938656b23c9936760142ffaba7aaea44c845a81c5e84dc6559b",
+    "docs/plans/edn-native-pim/fixtures/invalid/app-unresolved.edn": "61930816ff9fb568a461e795f64f356c33ee56c1eb7ad38e43a387c8fa81838b",
+    "docs/plans/edn-native-pim/fixtures/invalid/bad-arity.edn": "df29a92ebfc19fe8e49f49f8cb65c5fedc4a2ab6d65e9ce8a434dd3a5722f461",
+    "docs/plans/edn-native-pim/fixtures/invalid/bigdec.edn": "540b4750fc45d67b278a57cdf2b0e0311c65714eea13f7d0bc9ac860803629ed",
+    "docs/plans/edn-native-pim/fixtures/invalid/blocking-cycle.edn": "778b7fd585d0af5c960557af801b4b57f70815752546233630fc325509afe4a8",
+    "docs/plans/edn-native-pim/fixtures/invalid/char-in-props.edn": "dfcc2c167457a0461953997e830490a72528aad72b9f98be3e23ca176c7469b9",
+    "docs/plans/edn-native-pim/fixtures/invalid/duplicate-alias.edn": "49bae3cc725a24fca19d7baa3a45746ea1fa851bccafa58bb3298d90f340abb3",
+    "docs/plans/edn-native-pim/fixtures/invalid/duplicate-map-key.edn": "53a3e9a58cfcf40f32517b41fd13fc6950692abbafc5dc03aa7e58c3e7ea079b",
+    "docs/plans/edn-native-pim/fixtures/invalid/duplicate-property-key.edn": "e835c967dffb036c8928b83e8a5ac74a1e3e849e48c23e117f63fe6c0e1b805f",
+    "docs/plans/edn-native-pim/fixtures/invalid/extension-mismatch.toml": "54c44ffc3832cf33487f4757d63122703b1407350f911d6a2c2f64284cfbf98a",
+    "docs/plans/edn-native-pim/fixtures/invalid/extra-top-level-form.edn": "cbe4262766402b2124eaa7e3c55bcd2d110433ed2525909bf20a81ff72303dad",
+    "docs/plans/edn-native-pim/fixtures/invalid/instance-role-to-instantiate.edn": "ec58f32f460a05df1ea5b93b3320f9b0ad667f96c9b1a04fb7235feb01bb9a29",
+    "docs/plans/edn-native-pim/fixtures/invalid/integer-out-of-range.edn": "90107834dd0686196bab66aa47fa5ed4af660b31ebbe83499f8c39c10f50faad",
+    "docs/plans/edn-native-pim/fixtures/invalid/invalid-alias.edn": "1d07b7d9e69b279a2f3c5b8613992f15b79a05d74a07c08a60da397f774ecc4e",
+    "docs/plans/edn-native-pim/fixtures/invalid/list-in-value.edn": "cef5723e88976cd91de4552b28efdc27f5b22f6ca2d9fe3dbd67901f7b6ddbb8",
+    "docs/plans/edn-native-pim/fixtures/invalid/missing-app.edn": "9d59faabc1b2f7bcaddd0ecfa9e53ea424360a5fdc08ee57c9ac04f9074cde53",
+    "docs/plans/edn-native-pim/fixtures/invalid/missing-format.edn": "81460392f30e11a9ced18ff54919de610c7d685e1dcbbff0c9b1c45ba079beee",
+    "docs/plans/edn-native-pim/fixtures/invalid/missing-required-prop.edn": "91b80e5b8319e8c4bbfb32bae27ecac30f58dca05c5cb7c5d23eedee71da2563",
+    "docs/plans/edn-native-pim/fixtures/invalid/missing-role.edn": "2fa0dd8ebd1f4709b413173fe3e1a47d56128966e20e342bb89522ad37093428",
+    "docs/plans/edn-native-pim/fixtures/invalid/multi-namespace.edn": "c84fecae9d6a10b179975e34ecc8e762eb4c1d97214c5b2b404ed1f2ff721640",
+    "docs/plans/edn-native-pim/fixtures/invalid/not-pim-document.edn": "c5a39b56cd69ea21d50d37baa4af392f0ed471396d99c621517e60f0567cdec2",
+    "docs/plans/edn-native-pim/fixtures/invalid/process-cycle.edn": "07dfed3f155714bb914ee2ee170b9bb00cbc18ee584d13093fbde2cb48aa112d",
+    "docs/plans/edn-native-pim/fixtures/invalid/process-parallel.edn": "64c03027f3aa2e4c56fd382ee1134d7f6beaaea850dfd09ac5af6f38b899bf5c",
+    "docs/plans/edn-native-pim/fixtures/invalid/process-undeclared-outcome.edn": "47c44d6dfd60c7b9e53cdf693753034a6f279e7b34a964a53b5ccc3f16209a5e",
+    "docs/plans/edn-native-pim/fixtures/invalid/reader-macro.edn": "9bbff822b1546c23d58bf3579a465f1f83f7a258205e8d77ccbd8f08e8a306fa",
+    "docs/plans/edn-native-pim/fixtures/invalid/reserved-property.edn": "4824b0843f6b263a81cf57dc729e7cce5232ee1fa4cdc01f980da253aaab876d",
+    "docs/plans/edn-native-pim/fixtures/invalid/set-in-props.edn": "a3f34b0175b1ebbdeb032fdb8779723a2915983233a419756ef04dc486fda11b",
+    "docs/plans/edn-native-pim/fixtures/invalid/symbol-in-value.edn": "9305250883f6c8333c744961b3ec86b6ab0313f788e761f1e7a65bf140ceebd1",
+    "docs/plans/edn-native-pim/fixtures/invalid/tag-in-props.edn": "4ef005f944fb285d79c8b7ee4070603f166a2ef656e5a3fc1e097d2020a3eb2b",
+    "docs/plans/edn-native-pim/fixtures/invalid/unbalanced.edn": "3809f0873804e7d2572bbda5a0c672880fb29fb8dec0e6533d5f1a6ae702ea82",
+    "docs/plans/edn-native-pim/fixtures/invalid/unknown-form.edn": "c7f07baae3a709bf495ee51be43941452e2e6b0885617191bad27b2765119a74",
+    "docs/plans/edn-native-pim/fixtures/invalid/unknown-format.edn": "95d34a6545bba924fd95714af4fc15de883951278faf920c5987ac67b10e5e2e",
+    "docs/plans/edn-native-pim/fixtures/invalid/unknown-header-key.edn": "2e6540b96453eddd47ba96bd50f71295ea0534167eeb972b6116859dd6cf965f",
+    "docs/plans/edn-native-pim/fixtures/invalid/unknown-role.edn": "48ff76af9a5deb960999afd72e20c6c132d1ef29255ff3dcd617229b9ba2d6cf",
+    "docs/plans/edn-native-pim/fixtures/invalid/unknown-status.edn": "90bde57f5d774793d3e5a93a48f24e89d7873aa85892d04dcb41d2b7c25b4722",
+    "docs/plans/edn-native-pim/fixtures/invalid/unresolved-reference.edn": "080548beb1bbcd1aafadac9c1980e891c613bf54609d0d777aa058e98e6c64bd",
+    "docs/plans/edn-native-pim/fixtures/invalid/unsupported-version.edn": "ffdba5d6f3240529b14e0a5aa94b14c75891eb7c756f96fc0c8ef5047ead20a9",
+    "docs/plans/edn-native-pim/fixtures/invalid/yaml-content.edn": "c2ef589a41305c8a026760ef2241e20f60c3e6959246fa1d6697f8f7ee5ed178",
+    "docs/plans/edn-native-pim/fixtures/sketch/app-definition-issue.sketch.edn": "3067e0c336f4ae1364364ba60e50f565ec7543a52b2c96fc83f8c7b7f93fe7bb",
+    "docs/plans/edn-native-pim/fixtures/sketch/instance-issue-plan.sketch.edn": "a4eb4c3ae62eb5395fe3acd5c6aabe2f622947eadfd0d28a729081ae0f74ab3f",
+    "docs/plans/edn-native-pim/fixtures/sketch/process-app.sketch.toml": "b0a9af44dda51f337dffa62953a701149c2ec3aca0d1b525add16fd6c4112b17",
+    "docs/plans/edn-native-pim/fixtures/valid/issue-plan.edn": "fe603f47ae2af75a445ecc5a92e299e45d5a700173bdbc2f0028ff65a4fd1c2b",
+    "docs/plans/edn-native-pim/fixtures/valid/issue-plan.generic.edn": "8835403dc2e7969410093a96a4dfce6f5b5657adec3b29be43485b0981dcbd03",
+    "docs/plans/edn-native-pim/fixtures/valid/issue-plan.reformatted.edn": "42510161e722a37b1098efa09954d62e839b9154870b0211fc89214513074576",
+    "docs/plans/edn-native-pim/fixtures/valid/research-process.edn": "adc3f5115b50ca2e99287a209d162bfe80a47ebd7bc1b791984b3abca47f7448"
+   }
+  },
+  "docs/plans/plan-006-james-dixson-f3ddb6/probes/fixtures": {
+   "files": 7,
+   "sha256": {
+    "docs/plans/plan-006-james-dixson-f3ddb6/probes/fixtures/baseline-ops.json": "23a645a2ef0df1b9ef222d2b89b2ff69d570a8abcc418666d75a23e0df74faf0",
+    "docs/plans/plan-006-james-dixson-f3ddb6/probes/fixtures/legacy/.gitignore": "a9455e34e34ee3cb8dab6688f473856a7a916795fb76b50ca4e65340c05c7468",
+    "docs/plans/plan-006-james-dixson-f3ddb6/probes/fixtures/legacy/legacy-git.tar.gz": "bf94d2d346333380fe23ff16323b272ac19cd420c871043cdda2d09a3cd02913",
+    "docs/plans/plan-006-james-dixson-f3ddb6/probes/fixtures/legacy/legacy.db": "b3da4985e4bdd3b9b23d03fba3ac442145ace5a93e7afa32b3d40b5885c58d07",
+    "docs/plans/plan-006-james-dixson-f3ddb6/probes/fixtures/legacy/manifest.json": "9aaa90eb390b3c927f1aecc8c91466fe2f966b2840d2407911616dab612e2cbd",
+    "docs/plans/plan-006-james-dixson-f3ddb6/probes/fixtures/legacy/ops.json": "e2ff7eed8d7bd94989c30332ea27c7ae72f417ee665f295076146f7f157fb760",
+    "docs/plans/plan-006-james-dixson-f3ddb6/probes/fixtures/legacy/projection.json": "0b042d4d0a393dbd2c95bdf5daf5a1db6b5786d5cbc230f442c5f70d08a207b9"
+   }
+  },
+  "docs/plans/plan-007-james-dixson-fe4b4c/probes/fixtures": {
+   "files": 3,
+   "sha256": {
+    "docs/plans/plan-007-james-dixson-fe4b4c/probes/fixtures/plan-execute.formula.toml": "792fa24f8f707be7bc46b8031053d2f5b19066b994ec592c61d76dc7af31d65c",
+    "docs/plans/plan-007-james-dixson-fe4b4c/probes/fixtures/plan-investigate.formula.toml": "3f6afe976b67d79ddea615132d717a75218276d7cefd21239e43e200795cb616",
+    "docs/plans/plan-007-james-dixson-fe4b4c/probes/fixtures/yf-research.formula.toml": "a4598e494111f63c218b5178d49dc33f2135702d98249a2e8c8aee992c09ad35"
+   }
+  },
+  "docs/plans/plan-008-james-dixson-c340b7/capture/fixtures": {
+   "files": 6,
+   "sha256": {
+    "docs/plans/plan-008-james-dixson-c340b7/capture/fixtures/appspecs-variants/issue-v2x.toml": "c828627cee623adbc7b4987775e0ad69251644d09668d5eed18441a72d0eaa45",
+    "docs/plans/plan-008-james-dixson-c340b7/capture/fixtures/appspecs-variants/issue-v3x.toml": "50984de2b7fb24062bd12d25a8e3c6e717694eb88c00f685d5f19cbc07628e0c",
+    "docs/plans/plan-008-james-dixson-c340b7/capture/fixtures/appspecs/guidance.toml": "ae67be0236e7c3750cbab28b19b2259e7865cb89e959118d73c25bf7338dbdde",
+    "docs/plans/plan-008-james-dixson-c340b7/capture/fixtures/appspecs/issue.toml": "97bc58ceab8dc0b6d6e549b86faaae419b4813173ae7b6da6e82ca42eb8407eb",
+    "docs/plans/plan-008-james-dixson-c340b7/capture/fixtures/appspecs/provenance.toml": "b8a4b229a22ad0017021375648e3e737361445962d31fc05f2c168351d933921",
+    "docs/plans/plan-008-james-dixson-c340b7/capture/fixtures/plan-007-requirements.json": "db6b6f67cceb1997c237677877898f2626bdc83a104e98e9befcfec22ec6a79c"
+   }
+  },
+  "docs/plans/plan-012-james-dixson-d1af33/assets/fixtures": {
+   "files": 20,
+   "sha256": {
+    "docs/plans/plan-012-james-dixson-d1af33/assets/fixtures/direct-delivery-5f8da18/SHA256SUMS.json": "2d2a8116f2d2b2d650f1beb1b4f27c44fe2991767361abab8c270f56db3306c5",
+    "docs/plans/plan-012-james-dixson-d1af33/assets/fixtures/direct-delivery-5f8da18/authorization-and-preflight.json": "63a839d3cef6352e51bf54c19de9d12bb61615a551e5a525789f80c83a6a5bd2",
+    "docs/plans/plan-012-james-dixson-d1af33/assets/fixtures/direct-delivery-5f8da18/bootstrap-report.json": "fbf1233ae65383054f8d408d254faf4ee69420fb56b29a48e9780fe52212ec19",
+    "docs/plans/plan-012-james-dixson-d1af33/assets/fixtures/direct-delivery-5f8da18/check-all.stdout": "4b7ffee58546bda31f3b99392cbbf51b059ea1433c2a6f806948253a108de2a4",
+    "docs/plans/plan-012-james-dixson-d1af33/assets/fixtures/direct-delivery-5f8da18/merge-preview.txt": "122de99955ca14590b617be0a09b4a4584e8f8ce62516a91a57f809eb55a4160",
+    "docs/plans/plan-012-james-dixson-d1af33/assets/fixtures/direct-delivery-5f8da18/merge.txt": "54e9016ae26817a58d462ee9612fbe7aeb931e57f423973da10ff0f07805c059",
+    "docs/plans/plan-012-james-dixson-d1af33/assets/fixtures/direct-delivery-5f8da18/receipts/adversarial-current-format-safety.log": "69d0c68bf0dbb132a03f172125bb08951897d5967edf54b5d55a438d1c0ffc99",
+    "docs/plans/plan-012-james-dixson-d1af33/assets/fixtures/direct-delivery-5f8da18/receipts/backends.log": "79c91bd9e75a69dc008d3e4d32f12e661800922e4a37c40e25853a70c915ab85",
+    "docs/plans/plan-012-james-dixson-d1af33/assets/fixtures/direct-delivery-5f8da18/receipts/bootstrap.log": "7cb4e127be8a46d1dbfdf3a90f36bcef758d5b5ed986bf22b840d4daeef17512",
+    "docs/plans/plan-012-james-dixson-d1af33/assets/fixtures/direct-delivery-5f8da18/receipts/build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "docs/plans/plan-012-james-dixson-d1af33/assets/fixtures/direct-delivery-5f8da18/receipts/certify-current-format-safety.log": "2a20f2aae588ba43f6b011e44e4c24a1ed2b63d4034fa97bf9ffb16430dabd3d",
+    "docs/plans/plan-012-james-dixson-d1af33/assets/fixtures/direct-delivery-5f8da18/receipts/cli.log": "a73a025534545dc453df30a1bc52b89bda8e6ee38e9facd7212a3e2f68689c69",
+    "docs/plans/plan-012-james-dixson-d1af33/assets/fixtures/direct-delivery-5f8da18/receipts/core.log": "77ade0042c110abf5ef2298adca367d05000a9207ad3f71faa21d661ae6c2df9",
+    "docs/plans/plan-012-james-dixson-d1af33/assets/fixtures/direct-delivery-5f8da18/receipts/facade.log": "59c989d56984bb55b2893ffb3cebc1e9491637f4323b4b7d4546cdace3b51593",
+    "docs/plans/plan-012-james-dixson-d1af33/assets/fixtures/direct-delivery-5f8da18/receipts/harness.log": "3b1e5121c8f94440d2eceb4e231f51f2bb80cfdc135b6cec23327b2a00401913",
+    "docs/plans/plan-012-james-dixson-d1af33/assets/fixtures/direct-delivery-5f8da18/receipts/surface_smoke.log": "7c429cb501d07a96528347314678ad337fcf898317ccffc139ead92722246cac",
+    "docs/plans/plan-012-james-dixson-d1af33/assets/fixtures/direct-delivery-5f8da18/validation-summary.json": "00289bb44b1958da3677acc797e211c46ad90f39ca1eb97ce8bd391d47bde8e6",
+    "docs/plans/plan-012-james-dixson-d1af33/assets/fixtures/round-3-raw-captures/h2-gitconfig-hooks/gitconfig": "15731cbc48e12c07de8422fea47c378b245a6b4f596fbb10600c575ea533c8aa",
+    "docs/plans/plan-012-james-dixson-d1af33/assets/fixtures/round-3-raw-captures/h2-gitconfig-hooks/pre-push": "e394aa3e1f159a94d2c2ac0754779fd3deeb890909c085c614783617a060dca8",
+    "docs/plans/plan-012-james-dixson-d1af33/assets/fixtures/round-3-raw-captures/h4-null-payload-proxy/pim-proxy": "f6f542263028d0e512a81b268d572e256c8de5e7785c35b4b2396e5fbe171795"
+   }
+  },
+  "docs/plans/plan-013-james-dixson-079bc7/assets/fixtures": {
+   "files": 2,
+   "sha256": {
+    "docs/plans/plan-013-james-dixson-079bc7/assets/fixtures/direct-delivery-ba2d6a0/SHA256SUMS.txt": "c4522935addc534ce1ff242cd57e691b0a3da5ef4cd6396eb4b602ae30b0a4d0",
+    "docs/plans/plan-013-james-dixson-079bc7/assets/fixtures/direct-delivery-ba2d6a0/exits2.txt": "b907d23426037a4bc9998e6565b44ff31cd17c094eaf2f373595ea6dfce290b5"
+   }
+  }
+ },
+ "total_files": 203
+}

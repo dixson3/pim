@@ -1,0 +1,209 @@
+{
+  "artifacts": [
+    {
+      "linkage": {
+        "format": "elf",
+        "min_symbol_versions": {
+          "CXXABI": "1.3.15",
+          "GLIBC": "2.39",
+          "GLIBCXX": "3.4.31",
+          "OPENSSL": "3.0.0"
+        },
+        "needed": [
+          "libstdc++.so.6",
+          "libssl.so.3",
+          "libcrypto.so.3",
+          "libgcc_s.so.1",
+          "libm.so.6",
+          "libc.so.6",
+          "ld-linux-x86-64.so.2"
+        ],
+        "tool": "readelf -d -V (cross build: resolution recorded by the installed-package check)"
+      },
+      "member": "pim.linux-x64-gnu.node",
+      "package": "node",
+      "sha256": "4aeae9b944184d69aebdec241ea41dfe308c65e202f7435b17ec844e2ce4b2ab",
+      "size": 45940152
+    },
+    {
+      "linkage": {
+        "format": "elf",
+        "min_symbol_versions": {
+          "CXXABI": "1.3.15",
+          "GLIBC": "2.39",
+          "GLIBCXX": "3.4.31",
+          "OPENSSL": "3.0.0"
+        },
+        "needed": [
+          "libstdc++.so.6",
+          "libssl.so.3",
+          "libcrypto.so.3",
+          "libgcc_s.so.1",
+          "libm.so.6",
+          "libc.so.6",
+          "ld-linux-x86-64.so.2"
+        ],
+        "tool": "readelf -d -V (cross build: resolution recorded by the installed-package check)"
+      },
+      "member": "pim-owner",
+      "package": "node",
+      "sha256": "76631a34e7850392f4e6d764c582bfa142e43063b570677d8c00c070fc335ddb",
+      "size": 33972528
+    },
+    {
+      "linkage": {
+        "format": "elf",
+        "min_symbol_versions": {
+          "CXXABI": "1.3.15",
+          "GLIBC": "2.39",
+          "GLIBCXX": "3.4.31",
+          "OPENSSL": "3.0.0"
+        },
+        "needed": [
+          "libstdc++.so.6",
+          "libssl.so.3",
+          "libcrypto.so.3",
+          "libgcc_s.so.1",
+          "libm.so.6",
+          "libc.so.6",
+          "ld-linux-x86-64.so.2"
+        ],
+        "tool": "readelf -d -V (cross build: resolution recorded by the installed-package check)"
+      },
+      "member": "pim/_native.abi3.so",
+      "package": "python",
+      "sha256": "8f643552872388360eab9e2fecf67c2aa01081558156fc3ae3934536b4d6bf5a",
+      "size": 46156736
+    },
+    {
+      "linkage": {
+        "format": "elf",
+        "min_symbol_versions": {
+          "CXXABI": "1.3.15",
+          "GLIBC": "2.39",
+          "GLIBCXX": "3.4.31",
+          "OPENSSL": "3.0.0"
+        },
+        "needed": [
+          "libstdc++.so.6",
+          "libssl.so.3",
+          "libcrypto.so.3",
+          "libgcc_s.so.1",
+          "libm.so.6",
+          "libc.so.6",
+          "ld-linux-x86-64.so.2"
+        ],
+        "tool": "readelf -d -V (cross build: resolution recorded by the installed-package check)"
+      },
+      "member": "pim/pim-owner",
+      "package": "python",
+      "sha256": "76631a34e7850392f4e6d764c582bfa142e43063b570677d8c00c070fc335ddb",
+      "size": 33972528
+    },
+    {
+      "linkage": {
+        "format": "elf",
+        "min_symbol_versions": {
+          "CXXABI": "1.3.15",
+          "GLIBC": "2.39",
+          "GLIBCXX": "3.4.31",
+          "OPENSSL": "3.0.0"
+        },
+        "needed": [
+          "libstdc++.so.6",
+          "libssl.so.3",
+          "libcrypto.so.3",
+          "libgcc_s.so.1",
+          "libm.so.6",
+          "libc.so.6",
+          "ld-linux-x86-64.so.2"
+        ],
+        "tool": "readelf -d -V (cross build: resolution recorded by the installed-package check)"
+      },
+      "member": "pim-cli/bin/pim",
+      "package": "cli",
+      "sha256": "f24b7680f87b23b8f37af593467f1ed14dd3ca370b465a90d9ac648012a48810",
+      "size": 47362232
+    }
+  ],
+  "bundled_libraries": {
+    "cli": [],
+    "node": [],
+    "python": []
+  },
+  "cross_build": {
+    "from": "aarch64-unknown-linux-gnu",
+    "to": "x86_64-unknown-linux-gnu"
+  },
+  "host": {
+    "machine": "aarch64",
+    "release": "7.2.7-200.fc44.aarch64",
+    "system": "Linux"
+  },
+  "macos_deployment_target": null,
+  "native_engine": {
+    "library_source": "release:LadybugDB/ladybug/v0.22.3",
+    "link_kind": "static",
+    "release_commit": "6a3e04a8f28474a258f68fe5030dfd88df26eff6",
+    "release_tag": "v0.22.3",
+    "storage_version": 49,
+    "target_lock": {
+      "archive": "liblbug-static-linux-x86_64-compat.tar.gz",
+      "archive_sha256": "269bdde6173a35ba4a4e885ac187c37965df2becdbc4a48311651d3654f0e07a",
+      "liblbug_a_sha256": "5eac96dd07b97889d3cdf358485d9cc32f95d4a8a231677d2afae78289d21a40",
+      "linux_variant": "compat",
+      "owner_support": "supported"
+    }
+  },
+  "owner_distribution": "bundled: pim-owner + pim-owner.manifest.json beside each binding's native library; verified (platform, manifest identity, SHA-256, executable identity probe) before auto-start; no PATH lookup",
+  "owner_identity": {
+    "native_library_source": "release:LadybugDB/ladybug/v0.22.3",
+    "native_storage_version": 49,
+    "pim_version": "0.1.0",
+    "protocol": 1,
+    "schema": "pim-owner-identity/1",
+    "target": "x86_64-unknown-linux-gnu"
+  },
+  "packages": [
+    {
+      "file": "dixson3-pim-node-0.1.0.tgz",
+      "kind": "node",
+      "sha256": "11ac31e1c94f697b46293e350dd93bd812d402be6354fb67926e8ddb8dc8e3be",
+      "size": 28409467
+    },
+    {
+      "file": "pim-0.1.0-cp310-abi3-linux_x86_64.whl",
+      "kind": "python",
+      "sha256": "a1db2b697b50373a36ddd34cd5b976dfb3a72ea029dbece69d3df28c6aeffd84",
+      "size": 28100316
+    },
+    {
+      "file": "pim-cli-0.1.0-x86_64-unknown-linux-gnu.tar.gz",
+      "kind": "cli",
+      "sha256": "b1704197c7204c778abff290694c92b546d65e5957a64722fb42b050965a26be",
+      "size": 16462948
+    }
+  ],
+  "pim_version": "0.1.0",
+  "rustc": [
+    "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+    "binary: rustc",
+    "commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a",
+    "commit-date: 2026-11-09",
+    "host: aarch64-unknown-linux-gnu",
+    "release: 1.100.0",
+    "LLVM version: 23.1.5"
+  ],
+  "schema": "pim-platform-native-manifest/1",
+  "supported_targets": [
+    "aarch64-apple-darwin",
+    "x86_64-unknown-linux-gnu"
+  ],
+  "system_requirements": [
+    "glibc",
+    "libstdc++",
+    "libgcc_s",
+    "OpenSSL 3 (libssl.so.3, libcrypto.so.3)"
+  ],
+  "target": "x86_64-unknown-linux-gnu"
+}

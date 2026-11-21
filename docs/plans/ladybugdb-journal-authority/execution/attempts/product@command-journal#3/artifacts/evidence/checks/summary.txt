@@ -1,0 +1,7 @@
+fmt_check rc=0 seconds=1
+command_outcome_contract rc=0 seconds=0
+command_authority_contract rc=0 seconds=7
+full_core_git rc=0 seconds=11
+clippy_core_git rc=0 seconds=1
+supervisor_selftest rc=0 seconds=47
+tree_stable=yes

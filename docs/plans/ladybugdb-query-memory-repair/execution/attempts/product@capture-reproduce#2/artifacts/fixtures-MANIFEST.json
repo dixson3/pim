@@ -1,0 +1,26 @@
+{
+  "determinism": {
+    "command_built_content": "NOT deterministic across builds: same plan gave content 4ad0e7b4... (x02) vs 05e974eb... (x09); events carry generated ids/clocks. Frozen JSONL histories are the deterministic fixture.",
+    "command_plan": "byte-deterministic: plan_sha256 repeated equal (receipts/03-plan-determinism.log)",
+    "imported_content": "deterministic: import of a frozen history reproduces its content_sha256 exactly (x08, x10a, x10b)",
+    "imported_physical_layout": "size-deterministic (graph.lbug 19,038,208 bytes in x08/x10a/x10b) but not byte-identical (graph.lbug sha differs x10a vs x10b)",
+    "imported_vs_command_built": "same content, different layout: imported graph.lbug 19,038,208 B vs command-built 19,906,560 B (N=1000, 64 MiB pool) -- import is ~4.4% smaller and is not a substitute for command-built layout in write/checkpoint measurements"
+  },
+  "files": {
+    "history-n1000-l500.export.json": "6b45be6ec1f6f943a05c2332a6726ec8780f5bd80c3c18f6fd4231548d474291",
+    "history-n1000-l500.jsonl": "4ad0e7b4a249cb438ed3e30bb82dcb425b6dec529ae24c296963ec35f40da06d",
+    "history-n2000-l500.export.json": "7bc0601580676ac0b31b8d5e585027feb042334197f5910399c602891cd8e5f1",
+    "history-n2000-l500.jsonl": "47e18a3effada4827845d418c0dec5fc7f2fddef31f94fd84af4462ae007a5ff",
+    "plan-n1000-l500.json": "a99ce6f7733f2245e6972f3d912b7c0a5859b163d5578916ae47cefcf8798169",
+    "plan-n10000-l500.json": "0df5ce8410ccce5411664709bd496ea53939f53f9b57ae4ee744e94b87d1bde0",
+    "plan-n2000-l500.json": "f99fff45674b844412f7fea8d8aea8f315f23b95ca30ff0db0e94e953cadf553"
+  },
+  "generator": "crates/pim-regression/src/bin/pim-repair-repro.rs",
+  "generator_sha256": "e91d67c8dc1ff1abe9be6c30b1e389421ba623c908a74f332b1434fa62768d8b",
+  "plan_sha256": {
+    "1000": "44d5bcce36c203aa02e0a1f792bd8205ef201536bc30ac13f1bac6e4e84d725a",
+    "2000": "c3cdafdb7eb58937b95fc20cf1d193fced3991613ae9f9cf63ef8953a958227f",
+    "10000": "901dc6b5500b467978a167fb8c08b2efe179285ec3e7e5bc22ca4a6c6fc450ca"
+  },
+  "schema": "pim-repair-fixtures/1"
+}

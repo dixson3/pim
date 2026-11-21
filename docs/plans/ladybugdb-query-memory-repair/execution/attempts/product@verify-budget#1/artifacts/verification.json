@@ -1,0 +1,21 @@
+{
+  "suite": "budget",
+  "commands": [
+    {
+      "argv": [
+        "uv",
+        "run",
+        "--no-project",
+        "scripts/check-query-memory-repair.py",
+        "budget",
+        "--budget",
+        "/Users/james/workspace/dixson3/pim-ladybugdb-option-b/.repair-evidence/repair-budget.json"
+      ],
+      "exit": 0,
+      "log": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair/execution/attempts/product@verify-budget#1/artifacts/command-00.log",
+      "status": "exited",
+      "log_sha256": "ab0fa91a7b27be63925b68aa6da1f4078e5971748e0e64d301f5ea2245cab3bb"
+    }
+  ],
+  "status": "succeeded"
+}

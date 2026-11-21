@@ -1,0 +1,20 @@
+{
+  "result": "error",
+  "error": {
+    "code": "pim-internal-error",
+    "message": "pim doc show: internal error: pim owner [insecure_runtime]: insecure owner directory /Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/probe/run-84b7a23c/rt: socket path /Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/probe/run-84b7a23c/rt/ef264127bf185833111b9cad31be14f7.sock is longer than 100 bytes; set PIM_OWNER_RUNTIME_DIR to a shorter private directory",
+    "detail": {
+      "pim": {
+        "op": "show",
+        "code": "internal_error",
+        "message": "internal error: pim owner [insecure_runtime]: insecure owner directory /Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/probe/run-84b7a23c/rt: socket path /Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/probe/run-84b7a23c/rt/ef264127bf185833111b9cad31be14f7.sock is longer than 100 bytes; set PIM_OWNER_RUNTIME_DIR to a shorter private directory",
+        "document_code": null,
+        "rule": null,
+        "diagnostics": [],
+        "exit_code": 1
+      },
+      "claimant": "james@d3-mbp-m5:61989:221a71",
+      "claimant_source": "workspace-file"
+    }
+  }
+}

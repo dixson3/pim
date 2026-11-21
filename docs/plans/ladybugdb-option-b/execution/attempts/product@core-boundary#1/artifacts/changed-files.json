@@ -1,0 +1,220 @@
+{
+ "files": [
+  {
+   "path": "crates/pim-core/src/merge.rs",
+   "baseline_origin": "head",
+   "baseline_sha256": "819ad8bc291dbf0235db0f97c5b6a4f0f9fedff3144e21d91b4be31ec415cd7f",
+   "result_sha256": "a80ca68f0e3d0b0de8ce8d59085790fe4756840307bd6c5e15bb7b0265c04889"
+  },
+  {
+   "path": "crates/pim-core/src/read.rs",
+   "baseline_origin": "new",
+   "baseline_sha256": null,
+   "result_sha256": "d46370f4087e3cb5261baa51d7f500adf2edb0bb49bad8f1e9eaec29853b3fa3"
+  },
+  {
+   "path": "crates/pim-core/src/txn.rs",
+   "baseline_origin": "new",
+   "baseline_sha256": null,
+   "result_sha256": "938ce97e167e174946c86ae430b0263785dc8f910a30a44ec9d4b9b6b72f1e33"
+  },
+  {
+   "path": "crates/pim-core/src/store.rs",
+   "baseline_origin": "head",
+   "baseline_sha256": "cd1e66ea6b33fa2cf34ec18aee490fff2e677991c60930bc32c087b23572b19d",
+   "result_sha256": "0a87a629a842ceff36c80617714b63df8f66ec4d4f287ffda5d79e1438a711bf"
+  },
+  {
+   "path": "crates/pim-core/src/journal.rs",
+   "baseline_origin": "head",
+   "baseline_sha256": "03aef5b569f849166e94051586a59706bd7f24c30b059ae1889ff006ff387b7b",
+   "result_sha256": "e284ba87261d89ce3b95c7311f066f97e603c270505d60d36f5760e33ba043c5"
+  },
+  {
+   "path": "crates/pim-core/src/lib.rs",
+   "baseline_origin": "head",
+   "baseline_sha256": "e1838b9d7ee1b4c9765acec8330d65209c6dd24feccbe47918118ee55037e817",
+   "result_sha256": "882a7a13e41e178006d2a84648c9f1d9fc9d919fd3229beb35fd8783103dcaf8"
+  },
+  {
+   "path": "crates/pim-core/src/appspec/readiness.rs",
+   "baseline_origin": "head",
+   "baseline_sha256": "7265dac6ede68d1ff368073795208937e91d9ea2ea478ceeddd417d51c659748",
+   "result_sha256": "85ee653f00fd96a0365e51fdc6b13ec7b271f81027b69734623bbb8600eac7b9"
+  },
+  {
+   "path": "crates/pim-core/tests/readiness.rs",
+   "baseline_origin": "captured-source",
+   "baseline_sha256": "0bb4acb73378e7ed85bbe71edbcef82e383898186b85cbba1f58eae40bf1d9c4",
+   "result_sha256": "5f0165c22defb3f4494bc945778b2b4fbe0e2174a2329b2b1ea930ccf1b618db"
+  },
+  {
+   "path": "crates/pim-core/tests/storage_contract.rs",
+   "baseline_origin": "new",
+   "baseline_sha256": null,
+   "result_sha256": "4c45adc4470cfb8289c2bdb13eea6e4bc495dcf47e40600395a4edac4310c493"
+  },
+  {
+   "path": "crates/pim-sqlite/src/lib.rs",
+   "baseline_origin": "head",
+   "baseline_sha256": "3f554723861823014d303c43b544ddb4a732e793ccf504d8ac3f1578fcd7d0fd",
+   "result_sha256": "28cbda81dd1915cadd1b013d7abd4e77659ce5b8c242f2d15c18a3f8e8713e4f"
+  },
+  {
+   "path": "crates/pim-sqlite/src/restore.rs",
+   "baseline_origin": "head",
+   "baseline_sha256": "f03487423c30c747d35989bb5dddce35329eb0061498b097ace430f0314e2b67",
+   "result_sha256": "caf45ba8e546e7bd96489633fa6eefd9027e0c5f7f4050bcd5cdc1678c13b1c8"
+  },
+  {
+   "path": "crates/pim-sqlite/src/shape.rs",
+   "baseline_origin": "head",
+   "baseline_sha256": "2e72f4e4448f72cb6cb01a89ed3a1b7583a7d36cb21659ef5af3fffc83cca962",
+   "result_sha256": "7e87f21a1e4fbfe146a7fc0e3c50d192dae4d95e5226442dac1ccb3fd0997a56"
+  },
+  {
+   "path": "crates/pim-git/src/shape.rs",
+   "baseline_origin": "head",
+   "baseline_sha256": "0200ef7c47ca83698247483e49dcf9fcd7daf6b7a3a6dce63f5b6abc0bc0d7e6",
+   "result_sha256": "b0dc1eacb8cc9b7641aa2217f7bff58c287fbf68d35e9f38146edb326e5c7bef"
+  },
+  {
+   "path": "crates/pim-app/src/store.rs",
+   "baseline_origin": "head",
+   "baseline_sha256": "8b718031d171a0924f07a5dc41d7cd71e27ea9843f0fd8ee890cafe383844d0d",
+   "result_sha256": "52de31e3953945f566687c16097ab7bbf806512979af3914a73353fa0e6c1b20"
+  },
+  {
+   "path": "crates/pim-app/src/context.rs",
+   "baseline_origin": "captured-source",
+   "baseline_sha256": "624b78f1b1a70546c761c0f6df703be082b61ad13dacd3ed33117b8d874cb074",
+   "result_sha256": "4ac59227984a9f400a1f2843b98f4f305739407916f862e076db3e8b6e0b8e49"
+  },
+  {
+   "path": "crates/pim-app/src/config.rs",
+   "baseline_origin": "captured-source",
+   "baseline_sha256": "00b4fed41d966dfd09efffa22c092929bb7f5800dc44d9eb826be2f3324c1ffd",
+   "result_sha256": "f9a6f2c7fd5fcfb4fc6e159a9825c3accc8b3824cd316eb93b06edf3c0264c2b"
+  },
+  {
+   "path": "crates/pim-app/src/dag.rs",
+   "baseline_origin": "head",
+   "baseline_sha256": "5ac602292e00a370bf2935e5ab842872a2e31e7ff35b9a2795031ed17b48a673",
+   "result_sha256": "32d9b55d08816038d2cb4a74225d7144750c7128f01484bd5b49b7f48942aec1"
+  },
+  {
+   "path": "crates/pim-app/src/node.rs",
+   "baseline_origin": "head",
+   "baseline_sha256": "f84ca7ceabe83f7512a9029a8cc5e9fdb90804fc40f048b0c8372d513bd27fee",
+   "result_sha256": "aa096954a4dce920e6c269a29c96659682954a46fe359b8622820a6a4aad4b48"
+  },
+  {
+   "path": "crates/pim-app/src/ref_cmd.rs",
+   "baseline_origin": "head",
+   "baseline_sha256": "2518a09fddb3b0ae7c64f6df4a6b2ccaa4d2802ae80495b6f5e86538784a9094",
+   "result_sha256": "9cd7e55bbeab3630efba5dc248c7780321c0f573aa7748b5ce57e15e4366f918"
+  },
+  {
+   "path": "crates/pim-app/src/app.rs",
+   "baseline_origin": "captured-source",
+   "baseline_sha256": "3d077b1527ab71f53bc806761e23cb468bdb70eb5989bec1544cea1165ed5d10",
+   "result_sha256": "5b86128adfee7ff9cdacf9ce7ef4cb3b48d1078e7b1a9e2e034b50d5f6b79cb8"
+  },
+  {
+   "path": "crates/pim-app/src/init.rs",
+   "baseline_origin": "captured-source",
+   "baseline_sha256": "ef3db427132cdb7dd7dae5e4cea902b9df2818bcac86b80af1821228e083d351",
+   "result_sha256": "99b53fa96a00c7dd1547d3650b2707341c5dbf060693fed576f263f0474942a1"
+  },
+  {
+   "path": "crates/pim-app/src/appcmd.rs",
+   "baseline_origin": "head",
+   "baseline_sha256": "a350c390a357c60656e50970e704f5b431fd1c0fce42fc2ec60ba788635785ff",
+   "result_sha256": "b688ac4ca7451fae0d03501c26e263de09f3179dae915d0c064c74236485b31f"
+  },
+  {
+   "path": "crates/pim-app/src/builtins/mod.rs",
+   "baseline_origin": "head",
+   "baseline_sha256": "82852bc90d2516a760ecfe1a6cc8d25bdf464405bb1908510c2b5e85161f71cf",
+   "result_sha256": "babf1eefadc8002a3f3c3b865cbb324b2a258b3568ee9abca125db33fc9a635e"
+  },
+  {
+   "path": "crates/pim-app/src/builtins/readiness.rs",
+   "baseline_origin": "head",
+   "baseline_sha256": "df0a2c7b445d875f6f4790a9582c1bfb3e73a8b8c3f01640b9c2674aaee91612",
+   "result_sha256": "e2bd386cd8e100ee2426417e058d9bb99be7b3723a3768172a8b29057f4a8785"
+  },
+  {
+   "path": "crates/pim-app/src/formula.rs",
+   "baseline_origin": "head",
+   "baseline_sha256": "4100f82573dea4051ce5f674de9ea9a96231b1029ea8db684b83a93f4ba6c090",
+   "result_sha256": "8cb8615d5a09d6f4e508eda0ac878b5b6b527f35671826674a8d393d87f6ebcb"
+  },
+  {
+   "path": "crates/pim-app/src/prime.rs",
+   "baseline_origin": "head",
+   "baseline_sha256": "541702083cd0b6b99abd517eb31bfa1df59116fc0efa83d5f3990792ce5d057d",
+   "result_sha256": "5e58fd966e51ec46e1e751838959ecca4d443ac0059c4a22a990c3908bb5639e"
+  },
+  {
+   "path": "crates/pim-app/src/process.rs",
+   "baseline_origin": "head",
+   "baseline_sha256": "345d17ec03b0cc081be730de2f3ccede18c68d08dfaee42cbf2d0e31c38f03df",
+   "result_sha256": "a459810b88c9ac25f3492b51f6be0f595af9441faa33f5960c81f929a9086410"
+  },
+  {
+   "path": "crates/pim-app/src/document.rs",
+   "baseline_origin": "head",
+   "baseline_sha256": "10d395209fa38d01b1938cc9849247425f4b68327f51e9149abc8538f88a62a8",
+   "result_sha256": "a5c470572e263b4b57514b33eb1ec6132555aec38011139bed35252d67b030d2"
+  },
+  {
+   "path": "crates/pim-app/src/document/ops.rs",
+   "baseline_origin": "head",
+   "baseline_sha256": "6c49162b4877fb76bad46dcdf43d39f92d548247512553b5cea285b6abf31191",
+   "result_sha256": "aad587d0ead1668a536e6c56e565d234eae926c57f15692e7b52bb7ac75dd996"
+  },
+  {
+   "path": "crates/pim-app/src/document/update.rs",
+   "baseline_origin": "head",
+   "baseline_sha256": "5cfa913d458ae265afd5b08c17315387386f5f105e758ea20a97c4e6094dd7ff",
+   "result_sha256": "a50e45b905ac9100e0e6e84ca11e4b9703c819ef5aa124bc12282ed7234e56b5"
+  },
+  {
+   "path": "crates/pim-app/src/document/persist.rs",
+   "baseline_origin": "head",
+   "baseline_sha256": "f9f9d13cb5ca03c791bdd239bac18a0cf64c27864cc3564437c788c8ba8b0bb9",
+   "result_sha256": "d3706edb3262fd7cede50366881f82b49594ddf745a68070ad0c416daec5e77a"
+  },
+  {
+   "path": "crates/pim-app/tests/short_node_ids.rs",
+   "baseline_origin": "captured-source",
+   "baseline_sha256": "51620c6b9e6e30685664f46c6040202ea1c045277b84c6c6a99b31c1bf23e4d4",
+   "result_sha256": "2dad4a7f5f0c2cbc2a95d4d5c97417cb9bb48dff54b440b160ce32d164301aa4"
+  },
+  {
+   "path": "crates/pim-app/tests/document_p2.rs",
+   "baseline_origin": "captured-source",
+   "baseline_sha256": "515e24cbf095c6d6e9f5a1419ffa13b7e47dc0eaf5ba3547640c4f02d450ff22",
+   "result_sha256": "3c1eceb07179d00119661e287995fee15cd07e6f6738380919d0e7a91a16bff4"
+  },
+  {
+   "path": "crates/pim-app/tests/command_transaction.rs",
+   "baseline_origin": "new",
+   "baseline_sha256": null,
+   "result_sha256": "80eb8adda8ea2521b33d552c2500597a5db5d395879bbf2a7e09a41f12f989f6"
+  },
+  {
+   "path": "crates/pim-regression/src/adapter.rs",
+   "baseline_origin": "captured-source",
+   "baseline_sha256": "6c96d4e3aa0b2bb65eb6ba430cefca2fb53d429f21922e1132fdd2da2446fcaa",
+   "result_sha256": "e079665d3af63167ae635ffbd23566a4e939accdbef41d9b7e42e12741c0a267"
+  },
+  {
+   "path": "crates/pim-node/src/facade.rs",
+   "baseline_origin": "head",
+   "baseline_sha256": "b80985b315507ba620c512d86bc577ae0a6213f797eeadb476afa97bb4bd82ca",
+   "result_sha256": "a18c0b47eeda5a8ba08f09168e9ea1c4f5090fc6ba28d73a05561c5199b6cdda"
+  }
+ ]
+}

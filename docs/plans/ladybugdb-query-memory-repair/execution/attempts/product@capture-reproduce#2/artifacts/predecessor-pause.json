@@ -1,0 +1,32 @@
+{
+  "conclusion": "paused in effect: lock files are empty and held by no process, defaults-retirement blocked, every product attempt decided/interrupted. baseline.json pre_change_capture.predecessor.paused=false is the capture script's conservative file-existence test, kept unchanged.",
+  "lock_files": {
+    ".lock": {
+      "bytes": 0,
+      "holders": null,
+      "lsof_exit": 1
+    },
+    ".publish.lock": {
+      "bytes": 0,
+      "holders": null,
+      "lsof_exit": 1
+    }
+  },
+  "momotron_processes_for_predecessor": "none: the only drive.py/acpx chain on the host is this successor's (pim-ladybug-repair state dir, attempt product@capture-reproduce#2)",
+  "node_states": {
+    "app-documents": "succeeded",
+    "baseline-native": "succeeded",
+    "bindings-packages": "succeeded",
+    "core-boundary": "succeeded",
+    "defaults-retirement": "blocked",
+    "independent-acceptance": "pending",
+    "ladybug-store": "succeeded",
+    "owner-runtime": "succeeded",
+    "semantic-parity": "succeeded"
+  },
+  "paused_in_effect": true,
+  "revision": 114,
+  "schema": "pim-repair-predecessor-pause/1",
+  "state_sha256": "681e1fc8b3148b1c82a4d1322aa1946b13b3838f3020097098fbcbd9602d1968",
+  "undecided_product_attempts": []
+}

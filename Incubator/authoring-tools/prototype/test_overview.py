@@ -75,9 +75,11 @@ def run():
         (fixture / ".git").write_text(f"gitdir: {git_dir}\n")
         sources = json.loads((DOCS / "sources.json").read_text())["sources"]
         for source in sources:
-            target = fixture / source["path"]
+            # A moved repository source lives at its acknowledged new path.
+            current = source["moved"]["path"] if source.get("moved") else source["path"]
+            target = fixture / current
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(ROOT / source["path"], target)
+            shutil.copyfile(ROOT / current, target)
         def verify_fixture():
             return subprocess.run(["node", str(renderer), "--check"], cwd=fixture, capture_output=True, text=True)
         check(verify_fixture().returncode == 0, "source checker accepts unmodified isolated copy")
@@ -88,6 +90,23 @@ def run():
         content.write_text(json.dumps(broken))
         check("Missing source: missing-source" in verify_fixture().stderr, "source checker rejects uncovered claim")
         content.write_bytes(original)
+        moved = next((s for s in sources if s.get("moved")), None)
+        check(moved is not None, "source map has a moved source to exercise")
+        moved_copy = fixture / moved["moved"]["path"]
+        moved_bytes = moved_copy.read_bytes()
+        moved_copy.write_bytes(moved_bytes + b"\n# Changed test fixture.\n")
+        check(f"Source is stale against working tree: {moved['moved']['path']}" in verify_fixture().stderr, "source checker compares a moved source at its new path")
+        moved_copy.unlink()
+        check(f"Source is missing from working tree: {moved['moved']['path']}" in verify_fixture().stderr, "source checker rejects a missing moved source")
+        moved_copy.write_bytes(moved_bytes)
+        source_map = fixture / "docs/overview/source-map.json"
+        map_bytes = source_map.read_bytes()
+        bad_map = json.loads(map_bytes)
+        next(s for s in bad_map["sources"] if s["id"] == moved["id"])["moved"].pop("note")
+        source_map.write_text(json.dumps(bad_map))
+        check(f"Move acknowledgement needs a repository source, a new path and a note: {moved['id']}" in verify_fixture().stderr, "source checker rejects a move without a note")
+        source_map.write_bytes(map_bytes)
+        check(verify_fixture().returncode == 0, "source checker accepts the restored isolated copy")
         source_copy = fixture / "README.md"
         source_copy.write_text(source_copy.read_text() + "\nChanged test fixture.\n")
         check("Source is stale against working tree: README.md" in verify_fixture().stderr, "source checker rejects changed source bytes")

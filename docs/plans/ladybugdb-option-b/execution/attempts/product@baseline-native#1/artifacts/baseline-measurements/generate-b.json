@@ -1,0 +1,47 @@
+{
+  "fixture": {
+    "batch": 100,
+    "blocks": 8000,
+    "edges_planned": 20000,
+    "namespace": "bench",
+    "nodes": 10000,
+    "parent_child": 2000,
+    "seed": "0x5eed0b2026",
+    "soft": 9000,
+    "waits_for": 1000
+  },
+  "journal_iotas": 42000,
+  "live_edges": 20000,
+  "mode": "generate",
+  "phases": {
+    "add_edges": {
+      "batches": {
+        "max_ms": 23.900834,
+        "mean_ms": 9.224790449999999,
+        "n": 200,
+        "p50_ms": 8.928958000000002,
+        "p95_ms": 14.507249999999999
+      },
+      "batches_with_rejection": 0,
+      "ms": 1845.906834
+    },
+    "closes": {
+      "closed": 2000,
+      "ms": 591.2909579999999
+    },
+    "create_nodes": {
+      "batches": {
+        "max_ms": 8.03425,
+        "mean_ms": 3.2620691499999994,
+        "n": 100,
+        "p50_ms": 3.088083,
+        "p95_ms": 6.000625
+      },
+      "ms": 327.506042
+    },
+    "labels": {
+      "ms": 358.042667
+    }
+  },
+  "projection_nodes": 10000
+}

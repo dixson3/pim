@@ -1,0 +1,165 @@
+{
+ "test_target": "cargo test --locked -p pim-ladybug --test format_admission",
+ "receipt": "receipts/check-current-format-refusals.log",
+ "result": "12 passed, 0 failed, EXIT_CODE=0",
+ "unchanged_method": "every refusal is checked twice against a recursive snapshot (kind, size, sha256, symlink target) of the store tree taken before the attempt",
+ "native": {
+  "library_source": "release:LadybugDB/ladybug/v0.22.3",
+  "storage_version": 49,
+  "target": "aarch64-apple-darwin",
+  "header_magic": "LBUG",
+  "page_size": 4096
+ },
+ "cases": [
+  {
+   "input": "absent path",
+   "refusal": "Absent",
+   "unchanged": true,
+   "test": "absent_and_empty_paths_are_refused"
+  },
+  {
+   "input": "empty directory",
+   "refusal": "NotAStore (empty directory)",
+   "unchanged": true,
+   "test": "absent_and_empty_paths_are_refused"
+  },
+  {
+   "input": "foreign regular file",
+   "refusal": "NotAStore",
+   "unchanged": true,
+   "test": "foreign_files_and_directories_are_refused_unchanged"
+  },
+  {
+   "input": "foreign directory incl. plausible graph.lbug, no envelope",
+   "refusal": "NotAStore (foreign directory)",
+   "unchanged": true,
+   "test": "foreign_files_and_directories_are_refused_unchanged"
+  },
+  {
+   "input": "envelope with another format name",
+   "refusal": "NotAStore",
+   "unchanged": true,
+   "test": "foreign_files_and_directories_are_refused_unchanged"
+  },
+  {
+   "input": "SQLite database file",
+   "refusal": "SqliteStore (actionable; code unsupported)",
+   "unchanged": true,
+   "test": "sqlite_store_is_refused_with_an_actionable_message"
+  },
+  {
+   "input": "bare LadybugDB file (scaffold engine)",
+   "refusal": "NotAStore (bare LadybugDB)",
+   "unchanged": true,
+   "test": "bare_native_and_scaffold_databases_are_not_pim_stores"
+  },
+  {
+   "input": "scaffold database (schema 0) behind a current-looking envelope",
+   "refusal": "Corrupt (metadata mismatch, via read-only open)",
+   "unchanged": true,
+   "test": "bare_native_and_scaffold_databases_are_not_pim_stores"
+  },
+  {
+   "input": "envelope schema_version 0",
+   "refusal": "UnsupportedFormat",
+   "unchanged": true,
+   "test": "bare_native_and_scaffold_databases_are_not_pim_stores"
+  },
+  {
+   "input": "newer envelope_version / schema_version / unknown envelope field",
+   "refusal": "NewerFormat",
+   "unchanged": true,
+   "test": "newer_or_incompatible_formats_are_refused_unchanged"
+  },
+  {
+   "input": "native storage version 50 / 48",
+   "refusal": "NewerFormat / IncompatibleEngine",
+   "unchanged": true,
+   "test": "newer_or_incompatible_formats_are_refused_unchanged"
+  },
+  {
+   "input": "native library source release:.../latest",
+   "refusal": "IncompatibleEngine",
+   "unchanged": true,
+   "test": "newer_or_incompatible_formats_are_refused_unchanged"
+  },
+  {
+   "input": "unexpected database_file name",
+   "refusal": "UnsupportedFormat",
+   "unchanged": true,
+   "test": "newer_or_incompatible_formats_are_refused_unchanged"
+  },
+  {
+   "input": "truncated / oversized envelope JSON",
+   "refusal": "Corrupt",
+   "unchanged": true,
+   "test": "newer_or_incompatible_formats_are_refused_unchanged"
+  },
+  {
+   "input": "database truncated below one page / not page-aligned / zero-length",
+   "refusal": "Corrupt",
+   "unchanged": true,
+   "test": "truncated_corrupt_and_swapped_databases_are_refused_unchanged",
+   "note": "without this pre-open check the native library reads such a file as a NEW/checkpointing database (mutation check: removing it makes this test fail with a native open error)"
+  },
+  {
+   "input": "damaged header magic; header storage version != envelope",
+   "refusal": "Corrupt",
+   "unchanged": true,
+   "test": "truncated_corrupt_and_swapped_databases_are_refused_unchanged"
+  },
+  {
+   "input": "missing database file",
+   "refusal": "Corrupt",
+   "unchanged": true,
+   "test": "truncated_corrupt_and_swapped_databases_are_refused_unchanged"
+  },
+  {
+   "input": "database file swapped in from another store",
+   "refusal": "Corrupt (database id mismatch)",
+   "unchanged": true,
+   "test": "truncated_corrupt_and_swapped_databases_are_refused_unchanged"
+  },
+  {
+   "input": "envelope store_uuid edited",
+   "refusal": "Corrupt (store_uuid metadata mismatch, read-only open)",
+   "unchanged": true,
+   "test": "truncated_corrupt_and_swapped_databases_are_refused_unchanged"
+  },
+  {
+   "input": "symlinked database / envelope / WAL; directory in place of database",
+   "refusal": "BadComponent",
+   "unchanged": true,
+   "test": "symlinked_or_irregular_components_are_refused_unchanged"
+  },
+  {
+   "input": "dangling store-root symlink",
+   "refusal": "NotAStore",
+   "unchanged": true,
+   "test": "symlinked_or_irregular_components_are_refused_unchanged"
+  },
+  {
+   "input": "create on existing file / empty dir / store / dangling symlink; no-clobber rename onto existing dir; missing parent",
+   "refusal": "PathExists / io error",
+   "unchanged": true,
+   "test": "create_never_adopts_or_clobbers_an_existing_path"
+  },
+  {
+   "input": "second open of the same canonical store (via symlink alias) in one process",
+   "refusal": "AlreadyOpen",
+   "unchanged": true,
+   "test": "symlinked_store_root_resolves_to_the_canonical_store"
+  },
+  {
+   "input": "unsupported target triple",
+   "refusal": "UnsupportedPlatform",
+   "test": "unsupported_targets_fail_clearly"
+  }
+ ],
+ "positive_controls": [
+  "created_store_is_published_admitted_and_reopens (no staging leftovers, envelope == header/meta, storage version 49)",
+  "symlinked_store_root_resolves_to_the_canonical_store",
+  "memory_store_has_no_envelope_and_its_own_identity",
+  "each refusal test restores valid bytes and opens successfully"
+ ]
+}

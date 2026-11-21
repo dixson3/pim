@@ -1,0 +1,263 @@
+{
+  "artifacts": [
+    {
+      "linkage": {
+        "dependencies": [
+          "/usr/lib/libiconv.2.dylib",
+          "/usr/lib/libc++.1.dylib",
+          "@loader_path/libssl.4.dylib",
+          "@loader_path/libcrypto.4.dylib",
+          "/usr/lib/libSystem.B.dylib"
+        ],
+        "format": "mach-o",
+        "install_id": "@loader_path/pim.darwin-arm64.node",
+        "tool": "otool -L"
+      },
+      "member": "pim.darwin-arm64.node",
+      "package": "node",
+      "sha256": "026413eccfd7ca4340e1963b3c520e67d53f735be61880dee4f22f7e1e8412df",
+      "size": 34659296
+    },
+    {
+      "linkage": {
+        "dependencies": [
+          "/usr/lib/libiconv.2.dylib",
+          "/usr/lib/libc++.1.dylib",
+          "@loader_path/libssl.4.dylib",
+          "@loader_path/libcrypto.4.dylib",
+          "/usr/lib/libSystem.B.dylib"
+        ],
+        "format": "mach-o",
+        "install_id": null,
+        "tool": "otool -L"
+      },
+      "member": "pim-owner",
+      "package": "node",
+      "sha256": "956eb20f420dd7e49f99acad97465c8a85fe8286e2a746319030ee5e7010ebc9",
+      "size": 24874000
+    },
+    {
+      "linkage": {
+        "dependencies": [
+          "/usr/lib/libSystem.B.dylib"
+        ],
+        "format": "mach-o",
+        "install_id": "@loader_path/libcrypto.4.dylib",
+        "tool": "otool -L"
+      },
+      "member": "libcrypto.4.dylib",
+      "package": "node",
+      "sha256": "ec60c33b6f00976661b60360191b4b814c57cfc4448de3144d3e966149473d4f",
+      "size": 4910688
+    },
+    {
+      "linkage": {
+        "dependencies": [
+          "@loader_path/libcrypto.4.dylib",
+          "/usr/lib/libSystem.B.dylib"
+        ],
+        "format": "mach-o",
+        "install_id": "@loader_path/libssl.4.dylib",
+        "tool": "otool -L"
+      },
+      "member": "libssl.4.dylib",
+      "package": "node",
+      "sha256": "0d7d9aff70fb9ab8cf89e55afa7229802957a2ba2961c666c63fbf16660c84ef",
+      "size": 990384
+    },
+    {
+      "linkage": {
+        "dependencies": [
+          "/usr/lib/libiconv.2.dylib",
+          "/usr/lib/libc++.1.dylib",
+          "@loader_path/libssl.4.dylib",
+          "@loader_path/libcrypto.4.dylib",
+          "/usr/lib/libSystem.B.dylib"
+        ],
+        "format": "mach-o",
+        "install_id": "@rpath/pim._native.abi3.so",
+        "tool": "otool -L"
+      },
+      "member": "pim/_native.abi3.so",
+      "package": "python",
+      "sha256": "aed81f06459a88da38c0c8b9069638b8d0f92ed8db018384d3f456ab70cda4a7",
+      "size": 34867280
+    },
+    {
+      "linkage": {
+        "dependencies": [
+          "/usr/lib/libiconv.2.dylib",
+          "/usr/lib/libc++.1.dylib",
+          "@loader_path/libssl.4.dylib",
+          "@loader_path/libcrypto.4.dylib",
+          "/usr/lib/libSystem.B.dylib"
+        ],
+        "format": "mach-o",
+        "install_id": null,
+        "tool": "otool -L"
+      },
+      "member": "pim/pim-owner",
+      "package": "python",
+      "sha256": "956eb20f420dd7e49f99acad97465c8a85fe8286e2a746319030ee5e7010ebc9",
+      "size": 24874000
+    },
+    {
+      "linkage": {
+        "dependencies": [
+          "/usr/lib/libSystem.B.dylib"
+        ],
+        "format": "mach-o",
+        "install_id": "@loader_path/libcrypto.4.dylib",
+        "tool": "otool -L"
+      },
+      "member": "pim/libcrypto.4.dylib",
+      "package": "python",
+      "sha256": "ec60c33b6f00976661b60360191b4b814c57cfc4448de3144d3e966149473d4f",
+      "size": 4910688
+    },
+    {
+      "linkage": {
+        "dependencies": [
+          "@loader_path/libcrypto.4.dylib",
+          "/usr/lib/libSystem.B.dylib"
+        ],
+        "format": "mach-o",
+        "install_id": "@loader_path/libssl.4.dylib",
+        "tool": "otool -L"
+      },
+      "member": "pim/libssl.4.dylib",
+      "package": "python",
+      "sha256": "0d7d9aff70fb9ab8cf89e55afa7229802957a2ba2961c666c63fbf16660c84ef",
+      "size": 990384
+    },
+    {
+      "linkage": {
+        "dependencies": [
+          "/usr/lib/libiconv.2.dylib",
+          "/usr/lib/libc++.1.dylib",
+          "@loader_path/libssl.4.dylib",
+          "@loader_path/libcrypto.4.dylib",
+          "/usr/lib/libSystem.B.dylib"
+        ],
+        "format": "mach-o",
+        "install_id": null,
+        "tool": "otool -L"
+      },
+      "member": "pim-cli/bin/pim",
+      "package": "cli",
+      "sha256": "33c562d27774ee7402d2d85bfff816430b69b95c85a2de3252568395323c15a7",
+      "size": 36203872
+    },
+    {
+      "linkage": {
+        "dependencies": [
+          "/usr/lib/libSystem.B.dylib"
+        ],
+        "format": "mach-o",
+        "install_id": "@loader_path/libcrypto.4.dylib",
+        "tool": "otool -L"
+      },
+      "member": "pim-cli/bin/libcrypto.4.dylib",
+      "package": "cli",
+      "sha256": "ec60c33b6f00976661b60360191b4b814c57cfc4448de3144d3e966149473d4f",
+      "size": 4910688
+    },
+    {
+      "linkage": {
+        "dependencies": [
+          "@loader_path/libcrypto.4.dylib",
+          "/usr/lib/libSystem.B.dylib"
+        ],
+        "format": "mach-o",
+        "install_id": "@loader_path/libssl.4.dylib",
+        "tool": "otool -L"
+      },
+      "member": "pim-cli/bin/libssl.4.dylib",
+      "package": "cli",
+      "sha256": "0d7d9aff70fb9ab8cf89e55afa7229802957a2ba2961c666c63fbf16660c84ef",
+      "size": 990384
+    }
+  ],
+  "bundled_libraries": {
+    "cli": [
+      "libcrypto.4.dylib",
+      "libssl.4.dylib"
+    ],
+    "node": [
+      "libcrypto.4.dylib",
+      "libssl.4.dylib"
+    ],
+    "python": [
+      "libcrypto.4.dylib",
+      "libssl.4.dylib"
+    ]
+  },
+  "cross_build": null,
+  "host": {
+    "machine": "arm64",
+    "release": "27.0.0",
+    "system": "Darwin"
+  },
+  "macos_deployment_target": "14.0",
+  "native_engine": {
+    "library_source": "release:LadybugDB/ladybug/v0.22.3",
+    "link_kind": "static",
+    "release_commit": "6a3e04a8f28474a258f68fe5030dfd88df26eff6",
+    "release_tag": "v0.22.3",
+    "storage_version": 49,
+    "target_lock": {
+      "archive": "liblbug-static-osx-arm64.tar.gz",
+      "archive_sha256": "9a6e6903ed36ad58fbc31412cf4aae6d269b90219137a8e29b47472a89c350c8",
+      "liblbug_a_sha256": "540a316e3b25797fbf1ab58ffa5dd73c2724a28659c7b1cafecc6872e417493e",
+      "owner_support": "supported"
+    }
+  },
+  "owner_distribution": "bundled: pim-owner + pim-owner.manifest.json beside each binding's native library; verified (platform, manifest identity, SHA-256, executable identity probe) before auto-start; no PATH lookup",
+  "owner_identity": {
+    "native_library_source": "release:LadybugDB/ladybug/v0.22.3",
+    "native_storage_version": 49,
+    "pim_version": "0.1.0",
+    "protocol": 1,
+    "schema": "pim-owner-identity/1",
+    "target": "aarch64-apple-darwin"
+  },
+  "packages": [
+    {
+      "file": "dixson3-pim-node-0.1.0.tgz",
+      "kind": "node",
+      "sha256": "94716cc2088183ba6d40ae9f38d1f8822c2945fb78ac42e1bf63441a003e1be1",
+      "size": 21530089
+    },
+    {
+      "file": "pim-0.1.0-cp310-abi3-macosx_14_0_arm64.whl",
+      "kind": "python",
+      "sha256": "792da68a4fb73390315ae5482b301952e2fba7ff07b943b15978b4e9e282fe1b",
+      "size": 21061405
+    },
+    {
+      "file": "pim-cli-0.1.0-aarch64-apple-darwin.tar.gz",
+      "kind": "cli",
+      "sha256": "f0d605896a1b37eecccb973843b36fea4b563e57044cd479546a5a48ad83dfe0",
+      "size": 14070323
+    }
+  ],
+  "pim_version": "0.1.0",
+  "rustc": [
+    "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+    "binary: rustc",
+    "commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a",
+    "commit-date: 2026-11-09",
+    "host: aarch64-apple-darwin",
+    "release: 1.100.0",
+    "LLVM version: 23.1.5"
+  ],
+  "schema": "pim-platform-native-manifest/1",
+  "supported_targets": [
+    "aarch64-apple-darwin",
+    "x86_64-unknown-linux-gnu"
+  ],
+  "system_requirements": [
+    "macOS >= 14.0 arm64; system libraries only (/usr/lib, /System); OpenSSL bundled"
+  ],
+  "target": "aarch64-apple-darwin"
+}
