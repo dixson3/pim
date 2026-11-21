@@ -801,6 +801,94 @@
    "run": "product",
    "state": "decided"
   },
+  "product:owner-client-outcomes#2": {
+   "adapter": "acpx",
+   "claimant": "run:acpx",
+   "claimed_at": "2026-11-21T06:12:46.762971Z",
+   "decision": null,
+   "id": "product:owner-client-outcomes#2",
+   "n": 2,
+   "node": "owner-client-outcomes",
+   "packet": "execution/blobs/packets/c66f147d1c100e2fb40a21686ce950590f7599adeef6c96e1259b07c6ddb735f.json",
+   "receipt": {
+    "acpx_version": "0.22.0",
+    "adapter": "acpx",
+    "agent": "pi",
+    "cwd": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b",
+    "deadline": 1795255974.37101,
+    "effective": {
+     "agent": "pi",
+     "config": {},
+     "config_source": "cli",
+     "model": "magpie/claude/claude-opus-5-5",
+     "permission": "approve-all",
+     "session_policy": "fresh-per-attempt",
+     "timeout": 14400
+    },
+    "identity": {
+     "attempt": "product:owner-client-outcomes#2",
+     "bundle_uid": "6f26baef81144954801f63e81fe973fe",
+     "generation": 1,
+     "group": "attempt:product:owner-client-outcomes#2",
+     "host": "d3-mbp-m5.local",
+     "location": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-journal-authority",
+     "node": "owner-client-outcomes",
+     "plan_id": "ladybugdb-journal-authority",
+     "policy": "fresh-per-attempt",
+     "role": "plan-assets/roles/authority-worker.md",
+     "run": "product",
+     "schema": "momotron-session-identity/1",
+     "session_name": "momo-ladybugdb-journal-au-owner-client-outcomes-63f02a2a631aa1c59ee0",
+     "session_plan": {
+      "action": "fresh",
+      "generation": 1,
+      "key": null,
+      "problem": null,
+      "reason": "fresh-per-attempt"
+     }
+    },
+    "launched_at": "2026-11-21T06:12:54.370961Z",
+    "log": "execution/attempts/product@owner-client-outcomes#2/adapter.log",
+    "native": {
+     "acp_session_id": "01a1fcbc-68b3-765b-9e86-9c1a1baa1118",
+     "acpx_record_id": "be5e0e42-26c0-4e61-9d35-dbb60f28cec0",
+     "agent_session_id": null,
+     "available": true,
+     "available_model_count": 648,
+     "closed": false,
+     "config_option_ids": [
+      "model",
+      "thought_level"
+     ],
+     "current_model_id": "magpie/claude/claude-opus-5-5",
+     "model_control": "config_option",
+     "usage_tokens": null
+    },
+    "phase": "launched",
+    "pid": 91629,
+    "process": {
+     "pgid": 91629,
+     "started": "Fri Nov 20 22:12:54 2026"
+    },
+    "recorded_at": "2026-11-21T06:12:47.109664Z",
+    "selection": {
+     "acknowledged": true,
+     "effective_model": "magpie/claude/claude-opus-5-5",
+     "options": {
+      "model": {
+       "acknowledged": true,
+       "effective": "magpie/claude/claude-opus-5-5",
+       "requested": "magpie/claude/claude-opus-5-5"
+      }
+     },
+     "requested_model": "magpie/claude/claude-opus-5-5"
+    },
+    "session": "momo-ladybugdb-journal-au-owner-client-outcomes-63f02a2a631aa1c59ee0"
+   },
+   "result": null,
+   "run": "product",
+   "state": "running"
+  },
   "product:verify-baseline#1": {
    "adapter": "internal",
    "checks": [],
@@ -1380,6 +1468,16 @@
    "at": "2026-11-21T06:12:46.192454Z",
    "event": "decision for product:owner-client-outcomes#1",
    "revision": 73
+  },
+  {
+   "at": "2026-11-21T06:12:46.399074Z",
+   "event": "bindings recorded: ['original', 'predecessor', 'repair', 'repo', 'source']",
+   "revision": 74
+  },
+  {
+   "at": "2026-11-21T06:12:46.842048Z",
+   "event": "claim",
+   "revision": 75
   }
  ],
  "identity": {
@@ -1567,6 +1665,18 @@
    },
    "host": "d3-mbp-m5.local",
    "kind": "bindings"
+  },
+  {
+   "at": "2026-11-21T06:12:46.398798Z",
+   "bindings": {
+    "original": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b",
+    "predecessor": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-wal-recovery-amendment",
+    "repair": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair",
+    "repo": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b",
+    "source": "/Users/james/workspace/dixson3/pim"
+   },
+   "host": "d3-mbp-m5.local",
+   "kind": "bindings"
   }
  ],
  "plan_id": "ladybugdb-journal-authority",
@@ -1696,7 +1806,7 @@
    "verified": null
   }
  },
- "revision": 73,
+ "revision": 78,
  "runs": {
   "product": {
    "created_at": "2026-11-21T03:52:08.840495Z",
@@ -1739,10 +1849,11 @@
     },
     "owner-client-outcomes": {
      "attempts": [
-      "product:owner-client-outcomes#1"
+      "product:owner-client-outcomes#1",
+      "product:owner-client-outcomes#2"
      ],
      "cycles": 1,
-     "state": "pending"
+     "state": "running"
     },
     "performance-retirement": {
      "attempts": [],
