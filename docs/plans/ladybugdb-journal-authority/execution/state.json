@@ -1178,7 +1178,23 @@
    ],
    "claimant": "run:acpx",
    "claimed_at": "2026-11-21T07:51:03.532334Z",
-   "decision": null,
+   "decision": {
+    "at": "2026-11-21T08:12:55.169002Z",
+    "controller": "agent-controller",
+    "decision": "block",
+    "effect": "blocked",
+    "evidence": [
+     "result.json: status=failed, outputs.blocker=default_pool_64MiB_cannot_build_frozen_fixture, metrics_json='not written', source_sha256_current=79420fdc715e00afcf998527227449b1697b542d80d365bcf5450cd3e532be4c",
+     "controller-packet.json checks (runner-recorded): query_read_contract exit 0; query_write_memory_contract exit 0; journal_authority_parity exit 101 (no test target named journal_authority_parity); defaults_retirement exit 0",
+     "artifacts/build-outcomes.jsonl: journal threshold 8MiB applied 119/370 buffer_pool_full=true phase add_edges; threshold 16MiB 163/370; threshold disabled 157/370 with final checkpoint IO error; legacy native 8MiB 119/370",
+     "artifacts/findings.md: blocking finding, predecessor x11 failure at index 164 under 64 MiB, D4 open risk now measured as failing; remedies require larger pool (frozen budget change) or native layout redesign outside node scope",
+     "result.json outputs.not_done: journal_authority_parity target, check-journal-authority.py negative-controls/measure/fault-ledger verbs and --budget/--evidence-dir, metrics.json, CommandTooLarge regression test, docs/overview and ADR updates, macOS/Linux package re-runs, supervisor ledger audit",
+     "result.json outputs.fault_budget_consumed: scenarios 0, fault_seconds 0, campaign_seconds 0; product_commits none; real_stores_touched none; repair_evidence_modified false",
+     "result.json limitations: macOS arm64 only; worker-side check receipts (core/git, ladybug, owner, clippy, fmt) are not runner-recorded and were not relied on for acceptance"
+    ],
+    "reason": "Worker result status is 'failed' and the runner-recorded required check journal_authority_parity failed (exit 101, test target absent). The substantive blocker is infeasibility under a frozen budget: the frozen 10k/20k fixture (sha256 901dc6b5..., verified identical) cannot be command-built at the frozen 64 MiB default native buffer pool. Journal-authority builds fail in add_edges with 'buffer pool is full' at command 119/370 (8 MiB checkpoint threshold, the budget value), 163 (16 MiB) and 157 (threshold disabled); the legacy native path also fails at 119, matching predecessor x11 (164) and design D4's open risk. The only remedies the worker identified are raising a frozen budget value (pool size) or a native schema/layout redesign outside this node's scope. Both need an operator decision; retry cannot fix this within the approved budgets and scope, and criteria may not be waived. Consequently metrics.json was not written, no frozen metric was measured, the checker negative-controls/measure/fault-ledger verbs, CommandTooLarge regression test, docs/overview/ADR updates, macOS/Linux package re-runs and supervisor ledger audit are not done. No fault campaign was run (0 scenarios, 0 fault seconds), no product commits, no real stores touched, .repair-evidence unmodified. Partial uncommitted product work (CommandTooLarge pre-staging rejection, 8 MiB EngineConfig checkpoint threshold, fixture module, measurement harness) is preserved as history; the worker notes the 8 MiB threshold fails earlier than 16 MiB, which the operator should weigh. This attempt is preserved as blocked history.",
+    "revision": 97
+   },
    "id": "product:performance-retirement#1",
    "n": 1,
    "node": "performance-retirement",
@@ -1260,7 +1276,7 @@
    },
    "result": "execution/blobs/results/221da5bb0f4447f120cfd8868eb00b50a6a235a8a2d86902d3b51507cb9844e8.json",
    "run": "product",
-   "state": "submitted"
+   "state": "decided"
   },
   "product:verify-baseline#1": {
    "adapter": "internal",
@@ -1571,6 +1587,23 @@
    ],
    "reason": "The worker status is succeeded, and the runner recorded all four acceptance checks declared for owner-client-outcomes as exit 0 with none ignored or filtered: command_outcome_contract 10/10, owner_contract 16/16 in 6.96 s, query_snapshot_contract 4/4 and query_app_contract 2/2. That clears the attempt #1 retry condition, a runner pass of owner_contract. The retry found a product cause and fixed it. A detached, auto-started pim-owner serve inherited non-CLOEXEC descriptors from its spawning client, including another concurrently spawned child's stdout/stderr pipe, and held them until its 60 s idle exit. lsof evidence is under negative-control/. spawn_owner now marks fds 3 up to the soft RLIMIT_NOFILE (clamped to 2^20) FD_CLOEXEC after setsid. The many-client test was not weakened, retimed or narrowed. It still uses 8 clients, the 60000 ms idle timeout, 24 creates, one generation and the state=running assertion. A new regression test, auto_started_owner_does_not_inherit_client_descriptors, fails without the fix (Err(Timeout), 10.82 s; raw log retained) and passes with it in the runner. The source matches the submission. All 16 files in changed-files.sha256 verify against the working tree, and only client.rs and owner_contract.rs differ from attempt #1. No product file is newer than result.json. tree-pre equals tree-post, and every artifact hash in artifact-sha256.txt verifies. The prior-evidence pre/post manifests are identical and verify, so .repair-evidence and attempt-1 evidence are preserved. Attempt #1 is kept as blocked/retried history. Node scope (client command identity, typed outcomes, no-event and maintenance commands, pending write blocking, journal/applied heads in coherent snapshots, owner lifetime and independent stores) is covered by the named command_outcome_contract tests and the snapshot/app contracts. No fault campaign ran, and the fault, scenario and RSS budgets were not used. There were no product commits and no real-store contact, and this was the one permitted rework cycle. Limitations stand as reported and are not acceptance criteria of this node: evidence is macOS arm64 only with no Linux receipt, docs/overview was not updated (the change corrects owner lifetime behavior, not an ADR), and an unrelated pre-existing orphan recovery_contract process was left alone. Full-crate, clippy and workspace results are worker receipts only.",
    "revision": 81
+  },
+  "product:performance-retirement#1": {
+   "at": "2026-11-21T08:12:55.169002Z",
+   "controller": "agent-controller",
+   "decision": "block",
+   "effect": "blocked",
+   "evidence": [
+    "result.json: status=failed, outputs.blocker=default_pool_64MiB_cannot_build_frozen_fixture, metrics_json='not written', source_sha256_current=79420fdc715e00afcf998527227449b1697b542d80d365bcf5450cd3e532be4c",
+    "controller-packet.json checks (runner-recorded): query_read_contract exit 0; query_write_memory_contract exit 0; journal_authority_parity exit 101 (no test target named journal_authority_parity); defaults_retirement exit 0",
+    "artifacts/build-outcomes.jsonl: journal threshold 8MiB applied 119/370 buffer_pool_full=true phase add_edges; threshold 16MiB 163/370; threshold disabled 157/370 with final checkpoint IO error; legacy native 8MiB 119/370",
+    "artifacts/findings.md: blocking finding, predecessor x11 failure at index 164 under 64 MiB, D4 open risk now measured as failing; remedies require larger pool (frozen budget change) or native layout redesign outside node scope",
+    "result.json outputs.not_done: journal_authority_parity target, check-journal-authority.py negative-controls/measure/fault-ledger verbs and --budget/--evidence-dir, metrics.json, CommandTooLarge regression test, docs/overview and ADR updates, macOS/Linux package re-runs, supervisor ledger audit",
+    "result.json outputs.fault_budget_consumed: scenarios 0, fault_seconds 0, campaign_seconds 0; product_commits none; real_stores_touched none; repair_evidence_modified false",
+    "result.json limitations: macOS arm64 only; worker-side check receipts (core/git, ladybug, owner, clippy, fmt) are not runner-recorded and were not relied on for acceptance"
+   ],
+   "reason": "Worker result status is 'failed' and the runner-recorded required check journal_authority_parity failed (exit 101, test target absent). The substantive blocker is infeasibility under a frozen budget: the frozen 10k/20k fixture (sha256 901dc6b5..., verified identical) cannot be command-built at the frozen 64 MiB default native buffer pool. Journal-authority builds fail in add_edges with 'buffer pool is full' at command 119/370 (8 MiB checkpoint threshold, the budget value), 163 (16 MiB) and 157 (threshold disabled); the legacy native path also fails at 119, matching predecessor x11 (164) and design D4's open risk. The only remedies the worker identified are raising a frozen budget value (pool size) or a native schema/layout redesign outside this node's scope. Both need an operator decision; retry cannot fix this within the approved budgets and scope, and criteria may not be waived. Consequently metrics.json was not written, no frozen metric was measured, the checker negative-controls/measure/fault-ledger verbs, CommandTooLarge regression test, docs/overview/ADR updates, macOS/Linux package re-runs and supervisor ledger audit are not done. No fault campaign was run (0 scenarios, 0 fault seconds), no product commits, no real stores touched, .repair-evidence unmodified. Partial uncommitted product work (CommandTooLarge pre-staging rejection, 8 MiB EngineConfig checkpoint threshold, fixture module, measurement harness) is preserved as history; the worker notes the 8 MiB threshold fails earlier than 16 MiB, which the operator should weigh. This attempt is preserved as blocked history.",
+   "revision": 97
   },
   "product:verify-baseline#1": {
    "at": "2026-11-21T04:04:01.030364Z",
@@ -1949,6 +1982,16 @@
    "at": "2026-11-21T08:11:53.724046Z",
    "event": "result submitted for product:performance-retirement#1",
    "revision": 95
+  },
+  {
+   "at": "2026-11-21T08:11:53.963152Z",
+   "event": "bindings recorded: ['original', 'predecessor', 'repair', 'repo', 'source']",
+   "revision": 96
+  },
+  {
+   "at": "2026-11-21T08:12:55.169076Z",
+   "event": "decision for product:performance-retirement#1",
+   "revision": 97
   }
  ],
  "identity": {
@@ -2187,6 +2230,18 @@
   },
   {
    "at": "2026-11-21T07:51:03.156957Z",
+   "bindings": {
+    "original": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b",
+    "predecessor": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-wal-recovery-amendment",
+    "repair": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair",
+    "repo": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b",
+    "source": "/Users/james/workspace/dixson3/pim"
+   },
+   "host": "d3-mbp-m5.local",
+   "kind": "bindings"
+  },
+  {
+   "at": "2026-11-21T08:11:53.962897Z",
    "bindings": {
     "original": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b",
     "predecessor": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-wal-recovery-amendment",
@@ -2454,7 +2509,7 @@
    "verified": null
   }
  },
- "revision": 95,
+ "revision": 97,
  "runs": {
   "product": {
    "created_at": "2026-11-21T03:52:08.840495Z",
@@ -2510,7 +2565,7 @@
       "product:performance-retirement#1"
      ],
      "cycles": 0,
-     "state": "awaiting-decision"
+     "state": "blocked"
     },
     "verify-all": {
      "attempts": [],
