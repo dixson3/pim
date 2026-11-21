@@ -115,7 +115,24 @@
    "adapter": "acpx",
    "claimant": "run:acpx",
    "claimed_at": "2026-11-21T02:42:46.840060Z",
-   "decision": null,
+   "decision": {
+    "at": "2026-11-21T02:52:44.095186Z",
+    "controller": "agent-controller",
+    "decision": "block",
+    "effect": "blocked",
+    "evidence": [
+     "result.json: status=failed, proof_status=blocked, blockers=[B1-unwitnessed-complete-commit-not-preserved, B2-proof-bounds-exceeded-or-unverified, B3-incomplete-coverage], proposed_repair_decision=null, proposed_repair_budget=null",
+     "artifacts/check-wal-proof.receipt.json exit_code=1; stdout: ok=false, status blocked, required_cases missing, C01 artifacts without ledger entry, aggregate wall clock 8610s > 3600s, proposed repair decision/budget missing",
+     "artifacts/check-negative-controls.receipt.json exit_code=0 (passing negative controls does not prove the required guarantee)",
+     "controller packet checks array is empty; the runner provided no acceptance-check pass",
+     "repo /Users/james/workspace/dixson3/pim-ladybugdb-option-b: sha256 of c01-reconciliation.json, experiments/ledger.jsonl, protocol-state-table.md, wal-amendment-proof.json, scripts/check-query-memory-repair.py all match result.json repo_evidence (verified read-only)",
+     "experiments/ledger.jsonl: 12 entries S01-S12, each under 120s, total ~44.04s; no C01 entry",
+     "c01-reconciliation.json: C01 wall_clock_elapsed_s=8566 (start 16:18:43-08:00, stop 02:41:29Z), runner monotonic last sample 326.2s, pmset shows clamshell sleep 9s after launch; runner limit not enforced against wall clock",
+     "result.json preservation: matches_rollback_snapshot=true, prior_approved_files_identical=true; no shipping edits or gate resolution reported"
+    ],
+    "reason": "Worker result status is 'failed' and the required fail-closed wal-proof check exits 1, so accept is not permitted. The failure is substantive, not transient: (B1) the prototype does not preserve complete unwitnessed native commits. S01 copy X and 11 S03 cuts truncate a complete native commit beyond the witness floor and publish the shorter store as recovered-published, and the scenario checks count that as success. Because the same bytes can come from an uncommitted interrupted append, the witness alone cannot resolve the ambiguity, and wal-recovery-amendment.md's refusal rule cannot be met while keeping salvage. (B2) Proof limits were exceeded or are unverified across attempts. Campaign C01 (attempt #1) ran 8566 s wall clock against the 1800 s cap, never completed, has no ledger entry and reported no checks. Aggregate wall clock is 8610 s against the 3600 s cap, and C01's RSS is unverified. The cause is runner timing based on time.monotonic(), which stops during macOS sleep. The 12 ledgered scenarios total 44.041 s, each under 120 s. (B3) Coverage gaps remain: shipping API/owner/bindings paths, real post-commit unknown outcome, native WAL durability, independent unwitnessed-commit fixtures and fsync/rename semantics. repair-decision.md and repair-budget.json were correctly withheld. No retry: the proof budget is exhausted and B1 is a design infeasibility, and a retry would amount to weakening tests or adding scope. An operator decision is needed: (a) refuse every torn tail beyond the witness floor and re-plan, (b) explicitly approve a narrower process-death fault model with a fresh proof budget and corrected wall-clock tooling, or (c) stop for a different design. This decision approves no human gate, resource budget, repair design or shipping change. The blocked predecessor (#1) is not accepted retroactively.",
+    "revision": 33
+   },
    "id": "product:prove-recovery-design#2",
    "n": 2,
    "node": "prove-recovery-design",
@@ -195,9 +212,9 @@
     },
     "session": "momo-ladybugdb-wal-recove-prove-recovery-design-3a3aa1b1d8a7533aa7e7"
    },
-   "result": null,
+   "result": "execution/blobs/results/8aa4d0ad54841b77a0a3fb6d2bd6e1bd98c0a467e6695d76009a35e7cdd296eb.json",
    "run": "product",
-   "state": "running"
+   "state": "decided"
   },
   "review-1:review/conformance#1": {
    "adapter": "internal",
@@ -309,6 +326,24 @@
   "source": "/Users/james/workspace/dixson3/pim"
  },
  "decisions": {
+  "product:prove-recovery-design#2": {
+   "at": "2026-11-21T02:52:44.095186Z",
+   "controller": "agent-controller",
+   "decision": "block",
+   "effect": "blocked",
+   "evidence": [
+    "result.json: status=failed, proof_status=blocked, blockers=[B1-unwitnessed-complete-commit-not-preserved, B2-proof-bounds-exceeded-or-unverified, B3-incomplete-coverage], proposed_repair_decision=null, proposed_repair_budget=null",
+    "artifacts/check-wal-proof.receipt.json exit_code=1; stdout: ok=false, status blocked, required_cases missing, C01 artifacts without ledger entry, aggregate wall clock 8610s > 3600s, proposed repair decision/budget missing",
+    "artifacts/check-negative-controls.receipt.json exit_code=0 (passing negative controls does not prove the required guarantee)",
+    "controller packet checks array is empty; the runner provided no acceptance-check pass",
+    "repo /Users/james/workspace/dixson3/pim-ladybugdb-option-b: sha256 of c01-reconciliation.json, experiments/ledger.jsonl, protocol-state-table.md, wal-amendment-proof.json, scripts/check-query-memory-repair.py all match result.json repo_evidence (verified read-only)",
+    "experiments/ledger.jsonl: 12 entries S01-S12, each under 120s, total ~44.04s; no C01 entry",
+    "c01-reconciliation.json: C01 wall_clock_elapsed_s=8566 (start 16:18:43-08:00, stop 02:41:29Z), runner monotonic last sample 326.2s, pmset shows clamshell sleep 9s after launch; runner limit not enforced against wall clock",
+    "result.json preservation: matches_rollback_snapshot=true, prior_approved_files_identical=true; no shipping edits or gate resolution reported"
+   ],
+   "reason": "Worker result status is 'failed' and the required fail-closed wal-proof check exits 1, so accept is not permitted. The failure is substantive, not transient: (B1) the prototype does not preserve complete unwitnessed native commits. S01 copy X and 11 S03 cuts truncate a complete native commit beyond the witness floor and publish the shorter store as recovered-published, and the scenario checks count that as success. Because the same bytes can come from an uncommitted interrupted append, the witness alone cannot resolve the ambiguity, and wal-recovery-amendment.md's refusal rule cannot be met while keeping salvage. (B2) Proof limits were exceeded or are unverified across attempts. Campaign C01 (attempt #1) ran 8566 s wall clock against the 1800 s cap, never completed, has no ledger entry and reported no checks. Aggregate wall clock is 8610 s against the 3600 s cap, and C01's RSS is unverified. The cause is runner timing based on time.monotonic(), which stops during macOS sleep. The 12 ledgered scenarios total 44.041 s, each under 120 s. (B3) Coverage gaps remain: shipping API/owner/bindings paths, real post-commit unknown outcome, native WAL durability, independent unwitnessed-commit fixtures and fsync/rename semantics. repair-decision.md and repair-budget.json were correctly withheld. No retry: the proof budget is exhausted and B1 is a design infeasibility, and a retry would amount to weakening tests or adding scope. An operator decision is needed: (a) refuse every torn tail beyond the witness floor and re-plan, (b) explicitly approve a narrower process-death fault model with a fresh proof budget and corrected wall-clock tooling, or (c) stop for a different design. This decision approves no human gate, resource budget, repair design or shipping change. The blocked predecessor (#1) is not accepted retroactively.",
+   "revision": 33
+  },
   "review-1:review/conformance#1": {
    "at": "2026-11-20T23:32:00.686824Z",
    "controller": "rules_controller",
@@ -451,6 +486,21 @@
    "at": "2026-11-21T02:42:46.865244Z",
    "event": "claim",
    "revision": 27
+  },
+  {
+   "at": "2026-11-21T02:51:44.053842Z",
+   "event": "bindings recorded: ['original', 'predecessor', 'repo', 'source']",
+   "revision": 31
+  },
+  {
+   "at": "2026-11-21T02:51:44.109397Z",
+   "event": "resume reconciliation",
+   "revision": 32
+  },
+  {
+   "at": "2026-11-21T02:52:44.095335Z",
+   "event": "decision for product:prove-recovery-design#2",
+   "revision": 33
   }
  ],
  "identity": {
@@ -491,11 +541,22 @@
    },
    "host": "d3-mbp-m5.local",
    "kind": "bindings"
+  },
+  {
+   "at": "2026-11-21T02:51:44.053506Z",
+   "bindings": {
+    "original": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-option-b",
+    "predecessor": "/Users/james/workspace/dixson3/pim/docs/plans/ladybugdb-query-memory-repair",
+    "repo": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b",
+    "source": "/Users/james/workspace/dixson3/pim"
+   },
+   "host": "d3-mbp-m5.local",
+   "kind": "bindings"
   }
  ],
  "plan_id": "ladybugdb-wal-recovery-amendment",
  "planning": null,
- "revision": 30,
+ "revision": 33,
  "runs": {
   "product": {
    "created_at": "2026-11-20T23:42:04.913842Z",
@@ -519,7 +580,7 @@
       "product:prove-recovery-design#2"
      ],
      "cycles": 0,
-     "state": "running"
+     "state": "blocked"
     },
     "repair-queries": {
      "attempts": [],
