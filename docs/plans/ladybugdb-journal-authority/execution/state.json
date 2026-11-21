@@ -637,6 +637,68 @@
   },
   "product:owner-client-outcomes#1": {
    "adapter": "acpx",
+   "checks": [
+    {
+     "argv": [
+      "cargo",
+      "test",
+      "--locked",
+      "-p",
+      "pim-owner",
+      "--test",
+      "command_outcome_contract"
+     ],
+     "exit": 0,
+     "name": "command_outcome_contract",
+     "output": "\nrunning 10 tests\ntest unknown_outcomes_have_their_own_code_and_exit ... ok\ntest a_lost_reply_before_commit_resolves_to_a_typed_rejection ... ok\ntest key_substitution_and_digest_conflict_are_typed_rejections_that_publish_nothing ... ok\ntest explicit_transaction_binds_a_client_token_and_returns_the_durable_receipt ... ok\ntest maintenance_acceptance_and_completion_are_distinct_journal_commands ... ok\ntest zero_event_and_implicit_commands_keep_their_durable_receipts ... ok\ntest a_lost_reply_after_commit_resolves_to_the_frozen_receipt_exactly_once ... ok\ntest pending_materialization_blocks_writes_and_refuses_stale_reads_until_applied ... ok\ntest independent_stores_and_legacy_stores_keep_their_behaviour ... ok\ntest reads_report_journal_and_applied_heads_bound_inside_one_snapshot ... ok\n\ntest result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.18s\n\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s\n     Running tests/command_outcome_contract.rs (target/debug/build/pim-owner/38d3acc023b9b28d/out/command_outcome_contract-38d3acc023b9b28d)\n",
+     "passed": true
+    },
+    {
+     "argv": [
+      "cargo",
+      "test",
+      "--locked",
+      "-p",
+      "pim-owner",
+      "--test",
+      "owner_contract"
+     ],
+     "exit": 101,
+     "name": "owner_contract",
+     "output": "urrent_owner_startup_converges_and_a_second_live_owner_is_refused ... ok\ntest memory_stores_are_owned_in_process_and_spawn_no_owner ... ok\ntest aliases_reach_one_owner_copies_and_moves_are_refused_until_reconciled ... ok\ntest remote_sessions_are_transactional_coherent_and_keep_their_own_context ... ok\ntest stale_endpoints_are_replaced_only_after_proving_no_live_owner ... ok\ntest connections_messages_and_abandoned_transactions_are_bounded ... ok\ntest lost_acknowledgements_and_owner_death_resolve_through_request_status ... ok\ntest linked_worktrees_share_the_common_store_and_isolation_is_explicit ... ok\ntest a_live_unresponsive_owner_is_reported_not_killed ... ok\ntest wrong_and_mismatched_endpoints_are_refused_and_live_owners_never_killed ... ok\ntest maintenance_excludes_clients_online_and_offline ... ok\ntest independent_stores_have_independent_owners_and_write_queues ... ok\ntest idle_exit_signals_and_orderly_shutdown_never_interrupt_admitted_work ... ok\ntest many_client_processes_share_one_owner_with_their_own_identities has been running for over 60 seconds\ntest many_client_processes_share_one_owner_with_their_own_identities ... FAILED\n\nfailures:\n\n---- many_client_processes_share_one_owner_with_their_own_identities stdout ----\n\nthread 'many_client_processes_share_one_owner_with_their_own_identities' (65189168) panicked at crates/pim-owner/tests/owner_contract.rs:386:5:\nassertion `left == right` failed\n  left: String(\"stopped\")\n right: String(\"running\")\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    many_client_processes_share_one_owner_with_their_own_identities\n\ntest result: FAILED. 14 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 62.78s\n\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.15s\n     Running tests/owner_contract.rs (target/debug/build/pim-owner/e4178099108ac231/out/owner_contract-e4178099108ac231)\nerror: test failed, to rerun pass `-p pim-owner --test owner_contract`\n",
+     "passed": false
+    },
+    {
+     "argv": [
+      "cargo",
+      "test",
+      "--locked",
+      "-p",
+      "pim-owner",
+      "--test",
+      "query_snapshot_contract"
+     ],
+     "exit": 0,
+     "name": "query_snapshot_contract",
+     "output": "\nrunning 4 tests\ntest a_transaction_sees_its_own_pending_writes_and_others_do_not ... ok\ntest an_unreachable_owner_is_an_error_not_an_empty_report ... ok\ntest readiness_is_one_owner_request_with_reference_parity ... ok\ntest concurrent_commits_are_never_half_observed_by_a_readiness_pass ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.99s\n\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.14s\n     Running tests/query_snapshot_contract.rs (target/debug/build/pim-owner/47dd8f20df943cda/out/query_snapshot_contract-47dd8f20df943cda)\n",
+     "passed": true
+    },
+    {
+     "argv": [
+      "cargo",
+      "test",
+      "--locked",
+      "-p",
+      "pim-app",
+      "--test",
+      "query_app_contract"
+     ],
+     "exit": 0,
+     "name": "query_app_contract",
+     "output": "\nrunning 2 tests\ntest display_ids_equal_the_all_namespace_index ... ok\ntest readiness_verb_parity_on_memory_and_owner_paths_with_one_owner_request ... ok\n\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.28s\n\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.16s\n     Running tests/query_app_contract.rs (target/debug/build/pim-app/585fbc7f8c2fc6f8/out/query_app_contract-585fbc7f8c2fc6f8)\n",
+     "passed": true
+    }
+   ],
    "claimant": "run:acpx",
    "claimed_at": "2026-11-21T05:37:21.406414Z",
    "decision": null,
@@ -719,9 +781,9 @@
     },
     "session": "momo-ladybugdb-journal-au-owner-client-outcomes-62353bd510999ddcb8d2"
    },
-   "result": null,
+   "result": "execution/blobs/results/15baa1ac89e262540b0cf073c3604a0622179126fab327b91d0d67ef98e43b13.json",
    "run": "product",
-   "state": "running"
+   "state": "submitted"
   },
   "product:verify-baseline#1": {
    "adapter": "internal",
@@ -1270,6 +1332,11 @@
    "at": "2026-11-21T05:37:21.486632Z",
    "event": "claim",
    "revision": 67
+  },
+  {
+   "at": "2026-11-21T06:10:56.154527Z",
+   "event": "result submitted for product:owner-client-outcomes#1",
+   "revision": 71
   }
  ],
  "identity": {
@@ -1531,9 +1598,50 @@
      "format_admission"
     ]
    }
+  },
+  "product:owner-client-outcomes#1": {
+   "archives": [],
+   "asserted": null,
+   "event_ids": [],
+   "events": [
+    {
+     "at": "2026-11-21T06:10:56.154179Z",
+     "data": {
+      "checks": [
+       {
+        "exit": 0,
+        "name": "command_outcome_contract",
+        "passed": true
+       },
+       {
+        "exit": 101,
+        "name": "owner_contract",
+        "passed": false
+       },
+       {
+        "exit": 0,
+        "name": "query_snapshot_contract",
+        "passed": true
+       },
+       {
+        "exit": 0,
+        "name": "query_app_contract",
+        "passed": true
+       }
+      ]
+     },
+     "kind": "check-result",
+     "seq": null,
+     "source": "runner"
+    }
+   ],
+   "heartbeats": 0,
+   "liveness": null,
+   "seq": 0,
+   "verified": null
   }
  },
- "revision": 70,
+ "revision": 71,
  "runs": {
   "product": {
    "created_at": "2026-11-21T03:52:08.840495Z",
@@ -1579,7 +1687,7 @@
       "product:owner-client-outcomes#1"
      ],
      "cycles": 0,
-     "state": "running"
+     "state": "awaiting-decision"
     },
     "performance-retirement": {
      "attempts": [],
