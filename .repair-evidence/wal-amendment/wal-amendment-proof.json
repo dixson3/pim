@@ -1,0 +1,95 @@
+{
+  "schema": "wal-amendment-proof/1",
+  "plan": "ladybugdb-wal-recovery-amendment",
+  "node": "prove-recovery-design",
+  "written_by": "product:prove-recovery-design#2 (evidence reconciliation; no experiment run in this attempt)",
+  "status": "blocked",
+  "proved": false,
+  "blockers": [
+    {
+      "id": "B1-unwitnessed-complete-commit-not-preserved",
+      "kind": "substantive",
+      "summary": "The prototype removes complete unwitnessed native commits whenever their bytes look like a torn tail, and its scenario checks count this as success.",
+      "evidence": [
+        "S01-indistinguishable-history.a1: base has 6 complete native commits (kill after-native@5, witness floor 5); copy X truncated inside commit 6 is recovered as recovered-published with 5 commits; check 'X (unacknowledged interrupted append) recovers with exact discard' passes",
+        "S03-4k-boundary-truncation.a1: 11 truncating cuts inside commit 5 after an after-native@4 kill all recovered as recovered-published with max_seq 4 and counted as passes",
+        "walproof audit 'ok' = verify clean AND no acknowledged-history loss AND witness consistent; an unacknowledged intent whose native commit completed and later vanished is classified 'absent' and does not fail the audit",
+        "do_op writes no durable record between native commit return (fault point after-native) and witness publication, so no independent expected-history fixture records complete unwitnessed commits"
+      ],
+      "reason": "Identical surviving bytes arise from an interrupted uncommitted append and from storage truncation of a complete unwitnessed commit (S01 shows verify() cannot tell them apart; the witness covers only its floor). The amendment requires refusal when a damaged suffix could contain a complete commit and evidence cannot exclude it. Under that rule every torn tail beyond the witness floor must be refused, which removes the salvage the witness was meant to provide. Keeping salvage requires a narrower fault model (process death only), which the amendment says cannot be adopted implicitly."
+    },
+    {
+      "id": "B2-proof-bounds-exceeded-or-unverified",
+      "kind": "resource",
+      "summary": "The single integrated campaign C01 ran 8566 s wall-clock (cap 1800 s) and never completed; aggregate wall-clock 8610 s exceeds 3600 s; RSS compliance is unverified for C01.",
+      "evidence": ["c01-reconciliation.json"],
+      "reason": "run-bounded.py and scenarios.py enforce limits with time.monotonic(), which does not advance during macOS system sleep; the host entered clamshell sleep 9 s after launch. Awake time was about 300-326 s, but the amendment does not define limits in sleep-excluded time, and this record does not subtract sleep to claim compliance. The campaign is consumed and no proof budget remains."
+    },
+    {
+      "id": "B3-incomplete-coverage",
+      "kind": "coverage",
+      "summary": "Required proof cases not covered by any receipt.",
+      "items": [
+        "mutation/receipt response paths of the shipping direct Rust API, owner responses and installed language bindings (prototype calls LadybugStore directly)",
+        "post-commit checkpoint error as unknown outcome on the shipping path (only a prototype-simulated CommitOutcomeUnknown injection)",
+        "establishing which native commit became durable (prototype treats native commit return as durable; lbug WAL sync semantics not established)",
+        "retention of complete unwitnessed native commits under damage, against an independently durable record of completed native commits",
+        "integrated SIGKILL campaign result (C01 produced no result)",
+        "platform semantics for failed fsync/rename and storage-fault (power-loss) evidence: none; no power-loss claim is made",
+        "classifier is an ad hoc WAL parser (walscan.py / classify in main.rs) checked only against self-generated fixtures"
+      ]
+    }
+  ],
+  "required_operator_decision": "Choose one: (a) accept refusal of every torn tail beyond the witness floor (history preserved; no witness-based salvage), then re-plan the repair; (b) explicitly approve a narrower fault model in which storage truncation of complete unwitnessed native commits is outside the guarantee, with a fresh budget for corrected proof work (wall-clock limits, sleep inhibition or a wall-clock backstop, and an audit that fails on removed complete commits); or (c) stop for a different design (for example a durable native-commit record written before the commit can become visible, or engine-provided durable commit LSNs) and re-plan. No option is selected by this attempt.",
+  "scenario_receipts": {
+    "ledger": {"path": "experiments/ledger.jsonl", "sha256": "dc1a336e2acfe79d2a6a27331c5bb47c35373215addae9c74a598b77dd9974c1", "entries": 12},
+    "scenarios_run": 12,
+    "scenario_wall_s_total": 44.041,
+    "all_scenarios_exit_0": true,
+    "note": "A passing scenario means the prototype met that scenario's own checks. S01 and S03 contain checks that assert the removal described in B1, so their passes are evidence against the required guarantee."
+  },
+  "campaign": {"name": "C01-integrated-sigkill-campaign", "completed": false, "ledger_entry": false, "reconciliation": "c01-reconciliation.json"},
+  "accounting": {
+    "experiment_runs_total": 13,
+    "reruns": 0,
+    "failed_or_interrupted_runs": 1,
+    "aggregate_wall_clock_s": 8610.041,
+    "aggregate_cap_s": 3600,
+    "campaign_wall_clock_s": 8566,
+    "campaign_cap_s": 1800,
+    "rss_cap_kb": 2097152,
+    "max_recorded_tree_rss_kb": 216848,
+    "rss_status": "unverified (C01 0.1-s peak lost)",
+    "compilation": "receipts/build-1.log (walproof release build, 11.64 s; reported separately, not counted toward experiment budget)"
+  },
+  "prototype_hashes": {
+    "scripts/repair/wal-proof/run-bounded.py": "65077a56ec01bb972c5d2c23cc213dee9d6056319a50dd61c88c3f17feb10f2c",
+    "scripts/repair/wal-proof/scenarios.py": "58d1485d756388538015f6831e226bb4b90c6d5ed3bc33c68382ee42689a242a",
+    "scripts/repair/wal-proof/walscan.py": "b68bc96004dcb580a3f5dd5f0b6d3a5f90517fc1aac94373271abfee70ac0857",
+    "scripts/repair/wal-proof/proto/src/main.rs": "24c52f765d5d3df6679c9311c9742bf2fd514a6dfafe278eb48dbf43e0fdf143",
+    "scripts/repair/wal-proof/proto/Cargo.toml": "c6170a49c9d625b9fb0411c4839f0cbdc78b2c3bdc2419d87008b36b72f1495c",
+    "scripts/repair/wal-proof/proto/Cargo.lock": "3572c89f6734041c10e48e587826c1c4559bd5a3f275606e6fa6e1f4fd41d8e8",
+    "walproof_binary": "f21e8d49ac6150cad62b5032cb6324398fec3170b546f6c51f2bf9c004a9657a",
+    "binary_matches_scenario_receipts": true
+  },
+  "preservation": {
+    "shipping_tree_unchanged": true,
+    "tracked_diff_sha256": "5b76a847d2955dc1416a67227d3a8b57b8c5fae45763a3225140030082899fc2",
+    "tracked_diff_matches_rollback_snapshot": true,
+    "untracked_files_outside_scripts_repair_matching_rollback_tar": 201,
+    "prior_approved_files_identical": ["repair-budget.json", "repair-decision.md", "measurement-contract.json"],
+    "archived_fixtures": "fixtures/refused-stores.tar.gz + refused-stores-manifest.json (S10 confirmed the three fixtures refused with bytes equal to the manifest)"
+  },
+  "protocol_state_table": "protocol-state-table.md",
+  "proposed_repair_decision": null,
+  "proposed_repair_budget": null,
+  "proposal_withheld_reason": "A proposed repair-decision.md / repair-budget.json would bind an unproven protocol and proof hashes. Withheld until the operator decision above. The prior approved files are preserved verbatim under prior-approved/.",
+  "measurement_fields_status": {
+    "recovery_completion_ms": "measured by S12 on a prototype (single torn store); not a proposal",
+    "recovery_peak_rss_mib": "measured by S12; not a proposal",
+    "recovery_temp_disk_mib": "S12 reports only an upper bound of 2x source store bytes",
+    "retained_backup_disk_mib": "S12/S11 report retained source images; MAX_RETAINED=2 prototype constant, not a proposal",
+    "inclusion_in_existing_totals": "not specified"
+  },
+  "docs_overview": "no change: no ADR decision, amendment or implementation milestone occurred; the witness remains proposed and unimplemented"
+}

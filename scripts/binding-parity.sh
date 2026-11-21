@@ -3,8 +3,13 @@
 #   * the CLI      `pim --json ...`            with PIM_ACTOR=parity
 #   * Node         `node -e` on pim.node       with {actor: "parity"}
 #   * Python       `uv run python` on the wheel with actor="parity"
-# each against its own temp SQLite store, then masks run-specific values and
-# diffs the `data` (or `error`) streams. Exit 0 iff all three are identical.
+# each against its own explicit temp Git store `git:<dir>/.pim/pim.git`
+# (SQLite, which this harness used before, is retired; an explicit durable
+# store keeps the three sides' `init` local-config behaviour identical and
+# needs no owner process), then masks run-specific values and diffs the
+# `data` (or `error`) streams. Exit 0 iff all three are identical. The
+# owner-served LadybugDB path across CLI/Node/Python is exercised by
+# scripts/check-ladybug-packages.sh.
 #
 # Inputs are built first: `cargo build -p pim-cli`, `npm ci && npm run build`
 # in crates/pim-node (-> crates/pim-node/pim.node), and
@@ -86,7 +91,7 @@ cli_side() {
   emit() {
     local step="$1" dir="$2"
     shift 2
-    j="$(cd "$dir" && env -u PIM_STORE -u PIM_NAMESPACE PIM_ACTOR=parity "$pim" --json "$@" || true)"
+    j="$(cd "$dir" && env -u PIM_STORE -u PIM_NAMESPACE PIM_ACTOR=parity "$pim" --json --store "git:$dir/.pim/pim.git" "$@" || true)"
     printf '%s' "$j" | jq -e 'type == "object" and has("ok")' >/dev/null ||
       fail "cli step $step: not an envelope: $j"
     printf '%s' "$j" | jq -c --arg step "$step" \
@@ -121,7 +126,7 @@ const { Pim } = require(process.env.PARITY_ADDON);
 const base = process.env.PARITY_BASE;
 const spec = process.env.PARITY_GATE_SPEC;
 const out = [];
-const open = (dir) => Pim.open(`sqlite:${path.join(dir, '.pim', 'pim.db')}`, null,
+const open = (dir) => Pim.open(`git:${path.join(dir, '.pim', 'pim.git')}`, null,
   { actor: 'parity', create: true, cwd: dir });
 const emit = (step, f) => {
   try {
@@ -173,7 +178,7 @@ spec = os.environ["PARITY_GATE_SPEC"]
 out = []
 
 def open_(d):
-    return pim.Pim(f"sqlite:{d / '.pim' / 'pim.db'}", None, actor="parity", create=True, cwd=d)
+    return pim.Pim(f"git:{d / '.pim' / 'pim.git'}", None, actor="parity", create=True, cwd=d)
 
 def emit(step, f):
     try:

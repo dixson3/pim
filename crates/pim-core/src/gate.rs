@@ -65,10 +65,10 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::command::CommandStore;
 use crate::ids::{ActorId, Namespace, NodeId};
-use crate::journal::Journal;
 use crate::model::{Node, Op, Props};
-use crate::store::{Mutation, Store};
+use crate::store::Mutation;
 use crate::{Error, Result};
 
 /// Node prop holding the serialized [`GateSpec`].
@@ -691,11 +691,10 @@ fn truncate(s: &str) -> Option<String> {
     Some(s[..end].to_string())
 }
 
-fn open_gate<J: Journal>(store: &Store<J>, gate: &NodeId) -> Result<(Node, GateSpec)> {
+fn open_gate<S: CommandStore>(store: &S, gate: &NodeId) -> Result<(Node, GateSpec)> {
     let node = store
-        .get(gate)
-        .ok_or_else(|| Error::NotFound(format!("node {}", gate.short())))?
-        .clone();
+        .node(gate)?
+        .ok_or_else(|| Error::NotFound(format!("node {}", gate.short())))?;
     let spec = GateSpec::from_node(&node)?
         .ok_or_else(|| Error::InvalidArgs(format!("node {} is not a gate", gate.short())))?;
     if node_is_resolved(&node) {
@@ -722,8 +721,8 @@ fn record_mutation(gate: NodeId, id: &str, result: &GateResult) -> Mutation {
 }
 
 /// Record results, then close the gate iff its composition holds.
-fn record_and_maybe_close<J: Journal>(
-    store: &mut Store<J>,
+fn record_and_maybe_close<S: CommandStore>(
+    store: &mut S,
     ns: &Namespace,
     gate: NodeId,
     by: &ActorId,
@@ -735,9 +734,9 @@ fn record_and_maybe_close<J: Journal>(
         store.apply(ns, std::mem::take(&mut muts))?;
     }
     let node = store
-        .get(&gate)
+        .node(&gate)?
         .ok_or_else(|| Error::NotFound(format!("node {}", gate.short())))?;
-    let state = gate_state(node, now)?;
+    let state = gate_state(&node, now)?;
     let mut closed_now = false;
     // Never close on failure: only a satisfied composition closes the gate.
     if state.satisfied && !state.closed {
@@ -774,12 +773,12 @@ fn record_and_maybe_close<J: Journal>(
         };
     }
     let node = store
-        .get(&gate)
+        .node(&gate)?
         .ok_or_else(|| Error::NotFound(format!("node {}", gate.short())))?;
     Ok(ResolveReport {
         recorded,
         closed_now,
-        state: gate_state(node, now)?,
+        state: gate_state(&node, now)?,
     })
 }
 
@@ -791,8 +790,8 @@ fn record_and_maybe_close<J: Journal>(
 /// (they are judged by exit code / time) and yield [`Error::InvalidArgs`].
 /// The result is recorded; the gate closes only if the composition then
 /// holds — a [`Outcome::Fail`] never closes it.
-pub fn resolve<J: Journal>(
-    store: &mut Store<J>,
+pub fn resolve<S: CommandStore>(
+    store: &mut S,
     ns: &Namespace,
     gate: NodeId,
     condition: Option<&str>,
@@ -877,8 +876,8 @@ pub fn resolve<J: Journal>(
 /// (pass iff exit code 0), then close the gate iff the composition holds.
 /// A failing command is recorded as [`Outcome::Fail`] and the gate stays
 /// open.
-pub fn run_commands<J: Journal>(
-    store: &mut Store<J>,
+pub fn run_commands<S: CommandStore>(
+    store: &mut S,
     ns: &Namespace,
     gate: NodeId,
     only: Option<&str>,
@@ -936,8 +935,8 @@ pub fn run_commands<J: Journal>(
 
 /// Re-evaluate `gate` (e.g. after a timer deadline passed) and close it if
 /// its composition holds. Records nothing.
-pub fn check<J: Journal>(
-    store: &mut Store<J>,
+pub fn check<S: CommandStore>(
+    store: &mut S,
     ns: &Namespace,
     gate: NodeId,
     by: ActorId,

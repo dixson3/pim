@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use pim_app::config;
-use pim_app::store::{GlobalArgs, OpenMode, with_store};
+use pim_app::store::{GlobalArgs, OpenMode, with_journal_store};
 use pim_app::{Context, StoreLocator, from_value};
 use pim_core::appspec::readiness::readiness;
 use pim_core::ids::{EdgeId, Namespace, NodeId, RefId, ReplicaId};
@@ -43,7 +43,10 @@ pub struct Labels {
 
 impl Labels {
     fn resolve(&self, l: &str) -> Option<&String> {
-        self.nodes.get(l).or_else(|| self.edges.get(l)).or_else(|| self.refs.get(l))
+        self.nodes
+            .get(l)
+            .or_else(|| self.edges.get(l))
+            .or_else(|| self.refs.get(l))
     }
 
     /// The label of an id, else `#<12-hex>`.
@@ -71,10 +74,19 @@ impl Labels {
 pub fn subst(v: &Value, labels: &Labels) -> Result<Value, String> {
     Ok(match v {
         Value::String(s) => match s.strip_prefix('$') {
-            Some(l) => Value::String(labels.resolve(l).cloned().ok_or_else(|| format!("unresolved label ${l}"))?),
+            Some(l) => Value::String(
+                labels
+                    .resolve(l)
+                    .cloned()
+                    .ok_or_else(|| format!("unresolved label ${l}"))?,
+            ),
             None => v.clone(),
         },
-        Value::Array(a) => Value::Array(a.iter().map(|x| subst(x, labels)).collect::<Result<_, _>>()?),
+        Value::Array(a) => Value::Array(
+            a.iter()
+                .map(|x| subst(x, labels))
+                .collect::<Result<_, _>>()?,
+        ),
         Value::Object(m) => Value::Object(
             m.iter()
                 .map(|(k, x)| subst(x, labels).map(|y| (k.clone(), y)))
@@ -92,6 +104,7 @@ pub fn locator(uri: &str, fx: &Fixture) -> StoreLocator {
         replica: Some(fx.replica.clone()),
         raw: false,
         actor: Some(fx.actor.clone()),
+        owner: None,
     }
 }
 
@@ -114,10 +127,11 @@ pub fn bind_apps(ctx: &mut Context, fx: &Fixture) -> Result<BTreeMap<String, Str
     let mut digests = BTreeMap::new();
     for n in &fx.namespaces {
         let Some(app) = &n.app else { continue };
-        let text = pim_app::init::shipped(app).ok_or_else(|| SetupError(format!("no shipped app {app}")))?;
+        let text = pim_app::init::shipped(app)
+            .ok_or_else(|| SetupError(format!("no shipped app {app}")))?;
         ctx.enter_config()?;
         let actor = fx.actor.as_str();
-        with_store!(ctx.opened(), s => -> Result<(), SetupError> {
+        with_journal_store!(ctx.opened(), s => -> Result<(), SetupError> {
             let imp = config::import_spec(s, text, None, Some(actor))?;
             config::bind(s, &n.name, imp.node, Some(actor))?;
             Ok(())
@@ -152,9 +166,13 @@ pub fn verb(ctx: &mut Context, name: &str, args: Value) -> pim_core::Result<Valu
         "edge_rm" => dag::run_edge_in(&EdgeCommand::Rm(from_value(args)?), ctx),
         "edge_list" => dag::run_edge_in(&EdgeCommand::List(from_value(args)?), ctx),
         "label_add" => dag::run_label_in(&LabelCommand::Add(from_value(args)?), ctx),
+        "label_rm" => dag::run_label_in(&LabelCommand::Rm(from_value(args)?), ctx),
         "comment" => dag::run_comment_in(&from_value(args)?, ctx),
         "ref_add" => ref_cmd::run_in(&RefCommand::Add(from_value(args)?), ctx),
-        other => Err(pim_core::Error::InvalidArgs(format!("verb {other:?} not supported by the harness"))),
+        "ref_rm" => ref_cmd::run_in(&RefCommand::Rm(from_value(args)?), ctx),
+        other => Err(pim_core::Error::InvalidArgs(format!(
+            "verb {other:?} not supported by the harness"
+        ))),
     }?;
     Ok(data)
 }
@@ -169,66 +187,99 @@ pub fn run_step(
     env: &Env<'_>,
 ) -> Result<StepOutcome, SetupError> {
     let Some(common) = step.common() else {
-        return Ok(StepOutcome { value: json!({"ok": true}), met: true });
+        return Ok(StepOutcome {
+            value: json!({"ok": true}),
+            met: true,
+        });
     };
-    let before: BTreeSet<_> = with_store!(&ctx.handle.opened, s => all_iotas(s))?
+    let before: BTreeSet<_> = with_journal_store!(&ctx.handle.opened, s => all_iotas(s))?
         .iter()
         .map(stamp_key)
         .collect();
     ctx.locator.namespace = Some(common.ns.clone());
     let by = common.by.clone().unwrap_or_else(|| fx.actor.clone());
     let mut result = Value::Null;
-    let outcome: Result<(), String> = (|| {
-        match step {
-            Step::Verb { verb: name, args, .. } => {
-                let args = subst(args, labels)?;
-                verb(ctx, name, args).map(|_| ()).map_err(code_of)
-            }
-            Step::Command { name, args, .. } => {
-                let mut a = BTreeMap::new();
-                for (k, v) in args {
-                    let s = subst(&Value::String(v.clone()), labels)?;
-                    a.insert(k.clone(), s.as_str().unwrap_or_default().to_string());
-                }
-                pim_app::appcmd::run_command(ctx, name, &a, Some(&by)).map(|_| ()).map_err(code_of)
-            }
-            Step::CreateGate { title, approver, .. } => {
-                use pim_core::gate::{Condition, GateSpec, create_gate};
-                let props = Props::from([("title".to_string(), json!(title))]);
-                let m = create_gate(&GateSpec::single(Condition::approver(approver.as_str())), props)
-                    .map_err(code_of)?
-                    .by(by.as_str());
-                let uctx = ctx.user().map_err(code_of)?;
-                let ns = uctx.info.resolved.ns.clone();
-                with_store!(&mut *uctx.opened, s => s.apply(&ns, vec![m.clone()])).map(|_| ()).map_err(code_of)
-            }
-            Step::Read { query, .. } => {
-                result = run_query(ctx, query, labels, env).map_err(|e| format!("setup:{}", e.0))?;
-                Ok(())
-            }
-            Step::Checkpoint { .. } | Step::SnapshotPoint { .. } => Ok(()),
+    let outcome: Result<(), String> = (|| match step {
+        Step::Verb {
+            verb: name, args, ..
+        } => {
+            let args = subst(args, labels)?;
+            verb(ctx, name, args).map(|_| ()).map_err(code_of)
         }
+        Step::Command { name, args, .. } => {
+            let mut a = BTreeMap::new();
+            for (k, v) in args {
+                let s = subst(&Value::String(v.clone()), labels)?;
+                a.insert(k.clone(), s.as_str().unwrap_or_default().to_string());
+            }
+            pim_app::appcmd::run_command(ctx, name, &a, Some(&by))
+                .map(|_| ())
+                .map_err(code_of)
+        }
+        Step::CreateGate {
+            title, approver, ..
+        } => {
+            use pim_core::gate::{Condition, GateSpec, create_gate};
+            let props = Props::from([("title".to_string(), json!(title))]);
+            let m = create_gate(
+                &GateSpec::single(Condition::approver(approver.as_str())),
+                props,
+            )
+            .map_err(code_of)?
+            .by(by.as_str());
+            let uctx = ctx.user().map_err(code_of)?;
+            let ns = uctx.info.resolved.ns.clone();
+            with_journal_store!(&mut *uctx.opened, s => s.apply(&ns, vec![m.clone()]))
+                .map(|_| ())
+                .map_err(code_of)
+        }
+        Step::Read { query, .. } => {
+            result = run_query(ctx, query, labels, env).map_err(|e| format!("setup:{}", e.0))?;
+            Ok(())
+        }
+        Step::Checkpoint { .. } | Step::SnapshotPoint { .. } => Ok(()),
     })();
     if let Err(e) = &outcome
         && let Some(msg) = e.strip_prefix("setup:")
     {
         return Err(SetupError(msg.to_string()));
     }
-    let after = with_store!(&ctx.handle.opened, s => all_iotas(s))?;
-    let new: Vec<&Iota> = after.iter().filter(|i| !before.contains(&stamp_key(i))).collect();
+    let after = with_journal_store!(&ctx.handle.opened, s => all_iotas(s))?;
+    let new: Vec<&Iota> = after
+        .iter()
+        .filter(|i| !before.contains(&stamp_key(i)))
+        .collect();
     if outcome.is_ok() {
-        assign(&common.label, &new, labels, |i| match &i.op {
-            Op::Create { .. } => Some(i.target.to_hex()),
-            _ => None,
-        }, "node")?;
-        assign(&common.edge_label, &new, labels, |i| match &i.op {
-            Op::EdgeAdd(e) => Some(e.id.to_hex()),
-            _ => None,
-        }, "edge")?;
-        assign(&common.ref_label, &new, labels, |i| match &i.op {
-            Op::RefAdd(r) => Some(r.id.to_hex()),
-            _ => None,
-        }, "ref")?;
+        assign(
+            &common.label,
+            &new,
+            labels,
+            |i| match &i.op {
+                Op::Create { .. } => Some(i.target.to_hex()),
+                _ => None,
+            },
+            "node",
+        )?;
+        assign(
+            &common.edge_label,
+            &new,
+            labels,
+            |i| match &i.op {
+                Op::EdgeAdd(e) => Some(e.id.to_hex()),
+                _ => None,
+            },
+            "edge",
+        )?;
+        assign(
+            &common.ref_label,
+            &new,
+            labels,
+            |i| match &i.op {
+                Op::RefAdd(r) => Some(r.id.to_hex()),
+                _ => None,
+            },
+            "ref",
+        )?;
     }
     let error = outcome.as_ref().err().cloned();
     let met = error == common.expect.error && (error.is_none() || new.is_empty());
@@ -277,9 +328,20 @@ pub struct Env<'a> {
 }
 
 /// Run a read-only query and normalize it to labels.
-pub fn run_query(ctx: &mut Context, q: &Query, labels: &Labels, env: &Env<'_>) -> Result<Value, SetupError> {
+pub fn run_query(
+    ctx: &mut Context,
+    q: &Query,
+    labels: &Labels,
+    env: &Env<'_>,
+) -> Result<Value, SetupError> {
     match q {
-        Query::Command { ns, command, args, extract, .. } => {
+        Query::Command {
+            ns,
+            command,
+            args,
+            extract,
+            ..
+        } => {
             ctx.locator.namespace = Some(ns.clone());
             let mut a = BTreeMap::new();
             for (k, v) in args {
@@ -293,7 +355,12 @@ pub fn run_query(ctx: &mut Context, q: &Query, labels: &Labels, env: &Env<'_>) -
                     for key in extract {
                         let mut names: Vec<String> = data[key.as_str()]
                             .as_array()
-                            .map(|a| a.iter().filter_map(|n| n["id"].as_str()).map(|h| labels.name_of(h)).collect())
+                            .map(|a| {
+                                a.iter()
+                                    .filter_map(|n| n["id"].as_str())
+                                    .map(|h| labels.name_of(h))
+                                    .collect()
+                            })
                             .unwrap_or_default();
                         names.sort();
                         out.insert(key.clone(), json!(names));
@@ -320,21 +387,35 @@ pub fn run_query(ctx: &mut Context, q: &Query, labels: &Labels, env: &Env<'_>) -
             }
         }
         Query::SubsetReadiness { ns, copy, .. } => {
-            let iotas = with_store!(&ctx.handle.opened, s => all_iotas(s))?;
-            let view = with_store!(&ctx.handle.opened, s => config::fold(s))?;
-            let spec = resolve_spec(&view, ns)?.ok_or_else(|| SetupError(format!("{ns} is not bound")))?;
+            let iotas = with_journal_store!(&ctx.handle.opened, s => all_iotas(s))?;
+            let view = with_journal_store!(&ctx.handle.opened, s => config::fold(s))?;
+            let spec =
+                resolve_spec(&view, ns)?.ok_or_else(|| SetupError(format!("{ns} is not bound")))?;
             let dir = env.scratch.fresh_dir("subset")?;
-            let picked: Vec<Iota> = iotas.into_iter().filter(|i| copy.iter().any(|c| c == i.ns.as_str())).collect();
+            let picked: Vec<Iota> = iotas
+                .into_iter()
+                .filter(|i| copy.iter().any(|c| c == i.ns.as_str()))
+                .collect();
             let r = match env.backend {
                 "sqlite" => {
-                    let mut j = pim_sqlite::SqliteJournal::open(dir.join("subset.db"))?;
+                    let mut j = crate::legacy_sqlite::SqliteJournal::open(dir.join("subset.db"))?;
                     append_grouped(&mut j, &picked)?;
-                    readiness_labels(&Store::open(j, ReplicaId::new("subset"))?, &spec, ns, labels)
+                    readiness_labels(
+                        &Store::open(j, ReplicaId::new("subset"))?,
+                        &spec,
+                        ns,
+                        labels,
+                    )?
                 }
                 _ => {
                     let mut j = pim_git::GitJournal::init_bare(dir.join("subset.git"))?;
                     append_grouped(&mut j, &picked)?;
-                    readiness_labels(&Store::open(j, ReplicaId::new("subset"))?, &spec, ns, labels)
+                    readiness_labels(
+                        &Store::open(j, ReplicaId::new("subset"))?,
+                        &spec,
+                        ns,
+                        labels,
+                    )?
                 }
             };
             Ok(r)
@@ -357,7 +438,10 @@ pub fn append_grouped<J: Journal>(j: &mut J, iotas: &[Iota]) -> Result<(), Setup
     Ok(())
 }
 
-pub fn resolve_spec(view: &config::ConfigView, ns: &str) -> Result<Option<pim_core::AppSpec>, SetupError> {
+pub fn resolve_spec(
+    view: &config::ConfigView,
+    ns: &str,
+) -> Result<Option<pim_core::AppSpec>, SetupError> {
     let g = GlobalArgs {
         namespace: Some(ns.to_string()),
         ..GlobalArgs::default()
@@ -365,24 +449,33 @@ pub fn resolve_spec(view: &config::ConfigView, ns: &str) -> Result<Option<pim_co
     Ok(config::resolve(view, &g, None)?.spec)
 }
 
-fn readiness_labels<J: Journal>(s: &Store<J>, spec: &pim_core::AppSpec, ns: &str, labels: &Labels) -> Value {
-    let r = readiness(spec, s.projection(), &Namespace::new(ns));
+fn readiness_labels<J: Journal>(
+    s: &Store<J>,
+    spec: &pim_core::AppSpec,
+    ns: &str,
+    labels: &Labels,
+) -> pim_core::Result<Value> {
+    let r = readiness(spec, s, &Namespace::new(ns))?;
     let names = |ids: Vec<NodeId>| {
         let mut v: Vec<String> = ids.iter().map(|i| labels.name_of(&i.to_hex())).collect();
         v.sort();
         v
     };
-    json!({
+    Ok(json!({
         "ready": names(r.ready_ids()),
         "blocked": names(r.blocked_ids()),
         "cycles": names(r.cycles.iter().copied().collect()),
-    })
+    }))
 }
 
 /// Normalized observation of a store. Declared normalization: wall-clock
 /// fields (`created_at`, `closed_at`, comment `at`) are omitted; every id,
 /// multiplicity, lineage edge, ref, comment actor and tombstone is kept.
-pub fn observe<J: Journal>(s: &Store<J>, fx: &Fixture, labels: &Labels) -> Result<Value, SetupError> {
+pub fn observe<J: Journal>(
+    s: &Store<J>,
+    fx: &Fixture,
+    labels: &Labels,
+) -> Result<Value, SetupError> {
     let proj = s.projection();
     let fixture_ns: BTreeSet<&str> = fx.namespaces.iter().map(|n| n.name.as_str()).collect();
     let mut nodes = serde_json::Map::new();
@@ -463,7 +556,7 @@ pub fn observe<J: Journal>(s: &Store<J>, fx: &Fixture, labels: &Labels) -> Resul
             },
         );
         if let Some(spec) = &res.spec {
-            ready.insert(n.name.clone(), readiness_labels(s, spec, &n.name, labels));
+            ready.insert(n.name.clone(), readiness_labels(s, spec, &n.name, labels)?);
         }
     }
     Ok(json!({
@@ -490,6 +583,39 @@ pub fn derived_ok(i: &Iota) -> bool {
 pub fn _ids(_: EdgeId, _: RefId) {}
 
 /// Open a Context on an explicit scratch URI; `cwd` must be inside scratch.
-pub fn open_ctx(uri: &str, fx: &Fixture, cwd: &Path, mode: OpenMode) -> Result<Context, SetupError> {
-    Ok(Context::open(&locator(uri, fx), cwd, mode)?)
+///
+/// A historical `sqlite:PATH` cell (SQLite is retired from the product,
+/// which refuses that locator) runs on the harness-only reference journal
+/// [`crate::legacy_sqlite`], handed to the same `pim-app` dispatch through
+/// [`Context::with_reference`] with the same open-mode semantics the
+/// retired backend had (`Existing` admits an existing store only, `Create`
+/// creates or admits). Every other URI opens through `pim-app` as before.
+pub fn open_ctx(
+    uri: &str,
+    fx: &Fixture,
+    cwd: &Path,
+    mode: OpenMode,
+) -> Result<Context, SetupError> {
+    let loc = locator(uri, fx);
+    if let Some(raw) = uri.strip_prefix("sqlite:") {
+        let path = std::path::PathBuf::from(raw);
+        let journal = match mode {
+            OpenMode::Existing => crate::legacy_sqlite::SqliteJournal::open_existing(&path)?,
+            OpenMode::Create => {
+                if let Some(parent) = path.parent() {
+                    std::fs::create_dir_all(parent)?;
+                }
+                crate::legacy_sqlite::SqliteJournal::open(&path)?
+            }
+        };
+        let journal: pim_app::store::ReferenceJournal = Box::new(journal);
+        let store = Store::open(journal, ReplicaId::new(&fx.replica))?;
+        return Ok(Context::with_reference(
+            store,
+            pim_app::store::StoreUri::Sqlite(path),
+            &loc,
+            cwd,
+        )?);
+    }
+    Ok(Context::open(&loc, cwd, mode)?)
 }

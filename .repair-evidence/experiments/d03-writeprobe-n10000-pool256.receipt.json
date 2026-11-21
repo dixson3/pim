@@ -1,0 +1,30 @@
+{
+  "name": "d03-writeprobe-n10000-pool256",
+  "kind": "small",
+  "write_memory": true,
+  "argv": [
+    "./target/release/pim-repair-repro",
+    "writeprobe",
+    "target/repair-stores/d01-history-n10000-edges.jsonl",
+    "target/repair-stores/d03-w256",
+    "apps/compat/issue.toml",
+    "10000"
+  ],
+  "env_overrides": [
+    "BENCH_BUFFER_POOL_BYTES=268435456"
+  ],
+  "started_at": "2026-11-20T17:08:25.765941+00:00",
+  "wall_s": 100.723,
+  "limit_s": 120,
+  "rss_cap_kb": 2097152,
+  "peak_tree_rss_kb_sampled": 471296,
+  "sample_interval_s": 0.25,
+  "outcome": "exited",
+  "exit_code": 0,
+  "stdout": "d03-writeprobe-n10000-pool256.stdout",
+  "stdout_sha256": "b2011c24b3c5cf41500ac46f4d0ee5d3c05c80b9211ca6b07631a533412d8efb",
+  "stderr": "d03-writeprobe-n10000-pool256.stderr",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "rss_timeline": "d03-writeprobe-n10000-pool256.rss.tsv",
+  "rss_timeline_sha256": "302987e58d94d0a301672d14a498315e4dcab3eecbe68861134fc7d5f70a33c2"
+}

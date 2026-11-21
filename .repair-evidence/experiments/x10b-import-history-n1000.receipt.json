@@ -1,0 +1,24 @@
+{
+  "name": "x10b-import-history-n1000",
+  "kind": "small",
+  "write_memory": true,
+  "argv": [
+    "./target/release/pim-repair-repro",
+    "import",
+    ".repair-evidence/fixtures/history-n1000-l500.jsonl",
+    "target/repair-stores/x10b"
+  ],
+  "env_overrides": [],
+  "started_at": "2026-11-20T16:47:02.556736+00:00",
+  "wall_s": 2.173,
+  "limit_s": 120,
+  "rss_cap_kb": 2097152,
+  "peak_tree_rss_kb_sampled": 165152,
+  "sample_interval_s": 0.25,
+  "outcome": "exited",
+  "exit_code": 0,
+  "stdout": "x10b-import-history-n1000.stdout",
+  "stdout_sha256": "ea0009eb29ea1c443315edf7f52b07840c74eff116d0a645262db9bec34f5620",
+  "stderr": "x10b-import-history-n1000.stderr",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

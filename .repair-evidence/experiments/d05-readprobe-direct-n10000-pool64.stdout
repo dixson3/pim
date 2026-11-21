@@ -1,0 +1,95 @@
+{
+  "app_local_readiness": {
+    "budget_s": 25,
+    "calls": {
+      "incoming": 6945,
+      "merge_record": 0,
+      "node": 6327,
+      "outgoing": 6333,
+      "scan_nodes": 20,
+      "total": 19625
+    },
+    "error": "Internal(\"diagnostic deadline reached\")",
+    "human_bytes": null,
+    "json_bytes": null,
+    "ms": 25002.558958,
+    "ok": false
+  },
+  "buffer_pool_bytes": 67108864,
+  "copy_ms": 0.561042,
+  "first_node_read_ms": 3.438375,
+  "full_scan": {
+    "ms": 706.101083,
+    "visible_nodes": 10000
+  },
+  "mode": "readprobe",
+  "native_core_readiness": {
+    "budget_s": 25,
+    "calls": {
+      "incoming": 7068,
+      "merge_record": 0,
+      "node": 6427,
+      "outgoing": 6440,
+      "scan_nodes": 20,
+      "total": 19955
+    },
+    "error": "Internal(\"diagnostic deadline reached\")",
+    "ms": 25003.312707999998,
+    "nodes_evaluated": null,
+    "ok": false,
+    "ready": null
+  },
+  "native_fresh_session_node": {
+    "max": 3.67425,
+    "mean": 3.32749582,
+    "n": 100,
+    "p50": 3.309917,
+    "p95": 3.5013750000000003,
+    "p99": 3.650084
+  },
+  "native_session_point": {
+    "incoming": {
+      "max": 2.2638749999999996,
+      "mean": 0.3872650099999999,
+      "n": 100,
+      "p50": 0.320708,
+      "p95": 0.560583,
+      "p99": 0.661625
+    },
+    "merge_record": {
+      "max": 4.787667,
+      "mean": 3.44347044,
+      "n": 100,
+      "p50": 3.3762499999999998,
+      "p95": 3.8275,
+      "p99": 4.100708
+    },
+    "node": {
+      "max": 4.175166999999999,
+      "mean": 3.3267295499999996,
+      "n": 100,
+      "p50": 3.299959,
+      "p95": 3.73825,
+      "p99": 4.1591249999999995
+    },
+    "outgoing": {
+      "max": 1.293208,
+      "mean": 0.32939911999999993,
+      "n": 100,
+      "p50": 0.31645799999999996,
+      "p95": 0.35474999999999995,
+      "p99": 0.381667
+    }
+  },
+  "rss_kb_after_point": 126816,
+  "rss_kb_end": 138592,
+  "section": "direct",
+  "source_store": "target/repair-stores/d03-w256",
+  "startup_open_ms": {
+    "max": 145.911333,
+    "mean": 37.9742586,
+    "n": 5,
+    "p50": 11.323500000000001,
+    "p95": 145.911333
+  }
+}

@@ -72,7 +72,7 @@ fn main() {
     println!();
     println!("rule-source LOC (non-blank, non-comment):");
     println!(
-        "  toml   apps/provenance.toml              {}",
+        "  toml   apps/compat/provenance.toml       {}",
         loc(PROVENANCE_TOML, "#")
     );
     println!(

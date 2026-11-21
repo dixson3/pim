@@ -3,7 +3,7 @@
 PIM EDN is a text format for PIM graphs, written in Lispy, declarative EDN. You write a plan or a
 process as a *definition*, for example `(issue research {...})` and
 `(depends-on decide research)`. PIM turns it into a self-contained *instance* file, which records
-everything that happens to it. You can operate on that file directly, freeze it into SQLite, and
+everything that happens to it. You can operate on that file directly, freeze it into a LadybugDB store, and
 restore it later with the same ids and history. Nothing in a document is ever executed.
 
 ## Status

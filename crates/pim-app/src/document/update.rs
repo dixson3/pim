@@ -159,7 +159,7 @@ pub fn update<'a>(
         )])
     })?);
 
-    let map = inst.aliases();
+    let map = inst.try_aliases()?;
     let ambiguous = map.diagnostics();
     if !ambiguous.is_empty() {
         return Err(DocumentError::Diagnostics(ambiguous));
@@ -443,7 +443,7 @@ pub fn update<'a>(
             return Err(Error::Internal("dispatch namespace drift".into()));
         }
         with_store!(&mut *ctx.opened, s => -> pim_core::Result<UpdateReport> {
-            let predicted = s.predict_create_ids(&ns, &new_creates)?;
+            let predicted = pim_core::CommandStore::predict_create_ids(&*s, &ns, &new_creates)?;
             let mut it = predicted.iter();
             let ids: Vec<NodeId> = existing
                 .iter()
@@ -460,7 +460,7 @@ pub fn update<'a>(
                     StepKind::EdgeAdd => !map.edges.contains_key(&step.alias),
                     StepKind::RefAdd => {
                         let target = m.target.unwrap_or(NodeId::ZERO);
-                        match (&m.op, s.get(&target)) {
+                        match (&m.op, pim_core::GraphRead::node(&*s, &target)?) {
                             (Op::RefAdd(r), Some(n)) if !is_new(&step.alias) => {
                                 let mut v = Map::new();
                                 v.insert("target".into(), Value::from(step.alias.clone()));
@@ -489,7 +489,7 @@ pub fn update<'a>(
             if batch.is_empty() {
                 return Ok(UpdateReport::default());
             }
-            let applied = s.apply(&ns, batch)?;
+            let applied = pim_core::CommandStore::apply(s, &ns, batch)?;
             if applied.created != predicted {
                 return Err(Error::Internal("applied ids differ from predicted ids".into()));
             }

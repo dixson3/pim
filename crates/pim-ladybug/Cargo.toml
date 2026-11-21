@@ -1,0 +1,38 @@
+[package]
+name = "pim-ladybug"
+description = "pim: LadybugDB journal + graph store (immutable native pin, safe-open, atomic commits)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+# Exact crate pin. The crate version alone does NOT pin the native engine:
+# see native/ladybug-native.lock.json, build.rs and the workspace
+# .cargo/config.toml, which together force the immutable release artifact.
+lbug = "=0.22.3"
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+hex = { workspace = true }
+thiserror = { workspace = true }
+pim-core = { workspace = true }
+# The durable command-journal authority (journal-authority stores).
+pim-git = { path = "../pim-git" }
+libc = "0.2"
+
+[build-dependencies]
+serde_json = { workspace = true }
+
+[features]
+# Test-only fault injection hooks (genuine native statement failures and
+# lost acknowledgements at chosen points). Never enabled by front ends.
+fault-injection = []
+
+[dev-dependencies]
+tempfile = { workspace = true }
+serde_json = { workspace = true }
+# Enable the fault-injection hooks for this crate's own integration tests.
+pim-ladybug = { path = ".", features = ["fault-injection"] }

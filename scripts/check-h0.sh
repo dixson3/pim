@@ -85,7 +85,9 @@ export PIM_REGRESSION_PIM_BIN="$PIM_BIN" PIM_REGRESSION_FACADE_RECEIPT="$RECEIPT
 run_selector surface_smoke 1 test --locked -p pim-regression --test surface_smoke
 
 if [ "$MODE" = all ]; then
-  run_selector backends 5 test --locked -p pim-sqlite -p pim-git --test journal --test sync --test safe_open --test strict_decode
+  # SQLite is retired from the product (plan ladybugdb-option-b); its historical
+  # journal/safe-open suites run on the harness-only legacy_sqlite reference.
+  run_selector backends 5 test --locked -p pim-git -p pim-regression --test journal --test sync --test strict_decode --test legacy_sqlite_journal --test legacy_sqlite_safe_open
   run_selector safeopen 2 test --locked -p pim-cli -p pim-node --test safe_open_cli --test safe_open_facade
   run_selector core 6 test --locked -p pim-core -p pim-app -p pim-formula
   run_selector harness 5 test --locked -p pim-regression --test manifest_contract --test backend_matrix --test report_contract --test safeopen_contract --test exact_stream_persistence

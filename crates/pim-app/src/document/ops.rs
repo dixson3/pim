@@ -148,9 +148,7 @@ impl Instance {
             let ns = u.resolved.ns.clone();
             let by = Some(ActorId::new(u.actor_for(None)));
             with_store!(&mut *ctx.opened, s => -> pim_core::Result<Value> {
-                let node = s
-                    .get(&id)
-                    .cloned()
+                let node = pim_core::GraphRead::node(&*s, &id)?
                     .ok_or_else(|| Error::NotFound(format!("node {id}")))?;
                 let mut ops = Vec::new();
                 for (k, v) in &req.sets {
@@ -176,8 +174,8 @@ impl Instance {
                         m
                     })
                     .collect();
-                s.apply(&ns, muts)?;
-                let node = s.get(&id).cloned().ok_or_else(|| Error::NotFound(format!("node {id}")))?;
+                pim_core::CommandStore::apply(s, &ns, muts)?;
+                let node = pim_core::GraphRead::node(&*s, &id)?.ok_or_else(|| Error::NotFound(format!("node {id}")))?;
                 Ok(json!({"node": node_json(&node)}))
             })
         })
@@ -186,11 +184,9 @@ impl Instance {
     /// Node `alias` as JSON (`pim node show` shape plus its alias).
     pub fn show(&self, alias: &str) -> Result<Value, DocumentError> {
         let id = self.node_id(alias)?;
-        let n = self
-            .store
-            .get(&id)
+        let n = pim_core::GraphRead::node(&self.store, &id)?
             .ok_or_else(|| Error::NotFound(format!("node {id}")))?;
-        Ok(json!({"alias": alias, "node": node_json(n)}))
+        Ok(json!({"alias": alias, "node": node_json(&n)}))
     }
 
     /// Instance summary: id, namespace, app, revision, event count and one

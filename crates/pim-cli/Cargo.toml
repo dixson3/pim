@@ -14,12 +14,18 @@ path = "src/main.rs"
 [dependencies]
 pim-app = { path = "../pim-app" }
 pim-core = { path = "../pim-core" }
+pim-owner = { path = "../pim-owner" }
 clap = { workspace = true, features = ["string"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
 toml = { workspace = true }
 
 [dev-dependencies]
-pim-sqlite = { path = "../pim-sqlite" }
+# Test builds only: the owner's test fault hooks (`PIM_OWNER_FAULT`) in the
+# `pim` executable the integration tests spawn, so typed command outcomes
+# (committed_pending, lost acknowledgements) are exercised through a real
+# `pim` process. Release/package builds never enable this feature.
+pim-owner = { path = "../pim-owner", features = ["fault-injection"] }
+pim-ladybug = { path = "../pim-ladybug" }
 pim-git = { path = "../pim-git" }
 tempfile = { workspace = true }

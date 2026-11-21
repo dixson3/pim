@@ -1,0 +1,27 @@
+{
+  "scenario": "S03-4k-boundary-truncation",
+  "attempt": 1,
+  "kind": "scenario",
+  "argv": [
+    "uv",
+    "run",
+    "--no-project",
+    "scripts/repair/wal-proof/scenarios.py",
+    "S03-4k-boundary-truncation",
+    "/private/tmp/claude-501/-Users-james-workspace-dixson3-pim-ladybugdb-option-b/fa2a8dd8-88d1-48ee-8d46-30a0bcf6483c/scratchpad/work/S03-4k-boundary-truncation"
+  ],
+  "started_at": "2026-11-21T00:17:15.428633+00:00",
+  "wall_s": 5.815,
+  "limit_s": 120,
+  "rss_cap_kb": 2097152,
+  "peak_tree_rss_kb_sampled": 160720,
+  "sample_interval_s": 0.1,
+  "outcome": "exited",
+  "exit_code": 0,
+  "stdout": "S03-4k-boundary-truncation.a1.stdout",
+  "stdout_sha256": "ed845cf887391fde30b432e45c1ccd9f2b3770b88a53930551bef6001dae60cb",
+  "stderr": "S03-4k-boundary-truncation.a1.stderr",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "rss_timeline": "S03-4k-boundary-truncation.a1.rss.tsv",
+  "rss_timeline_sha256": "5518c0c68f6563589fbd8da79b7d9260bdee554010ea003e3413e01440d5cb8b"
+}

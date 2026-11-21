@@ -1,0 +1,24 @@
+{
+  "name": "x10a-import-history-n1000",
+  "kind": "small",
+  "write_memory": true,
+  "argv": [
+    "./target/release/pim-repair-repro",
+    "import",
+    ".repair-evidence/fixtures/history-n1000-l500.jsonl",
+    "target/repair-stores/x10a"
+  ],
+  "env_overrides": [],
+  "started_at": "2026-11-20T16:47:00.844013+00:00",
+  "wall_s": 1.647,
+  "limit_s": 120,
+  "rss_cap_kb": 2097152,
+  "peak_tree_rss_kb_sampled": 151728,
+  "sample_interval_s": 0.25,
+  "outcome": "exited",
+  "exit_code": 0,
+  "stdout": "x10a-import-history-n1000.stdout",
+  "stdout_sha256": "7606318da51913d3876e27e41debfb2b4be60b08309826ba07293096855d1000",
+  "stderr": "x10a-import-history-n1000.stderr",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

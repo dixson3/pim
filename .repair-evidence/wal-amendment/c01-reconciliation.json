@@ -1,0 +1,77 @@
+{
+  "schema": "wal-amendment-c01-reconciliation/1",
+  "written_by": "product:prove-recovery-design#2 (evidence reconciliation only; no experiment run)",
+  "campaign": "C01-integrated-sigkill-campaign",
+  "attempt": "product:prove-recovery-design#1",
+  "ledger_entry": "absent: run-bounded.py never reached its ledger append; ledger.jsonl left unmodified",
+  "invocation": {
+    "runner_argv": "uv run --no-project scripts/repair/wal-proof/run-bounded.py --ledger .repair-evidence/wal-amendment/experiments/ledger.jsonl --scenario C01-integrated-sigkill-campaign --kind campaign --limit-s 480 --out .repair-evidence/wal-amendment/experiments -- uv run --no-project scripts/repair/wal-proof/scenarios.py C01-integrated-sigkill-campaign <scratch>/work/C01-integrated-sigkill-campaign --deadline-s 420",
+    "source": "orphan-campaign-stop.json process_evidence (momotron runtime state pim-ladybug-wal-amendment)"
+  },
+  "timeline": {
+    "started_local": "2026-11-20T16:18:43-08:00",
+    "started_source": "birth time of C01-integrated-sigkill-campaign.a1.{stdout,stderr,rss.tsv}",
+    "stopped_utc": "2026-11-21T02:41:29Z",
+    "stopped_source": "orphan-campaign-stop.json; ps etime 02:22:46 for pids 37109/37178/37184/37227",
+    "wall_clock_elapsed_s": 8566,
+    "system_sleep": {
+      "source": "pmset -g log",
+      "entered_clamshell_sleep_local": "2026-11-20T16:18:52-08:00",
+      "full_wake_local": "2026-11-20T18:40:18-08:00",
+      "awake_intervals_local": [
+        ["16:18:43", "16:18:52"], ["16:18:57", "16:19:03"], ["16:34:06", "16:34:37"], ["16:49:40", "16:50:01"],
+        ["17:05:05", "17:05:26"], ["17:20:28", "17:20:49"], ["17:35:53", "17:36:23"], ["17:51:26", "17:51:47"],
+        ["18:06:49", "18:07:09"], ["18:07:11", "18:07:16"], ["18:19:47", "18:20:08"], ["18:35:10", "18:35:31"],
+        ["18:40:18", "18:41:29"]
+      ],
+      "awake_s_from_log_timestamps": 298,
+      "note": "dark-wake intervals are maintenance wakes; log timestamps mark transition start, so true awake time is somewhat larger"
+    },
+    "runner_monotonic_last_sample_s": 326.2,
+    "runner_monotonic_last_sample_written_local": "2026-11-20T18:41:29-08:00 (rss.tsv mtime)",
+    "explanation": "run-bounded.py and scenarios.py measure elapsed time with Python time.monotonic(), which on macOS does not advance while the system sleeps. The machine entered clamshell sleep 9 s after launch. The runner's clock therefore advanced only ~326 s across 8566 s of wall time, so neither the 480 s runner limit nor the 420 s scenario deadline fired. The tree ran during maintenance dark wakes and after the 18:40:18 wake (iteration it103 was created at 18:41:29). The process tree outlived the ACP session and was stopped by the parent monitor at 02:41:29Z."
+  },
+  "runtime_accounting": {
+    "campaign_cap_s": 1800,
+    "campaign_wall_clock_s": 8566,
+    "campaign_awake_s_estimate": [298, 326.2],
+    "scenario_ledger_total_wall_s": 44.041,
+    "aggregate_wall_clock_s": 8610.041,
+    "aggregate_cap_s": 3600,
+    "campaign_cap_status": "EXCEEDED on wall-clock time (8566 s > 1800 s); the runner's own 480 s limit was also not enforced",
+    "aggregate_status": "EXCEEDED on wall-clock time (8610 s > 3600 s)",
+    "awake_time_status": "~370 s aggregate by the sleep-excluding clock; the amendment does not define limits in sleep-excluded time and this reconciliation does not subtract sleep to claim compliance",
+    "runner_defect": "time limits enforced with a sleep-excluding monotonic clock; no wall-clock backstop; runner and child survive loss of the controlling agent session"
+  },
+  "rss_accounting": {
+    "cap_kb": 2097152,
+    "timeline_file": "experiments/C01-integrated-sigkill-campaign.a1.rss.tsv",
+    "timeline_samples": 156,
+    "timeline_max_tree_rss_kb": 173296,
+    "timeline_sample_interval_s": "~2 (runner persists every >= 2 s of its monotonic clock; polls every 0.1 s but the 0.1-s peak was held in memory and lost when the runner was killed)",
+    "unsampled_tail": "no sample after monotonic 326.2 s; the final interval before termination is unsampled",
+    "scenario_peaks_kb_sum": 1726464,
+    "scenario_peaks_kb_max": 216848,
+    "sum_of_all_peaks_including_c01_timeline_max_kb": 1899760,
+    "status": "UNVERIFIED: all recorded samples are far below 2 GiB under either per-run or summed interpretation, but C01's 0.1-s peak is lost and short-lived children between persisted samples are not covered"
+  },
+  "outcome": {
+    "completed": false,
+    "exit": "none (killed by parent monitor after ACP disconnect)",
+    "iterations_started": "at least 103 (scratch directory it103 present; earlier iteration directories removed by the scenario itself)",
+    "checks_reported": "none: tally and failures were held in memory and never printed; stdout and stderr are empty",
+    "pass": "NOT ESTABLISHED. The campaign must not be counted as passed.",
+    "design_limit_even_if_completed": "the campaign audit (walproof audit) checks acknowledged history and witness consistency only; it cannot detect removal of a complete unwitnessed native commit, so a pass would not have proved the required guarantee"
+  },
+  "preserved": {
+    "partial_logs": [
+      "experiments/C01-integrated-sigkill-campaign.a1.stdout (0 bytes)",
+      "experiments/C01-integrated-sigkill-campaign.a1.stderr (0 bytes)",
+      "experiments/C01-integrated-sigkill-campaign.a1.rss.tsv"
+    ],
+    "rss_tsv_sha256": "ab4c24c3f9da84cd164ea7a879031c06ee99f81dab05c5bbeb1f370653f1707b",
+    "ledger_sha256": "dc1a336e2acfe79d2a6a27331c5bb47c35373215addae9c74a598b77dd9974c1",
+    "scratch_fixture": "/private/tmp/claude-501/-Users-james-workspace-dixson3-pim-ladybugdb-option-b/98bf1af7-59d6-4e7e-a78a-04790a09d6e6/scratchpad/work/C01-integrated-sigkill-campaign/it103 (588 KiB; not deleted; located in a temporary directory that a reboot may clear)"
+  },
+  "budget_after_reconciliation": "No further scenario or campaign may run under this proof budget: the single campaign has been consumed and the aggregate wall-clock cap is exceeded. Any further proof work needs an explicit operator decision."
+}

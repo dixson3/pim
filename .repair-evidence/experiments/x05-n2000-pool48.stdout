@@ -1,0 +1,113 @@
+{
+  "buffer_pool_bytes": 50331648,
+  "build_ms": 63486.656292,
+  "commands_applied": 74,
+  "commands_planned": 74,
+  "content_sha256": "47e18a3effada4827845d418c0dec5fc7f2fddef31f94fd84af4462ae007a5ff",
+  "edge_batches_with_conflict": 1,
+  "edges_rejected_conflict": 1,
+  "export_ms": 14.245125000000002,
+  "fault": null,
+  "fixture": {
+    "blocks": 1600,
+    "close_batch": 200,
+    "create_batch": 100,
+    "edge_batch": 100,
+    "edges_planned": 4000,
+    "label_batch": 500,
+    "namespace": "bench",
+    "nodes": 2000,
+    "parent_child": 400,
+    "seed": "0x5eed0b2026",
+    "soft": 1800,
+    "waits_for": 200
+  },
+  "journal_iotas": 8399,
+  "layout": {
+    "files": [
+      {
+        "bytes": 27299840,
+        "path": "graph.lbug",
+        "sha256": "95bd2565d614d9a66a474225c18e772edae8df69332b7e2f588d07f5e2d92b76"
+      },
+      {
+        "bytes": 363,
+        "path": "pim-store.json",
+        "sha256": "da107df575814552937e205cf69061d2dbf9acf42bfa341cb4312fc3f26f7233"
+      }
+    ],
+    "total_bytes": 27300203
+  },
+  "layout_kind": "command-built",
+  "max_threads": 2,
+  "mode": "build",
+  "phases": {
+    "add_edges": {
+      "command_ms": {
+        "first": 983.1324999999999,
+        "last": 955.0625,
+        "max": 1991.408042,
+        "p50": 965.0738749999999,
+        "p95": 1366.871875
+      },
+      "commands": 40,
+      "ms": 41007.00195799999,
+      "wal_bytes_after": 15327216
+    },
+    "closes": {
+      "command_ms": {
+        "first": 243.331667,
+        "last": 269.61195799999996,
+        "max": 272.064084,
+        "p50": 245.90116700000002,
+        "p95": 272.064084
+      },
+      "commands": 10,
+      "ms": 2525.555208,
+      "wal_bytes_after": 1143719
+    },
+    "create_nodes": {
+      "command_ms": {
+        "first": 408.1905,
+        "last": 402.081792,
+        "max": 408.1905,
+        "p50": 392.41700000000003,
+        "p95": 402.081792
+      },
+      "commands": 20,
+      "ms": 7856.294124999999,
+      "wal_bytes_after": 7690000
+    },
+    "labels": {
+      "command_ms": {
+        "first": 2902.0233749999998,
+        "last": 3100.061834,
+        "max": 3100.061834,
+        "p50": 2942.024125,
+        "p95": 3100.061834
+      },
+      "commands": 4,
+      "ms": 11879.576167,
+      "wal_bytes_after": 525979
+    }
+  },
+  "plan_counts": {
+    "add_edges": {
+      "commands": 40,
+      "mutations": 4000
+    },
+    "closes": {
+      "commands": 10,
+      "mutations": 400
+    },
+    "create_nodes": {
+      "commands": 20,
+      "mutations": 2000
+    },
+    "labels": {
+      "commands": 4,
+      "mutations": 2000
+    }
+  },
+  "plan_sha256": "c3cdafdb7eb58937b95fc20cf1d193fced3991613ae9f9cf63ef8953a958227f"
+}

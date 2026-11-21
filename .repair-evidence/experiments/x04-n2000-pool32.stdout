@@ -1,0 +1,124 @@
+{
+  "buffer_pool_bytes": 33554432,
+  "build_ms": 55063.547709,
+  "commands_applied": 62,
+  "commands_planned": 74,
+  "edge_batches_with_conflict": 1,
+  "edges_rejected_conflict": 1,
+  "fault": {
+    "buffer_pool_exhausted": true,
+    "command_index": 62,
+    "command_ms": 14.56525,
+    "commit_outcome_unknown": false,
+    "elapsed_ms": 55063.45775,
+    "error": "Internal(\"ladybug store: LadybugDB: Query execution failed: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!\")",
+    "mutations": 500,
+    "phase": "labels",
+    "post_commit_checkpoint_failed": false,
+    "wal_bytes_at_fault": 16379124
+  },
+  "fixture": {
+    "blocks": 1600,
+    "close_batch": 200,
+    "create_batch": 100,
+    "edge_batch": 100,
+    "edges_planned": 4000,
+    "label_batch": 500,
+    "namespace": "bench",
+    "nodes": 2000,
+    "parent_child": 400,
+    "seed": "0x5eed0b2026",
+    "soft": 1800,
+    "waits_for": 200
+  },
+  "layout_after_fault": {
+    "files": [
+      {
+        "bytes": 11137024,
+        "path": "graph.lbug",
+        "sha256": "916f991b599bafd0b3fe8cdf45959b18c3faf45b358db72c2f4980887f2ace60"
+      },
+      {
+        "bytes": 6369280,
+        "path": "graph.lbug.shadow",
+        "sha256": "6a0f7a1d8ea5668f27664513de175f4824e6aa55ae07e7e9d969d5e08d4c4f72"
+      },
+      {
+        "bytes": 16379124,
+        "path": "graph.lbug.wal",
+        "sha256": "89fb30e5a09c277175f02ee8871ab6ab000383ad1118072ebac591a6a9af3307"
+      },
+      {
+        "bytes": 363,
+        "path": "pim-store.json",
+        "sha256": "bd080a5b9fc1fd9544e828826c80e2af77af5581b2c36017dfb21ee97e0559fa"
+      }
+    ],
+    "total_bytes": 33885791
+  },
+  "layout_kind": "command-built",
+  "max_threads": 2,
+  "mode": "build",
+  "phases": {
+    "add_edges": {
+      "command_ms": {
+        "first": 986.635583,
+        "last": 951.117541,
+        "max": 1990.6785,
+        "p50": 967.393958,
+        "p95": 1360.612667
+      },
+      "commands": 40,
+      "ms": 41275.970125,
+      "wal_bytes_after": 15327216
+    },
+    "create_nodes": {
+      "command_ms": {
+        "first": 402.730416,
+        "last": 401.81925,
+        "max": 412.06462500000004,
+        "p50": 394.132084,
+        "p95": 411.377333
+      },
+      "commands": 20,
+      "ms": 7856.871875,
+      "wal_bytes_after": 7690000
+    },
+    "labels": {
+      "command_ms": {
+        "first": 2923.633541,
+        "last": 2803.754583,
+        "max": 2923.633541,
+        "p50": 2923.633541,
+        "p95": 2923.633541
+      },
+      "commands": 2,
+      "ms": 5742.083458,
+      "wal_bytes_after": 16379124
+    }
+  },
+  "plan_counts": {
+    "add_edges": {
+      "commands": 40,
+      "mutations": 4000
+    },
+    "closes": {
+      "commands": 10,
+      "mutations": 400
+    },
+    "create_nodes": {
+      "commands": 20,
+      "mutations": 2000
+    },
+    "labels": {
+      "commands": 4,
+      "mutations": 2000
+    }
+  },
+  "plan_sha256": "c3cdafdb7eb58937b95fc20cf1d193fced3991613ae9f9cf63ef8953a958227f",
+  "reopen_after_fault": {
+    "error": "Native(Runtime exception: Cannot open database in read-only mode while checkpoint recovery is pending. If another process is checkpointing, retry after it finishes; otherwise reopen in read-write mode to complete recovery before reopening read-only.)",
+    "ms": 1.0167089999999999,
+    "ok": false
+  }
+}

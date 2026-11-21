@@ -26,7 +26,10 @@ impl Scratch {
             None => b.tempdir()?,
         };
         let root = dir.path().canonicalize()?;
-        std::fs::write(root.join(MARKER), b"owned by pim-regression; safe to delete\n")?;
+        std::fs::write(
+            root.join(MARKER),
+            b"owned by pim-regression; safe to delete\n",
+        )?;
         Ok(Scratch {
             dir,
             root,
@@ -43,7 +46,13 @@ impl Scratch {
         let n = self.counter.fetch_add(1, Ordering::SeqCst);
         let safe: String = name
             .chars()
-            .map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' })
+            .map(|c| {
+                if c.is_ascii_alphanumeric() || c == '-' {
+                    c
+                } else {
+                    '_'
+                }
+            })
             .collect();
         let p = self.root.join(format!("{n:04}-{safe}"));
         std::fs::create_dir(&p)?;

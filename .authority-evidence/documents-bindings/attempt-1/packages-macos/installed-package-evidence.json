@@ -1,0 +1,1799 @@
+{
+  "schema": "pim-installed-package-evidence/1",
+  "target": "aarch64-apple-darwin",
+  "time": "2026-11-21T07:21:16Z",
+  "passed": 65,
+  "failed": 0,
+  "checks": [
+    {
+      "check": "refuse-unsupported-target:x86_64-pc-windows-msvc",
+      "pass": true,
+      "exit": 3,
+      "output": "{\"ok\": false, \"error\": {\"code\": \"unsupported\", \"message\": \"unsupported platform x86_64-pc-windows-msvc: PIM binding packages are built for aarch64-apple-darwin, x86_64-unknown-linux-gnu only (no fallback engine artifact is selected)\"}}"
+    },
+    {
+      "check": "refuse-unsupported-target:aarch64-unknown-linux-gnu",
+      "pass": true,
+      "exit": 3,
+      "output": "{\"ok\": false, \"error\": {\"code\": \"unsupported\", \"message\": \"unsupported platform aarch64-unknown-linux-gnu: PIM binding packages are built for aarch64-apple-darwin, x86_64-unknown-linux-gnu only (no fallback engine artifact is selected)\"}}"
+    },
+    {
+      "check": "refuse-cross-target:x86_64-unknown-linux-gnu",
+      "pass": true,
+      "exit": 3,
+      "output": "{\"ok\": false, \"error\": {\"code\": \"unsupported\", \"message\": \"cross packaging aarch64-apple-darwin -> x86_64-unknown-linux-gnu is not supported; build on a x86_64-unknown-linux-gnu host\"}}"
+    },
+    {
+      "check": "build-packages",
+      "pass": true,
+      "tail": "lications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/install_name_tool: warning: changes being made to the file will invalidate the code signature in: /Users/james/workspace/dixson3/pim-ladybugdb-option-b/target/pim-packages/aarch64-apple-darwin/stage/cli/pim-cli/bin/libssl.4.dylib\npackage: $ codesign --force --sign - /Users/james/workspace/dixson3/pim-ladybugdb-option-b/target/pim-packages/aarch64-apple-darwin/stage/cli/pim-cli/bin/libssl.4.dylib\n/Users/james/workspace/dixson3/pim-ladybugdb-option-b/target/pim-packages/aarch64-apple-darwin/stage/cli/pim-cli/bin/libssl.4.dylib: replacing existing signature\npackage: $ install_name_tool -id @loader_path/libcrypto.4.dylib /Users/james/workspace/dixson3/pim-ladybugdb-option-b/target/pim-packages/aarch64-apple-darwin/stage/cli/pim-cli/bin/libcrypto.4.dylib\n/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/install_name_tool: warning: changes being made to the file will invalidate the code signature in: /Users/james/workspace/dixson3/pim-ladybugdb-option-b/target/pim-packages/aarch64-apple-darwin/stage/cli/pim-cli/bin/libcrypto.4.dylib\npackage: $ codesign --force --sign - /Users/james/workspace/dixson3/pim-ladybugdb-option-b/target/pim-packages/aarch64-apple-darwin/stage/cli/pim-cli/bin/libcrypto.4.dylib\n/Users/james/workspace/dixson3/pim-ladybugdb-option-b/target/pim-packages/aarch64-apple-darwin/stage/cli/pim-cli/bin/libcrypto.4.dylib: replacing existing signature\n"
+    },
+    {
+      "check": "installed-artifact-sha256:node-addon",
+      "pass": true,
+      "path": "/tmp/pim-pk-o_862_3d/node-env/node_modules/@dixson3/pim-node/pim.darwin-arm64.node",
+      "sha256": "7dc686202c41809df8cb5bf807c6498dcfd1c38c1f163535585e2b8cf42c9bbb"
+    },
+    {
+      "check": "installed-artifact-sha256:node-owner",
+      "pass": true,
+      "path": "/tmp/pim-pk-o_862_3d/node-env/node_modules/@dixson3/pim-node/pim-owner",
+      "sha256": "706f5196ec42036596efab311e36cded82b2163dd5ea4d5e1d32f32d26ed97da"
+    },
+    {
+      "check": "installed-artifact-sha256:python-extension",
+      "pass": true,
+      "path": "/tmp/pim-pk-o_862_3d/py-env/lib/python3.12/site-packages/pim/_native.abi3.so",
+      "sha256": "4bf9cee9f29bcd8bdfaa87ab7b81221085ca91cf0d8850a1978d71f5f6249404"
+    },
+    {
+      "check": "installed-artifact-sha256:python-owner",
+      "pass": true,
+      "path": "/tmp/pim-pk-o_862_3d/py-env/lib/python3.12/site-packages/pim/pim-owner",
+      "sha256": "706f5196ec42036596efab311e36cded82b2163dd5ea4d5e1d32f32d26ed97da"
+    },
+    {
+      "check": "installed-artifact-sha256:cli",
+      "pass": true,
+      "path": "/tmp/pim-pk-o_862_3d/cli/pim-cli/bin/pim",
+      "sha256": "5a68124981f6220c808674f34f8fcee95fdc97288bd7405f3d03ecbbc2115ec9"
+    },
+    {
+      "check": "installed-artifact-executable:node-addon",
+      "pass": true,
+      "path": "/tmp/pim-pk-o_862_3d/node-env/node_modules/@dixson3/pim-node/pim.darwin-arm64.node"
+    },
+    {
+      "check": "installed-artifact-executable:node-owner",
+      "pass": true,
+      "path": "/tmp/pim-pk-o_862_3d/node-env/node_modules/@dixson3/pim-node/pim-owner"
+    },
+    {
+      "check": "installed-artifact-executable:python-extension",
+      "pass": true,
+      "path": "/tmp/pim-pk-o_862_3d/py-env/lib/python3.12/site-packages/pim/_native.abi3.so"
+    },
+    {
+      "check": "installed-artifact-executable:python-owner",
+      "pass": true,
+      "path": "/tmp/pim-pk-o_862_3d/py-env/lib/python3.12/site-packages/pim/pim-owner"
+    },
+    {
+      "check": "installed-artifact-executable:cli",
+      "pass": true,
+      "path": "/tmp/pim-pk-o_862_3d/cli/pim-cli/bin/pim"
+    },
+    {
+      "check": "package-file-sha256:node",
+      "pass": true,
+      "file": "dixson3-pim-node-0.1.0.tgz"
+    },
+    {
+      "check": "package-file-sha256:python",
+      "pass": true,
+      "file": "pim-0.1.0-cp310-abi3-macosx_14_0_arm64.whl"
+    },
+    {
+      "check": "package-file-sha256:cli",
+      "pass": true,
+      "file": "pim-cli-0.1.0-aarch64-apple-darwin.tar.gz"
+    },
+    {
+      "check": "native-linkage:pim.darwin-arm64.node@pim-node",
+      "pass": true,
+      "dependencies": [
+        "/usr/lib/libiconv.2.dylib",
+        "/usr/lib/libc++.1.dylib",
+        "@loader_path/libssl.4.dylib",
+        "@loader_path/libcrypto.4.dylib",
+        "/usr/lib/libSystem.B.dylib"
+      ],
+      "foreign": []
+    },
+    {
+      "check": "native-linkage:pim-owner@pim-node",
+      "pass": true,
+      "dependencies": [
+        "/usr/lib/libiconv.2.dylib",
+        "/usr/lib/libc++.1.dylib",
+        "@loader_path/libssl.4.dylib",
+        "@loader_path/libcrypto.4.dylib",
+        "/usr/lib/libSystem.B.dylib"
+      ],
+      "foreign": []
+    },
+    {
+      "check": "native-linkage:_native.abi3.so@pim",
+      "pass": true,
+      "dependencies": [
+        "/usr/lib/libiconv.2.dylib",
+        "/usr/lib/libc++.1.dylib",
+        "@loader_path/libssl.4.dylib",
+        "@loader_path/libcrypto.4.dylib",
+        "/usr/lib/libSystem.B.dylib"
+      ],
+      "foreign": []
+    },
+    {
+      "check": "native-linkage:pim-owner@pim",
+      "pass": true,
+      "dependencies": [
+        "/usr/lib/libiconv.2.dylib",
+        "/usr/lib/libc++.1.dylib",
+        "@loader_path/libssl.4.dylib",
+        "@loader_path/libcrypto.4.dylib",
+        "/usr/lib/libSystem.B.dylib"
+      ],
+      "foreign": []
+    },
+    {
+      "check": "native-linkage:pim@bin",
+      "pass": true,
+      "dependencies": [
+        "/usr/lib/libiconv.2.dylib",
+        "/usr/lib/libc++.1.dylib",
+        "@loader_path/libssl.4.dylib",
+        "@loader_path/libcrypto.4.dylib",
+        "/usr/lib/libSystem.B.dylib"
+      ],
+      "foreign": []
+    },
+    {
+      "check": "native-linkage:libcrypto.4.dylib@pim-node",
+      "pass": true,
+      "dependencies": [
+        "/usr/lib/libSystem.B.dylib"
+      ],
+      "foreign": []
+    },
+    {
+      "check": "native-linkage:libssl.4.dylib@pim-node",
+      "pass": true,
+      "dependencies": [
+        "@loader_path/libcrypto.4.dylib",
+        "/usr/lib/libSystem.B.dylib"
+      ],
+      "foreign": []
+    },
+    {
+      "check": "native-linkage:libcrypto.4.dylib@pim",
+      "pass": true,
+      "dependencies": [
+        "/usr/lib/libSystem.B.dylib"
+      ],
+      "foreign": []
+    },
+    {
+      "check": "native-linkage:libssl.4.dylib@pim",
+      "pass": true,
+      "dependencies": [
+        "@loader_path/libcrypto.4.dylib",
+        "/usr/lib/libSystem.B.dylib"
+      ],
+      "foreign": []
+    },
+    {
+      "check": "cli-owner-identity",
+      "pass": true,
+      "reported": {
+        "schema_version": 1,
+        "ok": true,
+        "data": {
+          "native_library_source": "release:LadybugDB/ladybug/v0.22.3",
+          "native_storage_version": 49,
+          "pim_version": "0.1.0",
+          "protocol": 3,
+          "schema": "pim-owner-identity/1",
+          "target": "aarch64-apple-darwin"
+        }
+      }
+    },
+    {
+      "check": "binding-native-identity:node",
+      "pass": true,
+      "report": {
+        "build_target": "aarch64-apple-darwin",
+        "expected_owner": {
+          "native_library_source": "release:LadybugDB/ladybug/v0.22.3",
+          "native_storage_version": 49,
+          "pim_version": "0.1.0",
+          "protocol": 3,
+          "schema": "pim-owner-identity/1",
+          "target": "aarch64-apple-darwin"
+        },
+        "expected_owner_error": null,
+        "library": "/private/tmp/pim-pk-o_862_3d/node-env/node_modules/@dixson3/pim-node/pim.darwin-arm64.node",
+        "library_sha256": "7dc686202c41809df8cb5bf807c6498dcfd1c38c1f163535585e2b8cf42c9bbb",
+        "native": {
+          "crate_version": "0.22.3",
+          "library_dir": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b/target/aarch64-apple-darwin/release/build/lbug/e0d28f64ff1b7978/out/lbug-prebuilt/version-0.22.3/lib",
+          "library_source": "release:LadybugDB/ladybug/v0.22.3",
+          "storage_version": 49,
+          "target": "aarch64-apple-darwin"
+        },
+        "native_error": null,
+        "native_verified": true,
+        "owner": {
+          "identity": {
+            "native_library_source": "release:LadybugDB/ladybug/v0.22.3",
+            "native_storage_version": 49,
+            "pim_version": "0.1.0",
+            "protocol": 3,
+            "schema": "pim-owner-identity/1",
+            "target": "aarch64-apple-darwin"
+          },
+          "ok": true,
+          "path": "/private/tmp/pim-pk-o_862_3d/node-env/node_modules/@dixson3/pim-node/pim-owner",
+          "sha256": "706f5196ec42036596efab311e36cded82b2163dd5ea4d5e1d32f32d26ed97da"
+        },
+        "supported_owner_targets": [
+          "aarch64-apple-darwin",
+          "x86_64-unknown-linux-gnu"
+        ]
+      }
+    },
+    {
+      "check": "binding-native-identity:python",
+      "pass": true,
+      "report": {
+        "build_target": "aarch64-apple-darwin",
+        "expected_owner": {
+          "native_library_source": "release:LadybugDB/ladybug/v0.22.3",
+          "native_storage_version": 49,
+          "pim_version": "0.1.0",
+          "protocol": 3,
+          "schema": "pim-owner-identity/1",
+          "target": "aarch64-apple-darwin"
+        },
+        "expected_owner_error": null,
+        "library": "/private/tmp/pim-pk-o_862_3d/py-env/lib/python3.12/site-packages/pim/_native.abi3.so",
+        "library_sha256": "4bf9cee9f29bcd8bdfaa87ab7b81221085ca91cf0d8850a1978d71f5f6249404",
+        "native": {
+          "crate_version": "0.22.3",
+          "library_dir": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b/target/release/build/lbug/9ff6735f141379c4/out/lbug-prebuilt/version-0.22.3/lib",
+          "library_source": "release:LadybugDB/ladybug/v0.22.3",
+          "storage_version": 49,
+          "target": "aarch64-apple-darwin"
+        },
+        "native_error": null,
+        "native_verified": true,
+        "owner": {
+          "identity": {
+            "native_library_source": "release:LadybugDB/ladybug/v0.22.3",
+            "native_storage_version": 49,
+            "pim_version": "0.1.0",
+            "protocol": 3,
+            "schema": "pim-owner-identity/1",
+            "target": "aarch64-apple-darwin"
+          },
+          "ok": true,
+          "path": "/private/tmp/pim-pk-o_862_3d/py-env/lib/python3.12/site-packages/pim/pim-owner",
+          "sha256": "706f5196ec42036596efab311e36cded82b2163dd5ea4d5e1d32f32d26ed97da"
+        },
+        "supported_owner_targets": [
+          "aarch64-apple-darwin",
+          "x86_64-unknown-linux-gnu"
+        ]
+      }
+    },
+    {
+      "check": "npm-package-declares-platform",
+      "pass": true,
+      "os": [
+        "darwin"
+      ],
+      "cpu": [
+        "arm64"
+      ]
+    },
+    {
+      "check": "npm-refuses-other-platform",
+      "pass": true,
+      "exit": 1,
+      "tail": "npm error code EBADPLATFORM\nnpm error notsup Unsupported platform for @dixson3/pim-node@0.1.0: wanted {\"os\":\"linux\",\"cpu\":\"x64\"} (current: {\"os\":\"darwin\",\"cpu\":\"arm64\"})\nnpm error notsup Valid os:   linux\nnpm error notsup Actual os:  darwin\nnpm error notsup Valid cpu:  x64\nnpm error notsup Actual cpu: arm64\nnpm error A complete log of this run can be found in: /Users/james/.npm/_logs/2026-11-21T07_20_57_826Z-debug-0.log\n"
+    },
+    {
+      "check": "uv-refuses-other-platform",
+      "pass": true,
+      "exit": 2,
+      "tail": "Using Python 3.12.16 environment at: /tmp/pim-pk-o_862_3d/py-env\nResolved 6 packages in 281ms\nerror: Failed to determine installation plan\n  cause: A path (target/pim-packages/aarch64-apple-darwin/pim-0.1.0-cp310-abi3-macosx_14_0_arm64.whl) dependency is incompatible with the current platform\n\nhint: The wheel is compatible with macOS (`macosx_14_0_arm64`), but you're on Linux (`manylinux_2_28_x86_64`)\n"
+    },
+    {
+      "check": "node-create-store-and-init",
+      "pass": true,
+      "lines": [
+        {
+          "ok": true,
+          "data": {
+            "store": "ladybug:/tmp/pim-pk-o_862_3d/s1"
+          }
+        },
+        {
+          "ok": true,
+          "data": {
+            "app": "issue",
+            "bound": true,
+            "hash": "bc4ad21526ca8df47c28bde93bf5d0d48f04f1d654d5e2d0d69c344d40dab505",
+            "imported": true,
+            "local_config": "/tmp/pim-pk-o_862_3d/proj/.pim/pim.toml",
+            "namespace": "work",
+            "store": "ladybug:/tmp/pim-pk-o_862_3d/s1"
+          },
+          "command": {
+            "command_id": "e79c3ff5-0a84-4878-a196-aac81286254b",
+            "event_count": 4,
+            "head": {
+              "id": "069fb74123095d27c43e68fc42d6961e4a613456",
+              "sequence": 1
+            },
+            "journal_id": "fdbad4d1847f3da8469c6baf90d702c3",
+            "request": {
+              "digest": "800577d6abe2cf6759525aed54f35cc4cfcda5c670be28d425a4f6dda748fca9",
+              "digest_version": "sha256-canonical-request-v1",
+              "key": "cmd-e0ffbb3d-a46c-450e-bc13-47b04affa93c"
+            },
+            "status": "committed_applied"
+          }
+        },
+        {
+          "ok": true,
+          "data": {
+            "app": "issue",
+            "command": "create",
+            "node": {
+              "created_at": 1795245659931,
+              "effective_status": "open",
+              "id": "7c302a5dda20639293d64bca52d25fd78ed74498a8927d005c7f3da70c98bea2",
+              "kind": "task",
+              "ns": "work",
+              "props": {
+                "app": "issue",
+                "app_hash": "bc4ad21526ca8df47c28bde93bf5d0d48f04f1d654d5e2d0d69c344d40dab505",
+                "status": "open",
+                "title": "shared"
+              },
+              "status": "open",
+              "tombstoned": false
+            },
+            "ns": "work",
+            "store": "ladybug:/tmp/pim-pk-o_862_3d/s1"
+          },
+          "command": {
+            "command_id": "566e7d46-ed65-45bd-9fe4-5617850ae93e",
+            "event_count": 1,
+            "head": {
+              "id": "135a65d6bae87b5fc436d3cb29ee250719b7b798",
+              "sequence": 2
+            },
+            "journal_id": "fdbad4d1847f3da8469c6baf90d702c3",
+            "request": {
+              "digest": "a7b2b908b5c29d5b8a1f80ef870b169e6bb55b91321ef35518e2e7e7a43bfcbe",
+              "digest_version": "sha256-canonical-request-v1",
+              "key": "cmd-457aff56-1da4-4ac8-a1f0-9aa734340b7a"
+            },
+            "status": "committed_applied"
+          }
+        }
+      ]
+    },
+    {
+      "check": "owner-auto-started-from-installed-node-package",
+      "pass": true,
+      "pid": 33207,
+      "args": "/private/tmp/pim-pk-o_862_3d/node-env/node_modules/@dixson3/pim-node/pim-owner serve --store-dir /private/tmp/pim-pk-o_862_3d/s1",
+      "emulated": false,
+      "expected_exe": "/private/tmp/pim-pk-o_862_3d/node-env/node_modules/@dixson3/pim-node/pim-owner"
+    },
+    {
+      "check": "python-reads-node-write",
+      "pass": true,
+      "lines": [
+        {
+          "ok": true,
+          "data": {
+            "store": "ladybug:/tmp/pim-pk-o_862_3d/s1"
+          }
+        },
+        {
+          "ok": true,
+          "data": {
+            "app": "issue",
+            "node": {
+              "created_at": 1795245659931,
+              "effective_status": "open",
+              "id": "7c302a5dda20639293d64bca52d25fd78ed74498a8927d005c7f3da70c98bea2",
+              "kind": "task",
+              "ns": "work",
+              "props": {
+                "app": "issue",
+                "app_hash": "bc4ad21526ca8df47c28bde93bf5d0d48f04f1d654d5e2d0d69c344d40dab505",
+                "status": "open",
+                "title": "shared"
+              },
+              "status": "open",
+              "tombstoned": false
+            },
+            "ns": "work",
+            "store": "ladybug:/tmp/pim-pk-o_862_3d/s1"
+          }
+        },
+        {
+          "ok": true,
+          "data": {
+            "app": "issue",
+            "node": {
+              "comments": [
+                {
+                  "at": 1795245660261,
+                  "body": "py-0 saw it",
+                  "by": "py-0",
+                  "stamp": {
+                    "lamport": 6,
+                    "replica": "py-0"
+                  }
+                }
+              ],
+              "created_at": 1795245659931,
+              "id": "7c302a5dda20639293d64bca52d25fd78ed74498a8927d005c7f3da70c98bea2",
+              "kind": "task",
+              "ns": "work",
+              "props": {
+                "app": "issue",
+                "app_hash": "bc4ad21526ca8df47c28bde93bf5d0d48f04f1d654d5e2d0d69c344d40dab505",
+                "status": "open",
+                "title": "shared"
+              },
+              "status": "open",
+              "tombstoned": false
+            },
+            "ns": "work",
+            "store": "ladybug:/tmp/pim-pk-o_862_3d/s1"
+          },
+          "command": {
+            "command_id": "30a6c797-faf1-4340-8f54-0e693bc1f18e",
+            "event_count": 1,
+            "head": {
+              "id": "aabcd1ad426d20b6c9f5ef206cadad46e56c79ff",
+              "sequence": 3
+            },
+            "journal_id": "fdbad4d1847f3da8469c6baf90d702c3",
+            "request": {
+              "digest": "af40fab2b0abc01e48d7468abce7ea79d4ff51efe3cb2f75f60437224bdc69dc",
+              "digest_version": "sha256-canonical-request-v1",
+              "key": "cmd-8477b5c2-332c-44ad-96e1-09f157984169"
+            },
+            "status": "committed_applied"
+          }
+        }
+      ]
+    },
+    {
+      "check": "cli-reads-python-write",
+      "pass": true,
+      "out": {
+        "schema_version": 1,
+        "ok": true,
+        "data": {
+          "app": "issue",
+          "node": {
+            "comments": [
+              {
+                "at": 1795245660261,
+                "body": "py-0 saw it",
+                "by": "py-0",
+                "stamp": {
+                  "lamport": 6,
+                  "replica": "py-0"
+                }
+              }
+            ],
+            "created_at": 1795245659931,
+            "effective_status": "open",
+            "id": "7c302a5dda20639293d64bca52d25fd78ed74498a8927d005c7f3da70c98bea2",
+            "kind": "task",
+            "ns": "work",
+            "props": {
+              "app": "issue",
+              "app_hash": "bc4ad21526ca8df47c28bde93bf5d0d48f04f1d654d5e2d0d69c344d40dab505",
+              "status": "open",
+              "title": "shared"
+            },
+            "status": "open",
+            "tombstoned": false
+          },
+          "ns": "work",
+          "store": "ladybug:/tmp/pim-pk-o_862_3d/s1"
+        }
+      }
+    },
+    {
+      "check": "cli-writes",
+      "pass": true,
+      "out": {
+        "schema_version": 1,
+        "ok": true,
+        "data": {
+          "app": "issue",
+          "node": {
+            "comments": [
+              {
+                "at": 1795245660261,
+                "body": "py-0 saw it",
+                "by": "py-0",
+                "stamp": {
+                  "lamport": 6,
+                  "replica": "py-0"
+                }
+              },
+              {
+                "at": 1795245660397,
+                "body": "cli-0 was here",
+                "by": "cli-0",
+                "stamp": {
+                  "lamport": 7,
+                  "replica": "cli-0"
+                }
+              }
+            ],
+            "created_at": 1795245659931,
+            "id": "7c302a5dda20639293d64bca52d25fd78ed74498a8927d005c7f3da70c98bea2",
+            "kind": "task",
+            "ns": "work",
+            "props": {
+              "app": "issue",
+              "app_hash": "bc4ad21526ca8df47c28bde93bf5d0d48f04f1d654d5e2d0d69c344d40dab505",
+              "status": "open",
+              "title": "shared"
+            },
+            "status": "open",
+            "tombstoned": false
+          },
+          "ns": "work",
+          "store": "ladybug:/tmp/pim-pk-o_862_3d/s1"
+        },
+        "command": {
+          "command_id": "18bf852c-4b77-4e87-bfa4-5ea9d9755570",
+          "event_count": 1,
+          "head": {
+            "id": "2bc406541e9b35942db9f5ed68edadc25e6efe57",
+            "sequence": 4
+          },
+          "journal_id": "fdbad4d1847f3da8469c6baf90d702c3",
+          "request": {
+            "digest": "f1e5b05ef36befa1ce3c95e8e00dbc895f015d00c87eb4e98b57f205b002e90b",
+            "digest_version": "sha256-canonical-request-v1",
+            "key": "cmd-af3aa4c4-5b5f-44f4-a4d4-b4ca5ba16951"
+          },
+          "status": "committed_applied"
+        }
+      }
+    },
+    {
+      "check": "node-reads-cli-write",
+      "pass": true,
+      "lines": [
+        {
+          "ok": true,
+          "data": {
+            "store": "ladybug:/tmp/pim-pk-o_862_3d/s1"
+          }
+        },
+        {
+          "ok": true,
+          "data": {
+            "app": "issue",
+            "node": {
+              "comments": [
+                {
+                  "at": 1795245660261,
+                  "body": "py-0 saw it",
+                  "by": "py-0",
+                  "stamp": {
+                    "lamport": 6,
+                    "replica": "py-0"
+                  }
+                },
+                {
+                  "at": 1795245660397,
+                  "body": "cli-0 was here",
+                  "by": "cli-0",
+                  "stamp": {
+                    "lamport": 7,
+                    "replica": "cli-0"
+                  }
+                }
+              ],
+              "created_at": 1795245659931,
+              "effective_status": "open",
+              "id": "7c302a5dda20639293d64bca52d25fd78ed74498a8927d005c7f3da70c98bea2",
+              "kind": "task",
+              "ns": "work",
+              "props": {
+                "app": "issue",
+                "app_hash": "bc4ad21526ca8df47c28bde93bf5d0d48f04f1d654d5e2d0d69c344d40dab505",
+                "status": "open",
+                "title": "shared"
+              },
+              "status": "open",
+              "tombstoned": false
+            },
+            "ns": "work",
+            "store": "ladybug:/tmp/pim-pk-o_862_3d/s1"
+          }
+        }
+      ]
+    },
+    {
+      "check": "concurrent-writers-complete",
+      "pass": true,
+      "counts": {
+        "node-1": 12,
+        "py-1": 12,
+        "node-2": 12,
+        "py-2": 12,
+        "cli-1": 4
+      }
+    },
+    {
+      "check": "concurrent-ids-unique",
+      "pass": true,
+      "total": 52
+    },
+    {
+      "check": "reader-sees-all-writes",
+      "pass": true,
+      "missing": [],
+      "listed": 53
+    },
+    {
+      "check": "per-session-identities",
+      "pass": true,
+      "seen": [
+        [
+          "cli-0",
+          "cli-0"
+        ],
+        [
+          "cli-1",
+          "cli-1"
+        ],
+        [
+          "node-1",
+          "node-1"
+        ],
+        [
+          "node-2",
+          "node-2"
+        ],
+        [
+          "py-0",
+          "py-0"
+        ],
+        [
+          "py-1",
+          "py-1"
+        ],
+        [
+          "py-2",
+          "py-2"
+        ]
+      ],
+      "want": [
+        [
+          "cli-0",
+          "cli-0"
+        ],
+        [
+          "cli-1",
+          "cli-1"
+        ],
+        [
+          "node-1",
+          "node-1"
+        ],
+        [
+          "node-2",
+          "node-2"
+        ],
+        [
+          "py-0",
+          "py-0"
+        ],
+        [
+          "py-1",
+          "py-1"
+        ],
+        [
+          "py-2",
+          "py-2"
+        ]
+      ]
+    },
+    {
+      "check": "low-level-handles-share-the-owner",
+      "pass": true,
+      "node": [
+        {
+          "ok": true,
+          "data": {
+            "backend": "ladybug"
+          }
+        },
+        {
+          "ok": true,
+          "data": "f3ed8145224cd1484b46c111493369d7497a27151c2d791782576af9ca385ab3"
+        }
+      ],
+      "python": [
+        {
+          "ok": true,
+          "data": {
+            "backend": "ladybug"
+          }
+        },
+        {
+          "ok": true,
+          "data": {
+            "close_reason": null,
+            "closed_at": null,
+            "comments": null,
+            "created_at": 1795245663461,
+            "edges_out": null,
+            "gate_resolved_by": null,
+            "id": "f3ed8145224cd1484b46c111493369d7497a27151c2d791782576af9ca385ab3",
+            "kind": "note",
+            "labels": null,
+            "ns": "local",
+            "props": {
+              "title": "low"
+            },
+            "refs": null,
+            "status": "open",
+            "tombstoned": false
+          }
+        }
+      ]
+    },
+    {
+      "check": "error-envelopes",
+      "pass": true,
+      "codes": [
+        "not_found",
+        "invalid_args",
+        "not_found",
+        "invalid_args"
+      ],
+      "node": [
+        {
+          "ok": true,
+          "data": {
+            "store": "ladybug:/tmp/pim-pk-o_862_3d/s1"
+          }
+        },
+        {
+          "ok": false,
+          "error": {
+            "code": "not_found",
+            "message": "[not_found] not found: node 0000000000000000000000000000000000000000000000000000000000000000 in namespace work",
+            "details": {},
+            "exitCode": 3
+          }
+        },
+        {
+          "ok": false,
+          "error": {
+            "code": "invalid_args",
+            "message": "[invalid_args] invalid arguments: unrecognized subcommand 'no-such-command'",
+            "details": {},
+            "exitCode": 2
+          }
+        }
+      ],
+      "python": [
+        {
+          "ok": true,
+          "data": {
+            "store": "ladybug:/tmp/pim-pk-o_862_3d/s1"
+          }
+        },
+        {
+          "ok": false,
+          "error": {
+            "code": "not_found",
+            "message": "[not_found] not found: node 0000000000000000000000000000000000000000000000000000000000000000 in namespace work",
+            "details": {},
+            "exitCode": 3
+          }
+        },
+        {
+          "ok": false,
+          "error": {
+            "code": "invalid_args",
+            "message": "[invalid_args] invalid arguments: unknown verb \"no_such_verb\" (verbs: node_create, node_show, node_update, node_close, node_reopen, node_rm, node_list, edge_add, edge_rm, edge_list, label_add, label_rm, comment, ref_add, ref_list, app_bind, app_show, namespace_list)",
+            "details": {},
+            "exitCode": 2
+          }
+        }
+      ]
+    },
+    {
+      "check": "one-owner-served-every-client",
+      "pass": true,
+      "pid": 33207,
+      "now": 33207
+    },
+    {
+      "check": "independent-stores-open-concurrently",
+      "pass": true,
+      "node": [
+        {
+          "ok": true,
+          "data": {
+            "store": "ladybug:/tmp/pim-pk-o_862_3d/s2"
+          }
+        },
+        {
+          "ok": true,
+          "data": {
+            "app": null,
+            "node": {
+              "created_at": 1795245665223,
+              "effective_status": "open",
+              "id": "d58e906cf6383d1a8184e74f62cbf2fb198bc5d652837e9c79a49766860a0269",
+              "kind": "task",
+              "ns": "w2",
+              "props": {
+                "title": "in-s2"
+              },
+              "status": "open",
+              "tombstoned": false
+            },
+            "ns": "w2",
+            "store": "ladybug:/tmp/pim-pk-o_862_3d/s2"
+          },
+          "command": {
+            "command_id": "d491dd64-021d-4908-b127-21a678bdd239",
+            "event_count": 1,
+            "head": {
+              "id": "bf0ebe4468b91f6df14859c8befab463f88c2e10",
+              "sequence": 1
+            },
+            "journal_id": "c81a15f597e3489d987fce0e8fe485db",
+            "request": {
+              "digest": "a2f773c8905ef73781e4627255e1412c71894426acb61d2c5920db34a91dee38",
+              "digest_version": "sha256-canonical-request-v1",
+              "key": "cmd-3bad531d-51b1-44ba-b653-6983ea3197ca"
+            },
+            "status": "committed_applied"
+          }
+        }
+      ],
+      "python": [
+        {
+          "ok": true,
+          "data": {
+            "store": "ladybug:/tmp/pim-pk-o_862_3d/s3"
+          }
+        },
+        {
+          "ok": true,
+          "data": {
+            "app": null,
+            "node": {
+              "created_at": 1795245665319,
+              "effective_status": "open",
+              "id": "a14bd0ae3c4a72262d7bcb552f6134ac82df2ca9c7aa8082455d4e8175c7cb31",
+              "kind": "task",
+              "ns": "w3",
+              "props": {
+                "title": "in-s3"
+              },
+              "status": "open",
+              "tombstoned": false
+            },
+            "ns": "w3",
+            "store": "ladybug:/tmp/pim-pk-o_862_3d/s3"
+          },
+          "command": {
+            "command_id": "c28d8c6a-837b-4f1d-a26c-b188353f1edb",
+            "event_count": 1,
+            "head": {
+              "id": "a198f68147e64c2d8e0fe03737b9ae218e7392bd",
+              "sequence": 1
+            },
+            "journal_id": "85baebbfcb55724d96e0c518bfaf9813",
+            "request": {
+              "digest": "fc59b27a97c970616307b3331f2ed60d54bed532fe21d4de35977ba5712d7296",
+              "digest_version": "sha256-canonical-request-v1",
+              "key": "cmd-f88435ab-d373-44c0-8493-16845f3afdb4"
+            },
+            "status": "committed_applied"
+          }
+        }
+      ]
+    },
+    {
+      "check": "independent-owners",
+      "pass": true,
+      "pids": [
+        33207,
+        33307,
+        33309
+      ]
+    },
+    {
+      "check": "independent-stores-do-not-share-state",
+      "pass": true,
+      "lines": [
+        {
+          "ok": true,
+          "data": {
+            "store": "ladybug:/tmp/pim-pk-o_862_3d/s3"
+          }
+        },
+        {
+          "ok": false,
+          "error": {
+            "code": "not_found",
+            "message": "[not_found] not found: node d58e906cf6383d1a8184e74f62cbf2fb198bc5d652837e9c79a49766860a0269 in namespace w2",
+            "details": {},
+            "exitCode": 3
+          }
+        }
+      ]
+    },
+    {
+      "check": "legacy-sqlite-refused-unchanged",
+      "pass": true,
+      "codes": [
+        "unsupported",
+        "unsupported",
+        "unsupported",
+        "unsupported"
+      ],
+      "node": [
+        {
+          "ok": false,
+          "error": {
+            "code": "unsupported",
+            "message": "[unsupported] unsupported: /tmp/pim-pk-o_862_3d/legacy.db is a SQLite PIM store; pim-ladybug does not open, convert or modify SQLite stores. Export its journal with a SQLite-capable pim and import the original events into a new store, or point the locator at a pim-ladybug store"
+          }
+        }
+      ],
+      "python": [
+        {
+          "ok": false,
+          "error": {
+            "code": "unsupported",
+            "message": "[unsupported] unsupported: /tmp/pim-pk-o_862_3d/legacy.db is a SQLite PIM store; pim-ladybug does not open, convert or modify SQLite stores. Export its journal with a SQLite-capable pim and import the original events into a new store, or point the locator at a pim-ladybug store",
+            "details": {},
+            "exitCode": 1
+          }
+        }
+      ],
+      "cli": {
+        "schema_version": 1,
+        "ok": false,
+        "error": {
+          "code": "unsupported",
+          "message": "unsupported: /tmp/pim-pk-o_862_3d/legacy.db is a SQLite PIM store; pim-ladybug does not open, convert or modify SQLite stores. Export its journal with a SQLite-capable pim and import the original events into a new store, or point the locator at a pim-ladybug store",
+          "details": {}
+        }
+      }
+    },
+    {
+      "check": "bundled-owner-missing:node",
+      "pass": true,
+      "results": [
+        {
+          "ok": false,
+          "error": {
+            "code": "internal_error",
+            "message": "[internal_error] internal error: pim owner [owner_unavailable]: owner executable /private/tmp/pim-pk-o_862_3d/node-missing/node_modules/@dixson3/pim-node/pim-owner unavailable: the bundled owner executable is missing; reinstall the package (installed bindings never search PATH for an owner)"
+          }
+        },
+        {
+          "ok": false,
+          "error": {
+            "code": "internal_error",
+            "message": "[internal_error] internal error: pim owner [owner_unavailable]: owner executable /private/tmp/pim-pk-o_862_3d/node-missing/node_modules/@dixson3/pim-node/pim-owner unavailable: the bundled owner executable is missing; reinstall the package (installed bindings never search PATH for an owner)"
+          }
+        }
+      ],
+      "want": [
+        "owner_unavailable",
+        "missing"
+      ],
+      "created": false
+    },
+    {
+      "check": "bundled-owner-no-manifest:node",
+      "pass": true,
+      "results": [
+        {
+          "ok": false,
+          "error": {
+            "code": "internal_error",
+            "message": "[internal_error] internal error: pim owner [owner_unavailable]: owner executable /private/tmp/pim-pk-o_862_3d/node-no-manifest/node_modules/@dixson3/pim-node/pim-owner unavailable: the owner manifest /private/tmp/pim-pk-o_862_3d/node-no-manifest/node_modules/@dixson3/pim-node/pim-owner.manifest.json is missing or unreadable; reinstall the package"
+          }
+        },
+        {
+          "ok": false,
+          "error": {
+            "code": "internal_error",
+            "message": "[internal_error] internal error: pim owner [owner_unavailable]: owner executable /private/tmp/pim-pk-o_862_3d/node-no-manifest/node_modules/@dixson3/pim-node/pim-owner unavailable: the owner manifest /private/tmp/pim-pk-o_862_3d/node-no-manifest/node_modules/@dixson3/pim-node/pim-owner.manifest.json is missing or unreadable; reinstall the package"
+          }
+        }
+      ],
+      "want": [
+        "owner_unavailable",
+        "manifest"
+      ],
+      "created": false
+    },
+    {
+      "check": "bundled-owner-tampered:node",
+      "pass": true,
+      "results": [
+        {
+          "ok": false,
+          "error": {
+            "code": "internal_error",
+            "message": "[internal_error] internal error: pim owner [owner_mismatch]: owner executable /private/tmp/pim-pk-o_862_3d/node-tampered/node_modules/@dixson3/pim-node/pim-owner refused: owner executable checksum b18d5e3bae6ccc201f5501f866d315ab4322778c54e004bdf2b407fe3b98b4dd differs from the package manifest 706f5196ec42036596efab311e36cded82b2163dd5ea4d5e1d32f32d26ed97da"
+          }
+        },
+        {
+          "ok": false,
+          "error": {
+            "code": "internal_error",
+            "message": "[internal_error] internal error: pim owner [owner_mismatch]: owner executable /private/tmp/pim-pk-o_862_3d/node-tampered/node_modules/@dixson3/pim-node/pim-owner refused: owner executable checksum b18d5e3bae6ccc201f5501f866d315ab4322778c54e004bdf2b407fe3b98b4dd differs from the package manifest 706f5196ec42036596efab311e36cded82b2163dd5ea4d5e1d32f32d26ed97da"
+          }
+        }
+      ],
+      "want": [
+        "owner_mismatch",
+        "checksum"
+      ],
+      "created": false
+    },
+    {
+      "check": "bundled-owner-older-owner:node",
+      "pass": true,
+      "results": [
+        {
+          "ok": false,
+          "error": {
+            "code": "internal_error",
+            "message": "[internal_error] internal error: pim owner [owner_mismatch]: owner executable /private/tmp/pim-pk-o_862_3d/node-older-owner/node_modules/@dixson3/pim-node/pim-owner refused: owner version mismatch: the owner executable reports pim version 0.0.9, this binding expects 0.1.0"
+          }
+        },
+        {
+          "ok": false,
+          "error": {
+            "code": "internal_error",
+            "message": "[internal_error] internal error: pim owner [owner_mismatch]: owner executable /private/tmp/pim-pk-o_862_3d/node-older-owner/node_modules/@dixson3/pim-node/pim-owner refused: owner version mismatch: the owner executable reports pim version 0.0.9, this binding expects 0.1.0"
+          }
+        }
+      ],
+      "want": [
+        "owner_mismatch",
+        "owner version mismatch",
+        "0.0.9"
+      ],
+      "created": false
+    },
+    {
+      "check": "bundled-owner-old-manifest:node",
+      "pass": true,
+      "results": [
+        {
+          "ok": false,
+          "error": {
+            "code": "internal_error",
+            "message": "[internal_error] internal error: pim owner [owner_mismatch]: owner executable /private/tmp/pim-pk-o_862_3d/node-old-manifest/node_modules/@dixson3/pim-node/pim-owner refused: owner version mismatch: the package manifest reports owner protocol 4, this binding expects 3"
+          }
+        },
+        {
+          "ok": false,
+          "error": {
+            "code": "internal_error",
+            "message": "[internal_error] internal error: pim owner [owner_mismatch]: owner executable /private/tmp/pim-pk-o_862_3d/node-old-manifest/node_modules/@dixson3/pim-node/pim-owner refused: owner version mismatch: the package manifest reports owner protocol 4, this binding expects 3"
+          }
+        }
+      ],
+      "want": [
+        "owner_mismatch",
+        "owner protocol"
+      ],
+      "created": false
+    },
+    {
+      "check": "bundled-owner-missing:python",
+      "pass": true,
+      "results": [
+        {
+          "ok": false,
+          "error": {
+            "code": "internal_error",
+            "message": "[internal_error] internal error: pim owner [owner_unavailable]: owner executable /private/tmp/pim-pk-o_862_3d/py-missing/lib/python3.12/site-packages/pim/pim-owner unavailable: the bundled owner executable is missing; reinstall the package (installed bindings never search PATH for an owner)",
+            "details": {},
+            "exitCode": 1
+          }
+        },
+        {
+          "ok": false,
+          "error": {
+            "code": "internal_error",
+            "message": "[internal_error] internal error: pim owner [owner_unavailable]: owner executable /private/tmp/pim-pk-o_862_3d/py-missing/lib/python3.12/site-packages/pim/pim-owner unavailable: the bundled owner executable is missing; reinstall the package (installed bindings never search PATH for an owner)",
+            "details": {},
+            "exitCode": 1
+          }
+        }
+      ],
+      "want": [
+        "owner_unavailable",
+        "missing"
+      ],
+      "created": false
+    },
+    {
+      "check": "bundled-owner-no-manifest:python",
+      "pass": true,
+      "results": [
+        {
+          "ok": false,
+          "error": {
+            "code": "internal_error",
+            "message": "[internal_error] internal error: pim owner [owner_unavailable]: owner executable /private/tmp/pim-pk-o_862_3d/py-no-manifest/lib/python3.12/site-packages/pim/pim-owner unavailable: the owner manifest /private/tmp/pim-pk-o_862_3d/py-no-manifest/lib/python3.12/site-packages/pim/pim-owner.manifest.json is missing or unreadable; reinstall the package",
+            "details": {},
+            "exitCode": 1
+          }
+        },
+        {
+          "ok": false,
+          "error": {
+            "code": "internal_error",
+            "message": "[internal_error] internal error: pim owner [owner_unavailable]: owner executable /private/tmp/pim-pk-o_862_3d/py-no-manifest/lib/python3.12/site-packages/pim/pim-owner unavailable: the owner manifest /private/tmp/pim-pk-o_862_3d/py-no-manifest/lib/python3.12/site-packages/pim/pim-owner.manifest.json is missing or unreadable; reinstall the package",
+            "details": {},
+            "exitCode": 1
+          }
+        }
+      ],
+      "want": [
+        "owner_unavailable",
+        "manifest"
+      ],
+      "created": false
+    },
+    {
+      "check": "bundled-owner-tampered:python",
+      "pass": true,
+      "results": [
+        {
+          "ok": false,
+          "error": {
+            "code": "internal_error",
+            "message": "[internal_error] internal error: pim owner [owner_mismatch]: owner executable /private/tmp/pim-pk-o_862_3d/py-tampered/lib/python3.12/site-packages/pim/pim-owner refused: owner executable checksum b18d5e3bae6ccc201f5501f866d315ab4322778c54e004bdf2b407fe3b98b4dd differs from the package manifest 706f5196ec42036596efab311e36cded82b2163dd5ea4d5e1d32f32d26ed97da",
+            "details": {},
+            "exitCode": 1
+          }
+        },
+        {
+          "ok": false,
+          "error": {
+            "code": "internal_error",
+            "message": "[internal_error] internal error: pim owner [owner_mismatch]: owner executable /private/tmp/pim-pk-o_862_3d/py-tampered/lib/python3.12/site-packages/pim/pim-owner refused: owner executable checksum b18d5e3bae6ccc201f5501f866d315ab4322778c54e004bdf2b407fe3b98b4dd differs from the package manifest 706f5196ec42036596efab311e36cded82b2163dd5ea4d5e1d32f32d26ed97da",
+            "details": {},
+            "exitCode": 1
+          }
+        }
+      ],
+      "want": [
+        "owner_mismatch",
+        "checksum"
+      ],
+      "created": false
+    },
+    {
+      "check": "bundled-owner-older-owner:python",
+      "pass": true,
+      "results": [
+        {
+          "ok": false,
+          "error": {
+            "code": "internal_error",
+            "message": "[internal_error] internal error: pim owner [owner_mismatch]: owner executable /private/tmp/pim-pk-o_862_3d/py-older-owner/lib/python3.12/site-packages/pim/pim-owner refused: owner version mismatch: the owner executable reports pim version 0.0.9, this binding expects 0.1.0",
+            "details": {},
+            "exitCode": 1
+          }
+        },
+        {
+          "ok": false,
+          "error": {
+            "code": "internal_error",
+            "message": "[internal_error] internal error: pim owner [owner_mismatch]: owner executable /private/tmp/pim-pk-o_862_3d/py-older-owner/lib/python3.12/site-packages/pim/pim-owner refused: owner version mismatch: the owner executable reports pim version 0.0.9, this binding expects 0.1.0",
+            "details": {},
+            "exitCode": 1
+          }
+        }
+      ],
+      "want": [
+        "owner_mismatch",
+        "owner version mismatch",
+        "0.0.9"
+      ],
+      "created": false
+    },
+    {
+      "check": "bundled-owner-old-manifest:python",
+      "pass": true,
+      "results": [
+        {
+          "ok": false,
+          "error": {
+            "code": "internal_error",
+            "message": "[internal_error] internal error: pim owner [owner_mismatch]: owner executable /private/tmp/pim-pk-o_862_3d/py-old-manifest/lib/python3.12/site-packages/pim/pim-owner refused: owner version mismatch: the package manifest reports owner protocol 4, this binding expects 3",
+            "details": {},
+            "exitCode": 1
+          }
+        },
+        {
+          "ok": false,
+          "error": {
+            "code": "internal_error",
+            "message": "[internal_error] internal error: pim owner [owner_mismatch]: owner executable /private/tmp/pim-pk-o_862_3d/py-old-manifest/lib/python3.12/site-packages/pim/pim-owner refused: owner version mismatch: the package manifest reports owner protocol 4, this binding expects 3",
+            "details": {},
+            "exitCode": 1
+          }
+        }
+      ],
+      "want": [
+        "owner_mismatch",
+        "owner protocol"
+      ],
+      "created": false
+    },
+    {
+      "check": "owners-outlive-their-clients",
+      "pass": true,
+      "pids": [
+        33207,
+        33307,
+        33309
+      ]
+    },
+    {
+      "check": "orderly-stop:s1",
+      "pass": true,
+      "stop": {
+        "schema_version": 1,
+        "ok": true,
+        "data": {
+          "was_running": true
+        }
+      },
+      "status": {
+        "schema_version": 1,
+        "ok": true,
+        "data": {
+          "endpoint": null,
+          "error": null,
+          "owner": null,
+          "state": "stopped",
+          "store": "/private/tmp/pim-pk-o_862_3d/s1",
+          "store_uuid": "07f8a639-0fb7-4a2c-bfb0-26b200418311"
+        }
+      },
+      "pid": 33207
+    },
+    {
+      "check": "orderly-stop:s2",
+      "pass": true,
+      "stop": {
+        "schema_version": 1,
+        "ok": true,
+        "data": {
+          "was_running": true
+        }
+      },
+      "status": {
+        "schema_version": 1,
+        "ok": true,
+        "data": {
+          "endpoint": null,
+          "error": null,
+          "owner": null,
+          "state": "stopped",
+          "store": "/private/tmp/pim-pk-o_862_3d/s2",
+          "store_uuid": "34a4affc-9b1e-4cee-a6ac-a0a12b72d2a6"
+        }
+      },
+      "pid": 33307
+    },
+    {
+      "check": "orderly-stop:s3",
+      "pass": true,
+      "stop": {
+        "schema_version": 1,
+        "ok": true,
+        "data": {
+          "was_running": true
+        }
+      },
+      "status": {
+        "schema_version": 1,
+        "ok": true,
+        "data": {
+          "endpoint": null,
+          "error": null,
+          "owner": null,
+          "state": "stopped",
+          "store": "/private/tmp/pim-pk-o_862_3d/s3",
+          "store_uuid": "048d295f-e439-4d35-aedb-d139daeb2a1c"
+        }
+      },
+      "pid": 33309
+    },
+    {
+      "check": "no-leftover-owner-processes",
+      "pass": true,
+      "left": []
+    },
+    {
+      "check": "decoy-path-executables-never-run",
+      "pass": true,
+      "marker": null
+    }
+  ],
+  "details": {
+    "tmp": "/tmp/pim-pk-o_862_3d",
+    "host": {
+      "system": "Darwin",
+      "machine": "arm64",
+      "release": "27.0.0"
+    },
+    "installed": {
+      "node": "/tmp/pim-pk-o_862_3d/node-env/node_modules/@dixson3/pim-node",
+      "python": "/tmp/pim-pk-o_862_3d/py-env/lib/python3.12/site-packages/pim",
+      "cli": "/tmp/pim-pk-o_862_3d/cli/pim-cli/bin/pim"
+    },
+    "versions": {
+      "node": "v24.20.0",
+      "npm": "12.2.2",
+      "python": "Python 3.12.16"
+    },
+    "identity": {
+      "linkage": {
+        "/tmp/pim-pk-o_862_3d/node-env/node_modules/@dixson3/pim-node/pim.darwin-arm64.node": [
+          "/usr/lib/libiconv.2.dylib",
+          "/usr/lib/libc++.1.dylib",
+          "@loader_path/libssl.4.dylib",
+          "@loader_path/libcrypto.4.dylib",
+          "/usr/lib/libSystem.B.dylib"
+        ],
+        "/tmp/pim-pk-o_862_3d/node-env/node_modules/@dixson3/pim-node/pim-owner": [
+          "/usr/lib/libiconv.2.dylib",
+          "/usr/lib/libc++.1.dylib",
+          "@loader_path/libssl.4.dylib",
+          "@loader_path/libcrypto.4.dylib",
+          "/usr/lib/libSystem.B.dylib"
+        ],
+        "/tmp/pim-pk-o_862_3d/py-env/lib/python3.12/site-packages/pim/_native.abi3.so": [
+          "/usr/lib/libiconv.2.dylib",
+          "/usr/lib/libc++.1.dylib",
+          "@loader_path/libssl.4.dylib",
+          "@loader_path/libcrypto.4.dylib",
+          "/usr/lib/libSystem.B.dylib"
+        ],
+        "/tmp/pim-pk-o_862_3d/py-env/lib/python3.12/site-packages/pim/pim-owner": [
+          "/usr/lib/libiconv.2.dylib",
+          "/usr/lib/libc++.1.dylib",
+          "@loader_path/libssl.4.dylib",
+          "@loader_path/libcrypto.4.dylib",
+          "/usr/lib/libSystem.B.dylib"
+        ],
+        "/tmp/pim-pk-o_862_3d/cli/pim-cli/bin/pim": [
+          "/usr/lib/libiconv.2.dylib",
+          "/usr/lib/libc++.1.dylib",
+          "@loader_path/libssl.4.dylib",
+          "@loader_path/libcrypto.4.dylib",
+          "/usr/lib/libSystem.B.dylib"
+        ],
+        "/tmp/pim-pk-o_862_3d/node-env/node_modules/@dixson3/pim-node/libcrypto.4.dylib": [
+          "/usr/lib/libSystem.B.dylib"
+        ],
+        "/tmp/pim-pk-o_862_3d/node-env/node_modules/@dixson3/pim-node/libssl.4.dylib": [
+          "@loader_path/libcrypto.4.dylib",
+          "/usr/lib/libSystem.B.dylib"
+        ],
+        "/tmp/pim-pk-o_862_3d/py-env/lib/python3.12/site-packages/pim/libcrypto.4.dylib": [
+          "/usr/lib/libSystem.B.dylib"
+        ],
+        "/tmp/pim-pk-o_862_3d/py-env/lib/python3.12/site-packages/pim/libssl.4.dylib": [
+          "@loader_path/libcrypto.4.dylib",
+          "/usr/lib/libSystem.B.dylib"
+        ]
+      },
+      "binding_reports": {
+        "node": {
+          "build_target": "aarch64-apple-darwin",
+          "expected_owner": {
+            "native_library_source": "release:LadybugDB/ladybug/v0.22.3",
+            "native_storage_version": 49,
+            "pim_version": "0.1.0",
+            "protocol": 3,
+            "schema": "pim-owner-identity/1",
+            "target": "aarch64-apple-darwin"
+          },
+          "expected_owner_error": null,
+          "library": "/private/tmp/pim-pk-o_862_3d/node-env/node_modules/@dixson3/pim-node/pim.darwin-arm64.node",
+          "library_sha256": "7dc686202c41809df8cb5bf807c6498dcfd1c38c1f163535585e2b8cf42c9bbb",
+          "native": {
+            "crate_version": "0.22.3",
+            "library_dir": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b/target/aarch64-apple-darwin/release/build/lbug/e0d28f64ff1b7978/out/lbug-prebuilt/version-0.22.3/lib",
+            "library_source": "release:LadybugDB/ladybug/v0.22.3",
+            "storage_version": 49,
+            "target": "aarch64-apple-darwin"
+          },
+          "native_error": null,
+          "native_verified": true,
+          "owner": {
+            "identity": {
+              "native_library_source": "release:LadybugDB/ladybug/v0.22.3",
+              "native_storage_version": 49,
+              "pim_version": "0.1.0",
+              "protocol": 3,
+              "schema": "pim-owner-identity/1",
+              "target": "aarch64-apple-darwin"
+            },
+            "ok": true,
+            "path": "/private/tmp/pim-pk-o_862_3d/node-env/node_modules/@dixson3/pim-node/pim-owner",
+            "sha256": "706f5196ec42036596efab311e36cded82b2163dd5ea4d5e1d32f32d26ed97da"
+          },
+          "supported_owner_targets": [
+            "aarch64-apple-darwin",
+            "x86_64-unknown-linux-gnu"
+          ]
+        },
+        "python": {
+          "build_target": "aarch64-apple-darwin",
+          "expected_owner": {
+            "native_library_source": "release:LadybugDB/ladybug/v0.22.3",
+            "native_storage_version": 49,
+            "pim_version": "0.1.0",
+            "protocol": 3,
+            "schema": "pim-owner-identity/1",
+            "target": "aarch64-apple-darwin"
+          },
+          "expected_owner_error": null,
+          "library": "/private/tmp/pim-pk-o_862_3d/py-env/lib/python3.12/site-packages/pim/_native.abi3.so",
+          "library_sha256": "4bf9cee9f29bcd8bdfaa87ab7b81221085ca91cf0d8850a1978d71f5f6249404",
+          "native": {
+            "crate_version": "0.22.3",
+            "library_dir": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b/target/release/build/lbug/9ff6735f141379c4/out/lbug-prebuilt/version-0.22.3/lib",
+            "library_source": "release:LadybugDB/ladybug/v0.22.3",
+            "storage_version": 49,
+            "target": "aarch64-apple-darwin"
+          },
+          "native_error": null,
+          "native_verified": true,
+          "owner": {
+            "identity": {
+              "native_library_source": "release:LadybugDB/ladybug/v0.22.3",
+              "native_storage_version": 49,
+              "pim_version": "0.1.0",
+              "protocol": 3,
+              "schema": "pim-owner-identity/1",
+              "target": "aarch64-apple-darwin"
+            },
+            "ok": true,
+            "path": "/private/tmp/pim-pk-o_862_3d/py-env/lib/python3.12/site-packages/pim/pim-owner",
+            "sha256": "706f5196ec42036596efab311e36cded82b2163dd5ea4d5e1d32f32d26ed97da"
+          },
+          "supported_owner_targets": [
+            "aarch64-apple-darwin",
+            "x86_64-unknown-linux-gnu"
+          ]
+        }
+      },
+      "cli_identity": {
+        "native_library_source": "release:LadybugDB/ladybug/v0.22.3",
+        "native_storage_version": 49,
+        "pim_version": "0.1.0",
+        "protocol": 3,
+        "schema": "pim-owner-identity/1",
+        "target": "aarch64-apple-darwin"
+      }
+    },
+    "one_store": {
+      "store": "/tmp/pim-pk-o_862_3d/s1",
+      "owner_pid": 33207,
+      "owner_args": "/private/tmp/pim-pk-o_862_3d/node-env/node_modules/@dixson3/pim-node/pim-owner serve --store-dir /private/tmp/pim-pk-o_862_3d/s1",
+      "created": {
+        "node-1": 12,
+        "py-1": 12,
+        "node-2": 12,
+        "py-2": 12,
+        "cli-1": 4
+      },
+      "id0": "7c302a5dda20639293d64bca52d25fd78ed74498a8927d005c7f3da70c98bea2"
+    },
+    "independent": {
+      "stores": [
+        "/tmp/pim-pk-o_862_3d/s2",
+        "/tmp/pim-pk-o_862_3d/s3"
+      ],
+      "owner_pids": [
+        33307,
+        33309
+      ]
+    },
+    "broken_owner": {
+      "node:missing": [
+        {
+          "ok": false,
+          "error": {
+            "code": "internal_error",
+            "message": "[internal_error] internal error: pim owner [owner_unavailable]: owner executable /private/tmp/pim-pk-o_862_3d/node-missing/node_modules/@dixson3/pim-node/pim-owner unavailable: the bundled owner executable is missing; reinstall the package (installed bindings never search PATH for an owner)"
+          }
+        },
+        {
+          "ok": false,
+          "error": {
+            "code": "internal_error",
+            "message": "[internal_error] internal error: pim owner [owner_unavailable]: owner executable /private/tmp/pim-pk-o_862_3d/node-missing/node_modules/@dixson3/pim-node/pim-owner unavailable: the bundled owner executable is missing; reinstall the package (installed bindings never search PATH for an owner)"
+          }
+        }
+      ],
+      "node:no-manifest": [
+        {
+          "ok": false,
+          "error": {
+            "code": "internal_error",
+            "message": "[internal_error] internal error: pim owner [owner_unavailable]: owner executable /private/tmp/pim-pk-o_862_3d/node-no-manifest/node_modules/@dixson3/pim-node/pim-owner unavailable: the owner manifest /private/tmp/pim-pk-o_862_3d/node-no-manifest/node_modules/@dixson3/pim-node/pim-owner.manifest.json is missing or unreadable; reinstall the package"
+          }
+        },
+        {
+          "ok": false,
+          "error": {
+            "code": "internal_error",
+            "message": "[internal_error] internal error: pim owner [owner_unavailable]: owner executable /private/tmp/pim-pk-o_862_3d/node-no-manifest/node_modules/@dixson3/pim-node/pim-owner unavailable: the owner manifest /private/tmp/pim-pk-o_862_3d/node-no-manifest/node_modules/@dixson3/pim-node/pim-owner.manifest.json is missing or unreadable; reinstall the package"
+          }
+        }
+      ],
+      "node:tampered": [
+        {
+          "ok": false,
+          "error": {
+            "code": "internal_error",
+            "message": "[internal_error] internal error: pim owner [owner_mismatch]: owner executable /private/tmp/pim-pk-o_862_3d/node-tampered/node_modules/@dixson3/pim-node/pim-owner refused: owner executable checksum b18d5e3bae6ccc201f5501f866d315ab4322778c54e004bdf2b407fe3b98b4dd differs from the package manifest 706f5196ec42036596efab311e36cded82b2163dd5ea4d5e1d32f32d26ed97da"
+          }
+        },
+        {
+          "ok": false,
+          "error": {
+            "code": "internal_error",
+            "message": "[internal_error] internal error: pim owner [owner_mismatch]: owner executable /private/tmp/pim-pk-o_862_3d/node-tampered/node_modules/@dixson3/pim-node/pim-owner refused: owner executable checksum b18d5e3bae6ccc201f5501f866d315ab4322778c54e004bdf2b407fe3b98b4dd differs from the package manifest 706f5196ec42036596efab311e36cded82b2163dd5ea4d5e1d32f32d26ed97da"
+          }
+        }
+      ],
+      "node:older-owner": [
+        {
+          "ok": false,
+          "error": {
+            "code": "internal_error",
+            "message": "[internal_error] internal error: pim owner [owner_mismatch]: owner executable /private/tmp/pim-pk-o_862_3d/node-older-owner/node_modules/@dixson3/pim-node/pim-owner refused: owner version mismatch: the owner executable reports pim version 0.0.9, this binding expects 0.1.0"
+          }
+        },
+        {
+          "ok": false,
+          "error": {
+            "code": "internal_error",
+            "message": "[internal_error] internal error: pim owner [owner_mismatch]: owner executable /private/tmp/pim-pk-o_862_3d/node-older-owner/node_modules/@dixson3/pim-node/pim-owner refused: owner version mismatch: the owner executable reports pim version 0.0.9, this binding expects 0.1.0"
+          }
+        }
+      ],
+      "node:old-manifest": [
+        {
+          "ok": false,
+          "error": {
+            "code": "internal_error",
+            "message": "[internal_error] internal error: pim owner [owner_mismatch]: owner executable /private/tmp/pim-pk-o_862_3d/node-old-manifest/node_modules/@dixson3/pim-node/pim-owner refused: owner version mismatch: the package manifest reports owner protocol 4, this binding expects 3"
+          }
+        },
+        {
+          "ok": false,
+          "error": {
+            "code": "internal_error",
+            "message": "[internal_error] internal error: pim owner [owner_mismatch]: owner executable /private/tmp/pim-pk-o_862_3d/node-old-manifest/node_modules/@dixson3/pim-node/pim-owner refused: owner version mismatch: the package manifest reports owner protocol 4, this binding expects 3"
+          }
+        }
+      ],
+      "python:missing": [
+        {
+          "ok": false,
+          "error": {
+            "code": "internal_error",
+            "message": "[internal_error] internal error: pim owner [owner_unavailable]: owner executable /private/tmp/pim-pk-o_862_3d/py-missing/lib/python3.12/site-packages/pim/pim-owner unavailable: the bundled owner executable is missing; reinstall the package (installed bindings never search PATH for an owner)",
+            "details": {},
+            "exitCode": 1
+          }
+        },
+        {
+          "ok": false,
+          "error": {
+            "code": "internal_error",
+            "message": "[internal_error] internal error: pim owner [owner_unavailable]: owner executable /private/tmp/pim-pk-o_862_3d/py-missing/lib/python3.12/site-packages/pim/pim-owner unavailable: the bundled owner executable is missing; reinstall the package (installed bindings never search PATH for an owner)",
+            "details": {},
+            "exitCode": 1
+          }
+        }
+      ],
+      "python:no-manifest": [
+        {
+          "ok": false,
+          "error": {
+            "code": "internal_error",
+            "message": "[internal_error] internal error: pim owner [owner_unavailable]: owner executable /private/tmp/pim-pk-o_862_3d/py-no-manifest/lib/python3.12/site-packages/pim/pim-owner unavailable: the owner manifest /private/tmp/pim-pk-o_862_3d/py-no-manifest/lib/python3.12/site-packages/pim/pim-owner.manifest.json is missing or unreadable; reinstall the package",
+            "details": {},
+            "exitCode": 1
+          }
+        },
+        {
+          "ok": false,
+          "error": {
+            "code": "internal_error",
+            "message": "[internal_error] internal error: pim owner [owner_unavailable]: owner executable /private/tmp/pim-pk-o_862_3d/py-no-manifest/lib/python3.12/site-packages/pim/pim-owner unavailable: the owner manifest /private/tmp/pim-pk-o_862_3d/py-no-manifest/lib/python3.12/site-packages/pim/pim-owner.manifest.json is missing or unreadable; reinstall the package",
+            "details": {},
+            "exitCode": 1
+          }
+        }
+      ],
+      "python:tampered": [
+        {
+          "ok": false,
+          "error": {
+            "code": "internal_error",
+            "message": "[internal_error] internal error: pim owner [owner_mismatch]: owner executable /private/tmp/pim-pk-o_862_3d/py-tampered/lib/python3.12/site-packages/pim/pim-owner refused: owner executable checksum b18d5e3bae6ccc201f5501f866d315ab4322778c54e004bdf2b407fe3b98b4dd differs from the package manifest 706f5196ec42036596efab311e36cded82b2163dd5ea4d5e1d32f32d26ed97da",
+            "details": {},
+            "exitCode": 1
+          }
+        },
+        {
+          "ok": false,
+          "error": {
+            "code": "internal_error",
+            "message": "[internal_error] internal error: pim owner [owner_mismatch]: owner executable /private/tmp/pim-pk-o_862_3d/py-tampered/lib/python3.12/site-packages/pim/pim-owner refused: owner executable checksum b18d5e3bae6ccc201f5501f866d315ab4322778c54e004bdf2b407fe3b98b4dd differs from the package manifest 706f5196ec42036596efab311e36cded82b2163dd5ea4d5e1d32f32d26ed97da",
+            "details": {},
+            "exitCode": 1
+          }
+        }
+      ],
+      "python:older-owner": [
+        {
+          "ok": false,
+          "error": {
+            "code": "internal_error",
+            "message": "[internal_error] internal error: pim owner [owner_mismatch]: owner executable /private/tmp/pim-pk-o_862_3d/py-older-owner/lib/python3.12/site-packages/pim/pim-owner refused: owner version mismatch: the owner executable reports pim version 0.0.9, this binding expects 0.1.0",
+            "details": {},
+            "exitCode": 1
+          }
+        },
+        {
+          "ok": false,
+          "error": {
+            "code": "internal_error",
+            "message": "[internal_error] internal error: pim owner [owner_mismatch]: owner executable /private/tmp/pim-pk-o_862_3d/py-older-owner/lib/python3.12/site-packages/pim/pim-owner refused: owner version mismatch: the owner executable reports pim version 0.0.9, this binding expects 0.1.0",
+            "details": {},
+            "exitCode": 1
+          }
+        }
+      ],
+      "python:old-manifest": [
+        {
+          "ok": false,
+          "error": {
+            "code": "internal_error",
+            "message": "[internal_error] internal error: pim owner [owner_mismatch]: owner executable /private/tmp/pim-pk-o_862_3d/py-old-manifest/lib/python3.12/site-packages/pim/pim-owner refused: owner version mismatch: the package manifest reports owner protocol 4, this binding expects 3",
+            "details": {},
+            "exitCode": 1
+          }
+        },
+        {
+          "ok": false,
+          "error": {
+            "code": "internal_error",
+            "message": "[internal_error] internal error: pim owner [owner_mismatch]: owner executable /private/tmp/pim-pk-o_862_3d/py-old-manifest/lib/python3.12/site-packages/pim/pim-owner refused: owner version mismatch: the package manifest reports owner protocol 4, this binding expects 3",
+            "details": {},
+            "exitCode": 1
+          }
+        }
+      ]
+    },
+    "lifecycle": {
+      "s1": {
+        "stop": {
+          "schema_version": 1,
+          "ok": true,
+          "data": {
+            "was_running": true
+          }
+        },
+        "status_after": {
+          "schema_version": 1,
+          "ok": true,
+          "data": {
+            "endpoint": null,
+            "error": null,
+            "owner": null,
+            "state": "stopped",
+            "store": "/private/tmp/pim-pk-o_862_3d/s1",
+            "store_uuid": "07f8a639-0fb7-4a2c-bfb0-26b200418311"
+          }
+        }
+      },
+      "s2": {
+        "stop": {
+          "schema_version": 1,
+          "ok": true,
+          "data": {
+            "was_running": true
+          }
+        },
+        "status_after": {
+          "schema_version": 1,
+          "ok": true,
+          "data": {
+            "endpoint": null,
+            "error": null,
+            "owner": null,
+            "state": "stopped",
+            "store": "/private/tmp/pim-pk-o_862_3d/s2",
+            "store_uuid": "34a4affc-9b1e-4cee-a6ac-a0a12b72d2a6"
+          }
+        }
+      },
+      "s3": {
+        "stop": {
+          "schema_version": 1,
+          "ok": true,
+          "data": {
+            "was_running": true
+          }
+        },
+        "status_after": {
+          "schema_version": 1,
+          "ok": true,
+          "data": {
+            "endpoint": null,
+            "error": null,
+            "owner": null,
+            "state": "stopped",
+            "store": "/private/tmp/pim-pk-o_862_3d/s3",
+            "store_uuid": "048d295f-e439-4d35-aedb-d139daeb2a1c"
+          }
+        }
+      }
+    }
+  }
+}

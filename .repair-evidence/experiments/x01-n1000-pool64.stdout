@@ -1,0 +1,101 @@
+{
+  "buffer_pool_bytes": 67108864,
+  "build_ms": 12480.046250000001,
+  "commands_applied": 19,
+  "commands_planned": 37,
+  "fault": {
+    "buffer_pool_exhausted": false,
+    "command_index": 19,
+    "command_ms": 78.51374999999999,
+    "commit_outcome_unknown": false,
+    "elapsed_ms": 12479.954666,
+    "error": "Conflict(\"edge 8c448f76ae5d -> ba01a0c02430 (parent-child) would create a cycle\")",
+    "mutations": 100,
+    "phase": "add_edges",
+    "post_commit_checkpoint_failed": false,
+    "wal_bytes_at_fault": 5545946
+  },
+  "fixture": {
+    "blocks": 800,
+    "close_batch": 200,
+    "create_batch": 100,
+    "edge_batch": 100,
+    "edges_planned": 2000,
+    "label_batch": 500,
+    "namespace": "bench",
+    "nodes": 1000,
+    "parent_child": 200,
+    "seed": "0x5eed0b2026",
+    "soft": 900,
+    "waits_for": 100
+  },
+  "layout_after_fault": {
+    "files": [
+      {
+        "bytes": 14774272,
+        "path": "graph.lbug",
+        "sha256": "117190560bb452860168a33f09ef0367d5c35e34f15f9087c9840e85f0cb5c45"
+      },
+      {
+        "bytes": 363,
+        "path": "pim-store.json",
+        "sha256": "fa596c4ac6133aa0f0a46cf652e94c8752670b4cbd8cb89fccd3132df9309c91"
+      }
+    ],
+    "total_bytes": 14774635
+  },
+  "layout_kind": "command-built",
+  "max_threads": 2,
+  "mode": "build",
+  "phases": {
+    "add_edges": {
+      "command_ms": {
+        "first": 959.446917,
+        "last": 997.3328750000001,
+        "max": 997.3328750000001,
+        "p50": 928.140292,
+        "p95": 997.3328750000001
+      },
+      "commands": 9,
+      "ms": 8483.611042,
+      "wal_bytes_after": 5545946
+    },
+    "create_nodes": {
+      "command_ms": {
+        "first": 401.291917,
+        "last": 382.00329100000005,
+        "max": 401.291917,
+        "p50": 379.131208,
+        "p95": 401.291917
+      },
+      "commands": 10,
+      "ms": 3796.230917,
+      "wal_bytes_after": 3841460
+    }
+  },
+  "plan_counts": {
+    "add_edges": {
+      "commands": 20,
+      "mutations": 2000
+    },
+    "closes": {
+      "commands": 5,
+      "mutations": 200
+    },
+    "create_nodes": {
+      "commands": 10,
+      "mutations": 1000
+    },
+    "labels": {
+      "commands": 2,
+      "mutations": 1000
+    }
+  },
+  "plan_sha256": "44d5bcce36c203aa02e0a1f792bd8205ef201536bc30ac13f1bac6e4e84d725a",
+  "reopen_after_fault": {
+    "export_error": null,
+    "journal_iotas": 1900,
+    "ms": 12.717625,
+    "ok": true
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "name": "x11-full-n10000-l500-pool64",
+  "kind": "full",
+  "write_memory": true,
+  "argv": [
+    "./target/release/pim-repair-repro",
+    "build",
+    "target/repair-stores/x11-full",
+    "apps/compat/issue.toml",
+    "10000",
+    "500"
+  ],
+  "env_overrides": [],
+  "started_at": "2026-11-20T16:48:08.968308+00:00",
+  "wall_s": 142.872,
+  "limit_s": 1800,
+  "rss_cap_kb": 2097152,
+  "peak_tree_rss_kb_sampled": 228256,
+  "sample_interval_s": 0.25,
+  "outcome": "exited",
+  "exit_code": 3,
+  "stdout": "x11-full-n10000-l500-pool64.stdout",
+  "stdout_sha256": "b21f5aa7482f64b69092aabbcbfa91f0efdf9b75b30ef18f651cb537cb66ae49",
+  "stderr": "x11-full-n10000-l500-pool64.stderr",
+  "stderr_sha256": "aa63e2901fe90477510ab02102e463eead3c25760339d5f905e869af367c8d25",
+  "rss_timeline": "x11-full-n10000-l500-pool64.rss.tsv",
+  "rss_timeline_sha256": "2a1ab0dbef3ccfe48cc1bf53ac942dd501dd553982403523c388211e2f385481"
+}

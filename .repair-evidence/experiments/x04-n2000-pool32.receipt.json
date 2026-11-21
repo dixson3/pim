@@ -1,0 +1,28 @@
+{
+  "name": "x04-n2000-pool32",
+  "kind": "small",
+  "write_memory": true,
+  "argv": [
+    "./target/release/pim-repair-repro",
+    "build",
+    "target/repair-stores/x04",
+    "apps/compat/issue.toml",
+    "2000",
+    "500"
+  ],
+  "env_overrides": [
+    "BENCH_BUFFER_POOL_BYTES=33554432"
+  ],
+  "started_at": "2026-11-20T16:41:09.660363+00:00",
+  "wall_s": 55.417,
+  "limit_s": 120,
+  "rss_cap_kb": 2097152,
+  "peak_tree_rss_kb_sampled": 152880,
+  "sample_interval_s": 0.25,
+  "outcome": "exited",
+  "exit_code": 3,
+  "stdout": "x04-n2000-pool32.stdout",
+  "stdout_sha256": "d65be66bfa436bd1413a22f1a55947fb9f11ab2fc80ab2f0b10b30eeda0e7e10",
+  "stderr": "x04-n2000-pool32.stderr",
+  "stderr_sha256": "b66ce830c9b5bd29a1113c2ff954df889bb1392a9d0ba4646f22f2f20710dc1f"
+}

@@ -16,7 +16,7 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use pim_core::gate::{self, Outcome, ResolveReport, ShellRunner};
-use pim_core::{ActorId, Error, Journal, Namespace, NodeId, Result, Store};
+use pim_core::{ActorId, CommandStore, Error, Namespace, NodeId, Result};
 use serde_json::{Value, json};
 
 use super::gate_show::{GATE_ARG, render_state, spec_of};
@@ -121,9 +121,9 @@ pub fn run(cx: &mut Context, a: &ResolveOpts) -> Result<(Value, String)> {
     with_store!(&mut cx.handle.opened, s => resolve(a, s, &ns, raw, actor.as_deref()))
 }
 
-fn resolve<J: Journal>(
+fn resolve<S: CommandStore>(
     a: &ResolveOpts,
-    store: &mut Store<J>,
+    store: &mut S,
     ns: &Namespace,
     raw: bool,
     actor: Option<&str>,
@@ -154,12 +154,12 @@ fn resolve<J: Journal>(
     } else {
         gate::check(store, ns, id, by, gate::now_ms())?
     };
-    let human = render_report(&report, &NodeIds::new(store));
+    let human = render_report(&report, &NodeIds::new(store)?);
     Ok((report_json(&report), human))
 }
 
 /// True if a human/external condition is open and resolvable by `by`.
-fn has_reportable<J: Journal>(store: &Store<J>, id: &NodeId, by: &ActorId) -> Result<bool> {
+fn has_reportable<S: CommandStore>(store: &S, id: &NodeId, by: &ActorId) -> Result<bool> {
     let (node, spec) = spec_of(store, id)?;
     let state = gate::gate_state(&node, gate::now_ms())?;
     Ok(spec.conditions.iter().zip(&state.conditions).any(|(c, s)| {
@@ -169,7 +169,7 @@ fn has_reportable<J: Journal>(store: &Store<J>, id: &NodeId, by: &ActorId) -> Re
     }))
 }
 
-fn has_open_commands<J: Journal>(store: &Store<J>, id: &NodeId) -> Result<bool> {
+fn has_open_commands<S: CommandStore>(store: &S, id: &NodeId) -> Result<bool> {
     let (node, _) = spec_of(store, id)?;
     let state = gate::gate_state(&node, gate::now_ms())?;
     Ok(state

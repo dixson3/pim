@@ -1,0 +1,24 @@
+{
+  "name": "x08-import-of-x02-pool64",
+  "kind": "small",
+  "write_memory": true,
+  "argv": [
+    "./target/release/pim-repair-repro",
+    "import",
+    "target/repair-stores/x02-n1000",
+    "target/repair-stores/x08-import"
+  ],
+  "env_overrides": [],
+  "started_at": "2026-11-20T16:45:58.353700+00:00",
+  "wall_s": 1.352,
+  "limit_s": 120,
+  "rss_cap_kb": 2097152,
+  "peak_tree_rss_kb_sampled": 132752,
+  "sample_interval_s": 0.25,
+  "outcome": "exited",
+  "exit_code": 0,
+  "stdout": "x08-import-of-x02-pool64.stdout",
+  "stdout_sha256": "bbd2ca3208d522d78c18ab7d62eaf11ce2eee6295fde7c9329fa37e6e3e49549",
+  "stderr": "x08-import-of-x02-pool64.stderr",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

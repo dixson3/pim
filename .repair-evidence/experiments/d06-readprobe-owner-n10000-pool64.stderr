@@ -1,0 +1,4 @@
+
+thread 'main' (63414469) panicked at crates/pim-regression/src/bin/pim-repair-repro.rs:1069:74:
+connect: DuplicateIdentity { store: "/Users/james/workspace/dixson3/pim-ladybugdb-option-b/target/repair-stores/d06-ro-b", original: "/Users/james/workspace/dixson3/pim-ladybugdb-option-b/target/repair-stores/d06-ro", store_uuid: "5f4b879d-73d3-4582-8f37-44f92946c5c2" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

@@ -1,0 +1,36 @@
+[package]
+name = "pim-owner"
+description = "pim: private per-store LadybugDB owner process, discovery and concurrent clients"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[[bin]]
+name = "pim-owner"
+path = "src/bin/pim-owner.rs"
+
+[dependencies]
+pim-core = { workspace = true }
+pim-ladybug = { path = "../pim-ladybug" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+sha2 = { workspace = true }
+hex = { workspace = true }
+clap = { workspace = true, features = ["env"] }
+gix = { workspace = true }
+libc = "0.2"
+
+[features]
+# Test-only owner fault hooks (exit/hang around commit, lost acknowledgement)
+# driven by PIM_OWNER_FAULT. Never enabled by front ends.
+fault-injection = ["pim-ladybug/fault-injection"]
+
+[dev-dependencies]
+tempfile = { workspace = true }
+# Enable the fault hooks for this crate's own integration tests (and the
+# pim-owner binary those tests spawn).
+pim-owner = { path = ".", features = ["fault-injection"] }

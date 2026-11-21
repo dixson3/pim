@@ -1,6 +1,7 @@
 """plan-005 Issue 3.1 (SC5): `pim.Pim`, the envelope mirror over pim-app.
 
-Generic verbs over SQLite and git stores (write, reopen, read back), app
+Generic verbs over LadybugDB (in-process `ladybug-memory:`) and git stores
+(write, reopen, read back), the refusal of a retired `sqlite:` store, app
 verbs (`run`), builtins and their enablement, and `PimError(code, message)`.
 """
 
@@ -15,8 +16,9 @@ import pytest
 from pim import Pim, PimError
 
 
-def sqlite_store(tmp_path: Path) -> str:
-    return f"sqlite:{tmp_path / 'pim.db'}"
+def memory_store(tmp_path: Path) -> str:
+    """A LadybugDB store owned by the handle (one handle per test)."""
+    return "ladybug-memory:"
 
 
 def git_store(tmp_path: Path) -> str:
@@ -83,8 +85,13 @@ def _verbs_roundtrip(store: str) -> None:
     assert v["node"]["labels"] == ["mem", "y"]
 
 
-def test_verbs_roundtrip_sqlite(tmp_path: Path) -> None:
-    _verbs_roundtrip(sqlite_store(tmp_path))
+def test_retired_sqlite_store_is_refused(tmp_path: Path) -> None:
+    db = tmp_path / "pim.db"
+    for create in (False, True):
+        with pytest.raises(PimError) as ei:
+            open_pim(f"sqlite:{db}", create=create)
+        assert ei.value.code == "unsupported" and "SQLite" in ei.value.message
+    assert not db.exists()
 
 
 def test_verbs_roundtrip_git(tmp_path: Path) -> None:
@@ -99,7 +106,7 @@ def test_verbs_list_matches_methods() -> None:
 
 
 def test_init_and_app_verbs(tmp_path: Path) -> None:
-    p = open_pim(sqlite_store(tmp_path), cwd=tmp_path)
+    p = open_pim(git_store(tmp_path), cwd=tmp_path)
     v = p.init(".", "issue")
     assert v["app"] == "issue" and v["namespace"] == "work"
     assert (tmp_path / ".pim" / "pim.toml").is_file()
@@ -109,7 +116,7 @@ def test_init_and_app_verbs(tmp_path: Path) -> None:
     assert "other" in names and "work" in names
 
 
-@pytest.mark.parametrize("store_fn", [sqlite_store, git_store], ids=["sqlite", "git"])
+@pytest.mark.parametrize("store_fn", [memory_store, git_store], ids=["ladybug-memory", "git"])
 def test_app_verbs_create_claim_ready_close(tmp_path: Path, store_fn) -> None:
     p = open_pim(store_fn(tmp_path))
     p.init(str(tmp_path), "issue")
@@ -142,7 +149,7 @@ def test_app_verbs_create_claim_ready_close(tmp_path: Path, store_fn) -> None:
 
 
 def test_builtin_gate_resolve_run(tmp_path: Path) -> None:
-    p = open_pim(sqlite_store(tmp_path), cwd=tmp_path)
+    p = open_pim(memory_store(tmp_path), cwd=tmp_path)
     p.init(".", "issue")
     spec = {"composition": {"mode": "all"}, "conditions": [{"id": "ok", "kind": "command", "command": "exit 0"}]}
     g = id_of(p.node_create({"kind": "gate", "prop": [f"gate={json.dumps(spec)}"], "prop-str": ["title=g"]}))
@@ -160,7 +167,7 @@ def test_builtin_gate_resolve_run(tmp_path: Path) -> None:
 
 
 def test_builtin_enablement(tmp_path: Path) -> None:
-    p = open_pim(sqlite_store(tmp_path))
+    p = open_pim(memory_store(tmp_path))
     # Unbound namespace: no builtin is enabled.
     with pytest.raises(PimError) as ei:
         p.builtin("readiness")
@@ -180,7 +187,7 @@ def test_builtin_enablement(tmp_path: Path) -> None:
 
 
 def test_errors(tmp_path: Path) -> None:
-    p = open_pim(sqlite_store(tmp_path))
+    p = open_pim(memory_store(tmp_path))
     with pytest.raises(PimError) as ei:
         p.node_show({"id": "0" * 64})
     err = ei.value
@@ -191,7 +198,7 @@ def test_errors(tmp_path: Path) -> None:
 
     # Missing store without `create`.
     with pytest.raises(PimError) as ei:
-        Pim(f"sqlite:{tmp_path / 'missing.db'}", "work")
+        Pim(f"git:{tmp_path / 'missing.git'}", "work")
     assert ei.value.code == "not_found"
 
     with pytest.raises(PimError) as ei:

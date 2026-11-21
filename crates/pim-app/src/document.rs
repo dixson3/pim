@@ -55,8 +55,9 @@
 //! dependency readiness; see [`crate::process`]).
 //!
 //! **Frozen instances** (P4): [`frozen`] restores an instance verbatim into
-//! a SQLite store (C11.2–C11.5), which then becomes its authority (C7.5),
-//! and runs operations on it under one SQLite write transaction (C10.5).
+//! a persistent LadybugDB store (C11.2–C11.5), which then becomes its
+//! authority (C7.5), and runs each operation on it as one serialized
+//! command under the store's exclusive lock (C10.5).
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -427,7 +428,7 @@ impl Instance {
 
     /// Run `f` with a [`Context`] over this instance pinned to its
     /// namespace, app (exact hash) and `actor` (C8.1: the same entry points
-    /// as an opened SQLite/Git store, e.g. `node::run_in`,
+    /// as an opened LadybugDB/Git store, e.g. `node::run_in`,
     /// `appcmd::run_command`, `builtins::run_builtin`).
     ///
     /// If, when `f` returns, the context no longer holds this instance's
@@ -436,9 +437,10 @@ impl Instance {
     /// (namespace, app, `raw`, store), the whole call is **rolled back** to
     /// the journal as it was before the call and refused with
     /// `invalid_args`, whatever `f` returned. Otherwise `f`'s result is
-    /// returned; its writes stand (each verb's own `Store::apply` is
-    /// atomic). Rollback keeps a copy of the journal for the duration of
-    /// the call.
+    /// returned. `f` runs as one complete command ([`Context::transact`]):
+    /// when it fails, none of its writes stand; when it succeeds, all of
+    /// them are committed together. Rollback keeps a copy of the journal
+    /// for the duration of the call.
     pub fn dispatch_as<T>(
         &mut self,
         actor: &str,
@@ -460,7 +462,7 @@ impl Instance {
                 return Err(e.into());
             }
         };
-        let out = f(&mut cx);
+        let out = cx.transact(f);
         let l = &cx.locator;
         let pinned_ok = l.namespace == pinned.namespace
             && l.app == pinned.app
@@ -509,19 +511,29 @@ impl Instance {
         self.dispatch(|cx| crate::builtins::run_builtin(cx, id, args))
     }
 
-    /// The alias map, derived from the store (C4.3).
+    /// The alias map, derived from the store (C4.3), with fallible reads:
+    /// a storage read error is returned, never an empty map.
+    pub fn try_aliases(&self) -> Result<AliasMap, DocumentError> {
+        Ok(AliasMap::derive(&self.store, &self.ns())?)
+    }
+
+    /// The alias map, derived from the store (C4.3). An instance holds the
+    /// in-memory reference store, whose reads cannot fail; a read error
+    /// would be a bug and panics rather than yielding an empty map. Prefer
+    /// [`Instance::try_aliases`] on any fallible path.
     pub fn aliases(&self) -> AliasMap {
-        AliasMap::derive(&self.store, &self.ns())
+        self.try_aliases()
+            .expect("in-memory instance store reads are infallible")
     }
 
     /// The live node with `alias` (`ambiguous_alias` / `unresolved_reference`).
     pub fn node_id(&self, alias: &str) -> Result<NodeId, DocumentError> {
-        self.aliases().node(alias)
+        self.try_aliases()?.node(alias)
     }
 
     /// The live edge with `alias`.
     pub fn edge_id(&self, alias: &str) -> Result<EdgeId, DocumentError> {
-        self.aliases().edge(alias)
+        self.try_aliases()?.edge(alias)
     }
 
     /// Ready node ids, through the bound app's enabled `readiness` builtin
@@ -546,7 +558,7 @@ impl Instance {
     /// shown by full id).
     pub fn ready_aliases(&mut self) -> Result<Vec<String>, DocumentError> {
         let ids = self.ready()?;
-        let map = self.aliases();
+        let map = self.try_aliases()?;
         let mut out: Vec<String> = ids
             .iter()
             .map(|id| map.alias_of(id).unwrap_or_else(|| id.to_hex()))
@@ -597,15 +609,18 @@ pub struct AliasMap {
 
 impl AliasMap {
     /// Fold the carriers in `ns`.
-    pub fn derive<J: Journal>(store: &Store<J>, ns: &Namespace) -> AliasMap {
+    pub fn derive<R: pim_core::GraphRead + ?Sized>(
+        store: &R,
+        ns: &Namespace,
+    ) -> pim_core::Result<AliasMap> {
         let mut map = AliasMap::default();
-        for n in store.nodes(ns).filter(|n| !n.tombstoned) {
+        for n in store.nodes_in(ns)?.into_iter().filter(|n| !n.tombstoned) {
             for l in &n.labels {
                 if let Some(a) = l.strip_prefix(ALIAS_LABEL_PREFIX) {
                     map.nodes.entry(a.to_string()).or_default().push(n.id);
                 }
             }
-            for e in store.projection().edges_out(&n.id) {
+            for e in store.outgoing(&n.id)? {
                 let edge = AliasedEdge {
                     id: e.id,
                     from: e.from,
@@ -631,7 +646,7 @@ impl AliasMap {
         }
         map.malformed.sort_by_key(|m| m.edge.id);
         map.malformed.dedup();
-        map
+        Ok(map)
     }
 
     /// (live nodes, live edges) carrying `alias`.

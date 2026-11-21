@@ -1,0 +1,8 @@
+{
+  "content_sha256": "47e18a3effada4827845d418c0dec5fc7f2fddef31f94fd84af4462ae007a5ff",
+  "events": 8399,
+  "file": ".repair-evidence/fixtures/history-n2000-l500.jsonl",
+  "file_bytes": 2653072,
+  "file_sha256": "47e18a3effada4827845d418c0dec5fc7f2fddef31f94fd84af4462ae007a5ff",
+  "mode": "export"
+}

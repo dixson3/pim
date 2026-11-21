@@ -9,6 +9,15 @@
 //! `raw` for user-namespace work ([`Context::enter_user`]). So an `init` or
 //! `app bind` made through a handle is visible to the next call on the same
 //! handle, exactly as the CLI resolves afresh per invocation.
+//!
+//! Every public verb entry point runs as **one complete command** through
+//! [`Context::transact`]: all of its store writes — several `apply` calls,
+//! `_config` updates (app import/bind, namespace records, lineage) and the
+//! user-namespace writes — are journaled together at the end of the
+//! command, or not at all. Reads inside the command see its own earlier
+//! writes; nothing becomes visible to the journal (or, later, to other
+//! clients) before commit. A command nested inside another runs under a
+//! savepoint.
 
 use std::path::{Path, PathBuf};
 
@@ -37,6 +46,24 @@ pub struct Context {
     pub resolved: Option<Resolved>,
 }
 
+thread_local! {
+    static LAST_RECEIPT: std::cell::RefCell<Option<pim_core::authority::CommandReceipt>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Take (and clear) the durable receipt of the last top-level command this
+/// thread committed through [`Context::transact`] on a journal-authority
+/// store. Front ends call it after a verb to report the receipt; nested
+/// commands (savepoints) never record one.
+pub fn take_last_receipt() -> Option<pim_core::authority::CommandReceipt> {
+    LAST_RECEIPT.with(|r| r.borrow_mut().take())
+}
+
+/// Clear any recorded receipt (before a front-end verb starts).
+pub fn clear_last_receipt() {
+    LAST_RECEIPT.with(|r| *r.borrow_mut() = None);
+}
+
 /// Open the store described by `locator` (discovery starts at `cwd`).
 pub fn open(locator: &StoreLocator, cwd: &Path, mode: OpenMode) -> Result<Context> {
     Context::open(locator, cwd, mode)
@@ -60,7 +87,7 @@ impl Context {
     }
 
     /// Wrap a private in-memory store (plan P2): the same verb, command and
-    /// builtin dispatch as an opened SQLite/Git store, over
+    /// builtin dispatch as an opened LadybugDB/Git store, over
     /// [`Opened::Memory`]. Nothing is discovered or read from disk: the
     /// locator's `store` is ignored, `cwd` is only what gate commands see,
     /// and the replica is the store's own.
@@ -87,6 +114,85 @@ impl Context {
             actor: locator.actor.clone(),
             raw: locator.raw,
             store_uri: handle.uri.to_string(),
+            handle,
+            view,
+            resolved: None,
+        })
+    }
+
+    /// Wrap a caller-supplied reference journal: the same verb, command and
+    /// builtin dispatch over [`Opened::Reference`]. For regression oracles
+    /// only (e.g. the H0 harness's historical SQLite reader, which no
+    /// shipped crate links). Nothing is discovered; `uri` is only the label
+    /// reported as the envelope `store`, never opened.
+    pub fn with_reference(
+        store: pim_core::Store<store::ReferenceJournal>,
+        uri: store::StoreUri,
+        locator: &StoreLocator,
+        cwd: &Path,
+    ) -> Result<Context> {
+        let replica = store.clock().replica().to_string();
+        let handle = StoreHandle {
+            uri,
+            source: store::StoreSource::Reference,
+            replica,
+            local: None,
+            opened: Opened::Reference(store),
+        };
+        let view = with_store!(&handle.opened, s => config::fold(s))?;
+        Ok(Context {
+            locator: StoreLocator {
+                store: None,
+                ..locator.clone()
+            },
+            cwd: cwd.to_path_buf(),
+            actor: locator.actor.clone(),
+            raw: locator.raw,
+            store_uri: handle.uri.to_string(),
+            handle,
+            view,
+            resolved: None,
+        })
+    }
+
+    /// Another client session on the same in-process LadybugDB store (a
+    /// `ladybug-memory:` store, or a persistent store this process owns
+    /// exclusively): its own native connection, writer replica `replica`,
+    /// default actor `actor` and app context, sharing the store object.
+    /// Writes of all sessions serialize on the store's writer lock and each
+    /// command's checks read current committed state. Other backends are
+    /// `unsupported` (an owner-served store gets a new session by opening
+    /// it again).
+    pub fn new_session(&self, replica: &str, actor: Option<String>) -> Result<Context> {
+        let opened = match &self.handle.opened {
+            Opened::Ladybug(l) => {
+                Opened::Ladybug(l.new_session(pim_core::ReplicaId::new(replica))?)
+            }
+            other => {
+                return Err(pim_core::Error::Unsupported(format!(
+                    "a new session on the same handle needs an in-process LadybugDB store, not {}",
+                    other.backend()
+                )));
+            }
+        };
+        let handle = StoreHandle {
+            uri: self.handle.uri.clone(),
+            source: self.handle.source,
+            replica: replica.to_string(),
+            local: self.handle.local.clone(),
+            opened,
+        };
+        let view = with_store!(&handle.opened, s => config::fold(s))?;
+        Ok(Context {
+            locator: StoreLocator {
+                replica: Some(replica.to_string()),
+                actor: actor.clone(),
+                ..self.locator.clone()
+            },
+            cwd: self.cwd.clone(),
+            actor,
+            raw: self.raw,
+            store_uri: self.store_uri.clone(),
             handle,
             view,
             resolved: None,
@@ -139,6 +245,46 @@ impl Context {
         })
     }
 
+    /// Run `f` as one complete application command on this context's store.
+    ///
+    /// With no transaction open: begin, run `f`, commit. Any error from `f`
+    /// or from the commit rolls back every write `f` made (all stages, all
+    /// namespaces) and is returned unchanged. Inside an open transaction
+    /// (a command composed of commands) `f` runs under a savepoint and the
+    /// outer command decides the final outcome. After a rollback the cached
+    /// `_config` view is re-folded from the committed state (best effort;
+    /// the original error is preserved).
+    pub fn transact<T>(&mut self, f: impl FnOnce(&mut Context) -> Result<T>) -> Result<T> {
+        let sp = if self.handle.opened.in_transaction() {
+            Some(self.handle.opened.savepoint()?)
+        } else {
+            self.handle.opened.begin()?;
+            None
+        };
+        let out = f(self);
+        let out = match (out, sp) {
+            (Ok(v), Some(sp)) => self.handle.opened.release(sp).map(|()| v),
+            (Ok(v), None) => self.handle.opened.commit().map(|report| {
+                if let Some(r) = report.receipt {
+                    LAST_RECEIPT.with(|slot| *slot.borrow_mut() = Some(r));
+                }
+                v
+            }),
+            (Err(e), Some(sp)) => {
+                let _ = self.handle.opened.rollback_to(sp);
+                Err(e)
+            }
+            (Err(e), None) => {
+                let _ = self.handle.opened.rollback();
+                Err(e)
+            }
+        };
+        if out.is_err() {
+            let _ = self.refresh();
+        }
+        out
+    }
+
     /// The store handle.
     pub fn opened(&mut self) -> &mut Opened {
         &mut self.handle.opened
@@ -163,7 +309,7 @@ mod tests {
 
     fn locator(dir: &Path) -> StoreLocator {
         StoreLocator {
-            store: Some(format!("sqlite:{}", dir.join("pim.db").display())),
+            store: Some(format!("git:{}", dir.join("pim.git").display())),
             namespace: Some("work".into()),
             actor: Some("tester".into()),
             ..StoreLocator::default()
@@ -207,7 +353,7 @@ mod tests {
         .unwrap();
         crate::app::run_in(
             &AppCommand::Import(crate::app::ImportArgs {
-                file: Path::new(env!("CARGO_MANIFEST_DIR")).join("../pim-cli/apps/guidance.toml"),
+                file: Path::new(env!("CARGO_MANIFEST_DIR")).join("../../apps/guidance.app.edn"),
                 name: None,
                 by: None,
             }),

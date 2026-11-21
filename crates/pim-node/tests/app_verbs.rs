@@ -1,12 +1,14 @@
 //! plan-005 Issue 2.2: app verbs (`run`) and builtins (`builtin`) through
-//! the `#[napi] class Pim`, called as plain Rust against SQLite stores.
+//! the `#[napi] class Pim`, called as plain Rust against durable Git
+//! reference stores (SQLite is retired; a cargo test binary has no bundled
+//! LadybugDB owner — the owner-served path is `tests/ladybug_bindings.rs`).
 
 use pim_core::gate::{self, Condition, GateSpec};
 use pim_node::{OpenOptions, Pim};
 use serde_json::{Value, json};
 
 fn store_in(dir: &std::path::Path) -> String {
-    format!("sqlite:{}", dir.join("pim.db").display())
+    format!("git:{}", dir.join("pim.git").display())
 }
 
 fn open(store: &str, ns: &str, create: bool) -> Pim {

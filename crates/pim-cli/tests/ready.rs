@@ -2,17 +2,17 @@
 //! with pim-core, and read readiness from the store. Since plan-004 `ready`
 //! is the issue app's name for the `readiness` builtin, not a generic verb.
 
-use std::path::Path;
-use std::process::Command;
+mod support;
 
-use pim_core::{AppSpec, Mutation, Namespace, Op, Props, ReplicaId, Store};
-use pim_sqlite::SqliteJournal;
+use std::path::Path;
+
+use pim_core::{AppSpec, Mutation, Namespace, Op, Props};
 use serde_json::{Value, json};
 
-const APP: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/issue.toml");
+const APP: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/compat/issue.toml");
 
 fn pim(cwd: &Path, args: &[&str]) -> (Option<i32>, String) {
-    let out = Command::new(env!("CARGO_BIN_EXE_pim"))
+    let out = support::pim_command()
         .current_dir(cwd)
         .args(args)
         .output()
@@ -26,37 +26,36 @@ fn seeded(dir: &Path) -> [String; 3] {
     let (code, out) = pim(dir, &["--json", "init", "--app", "issue"]);
     assert_eq!(code, Some(0), "{out}");
     let spec = AppSpec::load(APP).unwrap();
-    let journal = SqliteJournal::open(dir.join(".pim/pim.db")).unwrap();
-    let mut s = Store::open(journal, ReplicaId::new("seed"))
-        .unwrap()
-        .with_appspec(spec);
-    let ns = Namespace::new("local");
-    let t = |x: &str| Props::from([("title".to_string(), json!(x))]);
-    let ids = s
-        .apply(
+    support::with_session(&support::project_store(dir), "seed", |s| {
+        s.set_appspec(Some(spec));
+        let ns = Namespace::new("local");
+        let t = |x: &str| Props::from([("title".to_string(), json!(x))]);
+        let ids = s
+            .apply(
+                &ns,
+                vec![
+                    Mutation::create("task", t("blocker")),
+                    Mutation::create("task", t("blocked")),
+                    Mutation::create("gate", t("gate")),
+                ],
+            )
+            .unwrap()
+            .created;
+        s.apply(
             &ns,
             vec![
-                Mutation::create("task", t("blocker")),
-                Mutation::create("task", t("blocked")),
-                Mutation::create("gate", t("gate")),
+                Mutation::edge_add(ids[1], ids[0], "blocks", Props::new()),
+                Mutation::on(
+                    ids[2],
+                    Op::LabelAdd {
+                        label: "await:human".into(),
+                    },
+                ),
             ],
         )
-        .unwrap()
-        .created;
-    s.apply(
-        &ns,
-        vec![
-            Mutation::edge_add(ids[1], ids[0], "blocks", Props::new()),
-            Mutation::on(
-                ids[2],
-                Op::LabelAdd {
-                    label: "await:human".into(),
-                },
-            ),
-        ],
-    )
-    .unwrap();
-    [0, 1, 2].map(|i| ids[i].to_hex())
+        .unwrap();
+        [0, 1, 2].map(|i| ids[i].to_hex())
+    })
 }
 
 #[test]
@@ -147,7 +146,7 @@ fn generic_ready_removed_app_without_builtin() {
 #[test]
 fn generic_ready_removed_from_help() {
     let empty = tempfile::tempdir().unwrap();
-    let out = Command::new(env!("CARGO_BIN_EXE_pim"))
+    let out = support::pim_command()
         .current_dir(empty.path())
         .arg("--help")
         .output()

@@ -79,13 +79,16 @@ Apps are resolved only from a closed catalog. A document never names a path or U
 `.toml`, `.edn` or `.pim`. Loading never reads other files or the network. The catalog is:
 
 1. on resume or update, the app already bound in the instance's own `_config` journal;
-2. otherwise, the embedded shipped apps (`issue`, `guidance`, `provenance`, `process`) plus any
-   app documents the caller passes explicitly (`--app-file`, TOML or EDN).
+2. otherwise, the shipped apps (`issue`, `guidance`, `provenance`, `process`), compiled from
+   the [bundled EDN definitions](#bundled-apps), plus any app documents the caller passes
+   explicitly (`--app-file`, TOML or EDN).
 
 Without a hash pin, the single catalog entry with that name is used. If several entries share
-the name, the result is `app_ambiguous`; if none matches, `app_unresolved`. Passing an EDN
-`issue` app with `--app-file` therefore needs an `:app_hash` pin, because the embedded TOML
-`issue` app is always in the catalog (see [operations.md](operations.md#errors)).
+the name, the result is `app_ambiguous`; if none matches, `app_unresolved`. Entries are
+unique by name and hash, so an `--app-file` that compiles to the same canonical TOML as the
+shipped app is the same entry. A *different* `issue` document passed with `--app-file`, such as
+the pre-EDN `apps/compat/issue.toml`, needs an `:app_hash` pin, because the shipped `issue` app
+is always in the catalog (see [operations.md](operations.md#errors)).
 
 ## EDN profile
 
@@ -261,6 +264,67 @@ Two checks are not done when an app is compiled. They run when a definition is r
 the app: the vocabulary checks (`vocabulary_mismatch`, `form_name_collision`) and
 `reserved_label_set`, which refuses an app that declares a label set named `pim-alias`.
 
+### Bundled apps
+
+The shipped apps are authored as `:app-definition` documents in `apps/`. These files are
+the only authoritative definitions. They are embedded in the library, CLI and bindings by
+`crates/pim-document/src/bundled.rs`, and each is compiled once, with the compiler above, to
+canonical AppSpec TOML.
+
+| File | App | Role |
+| :-- | :-- | :-- |
+| `apps/issue.app.edn` | `issue` | issue tracking: tasks, epics, gates, readiness |
+| `apps/guidance.app.edn` | `guidance` | rules and guidance with supersession |
+| `apps/provenance.app.edn` | `provenance` | claims, sources and evidence |
+| `apps/process.app.edn` | `process` | process definitions and bounded runs ([process-profile.md](process-profile.md)) |
+| `apps/_config.app.edn` | `_config` | internal: how the reserved `_config` namespace stores app metadata and bindings (kinds `appspec`, `binding`, `settings`, `namespace` and their required props). It is not a schema for every AppSpec field |
+
+EDN is the bundled **default source**. Stored and runtime identity are unchanged: the
+compiled canonical TOML is what `pim init`, `pim app import` and document instantiation
+store, and the app hash is the BLAKE2b-256 of those exact bytes (ADR 0012). The SHA-256 of
+the EDN source is recorded as the optional `edn_source_sha256` prop. Explicit TOML input
+still works (`pim app import X.toml`, `pim init --app X.toml`, `--app-file X.toml`). The
+pre-EDN TOML files are kept, byte-exact, under `apps/compat/` as compatibility and
+regression fixtures; they are not loaded as defaults.
+
+Because the stored document changed from the hand-written TOML to the compiled TOML, every
+shipped hash changed:
+
+| App | Old (raw TOML, `apps/compat/`) | New (canonical compiled TOML) |
+| :-- | :-- | :-- |
+| `issue` | `6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5` | `bc4ad21526ca8df47c28bde93bf5d0d48f04f1d654d5e2d0d69c344d40dab505` |
+| `guidance` | `5a9e4a8cca06ef59757657bbf8a3db49059788c283630a7ce0d36b9549764187` | `dadb6903c34dd1f903c1d43491ddedf07763b8526d716e763278a0905d784ae7` |
+| `provenance` | `0ea5031f1a97a6b201417315bf880bb6fc8d52b513515c84808b4377734ebfa5` | `b8117069592ed0c3b7abe334b2893617627103ee6b8fee34e027a17ee979f334` |
+| `process` | `35123b87035d45af01673932076fd5b27167cb17ed5dc81642ce8f6279ea9120` | `c306a45c2608c781ea54acd690cda8eb15959c9a47af6d18963b09f31d56095e` |
+
+`_config` is never imported into a store, so it has no stored hash; only its AppSpec is used.
+
+- Existing stores and instance files carry their own stored AppSpec bytes and hashes, which
+  stay authoritative when reopened. They are never rewritten or rebound.
+- A definition pinned to an old hash (`{:app issue :app_hash "6756aa8d…"}`) is refused with
+  `app_hash_mismatch` against the defaults. Pass the old document with
+  `--app-file apps/compat/issue.toml` (or the original TOML file).
+- `pim init --app issue` on a namespace bound to the old document is refused with `conflict`.
+  A refused `init` imports no spec and writes no journal entries; it changes no binding and
+  not `.pim/pim.toml`. Opening the store can still create an empty store (now the implicit
+  LadybugDB store; `.pim/pim.db` before SQLite was retired).
+  `--force` rebinds explicitly.
+
+To regenerate or check a bundled file:
+
+```sh
+pim doc app-export apps/compat/X.toml --out apps/X.app.edn   # canonical EDN from a TOML spec
+pim doc app-compile apps/X.app.edn                            # canonical TOML, `# app_hash` on stderr
+```
+
+`app-export --out` currently leaves an empty `apps/X.app.edn.lock` next to the output; delete
+it. The test `bundled_edn_defaults_equal_the_previous_toml` in
+`crates/pim-document/tests/appdef.rs` checks every bundled file. It checks that the file
+compiles to the same typed AppSpec as its `apps/compat/` TOML, and that the file is exactly
+that spec's canonical export. It also checks that the compiled TOML is a fixpoint and that the
+hash is the hash of the compiled TOML. [apps/README.md](../../apps/README.md) has the
+details.
+
 ## Aliases and identity
 
 An **alias** is the source name of a declaration. It must match
@@ -300,8 +364,10 @@ forms do **not** affect it. A reformatted document, or the same plan written wit
 instead of `issue`/`depends-on`, has the same semantic hash and a different source hash.
 
 For an EDN app-definition, the **app hash** is the BLAKE2b-256 of the *generated canonical
-TOML*. An EDN `issue` app that is semantically equal to `apps/issue.toml` therefore has a
-different hash from the shipped app (`bc4ad215…` versus `6756aa8d…`). The EDN source's SHA-256
+TOML*. This is also the hash of the shipped apps, which are compiled from
+[bundled EDN](#bundled-apps). An app that is semantically equal to the pre-EDN
+`apps/compat/issue.toml` therefore has a different hash from that file (`bc4ad215…` versus
+`6756aa8d…`). The EDN source's SHA-256
 is kept as the optional `edn_source_sha256` prop on the stored app; the first recorded source
 wins.
 

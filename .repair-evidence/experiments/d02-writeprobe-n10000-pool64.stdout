@@ -1,0 +1,14 @@
+{
+  "buffer_pool_bytes": 67108864,
+  "history_events": 30000,
+  "history_sha256": "0f7f3c0bf210cc983d14daa26827a1c8d9fdcba77725b9c2012c9ef8454897e2",
+  "import": {
+    "error": "Native(Query execution failed: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!)",
+    "ms": 4157.9800000000005,
+    "ok": false,
+    "rss_kb_after": 212368
+  },
+  "max_threads": 2,
+  "mode": "writeprobe",
+  "rss_kb_start": 34352
+}

@@ -1,0 +1,28 @@
+{
+  "name": "x05-n2000-pool48",
+  "kind": "small",
+  "write_memory": true,
+  "argv": [
+    "./target/release/pim-repair-repro",
+    "build",
+    "target/repair-stores/x05",
+    "apps/compat/issue.toml",
+    "2000",
+    "500"
+  ],
+  "env_overrides": [
+    "BENCH_BUFFER_POOL_BYTES=50331648"
+  ],
+  "started_at": "2026-11-20T16:42:22.471796+00:00",
+  "wall_s": 63.837,
+  "limit_s": 120,
+  "rss_cap_kb": 2097152,
+  "peak_tree_rss_kb_sampled": 209328,
+  "sample_interval_s": 0.25,
+  "outcome": "exited",
+  "exit_code": 0,
+  "stdout": "x05-n2000-pool48.stdout",
+  "stdout_sha256": "be37dbbd7edd1727434085a8452db771691e1af60cf6443c9282e774c3cbcaa0",
+  "stderr": "x05-n2000-pool48.stderr",
+  "stderr_sha256": "58ca069df81dec12b6ef94532703c290470567dfafdc0a048bbdd51ab214a875"
+}

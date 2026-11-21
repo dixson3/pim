@@ -1,0 +1,29 @@
+{
+  "name": "d01-refhist-n10000-edges",
+  "kind": "other",
+  "write_memory": false,
+  "argv": [
+    "./target/release/pim-repair-repro",
+    "refhist",
+    "apps/compat/issue.toml",
+    "10000",
+    "500",
+    "edges",
+    "target/repair-stores/d01-history-n10000-edges.jsonl"
+  ],
+  "env_overrides": [],
+  "started_at": "2026-11-20T17:07:38.981341+00:00",
+  "wall_s": 1.897,
+  "limit_s": 120,
+  "rss_cap_kb": 2097152,
+  "peak_tree_rss_kb_sampled": 114256,
+  "sample_interval_s": 0.25,
+  "outcome": "exited",
+  "exit_code": 0,
+  "stdout": "d01-refhist-n10000-edges.stdout",
+  "stdout_sha256": "1ec96a7e0a99638c48ff35b105dabb4a225a477e4ea201514f356c0024bf0a04",
+  "stderr": "d01-refhist-n10000-edges.stderr",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "rss_timeline": "d01-refhist-n10000-edges.rss.tsv",
+  "rss_timeline_sha256": "f6c7b10f7d507b94aea8c841878117c1903fb3dbfcc3fcf7891a893e408a324c"
+}

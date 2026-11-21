@@ -1,0 +1,27 @@
+{
+  "scenario": "S06-ack-ordering-fault-points",
+  "attempt": 1,
+  "kind": "scenario",
+  "argv": [
+    "uv",
+    "run",
+    "--no-project",
+    "scripts/repair/wal-proof/scenarios.py",
+    "S06-ack-ordering-fault-points",
+    "/private/tmp/claude-501/-Users-james-workspace-dixson3-pim-ladybugdb-option-b/fa2a8dd8-88d1-48ee-8d46-30a0bcf6483c/scratchpad/work/S06-ack-ordering-fault-points"
+  ],
+  "started_at": "2026-11-21T00:17:23.577827+00:00",
+  "wall_s": 5.569,
+  "limit_s": 120,
+  "rss_cap_kb": 2097152,
+  "peak_tree_rss_kb_sampled": 135840,
+  "sample_interval_s": 0.1,
+  "outcome": "exited",
+  "exit_code": 0,
+  "stdout": "S06-ack-ordering-fault-points.a1.stdout",
+  "stdout_sha256": "df065ce6187f0ecdae9c37c1f8df8ea50ef9f8867b2b52dd326b5906bf6ae5e3",
+  "stderr": "S06-ack-ordering-fault-points.a1.stderr",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "rss_timeline": "S06-ack-ordering-fault-points.a1.rss.tsv",
+  "rss_timeline_sha256": "1041039eb106b973ddfce49c36cfdf8a20c4dd187dd0eb815d681f56ea774cb0"
+}

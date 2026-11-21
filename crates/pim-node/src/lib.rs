@@ -6,7 +6,7 @@
 //!
 //! ```js
 //! const { Pim } = require("./pim.node");
-//! const pim = Pim.open("sqlite:/tmp/pim.db", "work", { actor: "me", create: true });
+//! const pim = Pim.open("ladybug:/tmp/pim-store", "work", { actor: "me", create: true });
 //! pim.init("/tmp", "issue");
 //! const { node } = pim.nodeCreate({ kind: "task", "prop-str": ["title=hi"] });
 //! pim.nodeShow({ id: node.id });
@@ -23,11 +23,12 @@
 //! doc("ready", { file: "run.db", frozen: true });     // a frozen store
 //! ```
 //!
-//! The original low-level API over `pim-core` + `pim-sqlite` is kept:
+//! The original low-level API (raw mutations, point reads), now over
+//! LadybugDB (SQLite is retired; a SQLite file is refused unchanged):
 //!
 //! ```js
 //! const { PimStore } = require("./pim.node");
-//! const store = PimStore.open("/tmp/pim.db");          // or ":memory:"
+//! const store = PimStore.open("/tmp/pim-store");       // or ":memory:"
 //! const id = store.create("issue", { title: "hello" });
 //! store.apply([{ target: id, op: { op: "label_add", label: "x" } }]);
 //! store.get(id);                                        // Node JSON or null
@@ -48,6 +49,6 @@ pub mod facade;
 mod binding;
 
 #[cfg(feature = "napi")]
-pub use binding::{OpenOptions, Pim, PimStore, doc};
+pub use binding::{OpenOptions, Pim, PimStore, doc, native_identity};
 
 pub use facade::Facade;

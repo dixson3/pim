@@ -1,0 +1,26 @@
+{
+  "name": "d04-repoproto-n2000",
+  "kind": "small",
+  "write_memory": true,
+  "argv": [
+    "./target/release/pim-repair-repro",
+    "repoproto",
+    ".repair-evidence/fixtures/history-n2000-l500.jsonl",
+    "apps/compat/issue.toml"
+  ],
+  "env_overrides": [],
+  "started_at": "2026-11-20T17:10:21.903653+00:00",
+  "wall_s": 1.341,
+  "limit_s": 120,
+  "rss_cap_kb": 2097152,
+  "peak_tree_rss_kb_sampled": 155328,
+  "sample_interval_s": 0.25,
+  "outcome": "exited",
+  "exit_code": 0,
+  "stdout": "d04-repoproto-n2000.stdout",
+  "stdout_sha256": "2bac783e1c02495567a3e4a242eca9f21dd3c95c73dfaab084f0f949928b8d48",
+  "stderr": "d04-repoproto-n2000.stderr",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "rss_timeline": "d04-repoproto-n2000.rss.tsv",
+  "rss_timeline_sha256": "ff851e0b2a71ca60f10ec1d402f7e7c4c253e2d36a8ce2140262f4a1f2779f77"
+}

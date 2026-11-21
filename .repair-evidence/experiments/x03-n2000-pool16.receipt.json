@@ -1,0 +1,28 @@
+{
+  "name": "x03-n2000-pool16",
+  "kind": "small",
+  "write_memory": true,
+  "argv": [
+    "./target/release/pim-repair-repro",
+    "build",
+    "target/repair-stores/x03",
+    "apps/compat/issue.toml",
+    "2000",
+    "500"
+  ],
+  "env_overrides": [
+    "BENCH_BUFFER_POOL_BYTES=16777216"
+  ],
+  "started_at": "2026-11-20T16:41:00.797736+00:00",
+  "wall_s": 0.806,
+  "limit_s": 120,
+  "rss_cap_kb": 2097152,
+  "peak_tree_rss_kb_sampled": 69792,
+  "sample_interval_s": 0.25,
+  "outcome": "exited",
+  "exit_code": 3,
+  "stdout": "x03-n2000-pool16.stdout",
+  "stdout_sha256": "63f9458ed873fd6cf067ffa72950749092712378b59d41071fd647454ceeed03",
+  "stderr": "x03-n2000-pool16.stderr",
+  "stderr_sha256": "26388a0f91ed31e4bee3fa994017179b8806af366730db0ffbb96b20ce58d21a"
+}

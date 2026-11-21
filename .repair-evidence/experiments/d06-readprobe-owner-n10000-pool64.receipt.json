@@ -1,0 +1,29 @@
+{
+  "name": "d06-readprobe-owner-n10000-pool64",
+  "kind": "small",
+  "write_memory": false,
+  "argv": [
+    "./target/release/pim-repair-repro",
+    "readprobe",
+    "target/repair-stores/d03-w256",
+    "target/repair-stores/d06-ro",
+    "apps/compat/issue.toml",
+    "owner",
+    "/Users/james/workspace/dixson3/pim-ladybugdb-option-b/target/release/pim-owner"
+  ],
+  "env_overrides": [],
+  "started_at": "2026-11-20T17:11:52.496702+00:00",
+  "wall_s": 53.075,
+  "limit_s": 120,
+  "rss_cap_kb": 2097152,
+  "peak_tree_rss_kb_sampled": 153648,
+  "sample_interval_s": 0.25,
+  "outcome": "exited",
+  "exit_code": 101,
+  "stdout": "d06-readprobe-owner-n10000-pool64.stdout",
+  "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderr": "d06-readprobe-owner-n10000-pool64.stderr",
+  "stderr_sha256": "ccbffceb68e806aaec3e76c4652b8644380769b80731cebda0f270ff6cd687e2",
+  "rss_timeline": "d06-readprobe-owner-n10000-pool64.rss.tsv",
+  "rss_timeline_sha256": "dfa6449a34e1d1626e2e99f52f36cb0d80227d5fa171b3e4b6b04e4011db9dc8"
+}

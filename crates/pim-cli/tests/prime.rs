@@ -1,8 +1,9 @@
 //! `pim prime` end-to-end: works before any store exists, and summarizes a
 //! store once a formula has been poured into it.
 
+mod support;
+
 use serde_json::Value;
-use std::process::Command;
 
 const FORMULA: &str = r#"
 formula = "demo"
@@ -16,7 +17,7 @@ needs = ["a"]
 "#;
 
 fn pim(dir: &std::path::Path, args: &[&str]) -> std::process::Output {
-    Command::new(env!("CARGO_BIN_EXE_pim"))
+    support::pim_command()
         .current_dir(dir)
         .args(args)
         .output()

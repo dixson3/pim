@@ -1,0 +1,115 @@
+{
+  "app_owner_readiness": {
+    "budget_s": 25,
+    "calls": {
+      "incoming": 6765,
+      "merge_record": 0,
+      "node": 6172,
+      "outgoing": 6178,
+      "scan_nodes": 20,
+      "total": 19135
+    },
+    "error": "Internal(\"diagnostic deadline reached\")",
+    "human_bytes": null,
+    "json_bytes": null,
+    "ms": 25002.8945,
+    "ok": false
+  },
+  "buffer_pool_bytes": 67108864,
+  "client_rss_kb": 31744,
+  "copy_ms": 0.792375,
+  "mode": "readprobe",
+  "multi_owner_rss_kb": {
+    "owners": [
+      {
+        "pid": 27255,
+        "reads_ok": 100,
+        "store": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b/target/repair-stores/d07-ro",
+        "visible_nodes": 10000
+      },
+      {
+        "pid": 27582,
+        "reads_ok": 100,
+        "store": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b/target/repair-stores/d07-ro-x0",
+        "visible_nodes": 10000
+      },
+      {
+        "pid": 27586,
+        "reads_ok": 100,
+        "store": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b/target/repair-stores/d07-ro-x1",
+        "visible_nodes": 2000
+      }
+    ],
+    "per_owner": [
+      62896,
+      100128,
+      96400
+    ],
+    "total": 259424
+  },
+  "owner_cold_start_connect_ms": {
+    "max": 202.820875,
+    "mean": 116.522597,
+    "n": 3,
+    "p50": 74.803166,
+    "p95": 202.820875
+  },
+  "owner_core_readiness": {
+    "budget_s": 25,
+    "calls": {
+      "incoming": 6750,
+      "merge_record": 0,
+      "node": 6160,
+      "outgoing": 6165,
+      "scan_nodes": 20,
+      "total": 19095
+    },
+    "error": "Internal(\"diagnostic deadline reached\")",
+    "ms": 25002.234333,
+    "nodes_evaluated": null,
+    "ok": false,
+    "ready": null
+  },
+  "owner_full_scan": {
+    "ms": 680.125042,
+    "visible_nodes": 10000
+  },
+  "owner_point": {
+    "incoming": {
+      "max": 2.2098750000000003,
+      "mean": 0.3940579399999999,
+      "n": 100,
+      "p50": 0.33025,
+      "p95": 0.586375,
+      "p99": 0.723583
+    },
+    "merge_record": {
+      "max": 3.289375,
+      "mean": 3.1470178900000003,
+      "n": 100,
+      "p50": 3.1449999999999996,
+      "p95": 3.222042,
+      "p99": 3.282792
+    },
+    "node": {
+      "max": 3.393625,
+      "mean": 3.17138871,
+      "n": 100,
+      "p50": 3.1580000000000004,
+      "p95": 3.3047910000000003,
+      "p99": 3.348458
+    },
+    "outgoing": {
+      "max": 1.002125,
+      "mean": 0.32893968000000007,
+      "n": 100,
+      "p50": 0.320167,
+      "p95": 0.3515,
+      "p99": 0.377917
+    }
+  },
+  "owner_rss_kb_after_reads": 114816,
+  "owner_rss_kb_idle": 74352,
+  "section": "owner",
+  "source_store": "target/repair-stores/d03-w256"
+}

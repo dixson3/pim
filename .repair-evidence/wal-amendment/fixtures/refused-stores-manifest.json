@@ -1,0 +1,54 @@
+{
+  "archive_sha256": "dcefd95f721f88f57c56b8554fcbca7cf3e54773b0d3626a691f7ea1be641873",
+  "members": {
+    "refused-91357-r3/graph.lbug": {
+      "sha256": "67eda12673349222c3c77c0a286ad36ad74391ce66acc491754b3193d73be195",
+      "bytes": 6565888
+    },
+    "refused-91357-r3/graph.lbug.wal": {
+      "sha256": "7c08abe21333d6bec1b8a8878705d309f693653c3c7f8b1b83e30532a3aaed02",
+      "bytes": 597315
+    },
+    "refused-91357-r3/ACKED": {
+      "sha256": "0cf821a18bd8f0902e70fae7a90edc6803010746599aeb411877913f97c56d4a",
+      "bytes": 13
+    },
+    "refused-91357-r3/pim-store.json": {
+      "sha256": "3a38921bce2e2ce70acfdb98d867895b95786dfa1f494d51ea5f7322f35b9357",
+      "bytes": 363
+    },
+    "refused-91451-r1/graph.lbug": {
+      "sha256": "a2e91c488f15b4b17b7a80d3a85c6ea84d773102849a83ed9cd725dd36a1b933",
+      "bytes": 1802240
+    },
+    "refused-91451-r1/graph.lbug.wal": {
+      "sha256": "07fd970301ac6592083c0c8cc7eccc31346f9281a21791d498c2cd9f5b899599",
+      "bytes": 185156
+    },
+    "refused-91451-r1/ACKED": {
+      "sha256": "4b3db686c5df4fe672693ccbcb5e3cb49ed888b27df5a01bbac4b36c30462d32",
+      "bytes": 12
+    },
+    "refused-91451-r1/pim-store.json": {
+      "sha256": "f9a424c4067063e31d252c0cd15f5d11fe5c6917c8916c5f82f9c3cc67ef54eb",
+      "bytes": 363
+    },
+    "refused-91508-r3/graph.lbug": {
+      "sha256": "f9e4c5fc260b4d850c9dadeaa27c93bac3a277baf07d0a234a9c3b6039d83f80",
+      "bytes": 6848512
+    },
+    "refused-91508-r3/graph.lbug.wal": {
+      "sha256": "c48a7d0593a7cadd3c4d1148686cad3d71ba279d428205a95279af757d586cac",
+      "bytes": 722266
+    },
+    "refused-91508-r3/ACKED": {
+      "sha256": "9854b964440cfdb239f856aa7124a4c6e022cf62b841a54e0bf94978d6e2a2a8",
+      "bytes": 13
+    },
+    "refused-91508-r3/pim-store.json": {
+      "sha256": "8ad60adf42a4e58ae483914f12b8db1a96f17747283d29c4a8a61450f0caacd7",
+      "bytes": 363
+    }
+  },
+  "provenance": "Matched retained WAL/ACKED/metadata and graph hashes from blocked repair attempt; synthetic crash fixtures, never opened during planning."
+}

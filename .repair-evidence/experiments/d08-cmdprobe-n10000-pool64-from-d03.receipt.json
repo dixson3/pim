@@ -1,0 +1,29 @@
+{
+  "name": "d08-cmdprobe-n10000-pool64-from-d03",
+  "kind": "small",
+  "write_memory": true,
+  "argv": [
+    "./target/release/pim-repair-repro",
+    "writeprobe",
+    "target/repair-stores/d01-history-n10000-edges.jsonl",
+    "target/repair-stores/d08-c64",
+    "apps/compat/issue.toml",
+    "10000",
+    "target/repair-stores/d03-w256"
+  ],
+  "env_overrides": [],
+  "started_at": "2026-11-20T17:15:59.060167+00:00",
+  "wall_s": 101.145,
+  "limit_s": 120,
+  "rss_cap_kb": 2097152,
+  "peak_tree_rss_kb_sampled": 220896,
+  "sample_interval_s": 0.25,
+  "outcome": "exited",
+  "exit_code": 0,
+  "stdout": "d08-cmdprobe-n10000-pool64-from-d03.stdout",
+  "stdout_sha256": "20020b853054eeec65acff28fcc29d7e6ed8496657f6c9afa7a54d3fb8a0bf98",
+  "stderr": "d08-cmdprobe-n10000-pool64-from-d03.stderr",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "rss_timeline": "d08-cmdprobe-n10000-pool64-from-d03.rss.tsv",
+  "rss_timeline_sha256": "9e77f2a1cb52f53378d9f8f1d9ef33e93ab345b34865a554290e37103163242b"
+}

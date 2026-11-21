@@ -1,9 +1,24 @@
 # Document roles and persistence
 
 This page explains the three kinds of PIM EDN document, the operations that move between them,
-and how an instance is kept safe on disk and in SQLite. Everything here is **implemented** in
-the reviewed working tree on baseline `d60bacc`, which is not yet committed. Command spellings
-are in [operations.md](operations.md).
+and how an instance is kept safe on disk and in a frozen store. Everything here is
+**implemented** in the reviewed working tree on baseline `d60bacc`, which is not yet
+committed. Command spellings are in [operations.md](operations.md).
+
+> **Storage update (plan `ladybugdb-option-b`, 2026-11-17).** Frozen stores are LadybugDB
+> stores now. SQLite is retired; a pre-existing SQLite frozen file is refused with
+> `unsupported` and left unchanged. The semantics below are unchanged: verbatim freeze, the
+> restore check order, the destination states, one atomic write per operation, fresh writer
+> replicas, and the frozen store as authority. The mechanism differs:
+> - a frozen operation runs under the owner protocol's **exclusive maintenance lock** instead
+>   of SQLite `BEGIN IMMEDIATE`, and imports exactly the new original events in one native
+>   transaction;
+> - an absent restore destination is built in a private staging directory and published
+>   with the crash-safe no-clobber protocol;
+> - an existing destination is compared through a read-only native open.
+>
+> A store served by a live owner is `lock_unavailable` to frozen operations until
+> `pim owner stop`. See [ADR 0006](../adr/0006-storage-backends.md), Amendment 1.
 
 ## Three roles
 
@@ -52,7 +67,8 @@ no sidecar.
   lineage metadata really live in the journal, as props on the `_config` binding node:
   `document_instance_id`, `document_definition_id`, `document_semantic_sha256`,
   `document_source_sha256`, `document_source` and `document_definition`, the last applied
-  semantic form. They therefore survive freezing to SQLite with no schema change (decision B-1).
+  semantic form. They therefore survived freezing to SQLite, and now survive freezing to a
+  LadybugDB store, with no schema change (decision B-1).
 - **No alias table.** Aliases are derived from the journal's alias carriers each time.
 
 The digests give **integrity, not authenticity**. A self-consistent forged file, with every
@@ -168,12 +184,12 @@ Temp-file replacement on its own is not concurrency control.
 
 ## Freeze
 
-`freeze INST DB` copies the instance's journal **verbatim** into SQLite. Iotas, ids, actors,
+`freeze INST DB` copies the instance's journal **verbatim** into a LadybugDB store. Iotas, ids, actors,
 timestamps, app binding and lineage are kept exactly, and nothing is re-applied or re-stamped.
 DB must be a new path or an existing empty store. The instance file is read under its lock and
 is **not changed**.
 
-After a freeze, **the SQLite store is the instance's authority**. The file is still valid, but it
+After a freeze, **the frozen store is the instance's authority**. The file is still valid, but it
 is no longer authoritative. Writing to both creates a fork. Every `pim doc` writer session uses a
 fresh replica, so `pim doc` writes to the two copies never collide on stamps. Generic `pim run`
 writes reuse the handle's configured replica, so forked copies written that way can collide (see
@@ -181,22 +197,23 @@ writes reuse the handle's configured replica, so forked copies written that way 
 
 ### Operating on a frozen store
 
-`pim doc --frozen OP DB ...` runs the same operations on the SQLite store. Each write is one
-SQLite write transaction (`BEGIN IMMEDIATE`) that replays the whole store to catch up, checks
-the closure and the optional `--expected-frontier`, runs the operation through the app's
-dispatch, and then appends exactly the new events. Separate handles and processes therefore
+`pim doc --frozen OP DB ...` runs the same operations on the frozen store. Each write runs under
+the store's exclusive lock: it reads the whole store to catch up, checks the closure and the
+optional `--expected-frontier`, runs the operation through the app's dispatch, and then
+imports exactly the new events in one native transaction (`--lock-timeout-ms` bounds the wait;
+a store served by a live owner is `lock_unavailable`). Separate handles and processes therefore
 serialize. Each writer session has a fresh replica, and the clock continues above the restored
 maximum. `--frozen export DB` gives the instance document back; when nothing changed it is
 byte-identical to the frozen file.
 
-Generic verbs on the frozen store (`pim --store sqlite:DB ...`) are **not** protected in this
-way. See [limits.md](limits.md). The process `run` verb is a partial exception: its writes use
-the same kind of serializing write transaction, but with the handle's configured replica
-(`--replica`, else `.pim/pim.toml`, else `local`) rather than a fresh one per session.
+Generic verbs on the frozen store (`pim --store ladybug:DB ...`) go through the store's owner:
+each command is one serialized owner transaction, but without the instance closure and
+frontier checks or a fresh replica per session. See [limits.md](limits.md). They use the
+handle's configured replica (`--replica`, else `.pim/pim.toml`, else `local`).
 
 ## Restore
 
-`restore INST DB` restores an instance document into SQLite. It checks the document completely
+`restore INST DB` restores an instance document into a LadybugDB store. It checks the document completely
 before touching the destination, and it reports the **first** failure only:
 
 | Step | Check | Code |
@@ -221,37 +238,37 @@ other but the ids are forged.
 | Destination | Outcome |
 | :-- | :-- |
 | path absent | created and restored (see crash boundaries) |
-| existing store, empty | restored in one SQLite transaction |
+| existing store, empty | restored in one native transaction |
 | an event stamp present in both, with different content | `restore_conflict` (takes precedence) |
 | exactly the same events as the document | `already_restored`: success, nothing written |
 | anything else non-empty (subset, superset, unrelated data) | `destination_not_empty`; merging is out of scope |
 
-An existing path must first pass the existing SQLite safe-open rules, so only a recognized
-current store is accepted. On every refusal the destination is unchanged, because all checks run
-before the single write transaction.
+An existing path must first pass the LadybugDB safe-open rules (format envelope, header and
+storage version, no symlink alias tricks), so only a recognized current store is accepted; a
+SQLite file is refused `unsupported`. On every refusal the destination is unchanged, because
+all checks run before the single write transaction, and the comparison uses a read-only open.
 
 **Crash boundaries.**
 
-- **Absent path.** PIM never half-creates the store. It creates and fills it under a temporary
-  sibling name, `.<name>.restore-<uuid>.tmp`, closes it, then publishes it with a no-clobber
-  hard link. A crash leaves the path absent or fully restored. A concurrent restorer that loses
+- **Absent path.** PIM never half-creates the store. It creates and fills it in a private
+  staging directory, closes and checkpoints it, then publishes it with the crash-safe
+  no-clobber protocol. A crash leaves the path absent or fully restored. A concurrent restorer that loses
   the publish race compares against the winner's complete store and gets `already_restored` or
   the refusal from the table above.
 - **Existing empty store.** The restore is one transaction: all or nothing.
-- **Leftover temp file.** A crash before publishing can leave the temporary file behind. It is
-  never adopted, and it is not cleaned up automatically, because it cannot be told apart from a
-  live restorer's file.
+- **Leftover staging directory.** A crash before publishing can leave the staging directory
+  behind. It is never adopted, and it is not cleaned up automatically, because it cannot be
+  told apart from a live restorer's.
 
-Old events are never sent through the normal write path, and never re-stamped. The SQLite schema
-and storage format are unchanged; P4 added only the restore and write-transaction APIs. Exact
-float round trips through SQLite rely on the workspace's `serde_json` `float_roundtrip` feature
-(decision B-10), which this work enabled.
+Old events are never sent through the normal write path, and never re-stamped. Exact float
+round trips rely on the workspace's `serde_json` `float_roundtrip` feature (decision B-10),
+and the LadybugDB store keeps the original event payloads exactly.
 
 ## Git
 
 The Git backend is a **parity consumer only**. Restored events, including floats that are hard
 to round-trip, replay identically through the Git journal. There is no document writer path to
-Git: `pim doc` writes files and SQLite, and `pim run` refuses writes on Git.
+Git: `pim doc` writes files and LadybugDB stores, and `pim run` refuses writes on Git.
 
 ## Authority summary
 
@@ -259,5 +276,5 @@ Git: `pim doc` writes files and SQLite, and `pim run` refuses writes on Git.
 | :-- | :-- |
 | a definition you are editing | the definition file |
 | an instance before freezing | the instance `.edn` file |
-| an instance after `freeze` or `restore` | the SQLite store; the file is a historical copy |
+| an instance after `freeze` or `restore` | the frozen LadybugDB store; the file is a historical copy |
 | any projection, ready list or snapshot | none: derived and rebuildable |

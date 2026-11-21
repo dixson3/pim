@@ -16,7 +16,9 @@ depends-on-skill: []
 
 # pim
 
-`pim` is a Rust CLI over an append-only journal (SQLite file or git refs). This skill is the
+`pim` is a Rust CLI over an append-only journal of original operations, stored by default in
+a LadybugDB store served by its own per-store owner process (or, explicitly, in git refs;
+SQLite is retired and refused). This skill is the
 harness surface: the binary on PATH, `--json` on every call, this file as the guide.
 
 ## Start here
@@ -29,13 +31,18 @@ harness surface: the binary on PATH, `--json` on every call, this file as the gu
 3. No store yet? `pim --json init --app issue` (or `guidance`, `provenance`, or a spec file)
    creates one, binds namespace `local` to the app and makes it the default.
 
+Owners: the first command on a persistent store starts its owner from the `pim` binary itself
+(never from `PATH`); it exits after 5 min idle (`PIM_OWNER_IDLE_TIMEOUT_MS` changes that for
+owners this command starts). `pim --json owner status|stop --store-dir DIR` inspects or stops
+one; `owner_unavailable`/`owner_mismatch` are owner errors, not data errors.
+
 ## Model: store, namespace, app
 
 Three orthogonal global options, accepted **anywhere** on the command line:
 
 | Option | Means | Resolves (first hit wins) |
 |:--|:--|:--|
-| `--store <sqlite:PATH\|git:PATH>` | the physical journal | flag → `.pim/pim.toml` → git repo enclosing the cwd (`refs/pim/*`) → `.pim/pim.db` |
+| `--store <ladybug:DIR\|ladybug-memory:\|git:PATH>` | the physical store | flag → `.pim/pim.toml` → inside a git repo `ladybug:<git-common-dir>/pim/store` (shared by all worktrees) → `ladybug:<cwd>/.pim/store`. A `sqlite:` / `.pim/pim.db` store, or a git repo whose `refs/pim/*` already hold history, is refused (`unsupported`) unchanged: pass the store explicitly |
 | `--namespace <NS>` | sub-store; one app instance | flag → `.pim/pim.toml` → the store's default (`pim namespace default`) |
 | `--app <NAME[@HASH]>` | assertion about the binding | the namespace's binding decides; `--app` must match it (`conflict`) |
 
@@ -59,8 +66,8 @@ non-zero exit still prints an envelope when `--json` is given.
 
 | Command | Use |
 |:--|:--|
-| `pim --json init [--app NAME\|FILE] [--namespace NS] [--force]` | create store + `.pim/pim.toml`, import, bind, default |
-| `pim --json app import FILE [--name N]` | store an AppSpec in the journal (content-hash dedup) |
+| `pim --json init [--app NAME\|FILE] [--namespace NS] [--force]` | create store + `.pim/pim.toml`, import, bind, default; a refused init imports no spec and writes no journal entry, binding or `.pim/pim.toml` change (opening may still create an empty store) |
+| `pim --json app import FILE [--name N]` | store an AppSpec (TOML, or an `.edn` app-definition compiled to TOML) in the journal (content-hash dedup) |
 | `pim --json app export NAME[@HASH] [-o FILE]` | byte-exact export |
 | `pim --json app list\|show NAME` | imported apps and bindings |
 | `pim --json app bind NS NAME[@HASH] [--force]` / `app unbind NS` | (re)bind a namespace |
@@ -119,7 +126,7 @@ Run `pim <command> --help` for flags; do not guess them.
 | `pim --json doc update INST.edn DEF2.edn` / `doc edit DEF.edn ALIAS --set-str k=T` | apply a new definition revision / patch a definition in place |
 | `pim --json doc export INST.edn [--definition] [--out F]` | instance or definition snapshot |
 | `pim --json doc format DEF.edn [--out F]` | canonical layout of a definition (drops comments; source unchanged; `--out` must be new) |
-| `pim --json doc freeze INST.edn DB` / `doc restore INST.edn DB` | SQLite; then `doc --frozen <op> DB ...` |
+| `pim --json doc freeze INST.edn DB` / `doc restore INST.edn DB` | a LadybugDB store; then `doc --frozen <op> DB ...` (needs no live owner on DB) |
 | `pim --json doc run-start\|run-ready\|run-show\|run-claim\|run-complete\|run-fail ...` | process runs in a document (as `run` above) |
 | `pim --json doc app-compile APP.edn` / `doc app-export APP.toml` | EDN app-definition ⇄ canonical AppSpec TOML |
 
@@ -128,8 +135,9 @@ read; a stale one is `conflict`. Reference: `docs/pim-edn/` in the pim repo.
 
 ## Bindings
 
-`pim-node` (napi) and `pim-py` (pyo3) embed the same `pim-app` layer in-process, on `sqlite:`
-and `git:` stores. **Envelope-mirror rule:** a method returns exactly the `data` object
+`pim-node` (napi) and `pim-py` (pyo3) embed the same `pim-app` layer in-process, on
+`ladybug:DIR` (through the package's bundled, verified owner), `ladybug-memory:` and `git:`
+stores. **Envelope-mirror rule:** a method returns exactly the `data` object
 `pim --json` would print for the same call; on error Node throws an `Error` whose message is
 `[code] message`, Python raises `pim.PimError(code, message)` (`.code`, `.message`). Branch on
 `code`, never on message text.
@@ -183,8 +191,8 @@ Errors carry `code`, `details` and the exit code.
 CLI-only (no binding method): `sync` (`GitJournal::sync` shells out to `git`; not yet a
 `pim` subcommand either), `formula pour`, `prime`, `status`, `app import` / `app export` (file I/O stays in the
 shell), `app list`, `app unbind`, `namespace create` / `namespace default`, `ref rm`. The
-low-level `PimStore` (Node) / `Store` (Python) `create` / `apply` / `get` / `query` API over
-sqlite remains for compatibility.
+low-level `PimStore` (Node) / `Store` (Python) `create` / `apply` / `get` / `query` API remains,
+over LadybugDB (`":memory:"` or a store directory).
 
 ## Rules
 

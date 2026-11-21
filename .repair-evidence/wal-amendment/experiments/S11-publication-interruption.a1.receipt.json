@@ -1,0 +1,27 @@
+{
+  "scenario": "S11-publication-interruption",
+  "attempt": 1,
+  "kind": "scenario",
+  "argv": [
+    "uv",
+    "run",
+    "--no-project",
+    "scripts/repair/wal-proof/scenarios.py",
+    "S11-publication-interruption",
+    "/private/tmp/claude-501/-Users-james-workspace-dixson3-pim-ladybugdb-option-b/fa2a8dd8-88d1-48ee-8d46-30a0bcf6483c/scratchpad/work/S11-publication-interruption"
+  ],
+  "started_at": "2026-11-21T00:17:39.463171+00:00",
+  "wall_s": 3.359,
+  "limit_s": 120,
+  "rss_cap_kb": 2097152,
+  "peak_tree_rss_kb_sampled": 138240,
+  "sample_interval_s": 0.1,
+  "outcome": "exited",
+  "exit_code": 0,
+  "stdout": "S11-publication-interruption.a1.stdout",
+  "stdout_sha256": "4db1454e54ade4de3c52b3fafef7a21ad26a43e166ec529bd86b74895207f1a2",
+  "stderr": "S11-publication-interruption.a1.stderr",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "rss_timeline": "S11-publication-interruption.a1.rss.tsv",
+  "rss_timeline_sha256": "7cacbe927e9dc9ff755c545ea22f98d26411ecb780b178500471594c987f289e"
+}

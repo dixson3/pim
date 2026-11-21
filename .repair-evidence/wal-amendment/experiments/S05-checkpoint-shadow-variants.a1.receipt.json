@@ -1,0 +1,27 @@
+{
+  "scenario": "S05-checkpoint-shadow-variants",
+  "attempt": 1,
+  "kind": "scenario",
+  "argv": [
+    "uv",
+    "run",
+    "--no-project",
+    "scripts/repair/wal-proof/scenarios.py",
+    "S05-checkpoint-shadow-variants",
+    "/private/tmp/claude-501/-Users-james-workspace-dixson3-pim-ladybugdb-option-b/fa2a8dd8-88d1-48ee-8d46-30a0bcf6483c/scratchpad/work/S05-checkpoint-shadow-variants"
+  ],
+  "started_at": "2026-11-21T00:17:22.129650+00:00",
+  "wall_s": 1.417,
+  "limit_s": 120,
+  "rss_cap_kb": 2097152,
+  "peak_tree_rss_kb_sampled": 135152,
+  "sample_interval_s": 0.1,
+  "outcome": "exited",
+  "exit_code": 0,
+  "stdout": "S05-checkpoint-shadow-variants.a1.stdout",
+  "stdout_sha256": "b9e696a9d47dd62f6d2f20dd116c0164c940fa13d1cf07c84f4bd6642e1ca6c0",
+  "stderr": "S05-checkpoint-shadow-variants.a1.stderr",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "rss_timeline": "S05-checkpoint-shadow-variants.a1.rss.tsv",
+  "rss_timeline_sha256": "36df0ea04336a762e91f0b68286f686f8cbbe5f80494e5eb13f5713e480fe270"
+}

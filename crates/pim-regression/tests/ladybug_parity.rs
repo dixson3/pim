@@ -1,0 +1,1526 @@
+//! Native semantic parity (plan `ladybugdb-option-b`, step
+//! `semantic-parity`): the real LadybugDB graph against the Rust reference.
+//!
+//! Every comparison reads the native graph through its fallible
+//! `GraphRead` session (never a Rust projection rebuilt from the native
+//! export) and compares the COMPLETE reducer records — visible node plus
+//! hidden merge state — and original event identities. Writes are the real
+//! reference path (pim-app on scratch SQLite) whose original events are
+//! imported into the native store per command; app routing through Ladybug
+//! is a later step.
+//!
+//! * `every_regression_fixture_*` — all 12 historical fixture families
+//!   (issue, guidance, provenance, unbound, cross-namespace): per-command
+//!   incremental parity, runner-shaped observations incl. checkpoints and
+//!   queries, oracle verdicts unchanged, cold shuffled/duplicated rebuild,
+//!   verified rebuild, persistent reopen.
+//! * `multi_replica_*` — two replicas with concurrent issue/guidance/
+//!   provenance/generic writes, typed values, label/edge/ref/node lifecycle,
+//!   a merged blocking cycle and concurrent app pins with lineage props.
+//! * `process_runs_*` — process app runs (start/claim/fail/rework/complete)
+//!   with `run ready` / `run show` over the native graph.
+//! * `storage_read_failures_*` — injected native read failures propagate
+//!   from every application read path.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+
+use pim_core::ids::{Namespace, NodeId, ReplicaId};
+use pim_core::{GraphRead, Iota, Mutation, NodeRecord, Props, Store};
+use pim_ladybug::{EngineConfig, Fault, LadybugStore};
+use pim_regression::adapter::{self, Labels};
+use pim_regression::fixture::{CellSpec, Fixture};
+use pim_regression::ladybug::{
+    self, Driver, app_queries, native_journal_counts, observe_read, record_diff, reference_records,
+    stamp,
+};
+use pim_regression::loader::Corpus;
+use pim_regression::oracle::Verdict;
+use pim_regression::runner;
+use pim_regression::scratch::Scratch;
+use serde_json::{Value, json};
+
+fn corpus() -> Corpus {
+    Corpus::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/regression")).unwrap()
+}
+
+fn cfg() -> EngineConfig {
+    EngineConfig::default()
+}
+
+fn scratch() -> (tempfile::TempDir, Scratch) {
+    let parent = tempfile::tempdir().unwrap();
+    let s = Scratch::new(Some(parent.path())).unwrap();
+    (parent, s)
+}
+
+/// Deterministic Fisher–Yates (xorshift64*).
+fn shuffled(events: &[Iota], seed: u64) -> Vec<Iota> {
+    let mut v = events.to_vec();
+    let mut x = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
+    for i in (1..v.len()).rev() {
+        x ^= x >> 12;
+        x ^= x << 25;
+        x ^= x >> 27;
+        let r = x.wrapping_mul(0x2545_F491_4F6C_DD1D);
+        v.swap(i, (r % (i as u64 + 1)) as usize);
+    }
+    v
+}
+
+fn by_stamp(events: &[Iota]) -> BTreeMap<(String, u64, String), Value> {
+    events
+        .iter()
+        .map(|i| (stamp(i), serde_json::to_value(i).unwrap()))
+        .collect()
+}
+
+/// Import `events` shuffled by `seed` in chunks, re-importing the previous
+/// chunk each time (exact duplicates), and compare the native records with
+/// the reference fold of exactly the imported set after every chunk.
+/// Returns the final native records.
+fn cold_import(
+    store: &LadybugStore,
+    events: &[Iota],
+    seed: u64,
+    chunk: usize,
+) -> BTreeMap<NodeId, NodeRecord> {
+    let order = shuffled(events, seed);
+    let mut imported: Vec<Iota> = Vec::new();
+    let mut prev: Vec<Iota> = Vec::new();
+    for c in order.chunks(chunk.max(1)) {
+        let mut batch = prev.clone();
+        batch.extend(c.iter().cloned());
+        // Duplicates inside one batch as well as against stored events.
+        batch.extend(c.iter().take(1).cloned());
+        let rep = store.import_events(&batch).unwrap();
+        assert_eq!(rep.imported, c.len(), "seed {seed}: new events");
+        assert_eq!(rep.duplicates, prev.len() + c.len().min(1));
+        imported.extend(c.iter().cloned());
+        let diff = record_diff(
+            &store.records().unwrap(),
+            &reference_records(&imported).unwrap(),
+        );
+        assert!(
+            diff.is_empty(),
+            "seed {seed} after {} events:\n{}",
+            imported.len(),
+            diff.join("\n")
+        );
+        prev = c.to_vec();
+    }
+    store.records().unwrap()
+}
+
+/// The complete-record, journal and application-read checks shared by
+/// every scenario after the incremental load.
+fn rebuild_reopen_and_cold_parity(
+    label: &str,
+    events: &[Iota],
+    incremental: &LadybugStore,
+    fx: &Fixture,
+    labels: &Labels,
+    namespaces: &[String],
+    list_args: &[(&str, &str, BTreeMap<String, String>)],
+) {
+    let truth = reference_records(events).unwrap();
+    let inc = incremental.records().unwrap();
+    assert!(record_diff(&inc, &truth).is_empty(), "{label}: incremental");
+    // Original identities: exactly the reference events, never re-stamped.
+    let exported = ladybug::native_events(incremental).unwrap();
+    assert_eq!(
+        by_stamp(&exported),
+        by_stamp(events),
+        "{label}: original events"
+    );
+    assert_eq!(exported.len(), events.len());
+
+    // Verified rebuild of the incremental store: already consistent.
+    let v = incremental.verify().unwrap();
+    assert!(v.mismatched.is_empty(), "{label}: verify {v:?}");
+    assert_eq!(v.events, events.len());
+    let rb = incremental.rebuild().unwrap();
+    assert!(rb.previous_matched, "{label}: rebuild changed state");
+    assert_eq!(incremental.records().unwrap(), inc);
+
+    let session = incremental.session(ReplicaId::new("r")).unwrap();
+    let inc_obs = observe_read(
+        &session,
+        native_journal_counts(incremental).unwrap(),
+        fx,
+        labels,
+    )
+    .unwrap();
+    let inc_app = app_queries(&session, namespaces, list_args, &fx.actor).unwrap();
+    drop(session);
+    // ... and both equal the reference store folded from the same events.
+    let mut rj = pim_core::MemoryJournal::new();
+    adapter::append_grouped(&mut rj, events).unwrap();
+    let rs = Store::open(rj, ReplicaId::new("reference")).unwrap();
+    let ref_obs = observe_read(
+        rs.projection(),
+        ladybug::journal_counts(rs.journal()).unwrap(),
+        fx,
+        labels,
+    )
+    .unwrap();
+    assert_eq!(inc_obs, ref_obs, "{label}: native vs reference observation");
+    assert_eq!(
+        inc_app,
+        app_queries(rs.projection(), namespaces, list_args, &fx.actor).unwrap(),
+        "{label}: native vs reference application reads"
+    );
+
+    // Cold rebuilds (memory): shuffled orders, chunked, with duplicates.
+    for (seed, chunk) in [(1u64, 1usize), (7, 3), (42, 11)] {
+        let cold = LadybugStore::memory(&cfg()).unwrap();
+        let recs = cold_import(&cold, events, seed, chunk);
+        assert_eq!(recs, inc, "{label}: cold seed {seed} != incremental");
+        let s = cold.session(ReplicaId::new("r")).unwrap();
+        let obs = observe_read(&s, native_journal_counts(&cold).unwrap(), fx, labels).unwrap();
+        assert_eq!(obs, inc_obs, "{label}: cold observation seed {seed}");
+        assert_eq!(
+            app_queries(&s, namespaces, list_args, &fx.actor).unwrap(),
+            inc_app,
+            "{label}: cold application reads seed {seed}"
+        );
+    }
+
+    // Persistent: one import, close, reopen through admission.
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("store");
+    {
+        let p = LadybugStore::create(&path, &cfg()).unwrap();
+        p.import_events(&shuffled(events, 99)).unwrap();
+    }
+    let p = LadybugStore::open(&path, &cfg()).unwrap();
+    assert_eq!(p.records().unwrap(), inc, "{label}: persistent reopen");
+    assert_eq!(
+        by_stamp(&ladybug::native_events(&p).unwrap()),
+        by_stamp(events)
+    );
+    let s = p.session(ReplicaId::new("r")).unwrap();
+    assert_eq!(
+        observe_read(&s, native_journal_counts(&p).unwrap(), fx, labels).unwrap(),
+        inc_obs,
+        "{label}: persistent observation"
+    );
+    assert_eq!(
+        app_queries(&s, namespaces, list_args, &fx.actor).unwrap(),
+        inc_app,
+        "{label}: persistent application reads"
+    );
+}
+
+fn is_live_sqlite_cell(s: &CellSpec, family: &str, stage: &str) -> bool {
+    s.family == family && s.backend == "sqlite" && s.surface == "library" && s.stage == stage
+}
+
+/// (assertion id, verdict) for `spec` over `obs` — oracle file plus
+/// derived assertions, exactly as the runner evaluates them.
+fn verdicts(c: &Corpus, spec: &CellSpec, obs: &Value, live: &Value) -> Vec<(String, Verdict)> {
+    let mut a = runner::evaluate(c, spec, obs);
+    a.extend(pim_regression::derived::assertions(spec, obs, Some(live)).unwrap());
+    a.into_iter().map(|a| (a.id, a.verdict)).collect()
+}
+
+// ---------------------------------------------------------------------------
+
+#[test]
+fn every_regression_fixture_has_native_parity_and_unchanged_verdicts() {
+    if !pim_regression::isolation::reexec_hermetic(
+        "every_regression_fixture_has_native_parity_and_unchanged_verdicts",
+    ) {
+        return;
+    }
+    let c = corpus();
+    let (_p, scratch) = scratch();
+    let mut apps: BTreeSet<String> = BTreeSet::new();
+    let mut judged = 0usize;
+    let mut compared = 0usize;
+    let mut report = serde_json::Map::new();
+    assert_eq!(c.fixtures.len(), 12, "historical fixture families");
+    for (family, (fx, _)) in &c.fixtures {
+        let native = LadybugStore::memory(&cfg()).unwrap();
+        let p = ladybug::load_fixture(fx, &scratch, &native).unwrap();
+        assert!(
+            p.mismatches.is_empty(),
+            "{family}: native parity mismatches:\n{}",
+            p.mismatches.join("\n")
+        );
+        assert_eq!(p.compared_steps, fx.steps.len() + 1, "{family}");
+        assert_eq!(p.native, p.reference, "{family}");
+        assert_eq!(p.native_app, p.reference_app, "{family}");
+        compared += p.compared_steps;
+        for n in &fx.namespaces {
+            apps.extend(n.app.clone());
+        }
+
+        // Oracle verdicts on the native-derived live observation equal the
+        // reference verdicts, and the reference still matches its oracle
+        // (historical expectations unchanged).
+        let mut fam_judged = 0;
+        for spec in c
+            .manifest
+            .cells
+            .iter()
+            .filter(|s| is_live_sqlite_cell(s, family, "live"))
+        {
+            let r = verdicts(&c, spec, &p.reference, &p.reference);
+            let n = verdicts(&c, spec, &p.native, &p.native);
+            assert_eq!(n, r, "{family}/{}: verdicts", spec.id);
+            for (id, v) in &r {
+                assert!(v.is_match(), "{family}/{}: {id} {v:?}", spec.id);
+            }
+            fam_judged += r.len();
+        }
+
+        // Rebuild stage: reference fold of the journal vs cold native.
+        let mut j = pim_core::MemoryJournal::new();
+        adapter::append_grouped(&mut j, &p.events).unwrap();
+        let rs = Store::open(j, ReplicaId::new(&fx.replica)).unwrap();
+        let mut ref_rebuild = adapter::observe(&rs, fx, &p.labels).unwrap();
+        let cold = LadybugStore::memory(&cfg()).unwrap();
+        cold.import_events(&shuffled(&p.events, 5)).unwrap();
+        let cs = cold.session(ReplicaId::new("r")).unwrap();
+        let mut nat_rebuild =
+            observe_read(&cs, native_journal_counts(&cold).unwrap(), fx, &p.labels).unwrap();
+        drop(cs);
+        let lm = serde_json::to_value(&p.labels).unwrap();
+        ref_rebuild["label_map"] = lm.clone();
+        nat_rebuild["label_map"] = lm;
+        assert_eq!(nat_rebuild, ref_rebuild, "{family}: rebuild observation");
+        assert!(runner::stage_equivalent(&p.reference, &nat_rebuild).is_empty());
+        for spec in c
+            .manifest
+            .cells
+            .iter()
+            .filter(|s| is_live_sqlite_cell(s, family, "rebuild"))
+        {
+            let r = verdicts(&c, spec, &ref_rebuild, &p.reference);
+            let n = verdicts(&c, spec, &nat_rebuild, &p.native);
+            assert_eq!(n, r, "{family}/{}: rebuild verdicts", spec.id);
+            fam_judged += r.len();
+        }
+        judged += fam_judged;
+
+        rebuild_reopen_and_cold_parity(
+            family,
+            &p.events,
+            &native,
+            fx,
+            &p.labels,
+            &ladybug::fixture_namespaces(fx),
+            &[],
+        );
+        report.insert(
+            family.clone(),
+            json!({
+                "events": p.events.len(),
+                "records": p.native_records.len(),
+                "steps_compared": p.compared_steps,
+                "assertions_judged": fam_judged,
+                "apps": fx.namespaces.iter().map(|n| n.app.clone()).collect::<Vec<_>>(),
+            }),
+        );
+    }
+    for app in ["issue", "guidance", "provenance"] {
+        assert!(apps.contains(app), "fixtures cover {app}");
+    }
+    assert!(judged >= 80, "oracle assertions judged: {judged}");
+    println!(
+        "LADYBUG_PARITY_FIXTURES {}",
+        json!({"families": report, "assertions_judged": judged, "comparisons": compared})
+    );
+}
+
+// ---------------------------------------------------------------------------
+
+fn fixture(v: Value) -> Fixture {
+    serde_json::from_value(v).unwrap()
+}
+
+fn base_fixture(family: &str, replica: &str, actor: &str) -> Fixture {
+    fixture(json!({
+        "schema": "pim-regression-fixture/v1",
+        "family": family,
+        "description": "ladybug parity scenario",
+        "replica": replica,
+        "actor": actor,
+        "namespaces": [
+            {"name": "work", "app": "issue"},
+            {"name": "rules", "app": "guidance"},
+            {"name": "prov", "app": "provenance"},
+            {"name": "lab", "app": null},
+            {"name": "pinned", "app": null},
+        ],
+        "steps": [],
+    }))
+}
+
+fn ok(r: Result<Value, String>, what: &str) -> Value {
+    r.unwrap_or_else(|e| panic!("{what}: {e}"))
+}
+
+fn node_id(v: &Value) -> String {
+    v["node"]["id"].as_str().unwrap().to_string()
+}
+
+fn edge_id(d: &Driver<'_>, from: &str, ty: &str, to: &str) -> Vec<String> {
+    let s = d.native.session(ReplicaId::new("probe")).unwrap();
+    let from = NodeId::parse(from).unwrap();
+    let to = NodeId::parse(to).unwrap();
+    s.outgoing(&from)
+        .unwrap()
+        .into_iter()
+        .filter(|e| e.ty == ty && e.to == to)
+        .map(|e| e.id.to_hex())
+        .collect()
+}
+
+fn ref_ids(d: &Driver<'_>, node: &str) -> Vec<String> {
+    let s = d.native.session(ReplicaId::new("probe")).unwrap();
+    s.node(&NodeId::parse(node).unwrap())
+        .unwrap()
+        .unwrap()
+        .refs
+        .iter()
+        .map(|r| r.id.to_hex())
+        .collect()
+}
+
+/// Bind `ns` to the shipped `app` spec with lineage props (an app pin).
+fn pin(d: &mut Driver<'_>, ns: &str, app: &str, lineage: &str) {
+    use pim_app::store::with_journal_store;
+    let text = pim_app::init::shipped(app).unwrap();
+    let actor = d.fx.actor.clone();
+    d.ctx.enter_config().unwrap();
+    with_journal_store!(d.ctx.opened(), s => -> Result<(), pim_core::Error> {
+        let imp = pim_app::config::import_spec(s, text, None, Some(&actor))?;
+        let extra = Props::from([
+            ("lineage".to_string(), json!({"instance": lineage, "rev": 1.5})),
+        ]);
+        pim_app::config::bind_with(s, ns, imp.node, extra, Some(&actor))?;
+        Ok(())
+    })
+    .unwrap();
+    d.sync(&format!("pin {ns} {app}")).unwrap();
+}
+
+#[test]
+fn multi_replica_merged_history_matches_reference() {
+    if !pim_regression::isolation::reexec_hermetic("multi_replica_merged_history_matches_reference")
+    {
+        return;
+    }
+    let (_p, scratch) = scratch();
+    let fa = base_fixture("MRA", "replica-a", "alice");
+    let na = LadybugStore::memory(&cfg()).unwrap();
+    let mut a = Driver::open(&fa, &scratch, &na, &[]).unwrap();
+
+    // ---- shared prefix (replica A)
+    let t1 = node_id(&ok(
+        a.command("work", "create", &[("title", "Ship record")], None)
+            .unwrap(),
+        "t1",
+    ));
+    let t2 = node_id(&ok(
+        a.command(
+            "work",
+            "create",
+            &[("title", "Write docs"), ("priority", "p1")],
+            None,
+        )
+        .unwrap(),
+        "t2",
+    ));
+    let r_old = node_id(&ok(
+        a.command(
+            "rules",
+            "remember",
+            &[
+                ("text", "Use uv run"),
+                ("scope", "repo"),
+                ("strength", "must"),
+            ],
+            None,
+        )
+        .unwrap(),
+        "rule",
+    ));
+    let src = node_id(&ok(
+        a.verb(
+            "prov",
+            "node_create",
+            json!({"kind": "source", "prop-str": ["title=Paper"], "label": ["source:paper"]}),
+        )
+        .unwrap(),
+        "source",
+    ));
+    let c1 = node_id(&ok(
+        a.command(
+            "prov",
+            "claim-fact",
+            &[("statement", "Water boils at 100C"), ("source", &src)],
+            None,
+        )
+        .unwrap(),
+        "claim",
+    ));
+    let s1 = node_id(&ok(
+        a.verb(
+            "lab",
+            "node_create",
+            json!({
+                "kind": "sample",
+                "prop": ["score=0.1", "tiny=5e-324", "tags=[\"a\",\"b\"]"],
+                "label": ["hot"],
+            }),
+        )
+        .unwrap(),
+        "s1",
+    ));
+    let s2 = node_id(&ok(
+        a.verb(
+            "lab",
+            "node_create",
+            json!({"kind": "sample", "prop-str": ["title=two"]}),
+        )
+        .unwrap(),
+        "s2",
+    ));
+    ok(
+        a.verb(
+            "lab",
+            "edge_add",
+            json!({"from": s1, "to": s2, "type": "relates", "prop": ["w=0.25"]}),
+        )
+        .unwrap(),
+        "edge",
+    );
+    ok(a.verb("lab", "ref_add", json!({"node": s1, "kind": "url", "target": "https://example.invalid/1", "role": "evidence"})).unwrap(), "ref");
+    let e1 = edge_id(&a, &s1, "relates", &s2);
+    assert_eq!(e1.len(), 1);
+    let r1 = ref_ids(&a, &s1);
+    assert_eq!(r1.len(), 1);
+    let prefix = a.events().unwrap();
+
+    // ---- replica B receives the prefix
+    let fb = base_fixture("MRB", "replica-b", "bob");
+    let nb = LadybugStore::memory(&cfg()).unwrap();
+    let mut b = Driver::open(&fb, &scratch, &nb, &prefix).unwrap();
+
+    // ---- concurrent writes on A
+    ok(
+        a.command("work", "claim", &[("id", &t1)], None).unwrap(),
+        "claim t1",
+    );
+    ok(
+        a.verb(
+            "work",
+            "edge_add",
+            json!({"from": t1, "to": t2, "type": "blocks"}),
+        )
+        .unwrap(),
+        "t1 blocks t2",
+    );
+    ok(
+        a.verb(
+            "work",
+            "edge_add",
+            json!({"from": t1, "to": t2, "type": "parent-child"}),
+        )
+        .unwrap(),
+        "t2 parent of t1",
+    );
+    ok(
+        a.command(
+            "rules",
+            "remember",
+            &[
+                ("text", "Use uv run --frozen"),
+                ("scope", "repo"),
+                ("supersedes", &r_old),
+            ],
+            None,
+        )
+        .unwrap(),
+        "supersede",
+    );
+    ok(
+        a.command(
+            "prov",
+            "support",
+            &[
+                ("claim", &c1),
+                ("summary", "measured"),
+                ("confidence", "0.95"),
+                ("evidence", "measurement"),
+            ],
+            None,
+        )
+        .unwrap(),
+        "support",
+    );
+    ok(
+        a.verb(
+            "lab",
+            "node_update",
+            json!({"id": s1, "set": ["score=0.30000000000000004", "neg=-0.0"]}),
+        )
+        .unwrap(),
+        "update A",
+    );
+    ok(
+        a.verb("lab", "label_rm", json!({"id": s1, "label": "hot"}))
+            .unwrap(),
+        "label rm",
+    );
+    ok(
+        a.verb("lab", "edge_rm", json!({"from": s1, "edge": e1[0]}))
+            .unwrap(),
+        "edge rm",
+    );
+    ok(
+        a.verb(
+            "lab",
+            "edge_add",
+            json!({"from": s1, "to": s2, "type": "relates", "prop": ["w=0.25"]}),
+        )
+        .unwrap(),
+        "edge re-add",
+    );
+    ok(
+        a.verb("lab", "ref_rm", json!({"node": s1, "reference": r1[0]}))
+            .unwrap(),
+        "ref rm",
+    );
+    ok(
+        a.verb("lab", "node_close", json!({"id": s2, "reason": "done"}))
+            .unwrap(),
+        "close s2",
+    );
+    ok(
+        a.verb("lab", "comment", json!({"id": s1, "text": "from A ✓"}))
+            .unwrap(),
+        "comment A",
+    );
+    pin(&mut a, "pinned", "issue", "doc-a");
+
+    // ---- concurrent writes on B
+    let t3 = node_id(&ok(
+        b.command("work", "create", &[("title", "Triage")], None)
+            .unwrap(),
+        "t3",
+    ));
+    ok(
+        b.command("work", "close", &[("id", &t3), ("reason", "dup")], None)
+            .unwrap(),
+        "close t3",
+    );
+    ok(
+        b.verb(
+            "work",
+            "comment",
+            json!({"id": t1, "text": "concurrent with A's claim"}),
+        )
+        .unwrap(),
+        "comment t1",
+    );
+    ok(
+        b.verb(
+            "work",
+            "edge_add",
+            json!({"from": t2, "to": t1, "type": "blocks"}),
+        )
+        .unwrap(),
+        "t2 blocks t1",
+    );
+    ok(
+        b.verb(
+            "work",
+            "edge_add",
+            json!({"from": t2, "to": t1, "type": "parent-child"}),
+        )
+        .unwrap(),
+        "t1 parent of t2",
+    );
+    ok(
+        b.verb("work", "comment", json!({"id": t2, "text": "needs review"}))
+            .unwrap(),
+        "comment t2",
+    );
+    ok(
+        b.command(
+            "prov",
+            "refute",
+            &[
+                ("claim", &c1),
+                ("summary", "altitude"),
+                ("confidence", "0.6"),
+            ],
+            None,
+        )
+        .unwrap(),
+        "refute",
+    );
+    ok(
+        b.command(
+            "rules",
+            "retire",
+            &[("id", &r_old), ("reason", "obsolete")],
+            None,
+        )
+        .unwrap(),
+        "retire",
+    );
+    ok(
+        b.verb(
+            "lab",
+            "node_update",
+            json!({"id": s1, "set": [
+                "score=1.7976931348623157e308",
+                "big=18446744073709551615",
+                "small=-9223372036854775808",
+                "nested={\"k\":[1,2.5,null,true,\"ü\\u0000\"]}",
+            ]}),
+        )
+        .unwrap(),
+        "update B",
+    );
+    ok(
+        b.verb("lab", "label_add", json!({"id": s1, "label": "hot"}))
+            .unwrap(),
+        "label re-add",
+    );
+    ok(
+        b.verb("lab", "label_add", json!({"id": s1, "label": "cold"}))
+            .unwrap(),
+        "label add",
+    );
+    ok(
+        b.verb(
+            "lab",
+            "edge_add",
+            json!({"from": s1, "to": s2, "type": "relates", "prop": ["w=0.25"]}),
+        )
+        .unwrap(),
+        "parallel edge",
+    );
+    ok(
+        b.verb(
+            "lab",
+            "ref_add",
+            json!({"node": s1, "kind": "doi", "target": "10.1/x"}),
+        )
+        .unwrap(),
+        "ref B",
+    );
+    ok(
+        b.verb("lab", "node_rm", json!({"id": s2, "yes": true}))
+            .unwrap(),
+        "tombstone s2",
+    );
+    ok(
+        b.verb("lab", "comment", json!({"id": s1, "text": "from B"}))
+            .unwrap(),
+        "comment B",
+    );
+    pin(&mut b, "pinned", "guidance", "doc-b");
+
+    for d in [&a, &b] {
+        assert!(
+            d.mismatches.is_empty(),
+            "{}: per-command parity:\n{}",
+            d.fx.replica,
+            d.mismatches.join("\n")
+        );
+    }
+    assert!(a.compared >= 20 && b.compared >= 14);
+
+    // ---- merge: the union of both journals
+    let ea = a.events().unwrap();
+    let eb = b.events().unwrap();
+    let mut merged: BTreeMap<(String, u64, String), Iota> = BTreeMap::new();
+    for i in ea.iter().chain(eb.iter()) {
+        if let Some(prev) = merged.insert(stamp(i), i.clone()) {
+            assert_eq!(
+                serde_json::to_value(&prev).unwrap(),
+                serde_json::to_value(i).unwrap(),
+                "a stamp names one event"
+            );
+        }
+    }
+    let events: Vec<Iota> = merged.into_values().collect();
+    let replicas: BTreeSet<String> = events.iter().map(|i| i.replica.to_string()).collect();
+    assert!(
+        replicas.contains("replica-a") && replicas.contains("replica-b"),
+        "{replicas:?}"
+    );
+    // The reference fold is order-independent (sanity for the oracle).
+    let truth = reference_records(&events).unwrap();
+    for seed in [3u64, 11] {
+        assert_eq!(reference_records(&shuffled(&events, seed)).unwrap(), truth);
+    }
+
+    let native = LadybugStore::memory(&cfg()).unwrap();
+    let recs = cold_import(&native, &events, 2024, 4);
+    assert!(record_diff(&recs, &truth).is_empty());
+
+    // Merged semantics observed natively equal the reference.
+    let ns = |s: &str| Namespace::new(s);
+    let tid = |h: &str| NodeId::parse(h).unwrap();
+    let mut rj = pim_core::MemoryJournal::new();
+    adapter::append_grouped(&mut rj, &events).unwrap();
+    let rstore = Store::open(rj, ReplicaId::new("merge-ref")).unwrap();
+    let session = native.session(ReplicaId::new("merge")).unwrap();
+    let view = pim_app::config::fold(&session).unwrap();
+    let spec = ladybug::user_info(&session, "work", "alice")
+        .unwrap()
+        .resolved
+        .spec
+        .unwrap();
+    let nr = pim_core::appspec::readiness::readiness(&spec, &session, &ns("work")).unwrap();
+    let rr =
+        pim_core::appspec::readiness::readiness(&spec, rstore.projection(), &ns("work")).unwrap();
+    assert_eq!(nr.cycles, rr.cycles);
+    // Merged blocking cycles (blocks t1<->t2 and parent-child t1<->t2): valid
+    // history, stored and reported, not rejected or repaired.
+    assert!(
+        nr.cycles.contains(&tid(&t1)) || nr.cycles.contains(&tid(&t2)),
+        "merged parent cycle reported: {:?}",
+        nr.cycles
+    );
+    assert!(
+        nr.is_blocked(&tid(&t1)) && nr.is_blocked(&tid(&t2)),
+        "mutual blocks"
+    );
+    assert_eq!(nr.ready_ids(), rr.ready_ids());
+    assert_eq!(nr.blocked_ids(), rr.blocked_ids());
+    // Concurrent pins: both bindings active → ambiguous, natively too.
+    assert!(view.is_ambiguous("pinned"));
+    let s1n = session.node(&tid(&s1)).unwrap().unwrap();
+    assert!(s1n.props.contains_key("big") && s1n.props.contains_key("neg"));
+    assert_eq!(s1n.props["tiny"], json!(5e-324));
+    assert_eq!(
+        session.outgoing(&tid(&s1)).unwrap().len(),
+        2,
+        "parallel identical edges kept"
+    );
+    assert!(session.node(&tid(&s2)).unwrap().unwrap().tombstoned);
+
+    let nss: Vec<String> = ["work", "rules", "prov", "lab", "pinned"]
+        .map(String::from)
+        .to_vec();
+    let list_args: Vec<(&str, &str, BTreeMap<String, String>)> = vec![
+        (
+            "rules",
+            "recall",
+            BTreeMap::from([("scope".to_string(), "repo".to_string())]),
+        ),
+        (
+            "rules",
+            "recall",
+            BTreeMap::from([("kind".to_string(), "rule".to_string())]),
+        ),
+    ];
+    let nat_app = app_queries(&session, &nss, &list_args, "alice").unwrap();
+    let ref_app = app_queries(rstore.projection(), &nss, &list_args, "alice").unwrap();
+    assert_eq!(nat_app, ref_app, "merged application reads");
+    assert!(
+        !nat_app["work"]["readiness"]["data"]["cycles"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
+
+    // History may hold the merged cycle; a NEW cycle-closing write is still
+    // refused by write-time admission, natively as in the reference.
+    let mut w = native.session(ReplicaId::new("writer")).unwrap();
+    w.set_appspec(Some(spec.clone()));
+    let mut add = Mutation::edge_add(tid(&t1), tid(&t2), "blocks", Props::new());
+    add.by = Some(pim_core::ActorId::new("alice"));
+    let before = native.records().unwrap();
+    let ne = w.apply(&ns("work"), vec![add.clone()]).unwrap_err();
+    let mut rs = Store::open(
+        {
+            let mut j = pim_core::MemoryJournal::new();
+            adapter::append_grouped(&mut j, &events).unwrap();
+            j
+        },
+        ReplicaId::new("writer"),
+    )
+    .unwrap();
+    rs.set_appspec(Some(spec));
+    let re = rs.apply(&ns("work"), vec![add]).unwrap_err();
+    assert_eq!(ne.code(), re.code(), "{ne} / {re}");
+    assert_eq!(
+        native.records().unwrap(),
+        before,
+        "refused write changed nothing"
+    );
+    drop(w);
+    drop(session);
+
+    let mut fx = base_fixture("MR", "replica-a", "alice");
+    fx.steps.clear();
+    let mut labels = Labels::default();
+    for (l, h) in [
+        ("t1", &t1),
+        ("t2", &t2),
+        ("s1", &s1),
+        ("s2", &s2),
+        ("c1", &c1),
+        ("r_old", &r_old),
+    ] {
+        labels.nodes.insert(l.to_string(), h.clone());
+    }
+    rebuild_reopen_and_cold_parity(
+        "multi-replica",
+        &events,
+        &native,
+        &fx,
+        &labels,
+        &nss,
+        &list_args,
+    );
+    let _ = view;
+    println!(
+        "LADYBUG_PARITY_MULTI_REPLICA {}",
+        json!({"events": events.len(), "replicas": replicas, "records": truth.len(),
+               "comparisons": a.compared + b.compared})
+    );
+}
+
+// ---------------------------------------------------------------------------
+
+fn run_cmd(d: &mut Driver<'_>, args: &[(&str, &str)]) -> Result<Value, String> {
+    d.command("proc", "run", args, None).unwrap()
+}
+
+fn occurrence(v: &Value) -> String {
+    v["actionable"][0]["occurrence"]
+        .as_str()
+        .unwrap()
+        .to_string()
+}
+
+#[test]
+fn process_runs_match_reference_over_the_native_graph() {
+    if !pim_regression::isolation::reexec_hermetic(
+        "process_runs_match_reference_over_the_native_graph",
+    ) {
+        return;
+    }
+    let (_p, scratch) = scratch();
+    let fx = fixture(json!({
+        "schema": "pim-regression-fixture/v1",
+        "family": "PR",
+        "description": "process runs",
+        "replica": "fixture",
+        "actor": "planner",
+        "namespaces": [{"name": "proc", "app": "process"}, {"name": "work", "app": "issue"}],
+        "steps": [],
+    }));
+    let native = LadybugStore::memory(&cfg()).unwrap();
+    let mut d = Driver::open(&fx, &scratch, &native, &[]).unwrap();
+    let mk = |d: &mut Driver<'_>, kind: &str, props: &[&str], labels: &[&str]| {
+        node_id(&ok(
+            d.verb(
+                "proc",
+                "node_create",
+                json!({"kind": kind, "prop": props, "label": labels}),
+            )
+            .unwrap(),
+            kind,
+        ))
+    };
+    let edge = |d: &mut Driver<'_>, from: &str, to: &str, ty: &str, props: &[&str]| {
+        ok(
+            d.verb(
+                "proc",
+                "edge_add",
+                json!({"from": from, "to": to, "type": ty, "prop": props}),
+            )
+            .unwrap(),
+            ty,
+        );
+    };
+    // q: start -> task (rework 1) -> gateway -(ship)-> end
+    //                                     \-(polish)-> polish task -> end
+    let q = mk(&mut d, "process", &["title=\"Q\""], &["pim-alias:q"]);
+    let st = mk(&mut d, "start-event", &[], &[]);
+    let t = mk(
+        &mut d,
+        "task",
+        &["executor={\"kind\":\"agent\"}", "rework={\"max_cycles\":1}"],
+        &[],
+    );
+    let g = mk(
+        &mut d,
+        "exclusive-gateway",
+        &["outcomes=[\"ship\",\"polish\"]"],
+        &[],
+    );
+    let polish = mk(
+        &mut d,
+        "task",
+        &["executor={\"kind\":\"human\"}"],
+        &["pim-alias:polish"],
+    );
+    let en = mk(&mut d, "end-event", &[], &[]);
+    for x in [&st, &t, &g, &polish, &en] {
+        edge(&mut d, x, &q, "element-of", &[]);
+    }
+    edge(&mut d, &st, &t, "sequence-flow", &[]);
+    edge(&mut d, &t, &g, "sequence-flow", &[]);
+    edge(&mut d, &g, &en, "sequence-flow", &["outcome=\"ship\""]);
+    edge(
+        &mut d,
+        &g,
+        &polish,
+        "sequence-flow",
+        &["outcome=\"polish\""],
+    );
+    edge(&mut d, &polish, &en, "sequence-flow", &[]);
+
+    // Run 1: claim, fail, rework claim, complete with a route → completed.
+    let r1 = ok(
+        run_cmd(&mut d, &[("op", "start"), ("target", "q")]),
+        "start",
+    );
+    let run1 = r1["run"].as_str().unwrap().to_string();
+    let o1 = occurrence(&r1);
+    ok(
+        run_cmd(&mut d, &[("op", "claim"), ("target", &o1)]),
+        "claim",
+    );
+    ok(
+        run_cmd(
+            &mut d,
+            &[("op", "fail"), ("target", &o1), ("reason", "flaky")],
+        ),
+        "fail",
+    );
+    ok(
+        run_cmd(&mut d, &[("op", "claim"), ("target", &o1)]),
+        "rework claim",
+    );
+    let done = ok(
+        run_cmd(
+            &mut d,
+            &[
+                ("op", "complete"),
+                ("target", &o1),
+                ("outputs", "{\"x\":0.1,\"route\":\"ship\"}"),
+                ("result", "\"done\""),
+            ],
+        ),
+        "complete",
+    );
+    // Drive the gateway (route "ship") and the end event to completion.
+    let mut cur = done;
+    for _ in 0..4 {
+        let Some(o) = cur["actionable"]
+            .get(0)
+            .and_then(|a| a["occurrence"].as_str())
+        else {
+            break;
+        };
+        let o = o.to_string();
+        ok(
+            run_cmd(&mut d, &[("op", "claim"), ("target", &o)]),
+            "claim next",
+        );
+        cur = ok(
+            run_cmd(&mut d, &[("op", "complete"), ("target", &o)]),
+            "complete next",
+        );
+    }
+    assert_eq!(cur["run_status"], "completed", "{cur}");
+    // Exceeded rework / completed occurrence: refused on the reference, no journal change.
+    let n_before = d.events().unwrap().len();
+    assert!(run_cmd(&mut d, &[("op", "claim"), ("target", &o1)]).is_err());
+    assert_eq!(d.events().unwrap().len(), n_before);
+    // Run 2: started and claimed, still running.
+    let r2 = ok(
+        run_cmd(&mut d, &[("op", "start"), ("target", "q")]),
+        "start 2",
+    );
+    let run2 = r2["run"].as_str().unwrap().to_string();
+    ok(
+        run_cmd(&mut d, &[("op", "claim"), ("target", &occurrence(&r2))]),
+        "claim 2",
+    );
+    // An issue in the same store (readiness app alongside the process app).
+    ok(
+        d.command("work", "create", &[("title", "follow up")], None)
+            .unwrap(),
+        "issue",
+    );
+
+    assert!(
+        d.mismatches.is_empty(),
+        "per-command parity:\n{}",
+        d.mismatches.join("\n")
+    );
+    let nss = vec!["proc".to_string(), "work".to_string()];
+    let (nat, reference) = d.app_queries(&nss, &[]).unwrap();
+    assert_eq!(nat, reference, "process/issue application reads");
+    let runs = nat["proc"]["runs"].as_object().unwrap();
+    assert_eq!(runs.len(), 2);
+    assert_eq!(
+        runs[&run1]["show"]["data"]["status"], "completed",
+        "{}",
+        runs[&run1]
+    );
+    assert_eq!(runs[&run2]["show"]["data"]["status"], "running");
+    // Its only actionable occurrence is claimed (running attempt).
+    assert!(
+        runs[&run2]["ready"]["data"]["actionable"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
+    assert!(
+        runs[&run2]["show"]["data"]["occurrences"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|o| o["status"] == "running"),
+        "{}",
+        runs[&run2]
+    );
+    assert_eq!(runs[&run1]["ready"]["data"]["completed"], true);
+
+    // The real `run show` / `run ready` (Context, reference) agree with the
+    // native read for each run.
+    for run in [&run1, &run2] {
+        for op in ["show", "ready"] {
+            let real = ok(run_cmd(&mut d, &[("op", op), ("target", run)]), op);
+            assert_eq!(real, runs[run.as_str()][op]["data"], "{op} {run}");
+        }
+    }
+
+    let events = d.events().unwrap();
+    let labels = Labels::default();
+    rebuild_reopen_and_cold_parity("process", &events, &native, &fx, &labels, &nss, &[]);
+    println!(
+        "LADYBUG_PARITY_PROCESS {}",
+        json!({"events": events.len(), "runs": 2, "comparisons": d.compared})
+    );
+}
+
+// ---------------------------------------------------------------------------
+
+/// The error a sweep accepts: the native read failure itself, surfaced as
+/// `internal_error` (pim-core) or as a harness error carrying the genuine
+/// native message.
+fn is_native_failure(code_or_msg: &str) -> bool {
+    code_or_msg == "internal_error" || code_or_msg.contains("NoSuchPimTable")
+}
+
+/// Sweep every native read position of `f`: with the first `n` reads
+/// succeeding and every later one failing, `f` must return either the
+/// fault-free answer (n >= its read count) or the native failure — never a
+/// different answer (a swallowed error). Returns the read count.
+fn sweep<T: PartialEq + std::fmt::Debug>(
+    stores: &[&LadybugStore],
+    what: &str,
+    f: impl Fn() -> Result<T, String>,
+) -> u64 {
+    for st in stores {
+        st.inject_fault(None);
+    }
+    let want = f().unwrap_or_else(|e| panic!("{what}: fault-free run failed: {e}"));
+    for n in 0..100_000u64 {
+        for st in stores {
+            st.inject_fault(Some(Fault::ReadFailureAfter(n)));
+        }
+        let got = f();
+        for st in stores {
+            st.inject_fault(None);
+        }
+        match got {
+            Ok(v) => {
+                assert_eq!(
+                    v, want,
+                    "{what}: read {n} failed but a different answer was returned"
+                );
+                return n;
+            }
+            Err(e) => assert!(is_native_failure(&e), "{what}: read {n}: {e}"),
+        }
+    }
+    panic!("{what}: never completed");
+}
+
+fn code<T>(r: pim_core::Result<T>) -> Result<T, String> {
+    r.map_err(|e| e.code().to_string())
+}
+
+fn setup<T>(r: Result<T, adapter::SetupError>) -> Result<T, String> {
+    r.map_err(|e| e.0)
+}
+
+fn internal(r: pim_core::Result<impl std::fmt::Debug>, what: &str) {
+    match r {
+        Err(e) => assert_eq!(e.code(), "internal_error", "{what}: {e}"),
+        Ok(v) => panic!("{what}: a storage failure became a result: {v:?}"),
+    }
+}
+
+#[test]
+fn storage_read_failures_propagate_through_application_reads() {
+    if !pim_regression::isolation::reexec_hermetic(
+        "storage_read_failures_propagate_through_application_reads",
+    ) {
+        return;
+    }
+    let c = corpus();
+    let (_p, scratch) = scratch();
+    let (fx, _) = &c.fixtures["I1"];
+    let native = LadybugStore::memory(&cfg()).unwrap();
+    let p = ladybug::load_fixture(fx, &scratch, &native).unwrap();
+    assert!(p.mismatches.is_empty());
+    let (gx, _) = &c.fixtures["G1"];
+    let gnative = LadybugStore::memory(&cfg()).unwrap();
+    let gp = ladybug::load_fixture(gx, &scratch, &gnative).unwrap();
+
+    let s = native.session(ReplicaId::new("r")).unwrap();
+    let gs = gnative.session(ReplicaId::new("r")).unwrap();
+    let u = ladybug::user_info(&s, "work", "alice").unwrap();
+    let gu = ladybug::user_info(&gs, "rules", "alice").unwrap();
+    let spec = u.resolved.spec.clone().unwrap();
+    let gspec = gu.resolved.spec.clone().unwrap();
+    let recall = gspec
+        .commands
+        .iter()
+        .find(|c| c.name == "recall")
+        .unwrap()
+        .clone();
+    let t1 = p.labels.nodes["t1"].clone();
+    let work = Namespace::new("work");
+
+    let probe = |s: &pim_ladybug::Session<'_>, gs: &pim_ladybug::Session<'_>, fail: bool| {
+        let check = |r: pim_core::Result<String>, what: &str| {
+            if fail {
+                internal(r, what);
+            } else {
+                let v = r.unwrap_or_else(|e| panic!("{what}: {e}"));
+                assert!(!v.is_empty() && v != "[]" && v != "null", "{what}: {v}");
+            }
+        };
+        let dbg = |v: &dyn std::fmt::Debug| format!("{v:?}");
+        check(
+            pim_app::config::fold(s).map(|v| dbg(&v.bindings)),
+            "config fold",
+        );
+        check(
+            pim_core::appspec::readiness::readiness(&spec, s, &work).map(|r| dbg(&r.nodes)),
+            "readiness",
+        );
+        check(
+            pim_app::builtins::readiness::report(true, s, &work, &spec).map(|r| r.0.to_string()),
+            "readiness builtin",
+        );
+        check(
+            pim_app::node::show_read(s, &u, &t1).map(|r| r.0.to_string()),
+            "node show",
+        );
+        check(
+            pim_app::store::find_node(s, &work, &t1[..12]).map(|i| i.to_hex()),
+            "find_node prefix",
+        );
+        check(
+            pim_app::node::select_read(s, &work, &Default::default()).map(|v| dbg(&v)),
+            "select",
+        );
+        check(
+            pim_app::store::NodeIds::new(s).map(|i| i.display(&NodeId::parse(&t1).unwrap())),
+            "node ids",
+        );
+        check(
+            pim_app::appcmd::run_list_read(gs, &gu, &recall, &BTreeMap::new())
+                .map(|r| r.0["nodes"].to_string()),
+            "recall list",
+        );
+        check(
+            pim_app::process::find_process(s, &work, "nope")
+                .map(|i| i.to_hex())
+                .or_else(|e| {
+                    if e.code() == "not_found" {
+                        Ok("not_found".into())
+                    } else {
+                        Err(e)
+                    }
+                }),
+            "find_process",
+        );
+        let obs = observe_read(s, json!({}), fx, &p.labels);
+        let app = app_queries(s, &["work".to_string()], &[], "alice");
+        if fail {
+            assert!(obs.is_err(), "observe");
+            assert!(app.is_err(), "app queries");
+        } else {
+            assert!(obs.is_ok() && app.is_ok());
+        }
+    };
+    probe(&s, &gs, false);
+    let snap = native.records().unwrap();
+    native.inject_fault(Some(Fault::ReadFailure));
+    gnative.inject_fault(Some(Fault::ReadFailure));
+    probe(&s, &gs, true);
+    // A fixture query under failure is a harness error, never an empty answer.
+    let none = |_: &[String], _: &str| -> Result<Value, adapter::SetupError> { Ok(Value::Null) };
+    for q in &fx.queries {
+        assert!(
+            ladybug::fixture_query(&s, q, fx, &p.labels, &none).is_err(),
+            "{}",
+            q.name()
+        );
+    }
+    native.inject_fault(None);
+    gnative.inject_fault(None);
+    assert_eq!(native.records().unwrap(), snap);
+    probe(&s, &gs, false);
+    let _ = gp;
+
+    // Every read position of every application read path.
+    let one = [&native];
+    let mut swept = BTreeMap::new();
+    let all = [&native, &gnative];
+    swept.insert(
+        "config fold",
+        sweep(&one, "config fold", || {
+            code(pim_app::config::fold(&s).map(|v| serde_json::to_value(&v).unwrap()))
+        }),
+    );
+    swept.insert(
+        "readiness",
+        sweep(&one, "readiness", || {
+            code(
+                pim_core::appspec::readiness::readiness(&spec, &s, &work)
+                    .map(|r| format!("{:?}", r.nodes)),
+            )
+        }),
+    );
+    swept.insert(
+        "readiness builtin",
+        sweep(&one, "readiness builtin", || {
+            code(pim_app::builtins::readiness::report(true, &s, &work, &spec))
+        }),
+    );
+    swept.insert(
+        "node show",
+        sweep(&one, "node show", || {
+            code(pim_app::node::show_read(&s, &u, &t1))
+        }),
+    );
+    swept.insert(
+        "find_node",
+        sweep(&one, "find_node", || {
+            code(pim_app::store::find_node(&s, &work, &t1[..12]))
+        }),
+    );
+    swept.insert(
+        "select",
+        sweep(&one, "select", || {
+            code(pim_app::node::select_read(&s, &work, &Default::default()))
+        }),
+    );
+    swept.insert(
+        "recall",
+        sweep(&[&gnative], "recall", || {
+            code(pim_app::appcmd::run_list_read(
+                &gs,
+                &gu,
+                &recall,
+                &BTreeMap::new(),
+            ))
+        }),
+    );
+    swept.insert(
+        "observe",
+        sweep(&one, "observe", || {
+            setup(observe_read(&s, json!({}), fx, &p.labels))
+        }),
+    );
+    swept.insert(
+        "app queries",
+        sweep(&all, "app queries", || {
+            setup(app_queries(&s, &["work".to_string()], &[], "alice"))
+        }),
+    );
+    for q in &fx.queries {
+        let none =
+            |_: &[String], _: &str| -> Result<Value, adapter::SetupError> { Ok(Value::Null) };
+        let n = sweep(&one, q.name(), || {
+            setup(ladybug::fixture_query(&s, q, fx, &p.labels, &none))
+        });
+        assert!(n > 0);
+    }
+    for (k, n) in &swept {
+        assert!(*n > 0, "{k}: performs native reads");
+    }
+    assert!(
+        swept["readiness builtin"] >= 3 && swept["app queries"] >= 5,
+        "{swept:?}"
+    );
+    println!("LADYBUG_PARITY_READ_SWEEP {}", json!(swept));
+}
+
+#[test]
+fn process_reads_propagate_storage_failures() {
+    if !pim_regression::isolation::reexec_hermetic("process_reads_propagate_storage_failures") {
+        return;
+    }
+    let (_p, scratch) = scratch();
+    let fx = fixture(json!({
+        "schema": "pim-regression-fixture/v1",
+        "family": "PF",
+        "description": "process read failures",
+        "replica": "fixture",
+        "actor": "planner",
+        "namespaces": [{"name": "proc", "app": "process"}],
+        "steps": [],
+    }));
+    let native = LadybugStore::memory(&cfg()).unwrap();
+    let mut d = Driver::open(&fx, &scratch, &native, &[]).unwrap();
+    let mut mk = |kind: &str, props: &[&str], labels: &[&str]| {
+        node_id(&ok(
+            d.verb(
+                "proc",
+                "node_create",
+                json!({"kind": kind, "prop": props, "label": labels}),
+            )
+            .unwrap(),
+            kind,
+        ))
+    };
+    let q = mk("process", &["title=\"Q\""], &["pim-alias:q"]);
+    let st = mk("start-event", &[], &[]);
+    let t = mk("task", &["executor={\"kind\":\"agent\"}"], &[]);
+    let en = mk("end-event", &[], &[]);
+    for x in [&st, &t, &en] {
+        ok(
+            d.verb(
+                "proc",
+                "edge_add",
+                json!({"from": x, "to": q, "type": "element-of"}),
+            )
+            .unwrap(),
+            "member",
+        );
+    }
+    ok(
+        d.verb(
+            "proc",
+            "edge_add",
+            json!({"from": st, "to": t, "type": "sequence-flow"}),
+        )
+        .unwrap(),
+        "f1",
+    );
+    ok(
+        d.verb(
+            "proc",
+            "edge_add",
+            json!({"from": t, "to": en, "type": "sequence-flow"}),
+        )
+        .unwrap(),
+        "f2",
+    );
+    let r = ok(
+        run_cmd(&mut d, &[("op", "start"), ("target", "q")]),
+        "start",
+    );
+    let run = r["run"].as_str().unwrap().to_string();
+    assert!(d.mismatches.is_empty(), "{}", d.mismatches.join("\n"));
+
+    let s = native.session(ReplicaId::new("r")).unwrap();
+    let u = ladybug::user_info(&s, "proc", "planner").unwrap();
+    let qid = NodeId::parse(&q).unwrap();
+    assert!(pim_app::process::show(&s, &u, &run).is_ok());
+    assert!(pim_app::process::ready(&s, &u, &run).is_ok());
+    assert!(pim_app::process::definition(&s, qid).is_ok());
+    native.inject_fault(Some(Fault::ReadFailure));
+    internal(
+        pim_app::process::show(&s, &u, &run).map(|o| o.0),
+        "run show",
+    );
+    internal(
+        pim_app::process::ready(&s, &u, &run).map(|o| o.0),
+        "run ready",
+    );
+    internal(
+        pim_app::process::definition(&s, qid).map(|d| d.key),
+        "definition",
+    );
+    internal(
+        pim_app::process::find_run(&s, &Namespace::new("proc"), &run),
+        "find_run",
+    );
+    internal(
+        pim_app::process::load_run_read(&s, NodeId::parse(&run).unwrap()).map(|v| v.status),
+        "load_run_read",
+    );
+    native.inject_fault(None);
+    assert_eq!(
+        pim_app::process::show(&s, &u, &run).unwrap().0["status"],
+        "running"
+    );
+    let one = [&native];
+    let pns = Namespace::new("proc");
+    let runid = NodeId::parse(&run).unwrap();
+    let mut swept = BTreeMap::new();
+    swept.insert(
+        "run show",
+        sweep(&one, "run show", || {
+            code(pim_app::process::show(&s, &u, &run))
+        }),
+    );
+    swept.insert(
+        "run ready",
+        sweep(&one, "run ready", || {
+            code(pim_app::process::ready(&s, &u, &run))
+        }),
+    );
+    swept.insert(
+        "definition",
+        sweep(&one, "definition", || {
+            code(pim_app::process::definition(&s, qid).map(|d| format!("{:?}", d.graph)))
+        }),
+    );
+    swept.insert(
+        "find_process",
+        sweep(&one, "find_process", || {
+            code(pim_app::process::find_process(&s, &pns, "q"))
+        }),
+    );
+    swept.insert(
+        "load_run_read",
+        sweep(&one, "load_run_read", || {
+            code(pim_app::process::load_run_read(&s, runid).map(|v| v.to_json()))
+        }),
+    );
+    swept.insert(
+        "process app reads",
+        sweep(&one, "process app reads", || {
+            setup(app_queries(&s, &["proc".to_string()], &[], "planner"))
+        }),
+    );
+    for (k, n) in &swept {
+        assert!(*n > 0, "{k}: performs native reads");
+    }
+    for k in [
+        "run show",
+        "run ready",
+        "definition",
+        "load_run_read",
+        "process app reads",
+    ] {
+        assert!(swept[k] > 1, "{k}: multi-read path ({})", swept[k]);
+    }
+    println!("LADYBUG_PARITY_PROCESS_READ_SWEEP {}", json!(swept));
+}

@@ -1,0 +1,27 @@
+{
+  "scenario": "S12-overhead-measurement",
+  "attempt": 1,
+  "kind": "scenario",
+  "argv": [
+    "uv",
+    "run",
+    "--no-project",
+    "scripts/repair/wal-proof/scenarios.py",
+    "S12-overhead-measurement",
+    "/private/tmp/claude-501/-Users-james-workspace-dixson3-pim-ladybugdb-option-b/fa2a8dd8-88d1-48ee-8d46-30a0bcf6483c/scratchpad/work/S12-overhead-measurement"
+  ],
+  "started_at": "2026-11-21T00:17:42.862074+00:00",
+  "wall_s": 13.548,
+  "limit_s": 120,
+  "rss_cap_kb": 2097152,
+  "peak_tree_rss_kb_sampled": 216848,
+  "sample_interval_s": 0.1,
+  "outcome": "exited",
+  "exit_code": 0,
+  "stdout": "S12-overhead-measurement.a1.stdout",
+  "stdout_sha256": "2a3bbf64eb66ba9759187d647787c15c9b00076036d7245c09fa01e4fd260dab",
+  "stderr": "S12-overhead-measurement.a1.stderr",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "rss_timeline": "S12-overhead-measurement.a1.rss.tsv",
+  "rss_timeline_sha256": "359b50dc83235422654e8a573d32311f809e1f7f44b88c77a494754ee839ff5e"
+}

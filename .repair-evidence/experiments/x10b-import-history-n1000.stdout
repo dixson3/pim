@@ -1,0 +1,26 @@
+{
+  "buffer_pool_bytes": 67108864,
+  "content_equal": true,
+  "events": 4199,
+  "export_ms": 4.883334,
+  "import_one_transaction_ms": 1891.229791,
+  "imported_content_sha256": "4ad0e7b4a249cb438ed3e30bb82dcb425b6dec529ae24c296963ec35f40da06d",
+  "layout": {
+    "files": [
+      {
+        "bytes": 19038208,
+        "path": "graph.lbug",
+        "sha256": "edd67a61104b43a1f6b1e8979f155b8494ed18f72a2a171e19d27d90cdee263d"
+      },
+      {
+        "bytes": 363,
+        "path": "pim-store.json",
+        "sha256": "21a24ee2ae8ac894fd39af630ec26672df4520451ea50569a81a11cc47743121"
+      }
+    ],
+    "total_bytes": 19038571
+  },
+  "layout_kind": "imported (one native transaction, original events)",
+  "mode": "import",
+  "source_content_sha256": "4ad0e7b4a249cb438ed3e30bb82dcb425b6dec529ae24c296963ec35f40da06d"
+}

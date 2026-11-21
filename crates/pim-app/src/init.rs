@@ -1,7 +1,13 @@
 //! `pim init [--app issue|guidance|provenance|process|<file>] [--namespace NS]`:
 //! create the store if absent, write `.pim/pim.toml`, import the spec, create
 //! and bind the namespace, and make it the default. Idempotent; `--force`
-//! rebinds a namespace bound to a different spec.
+//! rebinds a namespace bound to a different spec. Without `--force`, a
+//! refused `init` writes no journal entries: the binding and foreign-stamp
+//! conflicts are decided from the document's hash before the spec is
+//! imported, so no spec, namespace, setting or binding is written and
+//! `.pim/pim.toml` is not created or changed. (Opening the store may still
+//! create an empty store file, e.g. the default `.pim/pim.db`.) With
+//! `--force` the behaviour is unchanged: the spec is imported, then bound.
 
 use std::path::{Path, PathBuf};
 
@@ -19,20 +25,22 @@ use crate::store::{
 /// The namespace `init` uses when `--namespace` is not given.
 pub const DEFAULT_NS: &str = "local";
 
-/// Shipped AppSpecs, embedded byte-equal to the repository's `apps/*.toml`.
-pub const SHIPPED: &[(&str, &str)] = &[
-    ("issue", include_str!("../../pim-cli/apps/issue.toml")),
-    ("guidance", include_str!("../../pim-cli/apps/guidance.toml")),
-    (
-        "provenance",
-        include_str!("../../pim-cli/apps/provenance.toml"),
-    ),
-    ("process", include_str!("../../pim-cli/apps/process.toml")),
-];
+/// The public shipped apps, in order. Their authoritative source is the
+/// bundled `apps/NAME.app.edn` ([`pim_document::bundled`]).
+pub const SHIPPED: &[&str] = pim_document::bundled::PUBLIC_APPS;
 
-/// The text of a shipped spec.
+/// The canonical AppSpec TOML of a shipped app: compiled once from its
+/// bundled EDN definition. This is the document `init` imports and hashes.
 pub fn shipped(name: &str) -> Option<&'static str> {
-    SHIPPED.iter().find(|(n, _)| *n == name).map(|(_, t)| *t)
+    pim_document::shipped_app(name).map(|a| a.toml.as_str())
+}
+
+/// A spec document to import: the TOML text and, when it was compiled from
+/// an EDN app-definition, the sha256 of that source (recorded as the
+/// optional `edn_source_sha256` prop, P5 Option A).
+pub(crate) struct SpecInput {
+    pub(crate) text: String,
+    pub(crate) edn_source_sha256: Option<String>,
 }
 
 /// `pim init` arguments. `--app` and `--namespace` are the global options.
@@ -50,17 +58,47 @@ pub struct InitArgs {
     pub by: Option<String>,
 }
 
-fn spec_text(app: &str, cwd: &Path) -> Result<String> {
-    if let Some(text) = shipped(app) {
-        return Ok(text.to_string());
+fn spec_text(app: &str, cwd: &Path) -> Result<SpecInput> {
+    if let Some(a) = pim_document::shipped_app(app) {
+        return Ok(SpecInput {
+            text: a.toml.clone(),
+            edn_source_sha256: Some(a.source_sha256.clone()),
+        });
     }
     let path = cwd.join(app);
     if path.is_file() {
-        return Ok(std::fs::read_to_string(path)?);
+        return read_spec_file(&path);
     }
     Err(Error::InvalidArgs(format!(
-        "--app {app:?} is neither a shipped app (issue, guidance, provenance, process) nor a file"
+        "--app {app:?} is neither a shipped app ({}) nor a file",
+        SHIPPED.join(", ")
     )))
+}
+
+/// Read an explicit spec file: an EDN app-definition (`.edn`/`.pim`) is
+/// compiled to its canonical TOML; anything else is AppSpec TOML, imported
+/// byte-exact.
+pub(crate) fn read_spec_file(path: &Path) -> Result<SpecInput> {
+    let edn = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| pim_document::envelope::EXTENSIONS.contains(&e));
+    if edn {
+        let bytes = std::fs::read(path)?;
+        let c = crate::document::appdef::compile_app(&bytes).map_err(|e| match e {
+            crate::document::DocumentError::Core(e) => e,
+            e => Error::InvalidArgs(format!("{}: {e}", path.display())),
+        })?;
+        Ok(SpecInput {
+            text: c.toml,
+            edn_source_sha256: Some(c.source_sha256),
+        })
+    } else {
+        Ok(SpecInput {
+            text: std::fs::read_to_string(path)?,
+            edn_source_sha256: None,
+        })
+    }
 }
 
 /// Write `.pim/pim.toml` (and a `.pim/.gitignore`) under `root` unless one
@@ -114,6 +152,15 @@ pub fn run_in(
     app: Option<&str>,
     args: &InitArgs,
 ) -> Result<(Value, String)> {
+    ctx.transact(|ctx| run_in_command(ctx, dir, app, args))
+}
+
+fn run_in_command(
+    ctx: &mut Context,
+    dir: &Path,
+    app: Option<&str>,
+    args: &InitArgs,
+) -> Result<(Value, String)> {
     let text = app.map(|a| spec_text(a, dir)).transpose()?;
     init_with(ctx, dir, text, args)
 }
@@ -121,7 +168,7 @@ pub fn run_in(
 fn init_with(
     ctx: &mut Context,
     cwd: &Path,
-    text: Option<String>,
+    text: Option<SpecInput>,
     args: &InitArgs,
 ) -> Result<(Value, String)> {
     ctx.enter_config()?;
@@ -131,17 +178,28 @@ fn init_with(
         .clone()
         .unwrap_or_else(|| DEFAULT_NS.to_string());
     config::validate_user_ns(&ns)?;
+    // Without `--force`, every refusal is decided before any journal write
+    // (no spec import, namespace, setting or binding) and before the local
+    // config file is written. The store itself is already open (and may have
+    // been created empty).
+    if let (Some(t), false) = (&text, args.force) {
+        precheck_bind(ctx, &ns, t)?;
+    }
 
     // Local config: where the store was resolved determines the root and URI.
     let local_written = match ctx.handle.source {
         // A private memory store has no project root and no URI to record.
-        StoreSource::LocalConfig | StoreSource::Memory => None,
+        StoreSource::LocalConfig | StoreSource::Memory | StoreSource::Reference => None,
+        // A process-local memory store has nothing durable to point at.
+        StoreSource::Flag if ctx.handle.uri == crate::store::StoreUri::LadybugMemory => None,
+        // The Git common directory rediscovers the shared store from every
+        // linked worktree; recording one worktree's path would not.
+        StoreSource::DiscoveredLadybug => None,
+        StoreSource::DefaultLadybug => Some(write_local_config(cwd, "ladybug:.pim/store")?),
         StoreSource::Flag => Some(write_local_config(
             cwd,
             ctx.locator.store.as_deref().unwrap_or_default(),
         )?),
-        StoreSource::DiscoveredGit => Some(write_local_config(ctx.handle.uri.path(), "git:.")?),
-        StoreSource::DefaultSqlite => Some(write_local_config(cwd, "sqlite:.pim/pim.db")?),
     };
 
     let by = ctx.actor_of(args.by.as_deref());
@@ -149,7 +207,7 @@ fn init_with(
     let store_uri = ctx.store_uri.clone();
     let (imported, bound) = with_store!(&mut ctx.handle.opened, s => -> Result<_> {
         let imported = match &text {
-            Some(t) => Some(config::import_spec(s, t, None, Some(&by))?),
+            Some(t) => Some(config::import_spec_with(s, &t.text, None, edn_extra(t), Some(&by))?),
             None => None,
         };
         config::create_namespace(s, &ns, Some(&by))?;
@@ -163,7 +221,7 @@ fn init_with(
                     )));
                 }
                 _ => {
-                    let foreign = config::foreign_stamps(s, &ns, &imp.name);
+                    let foreign = config::foreign_stamps(s, &ns, &imp.name)?;
                     if foreign > 0 && !args.force {
                         return Err(Error::Conflict(format!(
                             "namespace {ns:?} holds {foreign} node(s) created under another app; \
@@ -210,22 +268,75 @@ fn init_with(
     ))
 }
 
+/// The conflicts `init` (without `--force`) would raise after importing
+/// `input`, decided from the document's hash alone, before any journal write: the
+/// namespace is bound to a different document, or (unbound) it holds nodes
+/// stamped by another app. The same checks run again in `init_with` (the
+/// `--force` path and races are unchanged).
+fn precheck_bind(ctx: &mut Context, ns: &str, input: &SpecInput) -> Result<()> {
+    let spec = pim_core::AppSpec::from_toml(&input.text)?;
+    crate::builtins::check_spec(&spec, crate::builtins::GENERIC_VERBS)?;
+    let hash = config::spec_hash(&input.text);
+    if let Some(b) = ctx.view.binding(ns) {
+        let bound = ctx.view.spec_by_node(&b.appspec).map(|e| e.hash.as_str());
+        if bound != Some(hash.as_str()) {
+            return Err(Error::Conflict(format!(
+                "namespace {ns:?} is bound to a different spec; pass --force to rebind"
+            )));
+        }
+        return Ok(());
+    }
+    // Import dedups by hash and keeps the stored name; a new document is
+    // stored under `[app].name`.
+    let name = ctx
+        .view
+        .spec_by_hash(&hash)
+        .map(|e| e.name.clone())
+        .unwrap_or(spec.app.name);
+    let foreign = with_store!(&ctx.handle.opened, s => config::foreign_stamps(s, ns, &name))?;
+    if foreign > 0 {
+        return Err(Error::Conflict(format!(
+            "namespace {ns:?} holds {foreign} node(s) created under another app; \
+             pass --force to rebind"
+        )));
+    }
+    Ok(())
+}
+
+/// The optional import props for a spec input.
+pub(crate) fn edn_extra(t: &SpecInput) -> pim_core::Props {
+    t.edn_source_sha256
+        .iter()
+        .map(|h| (config::PROP_EDN_SOURCE_SHA256.to_string(), json!(h)))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    /// The embedded copies must stay byte-equal to `apps/*.toml` (R8).
+    /// Every shipped app resolves to the TOML compiled from its bundled EDN
+    /// (never a TOML file), passes the front-end builtin check, and is the
+    /// same document the embedded document catalog holds.
     #[test]
-    fn init_embedded_specs_match_repository_apps() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../apps");
-        for (name, text) in SHIPPED {
-            let disk = std::fs::read_to_string(root.join(format!("{name}.toml"))).unwrap();
-            assert_eq!(
-                &disk, text,
-                "crates/pim-cli/apps/{name}.toml drifted from apps/"
-            );
+    fn init_shipped_specs_are_compiled_from_bundled_edn() {
+        let catalog = pim_document::AppCatalog::embedded();
+        for (i, name) in SHIPPED.iter().enumerate() {
+            let text = shipped(name).unwrap();
+            let edn = pim_document::shipped_app(name).unwrap().edn;
+            let c = pim_document::compile_app_definition(edn.as_bytes()).unwrap();
+            assert_eq!(text, c.toml, "{name}");
             let spec = pim_core::AppSpec::from_toml(text).unwrap();
             crate::builtins::check_spec(&spec, crate::builtins::GENERIC_VERBS).unwrap();
+            assert_eq!(catalog.entries()[i].text, text);
+            assert_eq!(catalog.entries()[i].hash, config::spec_hash(text));
         }
+        assert!(shipped("_config").is_none());
+        let e = spec_text("nope", Path::new("/nonexistent")).err().unwrap();
+        assert!(
+            e.to_string()
+                .contains("issue, guidance, provenance, process"),
+            "{e}"
+        );
     }
 }

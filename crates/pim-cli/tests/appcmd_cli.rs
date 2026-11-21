@@ -2,12 +2,13 @@
 //! under test is the issue app plus a commands section written by the test,
 //! so this file does not depend on what Issue 3.3 ships.
 
+mod support;
+
 use std::path::Path;
-use std::process::Command;
 
 use serde_json::Value;
 
-const ISSUE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/issue.toml");
+const ISSUE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/compat/issue.toml");
 
 const COMMANDS: &str = r#"
 [[commands]]
@@ -43,7 +44,7 @@ show = ["assignee"]
 "#;
 
 fn pim_env(cwd: &Path, actor: &str, args: &[&str]) -> (i32, String, String) {
-    let out = Command::new(env!("CARGO_BIN_EXE_pim"))
+    let out = support::pim_command()
         .current_dir(cwd)
         .env("PIM_ACTOR", actor)
         .args(args)

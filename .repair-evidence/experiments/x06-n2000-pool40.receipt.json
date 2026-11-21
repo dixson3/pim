@@ -1,0 +1,28 @@
+{
+  "name": "x06-n2000-pool40",
+  "kind": "small",
+  "write_memory": true,
+  "argv": [
+    "./target/release/pim-repair-repro",
+    "build",
+    "target/repair-stores/x06",
+    "apps/compat/issue.toml",
+    "2000",
+    "500"
+  ],
+  "env_overrides": [
+    "BENCH_BUFFER_POOL_BYTES=41943040"
+  ],
+  "started_at": "2026-11-20T16:43:33.474079+00:00",
+  "wall_s": 63.737,
+  "limit_s": 120,
+  "rss_cap_kb": 2097152,
+  "peak_tree_rss_kb_sampled": 197424,
+  "sample_interval_s": 0.25,
+  "outcome": "exited",
+  "exit_code": 0,
+  "stdout": "x06-n2000-pool40.stdout",
+  "stdout_sha256": "f32b6aeceb3efad44e45db38293f30274de18615c260383ce2ee4144fd5b0558",
+  "stderr": "x06-n2000-pool40.stderr",
+  "stderr_sha256": "b82dd53e86e88fc68eeb41d2afd053e974302baf37a3810442b5f197e799c393"
+}

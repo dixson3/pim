@@ -1,0 +1,103 @@
+{
+  "buffer_pool_bytes": 67108864,
+  "build_ms": 12943.702959,
+  "commands_applied": 119,
+  "commands_planned": 370,
+  "edge_batches_with_conflict": 0,
+  "edges_rejected_conflict": 0,
+  "fault": {
+    "buffer_pool_exhausted": true,
+    "command_index": 119,
+    "command_ms": 754.044666,
+    "commit_outcome_unknown": true,
+    "elapsed_ms": 12943.544167,
+    "error": "Internal(\"ladybug store: commit outcome unknown (request None): LadybugDB: Query execution failed: Transaction committed successfully, but the post-commit checkpoint failed. The committed data is durable and will be recovered on restart: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!; reconcile: no request id, so the command is NOT retried automatically; export or verify the journal to determine whether it committed before re-issuing it\")",
+    "mutations": 100,
+    "phase": "add_edges",
+    "post_commit_checkpoint_failed": true,
+    "wal_bytes_at_fault": 8409755
+  },
+  "fixture": {
+    "blocks": 8000,
+    "close_batch": 200,
+    "create_batch": 100,
+    "edge_batch": 100,
+    "edges_planned": 20000,
+    "label_batch": 500,
+    "namespace": "bench",
+    "nodes": 10000,
+    "parent_child": 2000,
+    "seed": "0x5eed0b2026",
+    "soft": 9000,
+    "waits_for": 1000
+  },
+  "layout_after_fault": {
+    "files": [
+      {
+        "bytes": 42102784,
+        "path": "graph.lbug",
+        "sha256": "c3d21439b5540c32de050bf6b1a8c7ff565e5cf958d546ea35c9709727e98599"
+      },
+      {
+        "bytes": 363,
+        "path": "pim-store.json",
+        "sha256": "6113a00ac632f79ebe900b93b8112dc80986aae6366a68d3b006dfb0b77ffe4a"
+      }
+    ],
+    "total_bytes": 42103147
+  },
+  "layout_kind": "command-built",
+  "max_threads": 2,
+  "mode": "build",
+  "phases": {
+    "add_edges": {
+      "command_ms": {
+        "first": 223.785417,
+        "last": 586.7257089999999,
+        "max": 586.7257089999999,
+        "p50": 391.647083,
+        "p95": 570.9628329999999
+      },
+      "commands": 19,
+      "ms": 8290.750167,
+      "wal_bytes_after": 8409755
+    },
+    "create_nodes": {
+      "command_ms": {
+        "first": 50.489125,
+        "last": 34.996583,
+        "max": 401.159625,
+        "p50": 34.686125,
+        "p95": 60.933417
+      },
+      "commands": 100,
+      "ms": 4420.714667,
+      "wal_bytes_after": 4620675
+    }
+  },
+  "plan_counts": {
+    "add_edges": {
+      "commands": 200,
+      "mutations": 20000
+    },
+    "closes": {
+      "commands": 50,
+      "mutations": 2000
+    },
+    "create_nodes": {
+      "commands": 100,
+      "mutations": 10000
+    },
+    "labels": {
+      "commands": 20,
+      "mutations": 10000
+    }
+  },
+  "plan_sha256": "901dc6b5500b467978a167fb8c08b2efe179285ec3e7e5bc22ca4a6c6fc450ca",
+  "reopen_after_fault": {
+    "export_error": null,
+    "journal_iotas": 12000,
+    "ms": 61.551209,
+    "ok": true
+  }
+}

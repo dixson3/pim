@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 
 use pim_core::gate::{self, GateSpec, GateState};
-use pim_core::{Error, Journal, Namespace, Node, NodeId, Result, Store};
+use pim_core::{CommandStore, Error, Namespace, Node, NodeId, Result};
 use serde_json::Value;
 
 use super::{ArgDef, Builtin};
@@ -52,20 +52,19 @@ pub fn run(cx: &mut Context, gate: &str) -> Result<(Value, String)> {
     with_store!(&cx.handle.opened, s => show(gate, s, &ns))
 }
 
-fn show<J: Journal>(gate: &str, store: &Store<J>, ns: &Namespace) -> Result<(Value, String)> {
+fn show<S: CommandStore>(gate: &str, store: &S, ns: &Namespace) -> Result<(Value, String)> {
     let id = find_node(store, ns, gate)?;
     let (node, _) = spec_of(store, &id)?;
     let state = gate::gate_state(&node, gate::now_ms())?;
-    let human = render_state(&state, &NodeIds::new(store));
+    let human = render_state(&state, &NodeIds::new(store)?);
     Ok((serde_json::to_value(&state).unwrap_or(Value::Null), human))
 }
 
 /// The gate node and its parsed spec; `invalid_args` if not a gate.
-pub(super) fn spec_of<J: Journal>(store: &Store<J>, id: &NodeId) -> Result<(Node, GateSpec)> {
+pub(super) fn spec_of<S: CommandStore>(store: &S, id: &NodeId) -> Result<(Node, GateSpec)> {
     let node = store
-        .get(id)
-        .ok_or_else(|| Error::NotFound(format!("node {id}")))?
-        .clone();
+        .node(id)?
+        .ok_or_else(|| Error::NotFound(format!("node {id}")))?;
     let spec = GateSpec::from_node(&node)?
         .ok_or_else(|| Error::InvalidArgs(format!("node {id} is not a gate")))?;
     Ok((node, spec))

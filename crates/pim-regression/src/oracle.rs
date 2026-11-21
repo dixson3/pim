@@ -24,7 +24,9 @@ pub fn lookup<'a>(root: &'a Value, path: &str) -> Option<&'a Value> {
 pub fn holds(obs: &Value, check: &Check) -> bool {
     let get = |p: &str| lookup(obs, p).filter(|v| !v.is_null());
     match check {
-        Check::Eq { path, value } => get(path) == Some(value) || (value.is_null() && get(path).is_none()),
+        Check::Eq { path, value } => {
+            get(path) == Some(value) || (value.is_null() && get(path).is_none())
+        }
         Check::Ne { path, value } => get(path).is_some_and(|v| v != value),
         Check::Len { path, value } => get(path).is_some_and(|v| match v {
             Value::Array(a) => a.len() == *value,

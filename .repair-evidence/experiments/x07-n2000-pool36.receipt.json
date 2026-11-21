@@ -1,0 +1,28 @@
+{
+  "name": "x07-n2000-pool36",
+  "kind": "small",
+  "write_memory": true,
+  "argv": [
+    "./target/release/pim-repair-repro",
+    "build",
+    "target/repair-stores/x07",
+    "apps/compat/issue.toml",
+    "2000",
+    "500"
+  ],
+  "env_overrides": [
+    "BENCH_BUFFER_POOL_BYTES=37748736"
+  ],
+  "started_at": "2026-11-20T16:44:43.238262+00:00",
+  "wall_s": 58.039,
+  "limit_s": 120,
+  "rss_cap_kb": 2097152,
+  "peak_tree_rss_kb_sampled": 165056,
+  "sample_interval_s": 0.25,
+  "outcome": "exited",
+  "exit_code": 3,
+  "stdout": "x07-n2000-pool36.stdout",
+  "stdout_sha256": "c89464827b2df23aa5fcb8f5b6cb05545104f9da5b913787691359bfa9e7e6c1",
+  "stderr": "x07-n2000-pool36.stderr",
+  "stderr_sha256": "4e139b5aab01626f2a5f74003dccd9cd9dbb666da87f68459c2061486f90b83e"
+}

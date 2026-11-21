@@ -1,0 +1,3 @@
+progress: phase create_nodes at 196 ms
+progress: phase add_edges at 8099 ms
+progress: phase labels at 49143 ms

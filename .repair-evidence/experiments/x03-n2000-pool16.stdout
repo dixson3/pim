@@ -1,0 +1,91 @@
+{
+  "buffer_pool_bytes": 16777216,
+  "build_ms": 628.081333,
+  "commands_applied": 1,
+  "commands_planned": 74,
+  "edge_batches_with_conflict": 0,
+  "edges_rejected_conflict": 0,
+  "fault": {
+    "buffer_pool_exhausted": true,
+    "command_index": 1,
+    "command_ms": 15.336792,
+    "commit_outcome_unknown": false,
+    "elapsed_ms": 628.020166,
+    "error": "Internal(\"ladybug store: LadybugDB: Query execution failed: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!\")",
+    "mutations": 100,
+    "phase": "create_nodes",
+    "post_commit_checkpoint_failed": false,
+    "wal_bytes_at_fault": 383372
+  },
+  "fixture": {
+    "blocks": 1600,
+    "close_batch": 200,
+    "create_batch": 100,
+    "edge_batch": 100,
+    "edges_planned": 4000,
+    "label_batch": 500,
+    "namespace": "bench",
+    "nodes": 2000,
+    "parent_child": 400,
+    "seed": "0x5eed0b2026",
+    "soft": 1800,
+    "waits_for": 200
+  },
+  "layout_after_fault": {
+    "files": [
+      {
+        "bytes": 5103616,
+        "path": "graph.lbug",
+        "sha256": "6b2e3ed32405c17ecf5400759e3bcb0d261ba2a909133ed4938c8191969859a5"
+      },
+      {
+        "bytes": 363,
+        "path": "pim-store.json",
+        "sha256": "3b7a9440bc0c950d0c26d5ee03949b318e78c3b1a9e4190a5cb83fbdef2e5bd1"
+      }
+    ],
+    "total_bytes": 5103979
+  },
+  "layout_kind": "command-built",
+  "max_threads": 2,
+  "mode": "build",
+  "phases": {
+    "create_nodes": {
+      "command_ms": {
+        "first": 436.597459,
+        "last": 436.597459,
+        "max": 436.597459,
+        "p50": 436.597459,
+        "p95": 436.597459
+      },
+      "commands": 1,
+      "ms": 452.056041,
+      "wal_bytes_after": 383372
+    }
+  },
+  "plan_counts": {
+    "add_edges": {
+      "commands": 40,
+      "mutations": 4000
+    },
+    "closes": {
+      "commands": 10,
+      "mutations": 400
+    },
+    "create_nodes": {
+      "commands": 20,
+      "mutations": 2000
+    },
+    "labels": {
+      "commands": 4,
+      "mutations": 2000
+    }
+  },
+  "plan_sha256": "c3cdafdb7eb58937b95fc20cf1d193fced3991613ae9f9cf63ef8953a958227f",
+  "reopen_after_fault": {
+    "export_error": null,
+    "journal_iotas": 100,
+    "ms": 9.114208,
+    "ok": true
+  }
+}

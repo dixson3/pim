@@ -1,9 +1,10 @@
 //! `pim formula pour` end-to-end: JSON shape matches `bd mol pour --json`
-//! for the common keys, writes land in the SQLite journal, dry-run writes
+//! for the common keys, writes land in the (LadybugDB) store journal, dry-run writes
 //! nothing.
 
+mod support;
+
 use serde_json::Value;
-use std::process::Command;
 
 const FORMULA: &str = r#"
 formula = "demo"
@@ -21,7 +22,7 @@ type = "human"
 "#;
 
 fn pim(dir: &std::path::Path, args: &[&str]) -> (i32, Value) {
-    let out = Command::new(env!("CARGO_BIN_EXE_pim"))
+    let out = support::pim_command()
         .current_dir(dir)
         .arg("--json")
         .args(args)
@@ -47,7 +48,7 @@ fn setup(app: Option<&str>) -> tempfile::TempDir {
 }
 
 fn pour(dir: &std::path::Path, extra: &[&str]) -> Value {
-    let out = Command::new(env!("CARGO_BIN_EXE_pim"))
+    let out = support::pim_command()
         .current_dir(dir)
         .args(["--json", "formula", "pour", "demo", "--var", "topic=x"])
         .args(extra)
@@ -81,7 +82,11 @@ fn cli_formula_pour_emits_bd_compatible_json() {
     // The dry run wrote nothing, so its predicted ids are exactly what the
     // real pour assigned.
     assert_eq!(dry["data"]["id_mapping"], d["id_mapping"]);
-    assert!(tmp.path().join(".pim/pim.db").exists());
+    assert!(
+        tmp.path().join(".pim/store").is_dir(),
+        "the implicit LadybugDB store"
+    );
+    assert!(!tmp.path().join(".pim/pim.db").exists());
 
     // Second pour into the same db: fresh ids.
     let v2 = pour(tmp.path(), &[]);
@@ -110,14 +115,13 @@ fn formula_pour_bound_namespace_validates_and_raw_bypasses() {
 /// node is stamped with `app` / `app_hash`.
 #[test]
 fn formula_pour_bound_namespace_stamps_nodes() {
-    use pim_core::{Namespace, ReplicaId, Store};
+    use pim_core::{GraphRead, Namespace};
     let tmp = setup(Some("issue"));
     let v = pour(tmp.path(), &[]);
     let hash = pim(tmp.path(), &["app", "show", "issue"]).1["data"]["app"]["hash"].clone();
-    let journal = pim_sqlite::SqliteJournal::open(tmp.path().join(".pim/pim.db")).unwrap();
-    let store = Store::open(journal, ReplicaId::new("t")).unwrap();
-    let ns = Namespace::new("local");
-    let nodes: Vec<_> = store.nodes(&ns).collect();
+    let nodes = support::with_session(&support::project_store(tmp.path()), "t", |s| {
+        s.nodes_in(&Namespace::new("local")).unwrap()
+    });
     assert_eq!(nodes.len() as u64, v["data"]["created"].as_u64().unwrap());
     for n in nodes {
         assert_eq!(n.props["app"], "issue", "{n:?}");

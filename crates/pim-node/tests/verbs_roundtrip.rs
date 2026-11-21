@@ -1,7 +1,9 @@
 //! plan-005 Issue 2.1: the generic verbs through the `#[napi] class Pim`
 //! (called as plain Rust; JS value conversion is only in the N-API glue),
-//! over a SQLite and a git store (the EXP-002 template: write, reopen,
-//! read back from the journal), plus the `[code] message` error shape.
+//! over a git store (the EXP-002 template: write, reopen, read back from the
+//! journal), plus the `[code] message` error shape and the refusal of a
+//! retired `sqlite:` locator. (The owner-served LadybugDB roundtrip, which
+//! needs the bundled owner, is `tests/ladybug_bindings.rs`.)
 
 use pim_node::{OpenOptions, Pim};
 use serde_json::{Value, json};
@@ -91,9 +93,24 @@ fn verbs_roundtrip_on(store: &str) {
 }
 
 #[test]
-fn verbs_roundtrip_sqlite() {
+fn verbs_refuse_a_retired_sqlite_locator() {
     let dir = tempfile::tempdir().unwrap();
-    verbs_roundtrip_on(&format!("sqlite:{}", dir.path().join("pim.db").display()));
+    let db = dir.path().join("pim.db");
+    for create in [false, true] {
+        let e = match Pim::open(
+            format!("sqlite:{}", db.display()),
+            Some("work".into()),
+            opts(create),
+        ) {
+            Err(e) => e.reason.clone(),
+            Ok(_) => panic!("a sqlite: locator must be refused"),
+        };
+        assert!(
+            e.starts_with("[unsupported]") && e.contains("SQLite"),
+            "{e}"
+        );
+    }
+    assert!(!db.exists(), "nothing created");
 }
 
 #[test]
@@ -109,7 +126,7 @@ fn verbs_roundtrip_git() {
 #[test]
 fn verbs_roundtrip_init_and_app() {
     let dir = tempfile::tempdir().unwrap();
-    let store = format!("sqlite:{}", dir.path().join("pim.db").display());
+    let store = format!("git:{}", dir.path().join("pim.git").display());
     let mut pim = Pim::open(store, Some("work".into()), opts(true)).unwrap();
     let v = pim
         .init(dir.path().display().to_string(), "issue".into(), None)
@@ -141,7 +158,7 @@ fn verbs_roundtrip_init_and_app() {
 #[test]
 fn verbs_roundtrip_error_codes() {
     let dir = tempfile::tempdir().unwrap();
-    let store = format!("sqlite:{}", dir.path().join("pim.db").display());
+    let store = format!("git:{}", dir.path().join("pim.git").display());
 
     // Missing store without `create`.
     let e = Pim::open(store.clone(), None, opts(false)).err().unwrap();

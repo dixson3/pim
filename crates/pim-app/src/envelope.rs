@@ -23,6 +23,11 @@ pub enum Envelope {
         schema_version: u32,
         ok: bool,
         data: Value,
+        /// The durable command receipt of a mutating command on a
+        /// journal-authority store ([`receipt_json`]); absent for reads,
+        /// legacy stores and transport backends.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        command: Option<Value>,
     },
     Error {
         schema_version: u32,
@@ -43,7 +48,17 @@ impl Envelope {
             schema_version: SCHEMA_VERSION,
             ok: true,
             data: serde_json::to_value(data).unwrap_or(Value::Null),
+            command: None,
         }
+    }
+
+    /// Attach the durable receipt of the command this invocation committed
+    /// (if any) to a success envelope.
+    pub fn with_receipt(mut self, receipt: Option<pim_core::authority::CommandReceipt>) -> Self {
+        if let (Envelope::Success { command, .. }, Some(r)) = (&mut self, receipt) {
+            *command = Some(receipt_json(&r));
+        }
+        self
     }
 
     /// Build an error envelope from a stable code, message, and details.
@@ -61,8 +76,10 @@ impl Envelope {
     }
 
     /// Build an error envelope from a core error, honouring its exit code.
+    /// Typed command outcomes and freshness results keep their structure in
+    /// `details` ([`error_details`]); they are never collapsed to a string.
     pub fn from_error(err: &Error) -> Self {
-        let mut env = Envelope::error(err.code(), err.to_string(), Map::new());
+        let mut env = Envelope::error(err.code(), err.to_string(), error_details(err));
         if let Envelope::Error { exit_code, .. } = &mut env {
             *exit_code = err.exit_code();
         }
@@ -97,6 +114,51 @@ impl Envelope {
     pub fn to_json(&self) -> String {
         serde_json::to_string(self).expect("envelope is always serializable")
     }
+}
+
+/// Structured `details` of a core error.
+///
+/// * a command outcome (`command_rejected`, `authority_outcome_unknown`,
+///   `committed_pending`): `{"command_status": <rejected |
+///   authority_outcome_unknown | committed_pending>, "command": <the
+///   complete typed outcome: rejection, unresolved publication, or the
+///   durable receipt with its head and the native applied head>}`.
+///   `committed_pending` is a **committed** command whose native
+///   materialization has not completed; `authority_outcome_unknown` is
+///   neither a rejection nor a success.
+/// * `not_current`: `{"journal_head": n, "applied_head": m}`.
+/// * anything else: empty.
+pub fn error_details(err: &Error) -> Map<String, Value> {
+    let mut m = Map::new();
+    match err {
+        Error::CommandOutcome(o) => {
+            m.insert("command_status".into(), Value::from(o.code()));
+            m.insert(
+                "command".into(),
+                serde_json::to_value(o.as_ref()).unwrap_or(Value::Null),
+            );
+        }
+        Error::NotCurrent { journal, applied } => {
+            m.insert("journal_head".into(), Value::from(*journal));
+            m.insert("applied_head".into(), Value::from(*applied));
+        }
+        _ => {}
+    }
+    m
+}
+
+/// The success-envelope `command` member for a durable command receipt:
+/// `{"status": "committed_applied", "journal_id", "command_id", "head":
+/// {sequence, id}, "request", "event_count"}`.
+pub fn receipt_json(r: &pim_core::authority::CommandReceipt) -> Value {
+    serde_json::json!({
+        "status": "committed_applied",
+        "journal_id": r.journal_id,
+        "command_id": r.command_id,
+        "head": {"sequence": r.head.sequence, "id": r.head.id},
+        "request": r.request,
+        "event_count": r.event_count,
+    })
 }
 
 /// Map a stable error code to a process exit code.

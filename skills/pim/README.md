@@ -41,7 +41,10 @@ After a CLI change, re-install the binary and re-copy the skill (operator-side):
 | `cargo build --release -p pim-cli` with workspace deps already compiled | 10.7 s wall |
 | binary size: debug / release | 28.6 MB / 8.2 MB |
 
-The per-call cost is process spawn + SQLite/clap init; there is no daemon or binding to load.
+The per-call cost was measured as process spawn + SQLite/clap init, before SQLite was retired.
+Since plan `ladybugdb-option-b` a persistent store is reached through its per-store owner
+process, started on first use and reused until it idles out, so the first call on a store also
+pays owner startup (see `scripts/bench-ladybug.sh`).
 
 ## File layout
 

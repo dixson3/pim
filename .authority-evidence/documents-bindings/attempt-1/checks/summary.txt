@@ -1,0 +1,13 @@
+predecessor_evidence rc=0
+fmt_check rc=0
+journal_documents rc=0
+journal_authority_cli rc=0
+full_core_git rc=0
+full_pim_ladybug rc=0
+full_pim_owner rc=0
+full_pim_app rc=0
+full_pim_cli rc=0
+full_pim_node rc=0
+clippy rc=0
+workspace_check rc=0
+fault_ledger absent (no campaign)

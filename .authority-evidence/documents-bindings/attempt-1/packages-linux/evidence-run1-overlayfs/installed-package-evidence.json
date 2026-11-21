@@ -1,0 +1,519 @@
+{
+  "schema": "pim-installed-package-evidence/1",
+  "target": "x86_64-unknown-linux-gnu",
+  "time": "2026-11-21T07:29:06Z",
+  "passed": 27,
+  "failed": 4,
+  "checks": [
+    {
+      "check": "refuse-unsupported-target:x86_64-pc-windows-msvc",
+      "pass": true,
+      "exit": 3,
+      "output": "{\"ok\": false, \"error\": {\"code\": \"unsupported\", \"message\": \"unsupported platform x86_64-pc-windows-msvc: PIM binding packages are built for aarch64-apple-darwin, x86_64-unknown-linux-gnu only (no fallback engine artifact is selected)\"}}"
+    },
+    {
+      "check": "refuse-unsupported-target:aarch64-unknown-linux-gnu",
+      "pass": true,
+      "exit": 3,
+      "output": "{\"ok\": false, \"error\": {\"code\": \"unsupported\", \"message\": \"unsupported platform aarch64-unknown-linux-gnu: PIM binding packages are built for aarch64-apple-darwin, x86_64-unknown-linux-gnu only (no fallback engine artifact is selected)\"}}"
+    },
+    {
+      "check": "refuse-cross-target:aarch64-apple-darwin",
+      "pass": true,
+      "exit": 3,
+      "output": "{\"ok\": false, \"error\": {\"code\": \"unsupported\", \"message\": \"cross packaging x86_64-unknown-linux-gnu -> aarch64-apple-darwin is not supported; build on a aarch64-apple-darwin host\"}}"
+    },
+    {
+      "check": "installed-artifact-sha256:node-addon",
+      "pass": true,
+      "path": "/tmp/pim-pk-trz_by93/node-env/node_modules/@dixson3/pim-node/pim.linux-x64-gnu.node",
+      "sha256": "94ecaa1ab5e729e571699fee737001c8c2fa60381bb200aa81469b3e5fa273a0"
+    },
+    {
+      "check": "installed-artifact-sha256:node-owner",
+      "pass": true,
+      "path": "/tmp/pim-pk-trz_by93/node-env/node_modules/@dixson3/pim-node/pim-owner",
+      "sha256": "40eacf221934b062aa06452725769526522a2ea94edf0f46a581f8b98653d282"
+    },
+    {
+      "check": "installed-artifact-sha256:python-extension",
+      "pass": true,
+      "path": "/tmp/pim-pk-trz_by93/py-env/lib/python3.13/site-packages/pim/_native.abi3.so",
+      "sha256": "3a8f8688d21b6228bdf407810a1de92f9f13f3bfe3a70fde6d636dfd4843ff25"
+    },
+    {
+      "check": "installed-artifact-sha256:python-owner",
+      "pass": true,
+      "path": "/tmp/pim-pk-trz_by93/py-env/lib/python3.13/site-packages/pim/pim-owner",
+      "sha256": "40eacf221934b062aa06452725769526522a2ea94edf0f46a581f8b98653d282"
+    },
+    {
+      "check": "installed-artifact-sha256:cli",
+      "pass": true,
+      "path": "/tmp/pim-pk-trz_by93/cli/pim-cli/bin/pim",
+      "sha256": "2fede454072325e6233ed8183682ec55fae9d42e6b9001646360349f77864bcb"
+    },
+    {
+      "check": "installed-artifact-executable:node-addon",
+      "pass": true,
+      "path": "/tmp/pim-pk-trz_by93/node-env/node_modules/@dixson3/pim-node/pim.linux-x64-gnu.node"
+    },
+    {
+      "check": "installed-artifact-executable:node-owner",
+      "pass": true,
+      "path": "/tmp/pim-pk-trz_by93/node-env/node_modules/@dixson3/pim-node/pim-owner"
+    },
+    {
+      "check": "installed-artifact-executable:python-extension",
+      "pass": true,
+      "path": "/tmp/pim-pk-trz_by93/py-env/lib/python3.13/site-packages/pim/_native.abi3.so"
+    },
+    {
+      "check": "installed-artifact-executable:python-owner",
+      "pass": true,
+      "path": "/tmp/pim-pk-trz_by93/py-env/lib/python3.13/site-packages/pim/pim-owner"
+    },
+    {
+      "check": "installed-artifact-executable:cli",
+      "pass": true,
+      "path": "/tmp/pim-pk-trz_by93/cli/pim-cli/bin/pim"
+    },
+    {
+      "check": "package-file-sha256:node",
+      "pass": true,
+      "file": "dixson3-pim-node-0.1.0.tgz"
+    },
+    {
+      "check": "package-file-sha256:python",
+      "pass": true,
+      "file": "pim-0.1.0-cp310-abi3-linux_x86_64.whl"
+    },
+    {
+      "check": "package-file-sha256:cli",
+      "pass": true,
+      "file": "pim-cli-0.1.0-x86_64-unknown-linux-gnu.tar.gz"
+    },
+    {
+      "check": "native-linkage:pim.linux-x64-gnu.node@pim-node",
+      "pass": true,
+      "dependencies": [
+        "libstdc++.so.6",
+        "libssl.so.3",
+        "libcrypto.so.3",
+        "libgcc_s.so.1",
+        "libm.so.6",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "foreign": []
+    },
+    {
+      "check": "native-linkage:pim-owner@pim-node",
+      "pass": true,
+      "dependencies": [
+        "libstdc++.so.6",
+        "libssl.so.3",
+        "libcrypto.so.3",
+        "libgcc_s.so.1",
+        "libm.so.6",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "foreign": []
+    },
+    {
+      "check": "native-linkage:_native.abi3.so@pim",
+      "pass": true,
+      "dependencies": [
+        "libstdc++.so.6",
+        "libssl.so.3",
+        "libcrypto.so.3",
+        "libgcc_s.so.1",
+        "libm.so.6",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "foreign": []
+    },
+    {
+      "check": "native-linkage:pim-owner@pim",
+      "pass": true,
+      "dependencies": [
+        "libstdc++.so.6",
+        "libssl.so.3",
+        "libcrypto.so.3",
+        "libgcc_s.so.1",
+        "libm.so.6",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "foreign": []
+    },
+    {
+      "check": "native-linkage:pim@bin",
+      "pass": true,
+      "dependencies": [
+        "libstdc++.so.6",
+        "libssl.so.3",
+        "libcrypto.so.3",
+        "libgcc_s.so.1",
+        "libm.so.6",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "foreign": []
+    },
+    {
+      "check": "cli-owner-identity",
+      "pass": true,
+      "reported": {
+        "schema_version": 1,
+        "ok": true,
+        "data": {
+          "native_library_source": "release:LadybugDB/ladybug/v0.22.3",
+          "native_storage_version": 49,
+          "pim_version": "0.1.0",
+          "protocol": 3,
+          "schema": "pim-owner-identity/1",
+          "target": "x86_64-unknown-linux-gnu"
+        }
+      }
+    },
+    {
+      "check": "binding-native-identity:node",
+      "pass": true,
+      "report": {
+        "build_target": "x86_64-unknown-linux-gnu",
+        "expected_owner": {
+          "native_library_source": "release:LadybugDB/ladybug/v0.22.3",
+          "native_storage_version": 49,
+          "pim_version": "0.1.0",
+          "protocol": 3,
+          "schema": "pim-owner-identity/1",
+          "target": "x86_64-unknown-linux-gnu"
+        },
+        "expected_owner_error": null,
+        "library": "/tmp/pim-pk-trz_by93/node-env/node_modules/@dixson3/pim-node/pim.linux-x64-gnu.node",
+        "library_sha256": "94ecaa1ab5e729e571699fee737001c8c2fa60381bb200aa81469b3e5fa273a0",
+        "native": {
+          "crate_version": "0.22.3",
+          "library_dir": "/cache/lbug-prebuilt-x86_64/version-0.22.3-compat/lib",
+          "library_source": "release:LadybugDB/ladybug/v0.22.3",
+          "storage_version": 49,
+          "target": "x86_64-unknown-linux-gnu"
+        },
+        "native_error": null,
+        "native_verified": true,
+        "owner": {
+          "identity": {
+            "native_library_source": "release:LadybugDB/ladybug/v0.22.3",
+            "native_storage_version": 49,
+            "pim_version": "0.1.0",
+            "protocol": 3,
+            "schema": "pim-owner-identity/1",
+            "target": "x86_64-unknown-linux-gnu"
+          },
+          "ok": true,
+          "path": "/tmp/pim-pk-trz_by93/node-env/node_modules/@dixson3/pim-node/pim-owner",
+          "sha256": "40eacf221934b062aa06452725769526522a2ea94edf0f46a581f8b98653d282"
+        },
+        "supported_owner_targets": [
+          "aarch64-apple-darwin",
+          "x86_64-unknown-linux-gnu"
+        ]
+      }
+    },
+    {
+      "check": "binding-native-identity:python",
+      "pass": true,
+      "report": {
+        "build_target": "x86_64-unknown-linux-gnu",
+        "expected_owner": {
+          "native_library_source": "release:LadybugDB/ladybug/v0.22.3",
+          "native_storage_version": 49,
+          "pim_version": "0.1.0",
+          "protocol": 3,
+          "schema": "pim-owner-identity/1",
+          "target": "x86_64-unknown-linux-gnu"
+        },
+        "expected_owner_error": null,
+        "library": "/tmp/pim-pk-trz_by93/py-env/lib/python3.13/site-packages/pim/_native.abi3.so",
+        "library_sha256": "3a8f8688d21b6228bdf407810a1de92f9f13f3bfe3a70fde6d636dfd4843ff25",
+        "native": {
+          "crate_version": "0.22.3",
+          "library_dir": "/cache/lbug-prebuilt-x86_64/version-0.22.3-compat/lib",
+          "library_source": "release:LadybugDB/ladybug/v0.22.3",
+          "storage_version": 49,
+          "target": "x86_64-unknown-linux-gnu"
+        },
+        "native_error": null,
+        "native_verified": true,
+        "owner": {
+          "identity": {
+            "native_library_source": "release:LadybugDB/ladybug/v0.22.3",
+            "native_storage_version": 49,
+            "pim_version": "0.1.0",
+            "protocol": 3,
+            "schema": "pim-owner-identity/1",
+            "target": "x86_64-unknown-linux-gnu"
+          },
+          "ok": true,
+          "path": "/tmp/pim-pk-trz_by93/py-env/lib/python3.13/site-packages/pim/pim-owner",
+          "sha256": "40eacf221934b062aa06452725769526522a2ea94edf0f46a581f8b98653d282"
+        },
+        "supported_owner_targets": [
+          "aarch64-apple-darwin",
+          "x86_64-unknown-linux-gnu"
+        ]
+      }
+    },
+    {
+      "check": "npm-package-declares-platform",
+      "pass": true,
+      "os": [
+        "linux"
+      ],
+      "cpu": [
+        "x64"
+      ]
+    },
+    {
+      "check": "npm-refuses-other-platform",
+      "pass": true,
+      "exit": 1,
+      "tail": "npm error code EBADPLATFORM\nnpm error notsup Unsupported platform for @dixson3/pim-node@0.1.0: wanted {\"os\":\"darwin\",\"cpu\":\"arm64\",\"libc\":\"glibc\"} (current: {\"os\":\"linux\",\"cpu\":\"x64\",\"libc\":\"glibc\"})\nnpm error notsup Valid os:    darwin\nnpm error notsup Actual os:   linux\nnpm error notsup Valid cpu:   arm64\nnpm error notsup Actual cpu:  x64\nnpm error notsup Valid libc:  glibc\nnpm error notsup Actual libc: glibc\nnpm error A complete log of this run can be found in: /cache/npm-x86_64/_logs/2026-11-21T07_28_52_052Z-debug-0.log\n"
+    },
+    {
+      "check": "pip-refuses-other-platform",
+      "pass": true,
+      "exit": 1,
+      "tail": "ERROR: pim-0.1.0-cp310-abi3-linux_x86_64.whl is not a supported wheel on this platform.\n"
+    },
+    {
+      "check": "node-create-store-and-init",
+      "pass": false,
+      "lines": [
+        {
+          "ok": false,
+          "error": {
+            "code": "unsupported",
+            "message": "[unsupported] unsupported: durable command journal refused: filesystem \"overlayfs\" on linux-x86_64 is not qualified (qualified: [\"ext4\", \"xfs\", \"btrfs\"])"
+          }
+        },
+        {
+          "ok": false,
+          "error": {
+            "code": "not_opened",
+            "message": "open failed"
+          }
+        },
+        {
+          "ok": false,
+          "error": {
+            "code": "not_opened",
+            "message": "open failed"
+          }
+        }
+      ]
+    },
+    {
+      "check": "owner-auto-started-from-installed-node-package",
+      "pass": false,
+      "pid": null,
+      "args": "",
+      "emulated": false,
+      "expected_exe": "/tmp/pim-pk-trz_by93/node-env/node_modules/@dixson3/pim-node/pim-owner"
+    },
+    {
+      "check": "python-reads-node-write",
+      "pass": false,
+      "lines": [
+        {
+          "ok": false,
+          "error": {
+            "code": "not_found",
+            "message": "[not_found] not found: store ladybug:/tmp/pim-pk-trz_by93/s1",
+            "details": {},
+            "exitCode": 3
+          }
+        },
+        {
+          "ok": false,
+          "error": {
+            "code": "not_opened",
+            "message": "open failed"
+          }
+        },
+        {
+          "ok": false,
+          "error": {
+            "code": "not_opened",
+            "message": "open failed"
+          }
+        }
+      ]
+    },
+    {
+      "check": "harness",
+      "pass": false,
+      "error": "TypeError('expected str, bytes or os.PathLike object, not NoneType')"
+    }
+  ],
+  "details": {
+    "tmp": "/tmp/pim-pk-trz_by93",
+    "host": {
+      "system": "Linux",
+      "machine": "x86_64",
+      "release": "7.2.7-200.fc44.aarch64"
+    },
+    "installed": {
+      "node": "/tmp/pim-pk-trz_by93/node-env/node_modules/@dixson3/pim-node",
+      "python": "/tmp/pim-pk-trz_by93/py-env/lib/python3.13/site-packages/pim",
+      "cli": "/tmp/pim-pk-trz_by93/cli/pim-cli/bin/pim"
+    },
+    "versions": {
+      "node": "v22.21.1",
+      "npm": "10.9.4",
+      "python": "Python 3.13.5"
+    },
+    "identity": {
+      "linkage": {
+        "/tmp/pim-pk-trz_by93/node-env/node_modules/@dixson3/pim-node/pim.linux-x64-gnu.node": [
+          "libstdc++.so.6",
+          "libssl.so.3",
+          "libcrypto.so.3",
+          "libgcc_s.so.1",
+          "libm.so.6",
+          "libc.so.6",
+          "ld-linux-x86-64.so.2"
+        ],
+        "/tmp/pim-pk-trz_by93/node-env/node_modules/@dixson3/pim-node/pim-owner": [
+          "libstdc++.so.6",
+          "libssl.so.3",
+          "libcrypto.so.3",
+          "libgcc_s.so.1",
+          "libm.so.6",
+          "libc.so.6",
+          "ld-linux-x86-64.so.2"
+        ],
+        "/tmp/pim-pk-trz_by93/py-env/lib/python3.13/site-packages/pim/_native.abi3.so": [
+          "libstdc++.so.6",
+          "libssl.so.3",
+          "libcrypto.so.3",
+          "libgcc_s.so.1",
+          "libm.so.6",
+          "libc.so.6",
+          "ld-linux-x86-64.so.2"
+        ],
+        "/tmp/pim-pk-trz_by93/py-env/lib/python3.13/site-packages/pim/pim-owner": [
+          "libstdc++.so.6",
+          "libssl.so.3",
+          "libcrypto.so.3",
+          "libgcc_s.so.1",
+          "libm.so.6",
+          "libc.so.6",
+          "ld-linux-x86-64.so.2"
+        ],
+        "/tmp/pim-pk-trz_by93/cli/pim-cli/bin/pim": [
+          "libstdc++.so.6",
+          "libssl.so.3",
+          "libcrypto.so.3",
+          "libgcc_s.so.1",
+          "libm.so.6",
+          "libc.so.6",
+          "ld-linux-x86-64.so.2"
+        ]
+      },
+      "binding_reports": {
+        "node": {
+          "build_target": "x86_64-unknown-linux-gnu",
+          "expected_owner": {
+            "native_library_source": "release:LadybugDB/ladybug/v0.22.3",
+            "native_storage_version": 49,
+            "pim_version": "0.1.0",
+            "protocol": 3,
+            "schema": "pim-owner-identity/1",
+            "target": "x86_64-unknown-linux-gnu"
+          },
+          "expected_owner_error": null,
+          "library": "/tmp/pim-pk-trz_by93/node-env/node_modules/@dixson3/pim-node/pim.linux-x64-gnu.node",
+          "library_sha256": "94ecaa1ab5e729e571699fee737001c8c2fa60381bb200aa81469b3e5fa273a0",
+          "native": {
+            "crate_version": "0.22.3",
+            "library_dir": "/cache/lbug-prebuilt-x86_64/version-0.22.3-compat/lib",
+            "library_source": "release:LadybugDB/ladybug/v0.22.3",
+            "storage_version": 49,
+            "target": "x86_64-unknown-linux-gnu"
+          },
+          "native_error": null,
+          "native_verified": true,
+          "owner": {
+            "identity": {
+              "native_library_source": "release:LadybugDB/ladybug/v0.22.3",
+              "native_storage_version": 49,
+              "pim_version": "0.1.0",
+              "protocol": 3,
+              "schema": "pim-owner-identity/1",
+              "target": "x86_64-unknown-linux-gnu"
+            },
+            "ok": true,
+            "path": "/tmp/pim-pk-trz_by93/node-env/node_modules/@dixson3/pim-node/pim-owner",
+            "sha256": "40eacf221934b062aa06452725769526522a2ea94edf0f46a581f8b98653d282"
+          },
+          "supported_owner_targets": [
+            "aarch64-apple-darwin",
+            "x86_64-unknown-linux-gnu"
+          ]
+        },
+        "python": {
+          "build_target": "x86_64-unknown-linux-gnu",
+          "expected_owner": {
+            "native_library_source": "release:LadybugDB/ladybug/v0.22.3",
+            "native_storage_version": 49,
+            "pim_version": "0.1.0",
+            "protocol": 3,
+            "schema": "pim-owner-identity/1",
+            "target": "x86_64-unknown-linux-gnu"
+          },
+          "expected_owner_error": null,
+          "library": "/tmp/pim-pk-trz_by93/py-env/lib/python3.13/site-packages/pim/_native.abi3.so",
+          "library_sha256": "3a8f8688d21b6228bdf407810a1de92f9f13f3bfe3a70fde6d636dfd4843ff25",
+          "native": {
+            "crate_version": "0.22.3",
+            "library_dir": "/cache/lbug-prebuilt-x86_64/version-0.22.3-compat/lib",
+            "library_source": "release:LadybugDB/ladybug/v0.22.3",
+            "storage_version": 49,
+            "target": "x86_64-unknown-linux-gnu"
+          },
+          "native_error": null,
+          "native_verified": true,
+          "owner": {
+            "identity": {
+              "native_library_source": "release:LadybugDB/ladybug/v0.22.3",
+              "native_storage_version": 49,
+              "pim_version": "0.1.0",
+              "protocol": 3,
+              "schema": "pim-owner-identity/1",
+              "target": "x86_64-unknown-linux-gnu"
+            },
+            "ok": true,
+            "path": "/tmp/pim-pk-trz_by93/py-env/lib/python3.13/site-packages/pim/pim-owner",
+            "sha256": "40eacf221934b062aa06452725769526522a2ea94edf0f46a581f8b98653d282"
+          },
+          "supported_owner_targets": [
+            "aarch64-apple-darwin",
+            "x86_64-unknown-linux-gnu"
+          ]
+        }
+      },
+      "cli_identity": {
+        "native_library_source": "release:LadybugDB/ladybug/v0.22.3",
+        "native_storage_version": 49,
+        "pim_version": "0.1.0",
+        "protocol": 3,
+        "schema": "pim-owner-identity/1",
+        "target": "x86_64-unknown-linux-gnu"
+      }
+    }
+  }
+}

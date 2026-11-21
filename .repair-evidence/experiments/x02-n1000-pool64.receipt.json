@@ -1,0 +1,26 @@
+{
+  "name": "x02-n1000-pool64",
+  "kind": "small",
+  "write_memory": true,
+  "argv": [
+    "./target/release/pim-repair-repro",
+    "build",
+    "target/repair-stores/x02-n1000",
+    "apps/compat/issue.toml",
+    "1000",
+    "500"
+  ],
+  "env_overrides": [],
+  "started_at": "2026-11-20T16:40:21.819571+00:00",
+  "wall_s": 30.179,
+  "limit_s": 120,
+  "rss_cap_kb": 2097152,
+  "peak_tree_rss_kb_sampled": 158768,
+  "sample_interval_s": 0.25,
+  "outcome": "exited",
+  "exit_code": 0,
+  "stdout": "x02-n1000-pool64.stdout",
+  "stdout_sha256": "3606a8627fa7cf9bec1a24af1d76f443b544f6abd766ee1e6c59ae4905326562",
+  "stderr": "x02-n1000-pool64.stderr",
+  "stderr_sha256": "144d554ff9cc2f585ceb3539fae34879fcb0b6e2b243ce93aa0518cce1313f53"
+}

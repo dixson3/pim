@@ -4,7 +4,7 @@ The envelope mirror (plan-005): every method returns the `data` dict the
 CLI's `--json` envelope carries; errors raise `PimError(code, message)`:
 
     from pim import Pim
-    pim = Pim("sqlite:/tmp/pim.db", "work", actor="me", create=True)
+    pim = Pim("ladybug:/tmp/pim-store", "work", actor="me", create=True)
     pim.init("/tmp", "issue")
     node = pim.node_create({"kind": "task", "prop-str": ["title=hi"]})["node"]
     pim.run("claim", {"id": node["id"]}, by="alice")
@@ -17,12 +17,12 @@ arguments are paths; errors carry the CLI envelope's `details`:
     doc("instantiate", {"definition": "plan.edn", "out": "run.edn"}, actor="me")
     doc_ready("run.edn")                    # {"ready": [...], "frontier": ...}
     doc_claim("run.edn", "research", by="alice")
-    doc_ready("run.db", frozen=True)        # a frozen SQLite store
+    doc_ready("run.db", frozen=True)        # a frozen LadybugDB store
 
 The original low-level API:
 
     from pim import Store
-    store = Store("/tmp/pim.db")            # or Store() for in-memory
+    store = Store("/tmp/pim-store")         # or Store() for in-memory
     nid = store.create("issue", {"title": "hello"})
     store.apply([{"target": nid, "op": {"op": "label_add", "label": "mem"}}])
     node = store.get(nid)                   # pim.models.Node (pydantic v2) | None
@@ -81,6 +81,7 @@ __all__ = [
     "doc_update",
     "doc_validate",
     "model_json_schema",
+    "native_identity",
 ]
 
 #: The generic verbs, by their snake_case `Pim` method name.
@@ -137,8 +138,18 @@ def _merge(args: VerbArgs | None, kwargs: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def native_identity() -> dict[str, Any]:
+    """This binding build's identity: the linked native engine, the owner
+    identity it requires, the extension's path and SHA-256, the bundled
+    owner's verification outcome and the supported owner platforms."""
+    return json.loads(_native.native_identity())
+
+
 class Pim:
-    """An open pim store (`sqlite:PATH` / `git:PATH`) over pim-app.
+    """An open pim store over pim-app: `ladybug:DIR` (persistent, served by
+    its per-store owner — the wheel's bundled, verified `pim-owner`),
+    `ladybug-memory:` (owned by this handle), or legacy `sqlite:PATH` /
+    `git:PATH`.
 
     Mirrors the CLI: each method returns the `data` dict of the `--json`
     envelope; failures raise `PimError(code, message)`.
@@ -173,6 +184,17 @@ class Pim:
     def namespace(self) -> str | None:
         """The namespace this handle was opened on, if one was given."""
         return self._inner.namespace
+
+    def last_command(self) -> dict[str, Any] | None:
+        """Durable receipt of the last mutating command this handle committed on a
+        journal-authority store (`status` "committed_applied", `journal_id`,
+        `command_id`, `head` {sequence, id}, `request`, `event_count`), or None when
+        the last call committed nothing. A committed but not yet materialized
+        command raises `PimError` with code `committed_pending` (exit 7) and the
+        receipt in `details["command"]`; `authority_outcome_unknown` (exit 6) is
+        neither a rejection nor a success."""
+        text = self._inner.last_command()
+        return None if text is None else json.loads(text)
 
     def verb(self, name: str, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
         """Run generic verb `name` (one of `VERBS`)."""
@@ -464,14 +486,28 @@ class ApplyReport(BaseModel):
 
 
 class Store:
-    """A SQLite-backed pim store (pim-sqlite)."""
+    """The low-level pim store handle (LadybugDB).
 
-    def __init__(self, path: str = ":memory:", replica: str | None = None, namespace: str | None = None) -> None:
-        self._inner = _native.Store(path, replica, namespace)
+    `":memory:"` (the default) is a store owned by this handle; a directory
+    path (or `ladybug:DIR`) is a persistent store reached through its
+    per-store owner, which is the wheel's bundled, verified `pim-owner`
+    (auto-started when none is live; never looked up on PATH). `replica` is
+    this handle's writer replica.
+    """
+
+    def __init__(
+        self, path: str | os.PathLike[str] = ":memory:", replica: str | None = None, namespace: str | None = None
+    ) -> None:
+        self._inner = _native.Store(os.fspath(path), replica, namespace)
 
     @property
     def namespace(self) -> str:
         return self._inner.namespace
+
+    @property
+    def backend(self) -> str:
+        """Backend name (`ladybug`)."""
+        return self._inner.backend
 
     def apply(self, mutations: list[dict[str, Any]], namespace: str | None = None) -> ApplyReport:
         """Apply mutations `{"target"?, "by"?, "op": {...}}` atomically."""

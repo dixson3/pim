@@ -8,10 +8,20 @@ use common::*;
 use pim_document::{AppCatalog, Code, Diagnostic, app_hash, compile_definition, validate};
 use serde_json::json;
 
-const PROCESS_TOML: &str = include_str!("../../../apps/process.toml");
+const PROCESS_TOML: &str = include_str!("../../../apps/compat/process.toml");
 
 fn shipped() -> AppCatalog {
     AppCatalog::embedded()
+}
+
+/// The shipped `process` hash: blake2b-256 of the TOML compiled from the
+/// bundled `apps/process.app.edn`.
+fn process_hash() -> String {
+    let c = pim_document::compile_app_definition(
+        pim_document::shipped_app("process").unwrap().edn.as_bytes(),
+    )
+    .unwrap();
+    app_hash(c.toml.as_bytes())
 }
 
 fn errs(bytes: &[u8]) -> Vec<Diagnostic> {
@@ -26,15 +36,18 @@ fn anchored<'a>(src: &'a str, d: &Diagnostic) -> &'a str {
 }
 
 #[test]
-fn shipped_process_app_is_embedded_byte_equal() {
+fn shipped_process_app_is_compiled_from_bundled_edn() {
     let c = shipped();
     let e = c
         .entries()
         .iter()
         .find(|e| e.name == "process")
         .expect("process shipped");
-    assert_eq!(e.text, PROCESS_TOML);
-    assert_eq!(e.hash, app_hash(PROCESS_TOML.as_bytes()));
+    // The entry is the canonical TOML compiled from apps/process.app.edn;
+    // its AppSpec equals the pre-EDN TOML's (apps/compat/process.toml).
+    assert_eq!(e.spec, pim_core::AppSpec::from_toml(PROCESS_TOML).unwrap());
+    assert_eq!(e.hash, process_hash());
+    assert_ne!(e.hash, app_hash(PROCESS_TOML.as_bytes()));
     // Every element kind and run kind, and no readiness / no `ready` verb.
     for k in [
         "process",
@@ -65,7 +78,7 @@ fn f04_lowers_to_38_steps_under_the_shipped_catalog() {
     assert!(validate(&bytes, &shipped()).is_empty());
     let c = compile_definition(&bytes, &shipped()).unwrap_or_else(|d| panic!("{d:#?}"));
     assert_eq!(c.definition.app.name, "process");
-    assert_eq!(c.definition.app.hash, app_hash(PROCESS_TOML.as_bytes()));
+    assert_eq!(c.definition.app.hash, process_hash());
     let plan = c.plan("planner");
     assert_eq!(
         (plan.creates.len(), plan.labels.len(), plan.edges.len()),

@@ -1,0 +1,115 @@
+{
+  "buffer_pool_bytes": 37748736,
+  "build_ms": 57669.481625,
+  "commands_applied": 62,
+  "commands_planned": 74,
+  "edge_batches_with_conflict": 1,
+  "edges_rejected_conflict": 1,
+  "fault": {
+    "buffer_pool_exhausted": true,
+    "command_index": 62,
+    "command_ms": 2825.676417,
+    "commit_outcome_unknown": true,
+    "elapsed_ms": 57669.417083,
+    "error": "Internal(\"ladybug store: commit outcome unknown (request None): LadybugDB: Query execution failed: Transaction committed successfully, but the post-commit checkpoint failed. The committed data is durable and will be recovered on restart: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!\")",
+    "mutations": 500,
+    "phase": "labels",
+    "post_commit_checkpoint_failed": true,
+    "wal_bytes_at_fault": 16905078
+  },
+  "fixture": {
+    "blocks": 1600,
+    "close_batch": 200,
+    "create_batch": 100,
+    "edge_batch": 100,
+    "edges_planned": 4000,
+    "label_batch": 500,
+    "namespace": "bench",
+    "nodes": 2000,
+    "parent_child": 400,
+    "seed": "0x5eed0b2026",
+    "soft": 1800,
+    "waits_for": 200
+  },
+  "layout_after_fault": {
+    "files": [
+      {
+        "bytes": 23195648,
+        "path": "graph.lbug",
+        "sha256": "071ae9a3705830b9d1fc898715b07c8f5ac244151a498244b5d36b04c21499af"
+      },
+      {
+        "bytes": 363,
+        "path": "pim-store.json",
+        "sha256": "65a3393c0ad273d2f00a9de36a9d9edf3282afc5fe39883be970ba0c91e8158f"
+      }
+    ],
+    "total_bytes": 23196011
+  },
+  "layout_kind": "command-built",
+  "max_threads": 2,
+  "mode": "build",
+  "phases": {
+    "add_edges": {
+      "command_ms": {
+        "first": 980.0157499999999,
+        "last": 952.49325,
+        "max": 2003.139084,
+        "p50": 966.0666249999999,
+        "p95": 1367.370625
+      },
+      "commands": 40,
+      "ms": 41043.896583,
+      "wal_bytes_after": 15327216
+    },
+    "create_nodes": {
+      "command_ms": {
+        "first": 416.929459,
+        "last": 401.202,
+        "max": 416.929459,
+        "p50": 394.55870799999997,
+        "p95": 401.202
+      },
+      "commands": 20,
+      "ms": 7903.41275,
+      "wal_bytes_after": 7690000
+    },
+    "labels": {
+      "command_ms": {
+        "first": 2898.472292,
+        "last": 2802.274209,
+        "max": 2898.472292,
+        "p50": 2898.472292,
+        "p95": 2898.472292
+      },
+      "commands": 2,
+      "ms": 8526.535834,
+      "wal_bytes_after": 16905078
+    }
+  },
+  "plan_counts": {
+    "add_edges": {
+      "commands": 40,
+      "mutations": 4000
+    },
+    "closes": {
+      "commands": 10,
+      "mutations": 400
+    },
+    "create_nodes": {
+      "commands": 20,
+      "mutations": 2000
+    },
+    "labels": {
+      "commands": 4,
+      "mutations": 2000
+    }
+  },
+  "plan_sha256": "c3cdafdb7eb58937b95fc20cf1d193fced3991613ae9f9cf63ef8953a958227f",
+  "reopen_after_fault": {
+    "export_error": null,
+    "journal_iotas": 7499,
+    "ms": 21.000208,
+    "ok": true
+  }
+}

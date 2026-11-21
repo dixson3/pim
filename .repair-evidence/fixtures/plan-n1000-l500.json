@@ -1,0 +1,37 @@
+{
+  "commands": 37,
+  "fixture": {
+    "blocks": 800,
+    "close_batch": 200,
+    "create_batch": 100,
+    "edge_batch": 100,
+    "edges_planned": 2000,
+    "label_batch": 500,
+    "namespace": "bench",
+    "nodes": 1000,
+    "parent_child": 200,
+    "seed": "0x5eed0b2026",
+    "soft": 900,
+    "waits_for": 100
+  },
+  "mode": "plan",
+  "plan_counts": {
+    "add_edges": {
+      "commands": 20,
+      "mutations": 2000
+    },
+    "closes": {
+      "commands": 5,
+      "mutations": 200
+    },
+    "create_nodes": {
+      "commands": 10,
+      "mutations": 1000
+    },
+    "labels": {
+      "commands": 2,
+      "mutations": 1000
+    }
+  },
+  "plan_sha256": "44d5bcce36c203aa02e0a1f792bd8205ef201536bc30ac13f1bac6e4e84d725a"
+}

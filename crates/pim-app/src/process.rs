@@ -70,7 +70,8 @@
 use std::collections::BTreeMap;
 
 use pim_core::{
-    ActorId, AppSpec, EdgeId, Error, Journal, Mutation, Namespace, Node, NodeId, Op, Result, Store,
+    ActorId, AppSpec, CommandStore, EdgeId, Error, GraphRead, Mutation, Namespace, Node, NodeId,
+    Op, Result,
 };
 use pim_document::process::{
     self as profile, ElementKind, FLOW_EDGE, MEMBERSHIP_EDGE, PROCESS_KIND, ProcessGraph,
@@ -237,8 +238,30 @@ fn edge_key(e: &pim_core::Edge) -> String {
         .map_or_else(|| e.id.to_hex(), str::to_string)
 }
 
-fn live<'a, J: Journal>(store: &'a Store<J>, id: &NodeId) -> Option<&'a Node> {
-    store.get(id).filter(|n| !n.tombstoned)
+/// A live (created, not tombstoned) node. A read error propagates; it is
+/// never reported as an absent node.
+fn live<R: GraphRead + ?Sized>(store: &R, id: &NodeId) -> Result<Option<Node>> {
+    Ok(store.node(id)?.filter(|n| !n.tombstoned))
+}
+
+/// A storage/runtime failure (as opposed to a refusal about the data). Such
+/// errors always propagate; they are never folded into a semantic outcome.
+fn is_storage_error(e: &Error) -> bool {
+    matches!(
+        e,
+        Error::Internal(_) | Error::DbBusy(_) | Error::Io(_) | Error::Git { .. } | Error::Wal(_)
+    )
+}
+
+/// Live nodes at the far end of `edges` (`from` ends), in edge order.
+fn live_froms<R: GraphRead + ?Sized>(store: &R, edges: &[pim_core::Edge]) -> Result<Vec<Node>> {
+    let mut out = Vec::new();
+    for e in edges {
+        if let Some(n) = live(store, &e.from)? {
+            out.push(n);
+        }
+    }
+    Ok(out)
 }
 
 /// The spec must declare the run kinds and links (it is the process app,
@@ -292,7 +315,7 @@ fn malformed(msg: impl Into<String>) -> Error {
 
 /// Read the definition of process node `pid`, then check it against the
 /// C12 profile (definitions written by generic verbs bypass the compiler).
-pub fn definition<J: Journal>(store: &Store<J>, pid: NodeId) -> Result<Definition> {
+pub fn definition<R: GraphRead + ?Sized>(store: &R, pid: NodeId) -> Result<Definition> {
     let def = read_definition(store, pid)?;
     let violations = profile::check(&def.graph);
     if !violations.is_empty() {
@@ -313,15 +336,18 @@ pub fn definition<J: Journal>(store: &Store<J>, pid: NodeId) -> Result<Definitio
 /// process, and the flows between them) without the C12 check. Two
 /// elements with one key are refused (`ambiguous_alias`), so a key always
 /// names exactly one element.
-pub fn read_definition<J: Journal>(store: &Store<J>, pid: NodeId) -> Result<Definition> {
-    let p = live(store, &pid)
+pub fn read_definition<R: GraphRead + ?Sized>(store: &R, pid: NodeId) -> Result<Definition> {
+    let p = live(store, &pid)?
         .filter(|n| n.kind == PROCESS_KIND)
         .ok_or_else(|| Error::InvalidArgs(format!("node {pid} is not a live `process` node")))?;
-    let mut elements: Vec<(String, NodeId, ElementKind, &Node)> = store
-        .projection()
-        .edges_in(&pid)
+    let members: Vec<pim_core::Edge> = store
+        .incoming(&pid)?
+        .into_iter()
         .filter(|e| e.ty == MEMBERSHIP_EDGE)
-        .filter_map(|e| live(store, &e.from))
+        .collect();
+    let member_nodes = live_froms(store, &members)?;
+    let mut elements: Vec<(String, NodeId, ElementKind, &Node)> = member_nodes
+        .iter()
         .filter_map(|n| ElementKind::of(&n.kind).map(|k| (node_key(n), n.id, k, n)))
         .collect();
     elements.sort_by(|a, b| (&a.0, a.1).cmp(&(&b.0, b.1)));
@@ -331,7 +357,7 @@ pub fn read_definition<J: Journal>(store: &Store<J>, pid: NodeId) -> Result<Defi
             "{AMBIGUOUS_ALIAS}: elements {} and {} of process `{}` share the key `{}`",
             w[0].1.to_hex(),
             w[1].1.to_hex(),
-            node_key(p),
+            node_key(&p),
             w[0].0
         )));
     }
@@ -339,16 +365,16 @@ pub fn read_definition<J: Journal>(store: &Store<J>, pid: NodeId) -> Result<Defi
         elements.iter().enumerate().map(|(i, e)| (e.1, i)).collect();
     let mut flows: Vec<(String, EdgeId, profile::Flow)> = Vec::new();
     for (i, (_, id, _, _)) in elements.iter().enumerate() {
-        for e in store.projection().edges_out(id) {
+        for e in store.outgoing(id)? {
             if e.ty != FLOW_EDGE {
                 continue;
             }
             if let Some(&to) = index.get(&e.to) {
                 flows.push((
-                    edge_key(e),
+                    edge_key(&e),
                     e.id,
                     profile::Flow {
-                        key: edge_key(e),
+                        key: edge_key(&e),
                         from: i,
                         to,
                         outcome: e.props.get("outcome").cloned(),
@@ -359,7 +385,7 @@ pub fn read_definition<J: Journal>(store: &Store<J>, pid: NodeId) -> Result<Defi
     }
     flows.sort_by(|a, b| (&a.0, a.1).cmp(&(&b.0, b.1)));
     let graph = ProcessGraph {
-        process: node_key(p),
+        process: node_key(&p),
         elements: elements
             .iter()
             .map(|(key, _, kind, n)| profile::Element {
@@ -380,19 +406,30 @@ pub fn read_definition<J: Journal>(store: &Store<J>, pid: NodeId) -> Result<Defi
 
 /// Resolve a process target: a `pim-alias` (exact, live, kind `process`),
 /// else a node id or unique prefix.
-pub fn find_process<J: Journal>(store: &Store<J>, ns: &Namespace, target: &str) -> Result<NodeId> {
+pub fn find_process<R: GraphRead + ?Sized>(
+    store: &R,
+    ns: &Namespace,
+    target: &str,
+) -> Result<NodeId> {
     let label = format!("{ALIAS_LABEL_PREFIX}{target}");
     let hits: Vec<NodeId> = store
-        .nodes(ns)
+        .nodes_in(ns)?
+        .into_iter()
         .filter(|n| !n.tombstoned && n.kind == PROCESS_KIND && n.labels.contains(&label))
         .map(|n| n.id)
         .collect();
     match hits.as_slice() {
         [one] => Ok(*one),
         [] => {
-            let id = find_node(store, ns, target)
-                .map_err(|_| Error::NotFound(format!("no process `{target}` in namespace {ns}")))?;
-            match live(store, &id) {
+            let id = find_node(store, ns, target).map_err(|e| match e {
+                // Only an absent/invalid target is "no process"; a storage
+                // error stays a storage error.
+                Error::NotFound(_) | Error::InvalidArgs(_) => {
+                    Error::NotFound(format!("no process `{target}` in namespace {ns}"))
+                }
+                e => e,
+            })?;
+            match live(store, &id)? {
                 Some(n) if n.kind == PROCESS_KIND => Ok(id),
                 _ => Err(Error::InvalidArgs(format!(
                     "`{target}` is not a `process` node"
@@ -405,14 +442,14 @@ pub fn find_process<J: Journal>(store: &Store<J>, ns: &Namespace, target: &str) 
     }
 }
 
-fn find_kind<J: Journal>(
-    store: &Store<J>,
+fn find_kind<R: GraphRead + ?Sized>(
+    store: &R,
     ns: &Namespace,
     target: &str,
     kind: &str,
 ) -> Result<NodeId> {
     let id = find_node(store, ns, target)?;
-    match live(store, &id) {
+    match live(store, &id)? {
         Some(n) if n.kind == kind => Ok(id),
         Some(n) => Err(Error::InvalidArgs(format!(
             "`{target}` is a `{}` node, not a `{kind}`",
@@ -423,14 +460,14 @@ fn find_kind<J: Journal>(
 }
 
 /// Resolve a run target (node id or unique prefix of a `process-run`).
-pub fn find_run<J: Journal>(store: &Store<J>, ns: &Namespace, target: &str) -> Result<NodeId> {
+pub fn find_run<R: GraphRead + ?Sized>(store: &R, ns: &Namespace, target: &str) -> Result<NodeId> {
     find_kind(store, ns, target, RUN_KIND)
 }
 
-fn run_of<J: Journal>(store: &Store<J>, occ: &NodeId) -> Result<NodeId> {
+fn run_of<R: GraphRead + ?Sized>(store: &R, occ: &NodeId) -> Result<NodeId> {
     store
-        .projection()
-        .edges_out(occ)
+        .outgoing(occ)?
+        .into_iter()
         .find(|e| e.ty == IN_RUN)
         .map(|e| e.to)
         .ok_or_else(|| malformed(format!("occurrence {occ} has no `in-run` edge")))
@@ -439,8 +476,8 @@ fn run_of<J: Journal>(store: &Store<J>, occ: &NodeId) -> Result<NodeId> {
 /// Resolve an occurrence target: `RUN:ELEMENT` (run id or prefix, element
 /// key — its alias, else its id) or an occurrence id / unique prefix.
 /// Returns (run, element index).
-pub fn find_occurrence<J: Journal>(
-    store: &Store<J>,
+pub fn find_occurrence<R: GraphRead + ?Sized>(
+    store: &R,
     ns: &Namespace,
     target: &str,
 ) -> Result<(RunView, usize)> {
@@ -483,7 +520,7 @@ pub fn find_occurrence<J: Journal>(
 /// `malformed_run`. Neither is ever an internal error.
 ///
 /// This is the strict load every write uses. Reads use [`load_run_read`].
-pub fn load_run<J: Journal>(store: &Store<J>, run: NodeId) -> Result<RunView> {
+pub fn load_run<R: GraphRead + ?Sized>(store: &R, run: NodeId) -> Result<RunView> {
     load(store, run, false)
 }
 
@@ -493,7 +530,7 @@ pub fn load_run<J: Journal>(store: &Store<J>, run: NodeId) -> Result<RunView> {
 /// a completed run has nothing pending to classify), with
 /// `definition_current: false`. A running run whose definition changed is
 /// still `process_definition_changed`.
-pub fn load_run_read<J: Journal>(store: &Store<J>, run: NodeId) -> Result<RunView> {
+pub fn load_run_read<R: GraphRead + ?Sized>(store: &R, run: NodeId) -> Result<RunView> {
     load(store, run, true)
 }
 
@@ -517,22 +554,22 @@ fn snapshot(e: &profile::Element) -> Value {
 /// journal: one element per occurrence, keyed by the occurrence's
 /// `element` and described by its start-time snapshot ([`SNAPSHOT_PROP`]),
 /// never by today's element props; no flows (nothing is pending).
-fn historical_definition<J: Journal>(
-    store: &Store<J>,
+fn historical_definition<R: GraphRead + ?Sized>(
+    store: &R,
     run: &Node,
     pid: NodeId,
 ) -> Result<Definition> {
     let mut elements: Vec<(String, NodeId, profile::Element)> = Vec::new();
     for e in store
-        .projection()
-        .edges_in(&run.id)
+        .incoming(&run.id)?
+        .into_iter()
         .filter(|e| e.ty == IN_RUN)
     {
-        let Some(o) = live(store, &e.from).filter(|n| n.kind == OCCURRENCE_KIND) else {
+        let Some(o) = live(store, &e.from)?.filter(|n| n.kind == OCCURRENCE_KIND) else {
             continue;
         };
         let bad = |what: &str| malformed(format!("occurrence {} {what}", o.id));
-        let key = str_prop(o, "element").ok_or_else(|| bad("has no `element` key"))?;
+        let key = str_prop(&o, "element").ok_or_else(|| bad("has no `element` key"))?;
         let snap = o
             .props
             .get(SNAPSHOT_PROP)
@@ -548,8 +585,8 @@ fn historical_definition<J: Journal>(
             .map(|m| m.iter().map(|(k, v)| (k.clone(), v.clone())).collect())
             .unwrap_or_default();
         for l in store
-            .projection()
-            .edges_out(&o.id)
+            .outgoing(&o.id)?
+            .into_iter()
             .filter(|l| l.ty == OCCURRENCE_OF)
         {
             elements.push((
@@ -578,13 +615,14 @@ fn historical_definition<J: Journal>(
     })
 }
 
-fn load<J: Journal>(store: &Store<J>, run: NodeId, read: bool) -> Result<RunView> {
-    let r = live(store, &run)
+fn load<R: GraphRead + ?Sized>(store: &R, run: NodeId, read: bool) -> Result<RunView> {
+    let r = live(store, &run)?
         .filter(|n| n.kind == RUN_KIND)
         .ok_or_else(|| Error::InvalidArgs(format!("node {run} is not a live `process-run`")))?;
+    let r = &r;
     let mut targets = store
-        .projection()
-        .edges_out(&run)
+        .outgoing(&run)?
+        .into_iter()
         .filter(|e| e.ty == INSTANCE_OF)
         .map(|e| e.to);
     let pid = match (targets.next(), targets.next()) {
@@ -596,7 +634,10 @@ fn load<J: Journal>(store: &Store<J>, run: NodeId, read: bool) -> Result<RunView
         }
     };
     let pinned = str_prop(r, DEFINITION_DIGEST_PROP);
-    let live_def = read_definition(store, pid);
+    let live_def = match read_definition(store, pid) {
+        Err(e) if is_storage_error(&e) => return Err(e),
+        other => other,
+    };
     let live_digest = live_def.as_ref().map(|d| d.graph.digest()).ok();
     let current = pinned.is_some() && pinned == live_digest.as_deref();
     let def = if current {
@@ -614,13 +655,14 @@ fn load<J: Journal>(store: &Store<J>, run: NodeId, read: bool) -> Result<RunView
         )));
     };
     let mut occ: Vec<Option<OccurrenceView>> = vec![None; def.element_ids.len()];
-    for e in store.projection().edges_in(&run).filter(|e| e.ty == IN_RUN) {
-        let Some(o) = live(store, &e.from).filter(|n| n.kind == OCCURRENCE_KIND) else {
+    for e in store.incoming(&run)?.into_iter().filter(|e| e.ty == IN_RUN) {
+        let Some(o) = live(store, &e.from)?.filter(|n| n.kind == OCCURRENCE_KIND) else {
             continue;
         };
+        let o = &o;
         let mut elements = store
-            .projection()
-            .edges_out(&o.id)
+            .outgoing(&o.id)?
+            .into_iter()
             .filter(|e| e.ty == OCCURRENCE_OF)
             .map(|e| e.to);
         let element = match (elements.next(), elements.next()) {
@@ -648,11 +690,13 @@ fn load<J: Journal>(store: &Store<J>, run: NodeId, read: bool) -> Result<RunView
                 def.graph.elements[i].key
             )));
         }
-        let mut attempts: Vec<AttemptView> = store
-            .projection()
-            .edges_in(&o.id)
+        let attempt_edges: Vec<pim_core::Edge> = store
+            .incoming(&o.id)?
+            .into_iter()
             .filter(|e| e.ty == ATTEMPT_OF)
-            .filter_map(|e| live(store, &e.from))
+            .collect();
+        let mut attempts: Vec<AttemptView> = live_froms(store, &attempt_edges)?
+            .iter()
             .filter(|a| a.kind == ATTEMPT_KIND)
             .map(|a| AttemptView {
                 id: a.id,
@@ -706,20 +750,22 @@ fn load<J: Journal>(store: &Store<J>, run: NodeId, read: bool) -> Result<RunView
 /// Refuse when any **running** run in `ns` no longer matches its pinned
 /// definition (`process_definition_changed`). `update` calls this after
 /// applying a definition revision, and rolls back on refusal.
-pub fn check_running_runs<J: Journal>(store: &Store<J>, ns: &Namespace) -> Result<()> {
+pub fn check_running_runs<R: GraphRead + ?Sized>(store: &R, ns: &Namespace) -> Result<()> {
     for r in store
-        .nodes(ns)
+        .nodes_in(ns)?
+        .iter()
         .filter(|n| !n.tombstoned && n.kind == RUN_KIND && status(n) == RUN_RUNNING)
     {
         let pid = store
-            .projection()
-            .edges_out(&r.id)
+            .outgoing(&r.id)?
+            .into_iter()
             .find(|e| e.ty == INSTANCE_OF)
             .map(|e| e.to);
         let Some(pid) = pid else { continue };
         let live_digest = read_definition(store, pid).map(|d| (d.key.clone(), d.graph.digest()));
         let (key, digest) = match live_digest {
             Ok(x) => x,
+            Err(e) if is_storage_error(&e) => return Err(e),
             Err(_) => (pid.to_hex(), String::new()),
         };
         if str_prop(r, DEFINITION_DIGEST_PROP) != Some(digest.as_str()) {
@@ -738,7 +784,7 @@ pub fn check_running_runs<J: Journal>(store: &Store<J>, ns: &Namespace) -> Resul
 /// run node (update, status, label, comment, ref, edge add/remove,
 /// tombstone). Applies only under a spec with the process run vocabulary;
 /// `--raw` attaches no spec and is the explicit bypass.
-pub fn guard_generic<J: Journal>(store: &Store<J>, muts: &[Mutation]) -> Result<()> {
+pub fn guard_generic<S: CommandStore>(store: &S, muts: &[Mutation]) -> Result<()> {
     if check_spec(store.appspec()).is_err() {
         return Ok(());
     }
@@ -760,7 +806,11 @@ pub fn guard_generic<J: Journal>(store: &Store<J>, muts: &[Mutation]) -> Result<
             }
             _ => {}
         }
-        if let Some(n) = m.target.and_then(|t| store.get(&t))
+        let target = match m.target {
+            Some(t) => store.node(&t)?,
+            None => None,
+        };
+        if let Some(n) = target
             && profile::RUN_KINDS.contains(&n.kind.as_str())
         {
             return refuse(format!("writing to `{}` node {}", n.kind, n.id.to_hex()));
@@ -771,30 +821,32 @@ pub fn guard_generic<J: Journal>(store: &Store<J>, muts: &[Mutation]) -> Result<
 
 /// The processes a definition node belongs to: itself for a `process`
 /// node, its `element-of` targets for an element.
-fn processes_of<J: Journal>(store: &Store<J>, n: &Node) -> Vec<NodeId> {
+fn processes_of<R: GraphRead + ?Sized>(store: &R, n: &Node) -> Result<Vec<NodeId>> {
     if n.kind == PROCESS_KIND {
-        return vec![n.id];
+        return Ok(vec![n.id]);
     }
     if ElementKind::of(&n.kind).is_none() {
-        return Vec::new();
+        return Ok(Vec::new());
     }
-    store
-        .projection()
-        .edges_out(&n.id)
+    Ok(store
+        .outgoing(&n.id)?
+        .into_iter()
         .filter(|e| e.ty == MEMBERSHIP_EDGE)
         .map(|e| e.to)
-        .collect()
+        .collect())
 }
 
 /// A running run of process `pid`, if any.
-fn running_run<J: Journal>(store: &Store<J>, pid: &NodeId) -> Option<NodeId> {
-    store
-        .projection()
-        .edges_in(pid)
+fn running_run<R: GraphRead + ?Sized>(store: &R, pid: &NodeId) -> Result<Option<NodeId>> {
+    let runs: Vec<pim_core::Edge> = store
+        .incoming(pid)?
+        .into_iter()
         .filter(|e| e.ty == INSTANCE_OF)
-        .filter_map(|e| live(store, &e.from))
+        .collect();
+    Ok(live_froms(store, &runs)?
+        .into_iter()
         .find(|r| r.kind == RUN_KIND && status(r) == RUN_RUNNING)
-        .map(|r| r.id)
+        .map(|r| r.id))
 }
 
 /// The generic-verb side of the running-run guard (`update` and `doc set`
@@ -804,7 +856,7 @@ fn running_run<J: Journal>(store: &Store<J>, pid: &NodeId) -> Option<NodeId> {
 /// lifecycle `status`), label, edge or tombstone on its process node or one
 /// of its elements, or a new `element-of` edge into it — is
 /// `process_definition_changed`. Comments, refs and close/reopen pass.
-fn guard_running_definitions<J: Journal>(store: &Store<J>, muts: &[Mutation]) -> Result<()> {
+fn guard_running_definitions<S: CommandStore>(store: &S, muts: &[Mutation]) -> Result<()> {
     for m in muts {
         let harmless = match &m.op {
             Op::Comment { .. } | Op::RefAdd(_) | Op::RefRemove { .. } => true,
@@ -813,8 +865,11 @@ fn guard_running_definitions<J: Journal>(store: &Store<J>, muts: &[Mutation]) ->
             _ => false,
         };
         let mut touched: Vec<NodeId> = Vec::new();
-        if !harmless && let Some(n) = m.target.and_then(|t| store.get(&t)) {
-            touched.extend(processes_of(store, n));
+        if !harmless
+            && let Some(t) = m.target
+            && let Some(n) = store.node(&t)?
+        {
+            touched.extend(processes_of(store, &n)?);
         }
         if let Op::EdgeAdd(e) = &m.op
             && e.ty == MEMBERSHIP_EDGE
@@ -822,8 +877,10 @@ fn guard_running_definitions<J: Journal>(store: &Store<J>, muts: &[Mutation]) ->
             touched.push(e.to);
         }
         for pid in touched {
-            if let Some(run) = running_run(store, &pid) {
-                let key = store.get(&pid).map_or_else(|| pid.to_hex(), node_key);
+            if let Some(run) = running_run(store, &pid)? {
+                let key = store
+                    .node(&pid)?
+                    .map_or_else(|| pid.to_hex(), |n| node_key(&n));
                 return Err(changed(format!(
                     "process `{key}` has a running run {}; its elements, flows and props cannot change until the run completes",
                     run.to_hex()
@@ -835,8 +892,8 @@ fn guard_running_definitions<J: Journal>(store: &Store<J>, muts: &[Mutation]) ->
 }
 
 /// [`guard_generic`], then `Store::apply`: the apply of every generic verb.
-pub fn guarded_apply<J: Journal>(
-    store: &mut Store<J>,
+pub fn guarded_apply<S: CommandStore>(
+    store: &mut S,
     ns: &Namespace,
     muts: Vec<Mutation>,
 ) -> Result<pim_core::ApplyReport> {
@@ -1054,15 +1111,15 @@ fn conflict(msg: impl Into<String>) -> Error {
 /// What one operation returned: the JSON payload and a human line.
 pub type Outcome = (Value, String);
 
-fn apply<J: Journal>(store: &mut Store<J>, ns: &Namespace, muts: Vec<Mutation>) -> Result<()> {
+fn apply<S: CommandStore>(store: &mut S, ns: &Namespace, muts: Vec<Mutation>) -> Result<()> {
     store.apply(ns, muts)?;
     Ok(())
 }
 
 /// `start`: create a run of process `target` with one pending occurrence
 /// per element, then settle (the start event succeeds).
-pub fn start<J: Journal>(
-    store: &mut Store<J>,
+pub fn start<S: CommandStore>(
+    store: &mut S,
     u: &UserInfo,
     target: &str,
     by: Option<&str>,
@@ -1172,7 +1229,7 @@ fn list(keys: &[String]) -> String {
 
 /// `ready`: the run's actionable occurrences (process activation — never
 /// AppSpec dependency readiness).
-pub fn ready<J: Journal>(store: &Store<J>, u: &UserInfo, target: &str) -> Result<Outcome> {
+pub fn ready<R: GraphRead + ?Sized>(store: &R, u: &UserInfo, target: &str) -> Result<Outcome> {
     let run = find_run(store, &u.resolved.ns, target)?;
     let view = load_run_read(store, run)?;
     let keys = view.actionable_keys();
@@ -1195,7 +1252,7 @@ pub fn ready<J: Journal>(store: &Store<J>, u: &UserInfo, target: &str) -> Result
 }
 
 /// `show`: the run's state, occurrences, attempts and selections.
-pub fn show<J: Journal>(store: &Store<J>, u: &UserInfo, target: &str) -> Result<Outcome> {
+pub fn show<R: GraphRead + ?Sized>(store: &R, u: &UserInfo, target: &str) -> Result<Outcome> {
     let run = find_run(store, &u.resolved.ns, target)?;
     let view = load_run_read(store, run)?;
     let mut human = format!(
@@ -1272,8 +1329,8 @@ fn running_attempt<'a>(
 }
 
 /// `claim`: open a new attempt on an actionable occurrence.
-pub fn claim<J: Journal>(
-    store: &mut Store<J>,
+pub fn claim<S: CommandStore>(
+    store: &mut S,
     u: &UserInfo,
     target: &str,
     by: Option<&str>,
@@ -1364,8 +1421,8 @@ fn proposed_route(view: &RunView, i: usize) -> (Option<String>, Vec<String>) {
     (candidates.last().cloned(), candidates)
 }
 
-fn finish<J: Journal>(
-    store: &mut Store<J>,
+fn finish<S: CommandStore>(
+    store: &mut S,
     ns: &Namespace,
     mut view: RunView,
     mut muts: Vec<Mutation>,
@@ -1380,8 +1437,8 @@ fn finish<J: Journal>(
 /// `result`; a gateway selects its route (predecessor `outputs.route`, else
 /// `:default`, else the occurrence fails).
 #[allow(clippy::too_many_arguments)]
-pub fn complete<J: Journal>(
-    store: &mut Store<J>,
+pub fn complete<S: CommandStore>(
+    store: &mut S,
     u: &UserInfo,
     target: &str,
     attempt: Option<&str>,
@@ -1495,8 +1552,8 @@ pub fn complete<J: Journal>(
 /// `fail`: record a failed attempt. A task is retried (a new attempt may
 /// be claimed) while `cycles` < `rework.max_cycles`, else blocked; a
 /// gateway occurrence fails.
-pub fn fail<J: Journal>(
-    store: &mut Store<J>,
+pub fn fail<S: CommandStore>(
+    store: &mut S,
     u: &UserInfo,
     target: &str,
     attempt: Option<&str>,

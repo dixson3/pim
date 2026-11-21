@@ -2,15 +2,19 @@
 //! is a cold rebuild of the projection from the journal, so state read back
 //! by a later command has survived a rebuild.
 
+mod support;
+
 use std::path::Path;
-use std::process::Command;
 
 use serde_json::Value;
 
-const PROVENANCE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/apps/provenance.toml");
+const PROVENANCE: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../apps/compat/provenance.toml"
+);
 
 fn pim(cwd: &Path, args: &[&str]) -> (i32, Value) {
-    let out = Command::new(env!("CARGO_BIN_EXE_pim"))
+    let out = support::pim_command()
         .current_dir(cwd)
         .env("PIM_ACTOR", "tester")
         .arg("--json")
@@ -115,7 +119,7 @@ fn edge_type_and_kinds_checked_against_bound_spec() {
 
 #[test]
 fn edge_help_prints_direction_rule() {
-    let out = Command::new(env!("CARGO_BIN_EXE_pim"))
+    let out = support::pim_command()
         .args(["edge", "add", "--help"])
         .output()
         .unwrap();

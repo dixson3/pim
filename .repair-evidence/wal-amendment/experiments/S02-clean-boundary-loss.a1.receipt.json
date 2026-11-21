@@ -1,0 +1,27 @@
+{
+  "scenario": "S02-clean-boundary-loss",
+  "attempt": 1,
+  "kind": "scenario",
+  "argv": [
+    "uv",
+    "run",
+    "--no-project",
+    "scripts/repair/wal-proof/scenarios.py",
+    "S02-clean-boundary-loss",
+    "/private/tmp/claude-501/-Users-james-workspace-dixson3-pim-ladybugdb-option-b/fa2a8dd8-88d1-48ee-8d46-30a0bcf6483c/scratchpad/work/S02-clean-boundary-loss"
+  ],
+  "started_at": "2026-11-21T00:17:14.073515+00:00",
+  "wall_s": 1.321,
+  "limit_s": 120,
+  "rss_cap_kb": 2097152,
+  "peak_tree_rss_kb_sampled": 128496,
+  "sample_interval_s": 0.1,
+  "outcome": "exited",
+  "exit_code": 0,
+  "stdout": "S02-clean-boundary-loss.a1.stdout",
+  "stdout_sha256": "c8e03119de9a5df851fd9e7229a2d17a9917a46e9fa8514a0c1d8a79c28ebc02",
+  "stderr": "S02-clean-boundary-loss.a1.stderr",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "rss_timeline": "S02-clean-boundary-loss.a1.rss.tsv",
+  "rss_timeline_sha256": "be40a59d966d708b1f664d4051638e9f6cf859187d572c1a3561958c6ccc80ef"
+}

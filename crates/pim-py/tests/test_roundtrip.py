@@ -13,8 +13,11 @@ CRATE = Path(__file__).resolve().parent.parent
 
 
 def test_roundtrip(tmp_path: Path) -> None:
-    db = str(tmp_path / "pim.db")
+    # A directory path is a persistent LadybugDB store reached through its
+    # owner (the package's bundled, verified pim-owner).
+    db = str(tmp_path / "store")
     store = Store(db)
+    assert store.backend == "ladybug"
     nid = store.create("issue", {"title": "hello", "priority": 2})
     assert len(nid) == 64
 
@@ -27,7 +30,7 @@ def test_roundtrip(tmp_path: Path) -> None:
     assert isinstance(report, ApplyReport)
     assert report.iotas == 2 and report.created == []
 
-    # Reopen: the node must come back from the SQLite journal.
+    # Reopen: the node must come back from the store's journal.
     node = Store(db).get(nid)
     assert isinstance(node, Node)
     assert node.id.root == nid
@@ -78,3 +81,39 @@ def test_schema_is_current() -> None:
         "pim-core model changed: run `uv run crates/pim-py/scripts/gen_models.py`"
     )
     assert {"Node", "Edge", "ExternalRef"} <= committed["$defs"].keys()
+
+
+def test_persistent_handles_share_current_state(tmp_path: Path) -> None:
+    """Two handles (own writer replicas) on one persistent store read each
+    other's committed writes without reopening."""
+    path = tmp_path / "shared"
+    a, b = Store(path, replica="rep-a"), Store(path, replica="rep-b")
+    nid = a.create("issue", {"title": "t"})
+    assert b.get(nid) is not None
+    b.apply([{"target": nid, "by": "bob", "op": {"op": "comment", "body": "hi"}}])
+    node = a.get(nid)
+    assert node is not None
+    (c,) = node.comments or []
+    assert c.stamp.replica.root == "rep-b" and c.by is not None and c.by.root == "bob"
+
+
+def test_native_identity_reports_the_bundled_owner() -> None:
+    ident = pim.native_identity()
+    assert ident["native"]["library_source"] == "release:LadybugDB/ladybug/v0.22.3"
+    assert ident["native_verified"] is True
+    assert ident["owner"]["ok"] is True, ident["owner"]
+    assert ident["owner"]["identity"] == ident["expected_owner"]
+
+
+def test_legacy_sqlite_file_is_refused_unchanged(tmp_path: Path) -> None:
+    db = tmp_path / "legacy.db"
+    # A pre-retirement SQLite journal (header magic; SQLite is retired).
+    db.write_bytes(b"SQLite format 3\x00" + b"\x5a" * 4080)
+    with pytest.raises(PimError) as ei:
+        Store(f"sqlite:{db}")
+    assert ei.value.code == "unsupported" and "SQLite" in str(ei.value)
+    before = db.read_bytes()
+    with pytest.raises(PimError) as ei:
+        Store(db)
+    assert ei.value.code == "unsupported" and "SQLite" in str(ei.value)
+    assert db.read_bytes() == before

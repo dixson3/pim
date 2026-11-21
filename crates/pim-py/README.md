@@ -1,8 +1,39 @@
 # pim-py
 
 Python binding for pim: pyo3 0.30 + maturin, with pydantic v2 models generated from pim-core's
-`schemars` JSON schema. Plan-001 Issue 6.3 (`Store`, over `pim-core` + `pim-sqlite`); plan-005
-Epic 3 (`Pim`, over `pim-app`, `sqlite:` and `git:` stores).
+`schemars` JSON schema. Plan-001 Issue 6.3 (`Store`); plan-005 Epic 3 (`Pim`, over `pim-app`);
+plan `ladybugdb-option-b` (LadybugDB memory and owner-served persistent stores, bundled owner,
+installable wheel).
+
+## Stores and the bundled owner (plan `ladybugdb-option-b`)
+
+| locator | mode |
+|---|---|
+| `ladybug:DIR` (high-level `Pim`), or a directory path / `ladybug:DIR` (low-level store) | persistent LadybugDB store, always reached through its **per-store owner** process (private Unix socket, protocol v1). Several handles, processes and the CLI share one owner per store; each handle has its own writer replica and actor; reads are current (owner-coherent). |
+| `ladybug-memory:` (`Pim`), `":memory:"` (low-level) | memory-only LadybugDB store owned by the handle; no owner, no durability. |
+| `git:PATH` | the Git journal (reference backend; run writes refused). |
+| `sqlite:PATH` | **retired**: refused `[unsupported]` unchanged, as is a SQLite file given as a LadybugDB path; nothing is created. |
+
+**Owner distribution (one strategy for Node and Python).** The installed package carries the
+owner executable `pim-owner` and `pim-owner.manifest.json` (SHA-256 + reported identity) next to
+its native library. Before opening a persistent store the binding locates that directory from
+its own loaded library (never `PATH`, the environment or a caller argument) and verifies: the
+platform is a supported owner target; the manifest identity equals the binding's (pim version,
+owner protocol, pinned engine `release:LadybugDB/ladybug/v0.22.3` / storage 49, target); the
+executable's SHA-256 equals the manifest's; and the executable's own `pim-owner identity` report
+matches. Only then is it auto-started (when no live owner serves the store). A missing owner or
+manifest fails with `owner_unavailable`; a different checksum, version, protocol or engine with
+`owner_mismatch` (currently surfaced as `[internal_error] … pim owner [<code>] …`). Nothing is
+created at the store path in either case. `pim.native_identity()` / Node `nativeIdentity()` report the
+linked engine, the library path + SHA-256 and the bundled owner's verification.
+
+**Packages.** `uv run --no-project scripts/ladybug-packages/package.py` builds the local npm
+tarball, abi3 wheel and CLI tarball plus `platform-native-manifest.json` (nothing is published);
+`bash scripts/check-ladybug-packages.sh` installs them into isolated environments and runs the
+multi-client / multi-store / failure / lifecycle check. Supported: macOS arm64 (>= 14.0; OpenSSL
+bundled and relinked to `@loader_path`) and Linux x86_64 glibc (system OpenSSL 3); other targets
+are refused (`package.py` exit 3; npm `EBADPLATFORM`; wheel platform tag).
+
 
 The low-level API (kept for compatibility). It is an unvalidated raw path (as with #47): it bypasses
 the app layer, so process run state (runs, occurrences, attempts and their links) written through it
@@ -10,7 +41,7 @@ is not guarded.
 
 ```python
 from pim import Store
-store = Store("/tmp/pim.db")                       # Store() = in-memory
+store = Store("/tmp/pim-store")                    # Store() = in-memory
 nid = store.create("issue", {"title": "hello"})
 store.apply([{"target": nid, "op": {"op": "label_add", "label": "mem"}}])   # atomic batch
 node = store.get(nid)                              # pim.models.Node (pydantic v2) | None
@@ -21,7 +52,7 @@ store.query(kind="issue", label="mem")             # list[Node]
 
 ```python
 from pim import Pim, PimError
-pim = Pim("sqlite:/tmp/pim.db", "work", actor="me", create=True)   # or "git:PATH"; "" = discover
+pim = Pim("ladybug:/tmp/pim-store", "work", actor="me", create=True)  # or "ladybug-memory:"; "" = discover
 pim.init("/tmp", "issue")                                          # force=, by=; writes /tmp/.pim/pim.toml
 node = pim.node_create({"kind": "task", "prop-str": ["title=hi"]})["node"]
 pim.run("claim", {"id": node["id"]}, by="alice")                    # app verb: a [[commands]] row
@@ -170,7 +201,10 @@ uv run --with maturin --with pydantic --with pytest pytest crates/pim-py/tests
 therefore runs that env's `maturin build` (incremental cargo, ~1-2 s warm) and puts the unpacked
 wheel (`target/pim-py/site`) first on `sys.path`. No venv or `maturin develop` step is needed.
 Alternatives: `maturin develop` into your own venv (conftest then uses the installed `pim`), or
-`PIM_PY_NO_BUILD=1` to forbid the build and require an installed `pim`.
+`PIM_PY_NO_BUILD=1` to forbid the build and require an installed `pim`. Like an installed wheel,
+the unpacked one gets the bundled `pim/pim-owner` + manifest (built from this workspace), and the
+tests run owners in a private runtime directory and stop them at session end. On macOS the build
+uses `MACOSX_DEPLOYMENT_TARGET=14.0` (the engine's C++ bridge needs >= 13.3).
 
 ## Build times and wheel (measured 2026-10-22, macOS arm64, maturin 1.15.0, rustc 1.99.1, fresh `CARGO_TARGET_DIR`)
 

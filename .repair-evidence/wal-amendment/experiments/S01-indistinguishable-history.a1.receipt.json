@@ -1,0 +1,27 @@
+{
+  "scenario": "S01-indistinguishable-history",
+  "attempt": 1,
+  "kind": "scenario",
+  "argv": [
+    "uv",
+    "run",
+    "--no-project",
+    "scripts/repair/wal-proof/scenarios.py",
+    "S01-indistinguishable-history",
+    "/private/tmp/claude-501/-Users-james-workspace-dixson3-pim-ladybugdb-option-b/fa2a8dd8-88d1-48ee-8d46-30a0bcf6483c/scratchpad/work/S01-indistinguishable-history"
+  ],
+  "started_at": "2026-11-21T00:17:06.040825+00:00",
+  "wall_s": 2.063,
+  "limit_s": 120,
+  "rss_cap_kb": 2097152,
+  "peak_tree_rss_kb_sampled": 146960,
+  "sample_interval_s": 0.1,
+  "outcome": "exited",
+  "exit_code": 0,
+  "stdout": "S01-indistinguishable-history.a1.stdout",
+  "stdout_sha256": "b15367977a9502b9e1388bb8e9d279fe12b7dd527e0e00f7edcc6d8bd2d76e58",
+  "stderr": "S01-indistinguishable-history.a1.stderr",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "rss_timeline": "S01-indistinguishable-history.a1.rss.tsv",
+  "rss_timeline_sha256": "f463fc775e0e72fc2d54b1a0efe40c8ac98e369f069d4c554eb7e3e911feef40"
+}
