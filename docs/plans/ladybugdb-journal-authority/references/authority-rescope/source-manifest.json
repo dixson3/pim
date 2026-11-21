@@ -1,0 +1,22 @@
+{
+  "captured_at": "2026-11-21T03:14:46.062250+00:00",
+  "method": "Read-only source and GitHub API inspection; no native probes or engine change.",
+  "files": {
+    "upstream/release-v0.22.3.json": "76a3fc8f2113449090d2beb70055ae915454e42249a813b1432dd666db6f3c38",
+    "upstream/issue-1376.json": "338b452738e873adc58481cfa1252887a918472a2052e7c6f0d82a123ed98832",
+    "upstream/pr-1361.json": "19f7596eb6d8270d3b9fb402f3f09e74a52e6d103c651cb0218871f15b56ccd4",
+    "upstream/issue-1497.json": "a35f28f766053feedf31c17d42a1b8e3f46c7691b026f6b60b6f30e4ee84e89b",
+    "upstream/pr-1380-pin-ancestry.json": "b3e39422eb6513b697e2b994d2c2730eca30a3f5254a7eadc4d00087007468cc",
+    "upstream/pr-1378-pin-ancestry.json": "5feacab0ef0751dd0fb0d789bd0373bbd4f609ba4c0f9c03e45a0b543d3f0703",
+    "upstream/LICENSE": "1c495c9546d0de02e83c9d50d5f7eb21f0085bc8f77a0ee333081a123a9c8d0c",
+    "upstream/pr-1361-pin-ancestry.json": "6088c78f2159c3c4985bb1a1b7819931162576f5c94dd1eec0167abcf9b4db36",
+    "upstream/pinned-transaction_manager.cpp.txt": "ea7d2dd61105913c6a6eed6ad34a148e0c20bd6a8f07e854e959981aaed74213",
+    "upstream/issue-1520.json": "1079e25d29b87c88406d4353568a9bd6d8908574f1c9988c54799e762ef769a6",
+    "upstream/latest-release.json": "b629d966999be16715b5c5db46255c8c41a56890304a63092c6e816b5c2d7bfa",
+    "upstream/pr-1380.json": "9b1a6cdd2e7a941bc18e5e40fe1bf9104b146932f14287e0ae7034a16a0fcd30",
+    "upstream/pr-1378.json": "1b3e67f972e85f6d93bcddb30253895c8fa7f7ea5d55b582694c454d6d62d454",
+    "upstream/pr-1358.json": "f733d9fa90c7483c6ead4d48b20fa762322e4e7c723c8e27dd2cd8ac07ea0414",
+    "upstream/pr-1358-pin-ancestry.json": "5b7ca13c16ba580fe0f4d89a12e6ff5e322c38f820bc7cfb1bc151b41301d229",
+    "evidence/failed-proof-summary.json": "b23c7d8c24ef61f08c0fff3a2b19256ffafa462a9c31db68803c346b4e741456"
+  }
+}

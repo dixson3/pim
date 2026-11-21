@@ -1,0 +1,51 @@
+{
+ "plan_id": "ladybugdb-wal-recovery-amendment",
+ "locked_digest": "b9589e2be7452e456bb391640aaae32887792be40d95fd246ff71a1d5966b2ab",
+ "approvals": [
+  {
+   "actor": "james-dixson",
+   "at": "2026-11-20T23:42:04.907292Z",
+   "authority": "designated-gate",
+   "digest": "b9589e2be7452e456bb391640aaae32887792be40d95fd246ff71a1d5966b2ab",
+   "evidence": "approve and proceed \u2014 approves the reviewed WAL amendment and bounded proof phase; shipping implementation still requires the successor resource-decision and verify-budget.",
+   "gate": "review/approval",
+   "review_process": "planning-review",
+   "review_process_digest": "4a5ccf44386e350b1495ff9159799c9b9d13a3d029123e3d060a67991929a465",
+   "review_run": "review-1"
+  }
+ ],
+ "runs": {
+  "product": {
+   "kind": "product",
+   "status": "active",
+   "nodes": {
+    "independent-acceptance": "pending",
+    "integrate-measure": "pending",
+    "prove-recovery-design": "blocked",
+    "repair-queries": "pending",
+    "repair-recovery": "pending",
+    "repair-writes": "pending",
+    "resource-decision": "pending",
+    "verify-budget": "pending",
+    "verify-final": "pending"
+   }
+  },
+  "review-1": {
+   "kind": "review",
+   "status": "approved",
+   "nodes": {
+    "review/approval": "succeeded",
+    "review/conformance": "succeeded",
+    "review/end": "succeeded",
+    "review/portability": "succeeded",
+    "review/red-team": "succeeded",
+    "review/revise": "skipped",
+    "review/start": "succeeded",
+    "review/verdict": "succeeded"
+   }
+  }
+ },
+ "planning": null,
+ "copied_at": "2026-11-21T03:20:54.624280Z",
+ "note": "historical evidence only; no result, gate or planning state is reused"
+}

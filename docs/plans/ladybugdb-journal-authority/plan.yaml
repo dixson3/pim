@@ -1,0 +1,450 @@
+schema_version: 1
+id: ladybugdb-journal-authority
+type: Plan
+okf_spec: MOMOTRON-PLAN
+title: Amend torn-WAL recovery with a proved durable commit witness
+objective: Prove and review a witnessed recovery protocol before shipping changes; preserve acknowledged
+  and complete native history, repair the blocked recovery/query path, and finish inherited write/resource/retirement
+  acceptance.
+motivation: Existing bytes cannot distinguish interrupted unacknowledged append from damaged acknowledged
+  history. Permissive replay plus consistency verification cannot prove completeness.
+review_process: planning-review
+successor_of:
+  plan: ladybugdb-wal-recovery-amendment
+  run: product
+  digest: b9589e2be7452e456bb391640aaae32887792be40d95fd246ff71a1d5966b2ab
+  repairs: '3'
+  rescoped_by: james-dixson
+scope:
+  include:
+  - Bounded proof of independent durable commit validation metadata and precise fault model
+  - Human approval of the exact proved protocol, envelope feature and measured resource budget
+  - Conditional isolated-copy recovery preserving complete original evidence
+  - Revalidation of recovery and query changes and all unfinished predecessor obligations
+  exclude:
+  - Rewriting or restarting predecessor ledgers
+  - Native engine/version change, automatic legacy migration or weaker preserved tests
+  - Real-store mutation, destructive reset, product commits, landing, deployment, publication or push
+bindings:
+  source:
+    description: Primary PIM checkout, read-only; not a source to overwrite the completed implementation.
+  repo:
+    description: Writable isolated failed Option B checkout including its existing dirty/untracked code;
+      verify captured source hashes before changes.
+  predecessor:
+    description: Immediate query-memory repair bundle, read-only; blocked query attempt and prior resource
+      approval.
+  original:
+    description: Initial ladybugdb-option-b bundle, read-only; original C1-C10 and seven accepted stages.
+inputs:
+- references/request.md
+- references/recovery-investigation.md
+- references/recovery-block/query-retry-report.md
+- references/recovery-block/current-source-hashes.json
+- references/recovery-block/refused-stores-manifest.json
+- plan-assets/wal-recovery-amendment.md
+- plan-assets/repair-contract.md
+- plan-assets/implementation-contract.md
+outputs:
+- Bounded protocol proof or explicit infeasibility; operator-approved exact design/resource hashes
+- Witnessed recovery and final query/write repairs with preserved acknowledged and committed history
+- Current installed-package, measurement and inherited C1-C10 acceptance evidence
+steps:
+- id: prove-recovery-design
+  title: Preserve evidence and prove witness/recovery feasibility
+  type: task
+  description: Read wal-recovery-amendment.md in full. Preserve the current dirty implementation and matched
+    archived fixtures. Prototype only in disposable copies; shipping repo behavior remains unchanged.
+    Prove the specified witness acknowledgement ordering, ambiguity/refusal rules and all mutation paths
+    against the pinned release library and independent expected-history evidence. Stay within the 12-scenario/120s,
+    one 1800s campaign, 3600s aggregate and 2 GiB proof limits. Preserve prior approved design/budget,
+    then write wal-amendment-proof.json, a precise protocol state table, proposed repair-decision.md and
+    repair-budget.json with finite recovery/backup costs, and implement fail-closed check-query-memory-repair.py
+    wal-proof validation. No inference of uncommitted from merely unwitnessed. Infeasible or missing proof
+    is failure, not success or scope expansion. No shipping edits or gates.
+  attachments:
+  - plan-assets/wal-recovery-amendment.md
+  executor:
+    kind: agent
+    role: plan-assets/roles/repair-worker.md
+    cwd: repo
+  checks:
+  - name: wal-proof
+    argv:
+    - uv
+    - run
+    - --no-project
+    - scripts/check-query-memory-repair.py
+    - wal-proof
+    cwd: repo
+    timeout: 600
+  rework:
+    max_cycles: 1
+- id: resource-decision
+  title: Operator approves measured repair design and resource budget
+  type: gate
+  description: HUMAN decision on the proved witness/recovery protocol, required PIM envelope feature,
+    fault-model exclusions, full mutation/receipt coverage, immutable history preservation and finite
+    resource costs. Prior approval does not authorize the new design. Approve with JSON evidence containing
+    exact budget_sha256 and design_sha256 of repo/.repair-evidence/repair-budget.json and repair-decision.md.
+    Reject or infeasibility cannot authorize implementation; verify-budget enforces this.
+  depends_on:
+  - prove-recovery-design
+  outcomes:
+  - approve
+  - reject
+- id: verify-budget
+  title: Verify operator authorization and freeze chosen budget
+  type: task
+  description: Execute frozen verification directly. Any failed/missing command, unapproved or modified
+    budget/design, or timeout fails this node. Agent summaries and empty checks arrays cannot substitute.
+  depends_on:
+  - resource-decision
+  executor:
+    kind: script
+    argv:
+    - uv
+    - run
+    - --no-project
+    - '{bundle}/plan-assets/verify.py'
+    - --packet
+    - '{packet}'
+    - --suite
+    - budget
+    cwd: repo
+    env:
+    - PATH
+    - HOME
+    - CARGO_HOME
+    - RUSTUP_HOME
+    - TMPDIR
+    - UV_PYTHON_PREFERENCE
+    timeout: 14400
+  rework:
+    max_cycles: 1
+- id: repair-recovery
+  title: Repair recovery-pending admission and unknown commit outcomes
+  type: task
+  description: Implement only the witnessed recovery protocol approved by this successor resource-decision
+    gate. Follow wal-recovery-amendment.md, including required envelope feature, witness-before-success
+    on every mutation/retry path, unknown-outcome handling, legacy strict refusal, bounded isolated candidates
+    and recoverable multi-file publication. Keep original crash-test assertions. Add wal_tail_recovery_contract
+    and commit_witness_contract, deterministic corruption/acknowledged-loss negative controls, all fault
+    boundaries and full parallel recovery-suite evidence on final hashes. If classification or committed-history
+    preservation is impossible, fail; never fall back to blanket non-strict replay.
+  attachments:
+  - plan-assets/wal-recovery-amendment.md
+  - plan-assets/repair-contract.md
+  executor:
+    kind: agent
+    role: plan-assets/roles/repair-worker.md
+    cwd: repo
+  rework:
+    max_cycles: 2
+  depends_on:
+  - verify-budget
+  checks:
+  - name: recovery
+    argv:
+    - cargo
+    - test
+    - --locked
+    - -p
+    - pim-ladybug
+    - --test
+    - recovery_contract
+    cwd: repo
+    timeout: 1200
+  - name: safe-open
+    argv:
+    - cargo
+    - test
+    - --locked
+    - -p
+    - pim-ladybug
+    - --test
+    - format_admission
+    cwd: repo
+    timeout: 1200
+  - name: wal_tail_recovery_contract
+    argv:
+    - cargo
+    - test
+    - --locked
+    - -p
+    - pim-ladybug
+    - --test
+    - wal_tail_recovery_contract
+    cwd: repo
+    timeout: 1800
+  - name: commit_witness_contract
+    argv:
+    - cargo
+    - test
+    - --locked
+    - -p
+    - pim-ladybug
+    - --test
+    - commit_witness_contract
+    cwd: repo
+    timeout: 1800
+- id: repair-queries
+  title: Remove repeated read work within coherent bounded snapshots
+  type: task
+  description: Preserve and revalidate the existing unaccepted D1/D2/D3/D7 query improvements against
+    the approved witnessed recovery protocol; do not discard them or declare the predecessor accepted.
+    Fix actual remaining query defects within scope. Run current query, owner snapshot, app and complete
+    recovery tests. Investigate every failure; preserve assertions and verify final hashes after formatting.
+    Update the outstanding readiness overview/source-map drift with implemented/proposed status accurate.
+  attachments:
+  - plan-assets/repair-contract.md
+  - plan-assets/implementation-contract.md
+  executor:
+    kind: agent
+    role: plan-assets/roles/repair-worker.md
+    cwd: repo
+  rework:
+    max_cycles: 2
+  depends_on:
+  - repair-recovery
+  checks:
+  - name: query-reads
+    argv:
+    - cargo
+    - test
+    - --locked
+    - -p
+    - pim-ladybug
+    - --test
+    - query_read_contract
+    cwd: repo
+    timeout: 1200
+  - name: snapshots
+    argv:
+    - cargo
+    - test
+    - --locked
+    - -p
+    - pim-owner
+    - --test
+    - query_snapshot_contract
+    cwd: repo
+    timeout: 1200
+  - name: app-query
+    argv:
+    - cargo
+    - test
+    - --locked
+    - -p
+    - pim-app
+    - --test
+    - query_app_contract
+    cwd: repo
+    timeout: 1200
+  - name: recovery-after-query
+    argv:
+    - cargo
+    - test
+    - --locked
+    - -p
+    - pim-ladybug
+    - --test
+    - recovery_contract
+    cwd: repo
+    timeout: 1800
+- id: repair-writes
+  title: Bound command working sets and checkpoint costs
+  type: task
+  description: Follow wal-recovery-amendment.md as controlling authority for witness, history preservation,
+    source baseline and proof gates. Include all durability, acknowledgement, backup and recovery costs
+    in measured acceptance. Implement approved write/memory design, preserving whole-command atomicity
+    and nested apply/savepoint rollback. Reduce measured statement/overlay amplification; bound internal
+    batches without partial commits. Select finite pool/cache/connection/queue/checkpoint/WAL policies;
+    retain original events, clocks, metadata and request receipts. Complete query_write_memory_contract,
+    cover required 500-mutation command and predictable pre-publication rejection above supported limits,
+    failure and concurrent clients. Measure Rust/native/owner aggregate resources and drained checkpoint
+    costs. Never silently raise the approved budget or change the fixture.
+  attachments:
+  - plan-assets/repair-contract.md
+  - plan-assets/implementation-contract.md
+  - plan-assets/wal-recovery-amendment.md
+  executor:
+    kind: agent
+    role: plan-assets/roles/repair-worker.md
+    cwd: repo
+  rework:
+    max_cycles: 2
+  depends_on:
+  - repair-queries
+  checks:
+  - name: write-memory
+    argv:
+    - cargo
+    - test
+    - --locked
+    - -p
+    - pim-ladybug
+    - --test
+    - query_write_memory_contract
+    cwd: repo
+    timeout: 1800
+  - name: atomicity
+    argv:
+    - cargo
+    - test
+    - --locked
+    - -p
+    - pim-ladybug
+    - --test
+    - atomic_store
+    cwd: repo
+    timeout: 1200
+- id: integrate-measure
+  title: Complete calibrated measurements, packages and retirement regressions
+  type: task
+  description: Follow wal-recovery-amendment.md as controlling authority for witness, history preservation,
+    source baseline and proof gates. Include all durability, acknowledgement, backup and recovery costs
+    in measured acceptance. Complete scripts/check-query-memory-repair.py acceptance and negative-controls
+    modes; enforce approved exact budget/design/fixture hashes and finite measured limits, including current
+    source/native identities. Add scripts/check-workspace-repair.sh to provision surface_smoke/H0 preconditions
+    and run all intended workspace tests with genuine failure propagation. Run controlled serial release
+    benchmarks on final defaults, actual app/CLI owner paths and three-store resources. Preserve historical
+    comparison limits. Rebuild/test real installed Rust/Node/Python packages for macOS arm64 and Linux
+    x86_64 (label emulation); checker must validate Linux receipt source/artifact identity against final
+    code. Recheck SQLite retirement registry/dependency closure and original C1-C10. Update ADR amendments
+    and overview/user docs only where evidence supports implementation. Produce retirement-completion
+    report and receipts in .repair-evidence; do not change the predecessor ledger.
+  attachments:
+  - plan-assets/repair-contract.md
+  - plan-assets/implementation-contract.md
+  - plan-assets/wal-recovery-amendment.md
+  executor:
+    kind: agent
+    role: plan-assets/roles/repair-worker.md
+    cwd: repo
+  rework:
+    max_cycles: 2
+  depends_on:
+  - repair-writes
+- id: verify-final
+  title: Run all required correctness and budget checks independently
+  type: task
+  description: Execute frozen verification directly. Any failed/missing command, unapproved or modified
+    budget/design, or timeout fails this node. Agent summaries and empty checks arrays cannot substitute.
+  depends_on:
+  - integrate-measure
+  executor:
+    kind: script
+    argv:
+    - uv
+    - run
+    - --no-project
+    - '{bundle}/plan-assets/verify.py'
+    - --packet
+    - '{packet}'
+    - --suite
+    - all
+    cwd: repo
+    env:
+    - PATH
+    - HOME
+    - CARGO_HOME
+    - RUSTUP_HOME
+    - TMPDIR
+    - UV_PYTHON_PREFERENCE
+    timeout: 14400
+  rework:
+    max_cycles: 1
+- id: independent-acceptance
+  title: Independently accept repaired Option B and prepare landing handoff
+  type: task
+  description: Follow wal-recovery-amendment.md as controlling authority for witness, history preservation,
+    source baseline and proof gates. Include all durability, acknowledgement, backup and recovery costs
+    in measured acceptance. Inspect the final actual diff, exact approved budget, frozen verifier results
+    and final artifacts. Independently exercise one concurrent snapshot and one commit/reopen/retry and
+    one measurement-checker negative control. Verify every repair criterion and inherited original C1-C10
+    against current code and packages. Missing platform, semantic, budget or zero-exit verification evidence
+    fails; do not waive it because prior stages passed. Report known limits and operator landing handoff
+    only; no product edits, original-plan recovery, merge or publication.
+  attachments:
+  - plan-assets/repair-contract.md
+  - plan-assets/implementation-contract.md
+  - plan-assets/wal-recovery-amendment.md
+  executor:
+    kind: agent
+    role: plan-assets/roles/repair-reviewer.md
+    cwd: repo
+    independent: true
+  rework:
+    max_cycles: 1
+  depends_on:
+  - verify-final
+criteria:
+- id: R1
+  text: Current dirty implementation and full matched refusal fixtures are preserved without resetting
+    unaccepted query changes; original C1-C10 remain required.
+  verified_by:
+  - prove-recovery-design
+  - independent-acceptance
+- id: R2
+  text: Bounded protocol proof precedes fresh exact-hash human approval; unproven, rejected or changed
+    protocols cannot dispatch shipping implementation.
+  verified_by:
+  - prove-recovery-design
+  - verify-budget
+- id: R3
+  text: Valid recovery-pending stores can recover and reconcile keyed/unkeyed unknown outcomes without
+    violating refusal-byte safety, identity or original-event authority.
+  verified_by:
+  - repair-recovery
+  - verify-final
+  - independent-acceptance
+- id: R4
+  text: Whole-query snapshots and bounded caches/bulk reads eliminate demonstrated amplification while
+    preserving app/reference semantic parity and fallible errors.
+  verified_by:
+  - repair-queries
+  - verify-final
+  - independent-acceptance
+- id: R5
+  text: The original 10k/20k history and 500-mutation command succeed under shipping defaults; complete-command
+    atomicity and pre-publication out-of-envelope refusal hold within approved memory/WAL/checkpoint limits.
+  verified_by:
+  - repair-writes
+  - verify-final
+- id: R6
+  text: Final controlled measurements meet every approved finite threshold, and missing/changed/failing
+    measurements cause failure; no hidden sample/fixture or budget relaxation.
+  verified_by:
+  - integrate-measure
+  - verify-final
+  - independent-acceptance
+- id: R7
+  text: Frozen script verification executes all required commands with recorded zero exits, including
+    full workspace prerequisites and actual installed final packages on both supported platforms.
+  verified_by:
+  - verify-final
+  - independent-acceptance
+- id: R8
+  text: Retirement and inherited original C1-C10 are satisfied on repaired final state, docs reflect evidence,
+    and independent acceptance provides a landing handoff without changing the blocked predecessor.
+  verified_by:
+  - independent-acceptance
+- id: W1
+  text: Every successful mutation and retry response has a durable matching witness; lost witnessed history,
+    ambiguous committed suffixes and unsupported/malformed states refuse unchanged. Native journal remains
+    sole event authority.
+  verified_by:
+  - prove-recovery-design
+  - repair-recovery
+  - verify-final
+  - independent-acceptance
+- id: W2
+  text: Originals are retained; checkpoint/recovery/publication interruptions never select mixed generations;
+    legacy missing-witness stores are not silently upgraded or salvaged. Required format, fault exclusions
+    and finite backup/recovery costs are explicit.
+  verified_by:
+  - repair-recovery
+  - integrate-measure
+  - verify-final
+  - independent-acceptance

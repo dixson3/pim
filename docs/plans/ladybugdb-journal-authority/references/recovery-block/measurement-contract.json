@@ -1,0 +1,43 @@
+{
+ "schema_version": 1,
+ "plan": "ladybugdb-query-memory-repair",
+ "authority": "repair-contract.md, 'Verification and measurement'; budget values live in repair-budget.json",
+ "fixture": {
+  "name": "original pim-ladybug-bench 10k/20k history",
+  "generator": "crates/pim-regression/src/bin/pim-repair-repro.rs `plan 10000 500` (same seed 0x5EED0B2026 and constants as pim-ladybug-bench)",
+  "plan_sha256": "901dc6b5500b467978a167fb8c08b2efe179285ec3e7e5bc22ca4a6c6fc450ca",
+  "nodes": 10000,
+  "edges": 20000,
+  "commands": 370,
+  "phases": {"create_nodes": "100 x 100", "add_edges": "200 x 100", "labels": "20 x 500 (the 500-mutation label command)", "closes": "50 x 40"},
+  "namespace": "bench",
+  "app_spec": "apps/compat/issue.toml",
+  "build": "history build = executing the 370 commands through a real session/owner command path into a NEW store; import of a frozen history is NOT a history build",
+  "layout_note": "command-built and imported layouts differ (capture-report.md); write/checkpoint/disk metrics use command-built stores only",
+  "unchanged": "fixture, command count, command sizes and the 500-mutation label command may not be changed, split or rejected"
+ },
+ "platform": {
+  "native_latency": "macOS arm64 (this host: Apple M5, 10 cores, 24 GiB); release build (`--release --locked`)",
+  "linux_x86_64": "installed-package and safety checks only; QEMU results labelled emulation; no Linux latency claim"
+ },
+ "conditions": {
+  "serial": "one workload at a time; no other test suite or build running; record load average before/after",
+  "identities": "record git HEAD, dirty-tree inventory sha256, Cargo.lock sha256, native library source/version, EngineConfig, owner flags",
+  "builds": "release binaries rebuilt from the measured tree"
+ },
+ "workloads": {
+  "history_build": {"metric": "history_build_ms", "samples": 3, "warmup": 0, "concurrency": 1, "statistic": "max of 3 cold builds (each from an empty store, process start to last commit acknowledged)"},
+  "write_command": {"metric": "write_command_p95_ms", "samples": "all 370 commands of each of the 3 builds", "statistic": "p95 per-command acknowledged latency (begin to commit return, including any synchronous checkpoint); the 20 label commands also reported separately and must each be <= the budget"},
+  "native_point_read": {"metric": "native_point_p95_ms", "samples": 100, "warmup": 10, "concurrency": 1, "ids": "100 visible ids evenly strided over id order in the built store", "path": "in-process LadybugStore session GraphRead::node", "statistic": "p95; cold first read reported separately"},
+  "owner_point_read": {"metric": "owner_point_p95_ms", "samples": 100, "warmup": 10, "concurrency": 1, "path": "pim-owner RemoteSession over its socket", "statistic": "p95"},
+  "core_readiness": {"metric": "core_readiness_p95_ms", "samples": 20, "warmup": 2, "concurrency": "1 reader plus 1 concurrent committing writer in 10 of the 20 samples", "path": "pim_core readiness_with over the in-process session, namespace bench, all 10k nodes", "statistic": "p95; result must equal the reference projection's readiness"},
+  "app_owner_readiness": {"metric": "app_owner_readiness_p95_ms", "samples": 20, "warmup": 2, "concurrency": "as core_readiness", "path": "real `readiness` builtin through the owner (pim CLI or pim-app OwnerSession), JSON serialized", "statistic": "p95; typed result parity with the reference store"},
+  "startup": {"metric": "startup_p95_ms", "samples": 20, "warmup": 0, "path": "max of direct open and owner cold start to first successful status/handshake", "statistic": "p95"},
+  "wal_disk_checkpoint": {"metrics": ["wal_growth_mib", "disk_growth_mib", "checkpoint_completion_ms"], "samples": "every command of the 3 builds", "statistic": "max WAL size observed after any commit; final store bytes (all files) after drain minus empty-store bytes; max single checkpoint duration (automatic or explicit), plus the drained final checkpoint"},
+  "rss": {"metrics": ["three_owner_rss_mib"], "samples": "1 Hz sampling of the summed RSS of 3 owner processes on 3 distinct 10k/20k stores during: build of one store while the other two serve readiness and point reads", "statistic": "max sampled sum (RSS, not virtual address space or pool capacity)"}
+ },
+ "comparator": "measured value <= budget value for every metric; a missing, nonfinite or failed measurement fails",
+ "denominators": "every reported statistic carries n; failures count against the run, never dropped",
+ "uncertainty": "report min/median/max across the 3 builds and p50/p95/p99 (p99 only for n >= 100)",
+ "reference_comparison": "the in-memory reference projection is reported for context only; its latency is not a target for a persistent native query"
+}
