@@ -1,0 +1,1 @@
+RT-2 requires reopening the external copy before removing any original and keeping the original on failure. The master session reports the archive at `~/.local/share/pim-archives/20261121-150859`, with 329 issues in the reopened embedded store and 105 distinct export issues, SHA-256 `f567980bf36a050ddc3f4eec234c2fe1288e005a53f28f5cba004f782366b8aa`.

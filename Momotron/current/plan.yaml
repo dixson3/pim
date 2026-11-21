@@ -19,8 +19,9 @@ steps:
     docs, and application tutorials. Master session owns root files,
     CI, skills and preservation of tracker data. Exercise failing and
     passing calculator review gates. Preserve real data. Confirm obsolete
-    dependencies and references are removed. Before accepting tracker
-    retirement obtain evidence of external backup readback. Inventory every
+    dependencies and references are removed. Before removing original tracker
+    data, reopen its external backup and check expected records. Keep the
+    original intact if readback fails. Inventory every
     former product plan objective and its surviving ADR or disposition.
   executor:
     kind: agent

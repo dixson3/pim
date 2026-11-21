@@ -1,0 +1,9 @@
+{
+ "artifacts": [],
+ "outputs": {
+  "candidate_digest": "35b83bd1f7715ae008d2f04bb16504b99774b9a4642c53427c6d668acea534be",
+  "candidate_revision": 3
+ },
+ "status": "succeeded",
+ "summary": "published candidate revision 3"
+}

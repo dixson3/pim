@@ -1,0 +1,8 @@
+{
+ "artifacts": [],
+ "outputs": {
+  "resolutions": "reviews/resolution-3.md"
+ },
+ "status": "succeeded",
+ "summary": "Specified readback-before-removal ordering."
+}

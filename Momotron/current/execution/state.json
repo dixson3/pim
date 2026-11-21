@@ -1,5 +1,18 @@
 {
- "approvals": [],
+ "approvals": [
+  {
+   "actor": "James Dixson",
+   "at": "2026-11-21T23:15:40.304047Z",
+   "authority": "designated-gate",
+   "candidate_revision": 3,
+   "digest": "35b83bd1f7715ae008d2f04bb16504b99774b9a4642c53427c6d668acea534be",
+   "evidence": "Operator explicitly authorized all gates and execution in references/request.md.",
+   "gate": "review/approval",
+   "review_process": "planning-review",
+   "review_process_digest": "4a5ccf44386e350b1495ff9159799c9b9d13a3d029123e3d060a67991929a465",
+   "review_run": "review-3"
+  }
+ ],
  "attempts": {
   "planning-1:planning/draft/draft#1": {
    "adapter": "current",
@@ -320,11 +333,83 @@
    },
    "state": "decided"
   },
+  "planning-3:revision/publish#1": {
+   "adapter": "builtin",
+   "claimant": "runner",
+   "claimed_at": "2026-11-21T23:14:39.070442Z",
+   "decision": {
+    "at": "2026-11-21T23:14:39.101323Z",
+    "controller": "runner",
+    "decision": "accept",
+    "effect": "succeeded",
+    "evidence": [],
+    "reason": "validated candidate published"
+   },
+   "id": "planning-3:revision/publish#1",
+   "n": 1,
+   "node": "revision/publish",
+   "packet": null,
+   "receipt": {
+    "adapter": "builtin",
+    "op": "publish-candidate",
+    "recorded_at": "2026-11-21T23:14:39.070465Z"
+   },
+   "result": "execution/blobs/results/3bcd963e0d0b09582382983495ca1c910f349c78c48d4d3199334fef69b051ec.json",
+   "run": "planning-3",
+   "state": "decided"
+  },
+  "planning-3:revision/review/review#1": {
+   "adapter": "builtin",
+   "claimant": "review:James Dixson",
+   "claimed_at": "2026-11-21T23:14:39.189706Z",
+   "decision": {
+    "at": "2026-11-21T23:15:40.318263Z",
+    "controller": "runner",
+    "decision": "accept",
+    "effect": "succeeded",
+    "evidence": [],
+    "reason": "bound review run review-3 reached approved"
+   },
+   "id": "planning-3:revision/review/review#1",
+   "n": 1,
+   "node": "revision/review/review",
+   "packet": null,
+   "receipt": {
+    "adapter": "builtin",
+    "op": "review-candidate",
+    "recorded_at": "2026-11-21T23:14:39.189816Z",
+    "review_run": "review-3"
+   },
+   "result": "execution/blobs/results/1526a84260abdf5f06bfe57b12545c84497cff55ca33d153e07c1efb196c3e0b.json",
+   "run": "planning-3",
+   "state": "decided"
+  },
   "planning-3:revision/revise#1": {
    "adapter": "current",
+   "checks": [
+    {
+     "argv": [
+      "momotron:validate-candidate"
+     ],
+     "exit": 0,
+     "name": "candidate-valid",
+     "output": "candidate valid; staged digest 35b83bd1f771",
+     "passed": true
+    }
+   ],
    "claimant": "run:current",
    "claimed_at": "2026-11-21T23:13:54.725301Z",
-   "decision": null,
+   "decision": {
+    "at": "2026-11-21T23:14:39.016043Z",
+    "controller": "rules_controller",
+    "decision": "accept",
+    "effect": "succeeded",
+    "evidence": [
+     "candidate-valid: exit 0"
+    ],
+    "reason": "worker succeeded and all acceptance checks passed",
+    "revision": 70
+   },
    "id": "planning-3:revision/revise#1",
    "n": 1,
    "node": "revision/revise",
@@ -334,7 +419,7 @@
     "phase": "handed-off",
     "recorded_at": "2026-11-21T23:13:54.735333Z"
    },
-   "result": null,
+   "result": "execution/blobs/results/c31b3a7c55ab9a02686a7278fd79cff4ec6ea6dcca7fef59c442b1376ac8dff2.json",
    "run": "planning-3",
    "stage": {
     "base_digest": "95d79fc84772f2243eb721ec8929e7c8485c1c6f0f306fa4d4563eeeaf8142dc",
@@ -342,6 +427,30 @@
     "dir": "execution/attempts/planning-3@revision~revise#1/candidate",
     "disk_digest": "95d79fc84772f2243eb721ec8929e7c8485c1c6f0f306fa4d4563eeeaf8142dc"
    },
+   "staged": {
+    "base_digest": "95d79fc84772f2243eb721ec8929e7c8485c1c6f0f306fa4d4563eeeaf8142dc",
+    "base_revision": 2,
+    "digest": "35b83bd1f7715ae008d2f04bb16504b99774b9a4642c53427c6d668acea534be",
+    "dir": "execution/attempts/planning-3@revision~revise#1/validated"
+   },
+   "state": "decided"
+  },
+  "product:implement#1": {
+   "adapter": "current",
+   "claimant": "run:current",
+   "claimed_at": "2026-11-21T23:15:40.594649Z",
+   "decision": null,
+   "id": "product:implement#1",
+   "n": 1,
+   "node": "implement",
+   "packet": "execution/blobs/packets/0f01679c43b7bae36d068b2e7f8779d83f7bbb930b3a590461657f7a9f5a0b2f.json",
+   "receipt": {
+    "adapter": "current",
+    "phase": "handed-off",
+    "recorded_at": "2026-11-21T23:15:40.604442Z"
+   },
+   "result": null,
+   "run": "product",
    "state": "running"
   },
   "review-1:review/conformance#1": {
@@ -549,7 +658,112 @@
    "result": "execution/blobs/results/a5fb579e71e8fb38a4607fe8c0c85a50248a7303fde7866c779263f10fd65835.json",
    "run": "review-2",
    "state": "decided"
+  },
+  "review-3:review/conformance#1": {
+   "adapter": "internal",
+   "checks": [],
+   "claimant": "run:internal",
+   "claimed_at": "2026-11-21T23:14:39.299544Z",
+   "decision": {
+    "at": "2026-11-21T23:14:39.489389Z",
+    "controller": "rules_controller",
+    "decision": "accept",
+    "effect": "succeeded",
+    "evidence": [],
+    "reason": "worker succeeded and all acceptance checks passed",
+    "revision": 77
+   },
+   "id": "review-3:review/conformance#1",
+   "n": 1,
+   "node": "review/conformance",
+   "packet": "execution/blobs/packets/6cb776f608c2d8dc4a9cf24b22e9cf91b15d16c10e951bae8cad3c269a10c275.json",
+   "receipt": {
+    "adapter": "script",
+    "recorded_at": "2026-11-21T23:14:39.309969Z"
+   },
+   "result": "execution/blobs/results/bf2c01509f6da4dcec124ceb08511d5c9422da2c3e6d4bfdb7d8794222435440.json",
+   "run": "review-3",
+   "state": "decided"
+  },
+  "review-3:review/portability#1": {
+   "adapter": "internal",
+   "checks": [],
+   "claimant": "run:internal",
+   "claimed_at": "2026-11-21T23:15:35.127870Z",
+   "decision": {
+    "at": "2026-11-21T23:15:35.265904Z",
+    "controller": "rules_controller",
+    "decision": "accept",
+    "effect": "succeeded",
+    "evidence": [],
+    "reason": "worker succeeded and all acceptance checks passed",
+    "revision": 89
+   },
+   "id": "review-3:review/portability#1",
+   "n": 1,
+   "node": "review/portability",
+   "packet": "execution/blobs/packets/0307d6d6d2347cc852867cf675b4d72456fcbcc628986345114cc05f86e92b74.json",
+   "receipt": {
+    "adapter": "script",
+    "recorded_at": "2026-11-21T23:15:35.144818Z"
+   },
+   "result": "execution/blobs/results/c44fb429e41e2699478ad6117da0fdba5f0d3dd1d526b2f7dfbbfcf3265a5e23.json",
+   "run": "review-3",
+   "state": "decided"
+  },
+  "review-3:review/red-team#1": {
+   "adapter": "current",
+   "checks": [],
+   "claimant": "run:current",
+   "claimed_at": "2026-11-21T23:14:39.532705Z",
+   "decision": {
+    "at": "2026-11-21T23:15:34.973840Z",
+    "controller": "rules_controller",
+    "decision": "accept",
+    "effect": "succeeded",
+    "evidence": [],
+    "reason": "worker succeeded and all acceptance checks passed",
+    "revision": 82
+   },
+   "id": "review-3:review/red-team#1",
+   "n": 1,
+   "node": "review/red-team",
+   "packet": "execution/blobs/packets/2a6f9b342af156fc4877c989010c38aab80cb6ad907d1c34b1d27f92e1e3538f.json",
+   "receipt": {
+    "adapter": "current",
+    "phase": "handed-off",
+    "recorded_at": "2026-11-21T23:14:39.545831Z"
+   },
+   "result": "execution/blobs/results/ede4639572c0edf610926d9810077ef2d43b2e392416edfdd185ab8c57a8de9f.json",
+   "run": "review-3",
+   "state": "decided"
+  },
+  "review-3:review/verdict#1": {
+   "adapter": "internal",
+   "checks": [],
+   "claimant": "run:internal",
+   "claimed_at": "2026-11-21T23:15:35.015227Z",
+   "decision": {
+    "at": "2026-11-21T23:15:35.087494Z",
+    "controller": "rules_controller",
+    "decision": "choose:pass",
+    "effect": "selected pass",
+    "evidence": [],
+    "reason": "route proposed by predecessor results",
+    "revision": 85
+   },
+   "id": "review-3:review/verdict#1",
+   "n": 1,
+   "node": "review/verdict",
+   "packet": "execution/blobs/packets/ee8748c2bcc66c850b12e92bd5af921726555b935ef660a248e8859a495153c0.json",
+   "receipt": null,
+   "result": "execution/blobs/results/ed71ca80a4a396464e13416a181cb24e84fea68d0d9cd5301b2ca97acfdf76e0.json",
+   "run": "review-3",
+   "state": "decided"
   }
+ },
+ "bindings": {
+  "repo": "/Users/james/workspace/dixson3/pim"
  },
  "decisions": {
   "planning-1:planning/draft/draft#1": {
@@ -633,6 +847,33 @@
    "reason": "worker succeeded and all acceptance checks passed",
    "revision": 46
   },
+  "planning-3:revision/publish#1": {
+   "at": "2026-11-21T23:14:39.101323Z",
+   "controller": "runner",
+   "decision": "accept",
+   "effect": "succeeded",
+   "evidence": [],
+   "reason": "validated candidate published"
+  },
+  "planning-3:revision/review/review#1": {
+   "at": "2026-11-21T23:15:40.318263Z",
+   "controller": "runner",
+   "decision": "accept",
+   "effect": "succeeded",
+   "evidence": [],
+   "reason": "bound review run review-3 reached approved"
+  },
+  "planning-3:revision/revise#1": {
+   "at": "2026-11-21T23:14:39.016043Z",
+   "controller": "rules_controller",
+   "decision": "accept",
+   "effect": "succeeded",
+   "evidence": [
+    "candidate-valid: exit 0"
+   ],
+   "reason": "worker succeeded and all acceptance checks passed",
+   "revision": 70
+  },
   "review-1:review/conformance#1": {
    "at": "2026-11-21T23:10:12.019062Z",
    "controller": "rules_controller",
@@ -704,6 +945,42 @@
    "evidence": [],
    "reason": "route proposed by predecessor results",
    "revision": 61
+  },
+  "review-3:review/conformance#1": {
+   "at": "2026-11-21T23:14:39.489389Z",
+   "controller": "rules_controller",
+   "decision": "accept",
+   "effect": "succeeded",
+   "evidence": [],
+   "reason": "worker succeeded and all acceptance checks passed",
+   "revision": 77
+  },
+  "review-3:review/portability#1": {
+   "at": "2026-11-21T23:15:35.265904Z",
+   "controller": "rules_controller",
+   "decision": "accept",
+   "effect": "succeeded",
+   "evidence": [],
+   "reason": "worker succeeded and all acceptance checks passed",
+   "revision": 89
+  },
+  "review-3:review/red-team#1": {
+   "at": "2026-11-21T23:15:34.973840Z",
+   "controller": "rules_controller",
+   "decision": "accept",
+   "effect": "succeeded",
+   "evidence": [],
+   "reason": "worker succeeded and all acceptance checks passed",
+   "revision": 82
+  },
+  "review-3:review/verdict#1": {
+   "at": "2026-11-21T23:15:35.087494Z",
+   "controller": "rules_controller",
+   "decision": "choose:pass",
+   "effect": "selected pass",
+   "evidence": [],
+   "reason": "route proposed by predecessor results",
+   "revision": 85
   }
  },
  "events": [
@@ -981,21 +1258,135 @@
    "at": "2026-11-21T23:13:54.731753Z",
    "event": "claim",
    "revision": 67
+  },
+  {
+   "at": "2026-11-21T23:14:38.830849Z",
+   "event": "result submitted for planning-3:revision/revise#1",
+   "revision": 69
+  },
+  {
+   "at": "2026-11-21T23:14:39.016404Z",
+   "event": "decision for planning-3:revision/revise#1",
+   "revision": 70
+  },
+  {
+   "at": "2026-11-21T23:14:39.084792Z",
+   "event": "publication prepared",
+   "revision": 71
+  },
+  {
+   "at": "2026-11-21T23:14:39.101419Z",
+   "event": "candidate published",
+   "revision": 72
+  },
+  {
+   "at": "2026-11-21T23:14:39.189863Z",
+   "event": "review started under James Dixson's planning authorization",
+   "revision": 73
+  },
+  {
+   "at": "2026-11-21T23:14:39.305689Z",
+   "event": "claim",
+   "revision": 74
+  },
+  {
+   "at": "2026-11-21T23:14:39.448025Z",
+   "event": "result submitted for review-3:review/conformance#1",
+   "revision": 76
+  },
+  {
+   "at": "2026-11-21T23:14:39.497650Z",
+   "event": "decision for review-3:review/conformance#1",
+   "revision": 77
+  },
+  {
+   "at": "2026-11-21T23:14:39.541772Z",
+   "event": "claim",
+   "revision": 78
+  },
+  {
+   "at": "2026-11-21T23:15:34.699411Z",
+   "event": "result submitted for review-3:review/red-team#1",
+   "revision": 80
+  },
+  {
+   "at": "2026-11-21T23:15:34.936739Z",
+   "event": "resume reconciliation",
+   "revision": 81
+  },
+  {
+   "at": "2026-11-21T23:15:34.982191Z",
+   "event": "decision for review-3:review/red-team#1",
+   "revision": 82
+  },
+  {
+   "at": "2026-11-21T23:15:35.026750Z",
+   "event": "claim",
+   "revision": 83
+  },
+  {
+   "at": "2026-11-21T23:15:35.050680Z",
+   "event": "result submitted for review-3:review/verdict#1",
+   "revision": 84
+  },
+  {
+   "at": "2026-11-21T23:15:35.095640Z",
+   "event": "decision for review-3:review/verdict#1",
+   "revision": 85
+  },
+  {
+   "at": "2026-11-21T23:15:35.140814Z",
+   "event": "claim",
+   "revision": 86
+  },
+  {
+   "at": "2026-11-21T23:15:35.229007Z",
+   "event": "result submitted for review-3:review/portability#1",
+   "revision": 88
+  },
+  {
+   "at": "2026-11-21T23:15:35.274013Z",
+   "event": "decision for review-3:review/portability#1",
+   "revision": 89
+  },
+  {
+   "at": "2026-11-21T23:15:40.320714Z",
+   "event": "gate review/approval approve by James Dixson",
+   "revision": 90
+  },
+  {
+   "at": "2026-11-21T23:15:40.554382Z",
+   "event": "bindings recorded: ['repo']",
+   "revision": 91
+  },
+  {
+   "at": "2026-11-21T23:15:40.600570Z",
+   "event": "claim",
+   "revision": 92
   }
  ],
- "locked_digest": null,
- "observations": [],
+ "locked_digest": "35b83bd1f7715ae008d2f04bb16504b99774b9a4642c53427c6d668acea534be",
+ "observations": [
+  {
+   "at": "2026-11-21T23:15:40.554044Z",
+   "bindings": {
+    "repo": "/Users/james/workspace/dixson3/pim"
+   },
+   "host": "d3-mbp-m5.local",
+   "kind": "bindings"
+  }
+ ],
  "plan_id": "current",
  "planning": {
   "candidate": {
-   "at": "2026-11-21T23:12:06.289764Z",
-   "attempt": "planning-2:revision/publish#1",
-   "base_revision": 1,
-   "digest": "95d79fc84772f2243eb721ec8929e7c8485c1c6f0f306fa4d4563eeeaf8142dc",
-   "publication": "planning/publications/002-planning-2@revision~publish#1",
-   "revision": 2,
+   "at": "2026-11-21T23:14:39.090928Z",
+   "attempt": "planning-3:revision/publish#1",
+   "base_revision": 2,
+   "digest": "35b83bd1f7715ae008d2f04bb16504b99774b9a4642c53427c6d668acea534be",
+   "publication": "planning/publications/003-planning-3@revision~publish#1",
+   "revision": 3,
    "source": "publish",
-   "source_attempt": "planning-2:revision/revise#2"
+   "source_attempt": "planning-3:revision/revise#1"
   },
   "candidate_history": [
    {
@@ -1023,6 +1414,16 @@
     "revision": 2,
     "source": "publish",
     "source_attempt": "planning-2:revision/revise#2"
+   },
+   {
+    "at": "2026-11-21T23:14:39.090928Z",
+    "attempt": "planning-3:revision/publish#1",
+    "base_revision": 2,
+    "digest": "35b83bd1f7715ae008d2f04bb16504b99774b9a4642c53427c6d668acea534be",
+    "publication": "planning/publications/003-planning-3@revision~publish#1",
+    "revision": 3,
+    "source": "publish",
+    "source_attempt": "planning-3:revision/revise#1"
    }
   ],
   "decisions": [],
@@ -1067,21 +1468,22 @@
    },
    {
     "candidate_revision": 2,
+    "finished_at": "2026-11-21T23:15:40.320698Z",
     "kind": "revision",
     "n": 3,
-    "outcome": null,
+    "outcome": "approved",
     "process": "planning-revision",
-    "review_run": null,
+    "review_run": "review-3",
     "run": "planning-3",
     "started_at": "2026-11-21T23:13:54.687817Z"
    }
   ],
   "started_at": "2026-11-21T23:08:44.098806Z",
   "started_by": "James Dixson",
-  "status": "active",
+  "status": "approved",
   "workflow_digest": "13c87c5be85f2f0bdf2ab06784f8e193b205e4e6ae5a644d861ef795df9a36ee"
  },
- "revision": 68,
+ "revision": 93,
  "runs": {
   "planning-1": {
    "created_at": "2026-11-21T23:08:44.114010Z",
@@ -1260,40 +1662,45 @@
   "planning-3": {
    "created_at": "2026-11-21T23:13:54.687782Z",
    "digest": "13c87c5be85f2f0bdf2ab06784f8e193b205e4e6ae5a644d861ef795df9a36ee",
+   "finished_at": "2026-11-21T23:15:40.318328Z",
    "id": "planning-3",
    "kind": "planning",
    "nodes": {
     "revision/end": {
      "attempts": [],
      "cycles": 0,
-     "state": "pending"
+     "state": "succeeded"
     },
     "revision/publish": {
-     "attempts": [],
+     "attempts": [
+      "planning-3:revision/publish#1"
+     ],
      "cycles": 0,
-     "state": "pending"
+     "state": "succeeded"
     },
     "revision/review/end": {
      "attempts": [],
      "cycles": 0,
-     "state": "pending"
+     "state": "succeeded"
     },
     "revision/review/review": {
-     "attempts": [],
+     "attempts": [
+      "planning-3:revision/review/review#1"
+     ],
      "cycles": 0,
-     "state": "pending"
+     "state": "succeeded"
     },
     "revision/review/start": {
      "attempts": [],
      "cycles": 0,
-     "state": "pending"
+     "state": "succeeded"
     },
     "revision/revise": {
      "attempts": [
       "planning-3:revision/revise#1"
      ],
      "cycles": 0,
-     "state": "running"
+     "state": "succeeded"
     },
     "revision/start": {
      "attempts": [],
@@ -1305,6 +1712,28 @@
    "process": "planning-revision",
    "process_digest": "5b99252a756c375c25ed03f0b46d959e7e6f7312b84a9152dac451b9744ff0e3",
    "round": 3,
+   "status": "completed"
+  },
+  "product": {
+   "created_at": "2026-11-21T23:15:40.307251Z",
+   "digest": "35b83bd1f7715ae008d2f04bb16504b99774b9a4642c53427c6d668acea534be",
+   "id": "product",
+   "kind": "product",
+   "nodes": {
+    "implement": {
+     "attempts": [
+      "product:implement#1"
+     ],
+     "cycles": 0,
+     "state": "running"
+    },
+    "verify": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "pending"
+    }
+   },
+   "process_digest": null,
    "status": "active"
   },
   "review-1": {
@@ -1436,6 +1865,79 @@
    "started_by": "James Dixson",
    "started_via": "planning-authorization",
    "status": "revision-required"
+  },
+  "review-3": {
+   "approval_recorded": true,
+   "candidate_revision": 3,
+   "created_at": "2026-11-21T23:14:39.176712Z",
+   "digest": "35b83bd1f7715ae008d2f04bb16504b99774b9a4642c53427c6d668acea534be",
+   "extended": false,
+   "finished_at": "2026-11-21T23:15:40.299354Z",
+   "id": "review-3",
+   "kind": "review",
+   "nodes": {
+    "review/approval": {
+     "attempts": [],
+     "cycles": 0,
+     "gate": {
+      "actor": "James Dixson",
+      "at": "2026-11-21T23:15:40.294796Z",
+      "evidence": "Operator explicitly authorized all gates and execution in references/request.md.",
+      "outcome": "approve"
+     },
+     "selection": "approve",
+     "state": "succeeded"
+    },
+    "review/conformance": {
+     "attempts": [
+      "review-3:review/conformance#1"
+     ],
+     "cycles": 0,
+     "state": "succeeded"
+    },
+    "review/end": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "succeeded"
+    },
+    "review/portability": {
+     "attempts": [
+      "review-3:review/portability#1"
+     ],
+     "cycles": 0,
+     "state": "succeeded"
+    },
+    "review/red-team": {
+     "attempts": [
+      "review-3:review/red-team#1"
+     ],
+     "cycles": 0,
+     "state": "succeeded"
+    },
+    "review/revise": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "skipped"
+    },
+    "review/start": {
+     "attempts": [],
+     "cycles": 0,
+     "state": "succeeded"
+    },
+    "review/verdict": {
+     "attempts": [
+      "review-3:review/verdict#1"
+     ],
+     "cycles": 0,
+     "selection": "pass",
+     "state": "succeeded"
+    }
+   },
+   "planning_attempt": "planning-3:revision/review/review#1",
+   "process_digest": "4a5ccf44386e350b1495ff9159799c9b9d13a3d029123e3d060a67991929a465",
+   "started_by": "James Dixson",
+   "started_via": "planning-authorization",
+   "status": "approved"
   }
  },
  "schema_version": 2
