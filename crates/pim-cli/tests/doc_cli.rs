@@ -648,6 +648,9 @@ fn p4_concurrent_frozen_claimers_exactly_one_wins() {
 const S01: &str = "../pim-document/tests/appdef/issue.app.edn";
 const SKETCH: &str = "../pim-document/tests/fixtures/sketch/app-definition-issue.sketch.edn";
 const EDN_ISSUE_HASH: &str = "bc4ad21526ca8df47c28bde93bf5d0d48f04f1d654d5e2d0d69c344d40dab505";
+/// blake2b-256 of the pre-EDN `apps/compat/issue.toml` (the historical
+/// shipped hash).
+const OLD_ISSUE_HASH: &str = "6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5";
 
 fn here(rel: &str) -> String {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -682,7 +685,7 @@ fn p5_app_definitions() {
     // Export the shipped TOML; the export compiles to the same canonical
     // TOML, hence the same app hash, as S-01.
     let exported = dir.path().join("issue.app.edn");
-    let issue_toml = here("../../apps/issue.toml");
+    let issue_toml = here("../../apps/compat/issue.toml");
     let v = ok(&["app-export", &issue_toml, "--out", s(&exported)]);
     assert_eq!(v["role"], "app-definition");
     assert_eq!(
@@ -721,21 +724,45 @@ fn p5_app_definitions() {
         ("unsupported", "unsupported_construct")
     );
 
-    // Instantiate F-01 with the EDN-defined app.
+    // Instantiate F-01 with the EDN-defined app. S-01 compiles to the same
+    // canonical TOML as the bundled default (apps/issue.app.edn), so the
+    // explicit `--app-file` adds no second `issue` entry: no ambiguity.
     let def = dir.path().join("issue-plan.edn");
     std::fs::write(&def, f01()).unwrap();
     let inst = dir.path().join("plan.edn");
-    let (code, dcode, _, _) = err(&["--app-file", &s01, "instantiate", s(&def), s(&inst)]);
+    let v = ok(&["--app-file", &s01, "instantiate", s(&def), s(&inst)]);
+    assert_eq!(v["instance"]["app"]["hash"], EDN_ISSUE_HASH);
+    std::fs::remove_file(&inst).unwrap();
+    // The pre-EDN TOML (apps/compat/issue.toml) next to the default is a
+    // second `issue` document: unpinned is ambiguous.
+    let compat = here("../../apps/compat/issue.toml");
+    let (code, dcode, _, _) = err(&["--app-file", &compat, "instantiate", s(&def), s(&inst)]);
     assert_eq!(
         (code.as_str(), dcode.as_str()),
         ("invalid_args", "app_ambiguous")
     );
     assert!(!inst.exists());
-    let pinned = String::from_utf8(f01()).unwrap().replacen(
-        "{:app issue}",
-        &format!("{{:app issue :app_hash \"{EDN_ISSUE_HASH}\"}}"),
-        1,
+    let pin = |h: &str| {
+        String::from_utf8(f01()).unwrap().replacen(
+            "{:app issue}",
+            &format!("{{:app issue :app_hash \"{h}\"}}"),
+            1,
+        )
+    };
+    // Pinned to the historical hash: refused by the default alone, resolved
+    // with the compatibility TOML.
+    std::fs::write(&def, pin(OLD_ISSUE_HASH)).unwrap();
+    let (code, dcode, _, _) = err(&["instantiate", s(&def), s(&inst)]);
+    assert_eq!(
+        (code.as_str(), dcode.as_str()),
+        ("invalid_args", "app_hash_mismatch")
     );
+    let v = ok(&["--app-file", &compat, "instantiate", s(&def), s(&inst)]);
+    assert_eq!(v["instance"]["app"]["hash"], OLD_ISSUE_HASH);
+    assert!(ok(&["validate", s(&inst)])["role"] == "instance");
+    std::fs::remove_file(&inst).unwrap();
+
+    let pinned = pin(EDN_ISSUE_HASH);
     std::fs::write(&def, pinned).unwrap();
     ok(&["--app-file", &s01, "instantiate", s(&def), s(&inst)]);
     assert_eq!(ready(&inst), ["choose-engine", "e1", "research"]);
@@ -748,13 +775,9 @@ fn p5_app_definitions() {
     let text = std::fs::read_to_string(&inst).unwrap();
     assert!(text.contains(EDN_ISSUE_HASH));
     assert!(text.contains("edn_source_sha256"));
-    // Without the app file, the pinned definition no longer resolves.
+    // The pinned EDN hash is the shipped default: it resolves with no app file.
     let other = dir.path().join("plan2.edn");
-    let (code, dcode, _, _) = err(&["instantiate", s(&def), s(&other)]);
-    assert_eq!(
-        (code.as_str(), dcode.as_str()),
-        ("invalid_args", "app_hash_mismatch")
-    );
+    ok(&["instantiate", s(&def), s(&other)]);
 }
 
 /// Correction 1: human `app-compile` stdout is exactly the canonical TOML
@@ -968,7 +991,7 @@ fn format_accepts_app_file() {
     let dir = tempfile::tempdir().unwrap();
     let app = dir.path().join("myapp.toml");
     let toml = std::fs::read_to_string(
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../apps/issue.toml"),
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../apps/compat/issue.toml"),
     )
     .unwrap()
     .replacen("name = \"issue\"", "name = \"myapp\"", 1);

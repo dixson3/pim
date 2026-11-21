@@ -21,7 +21,7 @@ use pim_app::{appcmd, builtins, config, context::Context, dag, init, node};
 use pim_core::{Iota, Journal, MemoryJournal, Namespace, NodeId, Op, Props, ReplicaId, Store};
 use serde_json::{Value, json};
 
-const ISSUE_TOML: &str = include_str!("../../../apps/issue.toml");
+const ISSUE_TOML: &str = include_str!("../../../apps/compat/issue.toml");
 const ISSUE_HASH: &str = "6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5";
 const ACTOR: &str = "planner";
 const REPLICA: &str = "r-test";
@@ -773,7 +773,11 @@ fn equivalent_to_generic_verb_input_on_sqlite() {
         &["reason=Decision must cite the research"],
     );
 
-    let mut new = load(F01);
+    // The EDN instance under the shipped default (the embedded catalog,
+    // compiled from apps/issue.app.edn) is bound to the same app document as
+    // `pim init --app issue`.
+    let mut new = instantiate(&fixture(F01), &AppCatalog::embedded(), &opts()).unwrap();
+    let shipped_hash = config::spec_hash(init::shipped("issue").unwrap());
 
     // Same app binding on both.
     let (a, b) = (
@@ -782,8 +786,9 @@ fn equivalent_to_generic_verb_input_on_sqlite() {
     );
     assert_eq!(
         (a.app(), a.binding.as_ref().unwrap().hash.as_str()),
-        (Some("issue"), ISSUE_HASH)
+        (Some("issue"), shipped_hash.as_str())
     );
+    assert_ne!(shipped_hash, ISSUE_HASH);
     assert_eq!(b.app(), a.app());
     assert_eq!(
         b.binding.as_ref().unwrap().hash,
@@ -1017,7 +1022,7 @@ fn dispatch_locator_change_is_rolled_back_and_repinned() {
 #[test]
 fn dispatch_repins_app_hash() {
     let mut inst = load(F01);
-    let guidance = include_str!("../../../apps/guidance.toml");
+    let guidance = include_str!("../../../apps/compat/guidance.toml");
     inst.dispatch(|cx| {
         cx.enter_config()?;
         let s = match cx.opened() {

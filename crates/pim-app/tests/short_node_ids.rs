@@ -271,7 +271,7 @@ fn app_commands_readiness_and_gates_share_the_namespace_index() {
     pim_app::init::run_in(&mut cx, dir.path(), Some("issue"), &Default::default()).unwrap();
     // A list template (the bundled issue app currently exposes no such row).
     let spec_file = dir.path().join("issue.toml");
-    let text = include_str!("../../pim-cli/apps/issue.toml");
+    let text = include_str!("../../../apps/compat/issue.toml");
     std::fs::write(&spec_file, format!("{text}\n[[commands]]\nname = 'scan'\n[commands.list]\n[commands.list.filter]\nkind = 'task'\n")).unwrap();
     pim_app::app::run_in(
         &pim_app::app::AppCommand::Import(pim_app::app::ImportArgs {

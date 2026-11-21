@@ -92,9 +92,11 @@ Errors carry the exact location. The human form shows the first diagnostic, and 
 carries all of them with `document_code`:
 
 @@11-17@@
-The `app_ambiguous` refusal is expected. The embedded TOML `issue` app is always in the
-catalog, so a second `issue` app passed with `--app-file` needs an `:app_hash` pin in the
-namespace header. The last refusal shows that a definition is never "re-imported" into an
+The `app_ambiguous` refusal is expected. The bundled `issue` app (compiled from
+`apps/issue.app.edn`) is always in the catalog. The pre-EDN `apps/compat/issue.toml` passed with
+`--app-file` is a second, different `issue` document, so the namespace header needs an
+`:app_hash` pin to choose between them. An `--app-file` that compiles to the same canonical TOML
+as the default is the same document and adds no second entry. The last refusal shows that a definition is never "re-imported" into an
 instance: `instantiate` accepts only `:definition` documents.
 
 ## Editing a definition and updating an instance
@@ -136,7 +138,7 @@ A different non-empty store is refused, and nothing changes:
 `app-compile` compiles an EDN app-definition to canonical AppSpec TOML. The output below is
 abbreviated after the `[app]` table; the full TOML is in the transcript. The `# app_hash` line
 goes to stderr, and stdout is exactly the hashed TOML. `app-export` goes the
-other way:
+other way; here it exports the pre-EDN `apps/compat/issue.toml`:
 
 @@28:6@@
 @@29@@
@@ -146,6 +148,22 @@ The first lines of the exported `issue-exported.app.edn`:
 @@HEAD@@
 ```
 
+## Bundled apps and historical hashes
+
+The shipped apps are authored in `apps/*.app.edn` and compiled to canonical AppSpec TOML, which
+is what is stored and hashed (see [the language reference](reference.md#bundled-apps)). The
+bundled `issue` app compiles to the `bc4ad215…` document:
+
+@@59:6@@
+A definition pinned to the historical raw-TOML hash `6756aa8d…` is refused against the defaults
+with `app_hash_mismatch`, and resolves when the old document is supplied with `--app-file`:
+
+@@60-61@@
+A store initialized from the old document keeps its stored bytes and binding. `pim init --app
+issue` refuses to rebind it (`conflict`). The refusal imports no spec and writes no journal
+entries, binding or `.pim/pim.toml` change: the store still holds exactly one `issue` document. The scratch directory is shown as `$WORK`:
+
+@@62-64@@
 ## Process runs
 
 A process instance has no dependency readiness (`ready` is refused). Runs use **process

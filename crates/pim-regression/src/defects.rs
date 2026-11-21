@@ -22,7 +22,11 @@ use crate::result::AssertionResult;
 use crate::runner::{evaluate, git};
 use crate::scratch::Scratch;
 
-pub fn run(corpus: &Corpus, spec: &CellSpec, scratch: &Scratch) -> Result<(Value, Vec<AssertionResult>), SetupError> {
+pub fn run(
+    corpus: &Corpus,
+    spec: &CellSpec,
+    scratch: &Scratch,
+) -> Result<(Value, Vec<AssertionResult>), SetupError> {
     let dir = scratch.fresh_dir(&spec.family)?;
     let obs = match spec.family.as_str() {
         "D17" => d17(&dir)?,
@@ -41,7 +45,10 @@ fn files(dir: &Path) -> Result<BTreeMap<String, String>, SetupError> {
     for e in std::fs::read_dir(dir)? {
         let e = e?;
         if e.file_type()?.is_file() {
-            m.insert(e.file_name().to_string_lossy().into_owned(), sha256_hex(&std::fs::read(e.path())?));
+            m.insert(
+                e.file_name().to_string_lossy().into_owned(),
+                sha256_hex(&std::fs::read(e.path())?),
+            );
         }
     }
     Ok(m)
@@ -66,14 +73,23 @@ fn title(t: &str) -> Props {
 fn d17(dir: &Path) -> Result<Value, SetupError> {
     let db = dir.join("d17.db");
     {
-        let mut s = Store::new(pim_sqlite::SqliteJournal::open(&db)?, ReplicaId::new("valid"));
-        s.apply(&Namespace::new("d17"), vec![Mutation::create("thing", title("valid writer"))])?;
+        let mut s = Store::new(
+            pim_sqlite::SqliteJournal::open(&db)?,
+            ReplicaId::new("valid"),
+        );
+        s.apply(
+            &Namespace::new("d17"),
+            vec![Mutation::create("thing", title("valid writer"))],
+        )?;
     }
     {
         // Hand-injection: rollback journal (single file) and a newer version.
         let c = rusqlite::Connection::open(&db)?;
         let _mode: String = c.query_row("PRAGMA journal_mode=DELETE", [], |r| r.get(0))?;
-        c.execute("UPDATE meta SET value = '999' WHERE key = 'schema_version'", [])?;
+        c.execute(
+            "UPDATE meta SET value = '999' WHERE key = 'schema_version'",
+            [],
+        )?;
     }
     let pre = files(dir)?;
     let pre_mode = header_mode(&db)?;
@@ -116,7 +132,8 @@ fn d21(dir: &Path) -> Result<Value, SetupError> {
             rusqlite::params![ns, target, serde_json::to_string(&op)?],
         )?;
     }
-    let stored_op: String = rusqlite::Connection::open(&db)?.query_row("SELECT op FROM iota", [], |r| r.get(0))?;
+    let stored_op: String =
+        rusqlite::Connection::open(&db)?.query_row("SELECT op FROM iota", [], |r| r.get(0))?;
     // The refusal may come at admission (open) or at decode (replay): both
     // are observed results, never a setup error (plan-013 C5/C6).
     let pre = files(dir)?;
@@ -133,11 +150,23 @@ fn d21(dir: &Path) -> Result<Value, SetupError> {
     let (refused, code, message, derived, reencoded) = match &res {
         Err(e) => (true, Some(e.code()), Some(e.to_string()), None, None),
         Ok(v) => {
-            let i = v.first().ok_or_else(|| SetupError("replay returned nothing".into()))?;
-            (false, None, None, Some(i.derived_node_id().to_hex()), Some(serde_json::to_value(&i.op)?))
+            let i = v
+                .first()
+                .ok_or_else(|| SetupError("replay returned nothing".into()))?;
+            (
+                false,
+                None,
+                None,
+                Some(i.derived_node_id().to_hex()),
+                Some(serde_json::to_value(&i.op)?),
+            )
         }
     };
-    let by_ok = res.as_ref().ok().and_then(|v| v.first()).map(|i| i.by == Some(ActorId::new("alice")));
+    let by_ok = res
+        .as_ref()
+        .ok()
+        .and_then(|v| v.first())
+        .map(|i| i.by == Some(ActorId::new("alice")));
     Ok(json!({
         "owner": "#21",
         "provenance": "hand-injected: one iota row whose op carries an unknown field, with its id computed over that field as a future writer would; not produced by a valid current writer",
@@ -163,7 +192,11 @@ fn d21(dir: &Path) -> Result<Value, SetupError> {
 fn d18_counts(db: &Path) -> Result<(i64, i64), SetupError> {
     let c = rusqlite::Connection::open_with_flags(db, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
     let rows: i64 = c.query_row("SELECT COUNT(*) FROM iota", [], |r| r.get(0))?;
-    let versions: i64 = c.query_row("SELECT COUNT(*) FROM meta WHERE key = 'schema_version'", [], |r| r.get(0))?;
+    let versions: i64 = c.query_row(
+        "SELECT COUNT(*) FROM meta WHERE key = 'schema_version'",
+        [],
+        |r| r.get(0),
+    )?;
     Ok((rows, versions))
 }
 
@@ -172,8 +205,14 @@ fn d18_counts(db: &Path) -> Result<(i64, i64), SetupError> {
 fn d18(dir: &Path) -> Result<Value, SetupError> {
     let db = dir.join("d18.db");
     {
-        let mut s = Store::new(pim_sqlite::SqliteJournal::open(&db)?, ReplicaId::new("valid"));
-        s.apply(&Namespace::new("d18"), vec![Mutation::create("thing", title("valid writer"))])?;
+        let mut s = Store::new(
+            pim_sqlite::SqliteJournal::open(&db)?,
+            ReplicaId::new("valid"),
+        );
+        s.apply(
+            &Namespace::new("d18"),
+            vec![Mutation::create("thing", title("valid writer"))],
+        )?;
     }
     {
         // Hand-injection: rollback journal (single file), version row removed.
@@ -183,7 +222,9 @@ fn d18(dir: &Path) -> Result<Value, SetupError> {
     }
     let (rows_before, versions_before) = d18_counts(&db)?;
     if versions_before != 0 || rows_before == 0 {
-        return Err(SetupError(format!("D18 injection failed: rows={rows_before} versions={versions_before}")));
+        return Err(SetupError(format!(
+            "D18 injection failed: rows={rows_before} versions={versions_before}"
+        )));
     }
     let pre = files(dir)?;
     let res = pim_sqlite::SqliteJournal::open(&db);
@@ -218,25 +259,54 @@ fn d22(dir: &Path) -> Result<Value, SetupError> {
     let repo = dir.join("d22.git");
     let ns = Namespace::new("d22");
     {
-        let mut s = Store::new(pim_git::GitJournal::init_bare(&repo)?, ReplicaId::new("valid"));
+        let mut s = Store::new(
+            pim_git::GitJournal::init_bare(&repo)?,
+            ReplicaId::new("valid"),
+        );
         s.apply(&ns, vec![Mutation::create("thing", title("one"))])?;
         s.apply(&ns, vec![Mutation::create("thing", title("two"))])?;
         s.journal().snapshot(&ns)?;
         s.apply(&ns, vec![Mutation::create("thing", title("tail"))])?;
     }
     let gd = repo.display().to_string();
-    let head = git(&["--git-dir", &gd, "rev-parse", "refs/pim/d22/wal"])?.trim().to_string();
-    let refs_pre = git(&["--git-dir", &gd, "for-each-ref", "--format=%(refname) %(objectname)", "refs/pim/"])?;
+    let head = git(&["--git-dir", &gd, "rev-parse", "refs/pim/d22/wal"])?
+        .trim()
+        .to_string();
+    let refs_pre = git(&[
+        "--git-dir",
+        &gd,
+        "for-each-ref",
+        "--format=%(refname) %(objectname)",
+        "refs/pim/",
+    ])?;
 
     // Hand-injection: a NEWER current-version snapshot with a garbage payload.
-    let meta = format!(r#"{{"format":"pim-snapshot","version":1,"ns":"d22","count":3,"wal_head":"{head}"}}"#);
+    let meta = format!(
+        r#"{{"format":"pim-snapshot","version":1,"ns":"d22","count":3,"wal_head":"{head}"}}"#
+    );
     let meta_path = dir.join("meta.json");
     let cbor_path = dir.join("snapshot.cbor");
     std::fs::write(&meta_path, meta)?;
     std::fs::write(&cbor_path, b"\xff\xfe not cbor \x00")?;
-    let mb = git(&["--git-dir", &gd, "hash-object", "-w", &meta_path.display().to_string()])?;
-    let cb = git(&["--git-dir", &gd, "hash-object", "-w", &cbor_path.display().to_string()])?;
-    let tree_spec = format!("100644 blob {}\tmeta.json\n100644 blob {}\tsnapshot.cbor\n", mb.trim(), cb.trim());
+    let mb = git(&[
+        "--git-dir",
+        &gd,
+        "hash-object",
+        "-w",
+        &meta_path.display().to_string(),
+    ])?;
+    let cb = git(&[
+        "--git-dir",
+        &gd,
+        "hash-object",
+        "-w",
+        &cbor_path.display().to_string(),
+    ])?;
+    let tree_spec = format!(
+        "100644 blob {}\tmeta.json\n100644 blob {}\tsnapshot.cbor\n",
+        mb.trim(),
+        cb.trim()
+    );
     let tree_file = dir.join("tree.txt");
     std::fs::write(&tree_file, tree_spec)?;
     let tree = {
@@ -247,8 +317,16 @@ fn d22(dir: &Path) -> Result<Value, SetupError> {
         String::from_utf8_lossy(&out.stdout).trim().to_string()
     };
     let commit = git(&[
-        "-c", "user.name=injector", "-c", "user.email=injector@invalid",
-        "--git-dir", &gd, "commit-tree", &tree, "-m", "hand-injected corrupt snapshot",
+        "-c",
+        "user.name=injector",
+        "-c",
+        "user.email=injector@invalid",
+        "--git-dir",
+        &gd,
+        "commit-tree",
+        &tree,
+        "-m",
+        "hand-injected corrupt snapshot",
     ])?;
     let newest = pim_git::GitJournal::open(&repo)?
         .snapshots(&ns)?
@@ -256,16 +334,36 @@ fn d22(dir: &Path) -> Result<Value, SetupError> {
         .map(|(ms, _)| *ms)
         .unwrap_or(0)
         + 1_000_000;
-    git(&["--git-dir", &gd, "update-ref", &format!("refs/pim/d22/snapshots/{newest}"), commit.trim()])?;
+    git(&[
+        "--git-dir",
+        &gd,
+        "update-ref",
+        &format!("refs/pim/d22/snapshots/{newest}"),
+        commit.trim(),
+    ])?;
 
     // The WAL is intact: a fresh repo holding only the WAL replays fully.
     let fw = dir.join("fullwal.git");
     pim_git::GitJournal::init_bare(&fw)?;
-    git(&["--git-dir", &fw.display().to_string(), "fetch", "--no-tags", "--quiet", &gd, "+refs/pim/*/wal:refs/pim/*/wal"])?;
+    git(&[
+        "--git-dir",
+        &fw.display().to_string(),
+        "fetch",
+        "--no-tags",
+        "--quiet",
+        &gd,
+        "+refs/pim/*/wal:refs/pim/*/wal",
+    ])?;
     let full = pim_git::GitJournal::open(&fw)?.replay(&ns);
     let wal_intact = full.as_ref().is_ok_and(|v| v.len() == 3);
     let res = pim_git::GitJournal::open(&repo)?.replay(&ns);
-    let refs_post = git(&["--git-dir", &gd, "for-each-ref", "--format=%(refname) %(objectname)", "refs/pim/"])?;
+    let refs_post = git(&[
+        "--git-dir",
+        &gd,
+        "for-each-ref",
+        "--format=%(refname) %(objectname)",
+        "refs/pim/",
+    ])?;
     Ok(json!({
         "owner": "#22",
         "provenance": "hand-injected: a newer refs/pim/d22/snapshots/<ms> commit with valid pim-snapshot v1 meta.json naming the current wal_head but an undecodable snapshot.cbor; WAL written by valid writers and untouched",

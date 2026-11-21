@@ -11,8 +11,35 @@ use pim_document::{
     compile_definition, export_app_definition, export_app_toml, parse, spec_to_toml, validate,
 };
 
-const GUIDANCE_TOML: &str = include_str!("../../../apps/guidance.toml");
-const PROVENANCE_TOML: &str = include_str!("../../../apps/provenance.toml");
+const GUIDANCE_TOML: &str = include_str!("../../../apps/compat/guidance.toml");
+const PROVENANCE_TOML: &str = include_str!("../../../apps/compat/provenance.toml");
+const PROCESS_TOML: &str = include_str!("../../../apps/compat/process.toml");
+/// The former built-in `CONFIG_SPEC_TOML` text of `pim_app::config`, kept
+/// byte-exact as a fixture.
+const CONFIG_TOML: &str = include_str!("../../../apps/compat/_config.toml");
+
+/// Every bundled app: (name, the authoritative EDN bytes on disk, the
+/// pre-EDN TOML it replaced).
+fn bundled_cases() -> Vec<(&'static str, Vec<u8>, &'static str)> {
+    let root = format!("{}/../../apps", env!("CARGO_MANIFEST_DIR"));
+    [
+        ("issue", ISSUE_TOML),
+        ("guidance", GUIDANCE_TOML),
+        ("provenance", PROVENANCE_TOML),
+        ("process", PROCESS_TOML),
+        ("_config", CONFIG_TOML),
+    ]
+    .into_iter()
+    .map(|(n, t)| {
+        let p = format!("{root}/{n}.app.edn");
+        (
+            n,
+            std::fs::read(&p).unwrap_or_else(|e| panic!("{p}: {e}")),
+            t,
+        )
+    })
+    .collect()
+}
 
 fn s01() -> Vec<u8> {
     let p = format!("{}/tests/appdef/issue.app.edn", env!("CARGO_MANIFEST_DIR"));
@@ -123,9 +150,102 @@ fn sketch_form_declarations_are_refused_not_dropped() {
 
 #[test]
 fn round_trip_shipped_apps() {
-    for t in [ISSUE_TOML, GUIDANCE_TOML, PROVENANCE_TOML] {
+    for t in [
+        ISSUE_TOML,
+        GUIDANCE_TOML,
+        PROVENANCE_TOML,
+        PROCESS_TOML,
+        CONFIG_TOML,
+    ] {
         round_trip(t);
     }
+}
+
+// --------------------------------------------- bundled EDN defaults (pim-68y)
+
+/// All five bundled `apps/*.app.edn`: the embedded bytes are the files on
+/// disk; each compiles to the same typed AppSpec as the TOML it replaced
+/// (`apps/compat/*.toml`, and for `_config` the former built-in text); the
+/// file is the canonical export of that spec (file-to-file fixpoint); the
+/// canonical TOML is a fixpoint; the hash is blake2b-256 of the compiled
+/// TOML and differs from the raw pre-EDN bytes' hash.
+#[test]
+fn bundled_edn_defaults_equal_the_previous_toml() {
+    let cases = bundled_cases();
+    assert_eq!(cases.len(), pim_document::bundled_apps().len());
+    for (name, edn, toml_text) in cases {
+        let b = pim_document::bundled_app(name).unwrap();
+        assert_eq!(
+            b.edn.as_bytes(),
+            &edn[..],
+            "{name}: embedded bytes drifted from apps/"
+        );
+        let c = compile_app_definition(&edn).unwrap_or_else(|d| panic!("{name}: {d:#?}"));
+        let old = AppSpec::from_toml(toml_text).unwrap();
+        assert_eq!(
+            c.spec, old,
+            "{name}: typed AppSpec differs from the pre-EDN TOML"
+        );
+        assert_eq!(c.spec.app.name, name);
+        // Canonical fixpoints: the file is exactly the export of its spec,
+        // and of the old TOML; the compiled TOML re-serializes to itself.
+        let edn_text = std::str::from_utf8(&edn).unwrap();
+        assert_eq!(export_app_definition(&c.spec).unwrap(), edn_text, "{name}");
+        assert_eq!(export_app_toml(toml_text).unwrap(), edn_text, "{name}");
+        assert_eq!(spec_to_toml(&c.spec).unwrap(), c.toml, "{name}");
+        assert_eq!(spec_to_toml(&old).unwrap(), c.toml, "{name}");
+        assert_eq!(parse(&edn).unwrap().print().as_bytes(), &edn[..]);
+        // Identity: compiled-TOML hash, cached once, never the raw TOML's.
+        assert_eq!(c.app_hash, app_hash(c.toml.as_bytes()));
+        assert_eq!((&b.toml, &b.hash), (&c.toml, &c.app_hash), "{name}");
+        assert_eq!(b.source_sha256, c.source_sha256);
+        assert_ne!(c.app_hash, app_hash(toml_text.as_bytes()), "{name}");
+    }
+}
+
+/// The historical raw-TOML hashes (ADR 0012 over the pre-EDN bytes) are
+/// still what the compatibility files hash to: stores and documents pinned
+/// to them keep their meaning.
+#[test]
+fn compat_toml_keeps_historical_hashes() {
+    for (t, h) in [
+        (
+            ISSUE_TOML,
+            "6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5",
+        ),
+        (
+            GUIDANCE_TOML,
+            "5a9e4a8cca06ef59757657bbf8a3db49059788c283630a7ce0d36b9549764187",
+        ),
+        (
+            PROVENANCE_TOML,
+            "0ea5031f1a97a6b201417315bf880bb6fc8d52b513515c84808b4377734ebfa5",
+        ),
+        (
+            PROCESS_TOML,
+            "35123b87035d45af01673932076fd5b27167cb17ed5dc81642ce8f6279ea9120",
+        ),
+    ] {
+        assert_eq!(app_hash(t.as_bytes()), h);
+    }
+}
+
+/// The embedded catalog is the four public bundled apps, and `_config` is
+/// not among them.
+#[test]
+fn embedded_catalog_is_the_public_bundled_apps() {
+    let c = AppCatalog::embedded();
+    let got: Vec<(&str, &str)> = c
+        .entries()
+        .iter()
+        .map(|e| (e.name.as_str(), e.hash.as_str()))
+        .collect();
+    let want: Vec<(&str, &str)> = ["issue", "guidance", "provenance", "process"]
+        .iter()
+        .map(|n| (*n, pim_document::shipped_app(n).unwrap().hash.as_str()))
+        .collect();
+    assert_eq!(got, want);
+    assert!(pim_document::shipped_app("_config").is_none());
 }
 
 #[test]

@@ -12,7 +12,7 @@ use serde_json::json;
 
 const ISSUE: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../../apps/issue.toml"
+    "/../../apps/compat/issue.toml"
 ));
 
 fn ns() -> Namespace {

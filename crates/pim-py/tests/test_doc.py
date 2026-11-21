@@ -93,10 +93,10 @@ def test_definitions_and_apps(tmp_path: Path) -> None:
     c = pim.doc_app_compile(S01)
     assert c["app"] == "issue" and c["toml"].startswith("[app]\n")
     out = tmp_path / "issue.app.edn"
-    assert pim.doc_app_export(ROOT / "apps/issue.toml", out=out)["file"] == str(out)
+    assert pim.doc_app_export(ROOT / "apps/compat/issue.toml", out=out)["file"] == str(out)
     assert pim.doc_app_compile(out)["app_hash"] == c["app_hash"]
     with pytest.raises(PimError) as ei:
-        pim.doc_app_export(ROOT / "apps/issue.toml", out=out)
+        pim.doc_app_export(ROOT / "apps/compat/issue.toml", out=out)
     assert (ei.value.code, ei.value.details["document_code"]) == ("conflict", "destination_not_empty")
     # edit a definition copy in place.
     d = tmp_path / "plan.edn"

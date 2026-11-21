@@ -1,0 +1,34 @@
+progress: create 0 (791 ms elapsed)
+progress: create 2000 (17556 ms elapsed)
+progress: create 4000 (35111 ms elapsed)
+progress: create 6000 (53183 ms elapsed)
+progress: create 8000 (71918 ms elapsed)
+progress: edge batch 0 (0 ms elapsed)
+progress: edge batch 20 (53731 ms elapsed)
+progress: edge batch 40 (108657 ms elapsed)
+progress: edge batch 60 (164119 ms elapsed)
+progress: edge batch 80 (221689 ms elapsed)
+progress: edge batch 100 (283109 ms elapsed)
+progress: edge batch 120 (347049 ms elapsed)
+progress: edge batch 140 (401662 ms elapsed)
+progress: edge batch 160 (456444 ms elapsed)
+progress: edge batch 180 (510269 ms elapsed)
+      871.07 real       902.63 user        46.04 sys
+           334577664  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               41959  page reclaims
+                  14  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                2949  voluntary context switches
+            10599028  involuntary context switches
+      10610728070114  instructions retired
+       2101985805556  cycles elapsed
+           367837976  peak memory footprint
+EXIT=0

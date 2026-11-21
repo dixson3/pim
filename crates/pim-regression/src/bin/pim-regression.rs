@@ -20,7 +20,11 @@ const USAGE: &str = "usage:
 fn main() -> ExitCode {
     // Hermetic Git config for every inherited subprocess (incl. backend
     // sync). SAFETY: first statement of main, before any thread exists.
-    for (k, v) in [("GIT_CONFIG_NOSYSTEM", "1"), ("GIT_CONFIG_GLOBAL", "/dev/null"), ("GIT_TERMINAL_PROMPT", "0")] {
+    for (k, v) in [
+        ("GIT_CONFIG_NOSYSTEM", "1"),
+        ("GIT_CONFIG_GLOBAL", "/dev/null"),
+        ("GIT_TERMINAL_PROMPT", "0"),
+    ] {
         if std::env::var_os(k).is_none() {
             unsafe { std::env::set_var(k, v) };
         }
@@ -40,11 +44,16 @@ fn main() -> ExitCode {
     }
 }
 
-fn parse(args: &[String], allowed: &[&str]) -> Result<std::collections::BTreeMap<String, String>, String> {
+fn parse(
+    args: &[String],
+    allowed: &[&str],
+) -> Result<std::collections::BTreeMap<String, String>, String> {
     let mut out = std::collections::BTreeMap::new();
     let mut it = args.iter();
     while let Some(a) = it.next() {
-        let key = a.strip_prefix("--").ok_or_else(|| format!("unexpected argument {a:?}"))?;
+        let key = a
+            .strip_prefix("--")
+            .ok_or_else(|| format!("unexpected argument {a:?}"))?;
         if !allowed.contains(&key) {
             return Err(format!("unknown option --{key}"));
         }
@@ -56,7 +65,10 @@ fn parse(args: &[String], allowed: &[&str]) -> Result<std::collections::BTreeMap
     Ok(out)
 }
 
-fn need<'a>(m: &'a std::collections::BTreeMap<String, String>, k: &str) -> Result<&'a String, String> {
+fn need<'a>(
+    m: &'a std::collections::BTreeMap<String, String>,
+    k: &str,
+) -> Result<&'a String, String> {
     m.get(k).ok_or_else(|| format!("--{k} is required"))
 }
 
@@ -64,7 +76,16 @@ fn run(args: &[String]) -> Result<u8, String> {
     let (cmd, rest) = args.split_first().ok_or("no command")?;
     match cmd.as_str() {
         "bootstrap" => {
-            let m = parse(rest, &["corpus", "report", "code-revision", "pim-bin", "facade-receipt"])?;
+            let m = parse(
+                rest,
+                &[
+                    "corpus",
+                    "report",
+                    "code-revision",
+                    "pim-bin",
+                    "facade-receipt",
+                ],
+            )?;
             let report_path = PathBuf::from(need(&m, "report")?);
             if report_path.is_dir() {
                 return Err("--report must be a file path, not a directory".into());
@@ -83,11 +104,18 @@ fn run(args: &[String]) -> Result<u8, String> {
                 }
             };
             let text = serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?;
-            std::fs::write(&report_path, text + "\n").map_err(|e| format!("{}: {e}", report_path.display()))?;
+            std::fs::write(&report_path, text + "\n")
+                .map_err(|e| format!("{}: {e}", report_path.display()))?;
             let t = &report.totals;
             println!(
                 "bootstrap exit={} cells={} mandatory={}/{} mismatches={} semantic={:?} execution={:?}",
-                report.bootstrap.exit, t.cells, t.mandatory_evaluated, t.mandatory, t.expectation_mismatches, t.semantic, t.execution
+                report.bootstrap.exit,
+                t.cells,
+                t.mandatory_evaluated,
+                t.mandatory,
+                t.expectation_mismatches,
+                t.semantic,
+                t.execution
             );
             for r in &report.bootstrap.reasons {
                 println!("  - {r}");
@@ -117,7 +145,13 @@ fn run(args: &[String]) -> Result<u8, String> {
                     return Ok(2);
                 }
             };
-            let v = certify(&corpus, &report, need(&m, "profile")?, need(&m, "code-revision")?, false);
+            let v = certify(
+                &corpus,
+                &report,
+                need(&m, "profile")?,
+                need(&m, "code-revision")?,
+                false,
+            );
             println!("certify exit={}", v.exit);
             for r in &v.reasons {
                 println!("  - {r}");
@@ -128,18 +162,41 @@ fn run(args: &[String]) -> Result<u8, String> {
             // Forge the report in memory in every known way and certify each
             // forgery on the real path. Exit 0 only if the untouched report
             // certifies with --expect-original and EVERY forgery is refused (2).
-            let m = parse(rest, &["corpus", "report", "profile", "code-revision", "expect-original"])?;
-            let corpus = Corpus::load(&PathBuf::from(need(&m, "corpus")?)).map_err(|e| e.to_string())?;
+            let m = parse(
+                rest,
+                &[
+                    "corpus",
+                    "report",
+                    "profile",
+                    "code-revision",
+                    "expect-original",
+                ],
+            )?;
+            let corpus =
+                Corpus::load(&PathBuf::from(need(&m, "corpus")?)).map_err(|e| e.to_string())?;
             let text = std::fs::read_to_string(need(&m, "report")?).map_err(|e| e.to_string())?;
             let report: Report = serde_json::from_str(&text).map_err(|e| e.to_string())?;
-            let want: i32 = need(&m, "expect-original")?.parse().map_err(|_| "--expect-original must be an integer")?;
-            let probes = pim_regression::adversarial::probes(&corpus, &report, need(&m, "profile")?, need(&m, "code-revision")?);
+            let want: i32 = need(&m, "expect-original")?
+                .parse()
+                .map_err(|_| "--expect-original must be an integer")?;
+            let probes = pim_regression::adversarial::probes(
+                &corpus,
+                &report,
+                need(&m, "profile")?,
+                need(&m, "code-revision")?,
+            );
             let mut ok = true;
             for (i, p) in probes.iter().enumerate() {
                 let want = if i == 0 { want } else { p.expected_exit };
                 let pass = p.exit == want;
                 ok &= pass;
-                println!("{} exit={} expected={want} :: {} :: {}", if pass { "ok  " } else { "FAIL" }, p.exit, p.name, p.first_reason.as_deref().unwrap_or(""));
+                println!(
+                    "{} exit={} expected={want} :: {} :: {}",
+                    if pass { "ok  " } else { "FAIL" },
+                    p.exit,
+                    p.name,
+                    p.first_reason.as_deref().unwrap_or("")
+                );
             }
             println!("adversarial {}", if ok { "PASS" } else { "FAIL" });
             Ok(if ok { 0 } else { 1 })
@@ -148,9 +205,15 @@ fn run(args: &[String]) -> Result<u8, String> {
             // Authoring aid: capture the valid P1/P2/X1 stream from real
             // writers. The output is then pinned in the manifest.
             let m = parse(rest, &["corpus", "out-dir"])?;
-            let corpus = Corpus::load(&PathBuf::from(need(&m, "corpus")?)).map_err(|e| e.to_string())?;
+            let corpus =
+                Corpus::load(&PathBuf::from(need(&m, "corpus")?)).map_err(|e| e.to_string())?;
             let scratch = pim_regression::scratch::Scratch::new(None).map_err(|e| e.to_string())?;
-            pim_regression::replay::capture(&corpus, &scratch, &PathBuf::from(need(&m, "out-dir")?)).map_err(|e| e.0)?;
+            pim_regression::replay::capture(
+                &corpus,
+                &scratch,
+                &PathBuf::from(need(&m, "out-dir")?),
+            )
+            .map_err(|e| e.0)?;
             scratch.close().map_err(|e| e.to_string())?;
             println!("captured");
             Ok(0)

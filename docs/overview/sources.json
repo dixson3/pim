@@ -17,8 +17,8 @@
         ]
       ],
       "drift": {
-        "sha256": "48b0297a8f6fb0c5b336927e833f0cb1b873bfcd8134521e05c71cb9fa0ad22f",
-        "note": "Changed in the uncommitted working tree to mention PIM EDN documents and the process app."
+        "sha256": "82bf7106212b822dc1b5aea7ae14c6a62303c9e4b48f4e3e9f71141fc830d0e9",
+        "note": "Changed after the baseline to mention PIM EDN documents and the process app, and (pim-68y, uncommitted) that the shipped apps are authored in apps/*.app.edn and compiled to canonical TOML."
       },
       "revision": "7fc06d32c869c70aad6bf4614c501b2595d503c5",
       "sha256": "45eb5d624a88a248e19d4eb8f49f68866347071f4c3f774d4197706226d8fe31",
@@ -155,6 +155,10 @@
           82
         ]
       ],
+      "moved": {
+        "path": "apps/compat/issue.toml",
+        "note": "Moved byte-for-byte to apps/compat/ when the shipped apps became EDN-authored (apps/issue.app.edn, compiled to canonical TOML; pim-68y). The baseline TOML is kept as a compatibility fixture."
+      },
       "revision": "7fc06d32c869c70aad6bf4614c501b2595d503c5",
       "sha256": "97bc58ceab8dc0b6d6e549b86faaae419b4813173ae7b6da6e82ca42eb8407eb",
       "excerpts": [
@@ -174,6 +178,10 @@
           107
         ]
       ],
+      "moved": {
+        "path": "apps/compat/provenance.toml",
+        "note": "Moved byte-for-byte to apps/compat/ when the shipped apps became EDN-authored (apps/provenance.app.edn, compiled to canonical TOML; pim-68y). The baseline TOML is kept as a compatibility fixture."
+      },
       "revision": "7fc06d32c869c70aad6bf4614c501b2595d503c5",
       "sha256": "b8a4b229a22ad0017021375648e3e737361445962d31fc05f2c168351d933921",
       "excerpts": [
@@ -435,7 +443,7 @@
         ]
       ],
       "revision": null,
-      "sha256": "997f95bf54687a6f64b2fee0e331fec3db03136179e9c957d157a853b36c7712",
+      "sha256": "c5834e49af7ef9c6613f85167cb02229ab1e468861e8f358c8e51cc5875f771d",
       "excerpts": [
         {
           "start": 1,
@@ -509,22 +517,22 @@
     },
     {
       "id": "process-app",
-      "path": "apps/process.toml",
+      "path": "apps/process.app.edn",
       "origin": "working-tree",
-      "note": "Uncommitted, reviewed working tree on baseline d60bacc (plan edn-native-pim, P1–P8); pending operator review.",
+      "note": "The bundled process app definition (EDN), the authoritative source since pim-68y (uncommitted working tree, after PIM 189d39f); it compiles to the canonical AppSpec TOML that is stored and hashed. The pre-EDN apps/process.toml, with its design comments, is kept as apps/compat/process.toml.",
       "ranges": [
         [
           1,
-          30
+          22
         ]
       ],
       "revision": null,
-      "sha256": "4bda98b3f19a6e273133a4932ac8d0724ae1c9d750a914b20d60955a135afb1d",
+      "sha256": "fa1217968475856ea9de5e661363f3e03d67777c69e82f6659ead61e918de05e",
       "excerpts": [
         {
           "start": 1,
-          "end": 30,
-          "text": "# process: acyclic process definitions and their bounded runs, as a pim\n# memory app (docs/plans/edn-native-pim contracts.md C12; operator decision\n# decisions-P6.md, Decision 1 = yes, Decision 2 = A, for that plan's bounded\n# slice only). No BPMN conformance is claimed.\n#\n# Definition kinds (from the P0 sketch S-03): process, start-event,\n# end-event, task, exclusive-gateway. Their statuses are definition-element\n# lifecycle statuses (open/closed), never run state.\n#\n# Run kinds (C12 identity): a `process-run` is one run of a process\n# (`instance-of` run -> process); an `occurrence` is one element in one run\n# (`occurrence-of` occurrence -> element, `in-run` occurrence -> run; at\n# most one per element per run, since flows are acyclic); an `attempt` is\n# one try at an occurrence (`attempt-of` attempt -> occurrence). A retry is\n# a new attempt and never overwrites an earlier one. Run nodes are written\n# only by the `process` builtin, and they carry no aliases.\n#\n# Every edge type is NON-blocking with no readiness role: flows and run\n# links are not dependencies, so AppSpec dependency readiness and the\n# blocking-cycle check never see them. This app enables no `readiness`\n# builtin (there is no `ready` verb); process activation is the separate\n# `run` verb (builtin `process`), which decides which occurrences are\n# actionable and records results reported by an external executor. Nothing\n# here runs an agent, a command or a check.\n#\n# Definition rules core cannot express (one start and one end, reachability,\n# acyclic flows, declared gateway outcomes, no ambiguous joins) are checked\n# by the document compiler and again when a run starts (C12 profile\n# validation, `invalid_process`).\n#"
+          "end": 22,
+          "text": "(pim {:format :pim/document :version 1 :role :app-definition}\n  (app process {:version 1}\n    (kind process {:required_props [\"title\"] :statuses [:open :closed] :initial_status :open})\n    (kind start-event {:statuses [:open :closed] :initial_status :open})\n    (kind end-event {:statuses [:open :closed] :initial_status :open})\n    (kind task {:required_props [\"executor\"] :statuses [:open :closed] :initial_status :open})\n    (kind exclusive-gateway {:required_props [\"outcomes\"] :statuses [:open :closed] :initial_status :open})\n    (kind process-run {:required_props [\"process\"] :statuses [:running :completed] :initial_status :running})\n    (kind occurrence {:required_props [\"element\"] :statuses [:pending :running :succeeded :failed :skipped :blocked] :initial_status :pending})\n    (kind attempt {:required_props [\"n\"] :statuses [:running :succeeded :failed] :initial_status :running})\n    (edge-type sequence-flow {:from [start-event task exclusive-gateway] :to [task exclusive-gateway end-event]})\n    (edge-type element-of {:from [start-event end-event task exclusive-gateway] :to [process]})\n    (edge-type instance-of {:from [process-run] :to [process]})\n    (edge-type occurrence-of {:from [occurrence] :to [start-event end-event task exclusive-gateway]})\n    (edge-type in-run {:from [occurrence] :to [process-run]})\n    (edge-type attempt-of {:from [attempt] :to [occurrence]})\n    (transition process-run {:from :running :to [:completed]})\n    (transition occurrence {:from :pending :to [:running :succeeded :skipped]})\n    (transition occurrence {:from :running :to [:succeeded :failed :pending :blocked]})\n    (transition attempt {:from :running :to [:succeeded :failed]})\n    (command run {:description \"process runs: start, ready, claim, complete, fail, show\"\n                  :builtin \"process\"})))"
         }
       ]
     },

@@ -1,0 +1,479 @@
+{
+ "schema": "pim-ladybug-baseline/1",
+ "plan": "ladybugdb-option-b",
+ "step": "baseline-native",
+ "attempt": "product:baseline-native#1",
+ "captured_at": "2026-11-17T05:31:53.271236+00:00",
+ "source": {
+  "binding": "/Users/james/workspace/dixson3/pim",
+  "head": "4e6ec4ddd9f83fe423157cf301b92b6bea0505ed",
+  "branch": "main",
+  "manifest": "source-capture.json",
+  "postcheck": "source-postcheck.json",
+  "postcheck_pass": true
+ },
+ "repo": {
+  "binding": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b",
+  "head": "1dcdd08d611a2c25b00b5d7a90a6d98a97b429c3",
+  "branch": "impl/ladybugdb-option-b",
+  "clean_before_import": true,
+  "head_is_ancestor_of_source_head": true,
+  "committed_diff_repo_to_source_at_capture": [
+   "docs/plans/ladybugdb-option-b/execution/attempts/product@baseline-native#1/packet.json",
+   "docs/plans/ladybugdb-option-b/execution/blobs/packets/74ea3dd7998f224887adf963969fec8bd95e7cc8127962a3390a9bb48343a367.json",
+   "docs/plans/ladybugdb-option-b/execution/state.json"
+  ]
+ },
+ "distinct_canonical_paths": true,
+ "capture": {
+  "included_files": 118,
+  "included_by_status": {
+   " D": 8,
+   " M": 78,
+   "??": 32
+  },
+  "excluded_counts": {
+   "unrelated incubator/authoring-tool artifacts (AGENTS.md: tooling is outside PIM product)": 31,
+   "local agent scheduler state": 1,
+   "generated clj-kondo editor cache": 28197,
+   "generated clojure-lsp editor cache": 3,
+   "planning bundle / Momotron execution ledger; not product source": 4
+  },
+  "excluded_non_cache_paths": [
+   ".pi/subagent-schedules/01a1e02f-cf41-7110-94d2-b4c2090c68d8.json",
+   "Incubator/authoring-tools/prototype/README.md",
+   "Incubator/authoring-tools/prototype/receipts/shell/desktop-beads-use-case.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/desktop-definitions.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/desktop-desired-process.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/desktop-edn.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/desktop-example-embedded.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/desktop-example.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/desktop-guidance-use-case.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/desktop-knowledge-use-case.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/desktop-lifecycle.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/desktop-process-use-case.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/desktop-records.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/desktop-sources.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/desktop-start.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/mobile-beads-use-case.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/mobile-definitions.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/mobile-edn.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/mobile-example-embedded.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/mobile-example.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/mobile-guidance-use-case.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/mobile-knowledge-use-case.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/mobile-lifecycle.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/mobile-process-use-case.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/mobile-records.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/mobile-sources.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/mobile-start-embedded.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/mobile-start.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/no-js-mobile.png",
+   "Incubator/authoring-tools/prototype/receipts/shell/test.json",
+   "Incubator/authoring-tools/prototype/render.mjs",
+   "Incubator/authoring-tools/prototype/test_overview.py",
+   "docs/plans/ladybugdb-option-b/execution/attempts/product@baseline-native#1/artifacts/capture-dryrun.json",
+   "docs/plans/ladybugdb-option-b/execution/attempts/product@baseline-native#1/artifacts/capture_source.py",
+   "docs/plans/ladybugdb-option-b/execution/attempts/product@baseline-native#1/artifacts/source-status-before.sha",
+   "docs/plans/ladybugdb-option-b/execution/attempts/product@baseline-native#1/prompt.txt"
+  ],
+  "import_hash_verification": {
+   "tracked_files_compared": 472,
+   "included_compared": 118,
+   "mismatches": [],
+   "pass": true
+  },
+  "policy": "Include every tracked modification/deletion and untracked file outside: Incubator/ (unrelated authoring-tool work), docs/plans/ (planning bundle/ledger), .pi/ (agent scheduler state), .clj-kondo/.lsp caches (generated). Git-ignored paths (target/, .beads/, *.db, .yf/ runtime) are never captured; no real store is copied. Nothing is committed on the operator's behalf."
+ },
+ "fixture_inventory": "fixture-inventory.json",
+ "tests_before_change": {
+  "workspace": {
+   "receipt": "receipts/baseline-workspace-tests.log",
+   "exit_code": 101,
+   "passed": 679,
+   "failed_result_lines": 4,
+   "ignored": 1,
+   "command": "cargo test --locked --workspace --no-fail-fast"
+  },
+  "core": {
+   "receipt": "receipts/baseline-core-tests.log",
+   "exit_code": 0,
+   "passed": 106,
+   "failed_result_lines": 0,
+   "ignored": 0,
+   "command": "cargo test --locked -p pim-core"
+  },
+  "h0_all": {
+   "receipt": "receipts/baseline-check-h0-all.log",
+   "exit_code": 0,
+   "passed": 438,
+   "failed_result_lines": 0,
+   "ignored": 0,
+   "command": "bash scripts/check-h0.sh all",
+   "result": "check-h0 all: PASS",
+   "report": "receipts/h0-report.json"
+  },
+  "binding_parity": {
+   "receipt": "receipts/baseline-binding-parity.log",
+   "result": "PASS (15 steps identical across CLI, Node and Python)"
+  },
+  "doc_parity": {
+   "receipt": "receipts/baseline-doc-parity.log",
+   "result": "PASS (44 steps identical across CLI, Node and Python)"
+  }
+ },
+ "triaged_failures": [
+  {
+   "target": "pim-regression --test surface_smoke",
+   "tests": [
+    "surface_cli_cells_assert_semantics_after_reopen_on_both_backends",
+    "surface_rust_facade_cells_are_labelled_and_runtime_cells_not_run"
+   ],
+   "observed": "panics: PIM_REGRESSION_PIM_BIN / PIM_REGRESSION_FACADE_RECEIPT is required (run scripts/check-h0.sh surfaces)",
+   "classification": "harness-precondition, not a product defect: the target requires inputs that scripts/check-h0.sh builds and exports",
+   "evidence": "Same 5 tests pass under scripts/check-h0.sh all (receipts/baseline-check-h0-all.log: '[surface_smoke] test result: ok. 5 passed'). Identical failure before and after the scaffold (receipts/post-change-workspace-tests.log).",
+   "counting_note": "Each failing test is reported twice (hermetic child and parent), so failed_result_lines=4 means 2 failing tests."
+  },
+  {
+   "target": "check-h0 bootstrap known defects D17/D18/D21",
+   "observed": "bootstrap reports baseline UnexpectedFailure for D17 (SQLite admission mutation), D18 (unversioned adoption), D21 (identity loss) under the whole-safety certify profile",
+   "classification": "pre-existing recorded defects; the harness EXPECTS the whole-safety run to refuse and the narrow profile to certify; check-h0 all exits 0",
+   "evidence": "receipts/baseline-check-h0-all.log and receipts/h0-report.json"
+  }
+ ],
+ "tests_after_scaffold": {
+  "native_pin_and_api": {
+   "receipt": "receipts/check-native-pin-and-api.log",
+   "exit_code": 0,
+   "passed": 11,
+   "failed_result_lines": 0,
+   "ignored": 0,
+   "command": "cargo test --locked -p pim-ladybug --test native_artifact"
+  },
+  "core_baseline": {
+   "receipt": "receipts/check-core-baseline.log",
+   "exit_code": 0,
+   "passed": 106,
+   "failed_result_lines": 0,
+   "ignored": 0,
+   "command": "cargo test --locked -p pim-core"
+  },
+  "workspace": {
+   "receipt": "receipts/post-change-workspace-tests.log",
+   "exit_code": 101,
+   "passed": 690,
+   "failed_result_lines": 4,
+   "ignored": 1,
+   "command": "cargo test --locked --workspace --no-fail-fast",
+   "note": "only the triaged surface_smoke precondition failure; +11 native_artifact tests"
+  },
+  "clippy": {
+   "receipt": "receipts/lint-pim-ladybug-clippy.log",
+   "exit_code": 0,
+   "passed": 0,
+   "failed_result_lines": 0,
+   "ignored": 0,
+   "command": "cargo clippy --locked -p pim-ladybug --all-targets -- -D warnings"
+  },
+  "fmt": {
+   "receipt": "receipts/lint-pim-ladybug-fmt.log",
+   "exit_code": 0,
+   "passed": 0,
+   "failed_result_lines": 0,
+   "ignored": 0,
+   "command": "cargo fmt -p pim-ladybug --check"
+  },
+  "native_guard_negative": {
+   "receipt": "receipts/native-guard-negative.log",
+   "result": "unpinned (cargo outside workspace), LBUG_SHARED, LBUG_PRECOMPILED_RUN_ID, LBUG_LIBRARY_DIR/INCLUDE_DIR builds refused (exit 101); pinned build exit 0"
+  }
+ },
+ "performance_baseline": {
+  "what": "Current SQLite journal + Rust reference Projection (pre-retirement) and MemoryJournal reference, release build, issue app (apps/compat/issue.toml) enforced at write",
+  "harness": "baseline-bench/ (standalone Cargo project, path deps on repo pim-core/pim-sqlite; run-bench.sh driver)",
+  "environment": [
+   "host=d3-mbp-m5 Darwin 27.0.0 arm64",
+   "Apple M5",
+   "25769803776",
+   "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+   "2026-11-17T05:41:50Z"
+  ],
+  "fixture": {
+   "batch": 100,
+   "blocks": 8000,
+   "edges_planned": 20000,
+   "namespace": "bench",
+   "nodes": 10000,
+   "parent_child": 2000,
+   "seed": "0x5eed0b2026",
+   "soft": 9000,
+   "waits_for": 1000,
+   "journal_iotas": 42000,
+   "live_edges": 20000,
+   "projection_nodes": 10000,
+   "history_shape": "100 create batches x100; 200 edge batches x100 (8000 blocks DAG within 50-index window, 2000 parent-child task->epic, 1000 waits-for task->lower task, 9000 related/discovered-from); 20 label batches x500 (exclusive priority p0-p4); 50 close batches (2000 closes); single replica"
+  },
+  "history_build": {
+   "a": {
+    "add_edges": {
+     "batches": {
+      "max_ms": 16.576084,
+      "mean_ms": 9.28709899,
+      "n": 200,
+      "p50_ms": 9.186459,
+      "p95_ms": 13.678625
+     },
+     "batches_with_rejection": 0,
+     "ms": 1858.306417
+    },
+    "closes": {
+     "closed": 2000,
+     "ms": 578.8567909999999
+    },
+    "create_nodes": {
+     "batches": {
+      "max_ms": 8.310833,
+      "mean_ms": 3.382234560000001,
+      "n": 100,
+      "p50_ms": 3.03425,
+      "p95_ms": 6.264042
+     },
+     "ms": 339.65383399999996
+    },
+    "labels": {
+     "ms": 342.75175
+    },
+    "wall_s": 3.3,
+    "max_rss_bytes": 127565824
+   },
+   "b": {
+    "add_edges": {
+     "batches": {
+      "max_ms": 23.900834,
+      "mean_ms": 9.224790449999999,
+      "n": 200,
+      "p50_ms": 8.928958000000002,
+      "p95_ms": 14.507249999999999
+     },
+     "batches_with_rejection": 0,
+     "ms": 1845.906834
+    },
+    "closes": {
+     "closed": 2000,
+     "ms": 591.2909579999999
+    },
+    "create_nodes": {
+     "batches": {
+      "max_ms": 8.03425,
+      "mean_ms": 3.2620691499999994,
+      "n": 100,
+      "p50_ms": 3.088083,
+      "p95_ms": 6.000625
+     },
+     "ms": 327.506042
+    },
+    "labels": {
+     "ms": 358.042667
+    },
+    "wall_s": 3.15,
+    "max_rss_bytes": 127844352
+   },
+   "c": {
+    "add_edges": {
+     "batches": {
+      "max_ms": 18.509166,
+      "mean_ms": 9.097384155,
+      "n": 200,
+      "p50_ms": 8.975292,
+      "p95_ms": 13.814042
+     },
+     "batches_with_rejection": 0,
+     "ms": 1820.387
+    },
+    "closes": {
+     "closed": 2000,
+     "ms": 552.769542
+    },
+    "create_nodes": {
+     "batches": {
+      "max_ms": 7.776292,
+      "mean_ms": 3.300142140000001,
+      "n": 100,
+      "p50_ms": 3.172833,
+      "p95_ms": 6.38425
+     },
+     "ms": 331.19095799999997
+    },
+    "labels": {
+     "ms": 334.508084
+    },
+    "wall_s": 3.06,
+    "max_rss_bytes": 127533056
+   }
+  },
+  "sqlite_measure": {
+   "adjacency_10k": {
+    "edges_visited": 40198,
+    "per_op_us": 0.3475917,
+    "total_ms": 3.475917
+   },
+   "backend": "sqlite journal + Rust reference projection",
+   "cold_open_replay_ms": 117.97654200000001,
+   "incremental_append_edge_50": {
+    "max_ms": 10.582042,
+    "mean_ms": 9.976449279999999,
+    "n": 50,
+    "p50_ms": 9.918958,
+    "p95_ms": 10.436667
+   },
+   "incremental_append_set_200": {
+    "max_ms": 15.940875,
+    "mean_ms": 9.875125245000003,
+    "n": 200,
+    "p50_ms": 9.788666999999998,
+    "p95_ms": 10.349791
+   },
+   "journal_iotas": 42000,
+   "mode": "measure",
+   "point_lookup_10k": {
+    "per_op_us": 0.1100125,
+    "total_ms": 1.100125
+   },
+   "readiness_full_namespace": {
+    "blocked": 5118,
+    "ready": 3919,
+    "runs": {
+     "max_ms": 11.713332999999999,
+     "mean_ms": 10.872474799999999,
+     "n": 5,
+     "p50_ms": 10.5855,
+     "p95_ms": 11.713332999999999
+    }
+   },
+   "rebuild_from_journal": {
+    "max_ms": 77.648792,
+    "mean_ms": 74.03733366666667,
+    "n": 3,
+    "p50_ms": 73.879875,
+    "p95_ms": 77.648792
+   },
+   "max_rss_bytes": 193314816,
+   "wall_s": 2.89
+  },
+  "sqlite_measure_repeat": {
+   "adjacency_10k": {
+    "edges_visited": 40321,
+    "per_op_us": 0.3268792,
+    "total_ms": 3.268792
+   },
+   "backend": "sqlite journal + Rust reference projection",
+   "cold_open_replay_ms": 117.410209,
+   "incremental_append_edge_50": {
+    "max_ms": 14.716375000000001,
+    "mean_ms": 10.29351252,
+    "n": 50,
+    "p50_ms": 10.154207999999999,
+    "p95_ms": 11.230333
+   },
+   "incremental_append_set_200": {
+    "max_ms": 18.148999999999997,
+    "mean_ms": 10.122146874999997,
+    "n": 200,
+    "p50_ms": 9.890459,
+    "p95_ms": 11.089666999999999
+   },
+   "journal_iotas": 42250,
+   "mode": "measure",
+   "point_lookup_10k": {
+    "per_op_us": 0.10084580000000001,
+    "total_ms": 1.008458
+   },
+   "readiness_full_namespace": {
+    "blocked": 5118,
+    "ready": 3919,
+    "runs": {
+     "max_ms": 10.461958000000001,
+     "mean_ms": 9.204791400000001,
+     "n": 5,
+     "p50_ms": 8.877375,
+     "p95_ms": 10.461958000000001
+    }
+   },
+   "rebuild_from_journal": {
+    "max_ms": 81.532125,
+    "mean_ms": 76.81338866666665,
+    "n": 3,
+    "p50_ms": 77.03858299999999,
+    "p95_ms": 81.532125
+   },
+   "max_rss_bytes": 206733312,
+   "note": "same store after the first run's 250 appends"
+  },
+  "memory_reference": {
+   "adjacency_10k": {
+    "edges_visited": 40444,
+    "per_op_us": 0.357375,
+    "total_ms": 3.57375
+   },
+   "backend": "MemoryJournal + Rust reference projection",
+   "incremental_append_edge_50": {
+    "max_ms": 9.931792,
+    "mean_ms": 9.4499759,
+    "n": 50,
+    "p50_ms": 9.409542,
+    "p95_ms": 9.856041
+   },
+   "incremental_append_set_200": {
+    "max_ms": 12.20425,
+    "mean_ms": 9.382860245,
+    "n": 200,
+    "p50_ms": 9.3255,
+    "p95_ms": 9.905041
+   },
+   "mode": "memory",
+   "point_lookup_10k": {
+    "per_op_us": 0.11200829999999999,
+    "total_ms": 1.120083
+   },
+   "readiness_full_namespace": {
+    "blocked": 5118,
+    "ready": 3919,
+    "runs": {
+     "max_ms": 11.103917,
+     "mean_ms": 9.233250000000002,
+     "n": 5,
+     "p50_ms": 8.792375,
+     "p95_ms": 11.103917
+    }
+   },
+   "rebuild_from_journal": {
+    "max_ms": 32.930958000000004,
+    "mean_ms": 30.65425,
+    "n": 3,
+    "p50_ms": 30.614208,
+    "p95_ms": 32.930958000000004
+   },
+   "replay_ms": 22.007915999999998,
+   "max_rss_bytes": 204701696
+  },
+  "idle_rss_three_stores": {
+   "per_store": [
+    "store-0 pid=38480 rss_kb=86128",
+    "store-1 pid=38481 rss_kb=81296",
+    "store-2 pid=38482 rss_kb=79904"
+   ],
+   "aggregate_rss_kb": 247328,
+   "method": "three concurrent processes each holding its own opened 10k/20k SQLite store; ps rss after ready+1s"
+  },
+  "store_file_bytes": {
+   "a": 16666624,
+   "b": 16666624,
+   "c": 16666624
+  },
+  "observations": [
+   "Incremental single-mutation apply is ~9-10 ms on both SQLite and MemoryJournal, i.e. dominated by validate-against-scratch-projection cost (store.rs scratch cloning), not journal I/O.",
+   "Owner RPC latency is not applicable to the baseline (no owner exists); it is measured for Ladybug in later steps.",
+   "Single runs on a developer machine with other activity; no confidence intervals. Not a speed claim."
+  ]
+ }
+}

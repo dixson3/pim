@@ -2,7 +2,7 @@
 
 Shared memory for agents: what exists, what has been decided, and what still needs design.
 
-Source baseline: `7fc06d32c869c70aad6bf4614c501b2595d503c5`. No live store connection. Tab 10 describes reviewed PIM EDN documents and bounded process runs, now committed locally in PIM 189d39f and Momotron 296cc44 (branch pim-edn-p7). These changes are later than this overview's pinned shipped baseline; neither commit has been pushed, and Momotron has not been merged to main.
+Source baseline: `7fc06d32c869c70aad6bf4614c501b2595d503c5`. No live store connection. Tab 10 describes reviewed PIM EDN documents and bounded process runs, now committed locally in PIM 189d39f and Momotron 296cc44 (branch pim-edn-p7). These changes are later than this overview's pinned shipped baseline; neither commit has been pushed, and Momotron has not been merged to main. The EDN-authored bundled apps (pim-68y) are in the uncommitted working tree after 189d39f.
 
 ## A memory system, not just a task list
 
@@ -280,13 +280,13 @@ Only acyclic flows with exclusive gateways are supported. Parallel and inclusive
 
 Sources: [edn-contracts](index.html#src-edn-contracts), [process-activation](index.html#src-process-activation).
 
-### Formats: EDN added, TOML and YAML retained
+### Formats: apps authored in EDN, stored as TOML; YAML retained
 
 **Implemented · reviewed source (baseline d60bacc)**
 
-EDN app definitions compile to the existing AppSpec TOML, which is still the stored and hashed form. No TOML or YAML entry point is removed by this plan; removal would need a separate operator decision. Momotron gains an optional PIM backend committed on branch pim-edn-p7 (296cc44), and its YAML path remains the default.
+The shipped apps, including the internal _config app, are now authored as EDN app definitions (apps/*.app.edn). Each compiles to the existing canonical AppSpec TOML, which is still the stored and hashed form. Because the stored document is now the compiled TOML, the shipped app hashes changed. Existing stores and instance files keep their own stored bytes and are never rebound. A definition pinned to an old hash needs the old TOML, kept under apps/compat, passed explicitly. Explicit TOML input still works, and no TOML or YAML entry point is removed; removal would need a separate operator decision. Momotron gains an optional PIM backend committed on branch pim-edn-p7 (296cc44), and its YAML path remains the default. Treating an AppSpec as a graph, and a _schema app, remain proposals.
 
-Sources: [edn-contracts](index.html#src-edn-contracts), [edn-decisions](index.html#src-edn-decisions).
+Sources: [process-app](index.html#src-process-app), [edn-contracts](index.html#src-edn-contracts), [edn-decisions](index.html#src-edn-decisions).
 
 ### Still open
 

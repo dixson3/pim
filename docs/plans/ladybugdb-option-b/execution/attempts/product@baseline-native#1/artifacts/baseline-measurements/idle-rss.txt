@@ -1,0 +1,4 @@
+store-0 pid=38480 rss_kb=86128
+store-1 pid=38481 rss_kb=81296
+store-2 pid=38482 rss_kb=79904
+aggregate_rss_kb=247328

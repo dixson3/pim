@@ -207,7 +207,7 @@ mod tests {
         .unwrap();
         crate::app::run_in(
             &AppCommand::Import(crate::app::ImportArgs {
-                file: Path::new(env!("CARGO_MANIFEST_DIR")).join("../pim-cli/apps/guidance.toml"),
+                file: Path::new(env!("CARGO_MANIFEST_DIR")).join("../../apps/guidance.app.edn"),
                 name: None,
                 by: None,
             }),

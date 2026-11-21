@@ -1,0 +1,7 @@
+{
+  "result": "ok",
+  "site": "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/site",
+  "built": false,
+  "file": "/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/site/pim/__init__.py",
+  "use": "export MOMOTRON_PIM_SITE=/Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/site  # or config pim.site / pim.checkout"
+}

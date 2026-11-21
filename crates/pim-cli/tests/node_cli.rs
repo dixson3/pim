@@ -369,7 +369,10 @@ fn node_sqlite_bind_refuses_foreign_stamps_without_force() {
         &[
             "app",
             "import",
-            concat!(env!("CARGO_MANIFEST_DIR"), "/apps/guidance.toml"),
+            concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../apps/compat/guidance.toml"
+            ),
         ],
     );
     assert_eq!(

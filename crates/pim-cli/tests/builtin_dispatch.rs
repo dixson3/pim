@@ -12,7 +12,7 @@ use pim_core::{Mutation, Namespace, Props, ReplicaId, Store};
 use pim_sqlite::SqliteJournal;
 use serde_json::{Value, json};
 
-const ISSUE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/issue.toml");
+const ISSUE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/compat/issue.toml");
 
 // Two names for one builtin (`next`, `why`), the second with a pinned
 // default.

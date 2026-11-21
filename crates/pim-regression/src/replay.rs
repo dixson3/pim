@@ -32,24 +32,42 @@ pub fn capture(corpus: &Corpus, scratch: &Scratch, out_dir: &Path) -> Result<(),
     let dir = scratch.fresh_dir("capture")?;
     let cwd = scratch.fresh_dir("capture-cwd")?;
     let uri = format!("sqlite:{}", dir.join("capture.db").display());
-    let first = &corpus.fixtures.get(STREAM_FAMILIES[0]).ok_or_else(|| SetupError("no P1".into()))?.0;
+    let first = &corpus
+        .fixtures
+        .get(STREAM_FAMILIES[0])
+        .ok_or_else(|| SetupError("no P1".into()))?
+        .0;
     let mut ctx = adapter::open_ctx(&uri, first, &cwd, OpenMode::Create)?;
-    let env = Env { scratch, backend: "sqlite" };
+    let env = Env {
+        scratch,
+        backend: "sqlite",
+    };
     let mut all_labels = serde_json::Map::new();
     for fam in STREAM_FAMILIES {
-        let (fx, _) = corpus.fixtures.get(*fam).ok_or_else(|| SetupError(format!("no fixture {fam}")))?;
+        let (fx, _) = corpus
+            .fixtures
+            .get(*fam)
+            .ok_or_else(|| SetupError(format!("no fixture {fam}")))?;
         if fx.replica != first.replica || fx.actor != first.actor {
-            return Err(SetupError("stream families must share replica and actor".into()));
+            return Err(SetupError(
+                "stream families must share replica and actor".into(),
+            ));
         }
         adapter::bind_apps(&mut ctx, fx)?;
         let mut labels = Labels::default();
         for step in &fx.steps {
-            if matches!(step, Step::Checkpoint { .. } | Step::SnapshotPoint { .. } | Step::Read { .. }) {
+            if matches!(
+                step,
+                Step::Checkpoint { .. } | Step::SnapshotPoint { .. } | Step::Read { .. }
+            ) {
                 continue;
             }
             let o = adapter::run_step(&mut ctx, fx, step, &mut labels, &env)?;
             if !o.met {
-                return Err(SetupError(format!("capture: step {} did not behave as declared", step.id())));
+                return Err(SetupError(format!(
+                    "capture: step {} did not behave as declared",
+                    step.id()
+                )));
             }
         }
         all_labels.insert((*fam).to_string(), serde_json::to_value(&labels)?);
@@ -69,7 +87,6 @@ pub fn capture(corpus: &Corpus, scratch: &Scratch, out_dir: &Path) -> Result<(),
     Ok(())
 }
 
-
 fn replay_into<J: Journal>(mut j: J, iotas: &[Iota]) -> Result<Store<J>, SetupError> {
     adapter::append_grouped(&mut j, iotas)?;
     Ok(Store::open(j, ReplicaId::new("replay"))?)
@@ -77,16 +94,28 @@ fn replay_into<J: Journal>(mut j: J, iotas: &[Iota]) -> Result<Store<J>, SetupEr
 
 /// Replay the stream into a fresh journal of each backend and observe the
 /// projection for `family` on `backend`.
-pub fn run(corpus: &Corpus, family: &str, backend: &str, scratch: &Scratch) -> Result<(Value, Labels), SetupError> {
+pub fn run(
+    corpus: &Corpus,
+    family: &str,
+    backend: &str,
+    scratch: &Scratch,
+) -> Result<(Value, Labels), SetupError> {
     let stream = corpus
         .streams
         .values()
         .find(|s| s.spec.families.iter().any(|f| f == family))
         .ok_or_else(|| SetupError(format!("no captured stream covers {family}")))?;
-    let (fx, _) = corpus.fixtures.get(family).ok_or_else(|| SetupError(format!("no fixture {family}")))?;
+    let (fx, _) = corpus
+        .fixtures
+        .get(family)
+        .ok_or_else(|| SetupError(format!("no fixture {family}")))?;
     // Admission already decoded and validated the whole stream (no
     // partial survivors can reach this point).
-    let labels = stream.labels.get(family).cloned().ok_or_else(|| SetupError(format!("stream has no labels for {family}")))?;
+    let labels = stream
+        .labels
+        .get(family)
+        .cloned()
+        .ok_or_else(|| SetupError(format!("stream has no labels for {family}")))?;
     let iotas = stream.iotas.clone();
     let dir = scratch.fresh_dir(&format!("replay-{family}-{backend}"))?;
     let sqlite = replay_into(pim_sqlite::SqliteJournal::open(dir.join("r.db"))?, &iotas)?;
@@ -97,7 +126,11 @@ pub fn run(corpus: &Corpus, family: &str, backend: &str, scratch: &Scratch) -> R
         "sqlite" => adapter::observe(&sqlite, fx, &labels)?,
         _ => adapter::observe(&git, fx, &labels)?,
     };
-    let primary = if backend == "sqlite" { &replayed_sqlite } else { &replayed_git };
+    let primary = if backend == "sqlite" {
+        &replayed_sqlite
+    } else {
+        &replayed_git
+    };
     let mut per_ns: BTreeMap<String, usize> = BTreeMap::new();
     for i in &iotas {
         *per_ns.entry(i.ns.to_string()).or_default() += 1;

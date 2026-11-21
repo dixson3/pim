@@ -6,8 +6,11 @@ use std::process::Command;
 
 use serde_json::Value;
 
-const ISSUE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/issue.toml");
-const GUIDANCE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/guidance.toml");
+const ISSUE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/compat/issue.toml");
+const GUIDANCE: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../apps/compat/guidance.toml"
+);
 
 fn pim(cwd: &Path, args: &[&str]) -> (i32, Value) {
     let out = Command::new(env!("CARGO_BIN_EXE_pim"))

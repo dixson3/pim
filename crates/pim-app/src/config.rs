@@ -52,34 +52,20 @@ pub const STAMP_APP: &str = "app";
 /// Node prop: hash of the spec a node was created under.
 pub const STAMP_APP_HASH: &str = "app_hash";
 
-/// The built-in spec validating `_config` itself.
-pub const CONFIG_SPEC_TOML: &str = r#"
-[app]
-name = "_config"
-version = 1
-
-[[kinds]]
-name = "appspec"
-required_props = ["name", "version", "toml", "hash"]
-
-[[kinds]]
-name = "binding"
-required_props = ["namespace", "appspec", "active"]
-
-[[kinds]]
-name = "settings"
-required_props = ["codec"]
-
-[[kinds]]
-name = "namespace"
-required_props = ["name"]
-"#;
-
-/// The parsed built-in `_config` spec.
+/// The built-in spec validating `_config` itself: the metadata storage and
+/// binding rules (kinds `appspec`, `binding`, `settings`, `namespace` and
+/// their required props), not a schema for every AppSpec field. Compiled
+/// once from the bundled `apps/_config.app.edn` ([`pim_document::bundled`]).
 pub fn config_spec() -> AppSpec {
-    let spec = AppSpec::from_toml(CONFIG_SPEC_TOML).expect("built-in _config spec is valid");
-    crate::builtins::check_spec(&spec, &[]).expect("built-in _config spec is valid");
-    spec
+    static SPEC: std::sync::OnceLock<AppSpec> = std::sync::OnceLock::new();
+    SPEC.get_or_init(|| {
+        let spec = pim_document::config_app().spec.clone();
+        crate::builtins::check_spec(&spec, &[]).unwrap_or_else(|e| {
+            panic!("invariant: apps/_config.app.edn is not a valid _config spec: {e}")
+        });
+        spec
+    })
+    .clone()
 }
 
 /// The `_config` namespace.
@@ -829,6 +815,20 @@ mod tests {
         bind(&mut s, "work", imp.node, None).unwrap();
         set_default_namespace(&mut s, "work", None).unwrap();
         s
+    }
+
+    /// `_config` is defined by the bundled EDN and compiles to exactly the
+    /// AppSpec of the former built-in TOML (kept as `apps/compat/_config.toml`).
+    #[test]
+    fn config_spec_is_compiled_from_bundled_edn() {
+        let old = include_str!("../../../apps/compat/_config.toml");
+        assert_eq!(config_spec(), AppSpec::from_toml(old).unwrap());
+        let spec = config_spec();
+        let kinds: Vec<&str> = spec.kinds.iter().map(|k| k.name.as_str()).collect();
+        assert_eq!(
+            kinds,
+            [KIND_APPSPEC, KIND_BINDING, KIND_SETTINGS, KIND_NAMESPACE]
+        );
     }
 
     #[test]

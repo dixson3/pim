@@ -1,0 +1,33 @@
+{
+  "result": "ok",
+  "attempt": "work/first#1",
+  "status": "succeeded",
+  "checks": [],
+  "decision": "accept",
+  "pim": {
+    "actionable": [
+      {
+        "attempts": 0,
+        "element": "two-task/second",
+        "element_id": "ab940041d21682bb22d25368172e43394807eaadc24cab94ba5d0f7538d35ee9",
+        "executor": {
+          "kind": "agent",
+          "role": "worker"
+        },
+        "kind": "task",
+        "occurrence": "6bcc9c6c2a1dbcec0e4408cfb8333f5c6b234d03d34607127301cc12298dd2f4",
+        "title": "Second"
+      }
+    ],
+    "attempt": "e72cfc4677d34055af44c15fa974bf068b412705e30505eb38466d566437ee96",
+    "completed": false,
+    "element": "two-task/first",
+    "n": 1,
+    "occurrence": "e431d476d2a64da4b1e550e89971113add9848d83bcb3c8af90a830fc0b6474e",
+    "run": "876613a842b75080fbdb5153e4cc1fa074ea7687461645b0abe7f8bfa4e27a82",
+    "run_status": "running",
+    "status": "succeeded"
+  },
+  "claimant": "james@d3-mbp-m5:61989:221a71",
+  "claimant_source": "workspace-file"
+}

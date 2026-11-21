@@ -33,7 +33,7 @@ fn fixture(rel: &str) -> Vec<u8> {
     std::fs::read(&p).unwrap_or_else(|e| panic!("{}: {e}", p.display()))
 }
 
-/// The shipped catalog (apps/process.toml is embedded).
+/// The shipped catalog (compiled from the bundled apps/*.app.edn).
 fn catalog() -> AppCatalog {
     AppCatalog::embedded()
 }

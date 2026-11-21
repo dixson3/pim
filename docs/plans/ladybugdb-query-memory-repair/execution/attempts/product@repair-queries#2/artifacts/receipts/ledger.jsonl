@@ -1,0 +1,4 @@
+{"receipt": "00", "cmd": "shasum -a 256 -c attempt#1 post-change-sha256.txt", "cwd": "repo", "exit": 0}
+{"receipt": "01", "name": "query-reads", "cmd": "cargo test --locked -p pim-ladybug --test query_read_contract", "cwd": "repo", "exit": 0, "passed": 8}
+{"receipt": "02", "name": "snapshots", "cmd": "cargo test --locked -p pim-owner --test query_snapshot_contract", "cwd": "repo", "exit": 0, "passed": 4}
+{"receipt": "03", "name": "app-query", "cmd": "cargo test --locked -p pim-app --test query_app_contract", "cwd": "repo", "exit": 0, "passed": 2}

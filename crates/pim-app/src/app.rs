@@ -23,7 +23,8 @@ pub struct AppArgs {
 /// `pim app` subcommands.
 #[derive(Debug, Subcommand)]
 pub enum AppCommand {
-    /// Import an AppSpec TOML into the store (content-hash dedup).
+    /// Import an AppSpec TOML, or an EDN app-definition (`.edn`/`.pim`,
+    /// compiled to its canonical TOML), into the store (content-hash dedup).
     Import(ImportArgs),
     /// Export a stored AppSpec byte-exact.
     Export(ExportArgs),
@@ -41,7 +42,7 @@ pub enum AppCommand {
 #[derive(Debug, Args, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ImportArgs {
-    /// AppSpec TOML file.
+    /// AppSpec TOML file, or an EDN app-definition (`.edn`/`.pim`).
     pub file: PathBuf,
     /// Store under this app name instead of the document's `[app].name`.
     #[arg(long)]
@@ -246,10 +247,11 @@ pub fn run_in(command: &AppCommand, ctx: &mut Context) -> Result<(Value, String)
     let store_uri = ctx.store_uri.clone();
     match command {
         AppCommand::Import(ImportArgs { file, name, by }) => {
-            let text = std::fs::read_to_string(file)?;
+            let input = crate::init::read_spec_file(file)?;
+            let extra = crate::init::edn_extra(&input);
             let by = ctx.actor_of(by.as_deref());
             let imp = with_store!(&mut ctx.handle.opened, s => {
-                config::import_spec(s, &text, name.as_deref(), Some(&by))
+                config::import_spec_with(s, &input.text, name.as_deref(), extra, Some(&by))
             })?;
             let human = format!(
                 "{} app {}@{} ({})",

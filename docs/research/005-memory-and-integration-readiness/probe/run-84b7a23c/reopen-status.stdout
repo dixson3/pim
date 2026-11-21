@@ -1,0 +1,25 @@
+{
+  "result": "ok",
+  "plan_id": "probe",
+  "mode": "document",
+  "ready": [],
+  "steps": [
+    {
+      "step": "work",
+      "status": "in_progress",
+      "assignee": "james@d3-mbp-m5:61989:221a71",
+      "run": "876613a842b75080fbdb5153e4cc1fa074ea7687461645b0abe7f8bfa4e27a82",
+      "run_status": "running",
+      "occurrences": {
+        "work/e": "pending",
+        "work/first": "running",
+        "work/s": "succeeded",
+        "work/second": "pending"
+      }
+    }
+  ],
+  "abandoned_runs": [],
+  "orphan_runs": [],
+  "claimant": "james@d3-mbp-m5:61989:221a71",
+  "claimant_source": "workspace-file"
+}

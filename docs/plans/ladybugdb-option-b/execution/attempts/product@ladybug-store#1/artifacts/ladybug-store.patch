@@ -1,0 +1,5051 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index c0a40f5..6abaeac 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -2348,6 +2348,9 @@ version = "0.1.0"
+ dependencies = [
+  "hex",
+  "lbug",
++ "libc",
++ "pim-core",
++ "pim-ladybug",
+  "serde",
+  "serde_json",
+  "sha2",
+diff --git a/crates/pim-core/src/lib.rs b/crates/pim-core/src/lib.rs
+index 0636302..30111af 100644
+--- a/crates/pim-core/src/lib.rs
++++ b/crates/pim-core/src/lib.rs
+@@ -61,7 +61,7 @@ pub use merge::{
+ };
+ pub use model::{Comment, Edge, ExternalRef, Iota, Node, Op, Props, RefKind, Stamp};
+ pub use read::GraphRead;
+-pub use store::{ApplyReport, Clock, Mutation, Store, admit};
++pub use store::{ApplyReport, Clock, Mutation, Store, admit, build_iota};
+ pub use trigger::{Event, EventKind, TriggerFailure, TriggerId, TriggerLimits};
+ pub use txn::{CommitReport, SavepointId, Transactional};
+ 
+diff --git a/crates/pim-core/src/store.rs b/crates/pim-core/src/store.rs
+index 4e3495b..2b90ca2 100644
+--- a/crates/pim-core/src/store.rs
++++ b/crates/pim-core/src/store.rs
+@@ -475,44 +475,7 @@ impl<J: Journal> Store<J> {
+     }
+ 
+     fn build_iota(&self, ns: &Namespace, clock: &mut Clock, m: Mutation) -> Result<Iota> {
+-        let mut iota = Iota {
+-            lamport: clock.tick(),
+-            replica: clock.replica().clone(),
+-            at: now_ms(),
+-            ns: ns.clone(),
+-            target: NodeId::ZERO,
+-            by: m.by,
+-            op: m.op,
+-        };
+-        match (&m.target, &iota.op) {
+-            (Some(_), Op::Create { .. }) => {
+-                return Err(Error::InvalidArgs(
+-                    "create must not specify a target".into(),
+-                ));
+-            }
+-            (None, Op::Create { .. }) => {}
+-            (None, _) => {
+-                return Err(Error::InvalidArgs("mutation requires a target".into()));
+-            }
+-            (Some(t), _) => iota.target = *t,
+-        }
+-        let target = iota.target;
+-        match &mut iota.op {
+-            Op::EdgeAdd(edge) => {
+-                edge.from = target;
+-                edge.id = EdgeId::ZERO;
+-            }
+-            Op::RefAdd(r) => r.id = RefId::ZERO,
+-            _ => {}
+-        }
+-        let digest = iota.content_id();
+-        match &mut iota.op {
+-            Op::Create { .. } => iota.target = NodeId::from_bytes(digest),
+-            Op::EdgeAdd(edge) => edge.id = EdgeId::from_bytes(digest),
+-            Op::RefAdd(r) => r.id = RefId::from_bytes(digest),
+-            _ => {}
+-        }
+-        Ok(iota)
++        build_iota(ns, clock, m, now_ms())
+     }
+ 
+     fn mark(&self) -> Mark {
+@@ -643,6 +606,52 @@ impl<J: Journal> GraphRead for Store<J> {
+     }
+ }
+ 
++/// Turn one [`Mutation`] into a stamped iota in `ns`: tick `clock`, set
++/// `at`, resolve the target and derive the content id of a create / edge /
++/// ref (see [`Iota`]). This is the single event-construction rule shared
++/// by every backend (the reference [`Store`] and native stores); it does
++/// not validate (see [`admit`]).
++pub fn build_iota(ns: &Namespace, clock: &mut Clock, m: Mutation, at: i64) -> Result<Iota> {
++    let mut iota = Iota {
++        lamport: clock.tick(),
++        replica: clock.replica().clone(),
++        at,
++        ns: ns.clone(),
++        target: NodeId::ZERO,
++        by: m.by,
++        op: m.op,
++    };
++    match (&m.target, &iota.op) {
++        (Some(_), Op::Create { .. }) => {
++            return Err(Error::InvalidArgs(
++                "create must not specify a target".into(),
++            ));
++        }
++        (None, Op::Create { .. }) => {}
++        (None, _) => {
++            return Err(Error::InvalidArgs("mutation requires a target".into()));
++        }
++        (Some(t), _) => iota.target = *t,
++    }
++    let target = iota.target;
++    match &mut iota.op {
++        Op::EdgeAdd(edge) => {
++            edge.from = target;
++            edge.id = EdgeId::ZERO;
++        }
++        Op::RefAdd(r) => r.id = RefId::ZERO,
++        _ => {}
++    }
++    let digest = iota.content_id();
++    match &mut iota.op {
++        Op::Create { .. } => iota.target = NodeId::from_bytes(digest),
++        Op::EdgeAdd(edge) => edge.id = EdgeId::from_bytes(digest),
++        Op::RefAdd(r) => r.id = RefId::from_bytes(digest),
++        _ => {}
++    }
++    Ok(iota)
++}
++
+ /// New-mutation admission: validate one freshly built `iota` in `ns`
+ /// against the working state `read` (which must already include earlier
+ /// iotas of the same batch), the blocking edge types and, if given, the
+diff --git a/crates/pim-core/src/txn.rs b/crates/pim-core/src/txn.rs
+index 159249c..b51ff82 100644
+--- a/crates/pim-core/src/txn.rs
++++ b/crates/pim-core/src/txn.rs
+@@ -37,6 +37,19 @@ use crate::ids::Namespace;
+ #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+ pub struct SavepointId(pub(crate) usize);
+ 
++impl SavepointId {
++    /// A savepoint handle with index `i` (for [`Transactional`]
++    /// implementations outside this crate).
++    pub fn new(i: usize) -> Self {
++        SavepointId(i)
++    }
++
++    /// The savepoint's index (0 = outermost).
++    pub fn index(self) -> usize {
++        self.0
++    }
++}
++
+ /// What a successful [`Transactional::commit`] published.
+ #[derive(Clone, Debug, Default, PartialEq, Eq)]
+ pub struct CommitReport {
+diff --git a/crates/pim-ladybug/Cargo.toml b/crates/pim-ladybug/Cargo.toml
+index a54b7f4..517c375 100644
+--- a/crates/pim-ladybug/Cargo.toml
++++ b/crates/pim-ladybug/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+ name = "pim-ladybug"
+-description = "pim: LadybugDB engine adapter (immutable native pin, schema scaffold)"
++description = "pim: LadybugDB journal + graph store (immutable native pin, safe-open, atomic commits)"
+ version.workspace = true
+ edition.workspace = true
+ license.workspace = true
+@@ -18,9 +18,19 @@ serde_json = { workspace = true }
+ sha2 = { workspace = true }
+ hex = { workspace = true }
+ thiserror = { workspace = true }
++pim-core = { workspace = true }
++libc = "0.2"
+ 
+ [build-dependencies]
+ serde_json = { workspace = true }
+ 
++[features]
++# Test-only fault injection hooks (genuine native statement failures and
++# lost acknowledgements at chosen points). Never enabled by front ends.
++fault-injection = []
++
+ [dev-dependencies]
+ tempfile = { workspace = true }
++serde_json = { workspace = true }
++# Enable the fault-injection hooks for this crate's own integration tests.
++pim-ladybug = { path = ".", features = ["fault-injection"] }
+diff --git a/crates/pim-ladybug/src/codec.rs b/crates/pim-ladybug/src/codec.rs
+new file mode 100644
+index 0000000..0a84742
+--- /dev/null
++++ b/crates/pim-ladybug/src/codec.rs
+@@ -0,0 +1,175 @@
++//! Value encoding between PIM types and native column values.
++//!
++//! Lossless by construction: PIM property/edge values are stored as the
++//! canonical JSON text of the exact `serde_json::Value` (the workspace
++//! enables `float_roundtrip`, so floats round-trip bit-exactly and integers
++//! keep their `u64`/`i64` representation); lamports are native `UINT64`
++//! (never narrowed to `INT64`); ids are lowercase hex.
++
++use lbug::{LogicalType, Value};
++use pim_core::model::canonical_json;
++use pim_core::{Iota, Stamp};
++
++use crate::error::{Error, Result};
++
++/// Canonical JSON text (sorted keys, no whitespace).
++pub fn json_text(v: &serde_json::Value) -> String {
++    let mut s = String::new();
++    canonical_json(v, &mut s);
++    s
++}
++
++/// Parse stored JSON text.
++pub fn parse_json(s: &str) -> Result<serde_json::Value> {
++    serde_json::from_str(s).map_err(|e| Error::Decode(format!("stored JSON: {e}")))
++}
++
++/// Canonical payload of an original event: every field (including `at`),
++/// sorted keys. This is the event's stored, authoritative form.
++pub fn event_payload(iota: &Iota) -> String {
++    let v = serde_json::to_value(iota).expect("iota is always serializable");
++    json_text(&v)
++}
++
++/// Decode an original event payload with the closed (strict) journal shape.
++pub fn decode_event(payload: &str) -> Result<Iota> {
++    serde_json::from_str(payload).map_err(|e| Error::Decode(format!("event payload: {e}")))
++}
++
++/// Unambiguous composite key: compact JSON array of the parts.
++pub fn key(parts: &[&str]) -> String {
++    serde_json::to_string(parts).expect("strings serialize")
++}
++
++/// Event identity key `[ns, lamport, replica]`.
++pub fn event_key(iota: &Iota) -> String {
++    serde_json::to_string(&(iota.ns.as_str(), iota.lamport, iota.replica.as_str()))
++        .expect("serializable")
++}
++
++pub fn s(v: impl Into<String>) -> Value {
++    Value::String(v.into())
++}
++
++pub fn opt_s(v: Option<impl Into<String>>) -> Value {
++    match v {
++        Some(v) => Value::String(v.into()),
++        None => Value::Null(LogicalType::String),
++    }
++}
++
++pub fn u(v: u64) -> Value {
++    Value::UInt64(v)
++}
++
++pub fn opt_u(v: Option<u64>) -> Value {
++    match v {
++        Some(v) => Value::UInt64(v),
++        None => Value::Null(LogicalType::UInt64),
++    }
++}
++
++pub fn i(v: i64) -> Value {
++    Value::Int64(v)
++}
++
++pub fn opt_i(v: Option<i64>) -> Value {
++    match v {
++        Some(v) => Value::Int64(v),
++        None => Value::Null(LogicalType::Int64),
++    }
++}
++
++pub fn b(v: bool) -> Value {
++    Value::Bool(v)
++}
++
++/// Stamp as `(lamport, replica)` params.
++pub fn stamp_params(st: Option<&Stamp>) -> (Value, Value) {
++    (
++        opt_u(st.map(|s| s.lamport)),
++        opt_s(st.map(|s| s.replica.as_str().to_string())),
++    )
++}
++
++// ---- row decoding -------------------------------------------------------
++
++fn bad(what: &str, v: &Value) -> Error {
++    Error::Decode(format!("{what}: unexpected native value {v:?}"))
++}
++
++pub fn get_s(row: &[Value], i: usize, what: &str) -> Result<String> {
++    match row.get(i) {
++        Some(Value::String(s)) => Ok(s.clone()),
++        Some(v) => Err(bad(what, v)),
++        None => Err(Error::Decode(format!("{what}: missing column {i}"))),
++    }
++}
++
++pub fn get_opt_s(row: &[Value], i: usize, what: &str) -> Result<Option<String>> {
++    match row.get(i) {
++        Some(Value::String(s)) => Ok(Some(s.clone())),
++        Some(Value::Null(_)) => Ok(None),
++        Some(v) => Err(bad(what, v)),
++        None => Err(Error::Decode(format!("{what}: missing column {i}"))),
++    }
++}
++
++pub fn get_u(row: &[Value], i: usize, what: &str) -> Result<u64> {
++    match row.get(i) {
++        Some(Value::UInt64(n)) => Ok(*n),
++        Some(v) => Err(bad(what, v)),
++        None => Err(Error::Decode(format!("{what}: missing column {i}"))),
++    }
++}
++
++pub fn get_opt_u(row: &[Value], i: usize, what: &str) -> Result<Option<u64>> {
++    match row.get(i) {
++        Some(Value::UInt64(n)) => Ok(Some(*n)),
++        Some(Value::Null(_)) => Ok(None),
++        Some(v) => Err(bad(what, v)),
++        None => Err(Error::Decode(format!("{what}: missing column {i}"))),
++    }
++}
++
++pub fn get_i(row: &[Value], i: usize, what: &str) -> Result<i64> {
++    match row.get(i) {
++        Some(Value::Int64(n)) => Ok(*n),
++        Some(v) => Err(bad(what, v)),
++        None => Err(Error::Decode(format!("{what}: missing column {i}"))),
++    }
++}
++
++pub fn get_opt_i(row: &[Value], i: usize, what: &str) -> Result<Option<i64>> {
++    match row.get(i) {
++        Some(Value::Int64(n)) => Ok(Some(*n)),
++        Some(Value::Null(_)) => Ok(None),
++        Some(v) => Err(bad(what, v)),
++        None => Err(Error::Decode(format!("{what}: missing column {i}"))),
++    }
++}
++
++pub fn get_b(row: &[Value], i: usize, what: &str) -> Result<bool> {
++    match row.get(i) {
++        Some(Value::Bool(b)) => Ok(*b),
++        Some(v) => Err(bad(what, v)),
++        None => Err(Error::Decode(format!("{what}: missing column {i}"))),
++    }
++}
++
++/// A stamp from `(lamport, replica)` columns; both NULL = none, one NULL =
++/// damaged row.
++pub fn get_stamp(row: &[Value], li: usize, ri: usize, what: &str) -> Result<Option<Stamp>> {
++    match (get_opt_u(row, li, what)?, get_opt_s(row, ri, what)?) {
++        (Some(lamport), Some(replica)) => Ok(Some(Stamp {
++            lamport,
++            replica: pim_core::ReplicaId::new(replica),
++        })),
++        (None, None) => Ok(None),
++        _ => Err(Error::Decode(format!("{what}: half-null stamp"))),
++    }
++}
++
++pub fn req_stamp(row: &[Value], li: usize, ri: usize, what: &str) -> Result<Stamp> {
++    get_stamp(row, li, ri, what)?.ok_or_else(|| Error::Decode(format!("{what}: missing stamp")))
++}
+diff --git a/crates/pim-ladybug/src/envelope.rs b/crates/pim-ladybug/src/envelope.rs
+new file mode 100644
+index 0000000..39dc5b2
+--- /dev/null
++++ b/crates/pim-ladybug/src/envelope.rs
+@@ -0,0 +1,573 @@
++//! The PIM-owned safe-open envelope and crash-safe store publication.
++//!
++//! # Persistent store layout
++//!
++//! A persistent store is a directory:
++//!
++//! ```text
++//! <store>/
++//!   pim-store.json     envelope: format/identity/native admission metadata
++//!   graph.lbug         LadybugDB database file (journal + graph)
++//!   graph.lbug.wal     LadybugDB write-ahead log (present between checkpoints)
++//! ```
++//!
++//! Other entries (for example owner lock/endpoint files added by the owner
++//! runtime) are ignored by admission; locks never live inside the
++//! replaceable database files.
++//!
++//! The envelope is **admission metadata, not a second event authority**:
++//! it says which format, schema, physical store identity and native build
++//! the directory holds, so that a store can be judged *before* the native
++//! library is asked to open it writable. Events live only in the database.
++//!
++//! # Supported-format policy (admission, [`inspect`])
++//!
++//! Everything below is decided by reading bytes, without asking the native
++//! library to open, repair, migrate or initialise anything. A refusal leaves
++//! every byte unchanged.
++//!
++//! 1. Absent path → [`Error::Absent`]. A symlinked store *root* is resolved
++//!    to its canonical directory (reported; the owner runtime keys
++//!    ownership on the canonical path).
++//! 2. A regular file at the store path: SQLite (`"SQLite format 3\0"`) →
++//!    [`Error::SqliteStore`] (actionable; never reinterpreted); a bare
++//!    LadybugDB file or anything else → [`Error::NotAStore`].
++//! 3. A directory without an envelope → [`Error::NotAStore`] (empty or
++//!    foreign directory).
++//! 4. Envelope, database and WAL must be regular files, not symlinks
++//!    ([`Error::BadComponent`]). The envelope is size-bounded and parsed
++//!    strictly: another `format` → `NotAStore`; a newer envelope/schema
++//!    version or unknown fields → [`Error::NewerFormat`]; an older schema
++//!    (including the scaffold, version 0) → [`Error::UnsupportedFormat`]; a
++//!    different native library source or storage version →
++//!    [`Error::IncompatibleEngine`].
++//! 5. The database file must be at least one 4 KiB page, page-aligned, and
++//!    carry the LadybugDB magic `LBUG`, the pinned storage version and the
++//!    native database id recorded in the envelope ([`Error::Corrupt`]
++//!    otherwise). This matters: the native library treats a file without a
++//!    readable header as a *new* database and would initialise it.
++//!
++//! Only then is the database opened read-write, and its internal
++//! `PimStoreMeta` (format, schema version, `store_uuid`, native identity)
++//! must equal the envelope or the store is refused. No automatic forward or
++//! backward migration exists.
++//!
++//! # Publication protocol ([`publish_new`])
++//!
++//! A new persistent store is never built in place:
++//!
++//! 1. the destination must be absent (an existing file, directory — even an
++//!    empty one — or symlink is refused unchanged);
++//! 2. the store is created in a private staging directory next to the
++//!    destination (`.<name>.pim-staging-<random>`): database created,
++//!    schema + metadata committed in one native transaction, explicitly
++//!    checkpointed and closed (no WAL left);
++//! 3. the envelope is written to a temporary file, `fsync`ed and renamed
++//!    into place inside the staging directory, which is then `fsync`ed;
++//! 4. the staging directory is renamed onto the destination with an
++//!    atomic **no-clobber** rename (`renamex_np(RENAME_EXCL)` on macOS,
++//!    `renameat2(RENAME_NOREPLACE)` on Linux) and the parent is `fsync`ed.
++//!
++//! A crash before step 4 leaves only the staging directory (never an
++//! admissible store at the destination); after step 4 the destination is a
++//! complete store. Durability beyond this is the pinned engine's own WAL /
++//! checkpoint contract; power-loss behaviour is not inferred from process
++//! death. Replacement/restore of existing stores additionally needs the
++//! owner runtime's maintenance lock (a later plan step) and is not offered
++//! here.
++
++use std::fs;
++use std::io::{Read, Write};
++use std::path::{Path, PathBuf};
++
++use serde::{Deserialize, Serialize};
++
++use crate::error::{Error, Result};
++use crate::native::{self, NativeIdentity};
++use crate::schema;
++
++/// Envelope file name inside a store directory.
++pub const ENVELOPE_FILE: &str = "pim-store.json";
++/// Database file name inside a store directory.
++pub const DATABASE_FILE: &str = "graph.lbug";
++/// Envelope format name.
++pub const ENVELOPE_FORMAT: &str = "pim-ladybug-store";
++/// Supported envelope version.
++pub const ENVELOPE_VERSION: u32 = 1;
++/// Upper bound on envelope size read during admission.
++pub const MAX_ENVELOPE_BYTES: u64 = 64 * 1024;
++/// LadybugDB page size; the database header occupies the first page.
++pub const PAGE_SIZE: u64 = 4096;
++/// LadybugDB database file magic.
++pub const LBUG_MAGIC: &[u8; 4] = b"LBUG";
++/// SQLite database file magic.
++pub const SQLITE_MAGIC: &[u8; 16] = b"SQLite format 3\0";
++
++/// The envelope (`pim-store.json`).
++#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
++#[serde(deny_unknown_fields)]
++pub struct Envelope {
++    /// Always [`ENVELOPE_FORMAT`].
++    pub format: String,
++    /// Envelope version ([`ENVELOPE_VERSION`]).
++    pub envelope_version: u32,
++    /// Store schema version ([`schema::STORE_SCHEMA_VERSION`]).
++    pub schema_version: u32,
++    /// Physical store identity (random, assigned at creation; never the
++    /// journal/replica identity; copies need explicit re-initialisation).
++    pub store_uuid: String,
++    /// Native library source of the creating build.
++    pub native_library_source: String,
++    /// Native storage version of the database file.
++    pub native_storage_version: u64,
++    /// Native database id from the database file header (hex).
++    pub native_database_id: String,
++    /// Database file name inside the store directory.
++    pub database_file: String,
++    /// Creation time, unix ms (informational).
++    pub created_at_ms: i64,
++}
++
++/// A store directory that passed byte-level admission.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Admitted {
++    /// Path as given.
++    pub path: PathBuf,
++    /// Canonical store directory.
++    pub canonical: PathBuf,
++    /// Parsed envelope.
++    pub envelope: Envelope,
++    /// Database file path (canonical).
++    pub database: PathBuf,
++}
++
++/// Header fields of a LadybugDB database file.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct DbHeader {
++    pub storage_version: u64,
++    pub database_id: String,
++}
++
++fn io(path: &Path) -> impl FnOnce(std::io::Error) -> Error + '_ {
++    move |source| Error::Io {
++        path: path.to_path_buf(),
++        source,
++    }
++}
++
++fn read_prefix(path: &Path, n: usize) -> Result<Vec<u8>> {
++    let mut f = fs::File::open(path).map_err(io(path))?;
++    let mut buf = Vec::with_capacity(n);
++    Read::by_ref(&mut f)
++        .take(n as u64)
++        .read_to_end(&mut buf)
++        .map_err(io(path))?;
++    Ok(buf)
++}
++
++/// Parse a LadybugDB database header (magic, storage version, database id)
++/// from file bytes. Layout (pinned v0.22.3, `database_header.cpp`): magic
++/// `LBUG`, `u64` storage version, catalog range (2×`u32`), metadata range
++/// (2×`u32`), 16-byte database id; little endian.
++pub fn parse_db_header(bytes: &[u8]) -> Option<DbHeader> {
++    if bytes.len() < 44 || &bytes[..4] != LBUG_MAGIC {
++        return None;
++    }
++    let storage_version = u64::from_le_bytes(bytes[4..12].try_into().ok()?);
++    Some(DbHeader {
++        storage_version,
++        database_id: hex::encode(&bytes[28..44]),
++    })
++}
++
++/// Read and validate the database header of `path` against size rules.
++pub fn read_db_header(path: &Path) -> Result<DbHeader> {
++    let len = fs::metadata(path).map_err(io(path))?.len();
++    if len < PAGE_SIZE || len % PAGE_SIZE != 0 {
++        return Err(Error::Corrupt {
++            path: path.to_path_buf(),
++            reason: format!("database file is {len} bytes (truncated or not page-aligned)"),
++        });
++    }
++    let bytes = read_prefix(path, PAGE_SIZE as usize)?;
++    parse_db_header(&bytes).ok_or_else(|| Error::Corrupt {
++        path: path.to_path_buf(),
++        reason: "database header is missing or damaged (no LBUG magic)".into(),
++    })
++}
++
++/// Require `path` to be a regular file that is not a symlink; `Ok(false)`
++/// when absent.
++fn regular_file(path: &Path) -> Result<bool> {
++    match fs::symlink_metadata(path) {
++        Ok(m) if m.file_type().is_file() => Ok(true),
++        Ok(_) => Err(Error::BadComponent {
++            path: path.to_path_buf(),
++        }),
++        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(false),
++        Err(e) => Err(Error::Io {
++            path: path.to_path_buf(),
++            source: e,
++        }),
++    }
++}
++
++/// Byte-level admission of a persistent store. Never writes. See the
++/// module docs for the policy.
++pub fn inspect(path: &Path) -> Result<Admitted> {
++    let meta = match fs::symlink_metadata(path) {
++        Ok(m) => m,
++        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
++            return Err(Error::Absent {
++                path: path.to_path_buf(),
++            });
++        }
++        Err(e) => return Err(io(path)(e)),
++    };
++    let canonical = if meta.file_type().is_symlink() {
++        fs::canonicalize(path).map_err(|_| Error::NotAStore {
++            path: path.to_path_buf(),
++            reason: "dangling symlink".into(),
++        })?
++    } else {
++        fs::canonicalize(path).map_err(io(path))?
++    };
++    let cmeta = fs::metadata(&canonical).map_err(io(&canonical))?;
++    if cmeta.is_file() {
++        let head = read_prefix(&canonical, 16)?;
++        if head.as_slice() == SQLITE_MAGIC {
++            return Err(Error::SqliteStore {
++                path: path.to_path_buf(),
++            });
++        }
++        let reason = if head.starts_with(LBUG_MAGIC) {
++            "a bare LadybugDB database file (no PIM envelope)".to_string()
++        } else {
++            "a regular file, not a store directory".to_string()
++        };
++        return Err(Error::NotAStore {
++            path: path.to_path_buf(),
++            reason,
++        });
++    }
++    if !cmeta.is_dir() {
++        return Err(Error::NotAStore {
++            path: path.to_path_buf(),
++            reason: "not a regular file or directory".into(),
++        });
++    }
++
++    let env_path = canonical.join(ENVELOPE_FILE);
++    if !regular_file(&env_path)? {
++        let empty = fs::read_dir(&canonical)
++            .map_err(io(&canonical))?
++            .next()
++            .is_none();
++        return Err(Error::NotAStore {
++            path: path.to_path_buf(),
++            reason: if empty {
++                "empty directory".into()
++            } else {
++                format!("no {ENVELOPE_FILE} envelope (foreign directory)")
++            },
++        });
++    }
++    let env_len = fs::metadata(&env_path).map_err(io(&env_path))?.len();
++    if env_len > MAX_ENVELOPE_BYTES {
++        return Err(Error::Corrupt {
++            path: env_path,
++            reason: format!("envelope is {env_len} bytes (limit {MAX_ENVELOPE_BYTES})"),
++        });
++    }
++    let text = fs::read(&env_path).map_err(io(&env_path))?;
++    let envelope = parse_envelope(&env_path, &text)?;
++
++    let lock = native::lock();
++    if envelope.native_library_source != lock.library_source {
++        return Err(Error::IncompatibleEngine {
++            path: path.to_path_buf(),
++            reason: format!(
++                "store written by native library {}, this build links {}",
++                envelope.native_library_source, lock.library_source
++            ),
++        });
++    }
++    if envelope.native_storage_version != lock.storage_version {
++        return Err(if envelope.native_storage_version > lock.storage_version {
++            Error::NewerFormat {
++                path: path.to_path_buf(),
++                what: "native storage version",
++                found: envelope.native_storage_version.to_string(),
++                supported: lock.storage_version.to_string(),
++            }
++        } else {
++            Error::IncompatibleEngine {
++                path: path.to_path_buf(),
++                reason: format!(
++                    "native storage version {} (this build: {})",
++                    envelope.native_storage_version, lock.storage_version
++                ),
++            }
++        });
++    }
++    if envelope.database_file != DATABASE_FILE {
++        return Err(Error::UnsupportedFormat {
++            path: path.to_path_buf(),
++            reason: format!("unexpected database file name {:?}", envelope.database_file),
++        });
++    }
++
++    let database = canonical.join(DATABASE_FILE);
++    if !regular_file(&database)? {
++        return Err(Error::Corrupt {
++            path: database,
++            reason: "database file is missing".into(),
++        });
++    }
++    regular_file(&crate::engine::wal_path(&database))?;
++    let header = read_db_header(&database)?;
++    if header.storage_version != lock.storage_version {
++        return Err(Error::Corrupt {
++            path: database,
++            reason: format!(
++                "database header storage version {} does not match envelope {}",
++                header.storage_version, envelope.native_storage_version
++            ),
++        });
++    }
++    if header.database_id != envelope.native_database_id {
++        return Err(Error::Corrupt {
++            path: database,
++            reason: "database file is not the one recorded in the envelope (database id mismatch)"
++                .into(),
++        });
++    }
++    Ok(Admitted {
++        path: path.to_path_buf(),
++        canonical,
++        envelope,
++        database,
++    })
++}
++
++fn parse_envelope(path: &Path, text: &[u8]) -> Result<Envelope> {
++    let loose: serde_json::Value = serde_json::from_slice(text).map_err(|e| Error::Corrupt {
++        path: path.to_path_buf(),
++        reason: format!("envelope is not valid JSON: {e}"),
++    })?;
++    let format = loose.get("format").and_then(|v| v.as_str());
++    if format != Some(ENVELOPE_FORMAT) {
++        return Err(Error::NotAStore {
++            path: path.to_path_buf(),
++            reason: format!("envelope format {format:?}, expected {ENVELOPE_FORMAT:?}"),
++        });
++    }
++    let version = |k: &str| loose.get(k).and_then(serde_json::Value::as_u64);
++    match version("envelope_version") {
++        Some(v) if v == u64::from(ENVELOPE_VERSION) => {}
++        Some(v) if v > u64::from(ENVELOPE_VERSION) => {
++            return Err(Error::NewerFormat {
++                path: path.to_path_buf(),
++                what: "envelope version",
++                found: v.to_string(),
++                supported: ENVELOPE_VERSION.to_string(),
++            });
++        }
++        other => {
++            return Err(Error::UnsupportedFormat {
++                path: path.to_path_buf(),
++                reason: format!("envelope version {other:?}"),
++            });
++        }
++    }
++    match version("schema_version") {
++        Some(v) if v == u64::from(schema::STORE_SCHEMA_VERSION) => {}
++        Some(v) if v > u64::from(schema::STORE_SCHEMA_VERSION) => {
++            return Err(Error::NewerFormat {
++                path: path.to_path_buf(),
++                what: "store schema version",
++                found: v.to_string(),
++                supported: schema::STORE_SCHEMA_VERSION.to_string(),
++            });
++        }
++        other => {
++            return Err(Error::UnsupportedFormat {
++                path: path.to_path_buf(),
++                reason: format!(
++                    "store schema version {other:?} (supported: {}; no automatic migration)",
++                    schema::STORE_SCHEMA_VERSION
++                ),
++            });
++        }
++    }
++    serde_json::from_value(loose).map_err(|e| Error::NewerFormat {
++        path: path.to_path_buf(),
++        what: "envelope fields",
++        found: e.to_string(),
++        supported: format!("envelope version {ENVELOPE_VERSION}"),
++    })
++}
++
++/// 128 random bits as lowercase hex (UUID-v4 shaped), from the OS RNG.
++pub fn random_id() -> Result<String> {
++    let path = Path::new("/dev/urandom");
++    let bytes = read_prefix(path, 16)?;
++    if bytes.len() != 16 {
++        return Err(Error::Io {
++            path: path.to_path_buf(),
++            source: std::io::Error::other("short read"),
++        });
++    }
++    let mut b: [u8; 16] = bytes.try_into().expect("16 bytes");
++    b[6] = (b[6] & 0x0f) | 0x40;
++    b[8] = (b[8] & 0x3f) | 0x80;
++    let h = hex::encode(b);
++    Ok(format!(
++        "{}-{}-{}-{}-{}",
++        &h[0..8],
++        &h[8..12],
++        &h[12..16],
++        &h[16..20],
++        &h[20..32]
++    ))
++}
++
++/// Build the envelope for a freshly created database.
++pub fn new_envelope(
++    store_uuid: &str,
++    identity: &NativeIdentity,
++    header: &DbHeader,
++    created_at_ms: i64,
++) -> Envelope {
++    Envelope {
++        format: ENVELOPE_FORMAT.into(),
++        envelope_version: ENVELOPE_VERSION,
++        schema_version: schema::STORE_SCHEMA_VERSION,
++        store_uuid: store_uuid.into(),
++        native_library_source: identity.library_source.clone(),
++        native_storage_version: identity.storage_version,
++        native_database_id: header.database_id.clone(),
++        database_file: DATABASE_FILE.into(),
++        created_at_ms,
++    }
++}
++
++fn fsync_dir(dir: &Path) -> Result<()> {
++    fs::File::open(dir)
++        .and_then(|f| f.sync_all())
++        .map_err(io(dir))
++}
++
++/// Write `envelope` into `dir` crash-safely (temp file, fsync, rename,
++/// fsync dir).
++pub fn write_envelope(dir: &Path, envelope: &Envelope) -> Result<()> {
++    let tmp = dir.join(format!("{ENVELOPE_FILE}.tmp"));
++    let target = dir.join(ENVELOPE_FILE);
++    let mut text = serde_json::to_vec_pretty(envelope).expect("envelope serializes");
++    text.push(b'\n');
++    {
++        let mut f = fs::OpenOptions::new()
++            .write(true)
++            .create_new(true)
++            .open(&tmp)
++            .map_err(io(&tmp))?;
++        f.write_all(&text).map_err(io(&tmp))?;
++        f.sync_all().map_err(io(&tmp))?;
++    }
++    fs::rename(&tmp, &target).map_err(io(&target))?;
++    fsync_dir(dir)
++}
++
++/// Atomic no-clobber rename of `from` onto absent `to`.
++pub fn rename_noclobber(from: &Path, to: &Path) -> Result<()> {
++    use std::ffi::CString;
++    use std::os::unix::ffi::OsStrExt;
++    let cf = CString::new(from.as_os_str().as_bytes()).map_err(|_| Error::Io {
++        path: from.to_path_buf(),
++        source: std::io::Error::other("path contains NUL"),
++    })?;
++    let ct = CString::new(to.as_os_str().as_bytes()).map_err(|_| Error::Io {
++        path: to.to_path_buf(),
++        source: std::io::Error::other("path contains NUL"),
++    })?;
++    #[cfg(target_os = "macos")]
++    // SAFETY: valid NUL-terminated paths; renamex_np has no other preconditions.
++    let rc = unsafe { libc::renamex_np(cf.as_ptr(), ct.as_ptr(), libc::RENAME_EXCL) };
++    #[cfg(target_os = "linux")]
++    // SAFETY: valid NUL-terminated paths relative to AT_FDCWD.
++    let rc = unsafe {
++        libc::renameat2(
++            libc::AT_FDCWD,
++            cf.as_ptr(),
++            libc::AT_FDCWD,
++            ct.as_ptr(),
++            libc::RENAME_NOREPLACE,
++        )
++    };
++    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
++    let rc: i32 = {
++        let _ = (&cf, &ct);
++        return Err(Error::UnsupportedPlatform {
++            target: native::BUILD_TARGET.into(),
++            supported: native::lock().targets.keys().cloned().collect(),
++        });
++    };
++    if rc == 0 {
++        Ok(())
++    } else {
++        let err = std::io::Error::last_os_error();
++        if err.kind() == std::io::ErrorKind::AlreadyExists {
++            Err(Error::PathExists {
++                path: to.to_path_buf(),
++            })
++        } else {
++            Err(Error::Io {
++                path: to.to_path_buf(),
++                source: err,
++            })
++        }
++    }
++}
++
++/// Publish a new store at absent `dest`: `build` populates the staging
++/// directory (database closed and checkpointed on return) and returns the
++/// envelope to publish; the staging directory is then renamed onto `dest`
++/// without clobbering. On any failure the staging directory is removed and
++/// `dest` is untouched.
++pub fn publish_new(dest: &Path, build: impl FnOnce(&Path) -> Result<Envelope>) -> Result<()> {
++    if fs::symlink_metadata(dest).is_ok() {
++        return Err(Error::PathExists {
++            path: dest.to_path_buf(),
++        });
++    }
++    let name = dest.file_name().ok_or_else(|| Error::Io {
++        path: dest.to_path_buf(),
++        source: std::io::Error::other("store path has no file name"),
++    })?;
++    let parent = match dest.parent() {
++        Some(p) if !p.as_os_str().is_empty() => p.to_path_buf(),
++        _ => PathBuf::from("."),
++    };
++    if !parent.is_dir() {
++        return Err(Error::Io {
++            path: parent,
++            source: std::io::Error::new(std::io::ErrorKind::NotFound, "parent is not a directory"),
++        });
++    }
++    let staging = parent.join(format!(
++        ".{}.pim-staging-{}",
++        name.to_string_lossy(),
++        &random_id()?[..8]
++    ));
++    fs::create_dir(&staging).map_err(io(&staging))?;
++    let result = (|| {
++        let envelope = build(&staging)?;
++        write_envelope(&staging, &envelope)?;
++        rename_noclobber(&staging, dest)?;
++        fsync_dir(&parent)
++    })();
++    if result.is_err() && fs::symlink_metadata(&staging).is_ok() {
++        let _ = fs::remove_dir_all(&staging);
++    }
++    result
++}
+diff --git a/crates/pim-ladybug/src/error.rs b/crates/pim-ladybug/src/error.rs
+index 1e1168f..5c59713 100644
+--- a/crates/pim-ladybug/src/error.rs
++++ b/crates/pim-ladybug/src/error.rs
+@@ -39,6 +39,70 @@ pub enum Error {
+     /// Native engine error (open, query, transaction).
+     #[error("LadybugDB: {0}")]
+     Native(#[from] lbug::Error),
++    /// Safe-open: nothing exists at the store path.
++    #[error("{path}: no PIM store exists here")]
++    Absent { path: PathBuf },
++    /// Safe-open: the path exists but is not a pim-ladybug store (empty
++    /// directory, foreign file or directory, bare LadybugDB file). Refused
++    /// unchanged.
++    #[error("{path} is not a pim-ladybug store: {reason}")]
++    NotAStore { path: PathBuf, reason: String },
++    /// Safe-open: the path is a SQLite database (the retired PIM backend
++    /// format). It is never reinterpreted, migrated or modified.
++    #[error(
++        "{path} is a SQLite PIM store; pim-ladybug does not open, convert or modify SQLite stores. \
++         Export its journal with a SQLite-capable pim and import the original events into a new \
++         store, or point the locator at a pim-ladybug store"
++    )]
++    SqliteStore { path: PathBuf },
++    /// Safe-open: the store was written by a newer format/schema than this
++    /// build supports. Refused unchanged (no downgrade).
++    #[error("{path}: {what} {found} is newer than supported {supported}; refusing to open")]
++    NewerFormat {
++        path: PathBuf,
++        what: &'static str,
++        found: String,
++        supported: String,
++    },
++    /// Safe-open: an older or otherwise unsupported store format/schema
++    /// (including the pre-product scaffold). No automatic migration.
++    #[error("{path}: unsupported store format: {reason}")]
++    UnsupportedFormat { path: PathBuf, reason: String },
++    /// Safe-open: the store was written by a different native engine build
++    /// or storage version than the linked, pinned one.
++    #[error("{path}: incompatible native engine: {reason}")]
++    IncompatibleEngine { path: PathBuf, reason: String },
++    /// Safe-open: a store file is truncated, damaged or inconsistent with
++    /// its envelope. Refused unchanged; never repaired.
++    #[error("{path}: corrupt or inconsistent store: {reason}")]
++    Corrupt { path: PathBuf, reason: String },
++    /// Safe-open: a store component (envelope, database, WAL) is a symlink
++    /// or not a regular file. Aliased components are refused.
++    #[error("{path}: store component is a symlink or not a regular file")]
++    BadComponent { path: PathBuf },
++    /// The store is already open in this process (one Database object per
++    /// canonical store).
++    #[error("{path}: store is already open in this process")]
++    AlreadyOpen { path: PathBuf },
++    /// A conflicting event, request or concurrent change.
++    #[error("conflict: {0}")]
++    Conflict(String),
++    /// The native commit was attempted but its outcome is unknown (for
++    /// example the COMMIT statement failed or its acknowledgement was
++    /// lost). Distinct from a rejected write: query the request status or
++    /// retry with the same request id.
++    #[error("commit outcome unknown (request {request_id:?}): {cause}")]
++    CommitOutcomeUnknown {
++        request_id: Option<String>,
++        cause: String,
++    },
++    /// A PIM-level error (admission, invalid arguments, ...), preserved
++    /// unchanged.
++    #[error(transparent)]
++    Pim(#[from] pim_core::Error),
++    /// A stored value could not be decoded (damaged graph or journal row).
++    #[error("decode: {0}")]
++    Decode(String),
+     /// Filesystem error.
+     #[error("{path}: {source}")]
+     Io {
+@@ -50,3 +114,49 @@ pub enum Error {
+ 
+ /// Result alias.
+ pub type Result<T> = std::result::Result<T, Error>;
++
++impl Error {
++    /// Stable machine-readable code (aligned with pim-core codes where one
++    /// applies).
++    pub fn code(&self) -> &'static str {
++        match self {
++            Error::Pim(e) => e.code(),
++            Error::Conflict(_) => "conflict",
++            Error::Absent { .. } => "not_found",
++            Error::AlreadyOpen { .. } => "db_busy",
++            Error::Io { .. } => "io_error",
++            Error::CommitOutcomeUnknown { .. } => "commit_unknown",
++            Error::UnsupportedPlatform { .. }
++            | Error::NotAStore { .. }
++            | Error::SqliteStore { .. }
++            | Error::NewerFormat { .. }
++            | Error::UnsupportedFormat { .. }
++            | Error::IncompatibleEngine { .. }
++            | Error::BadComponent { .. } => "unsupported",
++            _ => "internal_error",
++        }
++    }
++}
++
++impl From<Error> for pim_core::Error {
++    /// Map onto the core error envelope. PIM errors pass through unchanged;
++    /// conflicts stay conflicts; format/engine refusals are `unsupported`;
++    /// everything else (native failures included) is an internal error —
++    /// never `not_found` or an empty result.
++    fn from(e: Error) -> Self {
++        match e {
++            Error::Pim(e) => e,
++            Error::Conflict(m) => pim_core::Error::Conflict(m),
++            Error::Absent { .. } => pim_core::Error::NotFound(e.to_string()),
++            Error::AlreadyOpen { .. } => pim_core::Error::DbBusy(e.to_string()),
++            Error::UnsupportedPlatform { .. }
++            | Error::NotAStore { .. }
++            | Error::SqliteStore { .. }
++            | Error::NewerFormat { .. }
++            | Error::UnsupportedFormat { .. }
++            | Error::IncompatibleEngine { .. }
++            | Error::BadComponent { .. } => pim_core::Error::Unsupported(e.to_string()),
++            other => pim_core::Error::Internal(format!("ladybug store: {other}")),
++        }
++    }
++}
+diff --git a/crates/pim-ladybug/src/lib.rs b/crates/pim-ladybug/src/lib.rs
+index 1afc480..ba93215 100644
+--- a/crates/pim-ladybug/src/lib.rs
++++ b/crates/pim-ladybug/src/lib.rs
+@@ -1,20 +1,49 @@
+-//! pim-ladybug: LadybugDB engine adapter for pim.
++//! pim-ladybug: the LadybugDB-backed PIM store — the authoritative
++//! original-event journal and the rebuildable graph in one database,
++//! committed together in one native transaction.
+ //!
+-//! Current scope (plan `ladybugdb-option-b`, step `baseline-native`): the
+-//! immutable native engine pin and its verification ([`native`]), verified
+-//! in-memory/persistent construction ([`engine`]) and a metadata-only schema
+-//! scaffold ([`schema`]). It is not yet a PIM journal or graph backend and is
+-//! not wired into any front end; SQLite remains the shipped backend.
++//! * [`native`]: the immutable native engine pin and its verification
++//!   (every constructor refuses an unpinned/unsupported engine).
++//! * [`envelope`]: the PIM-owned safe-open envelope, the supported-format
++//!   policy (decided from bytes before any writable native open) and the
++//!   crash-safe, no-clobber publication protocol for new stores.
++//! * [`schema`]: the generic physical schema (tables, keys, adjacency,
++//!   indexes) — documented there.
++//! * [`store`]: [`LadybugStore`] (memory / persistent construction,
++//!   original-event import without re-stamping, verified rebuild, consistent
++//!   export) and [`Session`] (per-client replica/app context, complete-command
++//!   [`pim_core::Transactional`] transactions, fallible
++//!   [`pim_core::GraphRead`], request-id outcomes). The publication boundary
++//!   is documented in [`store`].
++//! * [`engine`]: the bare native construction used for native evidence
++//!   (scaffold schema; not an admissible PIM store).
+ //!
+-//! Supported native targets are those in `native/ladybug-native.lock.json`
+-//! (macOS arm64, Linux x86_64 glibc "compat" build). Other targets compile
+-//! but every constructor refuses with [`Error::UnsupportedPlatform`].
++//! Rust owns validation ([`pim_core::admit`]) and the deterministic merge
++//! ([`pim_core::reduce`]); Cypher is only the storage/query execution inside
++//! [`repo`]. There is no permanent full Rust projection on this path.
++//!
++//! Scope (plan `ladybugdb-option-b`, step `ladybug-store`): not yet wired
++//! into the CLI/app front ends or bindings and not yet owner-managed; SQLite
++//! remains the shipped backend until the defaults step. Supported native
++//! targets are those in `native/ladybug-native.lock.json` (macOS arm64,
++//! Linux x86_64 glibc "compat"); other targets refuse with
++//! [`Error::UnsupportedPlatform`].
+ 
++pub mod codec;
+ pub mod engine;
++pub mod envelope;
+ pub mod error;
+ pub mod native;
++pub mod repo;
+ pub mod schema;
++pub mod store;
+ 
+ pub use engine::{Engine, EngineConfig, StorageKind};
+ pub use error::{Error, Result};
+ pub use native::{NativeIdentity, linked_identity, verify_archive, verify_linked};
++#[cfg(feature = "fault-injection")]
++pub use store::Fault;
++pub use store::{
++    Export, ImportReport, LadybugStore, Location, RebuildReport, RequestOutcome, RequestReceipt,
++    RequestStatus, Session, VerifyReport,
++};
+diff --git a/crates/pim-ladybug/src/repo.rs b/crates/pim-ladybug/src/repo.rs
+new file mode 100644
+index 0000000..18d4b38
+--- /dev/null
++++ b/crates/pim-ladybug/src/repo.rs
+@@ -0,0 +1,899 @@
++//! Native repository: the only place that speaks Cypher. Callers get
++//! semantic operations over PIM types (records, events, receipts), never
++//! arbitrary queries.
++//!
++//! Every function runs on the caller's connection and opens no transaction
++//! itself; [`crate::store`] decides the transaction scope (one native write
++//! transaction per commit, a read-only transaction per multi-statement
++//! read). Every native failure is returned as an error — never an empty
++//! result or "not found".
++
++use std::cell::RefCell;
++use std::collections::{BTreeMap, BTreeSet, HashMap};
++
++use lbug::{Connection, LogicalType, PreparedStatement, Value};
++use pim_core::model::{Comment, Edge, ExternalRef, Node, Props, RefKind, Stamp};
++use pim_core::{ActorId, EdgeId, Iota, Namespace, NodeId, NodeMergeState, NodeRecord, RefId};
++
++use crate::codec::{self, *};
++use crate::error::{Error, Result};
++
++/// Statement-caching wrapper around one connection.
++pub struct Repo<'c, 'd> {
++    conn: &'c Connection<'d>,
++    cache: RefCell<HashMap<String, PreparedStatement>>,
++}
++
++/// One row of `PimNamespace`.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct NamespaceRow {
++    pub name: Namespace,
++    pub max_lamport: u64,
++    pub events: u64,
++}
++
++/// A stored request receipt.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct RequestRow {
++    pub id: String,
++    pub digest: String,
++    pub commit_seq: u64,
++    pub outcome: serde_json::Value,
++}
++
++/// A stored commit record.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct CommitRow {
++    pub seq: u64,
++    pub kind: String,
++    pub request_id: Option<String>,
++    pub events: u64,
++    pub lamport: u64,
++    pub namespaces: Vec<Namespace>,
++    pub committed_at: i64,
++}
++
++const NODE_COLS: &str = "n.id, n.ns, n.kind, n.status, n.created_lamport, n.created_replica, \
++    n.created_at, n.closed_at, n.close_reason, n.tombstoned, n.status_lamport, n.status_replica";
++const EDGE_COLS: &str = "e.id, e.from_id, e.to_id, e.type, e.props, e.lamport, e.replica, e.live";
++
++fn ids_param(ids: &[NodeId]) -> Value {
++    Value::List(
++        LogicalType::String,
++        ids.iter().map(|i| Value::String(i.to_hex())).collect(),
++    )
++}
++
++fn node_id(s: &str) -> Result<NodeId> {
++    NodeId::parse(s).map_err(|e| Error::Decode(format!("node id: {e}")))
++}
++
++fn edge_id(s: &str) -> Result<EdgeId> {
++    EdgeId::parse(s).map_err(|e| Error::Decode(format!("edge id: {e}")))
++}
++
++fn ref_id(s: &str) -> Result<RefId> {
++    RefId::parse(s).map_err(|e| Error::Decode(format!("ref id: {e}")))
++}
++
++fn props_text(p: &Props) -> String {
++    json_text(&serde_json::to_value(p).expect("props serialize"))
++}
++
++fn parse_props(s: &str) -> Result<Props> {
++    serde_json::from_str(s).map_err(|e| Error::Decode(format!("edge props: {e}")))
++}
++
++/// Decode an edge from `EDGE_COLS` starting at column `o`; `None` for an
++/// edge tombstone row (no live data).
++fn edge_row(row: &[Value], o: usize) -> Result<(EdgeId, Stamp, bool, Option<Edge>)> {
++    let id = edge_id(&get_s(row, o, "edge id")?)?;
++    let stamp = req_stamp(row, o + 5, o + 6, "edge stamp")?;
++    let live = get_b(row, o + 7, "edge live")?;
++    let edge = if live {
++        Some(Edge {
++            id,
++            from: node_id(
++                &get_opt_s(row, o + 1, "edge from")?
++                    .ok_or_else(|| Error::Decode("live edge without from".into()))?,
++            )?,
++            to: node_id(
++                &get_opt_s(row, o + 2, "edge to")?
++                    .ok_or_else(|| Error::Decode("live edge without to".into()))?,
++            )?,
++            ty: get_opt_s(row, o + 3, "edge type")?
++                .ok_or_else(|| Error::Decode("live edge without type".into()))?,
++            props: parse_props(&get_opt_s(row, o + 4, "edge props")?.unwrap_or("{}".into()))?,
++        })
++    } else {
++        None
++    };
++    Ok((id, stamp, live, edge))
++}
++
++impl<'c, 'd> Repo<'c, 'd> {
++    pub fn new(conn: &'c Connection<'d>) -> Self {
++        Self {
++            conn,
++            cache: RefCell::new(HashMap::new()),
++        }
++    }
++
++    /// Execute a statement (prepared once per connection) and collect rows.
++    pub fn run(&self, q: &str, params: Vec<(&str, Value)>) -> Result<Vec<Vec<Value>>> {
++        let mut cache = self.cache.borrow_mut();
++        if !cache.contains_key(q) {
++            let st = self.conn.prepare(q)?;
++            cache.insert(q.to_string(), st);
++        }
++        let st = cache.get_mut(q).expect("inserted above");
++        let res = self.conn.execute(st, params)?;
++        Ok(res.collect())
++    }
++
++    /// Execute an unparameterised control statement (BEGIN/COMMIT/DDL).
++    pub fn control(&self, q: &str) -> Result<()> {
++        self.conn.query(q)?;
++        Ok(())
++    }
++
++    // ---- metadata --------------------------------------------------------
++
++    pub fn metadata(&self) -> Result<BTreeMap<String, String>> {
++        let mut out = BTreeMap::new();
++        for row in self.run("MATCH (m:PimStoreMeta) RETURN m.key, m.value", vec![])? {
++            out.insert(get_s(&row, 0, "meta key")?, get_s(&row, 1, "meta value")?);
++        }
++        Ok(out)
++    }
++
++    pub fn put_meta(&self, key: &str, value: &str) -> Result<()> {
++        self.run(
++            "CREATE (:PimStoreMeta {key: $k, value: $v})",
++            vec![("k", s(key)), ("v", s(value))],
++        )?;
++        Ok(())
++    }
++
++    // ---- namespaces, clocks, commits, requests -------------------------
++
++    pub fn namespaces(&self) -> Result<Vec<NamespaceRow>> {
++        let mut out = Vec::new();
++        for row in self.run(
++            "MATCH (n:PimNamespace) RETURN n.name, n.max_lamport, n.events",
++            vec![],
++        )? {
++            out.push(NamespaceRow {
++                name: Namespace::new(get_s(&row, 0, "ns name")?),
++                max_lamport: get_u(&row, 1, "ns max_lamport")?,
++                events: get_u(&row, 2, "ns events")?,
++            });
++        }
++        out.sort_by(|a, b| a.name.cmp(&b.name));
++        Ok(out)
++    }
++
++    /// Highest committed lamport across all namespaces (0 when empty).
++    pub fn committed_lamport(&self) -> Result<u64> {
++        Ok(self
++            .namespaces()?
++            .iter()
++            .map(|n| n.max_lamport)
++            .max()
++            .unwrap_or(0))
++    }
++
++    /// Advance namespace clocks/counts by a batch of newly stored events.
++    pub fn bump_namespaces(&self, added: &BTreeMap<Namespace, (u64, u64)>) -> Result<()> {
++        let current: BTreeMap<Namespace, NamespaceRow> = self
++            .namespaces()?
++            .into_iter()
++            .map(|r| (r.name.clone(), r))
++            .collect();
++        for (ns, (max_lamport, count)) in added {
++            match current.get(ns) {
++                Some(row) => {
++                    self.run(
++                        "MATCH (n:PimNamespace {name: $name}) SET n.max_lamport = $m, n.events = $e",
++                        vec![
++                            ("name", s(ns.as_str())),
++                            ("m", u(row.max_lamport.max(*max_lamport))),
++                            ("e", u(row.events + count)),
++                        ],
++                    )?;
++                }
++                None => {
++                    self.run(
++                        "CREATE (:PimNamespace {name: $name, max_lamport: $m, events: $e})",
++                        vec![
++                            ("name", s(ns.as_str())),
++                            ("m", u(*max_lamport)),
++                            ("e", u(*count)),
++                        ],
++                    )?;
++                }
++            }
++        }
++        Ok(())
++    }
++
++    pub fn next_commit_seq(&self) -> Result<u64> {
++        let rows = self.run("MATCH (c:PimCommit) RETURN max(c.seq)", vec![])?;
++        let cur = match rows.first() {
++            Some(r) => get_opt_u(r, 0, "max commit seq")?,
++            None => None,
++        };
++        Ok(cur.map_or(1, |c| c + 1))
++    }
++
++    pub fn insert_commit(&self, c: &CommitRow) -> Result<()> {
++        let nss: Vec<&str> = c.namespaces.iter().map(Namespace::as_str).collect();
++        self.run(
++            "CREATE (:PimCommit {seq: $seq, kind: $kind, request_id: $rid, events: $ev, \
++             lamport: $l, namespaces: $nss, committed_at: $at})",
++            vec![
++                ("seq", u(c.seq)),
++                ("kind", s(c.kind.as_str())),
++                ("rid", opt_s(c.request_id.clone())),
++                ("ev", u(c.events)),
++                ("l", u(c.lamport)),
++                ("nss", s(serde_json::to_string(&nss).expect("serialize"))),
++                ("at", i(c.committed_at)),
++            ],
++        )?;
++        Ok(())
++    }
++
++    pub fn commits(&self) -> Result<Vec<CommitRow>> {
++        let mut out = Vec::new();
++        for row in self.run(
++            "MATCH (c:PimCommit) RETURN c.seq, c.kind, c.request_id, c.events, c.lamport, \
++             c.namespaces, c.committed_at ORDER BY c.seq",
++            vec![],
++        )? {
++            let nss: Vec<String> = serde_json::from_str(&get_s(&row, 5, "commit namespaces")?)
++                .map_err(|e| Error::Decode(format!("commit namespaces: {e}")))?;
++            out.push(CommitRow {
++                seq: get_u(&row, 0, "commit seq")?,
++                kind: get_s(&row, 1, "commit kind")?,
++                request_id: get_opt_s(&row, 2, "commit request")?,
++                events: get_u(&row, 3, "commit events")?,
++                lamport: get_u(&row, 4, "commit lamport")?,
++                namespaces: nss.into_iter().map(Namespace::new).collect(),
++                committed_at: get_i(&row, 6, "commit at")?,
++            });
++        }
++        Ok(out)
++    }
++
++    pub fn request(&self, id: &str) -> Result<Option<RequestRow>> {
++        let rows = self.run(
++            "MATCH (r:PimRequest {id: $id}) RETURN r.id, r.digest, r.commit_seq, r.outcome",
++            vec![("id", s(id))],
++        )?;
++        match rows.first() {
++            None => Ok(None),
++            Some(row) => Ok(Some(RequestRow {
++                id: get_s(row, 0, "request id")?,
++                digest: get_s(row, 1, "request digest")?,
++                commit_seq: get_u(row, 2, "request commit")?,
++                outcome: parse_json(&get_s(row, 3, "request outcome")?)?,
++            })),
++        }
++    }
++
++    pub fn insert_request(&self, r: &RequestRow) -> Result<()> {
++        self.run(
++            "CREATE (:PimRequest {id: $id, digest: $d, commit_seq: $c, outcome: $o})",
++            vec![
++                ("id", s(r.id.as_str())),
++                ("d", s(r.digest.as_str())),
++                ("c", u(r.commit_seq)),
++                ("o", s(json_text(&r.outcome))),
++            ],
++        )?;
++        Ok(())
++    }
++
++    // ---- events (authority) ----------------------------------------------
++
++    /// The stored payload at an event identity key, if occupied.
++    pub fn event_payload(&self, key: &str) -> Result<Option<String>> {
++        let rows = self.run(
++            "MATCH (e:PimEvent {key: $k}) RETURN e.payload",
++            vec![("k", s(key))],
++        )?;
++        rows.first()
++            .map(|r| get_s(r, 0, "event payload"))
++            .transpose()
++    }
++
++    pub fn insert_event(&self, iota: &Iota, commit_seq: u64, ord: u64) -> Result<()> {
++        let op = serde_json::to_value(&iota.op).expect("op serializes");
++        let tag = op
++            .get("op")
++            .and_then(|t| t.as_str())
++            .unwrap_or_default()
++            .to_string();
++        self.run(
++            "CREATE (:PimEvent {key: $k, ns: $ns, lamport: $l, replica: $r, at: $at, target: $t, \
++             op: $op, payload: $p, commit_seq: $c, ord: $o})",
++            vec![
++                ("k", s(codec::event_key(iota))),
++                ("ns", s(iota.ns.as_str())),
++                ("l", u(iota.lamport)),
++                ("r", s(iota.replica.as_str())),
++                ("at", i(iota.at)),
++                ("t", s(iota.target.to_hex())),
++                ("op", s(tag)),
++                ("p", s(codec::event_payload(iota))),
++                ("c", u(commit_seq)),
++                ("o", u(ord)),
++            ],
++        )?;
++        Ok(())
++    }
++
++    /// Every original event, optionally of one namespace, sorted by
++    /// `(lamport, replica)` (the journal replay order). Each payload is
++    /// strictly decoded and its identity key re-checked against the decoded
++    /// event; a mismatch is a damaged journal, never skipped.
++    pub fn events(&self, ns: Option<&Namespace>) -> Result<Vec<Iota>> {
++        let rows = match ns {
++            Some(ns) => self.run(
++                "MATCH (e:PimEvent) WHERE e.ns = $ns RETURN e.key, e.payload",
++                vec![("ns", s(ns.as_str()))],
++            )?,
++            None => self.run("MATCH (e:PimEvent) RETURN e.key, e.payload", vec![])?,
++        };
++        let mut out = Vec::with_capacity(rows.len());
++        for row in rows {
++            let key = get_s(&row, 0, "event key")?;
++            let iota = codec::decode_event(&get_s(&row, 1, "event payload")?)?;
++            if codec::event_key(&iota) != key {
++                return Err(Error::Decode(format!(
++                    "event at {key} decodes to a different identity"
++                )));
++            }
++            out.push(iota);
++        }
++        pim_core::journal::sort_iotas(&mut out);
++        Ok(out)
++    }
++
++    pub fn event_count(&self) -> Result<u64> {
++        let rows = self.run("MATCH (e:PimEvent) RETURN count(e)", vec![])?;
++        match rows.first().and_then(|r| r.first()) {
++            Some(Value::Int64(n)) => Ok(*n as u64),
++            Some(Value::UInt64(n)) => Ok(*n),
++            other => Err(Error::Decode(format!("event count {other:?}"))),
++        }
++    }
++
++    // ---- graph reads -------------------------------------------------------
++
++    /// Complete reducer records (visible node + hidden merge state) for
++    /// `ids` (or every record), skeletons included. Anchor rows are not
++    /// records.
++    pub fn records(&self, ids: Option<&[NodeId]>) -> Result<BTreeMap<NodeId, NodeRecord>> {
++        if ids.is_some_and(<[NodeId]>::is_empty) {
++            return Ok(BTreeMap::new());
++        }
++        let (filter, params) = match ids {
++            Some(ids) => (" WHERE n.id IN $ids", vec![("ids", ids_param(ids))]),
++            None => ("", vec![]),
++        };
++        let p = || params.clone();
++        let mut recs: BTreeMap<NodeId, NodeRecord> = BTreeMap::new();
++        let node_q = format!(
++            "MATCH (n:PimNode){} RETURN {NODE_COLS}",
++            if filter.is_empty() {
++                " WHERE n.has_record".to_string()
++            } else {
++                format!("{filter} AND n.has_record")
++            }
++        );
++        for row in self.run(&node_q, p())? {
++            let id = node_id(&get_s(&row, 0, "node id")?)?;
++            let created = get_stamp(&row, 4, 5, "node created")?;
++            let node = Node {
++                id,
++                ns: Namespace::new(get_s(&row, 1, "node ns")?),
++                kind: get_s(&row, 2, "node kind")?,
++                status: get_s(&row, 3, "node status")?,
++                labels: BTreeSet::new(),
++                props: Props::new(),
++                edges_out: Vec::new(),
++                refs: Vec::new(),
++                comments: Vec::new(),
++                created_at: get_i(&row, 6, "node created_at")?,
++                closed_at: get_opt_i(&row, 7, "node closed_at")?,
++                close_reason: get_opt_s(&row, 8, "node close_reason")?,
++                tombstoned: get_b(&row, 9, "node tombstoned")?,
++                gate_resolved_by: Vec::new(),
++            };
++            let state = NodeMergeState {
++                created,
++                status_stamp: get_stamp(&row, 10, 11, "node status stamp")?,
++                ..NodeMergeState::default()
++            };
++            recs.insert(id, NodeRecord { node, state });
++        }
++        let missing = |id: &NodeId| Error::Decode(format!("child row of unknown node {id}"));
++
++        for row in self.run(
++            &format!(
++                "MATCH (n:PimNode)-[:HasProp]->(p:PimProp){filter} \
++                 RETURN n.id, p.field, p.value, p.lamport, p.replica"
++            ),
++            p(),
++        )? {
++            let id = node_id(&get_s(&row, 0, "prop node")?)?;
++            let rec = recs.get_mut(&id).ok_or_else(|| missing(&id))?;
++            let field = get_s(&row, 1, "prop field")?;
++            if let Some(v) = get_opt_s(&row, 2, "prop value")? {
++                rec.node.props.insert(field.clone(), parse_json(&v)?);
++            }
++            if let Some(st) = get_stamp(&row, 3, 4, "prop stamp")? {
++                rec.state.field_stamps.insert(field, st);
++            }
++        }
++        for row in self.run(
++            &format!(
++                "MATCH (n:PimNode)-[:HasLabel]->(l:PimLabel){filter} \
++                 RETURN n.id, l.label, l.lamport, l.replica, l.live"
++            ),
++            p(),
++        )? {
++            let id = node_id(&get_s(&row, 0, "label node")?)?;
++            let rec = recs.get_mut(&id).ok_or_else(|| missing(&id))?;
++            let label = get_s(&row, 1, "label")?;
++            let live = get_b(&row, 4, "label live")?;
++            if live {
++                rec.node.labels.insert(label.clone());
++            }
++            rec.state
++                .labels
++                .insert(label, (req_stamp(&row, 2, 3, "label stamp")?, live));
++        }
++        for row in self.run(
++            &format!("MATCH (n:PimNode)-[:HasEdge]->(e:PimEdge){filter} RETURN n.id, {EDGE_COLS}"),
++            p(),
++        )? {
++            let id = node_id(&get_s(&row, 0, "edge owner")?)?;
++            let rec = recs.get_mut(&id).ok_or_else(|| missing(&id))?;
++            let (eid, stamp, live, edge) = edge_row(&row, 1)?;
++            rec.state.edges.insert(eid, (stamp, live));
++            if let Some(e) = edge {
++                rec.node.edges_out.push(e);
++            }
++        }
++        for row in self.run(
++            &format!(
++                "MATCH (n:PimNode)-[:HasRef]->(r:PimRef){filter} \
++                 RETURN n.id, r.id, r.kind, r.target, r.role, r.lamport, r.replica, r.live"
++            ),
++            p(),
++        )? {
++            let id = node_id(&get_s(&row, 0, "ref node")?)?;
++            let rec = recs.get_mut(&id).ok_or_else(|| missing(&id))?;
++            let rid = ref_id(&get_s(&row, 1, "ref id")?)?;
++            let live = get_b(&row, 7, "ref live")?;
++            rec.state
++                .refs
++                .insert(rid, (req_stamp(&row, 5, 6, "ref stamp")?, live));
++            if live {
++                let kind: RefKind = serde_json::from_str(
++                    &get_opt_s(&row, 2, "ref kind")?
++                        .ok_or_else(|| Error::Decode("live ref without kind".into()))?,
++                )
++                .map_err(|e| Error::Decode(format!("ref kind: {e}")))?;
++                rec.node.refs.push(ExternalRef {
++                    id: rid,
++                    kind,
++                    target: get_opt_s(&row, 3, "ref target")?
++                        .ok_or_else(|| Error::Decode("live ref without target".into()))?,
++                    role: get_opt_s(&row, 4, "ref role")?,
++                });
++            }
++        }
++        for row in self.run(
++            &format!(
++                "MATCH (n:PimNode)-[:HasComment]->(c:PimComment){filter} \
++                 RETURN n.id, c.lamport, c.replica, c.at, c.by, c.body"
++            ),
++            p(),
++        )? {
++            let id = node_id(&get_s(&row, 0, "comment node")?)?;
++            let rec = recs.get_mut(&id).ok_or_else(|| missing(&id))?;
++            let stamp = req_stamp(&row, 1, 2, "comment stamp")?;
++            rec.state.comments.insert(stamp.clone());
++            rec.node.comments.push(Comment {
++                stamp,
++                at: get_i(&row, 3, "comment at")?,
++                by: get_opt_s(&row, 4, "comment by")?.map(ActorId::new),
++                body: get_s(&row, 5, "comment body")?,
++            });
++        }
++        for row in self.run(
++            &format!(
++                "MATCH (n:PimNode)-[:HasGate]->(g:PimGate){filter} \
++                 RETURN n.id, g.lamport, g.replica, g.by"
++            ),
++            p(),
++        )? {
++            let id = node_id(&get_s(&row, 0, "gate node")?)?;
++            let rec = recs.get_mut(&id).ok_or_else(|| missing(&id))?;
++            rec.state.gates.insert(
++                req_stamp(&row, 1, 2, "gate stamp")?,
++                ActorId::new(get_s(&row, 3, "gate by")?),
++            );
++        }
++        for rec in recs.values_mut() {
++            rec.node.edges_out.sort_by_key(|a| a.id);
++            rec.node.refs.sort_by_key(|a| a.id);
++            rec.node.comments.sort_by(|a, b| a.stamp.cmp(&b.stamp));
++            rec.node.gate_resolved_by = rec.state.gates.values().cloned().collect();
++        }
++        Ok(recs)
++    }
++
++    pub fn record(&self, id: &NodeId) -> Result<Option<NodeRecord>> {
++        Ok(self.records(Some(std::slice::from_ref(id)))?.remove(id))
++    }
++
++    /// Ids of visible (created) records with id > `after`, optionally in
++    /// `ns`, in id order, at most `limit`.
++    pub fn scan_ids(
++        &self,
++        ns: Option<&Namespace>,
++        after: Option<&NodeId>,
++        limit: usize,
++    ) -> Result<Vec<NodeId>> {
++        let mut q =
++            String::from("MATCH (n:PimNode) WHERE n.has_record AND n.created_lamport IS NOT NULL");
++        let mut params = Vec::new();
++        if let Some(ns) = ns {
++            q.push_str(" AND n.ns = $ns");
++            params.push(("ns", s(ns.as_str())));
++        }
++        if let Some(after) = after {
++            q.push_str(" AND n.id > $after");
++            params.push(("after", s(after.to_hex())));
++        }
++        q.push_str(&format!(" RETURN n.id ORDER BY n.id LIMIT {limit}"));
++        self.run(&q, params)?
++            .iter()
++            .map(|r| node_id(&get_s(r, 0, "scan id")?))
++            .collect()
++    }
++
++    /// Live outgoing edges of `id`, sorted by edge id.
++    pub fn outgoing(&self, id: &NodeId) -> Result<Vec<Edge>> {
++        let mut out = Vec::new();
++        for row in self.run(
++            &format!(
++                "MATCH (n:PimNode {{id: $id}})-[:HasEdge]->(e:PimEdge) WHERE e.live \
++                 RETURN n.id, {EDGE_COLS}"
++            ),
++            vec![("id", s(id.to_hex()))],
++        )? {
++            if let (_, _, _, Some(e)) = edge_row(&row, 1)? {
++                out.push(e);
++            }
++        }
++        out.sort_by_key(|a| a.id);
++        Ok(out)
++    }
++
++    /// Live edges whose target is `id`, with their owner, sorted by
++    /// `(owner, edge id)`. Uses native `EdgeTo` adjacency (incoming index).
++    pub fn incoming(&self, id: &NodeId) -> Result<Vec<(NodeId, Edge)>> {
++        let mut out = Vec::new();
++        for row in self.run(
++            &format!(
++                "MATCH (e:PimEdge)-[:EdgeTo]->(t:PimNode {{id: $id}}) WHERE e.live \
++                 RETURN e.owner, {EDGE_COLS}"
++            ),
++            vec![("id", s(id.to_hex()))],
++        )? {
++            let owner = node_id(&get_s(&row, 0, "edge owner")?)?;
++            if let (_, _, _, Some(e)) = edge_row(&row, 1)? {
++                out.push((owner, e));
++            }
++        }
++        out.sort_by_key(|a| (a.0, a.1.id));
++        Ok(out)
++    }
++
++    // ---- graph writes ------------------------------------------------------
++
++    /// Persist `rec`, given the stored `base` (None when the node has no
++    /// record yet). Writes only what changed. Rows are never deleted:
++    /// tombstoned edges/refs/labels remain as merge state.
++    pub fn upsert_record(&self, base: Option<&NodeRecord>, rec: &NodeRecord) -> Result<()> {
++        let id = rec.node.id;
++        let idh = id.to_hex();
++        let n = &rec.node;
++        let st = &rec.state;
++        let scalars_changed = base.is_none_or(|b| {
++            b.node.ns != n.ns
++                || b.node.kind != n.kind
++                || b.node.status != n.status
++                || b.state.created != st.created
++                || b.node.created_at != n.created_at
++                || b.node.closed_at != n.closed_at
++                || b.node.close_reason != n.close_reason
++                || b.node.tombstoned != n.tombstoned
++                || b.state.status_stamp != st.status_stamp
++        });
++        if scalars_changed {
++            let (cl, cr) = stamp_params(st.created.as_ref());
++            let (sl, sr) = stamp_params(st.status_stamp.as_ref());
++            self.run(
++                "MERGE (n:PimNode {id: $id}) SET n.has_record = true, n.ns = $ns, \
++                 n.kind = $kind, n.status = $status, n.created_lamport = $cl, \
++                 n.created_replica = $cr, n.created_at = $ca, n.closed_at = $xa, \
++                 n.close_reason = $xr, n.tombstoned = $tb, n.status_lamport = $sl, \
++                 n.status_replica = $sr",
++                vec![
++                    ("id", s(idh.as_str())),
++                    ("ns", s(n.ns.as_str())),
++                    ("kind", s(n.kind.as_str())),
++                    ("status", s(n.status.as_str())),
++                    ("cl", cl),
++                    ("cr", cr),
++                    ("ca", i(n.created_at)),
++                    ("xa", opt_i(n.closed_at)),
++                    ("xr", opt_s(n.close_reason.clone())),
++                    ("tb", b(n.tombstoned)),
++                    ("sl", sl),
++                    ("sr", sr),
++                ],
++            )?;
++        }
++
++        // Properties: value + per-field winning stamp.
++        let fields: BTreeSet<&String> = n.props.keys().chain(st.field_stamps.keys()).collect();
++        for field in fields {
++            let new = (n.props.get(field), st.field_stamps.get(field));
++            let old = base.map(|b| (b.node.props.get(field), b.state.field_stamps.get(field)));
++            if old == Some(new) {
++                continue;
++            }
++            let k = key(&[&idh, field]);
++            let (l, r) = stamp_params(new.1);
++            let v = opt_s(new.0.map(json_text));
++            if old.is_none_or(|(v, s)| v.is_none() && s.is_none()) {
++                self.run(
++                    "MATCH (n:PimNode {id: $id}) CREATE (n)-[:HasProp]->(:PimProp {key: $k, \
++                     field: $f, value: $v, lamport: $l, replica: $r})",
++                    vec![
++                        ("id", s(idh.as_str())),
++                        ("k", s(k)),
++                        ("f", s(field.as_str())),
++                        ("v", v),
++                        ("l", l),
++                        ("r", r),
++                    ],
++                )?;
++            } else {
++                self.run(
++                    "MATCH (p:PimProp {key: $k}) SET p.value = $v, p.lamport = $l, p.replica = $r",
++                    vec![("k", s(k)), ("v", v), ("l", l), ("r", r)],
++                )?;
++            }
++        }
++
++        // Labels: membership + tombstones.
++        for (label, (stamp, live)) in &st.labels {
++            let old = base.and_then(|b| b.state.labels.get(label));
++            if old == Some(&(stamp.clone(), *live)) {
++                continue;
++            }
++            let k = key(&[&idh, label]);
++            let (l, r) = stamp_params(Some(stamp));
++            if old.is_none() {
++                self.run(
++                    "MATCH (n:PimNode {id: $id}) CREATE (n)-[:HasLabel]->(:PimLabel {key: $k, \
++                     label: $label, lamport: $l, replica: $r, live: $live})",
++                    vec![
++                        ("id", s(idh.as_str())),
++                        ("k", s(k)),
++                        ("label", s(label.as_str())),
++                        ("l", l),
++                        ("r", r),
++                        ("live", b(*live)),
++                    ],
++                )?;
++            } else {
++                self.run(
++                    "MATCH (x:PimLabel {key: $k}) SET x.lamport = $l, x.replica = $r, x.live = $live",
++                    vec![("k", s(k)), ("l", l), ("r", r), ("live", b(*live))],
++                )?;
++            }
++        }
++
++        // Edges: explicit PIM edge ids; tombstones kept; native EdgeTo
++        // adjacency only for live edges.
++        let find_edge = |node: &Node, eid: &EdgeId| {
++            node.edges_out
++                .binary_search_by(|e| e.id.cmp(eid))
++                .ok()
++                .map(|i| node.edges_out[i].clone())
++        };
++        for (eid, (stamp, live)) in &st.edges {
++            let data = if *live { find_edge(n, eid) } else { None };
++            let old = base.and_then(|b| {
++                b.state
++                    .edges
++                    .get(eid)
++                    .map(|m| (m.clone(), if m.1 { find_edge(&b.node, eid) } else { None }))
++            });
++            if old.as_ref() == Some(&((stamp.clone(), *live), data.clone())) {
++                continue;
++            }
++            let ehex = eid.to_hex();
++            let k = key(&[&idh, &ehex]);
++            let (l, r) = stamp_params(Some(stamp));
++            let params = |extra: bool| {
++                let mut p = vec![
++                    ("k", s(k.as_str())),
++                    ("from", opt_s(data.as_ref().map(|e| e.from.to_hex()))),
++                    ("to", opt_s(data.as_ref().map(|e| e.to.to_hex()))),
++                    ("ty", opt_s(data.as_ref().map(|e| e.ty.clone()))),
++                    ("props", opt_s(data.as_ref().map(|e| props_text(&e.props)))),
++                    ("l", l.clone()),
++                    ("r", r.clone()),
++                    ("live", b(*live)),
++                ];
++                if extra {
++                    p.push(("id", s(idh.as_str())));
++                    p.push(("eid", s(ehex.as_str())));
++                }
++                p
++            };
++            if old.is_none() {
++                self.run(
++                    "MATCH (n:PimNode {id: $id}) CREATE (n)-[:HasEdge]->(:PimEdge {key: $k, \
++                     id: $eid, owner: $id, from_id: $from, to_id: $to, type: $ty, props: $props, \
++                     lamport: $l, replica: $r, live: $live})",
++                    params(true),
++                )?;
++            } else {
++                self.run(
++                    "MATCH (e:PimEdge {key: $k}) SET e.from_id = $from, e.to_id = $to, \
++                     e.type = $ty, e.props = $props, e.lamport = $l, e.replica = $r, e.live = $live",
++                    params(false),
++                )?;
++                self.run(
++                    "MATCH (e:PimEdge {key: $k})-[x:EdgeTo]->() DELETE x",
++                    vec![("k", s(k.as_str()))],
++                )?;
++            }
++            if let Some(e) = &data {
++                self.run(
++                    "MERGE (t:PimNode {id: $to}) ON CREATE SET t.has_record = false",
++                    vec![("to", s(e.to.to_hex()))],
++                )?;
++                self.run(
++                    "MATCH (e:PimEdge {key: $k}), (t:PimNode {id: $to}) CREATE (e)-[:EdgeTo]->(t)",
++                    vec![("k", s(k.as_str())), ("to", s(e.to.to_hex()))],
++                )?;
++            }
++        }
++
++        // External references.
++        let find_ref = |node: &Node, rid: &RefId| {
++            node.refs
++                .binary_search_by(|x| x.id.cmp(rid))
++                .ok()
++                .map(|i| node.refs[i].clone())
++        };
++        for (rid, (stamp, live)) in &st.refs {
++            let data = if *live { find_ref(n, rid) } else { None };
++            let old = base.and_then(|b| {
++                b.state
++                    .refs
++                    .get(rid)
++                    .map(|m| (m.clone(), if m.1 { find_ref(&b.node, rid) } else { None }))
++            });
++            if old.as_ref() == Some(&((stamp.clone(), *live), data.clone())) {
++                continue;
++            }
++            let rhex = rid.to_hex();
++            let k = key(&[&idh, &rhex]);
++            let (l, r) = stamp_params(Some(stamp));
++            let mut p = vec![
++                ("k", s(k.as_str())),
++                (
++                    "kind",
++                    opt_s(
++                        data.as_ref()
++                            .map(|x| serde_json::to_string(&x.kind).expect("serialize")),
++                    ),
++                ),
++                ("target", opt_s(data.as_ref().map(|x| x.target.clone()))),
++                ("role", opt_s(data.as_ref().and_then(|x| x.role.clone()))),
++                ("l", l),
++                ("r", r),
++                ("live", b(*live)),
++            ];
++            if old.is_none() {
++                p.push(("id", s(idh.as_str())));
++                p.push(("rid", s(rhex.as_str())));
++                self.run(
++                    "MATCH (n:PimNode {id: $id}) CREATE (n)-[:HasRef]->(:PimRef {key: $k, \
++                     id: $rid, kind: $kind, target: $target, role: $role, lamport: $l, \
++                     replica: $r, live: $live})",
++                    p,
++                )?;
++            } else {
++                self.run(
++                    "MATCH (x:PimRef {key: $k}) SET x.kind = $kind, x.target = $target, \
++                     x.role = $role, x.lamport = $l, x.replica = $r, x.live = $live",
++                    p,
++                )?;
++            }
++        }
++
++        // Comments (insert-only, dedup by stamp).
++        for c in &n.comments {
++            if base.is_some_and(|b| b.state.comments.contains(&c.stamp)) {
++                continue;
++            }
++            let lam = c.stamp.lamport.to_string();
++            self.run(
++                "MATCH (n:PimNode {id: $id}) CREATE (n)-[:HasComment]->(:PimComment {key: $k, \
++                 lamport: $l, replica: $r, at: $at, by: $by, body: $body})",
++                vec![
++                    ("id", s(idh.as_str())),
++                    ("k", s(key(&[&idh, &lam, c.stamp.replica.as_str()]))),
++                    ("l", u(c.stamp.lamport)),
++                    ("r", s(c.stamp.replica.as_str())),
++                    ("at", i(c.at)),
++                    ("by", opt_s(c.by.as_ref().map(|a| a.as_str().to_string()))),
++                    ("body", s(c.body.as_str())),
++                ],
++            )?;
++        }
++
++        // Gate resolutions.
++        for (stamp, by) in &st.gates {
++            let old = base.and_then(|b| b.state.gates.get(stamp));
++            if old == Some(by) {
++                continue;
++            }
++            let lam = stamp.lamport.to_string();
++            let k = key(&[&idh, &lam, stamp.replica.as_str()]);
++            if old.is_none() {
++                self.run(
++                    "MATCH (n:PimNode {id: $id}) CREATE (n)-[:HasGate]->(:PimGate {key: $k, \
++                     lamport: $l, replica: $r, by: $by})",
++                    vec![
++                        ("id", s(idh.as_str())),
++                        ("k", s(k)),
++                        ("l", u(stamp.lamport)),
++                        ("r", s(stamp.replica.as_str())),
++                        ("by", s(by.as_str())),
++                    ],
++                )?;
++            } else {
++                self.run(
++                    "MATCH (g:PimGate {key: $k}) SET g.by = $by",
++                    vec![("k", s(k)), ("by", s(by.as_str()))],
++                )?;
++            }
++        }
++        Ok(())
++    }
++
++    /// Delete every rebuildable graph row (nodes, children, adjacency).
++    /// Journal, commits, requests, namespaces and metadata are untouched.
++    pub fn clear_graph(&self) -> Result<()> {
++        for t in crate::schema::GRAPH_TABLES {
++            self.run(&format!("MATCH (x:{t}) DETACH DELETE x"), vec![])?;
++        }
++        Ok(())
++    }
++}
+diff --git a/crates/pim-ladybug/src/schema.rs b/crates/pim-ladybug/src/schema.rs
+index ccf93c4..d90f4f4 100644
+--- a/crates/pim-ladybug/src/schema.rs
++++ b/crates/pim-ladybug/src/schema.rs
+@@ -1,19 +1,83 @@
+-//! Schema scaffold.
++//! Physical schema.
+ //!
+-//! This is deliberately only the metadata table needed to prove native
+-//! construction and native/storage version reporting (plan step
+-//! `baseline-native`). The generic physical PIM schema — events, commits and
+-//! requests, namespaces, nodes/edges/labels/refs, merge metadata — and the
+-//! PIM-owned safe-open envelope are later plan steps (`ladybug-store`). A
+-//! scaffold store is NOT an admissible PIM store format.
++//! Two schemas live here:
++//!
++//! * the **scaffold** (`PimStoreMeta` only, schema version `0`) written by
++//!   [`crate::Engine`] for native construction evidence. A scaffold store is
++//!   NOT an admissible PIM store and [`crate::LadybugStore::open`] refuses it;
++//! * the **product store schema** ([`STORE_SCHEMA_VERSION`]) written by
++//!   [`crate::LadybugStore`]. It is generic: PIM node kinds, edge types,
++//!   labels, property names and values are data, never tables or columns,
++//!   so open app-defined kinds and properties need no DDL.
++//!
++//! # Product tables (schema version 1)
++//!
++//! All primary keys are PIM-owned stable identities. Native internal node /
++//! relationship ids are never exported or used for identity. Composite
++//! keys are the compact JSON array of their parts (unambiguous for any
++//! string content), e.g. a property key is `["<node hex>","<field>"]`.
++//!
++//! Authority (the journal) and admission metadata:
++//!
++//! | table | primary key | contents |
++//! |---|---|---|
++//! | `PimStoreMeta` | `key` | format, schema version, physical `store_uuid`, native library source / crate / storage version |
++//! | `PimNamespace` | `name` | per-namespace clock: highest committed lamport and event count |
++//! | `PimEvent` | `key` = `[ns, lamport, replica]` | one ORIGINAL iota: `payload` is its exact canonical JSON (all fields incl. `at`, sorted keys); `ns`, `lamport` (UINT64, never narrowed), `replica`, `at`, `target`, `op` tag are indexed copies for queries; `commit_seq`/`ord` record which commit wrote it, in issue order |
++//! | `PimCommit` | `seq` | one committed native transaction: kind (`command`/`import`/`rebuild`), request id, event count, published lamport, namespaces (first-write order), commit time |
++//! | `PimRequest` | `id` | client mutation-batch receipt: payload `digest`, `commit_seq` and the committed `outcome` JSON |
++//!
++//! Event identity follows the existing journal rule (`(ns, lamport,
++//! replica)` is unique). An identical event at an occupied key is an exact
++//! duplicate (idempotent import); a *different* event at an occupied key is
++//! refused as a conflict, never silently deduplicated.
++//!
++//! Rebuildable graph state (every row is derivable from `PimEvent` by the
++//! Rust reducer [`pim_core::reduce`]; together they persist the complete
++//! [`pim_core::NodeRecord`] — visible node AND hidden merge state):
++//!
++//! | table | primary key | contents |
++//! |---|---|---|
++//! | `PimNode` | `id` (hex) | `has_record` (false = adjacency anchor only), `ns`, `kind`, `status`, `created_*` (winning create stamp; NULL = skeleton, not visible), `created_at`, `closed_at`, `close_reason`, `tombstoned` (node tombstone), `status_*` (status winning stamp) |
++//! | `PimProp` | `[node, field]` | `value` (canonical JSON text of the exact `serde_json::Value`; NULL = no value) and the per-field winning stamp |
++//! | `PimLabel` | `[node, label]` | label membership: winning stamp and `live` (false = removed / membership tombstone) |
++//! | `PimEdge` | `[owner, edge id]` | explicit PIM edge id, `from`/`to`/`type`/`props` (JSON), winning stamp, `live` (false = edge tombstone; kept as merge state). Distinct parallel assertions with identical endpoints and type are distinct rows |
++//! | `PimRef` | `[node, ref id]` | external reference (`kind` JSON, `target`, `role`), winning stamp, `live` |
++//! | `PimComment` | `[node, lamport, replica]` | comment stamp, `at`, `by`, `body` (dedup by stamp) |
++//! | `PimGate` | `[node, lamport, replica]` | gate resolution stamp and resolver |
++//!
++//! Relationship tables (native adjacency; derived, never identity):
++//! `HasProp`, `HasLabel`, `HasEdge`, `HasRef`, `HasComment`, `HasGate`
++//! (`PimNode` → child row) and `EdgeTo` (`PimEdge` → target `PimNode`). An
++//! edge's target that has no record yet gets an anchor `PimNode` row
++//! (`has_record = false`) so incoming adjacency works for any target.
++//!
++//! Indexes: LadybugDB maintains a primary-key hash index on every node
++//! table and CSR adjacency on every relationship table. Point lookups are
++//! by primary key; outgoing edges, labels, props, refs, comments and gates
++//! are adjacency from the node's primary key; **incoming** adjacency is
++//! `EdgeTo` reversed from the target's primary key. Status, tombstones and
++//! provenance (`by`, comments, refs) are columns reached from the node.
++//! Namespace scans filter `PimNode.ns` and order by the primary key.
++//!
++//! Cross-namespace constraints: node ids are global (content hashes); a
++//! node's namespace is a column. Write-time admission (Rust,
++//! [`pim_core::admit`]) refuses mutations of a node through another
++//! namespace; edges may point to nodes in other namespaces, exactly as in
++//! the reference projection. Imported/replayed history is never re-admitted.
+ 
+-/// Format name recorded in every pim-ladybug store.
++/// Format name recorded in every pim-ladybug store (metadata + envelope).
+ pub const FORMAT_NAME: &str = "pim-ladybug";
+ 
+-/// Scaffold schema version. `0` marks a pre-product scaffold that later
+-/// admission code must refuse as a current PIM store.
++/// Scaffold schema version. `0` marks a pre-product scaffold that admission
++/// refuses as a current PIM store.
+ pub const SCAFFOLD_SCHEMA_VERSION: u32 = 0;
+ 
++/// Current product store schema version. Admission accepts exactly this
++/// version; older and newer versions are refused unchanged (no automatic
++/// migration).
++pub const STORE_SCHEMA_VERSION: u32 = 1;
++
+ /// Metadata table name.
+ pub const META_TABLE: &str = "PimStoreMeta";
+ 
+@@ -21,10 +85,58 @@ pub const META_TABLE: &str = "PimStoreMeta";
+ pub const SCAFFOLD_DDL: &[&str] =
+     &["CREATE NODE TABLE PimStoreMeta(key STRING, value STRING, PRIMARY KEY(key))"];
+ 
+-/// Metadata keys written at construction.
++/// DDL for the product store schema, in creation order.
++pub const STORE_DDL: &[&str] = &[
++    "CREATE NODE TABLE PimStoreMeta(key STRING, value STRING, PRIMARY KEY(key))",
++    "CREATE NODE TABLE PimNamespace(name STRING, max_lamport UINT64, events UINT64, PRIMARY KEY(name))",
++    "CREATE NODE TABLE PimEvent(key STRING, ns STRING, lamport UINT64, replica STRING, at INT64, \
++     target STRING, op STRING, payload STRING, commit_seq UINT64, ord UINT64, PRIMARY KEY(key))",
++    "CREATE NODE TABLE PimCommit(seq UINT64, kind STRING, request_id STRING, events UINT64, \
++     lamport UINT64, namespaces STRING, committed_at INT64, PRIMARY KEY(seq))",
++    "CREATE NODE TABLE PimRequest(id STRING, digest STRING, commit_seq UINT64, outcome STRING, \
++     PRIMARY KEY(id))",
++    "CREATE NODE TABLE PimNode(id STRING, has_record BOOL, ns STRING, kind STRING, status STRING, \
++     created_lamport UINT64, created_replica STRING, created_at INT64, closed_at INT64, \
++     close_reason STRING, tombstoned BOOL, status_lamport UINT64, status_replica STRING, \
++     PRIMARY KEY(id))",
++    "CREATE NODE TABLE PimProp(key STRING, field STRING, value STRING, lamport UINT64, \
++     replica STRING, PRIMARY KEY(key))",
++    "CREATE NODE TABLE PimLabel(key STRING, label STRING, lamport UINT64, replica STRING, \
++     live BOOL, PRIMARY KEY(key))",
++    "CREATE NODE TABLE PimEdge(key STRING, id STRING, owner STRING, from_id STRING, to_id STRING, \
++     type STRING, props STRING, lamport UINT64, replica STRING, live BOOL, PRIMARY KEY(key))",
++    "CREATE NODE TABLE PimRef(key STRING, id STRING, kind STRING, target STRING, role STRING, \
++     lamport UINT64, replica STRING, live BOOL, PRIMARY KEY(key))",
++    "CREATE NODE TABLE PimComment(key STRING, lamport UINT64, replica STRING, at INT64, \
++     by STRING, body STRING, PRIMARY KEY(key))",
++    "CREATE NODE TABLE PimGate(key STRING, lamport UINT64, replica STRING, by STRING, \
++     PRIMARY KEY(key))",
++    "CREATE REL TABLE HasProp(FROM PimNode TO PimProp)",
++    "CREATE REL TABLE HasLabel(FROM PimNode TO PimLabel)",
++    "CREATE REL TABLE HasEdge(FROM PimNode TO PimEdge)",
++    "CREATE REL TABLE EdgeTo(FROM PimEdge TO PimNode)",
++    "CREATE REL TABLE HasRef(FROM PimNode TO PimRef)",
++    "CREATE REL TABLE HasComment(FROM PimNode TO PimComment)",
++    "CREATE REL TABLE HasGate(FROM PimNode TO PimGate)",
++];
++
++/// Graph (rebuildable) node tables, children first: the order a verified
++/// rebuild clears them in.
++pub const GRAPH_TABLES: &[&str] = &[
++    "PimProp",
++    "PimLabel",
++    "PimEdge",
++    "PimRef",
++    "PimComment",
++    "PimGate",
++    "PimNode",
++];
++
++/// Metadata keys.
+ pub mod keys {
+     pub const FORMAT: &str = "format";
+     pub const SCHEMA_VERSION: &str = "schema_version";
++    pub const STORE_UUID: &str = "store_uuid";
+     pub const NATIVE_LIBRARY_SOURCE: &str = "native_library_source";
+     pub const NATIVE_CRATE_VERSION: &str = "native_crate_version";
+     pub const NATIVE_STORAGE_VERSION: &str = "native_storage_version";
+diff --git a/crates/pim-ladybug/src/store.rs b/crates/pim-ladybug/src/store.rs
+new file mode 100644
+index 0000000..09c341c
+--- /dev/null
++++ b/crates/pim-ladybug/src/store.rs
+@@ -0,0 +1,1326 @@
++//! [`LadybugStore`]: the authoritative journal and the rebuildable graph in
++//! one LadybugDB database, committed together in one native transaction.
++//!
++//! # Publication boundary
++//!
++//! A [`Session`] is one client's request context on a store: its own
++//! connection, writer replica, app spec / blocking edge types and
++//! transaction. A complete application command runs as one
++//! [`Transactional`] transaction:
++//!
++//! * `begin` takes the store's **writer lock** (write admission is
++//!   serialized per store, not globally; other stores are unaffected; the
++//!   wait is bounded and ends in `db_busy`, never a deadlock; readers are
++//!   never blocked) and
++//!   catches up to the current committed state: the session clock observes
++//!   the highest committed lamport, so clock allocation, event construction,
++//!   admission and reduction all run against current committed state.
++//! * Between `begin` and `commit`, every `apply` is admitted
++//!   ([`pim_core::admit`]) and reduced ([`pim_core::reduce`]) into a
++//!   transaction-owned overlay of the touched [`NodeRecord`]s only (never a
++//!   full graph copy), layered over committed native reads. A rejected batch
++//!   restores the overlay exactly. Savepoints snapshot the overlay.
++//! * `commit` writes, in **one native write transaction**: the original
++//!   events (identity-checked), namespace clocks, the changed graph rows of
++//!   every touched record (visible state AND hidden merge state, native
++//!   adjacency), the commit record and the request receipt. Only after the
++//!   native `COMMIT` succeeds is anything published (the session's
++//!   committed clock). On a rejected write, a native statement error (which
++//!   may already have aborted the native transaction) or a rollback, nothing
++//!   becomes visible and the original error is returned unchanged.
++//! * A failing native `COMMIT` statement is reported as
++//!   [`Error::CommitOutcomeUnknown`], distinct from a rejected write; the
++//!   request status ([`Session::request_status`]) or a retry with the same
++//!   request id resolves it.
++//!
++//! Reads outside a transaction run in a native read-only transaction, so a
++//! multi-statement read (a whole record) is one consistent snapshot even
++//! while another session commits.
++//!
++//! There is no permanent Rust [`pim_core::Projection`] on this path: reads
++//! are served from native tables. A transient projection exists only inside
++//! [`LadybugStore::rebuild`] / [`LadybugStore::verify`] (built from the
++//! journal, compared, dropped).
++//!
++//! Triggers ([`pim_core::trigger`]) are not dispatched by Ladybug sessions
++//! (they remain a reference-`Store` feature); front-end routing is a later
++//! plan step.
++
++use std::collections::{BTreeMap, BTreeSet, HashSet};
++use std::path::{Path, PathBuf};
++use std::sync::{Mutex, MutexGuard, OnceLock};
++use std::time::{SystemTime, UNIX_EPOCH};
++
++use lbug::{Connection, Database, SystemConfig};
++use pim_core::merge::Materializer;
++use pim_core::model::{Edge, Node};
++use pim_core::{
++    AppSpec, ApplyReport, Clock, CommitReport, EdgeId, GraphRead, Iota, MergeTable, Mutation,
++    Namespace, NodeId, NodeRecord, Projection, ReplicaId, SavepointId, Transactional, reduce,
++};
++
++use crate::codec;
++use crate::engine::{EngineConfig, wal_path};
++use crate::envelope::{self, Admitted, Envelope};
++use crate::error::{Error, Result};
++use crate::native::{self, NativeIdentity};
++use crate::repo::{CommitRow, Repo, RequestRow};
++use crate::schema::{self, keys};
++
++fn now_ms() -> i64 {
++    SystemTime::now()
++        .duration_since(UNIX_EPOCH)
++        .map(|d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
++        .unwrap_or(0)
++}
++
++/// Default bound on waiting for a store's writer lock.
++pub const DEFAULT_WRITER_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
++
++/// Canonical store paths open in this process: one Database object per
++/// canonical store (the native file lock only excludes other processes).
++fn open_registry() -> &'static Mutex<HashSet<PathBuf>> {
++    static REG: OnceLock<Mutex<HashSet<PathBuf>>> = OnceLock::new();
++    REG.get_or_init(|| Mutex::new(HashSet::new()))
++}
++
++struct Registration(PathBuf);
++
++impl Registration {
++    fn claim(path: &Path) -> Result<Self> {
++        let mut reg = open_registry().lock().unwrap_or_else(|p| p.into_inner());
++        if !reg.insert(path.to_path_buf()) {
++            return Err(Error::AlreadyOpen {
++                path: path.to_path_buf(),
++            });
++        }
++        Ok(Registration(path.to_path_buf()))
++    }
++}
++
++impl Drop for Registration {
++    fn drop(&mut self) {
++        let mut reg = open_registry().lock().unwrap_or_else(|p| p.into_inner());
++        reg.remove(&self.0);
++    }
++}
++
++/// Where a store lives.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub enum Location {
++    /// Process-local; discarded when the store is dropped. No envelope, no
++    /// cross-process durability.
++    Memory,
++    /// A persistent store directory (canonical path).
++    Persistent(PathBuf),
++}
++
++/// Test-only fault points (feature `fault-injection`).
++#[cfg(feature = "fault-injection")]
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Fault {
++    /// Inside the commit's native transaction, after the events and graph
++    /// rows were written, execute a genuinely failing native statement
++    /// (duplicate primary key), which aborts the native transaction.
++    NativeStatementAfterWrites,
++    /// Report the native COMMIT as failed after it actually succeeded (a
++    /// lost acknowledgement): the caller sees `CommitOutcomeUnknown`.
++    LostCommitAck,
++    /// Every native graph read fails with a genuine native error.
++    ReadFailure,
++}
++
++/// A committed request receipt, returned for an exact retry.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct RequestReceipt {
++    /// Client request id.
++    pub id: String,
++    /// Digest of the request payload.
++    pub digest: String,
++    /// Commit that recorded it.
++    pub commit_seq: u64,
++    /// The committed outcome.
++    pub outcome: serde_json::Value,
++}
++
++/// Status of a client request id.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub enum RequestStatus {
++    /// No commit recorded this request id.
++    Unknown,
++    /// Committed with this receipt.
++    Committed(RequestReceipt),
++}
++
++/// Result of a request-scoped command ([`Session::run_request`]).
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub enum RequestOutcome {
++    /// Executed and committed now.
++    Committed {
++        report: CommitReport,
++        outcome: serde_json::Value,
++    },
++    /// The same request (same id and digest) had already committed; its
++    /// stored outcome is returned and nothing was executed or written.
++    Replayed(RequestReceipt),
++}
++
++/// Result of [`LadybugStore::import_events`].
++#[derive(Clone, Debug, Default, PartialEq, Eq)]
++pub struct ImportReport {
++    /// Events newly stored.
++    pub imported: usize,
++    /// Exact duplicates of already stored (or earlier in the batch) events.
++    pub duplicates: usize,
++}
++
++/// Result of [`LadybugStore::rebuild`].
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct RebuildReport {
++    /// Events replayed.
++    pub events: usize,
++    /// Records written.
++    pub records: usize,
++    /// True if the previous graph state already equalled the rebuild.
++    pub previous_matched: bool,
++}
++
++/// Result of [`LadybugStore::verify`].
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct VerifyReport {
++    /// Events replayed.
++    pub events: usize,
++    /// Records compared.
++    pub records: usize,
++    /// Ids whose stored record differs from the journal fold (or exists on
++    /// one side only). Empty = consistent.
++    pub mismatched: Vec<NodeId>,
++}
++
++/// A consistent export: every original event, taken in one read-only
++/// native transaction.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Export {
++    /// Physical store identity of the source.
++    pub store_uuid: String,
++    /// Per-namespace original events in replay order (namespaces sorted).
++    pub namespaces: Vec<(Namespace, Vec<Iota>)>,
++    /// Highest committed lamport at export time.
++    pub lamport: u64,
++}
++
++impl Export {
++    /// Every exported event as one list (namespace order, then replay order).
++    pub fn events(&self) -> Vec<Iota> {
++        self.namespaces
++            .iter()
++            .flat_map(|(_, v)| v.iter().cloned())
++            .collect()
++    }
++
++    /// The export as a reference [`pim_core::MemoryJournal`].
++    pub fn to_memory_journal(&self) -> Result<pim_core::MemoryJournal> {
++        use pim_core::Journal;
++        let mut j = pim_core::MemoryJournal::new();
++        for (ns, iotas) in &self.namespaces {
++            j.append(ns, iotas)?;
++        }
++        Ok(j)
++    }
++}
++
++/// The LadybugDB-backed PIM store. One Database object; any number of
++/// [`Session`]s (connections) on it.
++pub struct LadybugStore {
++    // Field order matters: the Database must close before the registration
++    // is released.
++    db: Database,
++    location: Location,
++    envelope: Option<Envelope>,
++    store_uuid: String,
++    identity: NativeIdentity,
++    policy: MergeTable,
++    writer: Mutex<()>,
++    writer_timeout: Mutex<std::time::Duration>,
++    _registration: Option<Registration>,
++    #[cfg(feature = "fault-injection")]
++    fault: Mutex<Option<Fault>>,
++}
++
++impl std::fmt::Debug for LadybugStore {
++    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
++        f.debug_struct("LadybugStore")
++            .field("location", &self.location)
++            .field("store_uuid", &self.store_uuid)
++            .finish_non_exhaustive()
++    }
++}
++
++fn system(config: &EngineConfig) -> SystemConfig {
++    SystemConfig::default()
++        .buffer_pool_size(config.buffer_pool_bytes)
++        .max_num_threads(config.max_threads)
++        .throw_on_wal_replay_failure(true)
++        .enable_checksums(true)
++        .enable_multi_writes(false)
++}
++
++/// Run `f` in one native write transaction; on error roll back if still
++/// active and return the ORIGINAL error (a failed statement may already
++/// have aborted the transaction and switched the connection back to
++/// auto-commit, so `f` must stop at its first error — every repo call
++/// does).
++fn write_txn<T>(repo: &Repo<'_, '_>, f: impl FnOnce(&Repo<'_, '_>) -> Result<T>) -> Result<T> {
++    repo.control("BEGIN TRANSACTION")?;
++    match f(repo) {
++        Ok(v) => match repo.control("COMMIT") {
++            Ok(()) => Ok(v),
++            Err(e) => {
++                let _ = repo.control("ROLLBACK");
++                Err(Error::CommitOutcomeUnknown {
++                    request_id: None,
++                    cause: e.to_string(),
++                })
++            }
++        },
++        Err(e) => {
++            let _ = repo.control("ROLLBACK");
++            Err(e)
++        }
++    }
++}
++
++/// Run `f` in one native read-only transaction (a consistent snapshot).
++fn read_txn<T>(repo: &Repo<'_, '_>, f: impl FnOnce(&Repo<'_, '_>) -> Result<T>) -> Result<T> {
++    repo.control("BEGIN TRANSACTION READ ONLY")?;
++    let r = f(repo);
++    let end = repo.control("COMMIT");
++    let v = r?;
++    end?;
++    Ok(v)
++}
++
++impl LadybugStore {
++    // ---- construction ----------------------------------------------------
++
++    /// A new process-local in-memory store.
++    pub fn memory(config: &EngineConfig) -> Result<Self> {
++        Self::memory_with_policy(config, MergeTable::new())
++    }
++
++    /// A new in-memory store with a merge table.
++    pub fn memory_with_policy(config: &EngineConfig, policy: MergeTable) -> Result<Self> {
++        let identity = native::verify_linked()?;
++        let db = Database::in_memory(system(config))?;
++        let store_uuid = envelope::random_id()?;
++        init_schema(&db, &store_uuid, &identity)?;
++        Ok(Self {
++            db,
++            location: Location::Memory,
++            envelope: None,
++            store_uuid,
++            identity,
++            policy,
++            writer: Mutex::new(()),
++            writer_timeout: Mutex::new(DEFAULT_WRITER_TIMEOUT),
++            _registration: None,
++            #[cfg(feature = "fault-injection")]
++            fault: Mutex::new(None),
++        })
++    }
++
++    /// Create and publish a new persistent store at absent `path` (see
++    /// [`crate::envelope`] for the crash-safe publication protocol), then
++    /// open it through admission.
++    pub fn create(path: impl AsRef<Path>, config: &EngineConfig) -> Result<Self> {
++        Self::create_with_policy(path, config, MergeTable::new())
++    }
++
++    /// [`LadybugStore::create`] with a merge table.
++    pub fn create_with_policy(
++        path: impl AsRef<Path>,
++        config: &EngineConfig,
++        policy: MergeTable,
++    ) -> Result<Self> {
++        let path = path.as_ref();
++        let identity = native::verify_linked()?;
++        envelope::publish_new(path, |staging| {
++            let db_path = staging.join(envelope::DATABASE_FILE);
++            let store_uuid = envelope::random_id()?;
++            {
++                let db = Database::new(&db_path, system(config))?;
++                init_schema(&db, &store_uuid, &identity)?;
++                Connection::new(&db)?.query("CHECKPOINT")?;
++            }
++            if wal_path(&db_path).exists() {
++                return Err(Error::Corrupt {
++                    path: wal_path(&db_path),
++                    reason: "WAL left after checkpoint and close during creation".into(),
++                });
++            }
++            let header = envelope::read_db_header(&db_path)?;
++            Ok(envelope::new_envelope(
++                &store_uuid,
++                &identity,
++                &header,
++                now_ms(),
++            ))
++        })?;
++        Self::open_with_policy(path, config, policy)
++    }
++
++    /// Open an existing persistent store through safe-open admission
++    /// ([`envelope::inspect`]); every refusal leaves the bytes unchanged.
++    pub fn open(path: impl AsRef<Path>, config: &EngineConfig) -> Result<Self> {
++        Self::open_with_policy(path, config, MergeTable::new())
++    }
++
++    /// [`LadybugStore::open`] with a merge table.
++    pub fn open_with_policy(
++        path: impl AsRef<Path>,
++        config: &EngineConfig,
++        policy: MergeTable,
++    ) -> Result<Self> {
++        let identity = native::verify_linked()?;
++        let admitted: Admitted = envelope::inspect(path.as_ref())?;
++        let registration = Registration::claim(&admitted.canonical)?;
++        // Check the database's own metadata through a READ-ONLY native open
++        // first, so a store whose content disagrees with its envelope is
++        // refused without ever being opened writable.
++        let meta = {
++            let ro = Database::new(&admitted.database, system(config).read_only(true))?;
++            let conn = Connection::new(&ro)?;
++            read_txn(&Repo::new(&conn), |r| r.metadata()).map_err(|e| Error::Corrupt {
++                path: admitted.database.clone(),
++                reason: format!("database metadata unreadable: {e}"),
++            })?
++        };
++        let env = &admitted.envelope;
++        let want = [
++            (keys::FORMAT, schema::FORMAT_NAME.to_string()),
++            (
++                keys::SCHEMA_VERSION,
++                schema::STORE_SCHEMA_VERSION.to_string(),
++            ),
++            (keys::STORE_UUID, env.store_uuid.clone()),
++            (
++                keys::NATIVE_LIBRARY_SOURCE,
++                env.native_library_source.clone(),
++            ),
++            (
++                keys::NATIVE_STORAGE_VERSION,
++                env.native_storage_version.to_string(),
++            ),
++        ];
++        for (k, v) in want {
++            if meta.get(k) != Some(&v) {
++                return Err(Error::Corrupt {
++                    path: admitted.database.clone(),
++                    reason: format!(
++                        "database metadata {k}={:?} does not match envelope {v:?}",
++                        meta.get(k)
++                    ),
++                });
++            }
++        }
++        let db = Database::new(&admitted.database, system(config))?;
++        Ok(Self {
++            db,
++            location: Location::Persistent(admitted.canonical.clone()),
++            store_uuid: env.store_uuid.clone(),
++            envelope: Some(admitted.envelope),
++            identity,
++            policy,
++            writer: Mutex::new(()),
++            writer_timeout: Mutex::new(DEFAULT_WRITER_TIMEOUT),
++            _registration: Some(registration),
++            #[cfg(feature = "fault-injection")]
++            fault: Mutex::new(None),
++        })
++    }
++
++    // ---- accessors ---------------------------------------------------------
++
++    /// Where the store lives.
++    pub fn location(&self) -> &Location {
++        &self.location
++    }
++
++    /// Physical store identity.
++    pub fn store_uuid(&self) -> &str {
++        &self.store_uuid
++    }
++
++    /// The admitted envelope (persistent stores).
++    pub fn envelope(&self) -> Option<&Envelope> {
++        self.envelope.as_ref()
++    }
++
++    /// Verified native identity.
++    pub fn identity(&self) -> &NativeIdentity {
++        &self.identity
++    }
++
++    /// The merge table.
++    pub fn policy(&self) -> &MergeTable {
++        &self.policy
++    }
++
++    /// A new client session with its own connection and writer replica.
++    pub fn session(&self, replica: ReplicaId) -> Result<Session<'_>> {
++        Ok(Session {
++            store: self,
++            conn: Connection::new(&self.db)?,
++            replica,
++            appspec: None,
++            blocking: BTreeSet::from(["blocks".to_string()]),
++            txn: None,
++        })
++    }
++
++    /// Inject (or clear) a test fault.
++    #[cfg(feature = "fault-injection")]
++    pub fn inject_fault(&self, fault: Option<Fault>) {
++        *self.fault.lock().unwrap_or_else(|p| p.into_inner()) = fault;
++    }
++
++    #[cfg(feature = "fault-injection")]
++    fn fault(&self) -> Option<Fault> {
++        *self.fault.lock().unwrap_or_else(|p| p.into_inner())
++    }
++
++    /// Bound how long write admission waits for the store's writer lock
++    /// before failing with `db_busy` (default [`DEFAULT_WRITER_TIMEOUT`]).
++    pub fn set_writer_timeout(&self, timeout: std::time::Duration) {
++        *self
++            .writer_timeout
++            .lock()
++            .unwrap_or_else(|p| p.into_inner()) = timeout;
++    }
++
++    /// Acquire the per-store writer lock, waiting at most the writer
++    /// timeout. A bounded wait (never an unbounded block) also turns
++    /// same-thread re-entry — e.g. a second session beginning while this
++    /// thread's first session is mid-command — into `db_busy` instead of a
++    /// deadlock.
++    fn lock_writer(&self) -> Result<MutexGuard<'_, ()>> {
++        let timeout = *self
++            .writer_timeout
++            .lock()
++            .unwrap_or_else(|p| p.into_inner());
++        let deadline = std::time::Instant::now() + timeout;
++        loop {
++            match self.writer.try_lock() {
++                Ok(g) => return Ok(g),
++                Err(std::sync::TryLockError::Poisoned(p)) => return Ok(p.into_inner()),
++                Err(std::sync::TryLockError::WouldBlock) => {
++                    if std::time::Instant::now() >= deadline {
++                        return Err(Error::Pim(pim_core::Error::DbBusy(format!(
++                            "store {} has an active writer (waited {timeout:?})",
++                            self.store_uuid
++                        ))));
++                    }
++                    std::thread::sleep(std::time::Duration::from_millis(1));
++                }
++            }
++        }
++    }
++
++    fn read<T>(&self, f: impl FnOnce(&Repo<'_, '_>) -> Result<T>) -> Result<T> {
++        let conn = Connection::new(&self.db)?;
++        read_txn(&Repo::new(&conn), f)
++    }
++
++    // ---- journal access ----------------------------------------------------
++
++    /// Store metadata rows.
++    pub fn metadata(&self) -> Result<BTreeMap<String, String>> {
++        self.read(|r| r.metadata())
++    }
++
++    /// Namespaces with at least one event, sorted.
++    pub fn namespaces(&self) -> Result<Vec<Namespace>> {
++        Ok(self
++            .read(|r| r.namespaces())?
++            .into_iter()
++            .filter(|n| n.events > 0)
++            .map(|n| n.name)
++            .collect())
++    }
++
++    /// Per-namespace clock rows `(namespace, max lamport, events)`.
++    pub fn namespace_clocks(&self) -> Result<Vec<(Namespace, u64, u64)>> {
++        Ok(self
++            .read(|r| r.namespaces())?
++            .into_iter()
++            .map(|n| (n.name, n.max_lamport, n.events))
++            .collect())
++    }
++
++    /// Highest committed lamport.
++    pub fn committed_lamport(&self) -> Result<u64> {
++        self.read(|r| r.committed_lamport())
++    }
++
++    /// Original events of `ns` in replay order.
++    pub fn replay(&self, ns: &Namespace) -> Result<Vec<Iota>> {
++        self.read(|r| r.events(Some(ns)))
++    }
++
++    /// Commit records, oldest first.
++    pub fn commits(&self) -> Result<Vec<CommitRow>> {
++        self.read(|r| r.commits())
++    }
++
++    /// Every stored record (skeletons included), in id order. Diagnostic /
++    /// parity access: application reads use [`GraphRead`].
++    pub fn records(&self) -> Result<BTreeMap<NodeId, NodeRecord>> {
++        self.read(|r| r.records(None))
++    }
++
++    /// Consistent export of every original event (one read-only native
++    /// transaction).
++    pub fn export(&self) -> Result<Export> {
++        let (events, lamport) = self.read(|r| Ok((r.events(None)?, r.committed_lamport()?)))?;
++        let mut by_ns: BTreeMap<Namespace, Vec<Iota>> = BTreeMap::new();
++        for iota in events {
++            by_ns.entry(iota.ns.clone()).or_default().push(iota);
++        }
++        Ok(Export {
++            store_uuid: self.store_uuid.clone(),
++            namespaces: by_ns.into_iter().collect(),
++            lamport,
++        })
++    }
++
++    /// Import original events unchanged (no re-stamping, no new-mutation
++    /// admission: merged history may hold states such as a blocking cycle
++    /// that a local write would refuse). Exact duplicates are skipped; a
++    /// different event at an occupied `(ns, lamport, replica)` refuses the
++    /// whole import. Events, graph rows, namespace clocks and the commit
++    /// record are written in one native transaction.
++    pub fn import_events(&self, iotas: &[Iota]) -> Result<ImportReport> {
++        let _w = self.lock_writer()?;
++        let conn = Connection::new(&self.db)?;
++        let repo = Repo::new(&conn);
++        let mut report = ImportReport::default();
++        let mut batch: BTreeMap<String, &Iota> = BTreeMap::new();
++        let mut fresh: Vec<Iota> = Vec::new();
++        read_txn(&repo, |r| {
++            for iota in iotas {
++                let key = codec::event_key(iota);
++                let payload = codec::event_payload(iota);
++                if let Some(prev) = batch.get(&key) {
++                    if codec::event_payload(prev) == payload {
++                        report.duplicates += 1;
++                        continue;
++                    }
++                    return Err(conflicting_event(&key));
++                }
++                match r.event_payload(&key)? {
++                    Some(stored) if stored == payload => {
++                        report.duplicates += 1;
++                        batch.insert(key, iota);
++                    }
++                    Some(_) => return Err(conflicting_event(&key)),
++                    None => {
++                        batch.insert(key, iota);
++                        fresh.push(iota.clone());
++                    }
++                }
++            }
++            Ok(())
++        })?;
++        if fresh.is_empty() {
++            return Ok(report);
++        }
++        let mut work = Overlay::default();
++        for iota in &fresh {
++            work.fold(&repo, iota, &self.policy, true)?;
++        }
++        self.persist(&repo, &work, &fresh, "import", None)?;
++        report.imported = fresh.len();
++        Ok(report)
++    }
++
++    /// Verify the stored graph against a clean fold of the journal (visible
++    /// AND hidden merge state). Read-only.
++    pub fn verify(&self) -> Result<VerifyReport> {
++        let (events, stored) = self.read(|r| Ok((r.events(None)?, r.records(None)?)))?;
++        let candidate = fold_all(&events, &self.policy);
++        Ok(VerifyReport {
++            events: events.len(),
++            records: candidate.len(),
++            mismatched: diff_records(&stored, &candidate),
++        })
++    }
++
++    /// Verified rebuild of the disposable graph from the journal, under the
++    /// writer lock (exclusive within this owner). The original events are
++    /// read, never rewritten; the candidate is written and re-read inside
++    /// the same native transaction and must equal the fold before the
++    /// transaction commits — otherwise nothing changes.
++    pub fn rebuild(&self) -> Result<RebuildReport> {
++        let _w = self.lock_writer()?;
++        let conn = Connection::new(&self.db)?;
++        let repo = Repo::new(&conn);
++        let (events, previous) = read_txn(&repo, |r| Ok((r.events(None)?, r.records(None)?)))?;
++        let candidate = fold_all(&events, &self.policy);
++        let previous_matched = diff_records(&previous, &candidate).is_empty();
++        let event_count = events.len() as u64;
++        write_txn(&repo, |r| {
++            r.clear_graph()?;
++            for rec in candidate.values() {
++                r.upsert_record(None, rec)?;
++            }
++            let written = r.records(None)?;
++            let bad = diff_records(&written, &candidate);
++            if !bad.is_empty() {
++                return Err(Error::Corrupt {
++                    path: PathBuf::from("<graph>"),
++                    reason: format!(
++                        "rebuild candidate failed verification for {} records",
++                        bad.len()
++                    ),
++                });
++            }
++            if r.event_count()? != event_count {
++                return Err(Error::Conflict("journal changed during rebuild".into()));
++            }
++            let seq = r.next_commit_seq()?;
++            r.insert_commit(&CommitRow {
++                seq,
++                kind: "rebuild".into(),
++                request_id: None,
++                events: 0,
++                lamport: r.committed_lamport()?,
++                namespaces: vec![],
++                committed_at: now_ms(),
++            })
++        })?;
++        Ok(RebuildReport {
++            events: events.len(),
++            records: candidate.len(),
++            previous_matched,
++        })
++    }
++
++    /// Write one commit: events + namespace clocks + touched records +
++    /// commit record (+ request receipt) in one native transaction.
++    fn persist(
++        &self,
++        repo: &Repo<'_, '_>,
++        work: &Overlay,
++        events: &[Iota],
++        kind: &str,
++        request: Option<(&str, &str, &serde_json::Value)>,
++    ) -> Result<(u64, Vec<Namespace>)> {
++        let mut order: Vec<Namespace> = Vec::new();
++        for iota in events {
++            if !order.contains(&iota.ns) {
++                order.push(iota.ns.clone());
++            }
++        }
++        let result = write_txn(repo, |r| {
++            if let Some((id, digest, _)) = request
++                && let Some(prev) = r.request(id)?
++            {
++                return Err(if prev.digest == digest {
++                    Error::Conflict(format!("request {id} already committed"))
++                } else {
++                    request_reused(id)
++                });
++            }
++            let seq = r.next_commit_seq()?;
++            let mut clocks: BTreeMap<Namespace, (u64, u64)> = BTreeMap::new();
++            for (ord, iota) in events.iter().enumerate() {
++                let key = codec::event_key(iota);
++                if r.event_payload(&key)?.is_some() {
++                    // Local writes never reuse a stamp; imports filtered
++                    // duplicates beforehand. An occupied key here is a
++                    // conflicting event and is refused, never deduplicated.
++                    return Err(conflicting_event(&key));
++                }
++                r.insert_event(iota, seq, ord as u64)?;
++                let c = clocks.entry(iota.ns.clone()).or_insert((0, 0));
++                c.0 = c.0.max(iota.lamport);
++                c.1 += 1;
++            }
++            r.bump_namespaces(&clocks)?;
++            for d in work.records.values() {
++                r.upsert_record(d.base.as_ref(), &d.cur)?;
++            }
++            #[cfg(feature = "fault-injection")]
++            if self.fault() == Some(Fault::NativeStatementAfterWrites) {
++                // A genuine native failure: duplicate primary key.
++                r.put_meta(keys::FORMAT, "duplicate")?;
++            }
++            let lamport = r.committed_lamport()?;
++            r.insert_commit(&CommitRow {
++                seq,
++                kind: kind.into(),
++                request_id: request.map(|(id, _, _)| id.to_string()),
++                events: events.len() as u64,
++                lamport,
++                namespaces: order.clone(),
++                committed_at: now_ms(),
++            })?;
++            if let Some((id, digest, outcome)) = request {
++                r.insert_request(&RequestRow {
++                    id: id.into(),
++                    digest: digest.into(),
++                    commit_seq: seq,
++                    outcome: outcome.clone(),
++                })?;
++            }
++            Ok(seq)
++        });
++        let seq = result.map_err(|e| match e {
++            Error::CommitOutcomeUnknown { cause, .. } => Error::CommitOutcomeUnknown {
++                request_id: request.map(|(id, _, _)| id.to_string()),
++                cause,
++            },
++            e => e,
++        })?;
++        #[cfg(feature = "fault-injection")]
++        if self.fault() == Some(Fault::LostCommitAck) {
++            return Err(Error::CommitOutcomeUnknown {
++                request_id: request.map(|(id, _, _)| id.to_string()),
++                cause: "injected lost acknowledgement".into(),
++            });
++        }
++        Ok((seq, order))
++    }
++}
++
++fn conflicting_event(key: &str) -> Error {
++    Error::Conflict(format!(
++        "a different event already occupies journal identity {key}"
++    ))
++}
++
++fn request_reused(id: &str) -> Error {
++    Error::Conflict(format!(
++        "request id {id} was already committed with different content"
++    ))
++}
++
++fn init_schema(db: &Database, store_uuid: &str, identity: &NativeIdentity) -> Result<()> {
++    let conn = Connection::new(db)?;
++    let repo = Repo::new(&conn);
++    for ddl in schema::STORE_DDL {
++        repo.control(ddl)?;
++    }
++    write_txn(&repo, |r| {
++        for (k, v) in [
++            (keys::FORMAT, schema::FORMAT_NAME.to_string()),
++            (
++                keys::SCHEMA_VERSION,
++                schema::STORE_SCHEMA_VERSION.to_string(),
++            ),
++            (keys::STORE_UUID, store_uuid.to_string()),
++            (keys::NATIVE_LIBRARY_SOURCE, identity.library_source.clone()),
++            (keys::NATIVE_CRATE_VERSION, identity.crate_version.clone()),
++            (
++                keys::NATIVE_STORAGE_VERSION,
++                identity.storage_version.to_string(),
++            ),
++        ] {
++            r.put_meta(k, &v)?;
++        }
++        Ok(())
++    })
++}
++
++/// Fold events with the reference reducer into a transient record map.
++fn fold_all(events: &[Iota], policy: &MergeTable) -> BTreeMap<NodeId, NodeRecord> {
++    let mut p = Projection::new();
++    for iota in events {
++        p.fold(iota, policy);
++    }
++    p.records().map(|r| (r.node.id, r.clone())).collect()
++}
++
++fn diff_records(a: &BTreeMap<NodeId, NodeRecord>, b: &BTreeMap<NodeId, NodeRecord>) -> Vec<NodeId> {
++    let ids: BTreeSet<&NodeId> = a.keys().chain(b.keys()).collect();
++    ids.into_iter()
++        .filter(|id| a.get(id) != b.get(id))
++        .copied()
++        .collect()
++}
++
++// ---- transaction overlay ----------------------------------------------------
++
++#[derive(Clone, Debug)]
++struct Dirty {
++    /// Stored record when first touched (None = no record yet).
++    base: Option<NodeRecord>,
++    /// Working record.
++    cur: NodeRecord,
++}
++
++/// Transaction-owned working state: only the records this command touched.
++#[derive(Clone, Debug, Default)]
++struct Overlay {
++    records: BTreeMap<NodeId, Dirty>,
++}
++
++impl Overlay {
++    /// Reduce `iota` into its target's record, loading it from native
++    /// storage on first touch. `in_read_txn`: wrap the load in a read-only
++    /// transaction (false when already inside one).
++    fn fold(
++        &mut self,
++        repo: &Repo<'_, '_>,
++        iota: &Iota,
++        policy: &MergeTable,
++        in_read_txn: bool,
++    ) -> Result<()> {
++        if let std::collections::btree_map::Entry::Vacant(slot) = self.records.entry(iota.target) {
++            let base = if in_read_txn {
++                read_txn(repo, |r| r.record(&iota.target))?
++            } else {
++                repo.record(&iota.target)?
++            };
++            let cur = base
++                .clone()
++                .unwrap_or_else(|| NodeRecord::skeleton(iota.target, iota.ns.clone()));
++            slot.insert(Dirty { base, cur });
++        }
++        let d = self.records.get_mut(&iota.target).expect("inserted above");
++        // Adjacency changes are derived when the record is persisted
++        // (EdgeTo rows follow the record's live edges).
++        let _ = reduce(&mut d.cur, iota, policy);
++        Ok(())
++    }
++}
++
++struct Mark {
++    overlay: Overlay,
++    clock: Clock,
++    pending: usize,
++}
++
++struct Txn<'s> {
++    _writer: MutexGuard<'s, ()>,
++    base_clock: Clock,
++    clock: Clock,
++    overlay: Overlay,
++    pending: Vec<Iota>,
++    savepoints: Vec<Mark>,
++}
++
++/// One client's request context on a [`LadybugStore`]: own connection,
++/// writer replica, app spec and transaction.
++pub struct Session<'s> {
++    store: &'s LadybugStore,
++    conn: Connection<'s>,
++    replica: ReplicaId,
++    appspec: Option<AppSpec>,
++    blocking: BTreeSet<String>,
++    txn: Option<Txn<'s>>,
++}
++
++impl<'s> Session<'s> {
++    /// The store.
++    pub fn store(&self) -> &'s LadybugStore {
++        self.store
++    }
++
++    /// This session's writer replica.
++    pub fn replica(&self) -> &ReplicaId {
++        &self.replica
++    }
++
++    /// Attach, replace or detach the app spec (per-request validation
++    /// context, not transactional state). Detaching restores the default
++    /// blocking edge types (`{"blocks"}`).
++    pub fn set_appspec(&mut self, spec: Option<AppSpec>) {
++        match spec {
++            Some(spec) => {
++                self.blocking = spec.blocking_edge_types();
++                self.appspec = Some(spec);
++            }
++            None => {
++                self.blocking = BTreeSet::from(["blocks".to_string()]);
++                self.appspec = None;
++            }
++        }
++    }
++
++    /// The attached app spec.
++    pub fn appspec(&self) -> Option<&AppSpec> {
++        self.appspec.as_ref()
++    }
++
++    /// Replace the blocking edge types.
++    pub fn set_blocking_edge_types(&mut self, types: BTreeSet<String>) {
++        self.blocking = types;
++    }
++
++    fn repo(&self) -> Repo<'_, 's> {
++        Repo::new(&self.conn)
++    }
++
++    #[cfg(feature = "fault-injection")]
++    fn read_fault(&self) -> Result<()> {
++        if self.store.fault() == Some(Fault::ReadFailure) {
++            // A genuine native error (unknown table), not a synthetic one.
++            self.repo()
++                .run("MATCH (x:NoSuchPimTable) RETURN x", vec![])?;
++        }
++        Ok(())
++    }
++
++    #[cfg(not(feature = "fault-injection"))]
++    fn read_fault(&self) -> Result<()> {
++        Ok(())
++    }
++
++    /// A consistent native read (read-only transaction).
++    fn native<T>(&self, f: impl FnOnce(&Repo<'_, '_>) -> Result<T>) -> Result<T> {
++        self.read_fault()?;
++        read_txn(&self.repo(), f)
++    }
++
++    /// Working clock: inside a transaction the transaction's clock;
++    /// otherwise this replica's clock caught up to the committed lamport.
++    pub fn clock(&self) -> Result<Clock> {
++        match &self.txn {
++            Some(t) => Ok(t.clock.clone()),
++            None => self.committed_clock(),
++        }
++    }
++
++    /// The published (committed) clock, even inside a transaction.
++    pub fn committed_clock(&self) -> Result<Clock> {
++        match &self.txn {
++            Some(t) => Ok(t.base_clock.clone()),
++            None => {
++                let mut c = Clock::new(self.replica.clone());
++                c.observe(self.native(|r| r.committed_lamport())?);
++                Ok(c)
++            }
++        }
++    }
++
++    /// Iotas written by the active transaction, not yet committed.
++    pub fn pending(&self) -> &[Iota] {
++        self.txn.as_ref().map_or(&[], |t| &t.pending)
++    }
++
++    /// Status of a client request id (committed receipt or unknown).
++    pub fn request_status(&self, id: &str) -> Result<RequestStatus> {
++        Ok(match self.native(|r| r.request(id))? {
++            None => RequestStatus::Unknown,
++            Some(r) => RequestStatus::Committed(RequestReceipt {
++                id: r.id,
++                digest: r.digest,
++                commit_seq: r.commit_seq,
++                outcome: r.outcome,
++            }),
++        })
++    }
++
++    /// Apply `muts` in `ns`: build events from this session's clock and
++    /// replica, admit each against the working state, reduce. Outside a
++    /// transaction this is an implicit single-batch command. A rejected
++    /// batch changes nothing.
++    pub fn apply(&mut self, ns: &Namespace, muts: Vec<Mutation>) -> pim_core::Result<ApplyReport> {
++        if self.txn.is_none() {
++            return self.transaction(|s| s.apply(ns, muts));
++        }
++        let saved = {
++            let t = self.txn.as_ref().expect("checked");
++            (t.overlay.clone(), t.clock.clone(), t.pending.len())
++        };
++        let result = self.stage(ns, muts);
++        if result.is_err() {
++            let t = self.txn.as_mut().expect("checked");
++            t.overlay = saved.0;
++            t.clock = saved.1;
++            t.pending.truncate(saved.2);
++        }
++        result
++    }
++
++    fn stage(&mut self, ns: &Namespace, muts: Vec<Mutation>) -> pim_core::Result<ApplyReport> {
++        let mut report = ApplyReport::default();
++        for mut m in muts {
++            if let Some(spec) = &self.appspec {
++                spec.prepare_op(&mut m.op);
++            }
++            let iota = {
++                let t = self.txn.as_mut().expect("in transaction");
++                pim_core::build_iota(ns, &mut t.clock, m, now_ms())?
++            };
++            pim_core::admit(&*self, &self.blocking, self.appspec.as_ref(), ns, &iota)?;
++            if iota.op.is_create() {
++                report.created.push(iota.target);
++            }
++            self.read_fault()?;
++            let repo = Repo::new(&self.conn);
++            let policy = &self.store.policy;
++            let t = self.txn.as_mut().expect("in transaction");
++            t.overlay.fold(&repo, &iota, policy, true)?;
++            t.pending.push(iota);
++            report.iotas += 1;
++        }
++        Ok(report)
++    }
++
++    /// Predict the ids [`Session::apply`] would assign to the creates in
++    /// `muts`, given it is the next write of this session's transaction.
++    pub fn predict_create_ids(
++        &self,
++        ns: &Namespace,
++        muts: &[Mutation],
++    ) -> pim_core::Result<Vec<NodeId>> {
++        let mut clock = self.clock()?;
++        let mut ids = Vec::new();
++        for m in muts {
++            let mut m = m.clone();
++            if let Some(spec) = &self.appspec {
++                spec.prepare_op(&mut m.op);
++            }
++            let iota = pim_core::build_iota(ns, &mut clock, m, 0)?;
++            if iota.op.is_create() {
++                ids.push(iota.target);
++            }
++        }
++        Ok(ids)
++    }
++
++    /// Commit with an optional request receipt `(id, digest, outcome)`.
++    /// Returns the pim-ladybug error so callers can tell
++    /// [`Error::CommitOutcomeUnknown`] from a rejected write.
++    pub fn commit_with(
++        &mut self,
++        request: Option<(&str, &str, &serde_json::Value)>,
++    ) -> Result<CommitReport> {
++        let t = self.txn.take().ok_or_else(|| {
++            Error::Pim(pim_core::Error::Internal("no transaction is active".into()))
++        })?;
++        if t.pending.is_empty() && request.is_none() {
++            return Ok(CommitReport {
++                iotas: 0,
++                namespaces: vec![],
++                lamport: t.base_clock.lamport(),
++            });
++        }
++        let repo = Repo::new(&self.conn);
++        let (_, namespaces) = self
++            .store
++            .persist(&repo, &t.overlay, &t.pending, "command", request)?;
++        Ok(CommitReport {
++            iotas: t.pending.len(),
++            namespaces,
++            lamport: t.clock.lamport(),
++        })
++    }
++
++    /// Run `f` as one request-scoped complete command with idempotent
++    /// retry semantics: an exact retry (same id and digest) returns the
++    /// committed outcome without executing `f`; reusing the id with a
++    /// different digest is a conflict. `f` returns the outcome JSON stored
++    /// with the request.
++    pub fn run_request(
++        &mut self,
++        id: &str,
++        digest: &str,
++        f: impl FnOnce(&mut Self) -> pim_core::Result<serde_json::Value>,
++    ) -> Result<RequestOutcome> {
++        if self.txn.is_some() {
++            return Err(Error::Pim(pim_core::Error::Internal(
++                "a request must be a complete top-level command".into(),
++            )));
++        }
++        let check = |s: &Self| -> Result<Option<RequestReceipt>> {
++            match s.request_status(id)? {
++                RequestStatus::Unknown => Ok(None),
++                RequestStatus::Committed(r) if r.digest == digest => Ok(Some(r)),
++                RequestStatus::Committed(_) => Err(request_reused(id)),
++            }
++        };
++        if let Some(r) = check(self)? {
++            return Ok(RequestOutcome::Replayed(r));
++        }
++        self.begin()?;
++        // Re-check under the writer lock: a concurrent session may have
++        // committed the same request since.
++        match check(self) {
++            Ok(Some(r)) => {
++                self.rollback()?;
++                return Ok(RequestOutcome::Replayed(r));
++            }
++            Ok(None) => {}
++            Err(e) => {
++                let _ = self.rollback();
++                return Err(e);
++            }
++        }
++        let outcome = match f(self) {
++            Ok(v) => v,
++            Err(e) => {
++                let _ = self.rollback();
++                return Err(e.into());
++            }
++        };
++        let report = self.commit_with(Some((id, digest, &outcome)))?;
++        Ok(RequestOutcome::Committed { report, outcome })
++    }
++
++    fn txn_ref(&self) -> Option<&Txn<'s>> {
++        self.txn.as_ref()
++    }
++}
++
++fn no_txn() -> pim_core::Error {
++    pim_core::Error::Internal("no transaction is active".into())
++}
++
++impl Transactional for Session<'_> {
++    fn begin(&mut self) -> pim_core::Result<()> {
++        if self.txn.is_some() {
++            return Err(pim_core::Error::Internal(
++                "a transaction is already active (use a savepoint to nest)".into(),
++            ));
++        }
++        let writer = self.store.lock_writer()?;
++        // Catch up to the committed state under the writer lock.
++        let mut clock = Clock::new(self.replica.clone());
++        clock.observe(self.native(|r| r.committed_lamport())?);
++        self.txn = Some(Txn {
++            _writer: writer,
++            base_clock: clock.clone(),
++            clock,
++            overlay: Overlay::default(),
++            pending: Vec::new(),
++            savepoints: Vec::new(),
++        });
++        Ok(())
++    }
++
++    fn commit(&mut self) -> pim_core::Result<CommitReport> {
++        Ok(self.commit_with(None)?)
++    }
++
++    fn rollback(&mut self) -> pim_core::Result<()> {
++        self.txn.take().map(|_| ()).ok_or_else(no_txn)
++    }
++
++    fn in_transaction(&self) -> bool {
++        self.txn.is_some()
++    }
++
++    fn savepoint(&mut self) -> pim_core::Result<SavepointId> {
++        let t = self.txn.as_mut().ok_or_else(no_txn)?;
++        t.savepoints.push(Mark {
++            overlay: t.overlay.clone(),
++            clock: t.clock.clone(),
++            pending: t.pending.len(),
++        });
++        Ok(SavepointId::new(t.savepoints.len() - 1))
++    }
++
++    fn rollback_to(&mut self, sp: SavepointId) -> pim_core::Result<()> {
++        let t = self.txn.as_mut().ok_or_else(no_txn)?;
++        if sp.index() >= t.savepoints.len() {
++            return Err(pim_core::Error::Internal(format!(
++                "unknown savepoint {}",
++                sp.index()
++            )));
++        }
++        let mark = t.savepoints.drain(sp.index()..).next().expect("checked");
++        t.overlay = mark.overlay;
++        t.clock = mark.clock;
++        t.pending.truncate(mark.pending);
++        Ok(())
++    }
++
++    fn release(&mut self, sp: SavepointId) -> pim_core::Result<()> {
++        let t = self.txn.as_mut().ok_or_else(no_txn)?;
++        if sp.index() >= t.savepoints.len() {
++            return Err(pim_core::Error::Internal(format!(
++                "unknown savepoint {}",
++                sp.index()
++            )));
++        }
++        t.savepoints.truncate(sp.index());
++        Ok(())
++    }
++}
++
++impl GraphRead for Session<'_> {
++    fn node(&self, id: &NodeId) -> pim_core::Result<Option<Node>> {
++        Ok(self.merge_record(id)?.and_then(|r| r.visible().cloned()))
++    }
++
++    fn merge_record(&self, id: &NodeId) -> pim_core::Result<Option<NodeRecord>> {
++        if let Some(d) = self.txn_ref().and_then(|t| t.overlay.records.get(id)) {
++            return Ok(Some(d.cur.clone()));
++        }
++        Ok(self.native(|r| r.record(id))?)
++    }
++
++    fn scan_nodes(
++        &self,
++        ns: Option<&Namespace>,
++        after: Option<&NodeId>,
++        limit: usize,
++    ) -> pim_core::Result<Vec<Node>> {
++        let overlay = self.txn_ref().map(|t| &t.overlay.records);
++        let extra = overlay.map_or(0, BTreeMap::len);
++        let mut page: BTreeMap<NodeId, Node> = self.native(|r| {
++            let ids = r.scan_ids(ns, after, limit + extra)?;
++            Ok(r.records(Some(&ids))?
++                .into_iter()
++                .filter_map(|(id, rec)| rec.visible().cloned().map(|n| (id, n)))
++                .collect())
++        })?;
++        if let Some(over) = overlay {
++            for (id, d) in over {
++                if after.is_some_and(|a| id <= a) {
++                    continue;
++                }
++                match d.cur.visible() {
++                    Some(n) if ns.is_none_or(|ns| &n.ns == ns) => {
++                        page.insert(*id, n.clone());
++                    }
++                    _ => {
++                        page.remove(id);
++                    }
++                }
++            }
++        }
++        Ok(page.into_values().take(limit).collect())
++    }
++
++    fn outgoing(&self, id: &NodeId) -> pim_core::Result<Vec<Edge>> {
++        if let Some(d) = self.txn_ref().and_then(|t| t.overlay.records.get(id)) {
++            return Ok(d.cur.node.edges_out.clone());
++        }
++        Ok(self.native(|r| r.outgoing(id))?)
++    }
++
++    fn incoming(&self, id: &NodeId) -> pim_core::Result<Vec<Edge>> {
++        let mut out: Vec<(NodeId, Edge)> = self.native(|r| r.incoming(id))?;
++        if let Some(t) = self.txn_ref() {
++            let over = &t.overlay.records;
++            out.retain(|(owner, _)| !over.contains_key(owner));
++            for (owner, d) in over {
++                for e in &d.cur.node.edges_out {
++                    if &e.to == id {
++                        out.push((*owner, e.clone()));
++                    }
++                }
++            }
++            out.sort_by_key(|a| (a.0, a.1.id));
++        }
++        Ok(out.into_iter().map(|(_, e)| e).collect())
++    }
++
++    fn edge(&self, from: &NodeId, id: &EdgeId) -> pim_core::Result<Option<Edge>> {
++        Ok(self.outgoing(from)?.into_iter().find(|e| &e.id == id))
++    }
++}
+diff --git a/crates/pim-ladybug/tests/atomic_store.rs b/crates/pim-ladybug/tests/atomic_store.rs
+new file mode 100644
+index 0000000..5973b02
+--- /dev/null
++++ b/crates/pim-ladybug/tests/atomic_store.rs
+@@ -0,0 +1,1037 @@
++//! atomic_store: the original-event journal, the native graph (visible and
++//! hidden merge state), namespace clocks, commit records and request
++//! receipts commit together in one native transaction — and on rejection,
++//! rollback or a genuine native failure none of them become visible.
++//!
++//! Also: per-session replica context with serialized writers, savepoints,
++//! request-id retry/conflict/unknown-outcome semantics, lossless typed
++//! values, original-event import without re-stamping (duplicates idempotent,
++//! conflicting events refused), incremental == verified clean rebuild ==
++//! the Rust reference reducer (hidden state included) over reordered,
++//! duplicated, multi-replica history with a merged blocking cycle, fallible
++//! reads, consistent export and persistent reopen.
++
++use std::collections::{BTreeMap, BTreeSet};
++use std::sync::Barrier;
++
++use pim_core::merge::Merge;
++use pim_core::model::{Op, Props, RefKind};
++use pim_core::{
++    GraphRead, Iota, Journal, MemoryJournal, MergeTable, Mutation, Namespace, NodeId, NodeRecord,
++    ReplicaId, Store, Transactional,
++};
++use pim_ladybug::{
++    EngineConfig, Error, Fault, LadybugStore, Location, RequestOutcome, RequestStatus,
++};
++use serde_json::json;
++
++fn cfg() -> EngineConfig {
++    EngineConfig::default()
++}
++
++fn ns(s: &str) -> Namespace {
++    Namespace::new(s)
++}
++
++fn props(v: serde_json::Value) -> Props {
++    serde_json::from_value(v).unwrap()
++}
++
++fn policy() -> MergeTable {
++    MergeTable::new()
++        .with("tags", Merge::Union)
++        .with("score", Merge::Max)
++}
++
++/// Fold events with the Rust reference store; return its complete records.
++fn reference(events: &[Iota]) -> BTreeMap<NodeId, NodeRecord> {
++    let mut j = MemoryJournal::new();
++    for iota in events {
++        j.append(&iota.ns, std::slice::from_ref(iota)).unwrap();
++    }
++    let store = Store::open(j, ReplicaId::new("ref"))
++        .unwrap()
++        .with_policy(policy());
++    let mut store = store;
++    store.rebuild().unwrap();
++    store
++        .projection()
++        .records()
++        .map(|r| (r.node.id, r.clone()))
++        .collect()
++}
++
++fn journal_events<J: Journal>(j: &J) -> Vec<Iota> {
++    let mut out = Vec::new();
++    for n in j.namespaces().unwrap() {
++        out.extend(j.replay(&n).unwrap());
++    }
++    out
++}
++
++/// Everything observable about committed state.
++#[derive(Debug, PartialEq)]
++struct Snapshot {
++    events: Vec<Iota>,
++    records: BTreeMap<NodeId, NodeRecord>,
++    clocks: Vec<(Namespace, u64, u64)>,
++    lamport: u64,
++    commits: usize,
++}
++
++fn snapshot(store: &LadybugStore) -> Snapshot {
++    Snapshot {
++        events: store.export().unwrap().events(),
++        records: store.records().unwrap(),
++        clocks: store.namespace_clocks().unwrap(),
++        lamport: store.committed_lamport().unwrap(),
++        commits: store.commits().unwrap().len(),
++    }
++}
++
++fn persistent() -> (tempfile::TempDir, LadybugStore) {
++    let dir = tempfile::tempdir().unwrap();
++    let store =
++        LadybugStore::create_with_policy(dir.path().join("store"), &cfg(), policy()).unwrap();
++    (dir, store)
++}
++
++fn memory() -> LadybugStore {
++    LadybugStore::memory_with_policy(&cfg(), policy()).unwrap()
++}
++
++// ---------------------------------------------------------------------------
++
++fn command_publishes_everything_together(store: &LadybugStore) {
++    let mut writer = store.session(ReplicaId::new("w")).unwrap();
++    let observer = store.session(ReplicaId::new("o")).unwrap();
++    let empty = snapshot(store);
++    assert!(empty.events.is_empty() && empty.records.is_empty());
++
++    writer.begin().unwrap();
++    let a = writer
++        .apply(
++            &ns("local"),
++            vec![Mutation::create("issue", props(json!({"title": "A"})))],
++        )
++        .unwrap()
++        .created[0];
++    let b = writer
++        .apply(&ns("local"), vec![Mutation::create("issue", Props::new())])
++        .unwrap()
++        .created[0];
++    writer
++        .apply(
++            &ns("local"),
++            vec![
++                Mutation::edge_add(a, b, "blocks", Props::new()),
++                Mutation::on(a, Op::LabelAdd { label: "x".into() }),
++            ],
++        )
++        .unwrap();
++    let cfgnode = writer
++        .apply(
++            &ns("_config"),
++            vec![Mutation::create("setting", props(json!({"k": 1})))],
++        )
++        .unwrap()
++        .created[0];
++    // The command sees its own writes ...
++    assert!(writer.node(&a).unwrap().is_some());
++    assert_eq!(writer.incoming(&b).unwrap().len(), 1);
++    assert_eq!(writer.pending().len(), 5);
++    assert_eq!(writer.clock().unwrap().lamport(), 5);
++    assert_eq!(writer.committed_clock().unwrap().lamport(), 0);
++    // ... nobody else sees anything before commit.
++    assert_eq!(observer.node(&a).unwrap(), None);
++    assert_eq!(observer.incoming(&b).unwrap(), vec![]);
++    assert_eq!(snapshot(store), empty);
++
++    let report = writer.commit().unwrap();
++    assert_eq!(report.iotas, 5);
++    assert_eq!(report.namespaces, vec![ns("local"), ns("_config")]);
++    assert_eq!(report.lamport, 5);
++
++    let after = snapshot(store);
++    assert_eq!(after.events.len(), 5);
++    assert!(after.events.iter().all(|i| i.replica.as_str() == "w"));
++    assert_eq!(after.lamport, 5);
++    assert_eq!(
++        after.clocks,
++        vec![(ns("_config"), 5, 1), (ns("local"), 4, 4)]
++    );
++    assert_eq!(after.commits, 1);
++    let commit = &store.commits().unwrap()[0];
++    assert_eq!((commit.events, commit.lamport), (5, 5));
++    // Graph == reference fold of the committed journal, hidden state too.
++    assert_eq!(after.records, reference(&after.events));
++    assert!(store.verify().unwrap().mismatched.is_empty());
++    let seen = observer.node(&a).unwrap().unwrap();
++    assert_eq!(seen.labels, BTreeSet::from(["x".to_string()]));
++    assert_eq!(observer.incoming(&b).unwrap()[0].from, a);
++    assert!(observer.node(&cfgnode).unwrap().is_some());
++    assert_eq!(observer.nodes_in(&ns("local")).unwrap().len(), 2);
++    assert_eq!(observer.committed_clock().unwrap().lamport(), 5);
++}
++
++#[test]
++fn memory_command_commits_journal_graph_clocks_together() {
++    command_publishes_everything_together(&memory());
++}
++
++#[test]
++fn persistent_command_commits_journal_graph_clocks_together() {
++    let (_d, store) = persistent();
++    command_publishes_everything_together(&store);
++}
++
++#[test]
++fn rejected_batches_and_rollback_publish_nothing() {
++    let store = memory();
++    let mut s = store.session(ReplicaId::new("r")).unwrap();
++    let a = s
++        .apply(&ns("local"), vec![Mutation::create("issue", Props::new())])
++        .unwrap()
++        .created[0];
++    let committed = snapshot(&store);
++
++    // Implicit command with a valid create followed by a missing endpoint.
++    let missing = NodeId::from_bytes([7; 32]);
++    let err = s
++        .apply(
++            &ns("local"),
++            vec![
++                Mutation::create("issue", Props::new()),
++                Mutation::edge_add(a, missing, "blocks", Props::new()),
++            ],
++        )
++        .unwrap_err();
++    assert_eq!(err.code(), "not_found");
++    assert_eq!(snapshot(&store), committed);
++
++    // Inside a transaction: a rejected batch leaves earlier work intact.
++    s.begin().unwrap();
++    s.apply(
++        &ns("local"),
++        vec![Mutation::on(
++            a,
++            Op::LabelAdd {
++                label: "keep".into(),
++            },
++        )],
++    )
++    .unwrap();
++    let before = (
++        s.pending().len(),
++        s.clock().unwrap(),
++        s.merge_record(&a).unwrap(),
++    );
++    let err = s
++        .apply(
++            &ns("local"),
++            vec![
++                Mutation::on(
++                    a,
++                    Op::LabelAdd {
++                        label: "drop".into(),
++                    },
++                ),
++                Mutation::on(
++                    a,
++                    Op::Set {
++                        field: String::new(),
++                        value: json!(1),
++                    },
++                ),
++            ],
++        )
++        .unwrap_err();
++    assert_eq!(err.code(), "invalid_args");
++    assert_eq!(
++        (
++            s.pending().len(),
++            s.clock().unwrap(),
++            s.merge_record(&a).unwrap()
++        ),
++        before
++    );
++    // Writing through the wrong namespace is refused by admission.
++    let err = s
++        .apply(&ns("other"), vec![Mutation::on(a, Op::Reopen)])
++        .unwrap_err();
++    assert_eq!(err.code(), "invalid_args");
++    s.rollback().unwrap();
++    assert_eq!(snapshot(&store), committed);
++    assert!(!s.node(&a).unwrap().unwrap().labels.contains("keep"));
++
++    // A failing command body rolls back all its earlier writes, error kept.
++    let err = s
++        .transaction(|s| {
++            s.apply(
++                &ns("local"),
++                vec![Mutation::on(a, Op::Close { reason: None })],
++            )?;
++            Err::<(), _>(pim_core::Error::Conflict("body failed".into()))
++        })
++        .unwrap_err();
++    assert_eq!(err.to_string(), "conflict: body failed");
++    assert_eq!(snapshot(&store), committed);
++}
++
++#[test]
++fn genuine_native_failure_mid_commit_rolls_back_journal_and_graph() {
++    let (_d, store) = persistent();
++    let mut s = store.session(ReplicaId::new("r")).unwrap();
++    let a = s
++        .apply(&ns("local"), vec![Mutation::create("issue", Props::new())])
++        .unwrap()
++        .created[0];
++    let committed = snapshot(&store);
++
++    store.inject_fault(Some(Fault::NativeStatementAfterWrites));
++    s.begin().unwrap();
++    s.apply(
++        &ns("local"),
++        vec![
++            Mutation::create("issue", props(json!({"t": 2}))),
++            Mutation::on(a, Op::LabelAdd { label: "l".into() }),
++        ],
++    )
++    .unwrap();
++    let err = s.commit().unwrap_err();
++    // The original native error (duplicate primary key) is preserved.
++    assert_eq!(err.code(), "internal_error");
++    assert!(err.to_string().contains("primary key"), "{err}");
++    assert!(!s.in_transaction());
++    assert_eq!(snapshot(&store), committed);
++    assert!(store.verify().unwrap().mismatched.is_empty());
++
++    // The store and session stay usable, and nothing leaked into the next
++    // commit.
++    store.inject_fault(None);
++    let r = s
++        .apply(
++            &ns("local"),
++            vec![Mutation::on(a, Op::LabelAdd { label: "l".into() })],
++        )
++        .unwrap();
++    assert_eq!(r.iotas, 1);
++    let after = snapshot(&store);
++    assert_eq!(after.events.len(), committed.events.len() + 1);
++    assert_eq!(after.commits, committed.commits + 1);
++    assert_eq!(after.records, reference(&after.events));
++
++    // The same holds across reopen: nothing from the failed commit is on
++    // disk.
++    let path = match store.location() {
++        Location::Persistent(p) => p.clone(),
++        Location::Memory => unreachable!(),
++    };
++    drop(s);
++    drop(store);
++    let store = LadybugStore::open_with_policy(&path, &cfg(), policy()).unwrap();
++    assert_eq!(snapshot(&store), after);
++}
++
++#[test]
++fn request_ids_retry_conflict_and_unknown_outcome() {
++    let store = memory();
++    let mut s = store.session(ReplicaId::new("c1")).unwrap();
++    let create = |s: &mut pim_ladybug::Session<'_>| {
++        let id = s
++            .apply(&ns("local"), vec![Mutation::create("issue", Props::new())])?
++            .created[0];
++        Ok(json!({"created": id.to_hex()}))
++    };
++
++    let first = s.run_request("req-1", "digest-a", create).unwrap();
++    let RequestOutcome::Committed { outcome, report } = first else {
++        panic!("first run commits")
++    };
++    assert_eq!(report.iotas, 1);
++    let snap = snapshot(&store);
++
++    // Exact retry: the committed outcome, nothing executed or written.
++    match s
++        .run_request("req-1", "digest-a", |_| panic!("must not run"))
++        .unwrap()
++    {
++        RequestOutcome::Replayed(r) => assert_eq!(r.outcome, outcome),
++        other => panic!("{other:?}"),
++    }
++    assert_eq!(snapshot(&store), snap);
++    // Another client retrying the same request sees the same outcome.
++    let mut other = store.session(ReplicaId::new("c2")).unwrap();
++    assert!(matches!(
++        other.run_request("req-1", "digest-a", create).unwrap(),
++        RequestOutcome::Replayed(_)
++    ));
++    // Reusing the id with different content conflicts.
++    let err = s.run_request("req-1", "digest-b", create).unwrap_err();
++    assert_eq!(err.code(), "conflict");
++    assert_eq!(snapshot(&store), snap);
++
++    // A rejected request records nothing; its id stays unknown.
++    let err = s
++        .run_request("req-2", "d", |s| {
++            s.apply(&ns("local"), vec![Mutation::create("", Props::new())])?;
++            Ok(json!(null))
++        })
++        .unwrap_err();
++    assert_eq!(err.code(), "invalid_args");
++    assert_eq!(s.request_status("req-2").unwrap(), RequestStatus::Unknown);
++    assert_eq!(snapshot(&store), snap);
++
++    // Lost acknowledgement: the outcome is unknown (not "rejected"); status
++    // shows it committed and a retry returns the committed outcome.
++    store.inject_fault(Some(Fault::LostCommitAck));
++    let err = s.run_request("req-3", "d3", create).unwrap_err();
++    assert!(
++        matches!(&err, Error::CommitOutcomeUnknown { request_id: Some(id), .. } if id == "req-3"),
++        "{err}"
++    );
++    assert_eq!(err.code(), "commit_unknown");
++    store.inject_fault(None);
++    let RequestStatus::Committed(receipt) = s.request_status("req-3").unwrap() else {
++        panic!("req-3 committed despite the lost ack")
++    };
++    let events_after = snapshot(&store).events.len();
++    match s.run_request("req-3", "d3", create).unwrap() {
++        RequestOutcome::Replayed(r) => assert_eq!(r, receipt),
++        other => panic!("{other:?}"),
++    }
++    assert_eq!(snapshot(&store).events.len(), events_after);
++    let commits = store.commits().unwrap();
++    assert_eq!(
++        commits
++            .iter()
++            .filter_map(|c| c.request_id.clone())
++            .collect::<Vec<_>>(),
++        vec!["req-1".to_string(), "req-3".to_string()]
++    );
++}
++
++#[test]
++fn savepoints_nest_and_restore_working_state() {
++    let store = memory();
++    let mut s = store.session(ReplicaId::new("r")).unwrap();
++    s.begin().unwrap();
++    let a = s
++        .apply(&ns("local"), vec![Mutation::create("issue", Props::new())])
++        .unwrap()
++        .created[0];
++    let outer = s.savepoint().unwrap();
++    s.apply(
++        &ns("local"),
++        vec![Mutation::on(
++            a,
++            Op::LabelAdd {
++                label: "one".into(),
++            },
++        )],
++    )
++    .unwrap();
++    let inner = s.savepoint().unwrap();
++    s.apply(
++        &ns("local"),
++        vec![Mutation::on(
++            a,
++            Op::LabelAdd {
++                label: "two".into(),
++            },
++        )],
++    )
++    .unwrap();
++    s.rollback_to(inner).unwrap();
++    assert_eq!(s.node(&a).unwrap().unwrap().labels.len(), 1);
++    s.rollback_to(outer).unwrap();
++    assert!(s.node(&a).unwrap().unwrap().labels.is_empty());
++    assert_eq!(s.pending().len(), 1);
++    assert_eq!(s.clock().unwrap().lamport(), 1);
++    assert!(
++        s.rollback_to(inner).is_err(),
++        "later savepoints are discarded"
++    );
++    // Nested complete command failing keeps the outer writes.
++    let _ = s.transaction(|s| {
++        s.apply(
++            &ns("local"),
++            vec![Mutation::on(a, Op::LabelAdd { label: "n".into() })],
++        )?;
++        Err::<(), _>(pim_core::Error::Conflict("inner".into()))
++    });
++    s.commit().unwrap();
++    let snap = snapshot(&store);
++    assert_eq!(snap.events.len(), 1);
++    assert_eq!(snap.records, reference(&snap.events));
++}
++
++#[test]
++fn sessions_keep_their_replica_and_writers_serialize_per_store() {
++    let store = memory();
++    let other_store = memory();
++    let barrier = Barrier::new(3);
++    std::thread::scope(|scope| {
++        for name in ["alice", "bob"] {
++            let store = &store;
++            let barrier = &barrier;
++            scope.spawn(move || {
++                let mut s = store.session(ReplicaId::new(name)).unwrap();
++                barrier.wait();
++                for i in 0..10 {
++                    s.transaction(|s| {
++                        s.apply(
++                            &ns("local"),
++                            vec![Mutation::create(
++                                "issue",
++                                props(json!({"i": i, "who": name})),
++                            )],
++                        )?;
++                        s.apply(
++                            &ns("_config"),
++                            vec![Mutation::create("audit", Props::new())],
++                        )
++                    })
++                    .unwrap();
++                }
++            });
++        }
++        // An independent store commits concurrently without contention.
++        let other = &other_store;
++        let barrier = &barrier;
++        scope.spawn(move || {
++            let mut s = other.session(ReplicaId::new("carol")).unwrap();
++            barrier.wait();
++            for _ in 0..10 {
++                s.apply(&ns("local"), vec![Mutation::create("issue", Props::new())])
++                    .unwrap();
++            }
++        });
++    });
++    let snap = snapshot(&store);
++    assert_eq!(snap.events.len(), 40);
++    assert_eq!(snap.commits, 20);
++    // Every commit caught up before allocating stamps: lamports are unique
++    // across replicas and each commit's events are contiguous.
++    let lamports: BTreeSet<u64> = snap.events.iter().map(|i| i.lamport).collect();
++    assert_eq!(lamports.len(), 40);
++    assert_eq!(snap.lamport, 40);
++    for i in &snap.events {
++        let who = match &i.op {
++            Op::Create { props, .. } => props.get("who").and_then(|v| v.as_str()),
++            _ => None,
++        };
++        if let Some(who) = who {
++            assert_eq!(
++                i.replica.as_str(),
++                who,
++                "event written under its session's replica"
++            );
++        }
++    }
++    assert_eq!(snap.records, reference(&snap.events));
++    assert_eq!(snapshot(&other_store).events.len(), 10);
++}
++
++#[test]
++fn typed_values_roundtrip_losslessly_through_persistent_storage() {
++    let (dir, store) = persistent();
++    let values = json!({
++        "f_tenth": 0.1,
++        "f_tiny": 5e-324,
++        "f_max": 1.7976931348623157e308,
++        "f_neg": -2.5e-10,
++        "u_max": u64::MAX,
++        "i_min": i64::MIN,
++        "zero": 0,
++        "t": true,
++        "nil": null,
++        "s": "naïve ☃ \"quoted\" \\ \u{0}",
++        "arr": [1, "two", 3.25, [null, {"k": "v"}]],
++        "obj": {"z": 1, "a": {"nested": [0.30000000000000004]}},
++    });
++    let mut s = store.session(ReplicaId::new("r")).unwrap();
++    let a = s
++        .apply(
++            &ns("local"),
++            vec![Mutation::create("blob", props(values.clone()))],
++        )
++        .unwrap()
++        .created[0];
++    let b = s
++        .apply(&ns("local"), vec![Mutation::create("blob", Props::new())])
++        .unwrap()
++        .created[0];
++    s.apply(
++        &ns("local"),
++        vec![
++            Mutation::edge_add(a, b, "rel", props(json!({"w": 0.1, "big": u64::MAX}))),
++            Mutation::on(
++                a,
++                Op::Set {
++                    field: "later".into(),
++                    value: json!(-0.0),
++                },
++            ),
++            Mutation::ref_add(
++                a,
++                RefKind::Custom("x-kind".into()),
++                "urn:☃",
++                Some("src".into()),
++            ),
++        ],
++    )
++    .unwrap();
++    drop(s);
++    let path = dir.path().join("store");
++    drop(store);
++    let store = LadybugStore::open_with_policy(&path, &cfg(), policy()).unwrap();
++    let s = store.session(ReplicaId::new("r")).unwrap();
++    let node = s.node(&a).unwrap().unwrap();
++    let want: Props = props(values);
++    for (k, v) in &want {
++        assert_eq!(node.props.get(k), Some(v), "{k}");
++        // Same JSON text, i.e. same number representation (no f64/i64 drift).
++        assert_eq!(
++            serde_json::to_string(node.props.get(k).unwrap()).unwrap(),
++            serde_json::to_string(v).unwrap(),
++            "{k}"
++        );
++    }
++    assert_eq!(node.props.get("u_max").unwrap().as_u64(), Some(u64::MAX));
++    assert_eq!(node.props.get("i_min").unwrap().as_i64(), Some(i64::MIN));
++    let later = node.props.get("later").unwrap().as_f64().unwrap();
++    assert!(later == 0.0 && later.is_sign_negative());
++    let edge = &node.edges_out[0];
++    assert_eq!(edge.props.get("w"), Some(&json!(0.1)));
++    assert_eq!(edge.props.get("big").unwrap().as_u64(), Some(u64::MAX));
++    assert_eq!(node.refs[0].kind, RefKind::Custom("x-kind".into()));
++    assert_eq!(node.refs[0].target, "urn:☃");
++    // Original events decode to exactly the written iotas.
++    let snap = snapshot(&store);
++    assert_eq!(snap.records, reference(&snap.events));
++}
++
++// ---- multi-replica history ----------------------------------------------------
++
++/// A merged two-replica history with concurrent edits, removal/re-add of
++/// labels/edges/refs, comments, gates, status flips, tombstone, union/max
++/// policies, and a blocking cycle that only exists in the merge.
++fn merged_history() -> (Vec<Iota>, NodeId, NodeId) {
++    let mut a = Store::new(MemoryJournal::new(), ReplicaId::new("alpha")).with_policy(policy());
++    let l = ns("local");
++    let x = a
++        .apply(
++            &l,
++            vec![Mutation::create(
++                "issue",
++                props(json!({"title": "x", "tags": ["a"]})),
++            )],
++        )
++        .unwrap()
++        .created[0];
++    let y = a
++        .apply(
++            &l,
++            vec![Mutation::create("issue", props(json!({"score": 3})))],
++        )
++        .unwrap()
++        .created[0];
++    let z = a
++        .apply(&ns("other"), vec![Mutation::create("note", Props::new())])
++        .unwrap()
++        .created[0];
++    let shared = journal_events(a.journal());
++
++    let mut bj = MemoryJournal::new();
++    for i in &shared {
++        bj.append(&i.ns, std::slice::from_ref(i)).unwrap();
++    }
++    let mut b = Store::open(bj, ReplicaId::new("beta"))
++        .unwrap()
++        .with_policy(policy());
++    b.rebuild().unwrap();
++
++    // Concurrent edits on alpha ...
++    a.apply(
++        &l,
++        vec![
++            Mutation::on(
++                x,
++                Op::Set {
++                    field: "title".into(),
++                    value: json!("from alpha"),
++                },
++            ),
++            Mutation::on(
++                x,
++                Op::Set {
++                    field: "tags".into(),
++                    value: json!(["b"]),
++                },
++            ),
++            Mutation::on(
++                y,
++                Op::Set {
++                    field: "score".into(),
++                    value: json!(9),
++                },
++            ),
++            Mutation::edge_add(x, y, "blocks", Props::new()),
++            Mutation::edge_add(x, z, "relates", props(json!({"w": 1.5}))),
++            Mutation::edge_add(x, z, "relates", props(json!({"w": 1.5}))),
++            Mutation::on(
++                x,
++                Op::LabelAdd {
++                    label: "hot".into(),
++                },
++            ),
++            Mutation::on(
++                x,
++                Op::LabelRemove {
++                    label: "hot".into(),
++                },
++            ),
++            Mutation::on(
++                x,
++                Op::LabelAdd {
++                    label: "hot".into(),
++                },
++            ),
++            Mutation::ref_add(x, RefKind::Url, "https://example.invalid/x", None),
++            Mutation::on(
++                x,
++                Op::Comment {
++                    body: "alpha says".into(),
++                },
++            ),
++            Mutation::on(
++                y,
++                Op::Close {
++                    reason: Some("done".into()),
++                },
++            ),
++            Mutation::on(y, Op::GateResolve { by: "alice".into() }),
++        ],
++    )
++    .unwrap();
++    let rel_edges: Vec<_> = a.get(&x).unwrap().edges_out.iter().map(|e| e.id).collect();
++    a.apply(
++        &l,
++        vec![Mutation::on(x, Op::EdgeRemove { id: rel_edges[0] })],
++    )
++    .unwrap();
++    let r = a.get(&x).unwrap().refs[0].id;
++    a.apply(&l, vec![Mutation::on(x, Op::RefRemove { id: r })])
++        .unwrap();
++
++    // ... and on beta (the reverse blocking edge closes a cycle only in
++    // the merge; beta's local admission saw no cycle).
++    b.apply(
++        &l,
++        vec![
++            Mutation::on(
++                x,
++                Op::Set {
++                    field: "title".into(),
++                    value: json!("from beta"),
++                },
++            ),
++            Mutation::on(
++                x,
++                Op::Set {
++                    field: "tags".into(),
++                    value: json!(["c", "a"]),
++                },
++            ),
++            Mutation::on(
++                y,
++                Op::Set {
++                    field: "score".into(),
++                    value: json!(5),
++                },
++            ),
++            Mutation::edge_add(y, x, "blocks", Props::new()),
++            Mutation::on(
++                x,
++                Op::LabelRemove {
++                    label: "hot".into(),
++                },
++            ),
++            Mutation::on(
++                x,
++                Op::Comment {
++                    body: "beta says".into(),
++                },
++            ),
++            Mutation::on(y, Op::Reopen),
++            Mutation::on(y, Op::GateResolve { by: "bob".into() }),
++        ],
++    )
++    .unwrap();
++    b.apply(&ns("other"), vec![Mutation::on(z, Op::Tombstone)])
++        .unwrap();
++
++    let mut all = journal_events(a.journal());
++    for i in journal_events(b.journal()) {
++        if !all.contains(&i) {
++            all.push(i);
++        }
++    }
++    (all, x, y)
++}
++
++/// Deterministic shuffle (xorshift) so the test is reproducible.
++fn shuffled(events: &[Iota], seed: u64) -> Vec<Iota> {
++    let mut v = events.to_vec();
++    let mut st = seed;
++    for i in (1..v.len()).rev() {
++        st ^= st << 13;
++        st ^= st >> 7;
++        st ^= st << 17;
++        v.swap(i, (st % (i as u64 + 1)) as usize);
++    }
++    v
++}
++
++#[test]
++fn incremental_import_rebuild_and_reference_agree_on_hidden_state() {
++    let (history, x, y) = merged_history();
++    let truth = reference(&history);
++    assert!(
++        truth
++            .values()
++            .any(|r| r.state.edges.values().any(|(_, live)| !live))
++    );
++
++    for seed in [1u64, 7, 4242] {
++        let (_d, store) = persistent();
++        let order = shuffled(&history, seed);
++        // Incremental: several imports, with duplicates, in shuffled order;
++        // skeletons appear when an op arrives before its create.
++        let mut imported = Vec::new();
++        for chunk in order.chunks(5) {
++            let mut batch = chunk.to_vec();
++            batch.extend(imported.iter().take(2).cloned()); // duplicates
++            store.import_events(&batch).unwrap();
++            imported.extend(chunk.iter().cloned());
++            // After every step the native graph equals the reference fold of
++            // what has been imported so far (skeletons and hidden state).
++            assert_eq!(
++                store.records().unwrap(),
++                reference(&imported),
++                "seed {seed}"
++            );
++        }
++        assert_eq!(store.records().unwrap(), truth);
++        assert!(store.verify().unwrap().mismatched.is_empty());
++
++        // Original events are preserved byte-for-byte: no re-stamping.
++        let mut exported = store.export().unwrap().events();
++        let mut want = history.clone();
++        pim_core::journal::sort_iotas(&mut exported);
++        pim_core::journal::sort_iotas(&mut want);
++        assert_eq!(exported, want);
++
++        // Clean verified rebuild reproduces the incremental state.
++        let report = store.rebuild().unwrap();
++        assert!(report.previous_matched);
++        assert_eq!(report.events, history.len());
++        assert_eq!(store.records().unwrap(), truth);
++
++        // The merged history holds a blocking cycle x<->y; replay recorded
++        // it, but a new local write closing another cycle is refused.
++        let mut s = store.session(ReplicaId::new("gamma")).unwrap();
++        let out = s.outgoing(&y).unwrap();
++        assert!(out.iter().any(|e| e.to == x && e.ty == "blocks"));
++        assert!(
++            s.closes_cycle(&x, &y, &BTreeSet::from(["blocks".into()]))
++                .unwrap()
++        );
++        let err = s
++            .apply(
++                &ns("local"),
++                vec![Mutation::edge_add(x, y, "blocks", Props::new())],
++            )
++            .unwrap_err();
++        assert_eq!(err.code(), "conflict");
++        // Local writes on top of imported history keep parity.
++        s.apply(
++            &ns("local"),
++            vec![Mutation::on(
++                x,
++                Op::LabelAdd {
++                    label: "hot".into(),
++                },
++            )],
++        )
++        .unwrap();
++        let snap = snapshot(&store);
++        assert_eq!(snap.records, reference(&snap.events));
++    }
++}
++
++#[test]
++fn conflicting_event_at_an_occupied_stamp_is_refused_unchanged() {
++    let (history, _, _) = merged_history();
++    let store = memory();
++    let report = store.import_events(&history).unwrap();
++    assert_eq!(report.imported, history.len());
++    let snap = snapshot(&store);
++
++    // Exact re-import is idempotent.
++    let again = store.import_events(&history).unwrap();
++    assert_eq!((again.imported, again.duplicates), (0, history.len()));
++    assert_eq!(snapshot(&store), snap);
++
++    // A different event at an occupied (ns, lamport, replica) is refused,
++    // together with the rest of its batch.
++    let mut forged = history[3].clone();
++    forged.at += 1;
++    let fresh = Iota {
++        lamport: 999,
++        ..history[0].clone()
++    };
++    let err = store.import_events(&[fresh.clone(), forged]).unwrap_err();
++    assert_eq!(err.code(), "conflict", "{err}");
++    assert_eq!(snapshot(&store), snap);
++    // Conflicts inside one batch are refused too.
++    let mut twin = fresh.clone();
++    twin.at += 5;
++    assert_eq!(
++        store.import_events(&[fresh, twin]).unwrap_err().code(),
++        "conflict"
++    );
++    assert_eq!(snapshot(&store), snap);
++}
++
++#[test]
++fn export_is_consistent_and_reimports_into_a_fresh_identity() {
++    let (history, _, _) = merged_history();
++    let (_d, store) = persistent();
++    store.import_events(&history).unwrap();
++
++    // An open (uncommitted) command is not part of an export.
++    let mut s = store.session(ReplicaId::new("w")).unwrap();
++    s.begin().unwrap();
++    s.apply(&ns("local"), vec![Mutation::create("issue", Props::new())])
++        .unwrap();
++    let export = store.export().unwrap();
++    assert_eq!(export.events().len(), history.len());
++    assert_eq!(export.store_uuid, store.store_uuid());
++    s.rollback().unwrap();
++
++    let journal = export.to_memory_journal().unwrap();
++    assert_eq!(journal.len(), history.len());
++    let (_d2, copy) = persistent();
++    assert_ne!(copy.store_uuid(), store.store_uuid());
++    copy.import_events(&export.events()).unwrap();
++    assert_eq!(copy.records().unwrap(), store.records().unwrap());
++    assert_eq!(
++        copy.export().unwrap().namespaces,
++        store.export().unwrap().namespaces
++    );
++}
++
++#[test]
++fn read_failures_are_errors_not_empty_results() {
++    let store = memory();
++    let mut s = store.session(ReplicaId::new("r")).unwrap();
++    let a = s
++        .apply(&ns("local"), vec![Mutation::create("issue", Props::new())])
++        .unwrap()
++        .created[0];
++    let snap = snapshot(&store);
++    store.inject_fault(Some(Fault::ReadFailure));
++    for r in [
++        s.node(&a).map(|_| ()),
++        s.merge_record(&a).map(|_| ()),
++        s.outgoing(&a).map(|_| ()),
++        s.incoming(&a).map(|_| ()),
++        s.scan_nodes(None, None, 10).map(|_| ()),
++        s.request_status("x").map(|_| ()).map_err(Into::into),
++    ] {
++        let err = r.unwrap_err();
++        assert_eq!(err.code(), "internal_error", "{err}");
++    }
++    // Admission reads fail closed: the write is refused, never "not found".
++    let err = s
++        .apply(&ns("local"), vec![Mutation::on(a, Op::Reopen)])
++        .unwrap_err();
++    assert_eq!(err.code(), "internal_error");
++    store.inject_fault(None);
++    assert_eq!(snapshot(&store), snap);
++    assert!(s.node(&a).unwrap().is_some());
++}
++
++#[test]
++fn verified_rebuild_repairs_a_damaged_graph_from_the_journal_only() {
++    let (history, _, _) = merged_history();
++    let (dir, store) = persistent();
++    store.import_events(&history).unwrap();
++    let events_before = store.export().unwrap();
++    let truth = reference(&history);
++    assert_eq!(store.records().unwrap(), truth);
++    drop(store);
++
++    // Damage the disposable graph directly in the database file (a value
++    // and a label tombstone), leaving the journal untouched.
++    let db_path = dir
++        .path()
++        .join("store")
++        .join(pim_ladybug::envelope::DATABASE_FILE);
++    {
++        let db = lbug::Database::new(&db_path, lbug::SystemConfig::default()).unwrap();
++        let c = lbug::Connection::new(&db).unwrap();
++        c.query("MATCH (p:PimProp) WHERE p.field = 'title' SET p.value = '\"tampered\"'")
++            .unwrap();
++        c.query("MATCH (l:PimLabel) SET l.live = NOT l.live")
++            .unwrap();
++    }
++
++    let store = LadybugStore::open_with_policy(dir.path().join("store"), &cfg(), policy()).unwrap();
++    let damaged = store.verify().unwrap();
++    assert!(!damaged.mismatched.is_empty(), "verify detects graph drift");
++    assert_ne!(store.records().unwrap(), truth);
++
++    let report = store.rebuild().unwrap();
++    assert!(!report.previous_matched);
++    assert_eq!(report.events, history.len());
++    assert_eq!(store.records().unwrap(), truth);
++    assert!(store.verify().unwrap().mismatched.is_empty());
++    // The journal (authority) is unchanged by the rebuild.
++    assert_eq!(store.export().unwrap(), events_before);
++    // Incoming adjacency was rebuilt too.
++    let s = store.session(ReplicaId::new("r")).unwrap();
++    for rec in truth.values() {
++        for e in &rec.node.edges_out {
++            assert!(s.incoming(&e.to).unwrap().iter().any(|x| x.id == e.id));
++        }
++    }
++}
++
++#[test]
++fn writer_admission_is_bounded_never_a_deadlock() {
++    let store = memory();
++    store.set_writer_timeout(std::time::Duration::from_millis(50));
++    let mut a = store.session(ReplicaId::new("a")).unwrap();
++    let mut b = store.session(ReplicaId::new("b")).unwrap();
++    a.begin().unwrap();
++    a.apply(&ns("local"), vec![Mutation::create("issue", Props::new())])
++        .unwrap();
++    // Same thread, second writer: bounded wait, then db_busy (not a hang).
++    let err = b.begin().unwrap_err();
++    assert_eq!(err.code(), "db_busy", "{err}");
++    assert_eq!(store.import_events(&[]).unwrap_err().code(), "db_busy");
++    assert_eq!(store.rebuild().unwrap_err().code(), "db_busy");
++    // Readers are never blocked by the writer.
++    assert_eq!(b.all_nodes().unwrap().len(), 0);
++    a.commit().unwrap();
++    b.begin().unwrap();
++    assert_eq!(
++        b.clock().unwrap().lamport(),
++        1,
++        "caught up after a's commit"
++    );
++    b.rollback().unwrap();
++}
+diff --git a/crates/pim-ladybug/tests/format_admission.rs b/crates/pim-ladybug/tests/format_admission.rs
+new file mode 100644
+index 0000000..b589ba3
+--- /dev/null
++++ b/crates/pim-ladybug/tests/format_admission.rs
+@@ -0,0 +1,473 @@
++//! format_admission: current-format safety is decided before any writable
++//! native open. Absent, empty, foreign, SQLite, bare-native, scaffold,
++//! truncated, corrupt, newer, incompatible-engine, inconsistent and
++//! symlink-aliased inputs are refused and left byte-for-byte unchanged;
++//! creation publishes atomically without clobbering; a valid store opens
++//! (positive controls) and one canonical store has one Database object per
++//! process.
++
++use std::collections::BTreeMap;
++use std::fs;
++use std::os::unix::fs::symlink;
++use std::path::{Path, PathBuf};
++
++use pim_core::{GraphRead, Mutation, Namespace, Props, ReplicaId};
++use pim_ladybug::envelope::{self, DATABASE_FILE, ENVELOPE_FILE};
++use pim_ladybug::{Engine, EngineConfig, Error, LadybugStore, Location};
++use sha2::{Digest, Sha256};
++
++/// A refusal classifier.
++type Check = fn(&Error) -> bool;
++
++fn cfg() -> EngineConfig {
++    EngineConfig::default()
++}
++
++/// Every entry under `root` (or `root` itself): relative path -> kind +
++/// content hash / link target. Used to prove refusals change nothing.
++fn tree(root: &Path) -> BTreeMap<PathBuf, String> {
++    fn walk(base: &Path, p: &Path, out: &mut BTreeMap<PathBuf, String>) {
++        let rel = p.strip_prefix(base).unwrap().to_path_buf();
++        let m = match fs::symlink_metadata(p) {
++            Ok(m) => m,
++            Err(_) => {
++                out.insert(rel, "absent".into());
++                return;
++            }
++        };
++        if m.file_type().is_symlink() {
++            out.insert(rel, format!("link:{}", fs::read_link(p).unwrap().display()));
++        } else if m.is_dir() {
++            out.insert(rel, "dir".into());
++            let mut entries: Vec<_> = fs::read_dir(p)
++                .unwrap()
++                .map(|e| e.unwrap().path())
++                .collect();
++            entries.sort();
++            for e in entries {
++                walk(base, &e, out);
++            }
++        } else {
++            let bytes = fs::read(p).unwrap();
++            out.insert(
++                rel,
++                format!(
++                    "file:{}:{}",
++                    bytes.len(),
++                    hex::encode(Sha256::digest(&bytes))
++                ),
++            );
++        }
++    }
++    let mut out = BTreeMap::new();
++    walk(root.parent().unwrap_or(root), root, &mut out);
++    out
++}
++
++/// Create a valid store with one committed node, closed again.
++fn make_store(path: &Path) -> String {
++    let store = LadybugStore::create(path, &cfg()).unwrap();
++    let mut s = store.session(ReplicaId::new("r")).unwrap();
++    s.apply(
++        &Namespace::new("local"),
++        vec![Mutation::create("issue", Props::new())],
++    )
++    .unwrap();
++    store.store_uuid().to_string()
++}
++
++fn read_envelope(store: &Path) -> serde_json::Value {
++    serde_json::from_slice(&fs::read(store.join(ENVELOPE_FILE)).unwrap()).unwrap()
++}
++
++fn write_envelope_value(store: &Path, v: &serde_json::Value) {
++    fs::write(
++        store.join(ENVELOPE_FILE),
++        serde_json::to_vec_pretty(v).unwrap(),
++    )
++    .unwrap();
++}
++
++/// Open must fail with `check`, and every byte under `watch` must be
++/// unchanged afterwards.
++fn refused_unchanged(path: &Path, watch: &Path, check: impl Fn(&Error) -> bool) -> Error {
++    let before = tree(watch);
++    let err = LadybugStore::open(path, &cfg()).unwrap_err();
++    assert!(
++        check(&err),
++        "unexpected refusal for {}: {err:?}",
++        path.display()
++    );
++    assert_eq!(tree(watch), before, "refusal modified {}", watch.display());
++    // Refusals are stable: a second attempt refuses the same way.
++    let again = LadybugStore::open(path, &cfg()).unwrap_err();
++    assert_eq!(again.to_string(), err.to_string());
++    assert_eq!(tree(watch), before);
++    err
++}
++
++// ---- positive controls ------------------------------------------------------
++
++#[test]
++fn created_store_is_published_admitted_and_reopens() {
++    let dir = tempfile::tempdir().unwrap();
++    let path = dir.path().join("store");
++    let uuid = make_store(&path);
++
++    // Publication left exactly the store (no staging leftovers, no WAL).
++    let names: Vec<String> = fs::read_dir(dir.path())
++        .unwrap()
++        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
++        .collect();
++    assert_eq!(names, vec!["store".to_string()]);
++
++    let admitted = envelope::inspect(&path).unwrap();
++    let lock = pim_ladybug::native::lock();
++    assert_eq!(admitted.envelope.format, envelope::ENVELOPE_FORMAT);
++    assert_eq!(admitted.envelope.store_uuid, uuid);
++    assert_eq!(
++        admitted.envelope.native_storage_version,
++        lock.storage_version
++    );
++    assert_eq!(admitted.envelope.native_library_source, lock.library_source);
++    let header = envelope::read_db_header(&admitted.database).unwrap();
++    assert_eq!(header.database_id, admitted.envelope.native_database_id);
++    assert_eq!(header.storage_version, 49);
++
++    let store = LadybugStore::open(&path, &cfg()).unwrap();
++    assert_eq!(store.store_uuid(), uuid);
++    assert_eq!(store.metadata().unwrap()["store_uuid"], uuid);
++    assert_eq!(store.metadata().unwrap()["schema_version"], "1");
++    let s = store.session(ReplicaId::new("r")).unwrap();
++    assert_eq!(s.all_nodes().unwrap().len(), 1);
++}
++
++#[test]
++fn memory_store_has_no_envelope_and_its_own_identity() {
++    let a = LadybugStore::memory(&cfg()).unwrap();
++    let b = LadybugStore::memory(&cfg()).unwrap();
++    assert_eq!(a.location(), &Location::Memory);
++    assert!(a.envelope().is_none());
++    assert_ne!(a.store_uuid(), b.store_uuid());
++    assert_eq!(a.metadata().unwrap()["format"], "pim-ladybug");
++}
++
++#[test]
++fn symlinked_store_root_resolves_to_the_canonical_store() {
++    let dir = tempfile::tempdir().unwrap();
++    let real = dir.path().join("real");
++    let uuid = make_store(&real);
++    let alias = dir.path().join("alias");
++    symlink(&real, &alias).unwrap();
++    let store = LadybugStore::open(&alias, &cfg()).unwrap();
++    assert_eq!(store.store_uuid(), uuid);
++    assert_eq!(
++        store.location(),
++        &Location::Persistent(fs::canonicalize(&real).unwrap())
++    );
++    // The alias and the real path are one store: a second Database object
++    // in this process is refused (the native lock only covers other
++    // processes).
++    let err = LadybugStore::open(&real, &cfg()).unwrap_err();
++    assert!(matches!(err, Error::AlreadyOpen { .. }), "{err:?}");
++    drop(store);
++    LadybugStore::open(&real, &cfg()).unwrap();
++}
++
++// ---- creation refusals ----------------------------------------------------------
++
++#[test]
++fn create_never_adopts_or_clobbers_an_existing_path() {
++    let dir = tempfile::tempdir().unwrap();
++    let file = dir.path().join("file");
++    fs::write(&file, b"keep me").unwrap();
++    let empty = dir.path().join("empty");
++    fs::create_dir(&empty).unwrap();
++    let existing = dir.path().join("existing");
++    make_store(&existing);
++    let link = dir.path().join("link");
++    symlink(dir.path().join("nowhere"), &link).unwrap();
++
++    let before = tree(dir.path());
++    for p in [&file, &empty, &existing, &link] {
++        let err = LadybugStore::create(p, &cfg()).unwrap_err();
++        assert!(
++            matches!(err, Error::PathExists { .. }),
++            "{}: {err:?}",
++            p.display()
++        );
++    }
++    assert_eq!(tree(dir.path()), before);
++
++    // The no-clobber rename itself refuses an existing (even empty)
++    // destination, closing the check-then-rename race.
++    let staging = dir.path().join("staging");
++    fs::create_dir(&staging).unwrap();
++    let err = envelope::rename_noclobber(&staging, &empty).unwrap_err();
++    assert!(matches!(err, Error::PathExists { .. }), "{err:?}");
++    assert!(staging.is_dir() && empty.is_dir());
++
++    // A missing parent is an error and creates nothing.
++    let deep = dir.path().join("no/such/parent/store");
++    assert!(LadybugStore::create(&deep, &cfg()).is_err());
++    assert!(!dir.path().join("no").exists());
++}
++
++// ---- open refusals ------------------------------------------------------------------
++
++#[test]
++fn absent_and_empty_paths_are_refused() {
++    let dir = tempfile::tempdir().unwrap();
++    let absent = dir.path().join("absent");
++    refused_unchanged(&absent, dir.path(), |e| matches!(e, Error::Absent { .. }));
++    assert!(!absent.exists(), "open never creates a store");
++
++    let empty = dir.path().join("empty");
++    fs::create_dir(&empty).unwrap();
++    let err = refused_unchanged(&empty, &empty, |e| matches!(e, Error::NotAStore { .. }));
++    assert!(err.to_string().contains("empty directory"));
++    assert_eq!(fs::read_dir(&empty).unwrap().count(), 0);
++}
++
++#[test]
++fn foreign_files_and_directories_are_refused_unchanged() {
++    let dir = tempfile::tempdir().unwrap();
++    let file = dir.path().join("notes.txt");
++    fs::write(&file, b"hello, not a database").unwrap();
++    refused_unchanged(&file, &file, |e| matches!(e, Error::NotAStore { .. }));
++
++    let foreign = dir.path().join("foreign");
++    fs::create_dir(&foreign).unwrap();
++    fs::write(foreign.join("data.bin"), [0u8, 1, 2, 3]).unwrap();
++    // Even a plausible database file without an envelope is foreign.
++    fs::write(foreign.join(DATABASE_FILE), vec![0u8; 8192]).unwrap();
++    let err = refused_unchanged(&foreign, &foreign, |e| matches!(e, Error::NotAStore { .. }));
++    assert!(err.to_string().contains("foreign directory"), "{err}");
++
++    let other_format = dir.path().join("other-format");
++    make_store(&other_format);
++    let mut env = read_envelope(&other_format);
++    env["format"] = "someone-elses-store".into();
++    write_envelope_value(&other_format, &env);
++    refused_unchanged(&other_format, &other_format, |e| {
++        matches!(e, Error::NotAStore { .. })
++    });
++}
++
++#[test]
++fn sqlite_store_is_refused_with_an_actionable_message() {
++    let dir = tempfile::tempdir().unwrap();
++    let db = dir.path().join("pim.db");
++    let mut bytes = b"SQLite format 3\0".to_vec();
++    bytes.resize(4096, 0);
++    fs::write(&db, &bytes).unwrap();
++    let err = refused_unchanged(&db, &db, |e| matches!(e, Error::SqliteStore { .. }));
++    let msg = err.to_string();
++    assert!(msg.contains("SQLite") && msg.contains("import"), "{msg}");
++    assert_eq!(pim_core::Error::from(err).code(), "unsupported");
++}
++
++#[test]
++fn bare_native_and_scaffold_databases_are_not_pim_stores() {
++    let dir = tempfile::tempdir().unwrap();
++    // A bare LadybugDB file (the baseline scaffold engine) at the store path.
++    let bare = dir.path().join("bare.lbug");
++    drop(Engine::create_persistent(&bare, &cfg()).unwrap());
++    let err = refused_unchanged(&bare, dir.path(), |e| matches!(e, Error::NotAStore { .. }));
++    assert!(err.to_string().contains("bare LadybugDB"), "{err}");
++
++    // A scaffold database (schema version 0) inside a store directory whose
++    // envelope claims the current format: byte admission passes (header id
++    // matches) but the database's own metadata disagrees, so it is refused
++    // via the read-only metadata check — never opened writable.
++    let scaffold = dir.path().join("scaffold");
++    let real = dir.path().join("real");
++    make_store(&real);
++    fs::create_dir(&scaffold).unwrap();
++    drop(Engine::create_persistent(scaffold.join(DATABASE_FILE), &cfg()).unwrap());
++    let header = envelope::read_db_header(&scaffold.join(DATABASE_FILE)).unwrap();
++    let mut env = read_envelope(&real);
++    env["native_database_id"] = header.database_id.into();
++    write_envelope_value(&scaffold, &env);
++    let err = refused_unchanged(&scaffold, &scaffold, |e| matches!(e, Error::Corrupt { .. }));
++    assert!(err.to_string().contains("metadata"), "{err}");
++
++    // An envelope declaring the scaffold schema is an unsupported format.
++    let mut env = read_envelope(&real);
++    env["schema_version"] = 0.into();
++    write_envelope_value(&real, &env);
++    refused_unchanged(&real, &real, |e| {
++        matches!(e, Error::UnsupportedFormat { .. })
++    });
++}
++
++#[test]
++fn newer_or_incompatible_formats_are_refused_unchanged() {
++    let dir = tempfile::tempdir().unwrap();
++    let path = dir.path().join("store");
++    make_store(&path);
++    let good = read_envelope(&path);
++
++    let cases: Vec<(&str, serde_json::Value, Check)> = vec![
++        ("envelope_version", 2.into(), |e| {
++            matches!(e, Error::NewerFormat { .. })
++        }),
++        ("schema_version", 2.into(), |e| {
++            matches!(e, Error::NewerFormat { .. })
++        }),
++        ("future_field", "x".into(), |e| {
++            matches!(e, Error::NewerFormat { .. })
++        }),
++        ("native_storage_version", 50.into(), |e| {
++            matches!(e, Error::NewerFormat { .. })
++        }),
++        ("native_storage_version", 48.into(), |e| {
++            matches!(e, Error::IncompatibleEngine { .. })
++        }),
++        (
++            "native_library_source",
++            "release:LadybugDB/ladybug/latest".into(),
++            |e| matches!(e, Error::IncompatibleEngine { .. }),
++        ),
++        ("database_file", "other.lbug".into(), |e| {
++            matches!(e, Error::UnsupportedFormat { .. })
++        }),
++    ];
++    for (field, value, check) in cases {
++        let mut env = good.clone();
++        env[field] = value;
++        write_envelope_value(&path, &env);
++        refused_unchanged(&path, &path, check);
++    }
++    // Damaged envelope JSON.
++    fs::write(path.join(ENVELOPE_FILE), b"{\"format\": \"pim-ladybug-st").unwrap();
++    refused_unchanged(&path, &path, |e| matches!(e, Error::Corrupt { .. }));
++    // Oversized envelope.
++    fs::write(path.join(ENVELOPE_FILE), vec![b' '; 70 * 1024]).unwrap();
++    refused_unchanged(&path, &path, |e| matches!(e, Error::Corrupt { .. }));
++
++    // Positive control: restoring the envelope makes the store admissible.
++    write_envelope_value(&path, &good);
++    LadybugStore::open(&path, &cfg()).unwrap();
++}
++
++#[test]
++fn truncated_corrupt_and_swapped_databases_are_refused_unchanged() {
++    let dir = tempfile::tempdir().unwrap();
++    let path = dir.path().join("store");
++    make_store(&path);
++    let db = path.join(DATABASE_FILE);
++    let original = fs::read(&db).unwrap();
++    let original_env = fs::read(path.join(ENVELOPE_FILE)).unwrap();
++
++    // Truncated below one page (the native library would treat this as a
++    // NEW database and initialise it).
++    fs::write(&db, &original[..1000]).unwrap();
++    refused_unchanged(&path, &path, |e| matches!(e, Error::Corrupt { .. }));
++    // Not page aligned.
++    fs::write(&db, &original[..original.len() - 100]).unwrap();
++    refused_unchanged(&path, &path, |e| matches!(e, Error::Corrupt { .. }));
++    // Zero-length.
++    fs::write(&db, b"").unwrap();
++    refused_unchanged(&path, &path, |e| matches!(e, Error::Corrupt { .. }));
++    // Damaged header magic.
++    let mut bad = original.clone();
++    bad[..4].copy_from_slice(b"XXXX");
++    fs::write(&db, &bad).unwrap();
++    refused_unchanged(&path, &path, |e| matches!(e, Error::Corrupt { .. }));
++    // Header storage version differs from the envelope.
++    let mut bad = original.clone();
++    bad[4] = 50;
++    fs::write(&db, &bad).unwrap();
++    refused_unchanged(&path, &path, |e| matches!(e, Error::Corrupt { .. }));
++    // Missing database file.
++    fs::remove_file(&db).unwrap();
++    refused_unchanged(&path, &path, |e| matches!(e, Error::Corrupt { .. }));
++
++    // A database file from ANOTHER store (copied/swapped): the native
++    // database id no longer matches the envelope.
++    let other = dir.path().join("other");
++    make_store(&other);
++    fs::copy(other.join(DATABASE_FILE), &db).unwrap();
++    let err = refused_unchanged(&path, &path, |e| matches!(e, Error::Corrupt { .. }));
++    assert!(err.to_string().contains("database id"), "{err}");
++
++    // Envelope and database consistent with each other but the envelope's
++    // store identity was edited: refused by the read-only metadata check.
++    fs::write(&db, &original).unwrap();
++    let mut env = read_envelope(&path);
++    env["store_uuid"] = "00000000-0000-4000-8000-000000000000".into();
++    write_envelope_value(&path, &env);
++    let err = refused_unchanged(&path, &path, |e| matches!(e, Error::Corrupt { .. }));
++    assert!(err.to_string().contains("store_uuid"), "{err}");
++
++    // Positive control: original bytes restored -> admissible again.
++    fs::write(path.join(ENVELOPE_FILE), &original_env).unwrap();
++    LadybugStore::open(&path, &cfg()).unwrap();
++}
++
++#[test]
++fn symlinked_or_irregular_components_are_refused_unchanged() {
++    let dir = tempfile::tempdir().unwrap();
++    let path = dir.path().join("store");
++    make_store(&path);
++    let outside = dir.path().join("outside");
++    fs::create_dir(&outside).unwrap();
++
++    // Database file aliased through a symlink.
++    let db = path.join(DATABASE_FILE);
++    fs::rename(&db, outside.join("moved.lbug")).unwrap();
++    symlink(outside.join("moved.lbug"), &db).unwrap();
++    refused_unchanged(&path, dir.path(), |e| {
++        matches!(e, Error::BadComponent { .. })
++    });
++    fs::remove_file(&db).unwrap();
++    fs::rename(outside.join("moved.lbug"), &db).unwrap();
++
++    // Envelope aliased through a symlink.
++    let env = path.join(ENVELOPE_FILE);
++    fs::rename(&env, outside.join("env.json")).unwrap();
++    symlink(outside.join("env.json"), &env).unwrap();
++    refused_unchanged(&path, dir.path(), |e| {
++        matches!(e, Error::BadComponent { .. })
++    });
++    fs::remove_file(&env).unwrap();
++    fs::rename(outside.join("env.json"), &env).unwrap();
++
++    // WAL aliased through a symlink (would let a foreign log be replayed).
++    let wal = path.join(format!("{DATABASE_FILE}.wal"));
++    fs::write(outside.join("foreign.wal"), b"not ours").unwrap();
++    symlink(outside.join("foreign.wal"), &wal).unwrap();
++    refused_unchanged(&path, dir.path(), |e| {
++        matches!(e, Error::BadComponent { .. })
++    });
++    fs::remove_file(&wal).unwrap();
++
++    // A directory where the database file should be.
++    fs::rename(&db, outside.join("db.keep")).unwrap();
++    fs::create_dir(&db).unwrap();
++    refused_unchanged(&path, dir.path(), |e| {
++        matches!(e, Error::BadComponent { .. })
++    });
++    fs::remove_dir(&db).unwrap();
++    fs::rename(outside.join("db.keep"), &db).unwrap();
++
++    // Dangling store-root symlink.
++    let dangling = dir.path().join("dangling");
++    symlink(dir.path().join("nope"), &dangling).unwrap();
++    refused_unchanged(&dangling, dir.path(), |e| {
++        matches!(e, Error::NotAStore { .. })
++    });
++
++    // Positive control: all components restored.
++    LadybugStore::open(&path, &cfg()).unwrap();
++}
++
++#[test]
++fn unsupported_targets_fail_clearly() {
++    // No fallback engine for a target outside the lock.
++    let lock = pim_ladybug::native::lock();
++    let err = pim_ladybug::native::target_lock_for(lock, "x86_64-pc-windows-msvc").unwrap_err();
++    assert!(matches!(err, Error::UnsupportedPlatform { .. }));
++    assert_eq!(err.code(), "unsupported");
++}

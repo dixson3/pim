@@ -90,7 +90,25 @@ fn pinned_hash_ok_ambiguous_and_invalid() {
 fn identical_bytes_are_one_entry_and_embedded_matches() {
     let cat = issue_catalog().with(ISSUE_TOML.as_bytes()).unwrap();
     assert_eq!(cat.entries().len(), 1);
+    // The embedded `issue` is the TOML compiled from apps/issue.app.edn:
+    // the same AppSpec as the pre-EDN TOML, under a new hash.
     let emb = AppCatalog::embedded();
-    assert_eq!(emb.entries()[0].text, ISSUE_TOML);
+    let bundled = pim_document::shipped_app("issue").unwrap();
+    assert_eq!(emb.entries()[0].text, bundled.toml);
+    assert_eq!(
+        emb.entries()[0].spec,
+        pim_core::AppSpec::from_toml(ISSUE_TOML).unwrap()
+    );
+    assert_ne!(emb.entries()[0].hash, ISSUE_HASH);
     assert!(compile_definition(&fixture("valid/issue-plan.edn"), &emb).is_ok());
+    // A definition pinned to the historical hash is refused by the new
+    // default, and resolves against the compatibility TOML.
+    let old = f01_with_app(&format!("{{:app issue :app_hash \"{ISSUE_HASH}\"}}"));
+    let d = compile_definition(old.as_bytes(), &emb).unwrap_err();
+    assert_eq!(d[0].code, Code::AppHashMismatch);
+    assert!(compile_definition(old.as_bytes(), &compat_catalog()).is_ok());
+    let new = f01_with_app(&format!("{{:app issue :app_hash \"{}\"}}", bundled.hash));
+    assert!(compile_definition(new.as_bytes(), &emb).is_ok());
+    let d = compile_definition(new.as_bytes(), &compat_catalog()).unwrap_err();
+    assert_eq!(d[0].code, Code::AppHashMismatch);
 }

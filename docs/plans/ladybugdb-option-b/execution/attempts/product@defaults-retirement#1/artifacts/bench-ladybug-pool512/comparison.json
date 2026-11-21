@@ -1,0 +1,596 @@
+{
+ "baseline_environment": [
+  "host=d3-mbp-m5 Darwin 27.0.0 arm64",
+  "Apple M5",
+  "25769803776",
+  "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "2026-11-17T05:41:50Z"
+ ],
+ "baseline_provenance": {
+  "harness": "baseline-bench/ in the same artifact directory (src/main.rs, run-bench.sh)",
+  "source": "docs/plans/ladybugdb-option-b/execution/attempts/product@baseline-native#1/artifacts/baseline.json#performance_baseline",
+  "source_sha256": "89f586c008210e37333fdc85c6713c29a4cdc6253d5132efb6ad552fa9b9b8dc",
+  "what": "Pre-retirement SQLite journal + Rust reference projection baseline, captured BEFORE SQLite was removed (plan ladybugdb-option-b, step baseline-native). Copied verbatim from the captured artifact; not re-measured."
+ },
+ "fixture_parity": {
+  "ok": true,
+  "problems": []
+ },
+ "notes": [
+  "Ratios are LadybugDB / SQLite baseline; > 1 means slower or larger. No speedup is claimed.",
+  "SQLite numbers are the captured pre-retirement baseline (same machine class, separate run); SQLite is not re-measured.",
+  "Ladybug native = in-process exclusive LadybugStore session; owner = per-store owner over a Unix socket (one RPC per graph read).",
+  "Query samples are smaller than the baseline's 10,000 ids to fit the check budget (sizes in each run's `knobs`); per-op values are comparable, totals are not.",
+  "Stores b and c are built by importing store a's original events (identical history); only store a replays the batched history build."
+ ],
+ "raw": {
+  "generate": {
+   "a": {
+    "backend": "LadybugDB native session (in-process, exclusive)",
+    "create_store_ms": 183.454542,
+    "fixture": {
+     "batch": 100,
+     "blocks": 8000,
+     "edges_planned": 20000,
+     "namespace": "bench",
+     "nodes": 10000,
+     "parent_child": 2000,
+     "seed": "0x5eed0b2026",
+     "soft": 9000,
+     "waits_for": 1000
+    },
+    "journal_iotas": 42000,
+    "live_edges": 20000,
+    "mode": "generate",
+    "phases": {
+     "add_edges": {
+      "batches": {
+       "max_ms": 4353.033625,
+       "mean_ms": 2822.709367300001,
+       "n": 200,
+       "p50_ms": 2736.790834,
+       "p95_ms": 3337.134125
+      },
+      "batches_with_rejection": 0,
+      "ms": 564543.3470839999
+     },
+     "closes": {
+      "closed": 2000,
+      "ms": 35754.681625000005
+     },
+     "create_nodes": {
+      "batches": {
+       "max_ms": 1575.737416,
+       "mean_ms": 909.7650374600001,
+       "n": 100,
+       "p50_ms": 907.7634999999999,
+       "p95_ms": 1015.5602079999999
+      },
+      "ms": 90978.73224999999
+     },
+     "labels": {
+      "ms": 170962.418416
+     }
+    },
+    "projection_nodes": 10000,
+    "store_bytes": 92610923
+   }
+  },
+  "idle_rss": [
+   "store-0 pid=22637 rss_kb=133632",
+   "store-1 pid=22638 rss_kb=124240",
+   "store-2 pid=22639 rss_kb=124240",
+   "aggregate_rss_kb=382112"
+  ],
+  "import": {
+   "b": {
+    "events": 42000,
+    "export_ms": 303.73112499999996,
+    "import_one_transaction_ms": 12697.234833999999,
+    "journal_iotas": 42000,
+    "live_edges": 20000,
+    "mode": "import",
+    "projection_nodes": 10000,
+    "store_bytes": 58483051,
+    "verified_records": 10000,
+    "verify_ms": 400.317292
+   },
+   "c": {
+    "events": 42000,
+    "export_ms": 318.468209,
+    "import_one_transaction_ms": 12382.33125,
+    "journal_iotas": 42000,
+    "live_edges": 20000,
+    "mode": "import",
+    "projection_nodes": 10000,
+    "store_bytes": 58483051,
+    "verified_records": 10000,
+    "verify_ms": 395.1365
+   }
+  },
+  "measure": {
+   "adjacency_1000": {
+    "edges_visited": 4013,
+    "per_op_us": 1221.346208,
+    "total_ms": 1221.346208
+   },
+   "backend": "LadybugDB native (in-process, exclusive): journal + indexed graph, no Rust projection",
+   "cold_open_ms": 203.570833,
+   "incremental_append_edge_50": {
+    "max_ms": 56.142916,
+    "mean_ms": 45.78408497999999,
+    "n": 50,
+    "p50_ms": 45.080333,
+    "p95_ms": 50.150459
+   },
+   "incremental_append_set_200": {
+    "max_ms": 45.237832999999995,
+    "mean_ms": 28.87501542,
+    "n": 200,
+    "p50_ms": 28.224583000000003,
+    "p95_ms": 32.086083
+   },
+   "journal_iotas": 42000,
+   "journal_iotas_after_appends": 42250,
+   "knobs": {
+    "readiness_runs": 2,
+    "rebuilds": 1,
+    "sample": 1000
+   },
+   "mode": "measure",
+   "point_lookup_1000": {
+    "per_op_us": 5952.705875000001,
+    "total_ms": 5952.705875000001
+   },
+   "readiness_full_namespace": {
+    "blocked": 5118,
+    "ready": 3919,
+    "runs": {
+     "max_ms": 73827.155583,
+     "mean_ms": 73784.9907915,
+     "n": 2,
+     "p50_ms": 73827.155583,
+     "p95_ms": 73827.155583
+    }
+   },
+   "rebuild_events": 42000,
+   "rebuild_from_journal": {
+    "max_ms": 6812.412917,
+    "mean_ms": 6812.412917,
+    "n": 1,
+    "p50_ms": 6812.412917,
+    "p95_ms": 6812.412917
+   },
+   "store_bytes": 112841067,
+   "verify_ms": {
+    "events": 42000,
+    "ms": 405.631791,
+    "records": 10000
+   }
+  },
+  "owner": {
+   "adjacency_300": {
+    "edges_visited": 1208,
+    "per_op_us": 1279.9527766666668,
+    "total_ms": 383.985833
+   },
+   "backend": "LadybugDB through its per-store owner (Unix-socket RPC, one session)",
+   "incremental_append_edge_50": {
+    "max_ms": 49.18025,
+    "mean_ms": 45.89977006,
+    "n": 50,
+    "p50_ms": 45.933082999999996,
+    "p95_ms": 48.054708000000005
+   },
+   "incremental_append_set_200": {
+    "max_ms": 34.991541,
+    "mean_ms": 28.413909859999993,
+    "n": 200,
+    "p50_ms": 28.026290999999997,
+    "p95_ms": 30.10475
+   },
+   "knobs": {
+    "readiness_runs": 1,
+    "sample": 300
+   },
+   "mode": "owner",
+   "owner_cold_start_connect_ms": 819.212167,
+   "owner_pid": 22406,
+   "owner_rss_kb_active": 165376,
+   "owner_rss_kb_idle": 93232,
+   "owner_warm_connect_ms": 3.716125,
+   "point_lookup_300": {
+    "per_op_us": 7541.52889,
+    "total_ms": 2262.458667
+   },
+   "readiness_full_namespace": {
+    "blocked": 5118,
+    "ready": 3919,
+    "runs": {
+     "max_ms": 90614.2055,
+     "mean_ms": 90614.2055,
+     "n": 1,
+     "p50_ms": 90614.2055,
+     "p95_ms": 90614.2055
+    }
+   },
+   "rpc_round_trip_point_200": {
+    "max_ms": 19.29625,
+    "mean_ms": 7.469241455000003,
+    "n": 200,
+    "p50_ms": 7.361667,
+    "p95_ms": 8.052042
+   }
+  },
+  "owners3": {
+   "aggregate_rss_kb_active": 417216,
+   "aggregate_rss_kb_idle": 261440,
+   "concurrent_workload_wall_ms": 3218.038,
+   "mode": "owners3",
+   "stores": {
+    "/tmp/pimc.tBXt/a": {
+     "connect_ms": 121.24062500000001,
+     "owner_pid": 22527,
+     "rss_kb_active": 148176,
+     "rss_kb_idle": 93152,
+     "workload": {
+      "adjacency_100": {
+       "edges_visited": 403,
+       "per_op_us": 1436.0875000000003,
+       "total_ms": 143.60875000000001
+      },
+      "incremental_append_edge_5": {
+       "max_ms": 49.119125,
+       "mean_ms": 47.0182998,
+       "n": 5,
+       "p50_ms": 46.845125,
+       "p95_ms": 49.119125
+      },
+      "incremental_append_set_20": {
+       "max_ms": 39.524667,
+       "mean_ms": 31.975095949999996,
+       "n": 20,
+       "p50_ms": 31.411458000000003,
+       "p95_ms": 36.159083
+      },
+      "knobs": {
+       "readiness_runs": 0,
+       "sample": 100
+      },
+      "point_lookup_100": {
+       "per_op_us": 8687.25791,
+       "total_ms": 868.7257910000001
+      },
+      "workload_ms": 3214.286625
+     }
+    },
+    "/tmp/pimc.tBXt/b": {
+     "connect_ms": 254.08666699999998,
+     "owner_pid": 22528,
+     "rss_kb_active": 134768,
+     "rss_kb_idle": 84192,
+     "workload": {
+      "adjacency_100": {
+       "edges_visited": 395,
+       "per_op_us": 1524.02209,
+       "total_ms": 152.402209
+      },
+      "incremental_append_edge_5": {
+       "max_ms": 44.898125,
+       "mean_ms": 42.21329179999999,
+       "n": 5,
+       "p50_ms": 43.142667,
+       "p95_ms": 44.898125
+      },
+      "incremental_append_set_20": {
+       "max_ms": 31.004416,
+       "mean_ms": 27.05948735,
+       "n": 20,
+       "p50_ms": 26.938541,
+       "p95_ms": 30.867959
+      },
+      "knobs": {
+       "readiness_runs": 0,
+       "sample": 100
+      },
+      "point_lookup_100": {
+       "per_op_us": 6730.037089999999,
+       "total_ms": 673.003709
+      },
+      "workload_ms": 2896.242667
+     }
+    },
+    "/tmp/pimc.tBXt/c": {
+     "connect_ms": 259.91912499999995,
+     "owner_pid": 22529,
+     "rss_kb_active": 134272,
+     "rss_kb_idle": 84096,
+     "workload": {
+      "adjacency_100": {
+       "edges_visited": 395,
+       "per_op_us": 1527.6375000000003,
+       "total_ms": 152.76375000000002
+      },
+      "incremental_append_edge_5": {
+       "max_ms": 43.424458,
+       "mean_ms": 41.240716799999994,
+       "n": 5,
+       "p50_ms": 40.710584000000004,
+       "p95_ms": 43.424458
+      },
+      "incremental_append_set_20": {
+       "max_ms": 30.166709,
+       "mean_ms": 26.4343209,
+       "n": 20,
+       "p50_ms": 26.28675,
+       "p95_ms": 30.007584
+      },
+      "knobs": {
+       "readiness_runs": 0,
+       "sample": 100
+      },
+      "point_lookup_100": {
+       "per_op_us": 6726.58458,
+       "total_ms": 672.658458
+      },
+      "workload_ms": 2879.3394590000003
+     }
+    }
+   }
+  }
+ },
+ "rows": [
+  {
+   "ladybug_native": 90978.73224999999,
+   "ladybug_owner": null,
+   "memory_reference": null,
+   "metric": "history: create 10k nodes (100 batches)",
+   "native_vs_sqlite": 267.86,
+   "owner_vs_sqlite": null,
+   "sqlite_baseline": 339.65383399999996,
+   "unit": "ms"
+  },
+  {
+   "ladybug_native": 907.7634999999999,
+   "ladybug_owner": null,
+   "memory_reference": null,
+   "metric": "history: create batch p50",
+   "native_vs_sqlite": 299.17,
+   "owner_vs_sqlite": null,
+   "sqlite_baseline": 3.03425,
+   "unit": "ms"
+  },
+  {
+   "ladybug_native": 564543.3470839999,
+   "ladybug_owner": null,
+   "memory_reference": null,
+   "metric": "history: add 20k edges (200 batches)",
+   "native_vs_sqlite": 303.79,
+   "owner_vs_sqlite": null,
+   "sqlite_baseline": 1858.306417,
+   "unit": "ms"
+  },
+  {
+   "ladybug_native": 3337.134125,
+   "ladybug_owner": null,
+   "memory_reference": null,
+   "metric": "history: edge batch p95",
+   "native_vs_sqlite": 243.97,
+   "owner_vs_sqlite": null,
+   "sqlite_baseline": 13.678625,
+   "unit": "ms"
+  },
+  {
+   "ladybug_native": 170962.418416,
+   "ladybug_owner": null,
+   "memory_reference": null,
+   "metric": "history: labels",
+   "native_vs_sqlite": 498.79,
+   "owner_vs_sqlite": null,
+   "sqlite_baseline": 342.75175,
+   "unit": "ms"
+  },
+  {
+   "ladybug_native": 35754.681625000005,
+   "ladybug_owner": null,
+   "memory_reference": null,
+   "metric": "history: closes",
+   "native_vs_sqlite": 61.77,
+   "owner_vs_sqlite": null,
+   "sqlite_baseline": 578.8567909999999,
+   "unit": "ms"
+  },
+  {
+   "ladybug_native": 203.570833,
+   "ladybug_owner": 819.212167,
+   "memory_reference": 22.007915999999998,
+   "metric": "cold open (SQLite: open+replay; Ladybug: open+first read; owner: start+connect)",
+   "native_vs_sqlite": 1.73,
+   "owner_vs_sqlite": 6.94,
+   "sqlite_baseline": 117.97654200000001,
+   "unit": "ms"
+  },
+  {
+   "ladybug_native": 6812.412917,
+   "ladybug_owner": null,
+   "memory_reference": 30.65425,
+   "metric": "rebuild from journal (mean of 3; Ladybug: verified native rebuild)",
+   "native_vs_sqlite": 92.01,
+   "owner_vs_sqlite": null,
+   "sqlite_baseline": 74.03733366666667,
+   "unit": "ms"
+  },
+  {
+   "ladybug_native": 405.631791,
+   "ladybug_owner": null,
+   "memory_reference": null,
+   "metric": "verify (fold journal, compare stored graph)",
+   "native_vs_sqlite": null,
+   "owner_vs_sqlite": null,
+   "sqlite_baseline": null,
+   "unit": "ms"
+  },
+  {
+   "ladybug_native": 12697.234833999999,
+   "ladybug_owner": null,
+   "memory_reference": null,
+   "metric": "import 42k original events into a new store (one native transaction)",
+   "native_vs_sqlite": null,
+   "owner_vs_sqlite": null,
+   "sqlite_baseline": null,
+   "unit": "ms"
+  },
+  {
+   "ladybug_native": 5952.705875000001,
+   "ladybug_owner": 7541.52889,
+   "memory_reference": 0.11200829999999999,
+   "metric": "point lookup per op",
+   "native_vs_sqlite": 54109.36,
+   "owner_vs_sqlite": 68551.56,
+   "sqlite_baseline": 0.1100125,
+   "unit": "us"
+  },
+  {
+   "ladybug_native": 1221.346208,
+   "ladybug_owner": 1279.9527766666668,
+   "memory_reference": 0.357375,
+   "metric": "adjacency (out+in) per op",
+   "native_vs_sqlite": 3513.74,
+   "owner_vs_sqlite": 3682.35,
+   "sqlite_baseline": 0.3475917,
+   "unit": "us"
+  },
+  {
+   "ladybug_native": 73827.155583,
+   "ladybug_owner": 90614.2055,
+   "memory_reference": 8.792375,
+   "metric": "readiness, full namespace p50",
+   "native_vs_sqlite": 6974.37,
+   "owner_vs_sqlite": 8560.22,
+   "sqlite_baseline": 10.5855,
+   "unit": "ms"
+  },
+  {
+   "ladybug_native": 28.224583000000003,
+   "ladybug_owner": 28.026290999999997,
+   "memory_reference": 9.3255,
+   "metric": "incremental append (set) p50",
+   "native_vs_sqlite": 2.88,
+   "owner_vs_sqlite": 2.86,
+   "sqlite_baseline": 9.788666999999998,
+   "unit": "ms"
+  },
+  {
+   "ladybug_native": 32.086083,
+   "ladybug_owner": 30.10475,
+   "memory_reference": 9.905041,
+   "metric": "incremental append (set) p95",
+   "native_vs_sqlite": 3.1,
+   "owner_vs_sqlite": 2.91,
+   "sqlite_baseline": 10.349791,
+   "unit": "ms"
+  },
+  {
+   "ladybug_native": 45.080333,
+   "ladybug_owner": 45.933082999999996,
+   "memory_reference": 9.409542,
+   "metric": "incremental append (edge) p50",
+   "native_vs_sqlite": 4.54,
+   "owner_vs_sqlite": 4.63,
+   "sqlite_baseline": 9.918958,
+   "unit": "ms"
+  },
+  {
+   "ladybug_native": null,
+   "ladybug_owner": 7.361667,
+   "memory_reference": null,
+   "metric": "owner RPC round trip p50 (absent point read)",
+   "native_vs_sqlite": null,
+   "owner_vs_sqlite": null,
+   "sqlite_baseline": null,
+   "unit": "ms"
+  },
+  {
+   "ladybug_native": null,
+   "ladybug_owner": 3.716125,
+   "memory_reference": null,
+   "metric": "owner warm connect (second client)",
+   "native_vs_sqlite": null,
+   "owner_vs_sqlite": null,
+   "sqlite_baseline": null,
+   "unit": "ms"
+  },
+  {
+   "ladybug_native": 826.7,
+   "ladybug_owner": null,
+   "memory_reference": 204.7,
+   "metric": "process max RSS: measure",
+   "native_vs_sqlite": 4.28,
+   "owner_vs_sqlite": null,
+   "sqlite_baseline": 193.3,
+   "unit": "MB"
+  },
+  {
+   "ladybug_native": 334.6,
+   "ladybug_owner": null,
+   "memory_reference": null,
+   "metric": "process max RSS: history build",
+   "native_vs_sqlite": 2.62,
+   "owner_vs_sqlite": null,
+   "sqlite_baseline": 127.6,
+   "unit": "MB"
+  },
+  {
+   "ladybug_native": null,
+   "ladybug_owner": 91.0,
+   "ladybug_owner_active": 161.5,
+   "memory_reference": null,
+   "metric": "owner RSS idle / active (one store)",
+   "native_vs_sqlite": null,
+   "owner_vs_sqlite": null,
+   "sqlite_baseline": null,
+   "unit": "MB"
+  },
+  {
+   "ladybug_native": 373.2,
+   "ladybug_owner": null,
+   "memory_reference": null,
+   "metric": "three stores: in-process idle RSS aggregate",
+   "native_vs_sqlite": 1.55,
+   "owner_vs_sqlite": null,
+   "sqlite_baseline": 241.5,
+   "unit": "MB"
+  },
+  {
+   "ladybug_native": null,
+   "ladybug_owner": 255.3,
+   "memory_reference": null,
+   "metric": "three stores: owner RSS aggregate idle",
+   "native_vs_sqlite": null,
+   "owner_vs_sqlite": null,
+   "sqlite_baseline": null,
+   "unit": "MB"
+  },
+  {
+   "ladybug_native": null,
+   "ladybug_owner": 407.4,
+   "memory_reference": null,
+   "metric": "three stores: owner RSS aggregate active",
+   "native_vs_sqlite": null,
+   "owner_vs_sqlite": null,
+   "sqlite_baseline": null,
+   "unit": "MB"
+  },
+  {
+   "ladybug_native": 92.6,
+   "ladybug_owner": null,
+   "memory_reference": null,
+   "metric": "store on disk (a)",
+   "native_vs_sqlite": 5.54,
+   "owner_vs_sqlite": null,
+   "sqlite_baseline": 16.7,
+   "unit": "MB"
+  }
+ ],
+ "run_environment": null
+}

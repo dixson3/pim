@@ -17,7 +17,11 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 cp "$here/storage-plan.edn" "$here/review-process.edn" "$work/"
 cp "$root/crates/pim-document/tests/appdef/issue.app.edn" "$work/issue.app.edn"
+# The pre-EDN issue TOML (a compatibility fixture; the bundled default is apps/issue.app.edn).
+cp "$root/apps/compat/issue.toml" "$work/issue.toml"
+cp "$root/apps/issue.app.edn" "$work/bundled-issue.app.edn"
 cd "$work"
+wreal="$(pwd -P)"
 export PIM_ACTOR=alice
 
 # Each step runs `pim --replica r-docs ARGS...` with PIM_ACTOR=alice and prints
@@ -33,8 +37,9 @@ step() {
   done
   if [ -n "${run:-}" ]; then shown="${shown//$run/\$RUN}"; fi
   printf '$ pim%s\n' "$shown"
-  "$PIM" --replica r-docs "$@"
-  printf '[exit %d]\n\n' "$?"
+  # The scratch directory's absolute path (only `init` prints it) is shown as $WORK.
+  "$PIM" --replica r-docs "$@" 2>&1 | sed -e "s#$wreal#\$WORK#g" -e "s#$work#\$WORK#g"
+  printf '[exit %d]\n\n' "${PIPESTATUS[0]}"
 }
 
 echo "## Issue plan (document mode)"
@@ -58,7 +63,7 @@ step --json doc validate bad.edn
 cp storage-plan.edn plan.txt
 step doc validate plan.txt
 step --store sqlite:x.db doc validate storage-plan.edn
-step doc validate storage-plan.edn --app-file issue.app.edn
+step doc validate storage-plan.edn --app-file issue.toml
 printf '(pim {:format :pim/document :version 1 :role :definition}\n  (namespace x {:app issue}\n    (issue a {:title "A" :n 99999999999999999999 :tags #{1 2}})))\n' > values.edn
 step doc validate values.edn
 step doc instantiate plan.edn copy.edn
@@ -82,7 +87,6 @@ step doc restore plan.edn restored.db
 
 echo "## App definitions"
 step doc app-compile issue.app.edn
-cp "$root/apps/issue.toml" issue.toml
 step doc app-export issue.toml --out issue-exported.app.edn
 head -n 12 issue-exported.app.edn
 echo
@@ -132,3 +136,13 @@ step doc format storage-plan.edn --out storage-plan.canonical.edn
 cmp <("$PIM" doc format storage-plan.edn) storage-plan.canonical.edn
 printf '[cmp stdout vs --out: exit %d]\n' "$?"
 tail -c 1 storage-plan.canonical.edn | od -An -c
+
+echo "## Bundled apps and historical hashes"
+step doc app-compile bundled-issue.app.edn
+old="6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5"
+sed "s/{:app issue}/{:app issue :app_hash \"$old\"}/" storage-plan.edn > pinned-old.edn
+step doc validate pinned-old.edn
+step doc validate pinned-old.edn --app-file issue.toml
+step --json --store sqlite:old.db init --app issue.toml
+step --json --store sqlite:old.db init --app issue
+step --store sqlite:old.db app list

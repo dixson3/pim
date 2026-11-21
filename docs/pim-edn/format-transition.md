@@ -14,7 +14,7 @@ Removing any of them later needs a separate approval from the operator.
 | :-- | :-- | :-- | :-- |
 | PIM EDN documents (`.edn`; `.pim` as an alias) | none | **Added** as the native authoring and interchange format: `pim doc …`, Node `doc(...)` and Python `pim.doc*`. Path loading accepts only `.edn` and `.pim`. The `:format`, `:version` and `:role` header decides the semantics, never the extension | implemented in the working tree |
 | EDN app-definitions (`:role :app-definition`) | none | **Added**. They compile to canonical AppSpec TOML (decision B-4, Option A), which is stored and hashed exactly like any AppSpec. Usable through `--app-file`, `pim doc app-compile` and `app-export` | implemented in the working tree |
-| AppSpec TOML: `apps/*.toml`, `AppSpec::from_toml`, `pim app import`, `pim init --app`, embedded copies, the `_config` `toml` prop | the authoritative app format | **Retained**, and still the stored form. `apps/process.toml` was added as the fourth shipped app | retained (B-9) |
+| AppSpec TOML: `AppSpec::from_toml`, `pim app import X.toml`, `pim init --app X.toml`, `--app-file X.toml`, the `_config` `toml` prop | the authoritative app format | **Retained** as an explicit and compatibility input, and still the stored and hashed form. It is **no longer the bundled default source**: the shipped apps (including `process`, the fourth, and the internal `_config`) are authored in `apps/*.app.edn` and compiled to canonical TOML ([reference](reference.md#bundled-apps)). The pre-EDN files are kept byte-exact under `apps/compat/`, which is how a definition pinned to an old hash is resolved; the embedded copies under `crates/pim-cli/apps/` were removed | retained (B-9); EDN is the bundled default (implemented in the working tree) |
 | Formula TOML (`formula pour`; beads compatibility) | beads-subset formulas (ADR 0008) | **Retained, out of scope.** EDN does not replace formulas | retained |
 | `.pim/pim.toml` (local store selection) | local config (ADR 0012) | **Retained.** It is not a graph document | retained |
 | Momotron YAML plans, processes and config | Momotron's authoring format | **Retained, and still the default.** EDN is available through Momotron's optional PIM backend ([below](#momotron)) | retained (B-9) |
@@ -24,12 +24,12 @@ Removing any of them later needs a separate approval from the operator.
 
 ### Parity behind the dispositions
 
-- **App definitions.** The shipped issue app written in EDN
-  (`crates/pim-document/tests/appdef/issue.app.edn`) compiles to TOML whose parsed AppSpec equals
-  the shipped `apps/issue.toml`. Its canonical TOML is byte-identical to the shipped spec's
-  canonical TOML. An issue plan behaves the same under the TOML app and the EDN app: the same
+- **App definitions.** Every bundled app definition (`apps/{issue,guidance,provenance,process,_config}.app.edn`)
+  compiles to TOML whose typed AppSpec equals the pre-EDN TOML it replaced (`apps/compat/`; for
+  `_config`, the former built-in text). Each file is exactly the canonical export of that spec.
+  An issue plan behaves the same under the pre-EDN TOML app and the EDN app: the same
   ready sets, the same claim, close and reopen behaviour, and the same refusals. Only the app
-  hashes differ, by design. `app-export` round-trips every shipped app and every AppSpec field,
+  hashes differ, by design ([old and new hashes](reference.md#bundled-apps)). `app-export` round-trips every shipped app and every AppSpec field,
   and refuses, by name, anything that has no EDN form.
 - **Plans and processes.** In Momotron, the same `Worker` runs on both backends and gives equal
   dispatch sequences, node states, routes, check gating, bounded retries and packets. Only the

@@ -1,0 +1,20 @@
+{
+  "result": "ok",
+  "attempt": "work/second#1",
+  "status": "succeeded",
+  "checks": [],
+  "decision": "accept",
+  "pim": {
+    "actionable": [],
+    "attempt": "44be65aa0322bc727b6f96b67a74527b02a8f29b107927111f2c2986e6bb0f51",
+    "completed": true,
+    "element": "two-task/second",
+    "n": 1,
+    "occurrence": "23cbc81a87f9b09677885e3b7c8cae7d807f9a272e6e388378d196fec7375ef7",
+    "run": "640ad0285606d71ba16b9426e036eb413176018bb0e4988c506d933771378540",
+    "run_status": "completed",
+    "status": "succeeded"
+  },
+  "claimant": "james@d3-mbp-m5:62375:c1568b",
+  "claimant_source": "workspace-file"
+}

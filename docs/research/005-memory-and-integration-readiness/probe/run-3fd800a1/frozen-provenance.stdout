@@ -1,0 +1,29 @@
+{
+  "result": "ok",
+  "provenance": [
+    {
+      "step": "work",
+      "process": "two-task",
+      "invocation": {
+        "definition_sha256": "a89e4e4237cf5e51f0fb9af10fa3025e87717d52bb9a4fea26d43fc4ef7a38d3",
+        "instance": "processes/two-task.inst.edn",
+        "process": "two-task",
+        "process_alias": "two-task",
+        "run": "640ad0285606d71ba16b9426e036eb413176018bb0e4988c506d933771378540",
+        "started_at": 1795278982884,
+        "started_by": "james@d3-mbp-m5:62375:c1568b"
+      },
+      "abandoned_runs": [],
+      "run": {
+        "id": "640ad0285606d71ba16b9426e036eb413176018bb0e4988c506d933771378540",
+        "process_node": "52b7b0cdeb257366583f0699801b4d310d007d677c94ac54900b86118886126e",
+        "process_key": "two-task",
+        "definition_sha256": "a89e4e4237cf5e51f0fb9af10fa3025e87717d52bb9a4fea26d43fc4ef7a38d3",
+        "definition_current": true,
+        "status": "completed"
+      }
+    }
+  ],
+  "claimant": "james@d3-mbp-m5:62375:c1568b",
+  "claimant_source": "workspace-file"
+}

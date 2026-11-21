@@ -1,0 +1,16 @@
+Orderly shutdown of the store's owner
+
+Usage: pim owner stop [OPTIONS]
+
+Options:
+      --json               Emit machine-readable JSON envelopes instead of human-readable text
+      --store-dir <PATH>   Explicit store directory (wins over discovery)
+      --isolated           Use this worktree's own isolated store instead of the repository's shared store (Git common directory)
+      --store <URI>        Store URI: `ladybug:DIR` (persistent LadybugDB store served by its per-store owner), `ladybug-memory:` (process-local) or `git:PATH` (default: `.pim/pim.toml`, else the LadybugDB store shared by the worktrees of the enclosing git repository, else `.pim/store`). `sqlite:PATH` is recognised only to refuse it (SQLite is retired)
+      --cwd <DIR>          Directory to discover from (default: current directory)
+      --namespace <NS>     Namespace (sub-store / app instance) to operate on
+      --app <NAME>         App the namespace must be bound to (checked against the binding)
+      --wait-ms <WAIT_MS>  Bound on waiting for the owner to exit (ms) [default: 20000]
+      --replica <ID>       Replica id stamped on new iotas (default: `.pim/pim.toml`, else `local`)
+      --raw                Bypass AppSpec validation; the actor is recorded as `raw:<actor>`
+  -h, --help               Print help

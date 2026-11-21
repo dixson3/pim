@@ -1,0 +1,4 @@
+store-0 pid=22637 rss_kb=133632
+store-1 pid=22638 rss_kb=124240
+store-2 pid=22639 rss_kb=124240
+aggregate_rss_kb=382112

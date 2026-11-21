@@ -590,11 +590,16 @@ mod tests {
     use super::*;
 
     fn shipped(name: &str) -> String {
-        let path = format!("{}/../../apps/{name}.toml", env!("CARGO_MANIFEST_DIR"));
+        // The pre-EDN TOML documents, kept as compatibility fixtures (the
+        // authoritative sources are apps/*.app.edn, compiled in pim-document).
+        let path = format!(
+            "{}/../../apps/compat/{name}.toml",
+            env!("CARGO_MANIFEST_DIR")
+        );
         std::fs::read_to_string(path).unwrap()
     }
 
-    /// A shipped spec (`apps/<name>.toml`), which carries its commands.
+    /// A shipped spec (`apps/compat/<name>.toml`), which carries its commands.
     fn with_commands(name: &str) -> AppSpec {
         AppSpec::from_toml(&shipped(name)).unwrap_or_else(|e| panic!("{name}: {e}"))
     }

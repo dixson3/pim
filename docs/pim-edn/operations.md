@@ -95,7 +95,7 @@ claimed: plan.edn -> revision 9d3f0ff9d6cb
 [exit 0]
 
 $ pim doc claim plan.edn research --by bob
-error[conflict]: conflict: 69b52bdb2338 is assigned to alice, not bob
+error[conflict]: conflict: 3d10c94f3770 is assigned to alice, not bob
 [exit 4]
 
 $ pim doc close plan.edn research --reason 'report written'
@@ -114,7 +114,7 @@ read by alias:
 
 ```text
 $ pim --json doc show plan.edn decide
-{"schema_version":1,"ok":true,"data":{"alias":"decide","node":{"created_at":1794801975157,"edges_out":[{"from":"b373a2138af12f3bf62b6b73f3912e7df8480b55437ab23ec0c76e13cea8b046","id":"76b448a9f0c2d73b112798952fea90453195ebc651d8aa03c40155c477d563cd","props":{"pim-alias":"has-decide"},"to":"5515c1ba947f122b4d95aaa9c44597caae0fc1ebc610d1362cbb4f1a20037338","type":"parent-child"},{"from":"b373a2138af12f3bf62b6b73f3912e7df8480b55437ab23ec0c76e13cea8b046","id":"d4267266da33452bdb1c3d4b67c2691897a35896b1aaa2a0dbdf8b1018a61a1c","props":{"pim-alias":"decide-needs-research","reason":"The decision must cite the research"},"to":"69b52bdb2338b6dce1da4dc86b855e1028592ef5e75e279a31b0cc72128ed50f","type":"blocks"}],"effective_status":"open","id":"b373a2138af12f3bf62b6b73f3912e7df8480b55437ab23ec0c76e13cea8b046","kind":"task","labels":["pim-alias:decide","priority:p1"],"ns":"storage-plan","props":{"app":"issue","app_hash":"6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5","checks":[{"argv":["test","-s","decision.md"]}],"status":"open","title":"Write the decision record"},"status":"open","tombstoned":false}}}
+{"schema_version":1,"ok":true,"data":{"alias":"decide","node":{"created_at":1794807852656,"edges_out":[{"from":"86555b094b6730c30f30c276c469c9e3fc474042905b0ecc0978d420fef3b2a0","id":"0faaab08a3b55073ddc6b8dd811f202b7a6f3f82fc98767475dca7a5c659aefc","props":{"pim-alias":"has-decide"},"to":"c44104904c8877ab7a536810362fd259c3b41aeb7cf69358bc2ef48983e0f271","type":"parent-child"},{"from":"86555b094b6730c30f30c276c469c9e3fc474042905b0ecc0978d420fef3b2a0","id":"8d493e02ec948484d487ed1481eb3cf6679f600fca8d9eead3a171dc2ce79e62","props":{"pim-alias":"decide-needs-research","reason":"The decision must cite the research"},"to":"3d10c94f3770188939e6b4997edd853dbe283ff925e1088e6a1e01c4888c2979","type":"blocks"}],"effective_status":"open","id":"86555b094b6730c30f30c276c469c9e3fc474042905b0ecc0978d420fef3b2a0","kind":"task","labels":["pim-alias:decide","priority:p1"],"ns":"storage-plan","props":{"app":"issue","app_hash":"bc4ad21526ca8df47c28bde93bf5d0d48f04f1d654d5e2d0d69c344d40dab505","checks":[{"argv":["test","-s","decision.md"]}],"status":"open","title":"Write the decision record"},"status":"open","tombstoned":false}}}
 [exit 0]
 
 $ pim doc set plan.edn decide --set-str owner=carol --add-label area:storage
@@ -135,7 +135,7 @@ and it uses only generic forms. Instantiating it creates a *new* instance:
 ```text
 $ pim doc export plan.edn --definition
 (pim {:format :pim/document :version 1 :role :definition :id "storage-plan"}
-  (namespace storage-plan {:app issue :app_hash "6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5"}
+  (namespace storage-plan {:app issue :app_hash "bc4ad21526ca8df47c28bde93bf5d0d48f04f1d654d5e2d0d69c344d40dab505"}
     (node choose-engine :epic {:status "open" :title "Choose a storage engine"})
     (node decide :task {:checks [{:argv ["test" "-s" "decision.md"]}] :owner "carol" :status "open" :title "Write the decision record"})
     (node research :task {:assignee "alice" :params {:min_sources 3 :question "Which engines suit an append-heavy log?"} :status "closed" :title "Research candidate engines"})
@@ -170,7 +170,7 @@ $ pim --store sqlite:x.db doc validate storage-plan.edn
 error[invalid_args]: invalid arguments: `pim doc` works on document files: --store, --namespace, --app and --raw do not apply
 [exit 2]
 
-$ pim doc validate storage-plan.edn --app-file issue.app.edn
+$ pim doc validate storage-plan.edn --app-file issue.toml
 error[invalid_args]: storage-plan.edn:4:33: app_ambiguous: 2 catalog documents are named `issue`; pin `:app_hash`
 [exit 2]
 
@@ -183,9 +183,11 @@ error[invalid_args]: plan.edn:1:46: role_mismatch: role `:instance` is not accep
 [exit 2]
 ```
 
-The `app_ambiguous` refusal is expected. The embedded TOML `issue` app is always in the
-catalog, so a second `issue` app passed with `--app-file` needs an `:app_hash` pin in the
-namespace header. The last refusal shows that a definition is never "re-imported" into an
+The `app_ambiguous` refusal is expected. The bundled `issue` app (compiled from
+`apps/issue.app.edn`) is always in the catalog. The pre-EDN `apps/compat/issue.toml` passed with
+`--app-file` is a second, different `issue` document, so the namespace header needs an
+`:app_hash` pin to choose between them. An `--app-file` that compiles to the same canonical TOML
+as the default is the same document and adds no second entry. The last refusal shows that a definition is never "re-imported" into an
 instance: `instantiate` accepts only `:definition` documents.
 
 ## Editing a definition and updating an instance
@@ -215,7 +217,7 @@ updated: plan.edn -> revision 57d95505ac27
 [exit 0]
 
 $ pim --json doc show plan.edn decide
-{"schema_version":1,"ok":true,"data":{"alias":"decide","node":{"created_at":1794801975157,"edges_out":[{"from":"b373a2138af12f3bf62b6b73f3912e7df8480b55437ab23ec0c76e13cea8b046","id":"76b448a9f0c2d73b112798952fea90453195ebc651d8aa03c40155c477d563cd","props":{"pim-alias":"has-decide"},"to":"5515c1ba947f122b4d95aaa9c44597caae0fc1ebc610d1362cbb4f1a20037338","type":"parent-child"},{"from":"b373a2138af12f3bf62b6b73f3912e7df8480b55437ab23ec0c76e13cea8b046","id":"d4267266da33452bdb1c3d4b67c2691897a35896b1aaa2a0dbdf8b1018a61a1c","props":{"pim-alias":"decide-needs-research","reason":"The decision must cite the research"},"to":"69b52bdb2338b6dce1da4dc86b855e1028592ef5e75e279a31b0cc72128ed50f","type":"blocks"}],"effective_status":"open","id":"b373a2138af12f3bf62b6b73f3912e7df8480b55437ab23ec0c76e13cea8b046","kind":"task","labels":["area:storage","pim-alias:decide","priority:p1"],"ns":"storage-plan","props":{"app":"issue","app_hash":"6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5","checks":[{"argv":["test","-s","decision.md"]}],"owner":"carol","status":"open","title":"Write and circulate the decision record"},"status":"open","tombstoned":false}}}
+{"schema_version":1,"ok":true,"data":{"alias":"decide","node":{"created_at":1794807852656,"edges_out":[{"from":"86555b094b6730c30f30c276c469c9e3fc474042905b0ecc0978d420fef3b2a0","id":"0faaab08a3b55073ddc6b8dd811f202b7a6f3f82fc98767475dca7a5c659aefc","props":{"pim-alias":"has-decide"},"to":"c44104904c8877ab7a536810362fd259c3b41aeb7cf69358bc2ef48983e0f271","type":"parent-child"},{"from":"86555b094b6730c30f30c276c469c9e3fc474042905b0ecc0978d420fef3b2a0","id":"8d493e02ec948484d487ed1481eb3cf6679f600fca8d9eead3a171dc2ce79e62","props":{"pim-alias":"decide-needs-research","reason":"The decision must cite the research"},"to":"3d10c94f3770188939e6b4997edd853dbe283ff925e1088e6a1e01c4888c2979","type":"blocks"}],"effective_status":"open","id":"86555b094b6730c30f30c276c469c9e3fc474042905b0ecc0978d420fef3b2a0","kind":"task","labels":["area:storage","pim-alias:decide","priority:p1"],"ns":"storage-plan","props":{"app":"issue","app_hash":"bc4ad21526ca8df47c28bde93bf5d0d48f04f1d654d5e2d0d69c344d40dab505","checks":[{"argv":["test","-s","decision.md"]}],"owner":"carol","status":"open","title":"Write and circulate the decision record"},"status":"open","tombstoned":false}}}
 [exit 0]
 ```
 
@@ -294,7 +296,7 @@ error[conflict]: restored.db:destination_not_empty: restored.db already holds 23
 `app-compile` compiles an EDN app-definition to canonical AppSpec TOML. The output below is
 abbreviated after the `[app]` table; the full TOML is in the transcript. The `# app_hash` line
 goes to stderr, and stdout is exactly the hashed TOML. `app-export` goes the
-other way:
+other way; here it exports the pre-EDN `apps/compat/issue.toml`:
 
 ```text
 $ pim doc app-compile issue.app.edn
@@ -331,6 +333,58 @@ The first lines of the exported `issue-exported.app.edn`:
     (edge-type related)
 ```
 
+## Bundled apps and historical hashes
+
+The shipped apps are authored in `apps/*.app.edn` and compiled to canonical AppSpec TOML, which
+is what is stored and hashed (see [the language reference](reference.md#bundled-apps)). The
+bundled `issue` app compiles to the `bc4ad215…` document:
+
+```text
+$ pim doc app-compile bundled-issue.app.edn
+# app_hash bc4ad21526ca8df47c28bde93bf5d0d48f04f1d654d5e2d0d69c344d40dab505
+[app]
+name = "issue"
+version = 1
+
+[[kinds]]
+… (abbreviated; full output in examples/walkthrough.out)
+[exit 0]
+```
+
+A definition pinned to the historical raw-TOML hash `6756aa8d…` is refused against the defaults
+with `app_hash_mismatch`, and resolves when the old document is supplied with `--app-file`:
+
+```text
+$ pim doc validate pinned-old.edn
+error[invalid_args]: pinned-old.edn:4:49: app_hash_mismatch: pinned app_hash does not match any catalog document of app `issue`
+[exit 2]
+
+$ pim doc validate pinned-old.edn --app-file issue.toml
+valid definition of `storage-plan` (app issue)
+[exit 0]
+```
+
+A store initialized from the old document keeps its stored bytes and binding. `pim init --app
+issue` refuses to rebind it (`conflict`). The refusal imports no spec and writes no journal
+entries, binding or `.pim/pim.toml` change: the store still holds exactly one `issue` document. The scratch directory is shown as `$WORK`:
+
+```text
+$ pim --json --store sqlite:old.db init --app issue.toml
+{"schema_version":1,"ok":true,"data":{"app":"issue","bound":true,"hash":"6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5","imported":true,"local_config":"$WORK/.pim/pim.toml","namespace":"local","store":"sqlite:$WORK/old.db"}}
+[exit 0]
+
+$ pim --json --store sqlite:old.db init --app issue
+{"schema_version":1,"ok":false,"error":{"code":"conflict","message":"conflict: namespace \"local\" is bound to a different spec; pass --force to rebind","details":{}}}
+[exit 4]
+
+$ pim --store sqlite:old.db app list
+1 app(s)
+  issue@6756aa8d567d v1
+namespaces:
+* local -> issue@6756aa8d567d
+[exit 0]
+```
+
 ## Process runs
 
 A process instance has no dependency readiness (`ready` is refused). Runs use **process
@@ -358,12 +412,12 @@ run started: review.edn -> revision 44dcc2186b0e
 ```
 
 ```text
-(captured: RUN=1659dfb9ab56e6ecae96b2a7e6cd81ce4087c01c1f5a5b6a795d88a30defd14c)
+(captured: RUN=bb97e18874cb5b2044afd75c70d52894e2f8a25f9fe66068c7522e3750c8dd67)
 ```
 
 ```text
 $ pim doc run-ready review.edn $RUN
-run 1659dfb9ab56e6ecae96b2a7e6cd81ce4087c01c1f5a5b6a795d88a30defd14c (running): actionable: review/draft
+run bb97e18874cb5b2044afd75c70d52894e2f8a25f9fe66068c7522e3750c8dd67 (running): actionable: review/draft
 [exit 0]
 
 $ pim doc run-claim review.edn $RUN:review/draft
@@ -395,7 +449,7 @@ error[conflict]: conflict: occurrence of `review/critique` is succeeded, not run
 [exit 4]
 
 $ pim doc run-ready review.edn $RUN
-run 1659dfb9ab56e6ecae96b2a7e6cd81ce4087c01c1f5a5b6a795d88a30defd14c (running): actionable: review/ok
+run bb97e18874cb5b2044afd75c70d52894e2f8a25f9fe66068c7522e3750c8dd67 (running): actionable: review/ok
 [exit 0]
 ```
 
@@ -423,7 +477,7 @@ run completed: review.db -> revision 3e04329c0d32
 [exit 0]
 
 $ pim doc --frozen run-ready review.db $RUN
-run 1659dfb9ab56e6ecae96b2a7e6cd81ce4087c01c1f5a5b6a795d88a30defd14c (running): actionable: review/publish
+run bb97e18874cb5b2044afd75c70d52894e2f8a25f9fe66068c7522e3750c8dd67 (running): actionable: review/publish
 [exit 0]
 
 $ pim doc --frozen run-claim review.db $RUN:review/publish
@@ -435,7 +489,7 @@ run completed: review.db -> revision b529f06ac30e
 [exit 0]
 
 $ pim doc --frozen run-show review.db $RUN
-run 1659dfb9ab56e6ecae96b2a7e6cd81ce4087c01c1f5a5b6a795d88a30defd14c of review (completed)
+run bb97e18874cb5b2044afd75c70d52894e2f8a25f9fe66068c7522e3750c8dd67 of review (completed)
   review/begin [start-event] succeeded
   review/critique [task] succeeded
   review/done [end-event] succeeded
@@ -461,11 +515,11 @@ froze instance review-1 (75 events) into generic.db
 [exit 0]
 
 $ pim --store sqlite:generic.db --namespace review-process run start review
-started run 6647328c834ddcfcd05999a369e798c8ed928a812740f0592a36f21c461d6df8 of review (7 occurrences); actionable: review/draft
+started run 719f8a475200fc0dbfcbd51eb2dd40ca166aeb98cab4baefe0cd732af3a5d7ae of review (7 occurrences); actionable: review/draft
 [exit 0]
 
 $ pim --store sqlite:generic.db --namespace review-process run show $RUN
-run 1659dfb9ab56e6ecae96b2a7e6cd81ce4087c01c1f5a5b6a795d88a30defd14c of review (running)
+run bb97e18874cb5b2044afd75c70d52894e2f8a25f9fe66068c7522e3750c8dd67 of review (running)
   review/begin [start-event] succeeded
   review/critique [task] succeeded (1 attempt(s))
   review/done [end-event] pending
@@ -582,15 +636,15 @@ Output ([examples/bindings.out](examples/bindings.out)):
 
 ```text
 $ node docs/pim-edn/examples/bindings.mjs crates/pim-node/pim.node WORKDIR
-instantiate: {"file":"plan.edn","instance":{"app":{"hash":"6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5","name":"issue"},"definition":{"id":"storage-plan","semantic_sha256":"48f185ca76354b621e437ac1bb4b3d26f13352682e057fd8f33371f3940fc772","source":"storage-plan.edn","source_sha256":"bd10b4bc1f569c41b962892f7817e4bf5273a4bc2d73bb5560eca42320c3e0a8"},"events":12,"frontier":"952bea1a11355500465af3a7ae6a37192025b3d36875c35977fbfc049adb58a2","instance_id":"plan-1","namespace":"storage-plan","nodes":[{"alias":"choose-engine","id":"5515c1ba947f122b4d95aaa9c44597caae0fc1ebc610d1362cbb4f1a20037338","kind":"epic","status":"open","title":"Choose a storage engine"},{"alias":"decide","id":"b373a2138af12f3bf62b6b73f3912e7df8480b55437ab23ec0c76e13cea8b046","kind":"task","status":"open","title":"Write the decision record"},{"alias":"research","id":"69b52bdb2338b6dce1da4dc86b855e1028592ef5e75e279a31b0cc72128ed50f","kind":"task","status":"open","title":"Research candidate engines"}]}}
+instantiate: {"file":"plan.edn","instance":{"app":{"hash":"bc4ad21526ca8df47c28bde93bf5d0d48f04f1d654d5e2d0d69c344d40dab505","name":"issue"},"definition":{"id":"storage-plan","semantic_sha256":"48f185ca76354b621e437ac1bb4b3d26f13352682e057fd8f33371f3940fc772","source":"storage-plan.edn","source_sha256":"bd10b4bc1f569c41b962892f7817e4bf5273a4bc2d73bb5560eca42320c3e0a8"},"events":12,"frontier":"952bea1a11355500465af3a7ae6a37192025b3d36875c35977fbfc049adb58a2","instance_id":"plan-1","namespace":"storage-plan","nodes":[{"alias":"choose-engine","id":"c44104904c8877ab7a536810362fd259c3b41aeb7cf69358bc2ef48983e0f271","kind":"epic","status":"open","title":"Choose a storage engine"},{"alias":"decide","id":"86555b094b6730c30f30c276c469c9e3fc474042905b0ecc0978d420fef3b2a0","kind":"task","status":"open","title":"Write the decision record"},{"alias":"research","id":"3d10c94f3770188939e6b4997edd853dbe283ff925e1088e6a1e01c4888c2979","kind":"task","status":"open","title":"Research candidate engines"}]}}
 ready: ["choose-engine","research"]
 claim written: true
-second claimer: {"code":"conflict","exitCode":4,"document_code":"conflict","message":"[conflict] conflict: 69b52bdb2338 is assigned to alice, not bob"}
+second claimer: {"code":"conflict","exitCode":4,"document_code":"conflict","message":"[conflict] conflict: 3d10c94f3770 is assigned to alice, not bob"}
 unknown key: {"code":"invalid_args","message":"[invalid_args] invalid arguments: unexpected argument 'colour' found"}
 [exit 0]
 
 $ PYTHONPATH=target/pim-py/site uv run --no-project --with pydantic python docs/pim-edn/examples/bindings.py WORKDIR
-run: 1659dfb9ab56 actionable: ['review/draft']
+run: bb97e18874cb actionable: ['review/draft']
 ready: ['review/refine']
 states: {"review/begin": "succeeded", "review/critique": "succeeded", "review/done": "pending", "review/draft": "succeeded", "review/ok": "succeeded", "review/publish": "pending", "review/refine": "pending"}
 refused: conflict 4 [conflict] conflict: occurrence of `review/publish` is not actionable (waiting)

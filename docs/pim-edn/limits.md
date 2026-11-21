@@ -15,7 +15,7 @@ The hard input limits of the language (size, depth, integer range and so on) are
 | :-- | :-- |
 | **Memory on huge valid documents.** A valid document padded to the 16 MiB limit builds its full syntax tree: peak memory is about 0.95–2.06 GB, and time is linear (≤ 2 s). Hostile non-PIM input peaks at 19–158 MB. The contract sets no memory bound. A suggested fix is to store whitespace and comma runs as ranges; P8 did not attempt it, because it is not a contained change | P1 |
 | **App-resolution checks run late.** The name-collision, reserved-label-set and vocabulary-mismatch checks for an app run when a definition is resolved against it, not when the app is compiled | P5 |
-| **Ambiguous `issue` app.** An EDN `issue` app passed with `--app-file` needs an `:app_hash` pin, because the embedded TOML `issue` app is always in the catalog (`app_ambiguous` otherwise). This is correct behaviour, but easy to trip over | P5 |
+| **Ambiguous `issue` app.** An `issue` app passed with `--app-file` that differs from the shipped one (for example the pre-EDN `apps/compat/issue.toml`) needs an `:app_hash` pin, because the shipped `issue` app is always in the catalog (`app_ambiguous` otherwise). An app file that compiles to the shipped canonical TOML is the same entry and needs no pin (pim-68y). This is correct behaviour, but easy to trip over | P5 |
 | **Per-app alias tables are proposed.** Only the built-in `issue` and `process` tables exist. `(form ...)` is refused (decision B-3) | P5 |
 | **`validate` does not apply AppSpec prop rules to a definition.** It checks the document, the compile step and the process rules; AppSpec prop rules such as `missing_required_prop` are enforced only at `instantiate`/`update` (C3.7). `edit --unset` can remove a required prop and produce such a file without any warning | **P8** |
 
@@ -90,6 +90,9 @@ The hard input limits of the language (size, depth, integer range and so on) are
 | **Uncommitted source.** All P1–P7 PIM source is uncommitted on baseline `d60bacc`, pending operator review | P1–P7 |
 | **B-10 notification.** The workspace now enables `serde_json` `float_roundtrip`, which affects all JSON text parsing. The owner of #27 (current-format safety) should be informed | P4 |
 | **No formal yf-plan receipts and no upstream tracker.** The plan ran as a standalone execution plan | P0 |
+| **Shipped hashes changed (pim-68y).** The shipped apps are now compiled from `apps/*.app.edn`, so their app hashes differ from the pre-EDN raw-TOML hashes. Stored data keeps its own hashes. A definition pinned to an old hash needs `--app-file apps/compat/X.toml`. See [bundled apps](reference.md#bundled-apps) | pim-68y |
+| **`app-export --out` lock byproduct.** `pim doc app-export … --out F` leaves an empty `F.lock` file next to the output | pim-68y |
+| **Bundled EDN has no comments.** The bundled files are canonical exports, so the design notes of the original TOML apps live only in `apps/compat/*.toml` | pim-68y |
 | **Stale fixture comment.** The plan fixture `fixtures/valid/research-process.edn`, and its byte-identical copy under `crates/pim-document/tests/fixtures/`, still say the `process` app is "PROPOSED … not yet an accepted/shipped app". It has since been accepted and shipped. The fixture is integrity-locked, so the comment is historical | **P8** |
 
 ## Resolved during the plan

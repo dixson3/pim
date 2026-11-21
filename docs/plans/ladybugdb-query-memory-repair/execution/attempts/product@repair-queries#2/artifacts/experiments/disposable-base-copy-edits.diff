@@ -1,0 +1,24 @@
+--- /Users/james/workspace/dixson3/pim-ladybugdb-option-b/crates/pim-ladybug/tests/recovery_contract.rs	2026-11-20 13:34:37
++++ /private/tmp/claude-501/-Users-james-workspace-dixson3-pim-ladybugdb-option-b/cc53e946-a181-45a6-ab9c-11ef9a510a70/scratchpad/base/crates/pim-ladybug/tests/recovery_contract.rs	2026-11-20 14:51:02
+@@ -389,7 +389,20 @@
+         sigkill(&mut child);
+         let acked: usize = std::fs::read_to_string(&progress).unwrap().parse().unwrap();
+ 
+-        let store = LadybugStore::open(&path, &cfg()).unwrap();
++        let store = match LadybugStore::open(&path, &cfg()) {
++            Ok(s) => s,
++            Err(e) => {
++                if let Ok(k) = std::env::var("PIM_KEEP") {
++                    let dst = std::path::Path::new(&k).join(format!("refused-{}-r{round}", std::process::id()));
++                    std::fs::create_dir_all(&dst).unwrap();
++                    for f in std::fs::read_dir(&path).unwrap().flatten() {
++                        if f.path().is_file() { std::fs::copy(f.path(), dst.join(f.file_name())).unwrap(); }
++                    }
++                    std::fs::write(dst.join("ACKED"), format!("{acked} delay={delay_ms}")).unwrap();
++                }
++                panic!("open refused round {round}: {e}");
++            }
++        };
+         let receipts = assert_consistent(&store);
+         let loops: Vec<usize> = receipts
+             .keys()

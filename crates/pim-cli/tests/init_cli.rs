@@ -112,3 +112,194 @@ fn init_without_app_and_with_spec_file() {
     let (code, v) = pim(dir.path(), &["init", "--app", "nonexistent"]);
     assert_eq!(code, 2, "{v}");
 }
+
+/// blake2b-256 of the pre-EDN `apps/compat/issue.toml`: the hash every
+/// store initialized before the EDN defaults pinned for `issue`.
+const OLD_ISSUE_HASH: &str = "6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5";
+
+/// Every iota of every namespace of the `.pim/pim.db` store, as JSON.
+fn journal(dir: &Path) -> Vec<String> {
+    use pim_core::Journal;
+    let j = pim_sqlite::SqliteJournal::open(dir.join(".pim/pim.db")).unwrap();
+    let mut out = Vec::new();
+    for ns in j.namespaces().unwrap() {
+        for i in j.replay(&ns).unwrap() {
+            out.push(serde_json::to_string(&i).unwrap());
+        }
+    }
+    out
+}
+
+fn compat(name: &str) -> String {
+    format!(
+        "{}/../../apps/compat/{name}.toml",
+        env!("CARGO_MANIFEST_DIR")
+    )
+}
+
+/// Fresh `init --app X` binds the TOML compiled from the bundled
+/// `apps/X.app.edn` (hash = blake2b-256 of that TOML, recorded with its EDN
+/// source hash), for each public app; repeating it is a no-op.
+#[test]
+fn init_shipped_apps_bind_the_compiled_edn_defaults() {
+    for app in ["issue", "guidance", "provenance", "process"] {
+        let dir = tempfile::tempdir().unwrap();
+        let d = ok(dir.path(), &["init", "--app", app]);
+        let hash = d["hash"].as_str().unwrap().to_string();
+        let shown = ok(dir.path(), &["app", "export", app]);
+        let toml = shown["toml"].as_str().unwrap();
+        assert!(
+            toml.starts_with(&format!("[app]\nname = \"{app}\"\n")),
+            "{app}"
+        );
+        assert_eq!(shown["hash"], hash);
+        let compat_text = std::fs::read_to_string(compat(app)).unwrap();
+        assert_ne!(toml, compat_text, "{app}: not the raw pre-EDN TOML");
+        let again = ok(dir.path(), &["init", "--app", app]);
+        assert_eq!(
+            (&again["hash"], &again["imported"], &again["bound"]),
+            (&d["hash"], &Value::Bool(false), &Value::Bool(false))
+        );
+        assert_eq!(
+            ok(dir.path(), &["app", "list"])["apps"]
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
+        // The explicit EDN file and the default are one document.
+        let edn = format!("{}/../../apps/{app}.app.edn", env!("CARGO_MANIFEST_DIR"));
+        let imp = ok(dir.path(), &["app", "import", &edn]);
+        assert_eq!(
+            (&imp["hash"], &imp["created"]),
+            (&d["hash"], &Value::Bool(false))
+        );
+    }
+}
+
+/// A store initialized from the historical raw TOML (as before the EDN
+/// defaults) keeps its stored bytes and hash: it reopens and operates,
+/// `--app issue@OLD` still matches, the new default's hash is refused, and
+/// a later `init --app issue` never silently rebinds it.
+#[test]
+fn old_hash_store_reloads_and_is_never_silently_rebound() {
+    let dir = tempfile::tempdir().unwrap();
+    let p = dir.path();
+    let d = ok(p, &["init", "--app", &compat("issue")]);
+    assert_eq!(d["hash"], OLD_ISSUE_HASH);
+    let t = ok(p, &["create", "Old task"])["node"]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    // Reopen: the stored document is the authority.
+    let n = ok(p, &["node", "show", &t]);
+    assert_eq!(n["node"]["props"]["app_hash"], OLD_ISSUE_HASH);
+    ok(p, &["claim", &t]);
+    ok(p, &["close", &t, "--reason", "done"]);
+    ok(
+        p,
+        &[
+            "--app",
+            &format!("issue@{}", &OLD_ISSUE_HASH[..12]),
+            "ready",
+        ],
+    );
+
+    // The new default's hash does not match the old binding.
+    let fresh = tempfile::tempdir().unwrap();
+    let new_hash = ok(fresh.path(), &["init", "--app", "issue"])["hash"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    assert_ne!(new_hash, OLD_ISSUE_HASH);
+    let (code, v) = pim(
+        p,
+        &[
+            "--app",
+            &format!("issue@{}", &new_hash[..12]),
+            "node",
+            "list",
+        ],
+    );
+    assert_eq!(
+        (code, v["error"]["code"].as_str()),
+        (4, Some("conflict")),
+        "{v}"
+    );
+    // ...and the reverse: a new-default store refuses the old hash.
+    let (code, v) = pim(
+        fresh.path(),
+        &[
+            "--app",
+            &format!("issue@{}", &OLD_ISSUE_HASH[..12]),
+            "node",
+            "list",
+        ],
+    );
+    assert_eq!(
+        (code, v["error"]["code"].as_str()),
+        (4, Some("conflict")),
+        "{v}"
+    );
+
+    // Re-running init with the new default refuses to rebind, and writes
+    // nothing: no second spec, journal byte-for-byte unchanged.
+    let before = journal(p);
+    let (code, v) = pim(p, &["init", "--app", "issue"]);
+    assert_eq!(journal(p), before, "a refused init wrote to the journal");
+    let apps = ok(p, &["app", "list"]);
+    assert_eq!(apps["apps"].as_array().unwrap().len(), 1, "{apps}");
+    assert_eq!(apps["apps"][0]["hash"], OLD_ISSUE_HASH);
+    let exported = ok(p, &["app", "export", "issue"]);
+    assert_eq!(exported["hash"], OLD_ISSUE_HASH);
+    assert_eq!(
+        (code, v["error"]["code"].as_str()),
+        (4, Some("conflict")),
+        "{v}"
+    );
+    let ns = ok(p, &["namespace", "list"]);
+    assert_eq!(ns["namespaces"][0]["hash"], OLD_ISSUE_HASH);
+    let n = ok(p, &["node", "show", &t]);
+    assert_eq!(n["node"]["props"]["app_hash"], OLD_ISSUE_HASH);
+    assert_eq!(n["node"]["status"], "closed");
+    // Re-running init with the same historical document is a no-op.
+    let again = ok(p, &["init", "--app", &compat("issue")]);
+    assert_eq!(
+        (&again["hash"], &again["bound"]),
+        (&Value::from(OLD_ISSUE_HASH), &Value::Bool(false))
+    );
+    // The stored document is byte-exact the historical TOML.
+    let exported = ok(
+        p,
+        &["app", "export", &format!("issue@{}", &OLD_ISSUE_HASH[..12])],
+    );
+    assert_eq!(
+        exported["toml"],
+        std::fs::read_to_string(compat("issue")).unwrap()
+    );
+}
+
+/// An unbound namespace holding nodes stamped by another app: `init` without
+/// `--force` is refused before importing anything; `--force` keeps its
+/// behaviour (import, then bind).
+#[test]
+fn init_refused_for_foreign_stamps_writes_nothing() {
+    let dir = tempfile::tempdir().unwrap();
+    let p = dir.path();
+    ok(p, &["init", "--app", "issue"]);
+    ok(p, &["create", "Task"]);
+    ok(p, &["app", "unbind", "local"]);
+    let before = journal(p);
+    let (code, v) = pim(p, &["init", "--app", "guidance"]);
+    assert_eq!(
+        (code, v["error"]["code"].as_str()),
+        (4, Some("conflict")),
+        "{v}"
+    );
+    assert_eq!(journal(p), before, "a refused init wrote to the journal");
+    assert_eq!(ok(p, &["app", "list"])["apps"].as_array().unwrap().len(), 1);
+    let forced = ok(p, &["init", "--app", "guidance", "--force"]);
+    assert_eq!(forced["bound"], true);
+    assert_eq!(ok(p, &["app", "list"])["apps"].as_array().unwrap().len(), 2);
+}

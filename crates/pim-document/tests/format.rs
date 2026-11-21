@@ -6,8 +6,11 @@ mod common;
 use common::*;
 use pim_document::{AppCatalog, Code, compile_definition, format_definition, parse};
 
+/// The format inputs pin the historical `issue` hash, so they resolve
+/// against the pre-EDN TOML documents (`apps/compat/*.toml`), not the EDN
+/// defaults.
 fn catalog() -> AppCatalog {
-    AppCatalog::embedded()
+    compat_catalog()
 }
 
 fn fmt(bytes: &[u8]) -> Vec<u8> {

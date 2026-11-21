@@ -7,7 +7,7 @@ use std::process::Command;
 
 use serde_json::Value;
 
-const ISSUE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/issue.toml");
+const ISSUE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/compat/issue.toml");
 
 const COMMANDS: &str = r#"
 [[commands]]

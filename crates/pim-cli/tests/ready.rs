@@ -9,7 +9,7 @@ use pim_core::{AppSpec, Mutation, Namespace, Op, Props, ReplicaId, Store};
 use pim_sqlite::SqliteJournal;
 use serde_json::{Value, json};
 
-const APP: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/issue.toml");
+const APP: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/compat/issue.toml");
 
 fn pim(cwd: &Path, args: &[&str]) -> (Option<i32>, String) {
     let out = Command::new(env!("CARGO_BIN_EXE_pim"))

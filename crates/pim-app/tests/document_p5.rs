@@ -17,7 +17,7 @@ use pim_app::document::{
 use pim_core::{AppSpec, Journal, MemoryJournal, Op, ReplicaId, Store};
 use serde_json::{Value, json};
 
-const ISSUE_TOML: &str = include_str!("../../../apps/issue.toml");
+const ISSUE_TOML: &str = include_str!("../../../apps/compat/issue.toml");
 const ISSUE_HASH: &str = "6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5";
 /// blake2b-256 of the canonical TOML generated from S-01 (pinned in
 /// pim-document's `s01_pinned_toml_hash`).
@@ -400,7 +400,7 @@ fn unresolved_app_binding_refuses_without_fallback() {
     // the very same spec included): F-01's `issue` is unresolved.
     let renamed = s01_text().replacen("(app issue", "(app issue2", 1);
     let mut c = AppCatalog::new()
-        .with(include_str!("../../../apps/guidance.toml").as_bytes())
+        .with(include_str!("../../../apps/compat/guidance.toml").as_bytes())
         .unwrap();
     add_app_definition(&mut c, renamed.as_bytes()).unwrap();
     let e = instantiate(&fixture(F01), &c, &opts()).unwrap_err();
@@ -537,8 +537,8 @@ fn app_definition_refusals_map_to_the_surface() {
 fn export_app_round_trips_and_refuses_nonrepresentable() {
     for t in [
         ISSUE_TOML,
-        include_str!("../../../apps/guidance.toml"),
-        include_str!("../../../apps/provenance.toml"),
+        include_str!("../../../apps/compat/guidance.toml"),
+        include_str!("../../../apps/compat/provenance.toml"),
     ] {
         let edn = appdef::export_app(t).unwrap();
         let c = compile_app(edn.as_bytes()).unwrap();

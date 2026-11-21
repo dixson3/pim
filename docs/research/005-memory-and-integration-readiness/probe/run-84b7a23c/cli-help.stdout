@@ -1,0 +1,31 @@
+pim: agent memory system
+
+Usage: pim [OPTIONS] <COMMAND>
+
+Commands:
+  status     Show pim version and schema version
+  init       Create the store, import and bind an app, set the default namespace
+  node       Generic node verbs: create, show, update, close, reopen, rm, list
+  edge       Edges between nodes: add, rm, list
+  label      Labels on a node: add, rm
+  comment    Append a comment to a node
+  app        AppSpec documents in the store: import, export, list, show, bind, unbind
+  namespace  Namespaces: list, create, default
+  prime      Context primer for agents: contract, global options, resolution order, verbs, store summary
+  formula    Formula (DAG template) commands: pour into the resolved namespace
+  ref        External references on a node: add, list, rm
+  doc        PIM EDN documents: validate, instantiate, show, ready, claim, close, reopen, set, update, edit, freeze, restore, app-compile, app-export, run-start, run-ready, run-show, run-claim, run-complete, run-fail, export, format
+  owner      Per-store LadybugDB owner lifecycle: init, start, status, stop, reconcile, locate, maintenance, serve (the owner process itself), client (diagnostics)
+  help       Print this message or the help of the given subcommand(s)
+
+Options:
+      --json            Emit machine-readable JSON envelopes instead of human-readable text
+      --store <URI>     Store URI: `ladybug:DIR` (persistent LadybugDB store served by its per-store owner), `ladybug-memory:` (process-local) or `git:PATH` (default: `.pim/pim.toml`, else the LadybugDB store shared by the worktrees of the enclosing git repository, else `.pim/store`). `sqlite:PATH` is recognised only to refuse it (SQLite is retired)
+      --namespace <NS>  Namespace (sub-store / app instance) to operate on
+      --app <NAME>      App the namespace must be bound to (checked against the binding)
+      --replica <ID>    Replica id stamped on new iotas (default: `.pim/pim.toml`, else `local`)
+      --raw             Bypass AppSpec validation; the actor is recorded as `raw:<actor>`
+  -h, --help            Print help
+  -V, --version         Print version
+
+Global options may appear anywhere. The store resolves --store -> .pim/pim.toml -> the enclosing git repository -> .pim/pim.db; the namespace --namespace -> .pim/pim.toml -> the store's default. A namespace bound to an app (pim init / pim app bind) validates writes and adds that app's verbs to this list. Run `pim prime` for the full primer.

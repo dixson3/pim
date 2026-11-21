@@ -165,3 +165,30 @@ fn exact_stream_survives_readmission_snapshot_and_rebuild_on_both_backends() {
             .collect::<Vec<_>>()[..]
     );
 }
+
+/// pim-68y: the replay-exact cells expect the AppSpec digests STORED in the
+/// pinned stream (recomputed from its `_config` TOML bytes), which are the
+/// historical raw-TOML hashes. The shipped defaults are now compiled from
+/// apps/*.app.edn and hash differently; the stored bytes stay authoritative.
+#[test]
+fn replay_exact_expects_the_stored_historical_appspec_digests() {
+    let c = Corpus::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/regression"))
+        .unwrap();
+    let p1 = pim_regression::result::stream_appspec_digests(&c, "P1");
+    assert_eq!(
+        p1.get("provenance").map(String::as_str),
+        Some("0ea5031f1a97a6b201417315bf880bb6fc8d52b513515c84808b4377734ebfa5")
+    );
+    let shipped = pim_app::config::spec_hash(pim_app::init::shipped("provenance").unwrap());
+    assert_ne!(p1["provenance"], shipped);
+    let cell = c
+        .manifest
+        .cells
+        .iter()
+        .find(|x| x.id == "P1.main/sqlite/library/replay-exact")
+        .unwrap();
+    assert_eq!(
+        pim_regression::result::expected_appspec_digests(&c, cell),
+        p1
+    );
+}

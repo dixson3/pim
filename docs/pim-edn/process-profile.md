@@ -21,8 +21,10 @@ an agent, a command or a check: an external executor (Momotron) does that.
 
 ## The `process` app
 
-`apps/process.toml` is the fourth shipped app, embedded in the CLI and the bindings like the
-others.
+`process` is the fourth shipped app, embedded in the CLI and the bindings like the others. It
+is authored in `apps/process.app.edn` and stored as its canonical compiled TOML (hash
+`c306a45c…`; see [bundled apps](reference.md#bundled-apps)). The pre-EDN
+`apps/compat/process.toml` keeps the original design comments.
 
 | Kinds | Role |
 | :-- | :-- |

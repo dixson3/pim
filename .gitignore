@@ -25,3 +25,7 @@
 
 # Obsidian vault workspace state (local editor config)
 .obsidian/
+
+# Generated language-server caches and session-local schedules
+**/.clj-kondo/.cache/
+/.pi/subagent-schedules/

@@ -84,13 +84,19 @@ themselves live in the journal (`_config`), so a store is self-describing:
 
 ```bash
 pim --json init --app issue                       # store + .pim/pim.toml; namespace `local` bound to issue
-pim --json create "Write the docs" --priority p1  # app verb from apps/issue.toml [[commands]]
+pim --json create "Write the docs" --priority p1  # app verb from apps/issue.app.edn (command create)
 pim --json claim <id>                             # in_progress, assigned to you
 pim --json ready                                  # builtin `readiness`, enabled by the issue spec
 pim --json node list --open                       # generic verbs work on any namespace
-pim --json app import apps/guidance.toml && pim --json app bind rules guidance  # a second app
+pim --json app import apps/guidance.app.edn && pim --json app bind rules guidance  # a second app
 pim --json --namespace rules remember "Run tests first" --scope repo
 ```
+
+The shipped apps (`issue`, `guidance`, `provenance`, `process`, and the internal `_config`) are
+authored as EDN app definitions in [`apps/*.app.edn`](apps/README.md). Each is compiled to
+canonical AppSpec TOML, and that TOML is what a store imports, stores and hashes. Explicit
+TOML input still works: `pim app import X.toml`, `pim init --app X.toml` and `--app-file X.toml`
+accept AppSpec TOML, and the pre-EDN files are kept under `apps/compat/`.
 
 PIM EDN documents are Lispy, declarative `.edn` files: a definition is instantiated into a
 self-contained instance file that the `pim doc` commands operate on, freeze into SQLite and

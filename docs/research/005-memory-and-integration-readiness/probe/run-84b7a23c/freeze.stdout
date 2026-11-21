@@ -1,0 +1,15 @@
+{
+  "result": "ok",
+  "frozen": {
+    "plan": {
+      "db": "plan.db",
+      "status": "restored"
+    },
+    "two-task": {
+      "db": "processes/two-task.db",
+      "status": "restored"
+    }
+  },
+  "claimant": "james@d3-mbp-m5:61989:221a71",
+  "claimant_source": "workspace-file"
+}

@@ -7,7 +7,10 @@ use std::process::Command;
 
 use serde_json::Value;
 
-const PROVENANCE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/apps/provenance.toml");
+const PROVENANCE: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../apps/compat/provenance.toml"
+);
 
 fn pim(cwd: &Path, args: &[&str]) -> (i32, Value) {
     let out = Command::new(env!("CARGO_BIN_EXE_pim"))

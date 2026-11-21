@@ -1,0 +1,20 @@
+== pid 3309 ppid     1 :: /Users/james/workspace/dixson3/pim-ladybugdb-option-b/target/debug/pim-owner serve --store-dir /private/tmp/poKAH4rx/s --idle-timeout-ms 60000
+    cwd DIR 1,16 115286470 /Users/james/workspace/dixson3/pim-ladybugdb-option-b/crates/pim-owner
+    txt REG 1,16 119000816 /Users/james/workspace/dixson3/pim-ladybugdb-option-b/target/debug/pim-owner
+    txt REG 1,16 103069821 /opt/homebrew/Cellar/openssl@4/4.1.0/lib/libssl.4.dylib
+    txt REG 1,16 1152921500312609216 /usr/lib/dyld
+    txt REG 1,16 103069818 /opt/homebrew/Cellar/openssl@4/4.1.0/lib/libcrypto.4.dylib
+    0r CHR 3,2 336 /dev/null
+    1w CHR 3,2 336 /dev/null
+    2w REG 1,16 119000843 /private/tmp/poKAH4rx/s/owner/owner.log
+    3w REG 1,16 1772899 /Users/james/.cache/keylog/sslkeylogfile.txt
+    4w REG 1,16 1772899 /Users/james/.cache/keylog/sslkeylogfile.txt
+    6u REG 1,16 119000844 /private/tmp/poKAH4rx/s/owner/lifetime.lock
+    7u REG 1,16 119000821 /private/tmp/poKAH4rx/s/graph.lbug
+    8u unix 0xf4e6691249e5cb6e /private/tmp/poKAH4rx/rt/f410335d98308972ba7a55215719b5f2.sock 
+    16u REG 1,16 119000848 /private/tmp/poKAH4rx/s/graph.lbug.wal
+    38 PIPE 0x97107deac702d5f9 ->0x12a3edb8eb3d183d 
+    41 PIPE 0x12a3edb8eb3d183d ->0x97107deac702d5f9 
+== test binary 3298
+    33 PIPE 0x64b70e54db618a2c  
+    38 PIPE 0x97107deac702d5f9 ->0x12a3edb8eb3d183d 

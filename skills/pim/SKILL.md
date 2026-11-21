@@ -59,8 +59,8 @@ non-zero exit still prints an envelope when `--json` is given.
 
 | Command | Use |
 |:--|:--|
-| `pim --json init [--app NAME\|FILE] [--namespace NS] [--force]` | create store + `.pim/pim.toml`, import, bind, default |
-| `pim --json app import FILE [--name N]` | store an AppSpec in the journal (content-hash dedup) |
+| `pim --json init [--app NAME\|FILE] [--namespace NS] [--force]` | create store + `.pim/pim.toml`, import, bind, default; a refused init imports no spec and writes no journal entry, binding or `.pim/pim.toml` change (opening may still create an empty store) |
+| `pim --json app import FILE [--name N]` | store an AppSpec (TOML, or an `.edn` app-definition compiled to TOML) in the journal (content-hash dedup) |
 | `pim --json app export NAME[@HASH] [-o FILE]` | byte-exact export |
 | `pim --json app list\|show NAME` | imported apps and bindings |
 | `pim --json app bind NS NAME[@HASH] [--force]` / `app unbind NS` | (re)bind a namespace |

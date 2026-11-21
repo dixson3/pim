@@ -67,7 +67,11 @@ fn convenience_issue_create_claim_close_reopen() {
         .iter()
         .map(|e| e["type"].as_str().unwrap())
         .collect();
-    assert_eq!(types, ["parent-child", "blocks"]);
+    // `edges_out` is ordered by edge id, which derives from the node ids
+    // (and so from the bound spec hash); compare as a set.
+    let mut types = types;
+    types.sort_unstable();
+    assert_eq!(types, ["blocks", "parent-child"]);
     let task = id(&t);
 
     // `ready` sees the blocker only (Build waits on Design).

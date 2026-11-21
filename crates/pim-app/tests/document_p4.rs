@@ -23,7 +23,7 @@ use pim_git::GitJournal;
 use pim_sqlite::SqliteJournal;
 use serde_json::{Value, json};
 
-const ISSUE_TOML: &str = include_str!("../../../apps/issue.toml");
+const ISSUE_TOML: &str = include_str!("../../../apps/compat/issue.toml");
 const ISSUE_HASH: &str = "6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5";
 const ACTOR: &str = "planner";
 const REPLICA: &str = "r-test";

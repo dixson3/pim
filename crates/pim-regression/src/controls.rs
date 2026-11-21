@@ -208,7 +208,9 @@ const CONTROLS: &[Ctl] = &[
         cell: "P1.main/git/cli/reopen",
         assertion: "P1.cli-effective-spec",
         expected: Verdict::UnexpectedFailure,
-        tamper: |o| o["reopen"]["app_list"]["value"]["namespaces"][0]["hash"] = json!("0".repeat(64)),
+        tamper: |o| {
+            o["reopen"]["app_list"]["value"]["namespaces"][0]["hash"] = json!("0".repeat(64))
+        },
     },
     Ctl {
         id: "NC-cli-null-mutation-payload",
@@ -250,7 +252,12 @@ const CONTROLS: &[Ctl] = &[
         tamper: |o| {
             let e = &mut o["reopen"]["incoming"];
             e["data_types"].as_object_mut().map(|m| m.remove("edges"));
-            e["data_keys"] = json!(e["data_keys"].as_array().map(|a| a.iter().filter(|k| *k != "edges").cloned().collect::<Vec<_>>()));
+            e["data_keys"] = json!(e["data_keys"].as_array().map(|a| {
+                a.iter()
+                    .filter(|k| *k != "edges")
+                    .cloned()
+                    .collect::<Vec<_>>()
+            }));
         },
     },
     Ctl {
@@ -261,7 +268,8 @@ const CONTROLS: &[Ctl] = &[
         expected: Verdict::UnexpectedFailure,
         tamper: |o| {
             o["reopen"]["ready"]["payload_valid"]["ready"] = json!(false);
-            o["reopen"]["ready"]["payload_errors"]["ready"] = json!("ready[0]: field id is absent (want id)");
+            o["reopen"]["ready"]["payload_errors"]["ready"] =
+                json!("ready[0]: field id is absent (want id)");
             o["reopen"]["ready"]["value"] = json!(null);
         },
     },
@@ -273,7 +281,8 @@ const CONTROLS: &[Ctl] = &[
         expected: Verdict::UnexpectedFailure,
         tamper: |o| {
             o["reopen"]["incoming"]["payload_valid"]["edges"] = json!(false);
-            o["reopen"]["incoming"]["payload_errors"]["edges"] = json!("edges[1]: field id is null (want id)");
+            o["reopen"]["incoming"]["payload_errors"]["edges"] =
+                json!("edges[1]: field id is null (want id)");
             o["reopen"]["incoming"]["value"] = json!(null);
         },
     },
@@ -287,7 +296,11 @@ pub fn run(corpus: &Corpus, cells: &[CellRecord]) -> Vec<ControlResult> {
     let mut out = Vec::new();
     let full = corpus.manifest.corpus == FULL_CORPUS;
     for k in CONTROLS {
-        let in_manifest = corpus.manifest.cells.iter().any(|s| s.id == k.cell && s.mandatory);
+        let in_manifest = corpus
+            .manifest
+            .cells
+            .iter()
+            .any(|s| s.id == k.cell && s.mandatory);
         if !full && !in_manifest {
             continue;
         }
@@ -299,7 +312,9 @@ pub fn run(corpus: &Corpus, cells: &[CellRecord]) -> Vec<ControlResult> {
             let spec = corpus.manifest.cells.iter().find(|s| s.id == k.cell)?;
             let mut obs = rec.evidence.get("observation")?.clone();
             // The untampered observation must match first.
-            let before = evaluate(corpus, spec, &obs).into_iter().find(|a| a.id == k.assertion)?;
+            let before = evaluate(corpus, spec, &obs)
+                .into_iter()
+                .find(|a| a.id == k.assertion)?;
             if !before.verdict.is_match() {
                 return Some(format!("baseline already {:?}", before.verdict));
             }
@@ -309,7 +324,9 @@ pub fn run(corpus: &Corpus, cells: &[CellRecord]) -> Vec<ControlResult> {
             if obs == original {
                 return Some("no-op tamper (observation unchanged)".into());
             }
-            let after = evaluate(corpus, spec, &obs).into_iter().find(|a| a.id == k.assertion)?;
+            let after = evaluate(corpus, spec, &obs)
+                .into_iter()
+                .find(|a| a.id == k.assertion)?;
             Some(format!("{:?}", after.verdict))
         })();
         let observed = observed.unwrap_or_else(|| "subject cell missing or not evaluated".into());
@@ -331,13 +348,25 @@ pub fn run(corpus: &Corpus, cells: &[CellRecord]) -> Vec<ControlResult> {
         expected: String::new(),
         observed: String::new(),
     }];
-    let pick = cells.iter().find(|c| c.mandatory && c.execution_outcome == ExecutionOutcome::Evaluated && c.expectation_match);
+    let pick = cells.iter().find(|c| {
+        c.mandatory && c.execution_outcome == ExecutionOutcome::Evaluated && c.expectation_match
+    });
     for (id, description) in [
-        ("NC-omitted-result", "an omitted required result is reported as that missing cell"),
-        ("NC-duplicate-result", "a duplicated result is reported as that duplicated cell"),
+        (
+            "NC-omitted-result",
+            "an omitted required result is reported as that missing cell",
+        ),
+        (
+            "NC-duplicate-result",
+            "a duplicated result is reported as that duplicated cell",
+        ),
     ] {
         let (expected, observed, detected) = match pick {
-            None => ("a usable evaluated subject".to_string(), "no evaluated, matching mandatory cell".to_string(), false),
+            None => (
+                "a usable evaluated subject".to_string(),
+                "no evaluated, matching mandatory cell".to_string(),
+                false,
+            ),
             Some(subject) => {
                 let want = if id == "NC-omitted-result" {
                     format!("missing result for required cell {}", subject.cell_id)
@@ -352,8 +381,14 @@ pub fn run(corpus: &Corpus, cells: &[CellRecord]) -> Vec<ControlResult> {
                     v.push(subject.clone());
                 }
                 let mutated = bootstrap_verdict(corpus, &v, &stub);
-                let introduced = mutated.exit == 2 && mutated.reasons.contains(&want) && !baseline.reasons.contains(&want);
-                (format!("exit 2 with {want:?}"), format!("exit {} introduced={introduced}", mutated.exit), introduced)
+                let introduced = mutated.exit == 2
+                    && mutated.reasons.contains(&want)
+                    && !baseline.reasons.contains(&want);
+                (
+                    format!("exit 2 with {want:?}"),
+                    format!("exit {} introduced={introduced}", mutated.exit),
+                    introduced,
+                )
             }
         };
         out.push(ControlResult {
