@@ -1,5 +1,5 @@
 //! `GitCommandJournal`: the durable command-wide authority
-//! (journal-authority architecture, ADR 0001/0006 amendments).
+//! (journal-authority architecture, ADR 0001 and ADR 0006).
 //!
 //! A dedicated private bare repository holds one direct ref,
 //! [`AUTHORITY_REF`], and one single-parent commit chain. Each commit's tree
@@ -35,7 +35,7 @@
 //! and paths on which a file or directory barrier fails. This establishes
 //! durable acknowledged publication under the documented working
 //! filesystem/device contract; it is not a physical power-loss
-//! certification of arbitrary media (see `docs/adr/0006`).
+//! certification of arbitrary media.
 //!
 //! Initialization has its own crash protocol: a marker file
 //! ([`MARKER_FILE`]) is made durable in state `initializing` before the

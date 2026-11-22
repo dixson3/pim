@@ -1,4 +1,4 @@
-//! Diagnostics (contracts.md §D): one closed code set, exact 1-based
+//! Diagnostics (ADR 0014): one closed code set, exact 1-based
 //! positions (columns count Unicode scalar values) and a deterministic order.
 //!
 //! The syntax and envelope layers stop at their first error. Profile,
@@ -123,7 +123,7 @@ impl Span {
 
 macro_rules! codes {
     ($($(#[$m:meta])* $v:ident => $s:literal,)*) => {
-        /// The closed v1 diagnostic code set (contracts.md §D). New codes need
+        /// The closed v1 diagnostic code set (ADR 0014). New codes need
         /// a contract update.
         #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
         pub enum Code {
@@ -322,7 +322,7 @@ pub struct Related {
     pub message: String,
 }
 
-/// One diagnostic (contracts.md §D library type).
+/// One diagnostic (ADR 0014).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Diagnostic {
     /// Closed code.

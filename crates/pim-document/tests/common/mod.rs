@@ -6,7 +6,7 @@ use pim_document::{AppCatalog, Compiled, Diagnostic, compile_definition};
 /// The exact bytes of the pre-EDN issue TOML, kept as the compatibility
 /// fixture apps/compat/issue.toml (explicit catalog used by P1 tests).
 pub const ISSUE_TOML: &str = include_str!("../../../../apps/compat/issue.toml");
-/// ADR 0012 hash of apps/compat/issue.toml (the historical shipped hash;
+/// ADR 0003 hash of apps/compat/issue.toml (the historical shipped hash;
 /// fixtures pinned to it carry it as stored data).
 pub const ISSUE_HASH: &str = "6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5";
 /// Proposed S-03 process AppSpec sketch (test-only; never shipped).

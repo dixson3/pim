@@ -314,7 +314,7 @@ fn readiness_verb_parity_on_memory_and_owner_paths_with_one_owner_request() {
     // Owner path: the same journal in a persistent store, served by an
     // owner; the app opens it as `ladybug:PATH`.
     let path = d.join("store");
-    pim_ladybug::LadybugStore::create_from_events(
+    pim_ladybug::LadybugStore::create_journal_from_events(
         &path,
         &pim_ladybug::EngineConfig::default(),
         &events,

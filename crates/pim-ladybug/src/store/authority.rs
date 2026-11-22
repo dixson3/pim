@@ -53,8 +53,8 @@ use serde_json::json;
 
 use super::*;
 use crate::envelope::{
-    JOURNAL_DIR, JOURNAL_STORE_FORMAT, JOURNAL_STORE_VERSION, JournalStoreEnvelope,
-    MATERIALIZED_ENVELOPE_FORMAT, NATIVE_DIR, NATIVE_EVIDENCE_DIR,
+    JOURNAL_DIR, JOURNAL_STORE_FORMAT, JOURNAL_STORE_VERSION, JournalStoreEnvelope, NATIVE_DIR,
+    NATIVE_EVIDENCE_DIR,
 };
 use crate::repo::AppliedRow;
 
@@ -205,10 +205,6 @@ pub(crate) struct Authority {
 }
 
 impl Authority {
-    pub(crate) fn root(&self) -> Option<PathBuf> {
-        self.root.clone()
-    }
-
     fn path(&self) -> PathBuf {
         self.root
             .clone()
@@ -513,13 +509,22 @@ fn io_err(path: &Path) -> impl FnOnce(std::io::Error) -> Error + '_ {
     }
 }
 
-/// Read and check the top-level envelope; refuse a legacy store.
+/// Read and check the top-level envelope. A retired native-authoritative
+/// store is refused with [`Error::RetiredFormat`]; any other root holding a
+/// native envelope (`pim-store.json`) is not a store root. Read-only.
 fn admit_root(root: &Path) -> Result<JournalStoreEnvelope> {
+    if envelope::is_retired_store(root) {
+        return Err(Error::RetiredFormat {
+            path: root.to_path_buf(),
+            format: envelope::RETIRED_ENVELOPE_FORMAT.into(),
+        });
+    }
     if fs::symlink_metadata(root.join(envelope::ENVELOPE_FILE)).is_ok() {
         return Err(Error::WrongAuthority {
             path: root.to_path_buf(),
-            reason: "this is a legacy native-authoritative store (pim-store.json); the \
-                     journal-authority constructor never adopts, migrates or reinterprets it"
+            reason: "this directory holds a native envelope (pim-store.json) at its top \
+                     level; a native directory is never adopted or reinterpreted as a store \
+                     root"
                 .into(),
         });
     }
@@ -690,13 +695,7 @@ impl LadybugStore {
                     Connection::new(&db)?.query("CHECKPOINT")?;
                 }
                 let header = envelope::read_db_header(&db_path)?;
-                Ok(envelope::new_envelope_of(
-                    MATERIALIZED_ENVELOPE_FORMAT,
-                    &uuid,
-                    &identity,
-                    &header,
-                    now_ms(),
-                ))
+                Ok(envelope::new_envelope(&uuid, &identity, &header, now_ms()))
             })?;
             envelope::write_journal_store(
                 &staging,
@@ -930,7 +929,7 @@ impl LadybugStore {
         built
     }
 
-    /// Open a journal-authority store. Refuses (changing nothing) a legacy
+    /// Open a journal-authority store. Refuses (changing nothing) a retired
     /// native-authoritative store, a damaged/foreign/missing journal, a
     /// native materialization of another journal, and a native applied head
     /// that is not on the authoritative chain; reports a missing or damaged
@@ -991,16 +990,15 @@ impl LadybugStore {
             check_on_chain(&prev, &history, &root)?;
         }
         let mut store =
-            Self::open_native_store(&native_dir, config, policy, MATERIALIZED_ENVELOPE_FORMAT)
-                .map_err(|e| match e {
-                    Error::AlreadyOpen { .. }
-                    | Error::OwnedElsewhere { .. }
-                    | Error::UnsupportedPlatform { .. }
-                    | Error::NativeMismatch { .. }
-                    | Error::NewerFormat { .. }
-                    | Error::IncompatibleEngine { .. } => e,
-                    other => rebuild_required(&native_dir, other.to_string()),
-                })?;
+            Self::open_native_store(&native_dir, config, policy).map_err(|e| match e {
+                Error::AlreadyOpen { .. }
+                | Error::OwnedElsewhere { .. }
+                | Error::UnsupportedPlatform { .. }
+                | Error::NativeMismatch { .. }
+                | Error::NewerFormat { .. }
+                | Error::IncompatibleEngine { .. } => e,
+                other => rebuild_required(&native_dir, other.to_string()),
+            })?;
         let meta = store
             .metadata()
             .map_err(|e| rebuild_required(&native_dir, e.to_string()))?;
@@ -1631,13 +1629,7 @@ impl LadybugStore {
                 Connection::new(&tmp.db)?.query("CHECKPOINT")?;
             }
             let header = envelope::read_db_header(&db_path)?;
-            Ok(envelope::new_envelope_of(
-                MATERIALIZED_ENVELOPE_FORMAT,
-                &uuid,
-                &identity,
-                &header,
-                now_ms(),
-            ))
+            Ok(envelope::new_envelope(&uuid, &identity, &header, now_ms()))
         })?;
         let sync = |d: &Path| crate::command_journal::sync_dir(d).map_err(io_err(d));
         let evidence = root.join(NATIVE_EVIDENCE_DIR);
@@ -1697,7 +1689,7 @@ fn previous_applied(native_dir: &Path, config: &EngineConfig) -> Option<HeadId> 
 impl Session<'_> {
     /// Journal-authority stores: the authority head a default read must be
     /// current with (`None` inside a write transaction, whose base is the
-    /// head under the lease, and for legacy stores).
+    /// head under the lease, and for a store without a command journal).
     pub(super) fn fresh_target(&self) -> Result<Option<HeadId>> {
         if self.txn.is_some() {
             return Ok(None);
@@ -2098,8 +2090,9 @@ impl LadybugStore {
 
 impl Session<'_> {
     /// Run `f` inside ONE native read snapshot and report the heads it was
-    /// served at (`None` for legacy stores and inside a write transaction,
-    /// whose reads see the transaction's own state under the lease). The
+    /// served at (`None` for a store without a command journal, and inside a
+    /// write transaction, whose reads see the transaction's own state under
+    /// the lease). The
     /// journal head is captured at acceptance; the applied marker is read
     /// inside the snapshot, which `read_snapshot` already checked to be
     /// current with respect to authority captured at its start.

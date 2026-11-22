@@ -92,18 +92,26 @@ pub enum Error {
          (exclusive owner) to complete it"
     )]
     RecoveryInterrupted { path: PathBuf },
-    /// The path is a journal-authority store (Git command journal + derived
-    /// Ladybug materialization); the legacy native-authoritative
-    /// constructors never open or reinterpret it. Refused unchanged.
+    /// The path is a journal-authority store root (Git command journal +
+    /// derived Ladybug materialization); native-directory admission never
+    /// opens or reinterprets it. Refused unchanged.
     #[error(
         "{path} is a journal-authority store; open it with the journal-authority constructor \
          (LadybugStore::open_journal)"
     )]
     JournalAuthorityStore { path: PathBuf },
-    /// The store's authority model is not the one the constructor admits:
-    /// a legacy native-authoritative store offered to the journal-authority
-    /// path, or a derived materialization offered to the legacy path.
-    /// Never migrated, adopted, salvaged or downgraded; refused unchanged.
+    /// The path holds a store in a retired on-disk format. It is never
+    /// opened, served, migrated, adopted or modified; detection only reads
+    /// the envelope.
+    #[error(
+        "{path} is a native-authoritative store (format {format:?}, pim-store.json at the \
+         store root); that store format is retired and this build never opens, serves or \
+         migrates it. The store was left unchanged"
+    )]
+    RetiredFormat { path: PathBuf, format: String },
+    /// The directory is not what the constructor admits: for example the
+    /// derived materialization of a journal-authority store offered as a
+    /// store root. Never adopted, salvaged or downgraded; refused unchanged.
     #[error("{path}: wrong store authority: {reason}")]
     WrongAuthority { path: PathBuf, reason: String },
     /// The authoritative command journal is damaged, foreign, or
@@ -112,9 +120,13 @@ pub enum Error {
     #[error("{path}: command journal refused: {reason}")]
     AuthorityRefused { path: PathBuf, reason: String },
     /// The derived native materialization is missing, damaged, foreign or
-    /// diverged from the intact journal. Nothing was changed; rebuild the
-    /// native data from the journal (`LadybugStore::rebuild_native`).
-    #[error("{path}: native materialization must be rebuilt from the journal: {reason}")]
+    /// diverged from the intact journal. Nothing was changed; the native
+    /// data is rebuilt from the journal by the offline rebuild
+    /// (`pim owner maintenance --action rebuild`).
+    #[error(
+        "{path}: native materialization must be rebuilt from the journal: {reason}; stop the \
+         store's owner and run `pim owner maintenance --action rebuild` for this store"
+    )]
     NativeRebuildRequired { path: PathBuf, reason: String },
     /// A full authority backup document is malformed or does not reproduce
     /// its recorded command roots on restore. Nothing was published.
@@ -189,7 +201,9 @@ impl Error {
             Error::NativeRebuildRequired { .. } => "rebuild_required",
             Error::AuthorityRefused { .. } => "authority_refused",
             Error::BackupInvalid { .. } => "invalid_args",
-            Error::JournalAuthorityStore { .. } | Error::WrongAuthority { .. } => "unsupported",
+            Error::JournalAuthorityStore { .. }
+            | Error::RetiredFormat { .. }
+            | Error::WrongAuthority { .. } => "unsupported",
             Error::Io { .. } => "io_error",
             Error::CommitOutcomeUnknown { .. } => "commit_unknown",
             Error::UnsupportedPlatform { .. }
@@ -276,7 +290,12 @@ impl From<Error> for pim_core::Error {
             | Error::IncompatibleEngine { .. }
             | Error::BadComponent { .. }
             | Error::JournalAuthorityStore { .. }
+            | Error::RetiredFormat { .. }
             | Error::WrongAuthority { .. } => pim_core::Error::Unsupported(e.to_string()),
+            Error::NativeRebuildRequired { .. } => pim_core::Error::StoreRefused {
+                code: "rebuild_required",
+                message: e.to_string(),
+            },
             other => pim_core::Error::Internal(format!("ladybug store: {other}")),
         }
     }

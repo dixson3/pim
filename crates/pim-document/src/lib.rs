@@ -1,7 +1,7 @@
 //! pim-document — the PIM EDN document language: reader, lossless source
 //! model and declaration compiler (docs/plans/edn-native-pim, phase P1).
 //!
-//! Four layers, kept separate (contracts.md C2.3):
+//! Four layers, kept separate (ADR 0014):
 //!
 //! 1. [`syntax`]: an own iterative reader producing a lossless CST with
 //!    spans and trivia ([`syntax::Cst`]). `print(parse(x)) == x`.
@@ -79,7 +79,7 @@ pub struct Compiled {
     pub envelope: Envelope,
     /// The resolved graph input.
     pub definition: Definition,
-    /// The semantic form (§L.5).
+    /// The semantic form (ADR 0015).
     pub semantic: serde_json::Value,
     /// sha256 hex of `canonical_json(semantic)`.
     pub semantic_hash: String,

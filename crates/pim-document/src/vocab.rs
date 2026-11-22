@@ -1,10 +1,10 @@
-//! Vocabulary and app resolution (contracts.md C3, C6.1–C6.3).
+//! Vocabulary and app resolution (ADR 0014).
 //!
 //! * **App resolution** uses only a caller-supplied [`AppCatalog`] of app
 //!   document *bytes*. This crate never reads a file or the network to find an
 //!   app, and a document cannot name a path or URL (`app_locator_unsupported`).
 //!   The app identity is (name, blake2b-256 hex of the exact bytes), computed
-//!   exactly like `pim-app`'s `config::spec_hash` (ADR 0012).
+//!   exactly like `pim-app`'s `config::spec_hash` (ADR 0003).
 //! * **Forms** come from four sources that must be pairwise disjoint
 //!   (`form_name_collision`, C3.5): structural forms, generic forms (`node`,
 //!   `edge`, `label`, `ref`), app-derived forms (one per declared kind and
@@ -26,7 +26,7 @@ use crate::diag::{Code, Diagnostic, Span, sort_diagnostics};
 use crate::profile::{is_alias, is_form_name};
 use crate::syntax::{Cst, CstId, NodeKind};
 
-/// blake2b-256 hex of an app document's exact bytes (ADR 0012 app hash;
+/// blake2b-256 hex of an app document's exact bytes (ADR 0003 app hash;
 /// identical to `pim_app::config::spec_hash`).
 pub fn app_hash(bytes: &[u8]) -> String {
     let mut h = Blake2b::<U32>::new();
@@ -136,7 +136,7 @@ impl AppCatalog {
 
     /// Add an EDN `:app-definition` document (P5, Option A): it is compiled
     /// to canonical AppSpec TOML, and the entry is that TOML (its hash is
-    /// the ADR 0012 app hash of the generated TOML). The EDN source hash is
+    /// the ADR 0003 app hash of the generated TOML). The EDN source hash is
     /// kept as [`AppDocument::source_sha256`].
     ///
     /// **First source wins:** entries are unique by (name, hash), so when the
@@ -772,7 +772,7 @@ mod tests {
             issue.source_sha256.as_deref(),
             Some(bundled.source_sha256.as_str())
         );
-        // Not the historical raw-TOML hash (ADR 0012 hashes the exact bytes).
+        // Not the historical raw-TOML hash (ADR 0003 hashes the exact bytes).
         assert_ne!(
             issue.hash,
             "6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5"

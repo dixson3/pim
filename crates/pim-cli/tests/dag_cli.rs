@@ -129,7 +129,7 @@ fn edge_help_prints_direction_rule() {
 
 /// The core permits an edge whose `to` lives in another namespace (an issue
 /// citing a provenance claim). It is validated only against the source
-/// namespace's spec; ADR 0012 records this as allowed-but-unvalidated.
+/// namespace's spec; ADR 0003 records this as allowed-but-unvalidated.
 #[test]
 fn edge_cross_namespace_is_permitted() {
     let dir = issue_store();

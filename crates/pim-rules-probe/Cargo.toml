@@ -8,8 +8,8 @@ license = "MIT"
 authors = ["James Dixson <dixson3@gmail.com>"]
 
 # Standalone package: kept OUT of the parent workspace so the ascent
-# proc-macro and the rhai interpreter never enter the main build graph
-# (see docs/adr/0007-appspec-rule-layer.md). Build with
+# proc-macro and the rhai interpreter never enter the main build graph.
+# Build with
 #   cargo test --manifest-path crates/pim-rules-probe/Cargo.toml --all-features
 [workspace]
 

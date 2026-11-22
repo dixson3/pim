@@ -1,5 +1,5 @@
 //! Invocation bindings: `run invoke`, `run invocations`, `run caller`
-//! ([ADR 0016](../../../docs/adr/0016-invocation-bindings.md)).
+//! (ADR 0016).
 //!
 //! Author: James Dixson (`dixson3`). License: MIT.
 //!
@@ -41,7 +41,7 @@
 //! run in the chain was started from is `recursive_invocation`.
 //!
 //! **Outcomes** (ADR 0017): views report the run's outcome record
-//! ([`run_state`]); [`satisfies_success`] is true only for `succeeded`.
+//! ([`run_state`]).
 
 use std::collections::BTreeSet;
 
@@ -213,9 +213,14 @@ fn bstr<'a>(b: &'a Map<String, Value>, k: &str) -> Option<&'a str> {
 /// processes, so the digest alone does not identify a process.
 fn mounted_process(n: &Node) -> Option<String> {
     let (_, digest) = mount_of(n)?;
-    let key = process::node_key(n);
-    let local = key.split_once('#').map_or(key.as_str(), |(_, k)| k);
-    Some(format!("{digest}:{local}"))
+    Some(mounted_identity(&digest, &process::node_key(n)))
+}
+
+/// `DIGEST:LOCAL`: a mount digest and a process key without its `NAME#`
+/// mount prefix.
+fn mounted_identity(digest: &str, key: &str) -> String {
+    let local = key.split_once('#').map_or(key, |(_, k)| k);
+    format!("{digest}:{local}")
 }
 
 /// The identity of the definition a run was started from: (mounted process
@@ -277,14 +282,6 @@ pub fn run_state<R: GraphRead + ?Sized>(store: &R, r: &Node) -> Result<Value> {
     Ok(v)
 }
 
-/// True only for a run whose outcome is `succeeded`: a success end was
-/// reached and its declared output contract holds. `exception`,
-/// `cancelled`, `exhausted` and every nonterminal outcome are false. The
-/// completion guard requires this of every hook run.
-pub fn satisfies_success<R: GraphRead + ?Sized>(store: &R, run: NodeId) -> Result<bool> {
-    Ok(process::load_run_read(store, run)?.outcome() == process::OUTCOME_SUCCEEDED)
-}
-
 fn view<R: GraphRead + ?Sized>(store: &R, r: &Node) -> Result<Value> {
     Ok(json!({
         "run": r.id.to_hex(),
@@ -292,6 +289,79 @@ fn view<R: GraphRead + ?Sized>(store: &R, r: &Node) -> Result<Value> {
         "run_state": run_state(store, r)?,
         "binding": binding_of(r).cloned().map_or(Value::Null, Value::Object),
     }))
+}
+
+/// The plan an occurrence owner inherits: the plan of the invocation that
+/// started its run, else that run's process mount name.
+fn inherited_plan<R: GraphRead + ?Sized>(store: &R, owner: &Node) -> Result<Option<String>> {
+    if owner.kind != OCCURRENCE_KIND {
+        return Ok(None);
+    }
+    let rid = process::run_of(store, &owner.id)?;
+    let Some(r) = live(store, &rid)? else {
+        return Ok(None);
+    };
+    if let Some(b) = binding_of(&r) {
+        return Ok(bstr(b, "plan").map(str::to_string));
+    }
+    let mut plan = None;
+    for e in store
+        .outgoing(&r.id)?
+        .into_iter()
+        .filter(|e| e.ty == INSTANCE_OF)
+    {
+        if let Some(p) = live(store, &e.to)? {
+            plan = mount_of(&p).map(|m| m.0);
+        }
+    }
+    Ok(plan)
+}
+
+/// The plan of a request for `owner` (`run invoke`, `run repeat`, `run
+/// rounds`): `requested`, else a guarded owner's sealed plan for its
+/// current generation (ADR 0019), else the owner's mount name, else its
+/// inherited plan ([`inherited_plan`]); none of these is `invalid_args`
+/// asking for `--plan`. A plan is 1..128 characters without control
+/// characters; on a guarded owner any plan other than the sealed one is
+/// `plan_mismatch`.
+pub(crate) fn resolve_plan<R: GraphRead + ?Sized>(
+    store: &R,
+    owner: &Node,
+    requested: Option<&str>,
+) -> Result<String> {
+    let generation = generation_of(owner);
+    let sealed_plan = crate::closeguard::is_guarded(owner)
+        .then(|| crate::closeguard::sealed_plan(owner, generation))
+        .flatten();
+    let plan = match requested {
+        Some(p) => p.to_string(),
+        None => match sealed_plan.clone().or_else(|| mount_of(owner).map(|m| m.0)) {
+            Some(p) => p,
+            None => inherited_plan(store, owner)?.ok_or_else(|| {
+                Error::InvalidArgs(format!(
+                    "owner {} is not mounted and has no calling plan; pass --plan",
+                    owner.id.to_hex()
+                ))
+            })?,
+        },
+    };
+    if plan.is_empty() || plan.len() > 128 || plan.chars().any(char::is_control) {
+        return Err(Error::InvalidArgs(
+            "--plan must be 1..128 characters without control characters".into(),
+        ));
+    }
+    if let Some(sp) = &sealed_plan
+        && *sp != plan
+    {
+        return Err(conflict(
+            PLAN_MISMATCH,
+            format!(
+                "owner {} sealed plan {sp} for generation {generation}; the request names plan {plan}",
+                owner.id.to_hex()
+            ),
+        ));
+    }
+    Ok(plan)
 }
 
 /// `run invoke`: ensure the run of one invocation key (module docs).
@@ -362,7 +432,6 @@ pub fn invoke<S: CommandStore>(
     // The owner's ancestry: for an occurrence, its run, that run's caller...
     let runs = all_runs(store)?;
     let mut parent_run: Option<NodeId> = None;
-    let mut inherited_plan: Option<String> = None;
     if owner.kind == OCCURRENCE_KIND {
         let mut cur = Some(process::run_of(store, &owner.id)?);
         parent_run = cur;
@@ -384,24 +453,7 @@ pub fn invoke<S: CommandStore>(
                     ),
                 ));
             }
-            let Some(b) = binding_of(&r) else {
-                // A run started without a caller: its process's mount.
-                if inherited_plan.is_none() {
-                    for e in store
-                        .outgoing(&r.id)?
-                        .into_iter()
-                        .filter(|e| e.ty == INSTANCE_OF)
-                    {
-                        if let Some(p) = live(store, &e.to)? {
-                            inherited_plan = mount_of(&p).map(|m| m.0);
-                        }
-                    }
-                }
-                break;
-            };
-            if inherited_plan.is_none() {
-                inherited_plan = bstr(b, "plan").map(str::to_string);
-            }
+            let Some(b) = binding_of(&r) else { break };
             let next = bstr(b, "owner").and_then(|o| NodeId::parse(o).ok());
             if let Some(o) = next
                 && let Some(on) = live(store, &o)?
@@ -411,39 +463,7 @@ pub fn invoke<S: CommandStore>(
             }
         }
     }
-    // ADR 0019: a guarded owner's seal pins the plan of its generation.
-    let sealed_plan = crate::closeguard::is_guarded(&owner)
-        .then(|| crate::closeguard::sealed_plan(&owner, generation))
-        .flatten();
-    let plan = match req.plan {
-        Some(p) => p.to_string(),
-        None if sealed_plan.is_some() => sealed_plan.clone().unwrap_or_default(),
-        None => mount_of(&owner)
-            .map(|m| m.0)
-            .or(inherited_plan)
-            .ok_or_else(|| {
-                Error::InvalidArgs(format!(
-                    "owner {} is not mounted and has no calling plan; pass --plan",
-                    owner.id.to_hex()
-                ))
-            })?,
-    };
-    if plan.is_empty() || plan.len() > 128 || plan.chars().any(char::is_control) {
-        return Err(Error::InvalidArgs(
-            "--plan must be 1..128 characters without control characters".into(),
-        ));
-    }
-    if let Some(sp) = &sealed_plan
-        && *sp != plan
-    {
-        return Err(conflict(
-            PLAN_MISMATCH,
-            format!(
-                "owner {} sealed plan {sp} for generation {generation}; the request names plan {plan}",
-                owner.id.to_hex()
-            ),
-        ));
-    }
+    let plan = resolve_plan(store, &owner, req.plan)?;
     if req.expect_attempt.is_some() && !req.retry {
         return Err(Error::InvalidArgs(
             "--expect-attempt applies to --retry only".into(),
@@ -492,17 +512,26 @@ pub fn invoke<S: CommandStore>(
     }
     let check_drift = |r: &Node| -> Result<()> {
         let b = binding_of(r).expect("filtered on the binding");
+        // The pinned mounted identity: mount digest plus local process key
+        // (one mount can hold several processes), as for recursion.
+        let pinned_def = b.get("definition");
         let pinned = (
-            b.get("definition")
+            pinned_def
                 .and_then(|d| d.get("mount_sha256"))
                 .and_then(Value::as_str)
-                .map(str::to_string),
+                .zip(
+                    pinned_def
+                        .and_then(|d| d.get("process_key"))
+                        .and_then(Value::as_str),
+                )
+                .map(|(d, k)| mounted_identity(d, k)),
             b.get("definition")
                 .and_then(|d| d.get(DEFINITION_DIGEST_PROP))
                 .and_then(Value::as_str)
                 .map(str::to_string),
         );
-        let def_same = match (&pinned.0, &target.0) {
+        let target_mounted = mounted_process(&pnode);
+        let def_same = match (&pinned.0, &target_mounted) {
             (Some(a), Some(b)) => a == b,
             (None, None) => pinned.1 == target.1,
             _ => false,

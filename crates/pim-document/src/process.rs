@@ -1,9 +1,9 @@
-//! C12 process-definition profile validation (contracts.md C12; operator
+//! C12 process-definition profile validation (ADR 0014; operator
 //! decision decisions-P6.md, Decision 1 = yes, Decision 2 = A).
 //!
-//! The rules mirror Momotron's graph validation (contracts.md §M) and are
+//! The rules mirror Momotron's graph validation and are
 //! **not** core invariants: generic writes can bypass them, like the
-//! `same_kind` runner check of ADR 0007. They run in two places:
+//! `same_kind` runner check of the AppSpec rule layer. They run in two places:
 //!
 //! * at document compile time, on the resolved [`Definition`] of a
 //!   namespace bound to the `process` app ([`validate_definition`]), so
@@ -554,12 +554,37 @@ impl ProcessGraph {
     }
 }
 
+/// A valid `:repeat` value (see [`check`]).
+fn valid_repeat(r: &Value) -> bool {
+    r.as_object().is_some_and(|m| {
+        m.iter().all(|(k, v)| match k.as_str() {
+            "max_rounds" => v.as_u64().is_some_and(|n| n > 0),
+            "independent" => v.is_boolean(),
+            _ => false,
+        })
+    })
+}
+
 /// Check one process graph against the C12 rules; an empty result means
 /// valid. Violations come in rule order, then element / flow order.
 pub fn check(g: &ProcessGraph) -> Vec<Violation> {
     let mut out = Vec::new();
     // Element rules.
     for (i, e) in g.elements.iter().enumerate() {
+        // `:repeat` (ADR 0018), on any element: a map with only
+        // `:max_rounds` (a positive integer) and `:independent` (a boolean).
+        if let Some(r) = e.props.get("repeat").filter(|r| !r.is_null())
+            && !valid_repeat(r)
+        {
+            out.push(Violation::new(
+                "invalid_repeat",
+                Subject::ElementProp(i, "repeat"),
+                format!(
+                    "`{}`: `:repeat` must be a map with only `:max_rounds` (a positive integer) and `:independent` (a boolean), got {r}",
+                    e.key
+                ),
+            ));
+        }
         match e.kind {
             ElementKind::Task => {
                 if e.props.get("executor").is_none_or(Value::is_null) {

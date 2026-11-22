@@ -1,5 +1,5 @@
 //! Completion guards: `pim node guard enable | seal | show` and the close
-//! check of every validated write ([ADR 0019](../../../docs/adr/0019-completion-guards.md)).
+//! check of every validated write (ADR 0019).
 //!
 //! Author: James Dixson (`dixson3`). License: MIT.
 //!
@@ -30,12 +30,19 @@
 //! the check. Raw (`--raw`) writes attach no spec and are outside these
 //! guarantees.
 //!
-//! **Generation.** A validated reopen of a closed guarded issue increments
-//! its `hook_generation` (ADR 0016) in the same batch: earlier successes
-//! stay readable but no longer satisfy, and a new seal and new successful
-//! invocations are needed. On a guarded issue, validated writes may not set
-//! [`GUARD_PROP`] to anything but `true`, nor write `hook_generation` or
-//! [`SEALS_PROP`] (rule `guard_state_protected`).
+//! **Generation.** Any validated transition of a guarded issue from
+//! effective-closed to open (`reopen`, `node reopen`, `node update
+//! --status`, `node update --set status=...`, `doc set`) increments its
+//! `hook_generation` (ADR 0016) in the same batch: earlier successes stay
+//! readable but no longer satisfy, and a new seal and new successful
+//! invocations are needed.
+//!
+//! **Guard state** (rule `guard_state_protected`, envelope
+//! `appspec_violation`). Validated writes (sets and creates) may not:
+//! write [`GUARD_PROP`] on anything but an issue-app task or epic (the
+//! prop is ignored on other nodes); set it to anything but `true` on a
+//! guarded node; or write `hook_generation` or [`SEALS_PROP`] on any
+//! issue-app task or epic, guarded or not.
 
 use std::collections::BTreeSet;
 
@@ -71,9 +78,21 @@ pub const PARENT_CHILD: &str = "parent-child";
 
 const CLOSED: &str = pim_core::model::STATUS_CLOSED;
 
-/// True if `n` opted in.
+/// True if `n` is an issue-app task or epic, the only nodes a guard
+/// applies to.
+pub fn is_guardable(n: &Node) -> bool {
+    guardable(&n.kind, &n.props)
+}
+
+fn guardable(kind: &str, props: &pim_core::Props) -> bool {
+    props.get(config::STAMP_APP).and_then(Value::as_str) == Some("issue")
+        && GUARDED_KINDS.contains(&kind)
+}
+
+/// True if `n` opted in: an issue-app task or epic whose [`GUARD_PROP`] is
+/// `true`. The prop on any other node is ignored.
 pub fn is_guarded(n: &Node) -> bool {
-    n.props.get(GUARD_PROP).and_then(Value::as_bool) == Some(true)
+    is_guardable(n) && n.props.get(GUARD_PROP).and_then(Value::as_bool) == Some(true)
 }
 
 /// The sealed hooks of `n` for `generation`, if sealed.
@@ -115,20 +134,56 @@ fn closes(node: &Node, op: &Op) -> bool {
         }
 }
 
-fn reopens(node: &Node, op: &Op) -> bool {
-    node.status == CLOSED && matches!(op, Op::Reopen)
+/// The effective status of `node` after `ops` (in batch order), folded as
+/// the journal folds them: `Close`/`Reopen` move the lifecycle status, a
+/// `status` prop write moves the app status, and a closed lifecycle wins
+/// ([`AppSpec::effective_status`]).
+fn effective_after<'a>(node: &Node, ops: impl Iterator<Item = &'a Op>) -> String {
+    let mut n = node.clone();
+    for op in ops {
+        match op {
+            Op::Close { .. } => n.status = CLOSED.to_string(),
+            Op::Reopen => n.status = pim_core::model::STATUS_OPEN.to_string(),
+            Op::Set { field, value } if field == pim_core::appspec::STATUS_PROP => {
+                n.props.insert(field.clone(), value.clone());
+            }
+            _ => {}
+        }
+    }
+    AppSpec::effective_status(&n).to_string()
 }
 
-fn protected(op: &Op) -> Option<&str> {
-    match op {
-        Op::Set { field, value } if field == GUARD_PROP && value.as_bool() != Some(true) => {
-            Some(GUARD_PROP)
-        }
-        Op::Set { field, .. } if field == GENERATION_PROP || field == SEALS_PROP => {
-            Some(field.as_str())
-        }
-        _ => None,
+/// The guard-state field `op` writes on a node of `kind` with `props`
+/// (`guarded`: the node currently opted in), if the write is refused:
+///
+/// * [`GUARD_PROP`] on anything but an issue-app task or epic;
+/// * [`GUARD_PROP`] set to anything but `true` on a guarded node;
+/// * `hook_generation` or [`SEALS_PROP`] on an issue-app task or epic,
+///   guarded or not (the generation keys invocations, ADR 0016).
+fn protected<'a>(
+    kind: &str,
+    props: &pim_core::Props,
+    guarded: bool,
+    field: &'a str,
+    value: &Value,
+) -> Option<&'a str> {
+    let issue_owner = guardable(kind, props);
+    if field == GUARD_PROP && (!issue_owner || (guarded && value.as_bool() != Some(true))) {
+        return Some(field);
     }
+    if issue_owner && (field == GENERATION_PROP || field == SEALS_PROP) {
+        return Some(field);
+    }
+    None
+}
+
+fn refuse_guard_state(field: &str, id: &str) -> Error {
+    Error::appspec(
+        RULE_GUARD_STATE_PROTECTED,
+        format!(
+            "`{field}` of node {id} is guard state: `{GUARD_PROP}` applies only to issue-app tasks and epics and is set by `node guard enable`; `{GENERATION_PROP}` and `{SEALS_PROP}` are written only by `node guard` and reopen; use --raw to bypass deliberately"
+        ),
+    )
 }
 
 /// The close check and reopen bump of one validated batch (module docs).
@@ -145,23 +200,43 @@ pub fn check_batch<S: CommandStore + ?Sized>(
     let mut closing: Vec<Node> = Vec::new();
     let mut reopening: Vec<(Node, Option<ActorId>)> = Vec::new();
     for m in &muts {
-        let Some(t) = m.target else { continue };
-        let Some(n) = store.node(&t)? else { continue };
-        if !is_guarded(&n) {
+        let Some(t) = m.target else {
+            // A create: its props may not carry guard state it could not
+            // be given by a later write.
+            if let Op::Create { kind, props } = &m.op {
+                let opted = props.get(GUARD_PROP).and_then(Value::as_bool) == Some(true);
+                for (field, value) in props {
+                    if let Some(f) = protected(kind, props, opted, field, value) {
+                        return Err(refuse_guard_state(f, "being created"));
+                    }
+                }
+            }
             continue;
+        };
+        let Some(n) = store.node(&t)? else { continue };
+        let guarded = is_guarded(&n);
+        if let Op::Set { field, value } = &m.op
+            && let Some(f) = protected(&n.kind, &n.props, guarded, field, value)
+        {
+            return Err(refuse_guard_state(f, &n.id.to_hex()));
         }
-        if let Some(field) = protected(&m.op) {
-            return Err(Error::appspec(
-                RULE_GUARD_STATE_PROTECTED,
-                format!(
-                    "`{field}` of guarded node {} is written only by `node guard` and reopen; use --raw to bypass deliberately",
-                    n.id.to_hex()
-                ),
-            ));
+        if !guarded {
+            continue;
         }
         if closes(&n, &m.op) && !closing.iter().any(|c| c.id == n.id) {
             closing.push(n);
-        } else if reopens(&n, &m.op) && !reopening.iter().any(|(r, _)| r.id == n.id) {
+        } else if !reopening.iter().any(|(r, _)| r.id == n.id)
+            && AppSpec::effective_status(&n) == CLOSED
+            && effective_after(
+                &n,
+                muts.iter()
+                    .filter(|x| x.target == Some(n.id))
+                    .map(|x| &x.op),
+            ) != CLOSED
+        {
+            // Any validated transition from effective-closed to open
+            // (`reopen`, `node reopen`, `--status`, a `status` prop write)
+            // starts a new generation.
             reopening.push((n, m.by.clone()));
         }
     }

@@ -1,12 +1,12 @@
 # Consumer contract: verify, submit, replay and recover
 
-A consumer checks the contract before it uses a store. Submit every result with its attempt. Recover an export without disturbing the original store. [ADR 0020](../adr/0020-consumer-contract.md) describes the contract version policy.
+A consumer checks the contract before it uses a store. Submit every result with its attempt. Recover an export without disturbing the original store. ADR 0020 describes the contract version policy.
 
-Start at the checkout root in a fresh shell. Require contract version 1 and the capabilities this tutorial uses, then mount the review round from [review-rounds.edn](review-rounds.edn) into a new store.
+Start at the checkout root in a fresh shell. Require contract version 2 and the capabilities this tutorial uses, then mount the review round from [review-rounds.edn](review-rounds.edn) into a new store.
 
 ```bash
 source docs/tutorial/setup.sh
-"$PIM" --json capabilities --require-contract 1 --require attempt_identity --require offline_inspection --require invoke@2 | jq -e '.data.contract.version == 1'
+"$PIM" --json capabilities --require-contract 2 --require attempt_identity --require offline_inspection --require invoke@2 | jq -e '.data.contract.version == 2'
 p init --app issue > /dev/null
 p graph mount "$ROOT/docs/tutorial/review-rounds.edn" --as rv | jq -e '.data.status == "mounted"'
 r() { p --namespace reviews run "$@"; }

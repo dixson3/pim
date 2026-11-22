@@ -14,8 +14,8 @@
 //!   (command boundaries, request identities, frozen results, root ids).
 //!   Oracle: the history captured from the source before the backup, and
 //!   exact-retry behaviour of a request committed before the backup.
-//! * No-clobber, tamper/foreign refusal with nothing published, legacy
-//!   native-authoritative stores never converted.
+//! * No-clobber, tamper/foreign refusal with nothing published, retired
+//!   native-authoritative stores refused unchanged.
 //! * Structured outcomes reach the application envelope: typed
 //!   `committed_pending` / `authority_outcome_unknown` / `not_current`
 //!   details and the success envelope's durable `command` receipt.
@@ -177,7 +177,7 @@ fn freeze_publishes_one_import_command_with_the_instance_events() {
     assert!(LadybugStore::is_journal_store(&db));
     assert!(
         !db.join(pim_ladybug::envelope::ENVELOPE_FILE).exists(),
-        "not a legacy native-authoritative store"
+        "no native envelope at the store root"
     );
     assert!(staging_names(dir.path()).is_empty(), "no staging left");
 
@@ -263,28 +263,42 @@ fn failed_restore_into_absent_path_publishes_nothing() {
     assert!(!dir.path().join("no").exists());
 }
 
-/// An existing empty legacy native-authoritative store is filled in its own
-/// format and never converted to a journal-authority store.
+/// A directory in the retired native-authoritative layout (`pim-store.json`
+/// with format `pim-ladybug-store`, database at the store root, no command
+/// journal) is refused with `unsupported` and left byte-for-byte unchanged.
 #[test]
-fn legacy_frozen_store_is_never_converted() {
+fn a_retired_native_authoritative_store_is_refused_unchanged() {
     let dir = tmpdir();
     let db = dir.path().join("legacy.db");
-    drop(LadybugStore::create(&db, &engine()).unwrap());
-    let inst = claimed();
-    let oracle = sorted(iotas_of(inst.store().journal()));
-    let doc = export_instance(&inst).unwrap();
-    assert_eq!(
-        frozen::restore(&doc, &db).unwrap().status,
-        RestoreStatus::Restored
-    );
-    assert!(!LadybugStore::is_journal_store(&db));
-    assert!(db.join(pim_ladybug::envelope::ENVELOPE_FILE).is_file());
-    assert!(LadybugStore::journal_history_at(&db).is_err());
-    let export = LadybugStore::read_export(&db, &engine()).unwrap();
-    assert_eq!(sorted(export.events()), oracle);
-    // A full authority backup of a legacy store is refused, unchanged.
+    std::fs::create_dir(&db).unwrap();
+    std::fs::write(
+        db.join("pim-store.json"),
+        br#"{"format": "pim-ladybug-store", "envelope_version": 1, "schema_version": 1}"#,
+    )
+    .unwrap();
+    std::fs::write(db.join("graph.lbug"), vec![0x5a; 8192]).unwrap();
     let before = snapshot(&db);
+    let inst = claimed();
+    let doc = export_instance(&inst).unwrap();
+    let refused = |e: pim_app::document::DocumentError| {
+        assert_eq!(
+            pim_app::document::surface::error_code(&e),
+            "unsupported",
+            "{e}"
+        );
+        let m = e.to_string();
+        assert!(
+            m.contains("pim-ladybug-store") && m.contains("retired"),
+            "{m}"
+        );
+    };
+    refused(frozen::restore(&doc, &db).unwrap_err());
+    refused(frozen::export_frozen(&db).unwrap_err());
+    assert!(!LadybugStore::is_journal_store(&db));
+    assert!(LadybugStore::journal_history_at(&db).is_err());
     assert!(LadybugStore::backup_authority_at(&db).is_err());
+    let e = pim_app::graph::offline_events(&db).unwrap_err();
+    assert_eq!(e.code(), "unsupported", "{e}");
     assert_eq!(snapshot(&db), before);
 }
 

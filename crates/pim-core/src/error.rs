@@ -2,7 +2,8 @@
 //!
 //! Stable codes: `invalid_args`, `not_found`, `conflict`, `db_busy`,
 //! `io_error`, `git_error`, `wal_error`, `internal_error`,
-//! `appspec_violation`, `unsupported`.
+//! `appspec_violation`, `unsupported`, and the store-refusal codes
+//! `duplicate_identity` and `rebuild_required` ([`Error::StoreRefused`]).
 //!
 //! Exit-code map: 0 success; 2 invalid_args / appspec_violation; 3 not_found; 4 conflict;
 //! 5 environment error (db_busy / not a git repo / missing config);
@@ -73,6 +74,15 @@ pub enum Error {
     /// never stale data and never an empty answer. Exit 5.
     #[error("not current: journal head {journal}, native applied head {applied}")]
     NotCurrent { journal: u64, applied: u64 },
+
+    /// A persistent store was refused before it could be served, for a
+    /// condition the operator must resolve. `code` is the stable envelope
+    /// code: `duplicate_identity` (a verbatim copy of a store whose
+    /// original still holds the identity) or `rebuild_required` (the
+    /// derived native data is missing or damaged and must be rebuilt from
+    /// the journal). Exit 1.
+    #[error("{code}: {message}")]
+    StoreRefused { code: &'static str, message: String },
 }
 
 fn describe_outcome(o: &crate::authority::CommandOutcome) -> String {
@@ -119,6 +129,7 @@ impl Error {
                 other => other.code(),
             },
             Error::NotCurrent { .. } => "not_current",
+            Error::StoreRefused { code, .. } => code,
         }
     }
 
@@ -144,6 +155,7 @@ impl Error {
             | Error::Git { .. }
             | Error::Wal(_)
             | Error::Internal(_)
+            | Error::StoreRefused { .. }
             | Error::Unsupported(_) => 1,
             Error::CommandOutcome(o) => match o.as_ref() {
                 crate::authority::CommandOutcome::Rejected { .. } => 4,
@@ -207,6 +219,22 @@ mod tests {
             (Error::Internal("x".into()), "internal_error", 1),
             (Error::appspec("unknown_kind", "x"), "appspec_violation", 2),
             (Error::Unsupported("x".into()), "unsupported", 1),
+            (
+                Error::StoreRefused {
+                    code: "duplicate_identity",
+                    message: "x".into(),
+                },
+                "duplicate_identity",
+                1,
+            ),
+            (
+                Error::StoreRefused {
+                    code: "rebuild_required",
+                    message: "x".into(),
+                },
+                "rebuild_required",
+                1,
+            ),
         ];
         for (err, code, exit) in cases {
             assert_eq!(err.code(), code);

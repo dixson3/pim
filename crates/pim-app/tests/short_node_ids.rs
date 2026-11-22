@@ -54,14 +54,6 @@ fn fixture() -> (tempfile::TempDir, Context, NodeId, NodeId, NodeId) {
     (dir, cx, a, b, c)
 }
 
-/// The one-shot CLI context ([`pim_app::config::Ctx`]) over `cx`'s store.
-fn into_ctx(cx: Context) -> pim_app::config::Ctx {
-    pim_app::config::Ctx {
-        handle: cx.handle,
-        view: cx.view,
-    }
-}
-
 /// The committed journal of a memory store.
 fn journal_of(opened: &Opened) -> MemoryJournal {
     match opened {
@@ -414,94 +406,5 @@ fn create_builds_display_index_after_the_new_node_exists() {
         let ids = NodeIds::new(s).unwrap();
         assert_eq!(ids.display(&sibling).len(), 13);
         assert_eq!(find_node(s, &ns, &ids.display(&predicted)).unwrap(), predicted);
-    });
-}
-
-#[test]
-fn formula_preview_and_pour_render_ids_and_accept_extended_attach_prefix() {
-    use pim_app::formula::{FormulaArgs, FormulaCommand, PourArgs};
-    let (dir, cx, a, _, _) = fixture();
-    let locator = cx.locator.clone();
-    let ctx = std::cell::RefCell::new(into_ctx(cx));
-    let path = dir.path().join("demo.formula.toml");
-    std::fs::write(
-        &path,
-        "formula = 'demo'\n[[steps]]\nid = 'step'\ntitle = 'Work'\n",
-    )
-    .unwrap();
-    let run = |dry_run| {
-        pim_app::formula::run_with(
-            &FormulaArgs {
-                command: FormulaCommand::Pour(PourArgs {
-                    formula: path.to_string_lossy().into_owned(),
-                    vars: vec![],
-                    actor: None,
-                    attach_to: Some("abcdef012345a".into()),
-                    root_kind: "epic".into(),
-                    dry_run,
-                }),
-            },
-            &locator,
-            &mut ctx.borrow_mut(),
-        )
-        .unwrap()
-    };
-    let (preview, preview_human) = run(true);
-    let (actual, human) = run(false);
-    assert_eq!(preview, actual);
-    assert_eq!(preview_human.replacen("would create", "created", 1), human);
-    let reopened = reopen(journal_of(&ctx.borrow().handle.opened), dir.path());
-    with_journal_store!(&reopened.handle.opened, s => {
-        let ids = NodeIds::new(s).unwrap();
-        for (name, value) in actual["id_mapping"].as_object().unwrap() {
-            let full = value.as_str().unwrap();
-            assert_eq!(full.len(), 64);
-            let id = NodeId::parse(full).unwrap();
-            assert!(human.contains(&format!("{name} -> {}", ids.display(&id))));
-            assert_eq!(find_node(s, &Namespace::new("work"), &ids.display(&id)).unwrap(), id);
-        }
-        let root = NodeId::parse(actual["new_epic_id"].as_str().unwrap()).unwrap();
-        assert!(s.get(&root).unwrap().edges_out.iter().any(|e| e.to == a));
-    });
-}
-
-#[test]
-fn formula_full_id_attachment_preserves_cross_namespace_behavior() {
-    use pim_app::formula::{FormulaArgs, FormulaCommand, PourArgs};
-    let (dir, cx, _, _, target) = fixture();
-    let locator = cx.locator.clone();
-    let mut ctx = into_ctx(cx);
-    let path = dir.path().join("cross.formula.toml");
-    std::fs::write(
-        &path,
-        "formula = 'cross'\n[[steps]]\nid = 'step'\ntitle = 'Work'\n",
-    )
-    .unwrap();
-    let mut results = Vec::new();
-    for dry_run in [true, false] {
-        let (data, _) = pim_app::formula::run_with(
-            &FormulaArgs {
-                command: FormulaCommand::Pour(PourArgs {
-                    formula: path.to_string_lossy().into_owned(),
-                    vars: vec![],
-                    actor: None,
-                    attach_to: Some(target.to_hex()),
-                    root_kind: "epic".into(),
-                    dry_run,
-                }),
-            },
-            &locator,
-            &mut ctx,
-        )
-        .unwrap();
-        results.push(data);
-    }
-    assert_eq!(results[0], results[1]);
-    let reopened = reopen(journal_of(&ctx.handle.opened), dir.path());
-    with_journal_store!(&reopened.handle.opened, s => {
-        let root = NodeId::parse(results[1]["new_epic_id"].as_str().unwrap()).unwrap();
-        assert_eq!(s.get(&root).unwrap().ns, Namespace::new("work"));
-        assert_eq!(s.get(&target).unwrap().ns, Namespace::new("other"));
-        assert!(s.get(&root).unwrap().edges_out.iter().any(|e| e.to == target));
     });
 }

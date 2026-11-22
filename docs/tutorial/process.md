@@ -79,7 +79,7 @@ jq -e '.error.code == "invalid_args" and (.error.message | contains("output_cont
 r complete "$o" --outputs '{"url":"https://example.test/post"}' | jq -e '.data.outcome | .outcome == "succeeded" and .outputs.url.value == "https://example.test/post"'
 ```
 
-Review until accepted without a cycle. [review-rounds.edn](review-rounds.edn) declares an article whose `review-loop` task allows three rounds by independent reviewers, and a one-step round process whose success end reports a `verdict`. `run repeat` reports each new revision of the subject. Each round is its own run. A reviewer cannot review their own revision. A revise verdict needs a new revision, and only a round on the latest revision can accept.
+Review until accepted without a cycle. [review-rounds.edn](review-rounds.edn) declares an article whose `review-loop` task allows three rounds by independent reviewers, and a one-step round process whose success end reports a `verdict`. `run repeat` reports each new revision of the subject. Each round is its own run. Use `run rounds OWNER --hook HOOK [--plan PLAN]` to inspect one plan's series. Pass `--plan` when the owner has no default plan. A reviewer cannot review their own revision. A revise verdict needs a new revision, and only a round on the latest revision can accept.
 
 ```bash
 p graph mount "$ROOT/docs/tutorial/review-rounds.edn" --as rv | jq -e '.data.status == "mounted"'

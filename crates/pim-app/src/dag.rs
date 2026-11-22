@@ -5,7 +5,7 @@
 //! be in the resolved namespace. `to` may live in another namespace
 //! (`--to-namespace`): the core permits cross-namespace edges and no AppSpec
 //! can express rules about them, so they are allowed but validated only
-//! against the source namespace's spec (ADR 0012).
+//! against the source namespace's spec (ADR 0003).
 
 use std::path::Path;
 

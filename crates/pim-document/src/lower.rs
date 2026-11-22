@@ -1,4 +1,4 @@
-//! Lowering (contracts.md §L.3, §L.5, C4.2, C4.4): a deterministic,
+//! Lowering (ADR 0014): a deterministic,
 //! canonically ordered mutation **plan**, plus the semantic form and hashes.
 //!
 //! The plan is pure data. Endpoints stay symbolic (indices into
@@ -353,7 +353,7 @@ fn props_value(p: &Props) -> Value {
     Value::Object(p.iter().map(|(k, v)| (k.clone(), v.clone())).collect())
 }
 
-/// The semantic form (§L.5): header `:id`/`:doc`, comments, layout,
+/// The semantic form (ADR 0015): header `:id`/`:doc`, comments, layout,
 /// declaration order and generic-versus-alias form choice do not affect it.
 /// `labels` excludes the alias carrier; props exclude stamps, the injected
 /// status and the edge `pim-alias` carrier.

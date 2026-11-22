@@ -262,7 +262,7 @@ impl Pim {
     /// committed on a journal-authority store, as JSON text (`{"status":
     /// "committed_applied", "journal_id", "command_id", "head": {"sequence",
     /// "id"}, "request", "event_count"}`), or `None` when the last call
-    /// committed nothing (a read, a failure, a legacy store).
+    /// committed nothing (a read, a failure, a store without a command journal).
     fn last_command(&self, py: Python<'_>) -> PyResult<Option<String>> {
         self.with(py, |p| Ok(p.last_command().map(dump)))
     }

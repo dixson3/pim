@@ -351,7 +351,8 @@ fn a_store_bound_to_process_revision_one_still_works() {
 fn the_manifest_is_versioned_and_requirements_are_checked() {
     let m = pim_app::capabilities::manifest();
     assert_eq!(m["format"], "pim-capabilities");
-    assert_eq!(m["contract"]["version"], 1);
+    assert_eq!(m["contract"]["version"], 2);
+    assert_eq!(m["contract"]["compatible"], json!([2]));
     assert_eq!(m, pim_app::capabilities::manifest(), "deterministic");
     // `invoke` and `guarded_close` are version 2: the sealed plan pin and
     // invocation attempts (ADR 0016, 0019).
@@ -373,7 +374,14 @@ fn the_manifest_is_versioned_and_requirements_are_checked() {
         pim_app::capabilities::check(None, &["invoke@2".into(), "guarded_close@2".into()]).is_ok()
     );
     assert_eq!(m["apps"]["process"]["historical"], json!([V1_HASH]));
-    assert!(pim_app::capabilities::check(Some(1), &["guarded_close@1".into()]).is_ok());
+    // Contract 2 is served; contract 1 is refused (ADR 0020 lists what
+    // contract 2 removed).
+    assert!(pim_app::capabilities::check(Some(2), &["guarded_close@1".into()]).is_ok());
+    let e = pim_app::capabilities::check(Some(1), &[]).unwrap_err();
+    assert!(e.to_string().contains("contract version 1"), "{e}");
+    code(e, "unsupported", "contract_unsupported");
+    let e = pim_app::capabilities::check(Some(3), &[]).unwrap_err();
+    code(e, "unsupported", "contract_unsupported");
     let e = pim_app::capabilities::check(Some(2), &["nope".into(), "invoke@9".into()]).unwrap_err();
     code(e, "unsupported", "contract_unsupported");
 }

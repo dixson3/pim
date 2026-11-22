@@ -36,50 +36,42 @@ pub struct StorePaths {
     pub claim: PathBuf,
 }
 
-/// What read-only admission found at a store location.
+/// What read-only admission found at a store location: a journal-authority
+/// store (`pim-journal-store.json`). The Git command journal is the
+/// authority; the native graph is derived.
 #[derive(Clone, Debug)]
-pub enum AdmittedStore {
-    /// A legacy native-authoritative store (`pim-store.json`).
-    Native(pim_ladybug::envelope::Admitted),
-    /// A journal-authority store (`pim-journal-store.json`): the Git command
-    /// journal is the authority; the native graph is derived.
-    Journal {
-        /// Canonical store directory.
-        canonical: PathBuf,
-        /// Top-level envelope (store/journal identity).
-        envelope: pim_ladybug::envelope::JournalStoreEnvelope,
-    },
+pub struct AdmittedStore {
+    /// Canonical store directory.
+    pub canonical: PathBuf,
+    /// Top-level envelope (store/journal identity).
+    pub envelope: pim_ladybug::envelope::JournalStoreEnvelope,
 }
 
 impl AdmittedStore {
     /// Canonical store directory.
     pub fn canonical(&self) -> &Path {
-        match self {
-            AdmittedStore::Native(a) => &a.canonical,
-            AdmittedStore::Journal { canonical, .. } => canonical,
-        }
+        &self.canonical
     }
 
     /// Physical store identity.
     pub fn store_uuid(&self) -> &str {
-        match self {
-            AdmittedStore::Native(a) => &a.envelope.store_uuid,
-            AdmittedStore::Journal { envelope, .. } => &envelope.store_id,
-        }
-    }
-
-    /// True for a journal-authority store.
-    pub fn is_journal(&self) -> bool {
-        matches!(self, AdmittedStore::Journal { .. })
+        &self.envelope.store_id
     }
 }
 
-/// Read-only admission of either store format (never creates, repairs,
-/// adopts or migrates anything; a journal-authority root is never opened
-/// through the legacy path and vice versa).
+/// Read-only admission of a store location (never creates, repairs, adopts
+/// or migrates anything). Only a journal-authority store is admitted. A
+/// retired native-authoritative store is refused with `unsupported`
+/// ([`pim_ladybug::Error::RetiredFormat`]) after reading its envelope only;
+/// a bare native directory is not a store root.
 pub fn admit_store(store: &Path) -> Result<AdmittedStore> {
     match pim_ladybug::envelope::inspect(store) {
-        Ok(a) => Ok(AdmittedStore::Native(a)),
+        Ok(a) => Err(OwnerError::Store(pim_ladybug::Error::WrongAuthority {
+            path: a.path,
+            reason: "this is a native directory (the derived materialization of a \
+                     journal-authority store), not a store root"
+                .into(),
+        })),
         Err(pim_ladybug::Error::JournalAuthorityStore { .. }) => {
             let canonical = std::fs::canonicalize(store).map_err(|e| OwnerError::io(store, e))?;
             let envelope =
@@ -89,7 +81,7 @@ pub fn admit_store(store: &Path) -> Result<AdmittedStore> {
                         reason: "journal store envelope vanished".into(),
                     })
                 })?;
-            Ok(AdmittedStore::Journal {
+            Ok(AdmittedStore {
                 canonical,
                 envelope,
             })

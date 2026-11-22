@@ -143,16 +143,17 @@ def test_parity_scenario_matches_the_cli_transcript(tmp_path: Path) -> None:
 
 def test_capability_manifest_is_identical_to_the_cli() -> None:
     py = pim.capabilities()
-    assert py["contract"] == {"name": "pim-plan-contract", "version": 1, "compatible": [1]}
+    assert py["contract"] == {"name": "pim-plan-contract", "version": 2, "compatible": [2]}
     assert pim.CONTRACT_VERSION == py["contract"]["version"]
     if not CLI.is_file():
         pytest.skip(f"{CLI} is not built (cargo build -p pim-cli)")
     out = subprocess.run([str(CLI), "--json", "capabilities"], capture_output=True, text=True, check=True)
     assert json.loads(out.stdout)["data"] == py
-    with pytest.raises(PimError) as ei:
-        pim.require_contract(2, ["guarded_close"])
-    assert ei.value.code == "unsupported" and "contract_unsupported" in ei.value.message
-    assert pim.require_contract(1, ["guarded_close", "attempt_identity@1"])["sha256"] == py["sha256"]
+    for refused in (1, 3):
+        with pytest.raises(PimError) as ei:
+            pim.require_contract(refused, ["guarded_close"])
+        assert ei.value.code == "unsupported" and "contract_unsupported" in ei.value.message
+    assert pim.require_contract(2, ["guarded_close", "attempt_identity@1"])["sha256"] == py["sha256"]
 
 
 def test_result_digest_matches_the_recorded_ack(tmp_path: Path) -> None:

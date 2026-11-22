@@ -1,4 +1,4 @@
-//! Declarations and resolution (contracts.md C3.2–C3.7, C9.2, §G, §L.1–2).
+//! Declarations and resolution (ADR 0014).
 //!
 //! 1. **Collect** every declaration with its span. Nodes and edges share one
 //!    alias space per scope. A re-declared alias is `duplicate_alias` (the
@@ -94,7 +94,7 @@ pub struct RefDecl {
     pub target: String,
     /// Reference kind.
     pub kind: RefKind,
-    /// Locator, verbatim (never resolved, ADR 0013).
+    /// Locator, verbatim (never resolved).
     pub locator: String,
     /// Optional role.
     pub role: Option<String>,
@@ -1136,7 +1136,7 @@ impl<'a> Collector<'a> {
     }
 
     fn resolve(&mut self) -> (Vec<NodeDecl>, Vec<EdgeDecl>, Vec<RefDecl>) {
-        // Shadowing (§L.1): an inner alias may not shadow an outer one.
+        // Shadowing (ADR 0014): an inner alias may not shadow an outer one.
         let mut shadow = Vec::new();
         for s in &self.scopes {
             let mut parent = s.parent;

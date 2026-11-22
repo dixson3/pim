@@ -328,6 +328,81 @@ fn foreign_file_is_refused_unchanged() {
     assert_eq!(owner_pid(&db), None);
 }
 
+fn copy_tree(from: &Path, to: &Path) {
+    std::fs::create_dir_all(to).unwrap();
+    for e in std::fs::read_dir(from).unwrap() {
+        let e = e.unwrap();
+        let dst = to.join(e.file_name());
+        let ty = e.file_type().unwrap();
+        if ty.is_dir() {
+            copy_tree(&e.path(), &dst);
+        } else if ty.is_file() {
+            std::fs::copy(e.path(), &dst).unwrap();
+        }
+    }
+}
+
+/// Store refusals keep their envelope code through the binding facades
+/// (Node and Python format the same `pim_core::Error`): a verbatim copy of
+/// a store whose original holds the identity is `duplicate_identity`, and a
+/// retired native-authoritative store directory is `unsupported`.
+#[test]
+fn store_refusals_keep_their_codes_through_the_bindings() {
+    let dir = tmpdir();
+    let store = dir.path().join("store");
+    let mut a = open_facade(&store, "r");
+    a.create("issue", None, None).unwrap();
+    drop(a);
+    assert!(stop_owner(&store));
+    let copy = dir.path().join("copy");
+    copy_tree(&store, &copy);
+    let e = err_text(Facade::open_with(
+        copy.to_str().unwrap(),
+        Some("r"),
+        None,
+        Some(bundle()),
+    ));
+    assert!(e.starts_with("[duplicate_identity]"), "{e}");
+    let e = err_text(Pim::open(
+        &lb(&copy),
+        Some("work"),
+        OpenOpts {
+            cwd: Some(dir.path().to_path_buf()),
+            owner_dir: Some(bundle().to_path_buf()),
+            ..OpenOpts::default()
+        },
+    ));
+    assert!(e.starts_with("[duplicate_identity]"), "{e}");
+    assert_eq!(owner_pid(&copy), None);
+
+    let legacy = dir.path().join("legacy");
+    std::fs::create_dir(&legacy).unwrap();
+    let envelope =
+        br#"{"format": "pim-ladybug-store", "envelope_version": 1, "schema_version": 1}"#;
+    std::fs::write(legacy.join("pim-store.json"), envelope).unwrap();
+    std::fs::write(legacy.join("graph.lbug"), vec![0x5a; 8192]).unwrap();
+    let e = err_text(Facade::open_with(
+        legacy.to_str().unwrap(),
+        None,
+        None,
+        Some(bundle()),
+    ));
+    assert!(
+        e.starts_with("[unsupported]") && e.contains("retired"),
+        "{e}"
+    );
+    assert_eq!(
+        std::fs::read(legacy.join("pim-store.json")).unwrap(),
+        envelope
+    );
+    let mut names: Vec<_> = std::fs::read_dir(&legacy)
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    names.sort();
+    assert_eq!(names, ["graph.lbug", "pim-store.json"], "nothing added");
+}
+
 #[test]
 fn native_identity_reports_the_pinned_engine_and_the_bundle() {
     let v = bundle::native_identity(Some(bundle()));

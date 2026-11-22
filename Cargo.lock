@@ -2231,7 +2231,6 @@ dependencies = [
  "gix",
  "pim-core",
  "pim-document",
- "pim-formula",
  "pim-ladybug",
  "pim-owner",
  "serde",
@@ -2280,18 +2279,6 @@ dependencies = [
  "pim-core",
  "serde_json",
  "sha2",
- "toml",
-]
-
-[[package]]
-name = "pim-formula"
-version = "0.1.0"
-dependencies = [
- "pim-core",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
  "toml",
 ]
 

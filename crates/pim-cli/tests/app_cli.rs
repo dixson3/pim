@@ -43,30 +43,12 @@ fn err(cwd: &Path, args: &[&str]) -> (i32, String) {
     (code, v["error"]["code"].as_str().unwrap().to_string())
 }
 
-/// Both LadybugDB store formats: the default journal-authority store
-/// (created on first use) and a legacy native-authoritative store.
-fn stores(dir: &Path) -> [String; 2] {
-    let legacy = dir.join("legacy");
-    ok(
-        dir,
-        &[
-            "owner",
-            "init",
-            "--legacy-native",
-            "--store-dir",
-            legacy.to_str().unwrap(),
-        ],
-    );
-    [
-        format!("ladybug:{}", dir.join("store").display()),
-        format!("ladybug:{}", legacy.display()),
-    ]
-}
-
 #[test]
-fn app_roundtrip_import_export_byte_exact_on_both_store_formats() {
+fn app_roundtrip_import_export_byte_exact() {
     let dir = tempfile::tempdir().unwrap();
-    for (i, store) in stores(dir.path()).iter().enumerate() {
+    {
+        let i = 0;
+        let store = format!("ladybug:{}", dir.path().join("store").display());
         let s = store.as_str();
         let imp = ok(dir.path(), &["--store", s, "app", "import", ISSUE]);
         assert_eq!(imp["app"], "issue");

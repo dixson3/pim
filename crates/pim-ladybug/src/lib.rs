@@ -52,6 +52,6 @@ pub use store::Fault;
 pub use store::{AuthorityBackup, BackupCommand, RestoreAuthorityReport};
 pub use store::{
     Export, ImportReport, LadybugStore, Location, MaintenanceReport, MaintenanceSpec,
-    MaintenanceStatus, RebuildReport, RequestOutcome, RequestReceipt, RequestStatus, Session,
-    SnapshotHeads, VerifyReport,
+    MaintenanceStatus, RequestOutcome, RequestReceipt, RequestStatus, Session, SnapshotHeads,
+    VerifyReport,
 };

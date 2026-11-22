@@ -240,7 +240,8 @@ fn assert_parity(s: &Session<'_>, p: &Projection) {
 fn native_reads_match_the_reference_projection_including_hidden_state() {
     for store in [
         LadybugStore::memory(&cfg()).unwrap(),
-        LadybugStore::create(tempfile::tempdir().unwrap().keep().join("s"), &cfg()).unwrap(),
+        LadybugStore::create_detached(tempfile::tempdir().unwrap().keep().join("s"), &cfg())
+            .unwrap(),
     ] {
         build(&store);
         let r = reference(&store);
@@ -304,7 +305,7 @@ fn point_reads_use_primary_key_scans_not_node_table_scans() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("store");
     let ids = {
-        let store = LadybugStore::create(&path, &cfg()).unwrap();
+        let store = LadybugStore::create_detached(&path, &cfg()).unwrap();
         let mut s = store.session(ReplicaId::new("w")).unwrap();
         s.begin().unwrap();
         let muts = (0..N)
@@ -491,7 +492,7 @@ fn readiness_is_one_read_transaction_with_statements_independent_of_size() {
 #[test]
 fn a_snapshot_is_stable_across_concurrent_commits_and_checkpoints() {
     let dir = tempfile::tempdir().unwrap();
-    let store = LadybugStore::create(dir.path().join("s"), &cfg()).unwrap();
+    let store = LadybugStore::create_detached(dir.path().join("s"), &cfg()).unwrap();
     build(&store);
     let r = store.session(ReplicaId::new("r")).unwrap();
     let mut w = store.session(ReplicaId::new("w")).unwrap();
@@ -523,7 +524,7 @@ fn a_snapshot_is_stable_across_concurrent_commits_and_checkpoints() {
 fn readiness_never_observes_half_of_a_concurrent_command() {
     const PAIRS: usize = 25;
     let dir = tempfile::tempdir().unwrap();
-    let store = LadybugStore::create(dir.path().join("s"), &cfg()).unwrap();
+    let store = LadybugStore::create_detached(dir.path().join("s"), &cfg()).unwrap();
     let check = |v: &ReadinessView| {
         let role = |t: &str| v.titles.values().filter(|x| x.starts_with(t)).count();
         let (ts, ds) = (role("t"), role("d"));

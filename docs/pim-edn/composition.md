@@ -36,7 +36,7 @@ w node show "$release" | jq -e '.data.node.props.title == "Publish the calculato
 p graph mount file:checks.edn --as calc-tests | jq -e '.data.status == "existing"'
 ```
 
-The first mount adds the nodes and their internal edge atomically. The response maps local aliases to mounted aliases and full IDs. Repeating the same definition under the same name returns the existing mount. A change to the definition's semantic content requires a fresh mount name. The two revisions can coexist, so existing links still reach their original targets. Use `p graph mounts` to inspect names and digests. [Definition mount rules](../adr/0015-definition-mounts.md)
+The first mount adds the nodes and their internal edge atomically. The response maps local aliases to mounted aliases and full IDs. Repeating the same definition under the same name returns the existing mount. A change to the definition's semantic content requires a fresh mount name. The two revisions can coexist, so existing links still reach their original targets. Use `p graph mounts` to inspect names and digests. Definition mount rules (ADR 0015)
 
 ## Connect the existing work to the mounted tasks
 
@@ -76,4 +76,4 @@ w ready | jq -e --arg r "$release" 'any(.data.ready[]; .id == $r)'
 | An instance file whose original definition has grown | `doc update INST REVISED_DEF` | Applies an additive revision keyed by aliases. |
 | A complete exported Ladybug store | `graph import file:backup.edn` | Restores a complete history into a new store or verifies an exact retry. Import into a different populated store is refused. |
 
-For runtime links between an owner task and a specific process run, see the [invocation binding decision](../adr/0016-invocation-bindings.md). For document syntax and mutation semantics, see [forms](forms.md) and [mutations](mutations.md).
+For runtime links between an owner task and a specific process run, see the invocation binding decision (ADR 0016). For document syntax and mutation semantics, see [forms](forms.md) and [mutations](mutations.md).

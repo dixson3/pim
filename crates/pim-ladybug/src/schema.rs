@@ -121,9 +121,10 @@ pub const STORE_DDL: &[&str] = &[
 ];
 
 /// Format name recorded in the **materialized** native store of a
-/// journal-authority store (metadata). Distinct from [`FORMAT_NAME`] so a
-/// legacy native-authoritative store and a derived materialization can
-/// never be mistaken for one another, even if an envelope is edited.
+/// journal-authority store (metadata). Distinct from [`FORMAT_NAME`], which
+/// the retired native-authoritative store format recorded and which a
+/// process-local memory store still records, so the two can never be
+/// mistaken for one another, even if an envelope is edited.
 pub const MATERIALIZED_FORMAT_NAME: &str = "pim-ladybug-materialized";
 
 /// Extra DDL of a materialized native store (after [`STORE_DDL`]):

@@ -1,4 +1,4 @@
-//! The built-in verb registry (plan-004, ADR 0012 Amendment 1).
+//! The built-in verb registry (plan-004, ADR 0003).
 //!
 //! Some app verbs are graph algorithms the closed `[[commands]]` template
 //! language cannot express — readiness (transitive blocking) and gate
@@ -192,7 +192,6 @@ pub const GENERIC_VERBS: &[&str] = &[
     "app",
     "namespace",
     "prime",
-    "formula",
     "ref",
     "graph",
     "doc",

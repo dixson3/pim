@@ -292,8 +292,6 @@ fn commands_publish_once_then_materialize_completely() {
     pim_core::journal::sort_iotas(&mut ex);
     assert_eq!(ex, ev);
     assert_eq!(store.replay(&ns("beta")).unwrap().len(), 1);
-    // In-place rebuild is not offered on this path.
-    assert!(matches!(store.rebuild(), Err(Error::WrongAuthority { .. })));
 }
 
 #[test]

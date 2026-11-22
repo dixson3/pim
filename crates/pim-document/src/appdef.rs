@@ -1,9 +1,8 @@
-//! `:app-definition` documents (docs/plans/edn-native-pim P5; contracts.md
-//! C5.1, C6.6, C6.7 Option A, §G, §V2).
+//! `:app-definition` documents (ADR 0014).
 //!
 //! An app-definition is a **serialization of the existing AppSpec**. It is
 //! compiled to canonical AppSpec TOML, which is then parsed and validated by
-//! the unchanged `AppSpec::from_toml`; the ADR 0012 app hash is blake2b-256
+//! the unchanged `AppSpec::from_toml`; the ADR 0003 app hash is blake2b-256
 //! of that generated TOML (Option A). Nothing here changes the AppSpec
 //! structure, its semantics or how a spec is stored: the #50 subgraph form,
 //! `[[forms]]` (B-3 option a) and EDN-as-spec-document (B-4 option b) stay
@@ -314,7 +313,7 @@ pub struct CompiledApp {
     pub spec: AppSpec,
     /// The canonical AppSpec TOML: the document that is imported and hashed.
     pub toml: String,
-    /// ADR 0012 app hash: blake2b-256 hex of [`CompiledApp::toml`].
+    /// ADR 0003 app hash: blake2b-256 hex of [`CompiledApp::toml`].
     pub app_hash: String,
     /// sha256 hex of the EDN source bytes.
     pub source_sha256: String,

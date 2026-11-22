@@ -1,8 +1,5 @@
-//! Process activation (docs/plans/edn-native-pim contracts.md C12; operator
-//! decision decisions-P6.md, Decision 2 = A, for that plan's bounded P6
-//! slice): runs of an acyclic process definition with exclusive gateways,
-//! as an **application-layer** module behind the `process` builtin. There is
-//! no `pim-core` change and no rule evaluator.
+//! Process activation (ADR 0014) runs acyclic process definitions with
+//! exclusive gateways through the application-layer `process` builtin.
 //!
 //! **Not dependency readiness.** AppSpec readiness (`readiness` builtin,
 //! `pim ready`) answers "what is unblocked" over blocking edges. Activation
@@ -27,7 +24,6 @@
 //! terminal `succeeded`, `exception`, `cancelled`, `exhausted`) says how it
 //! ended, with output references checked against the reached success
 //! end's contract.
-//! The process app's `[[transitions]]` make terminal states final in core.
 //!
 //! **Activation** (Momotron `edge_status` / `classify` / `settle`, §M). A
 //! flow is *inactive* if its source was skipped, *broken* if its source
@@ -38,10 +34,10 @@
 //! pending flow it waits; with every flow inactive it is skipped;
 //! otherwise it is ready. After every transition, `settle` walks the
 //! elements in topological order and records `skipped` for skipped
-//! occurrences and `succeeded` for ready start/end events. The run is
-//! `completed` when every occurrence succeeded or was skipped. Blocked and
-//! waiting are derived (reported by `show`), as in Momotron; only rework
-//! exhaustion records `blocked`.
+//! occurrences and `succeeded` for ready start/end events. Settlement
+//! checks the reached end and its output contract. A run with no remaining
+//! actionable or running work settles to a terminal outcome (ADR 0017).
+//! Flow-derived blockers appear in `show`. Rework exhaustion records `blocked`.
 //!
 //! **Results** are reported by the external executor (Momotron), never
 //! produced here: `claim` opens an attempt on an actionable occurrence;
@@ -1087,8 +1083,51 @@ fn guard_running_definitions<S: CommandStore>(store: &S, muts: &[Mutation]) -> R
     Ok(())
 }
 
-/// [`guard_generic`], then `Store::apply`: the apply of every generic verb.
+/// Message prefix of a refused write to a mount record label (envelope
+/// `invalid_args`, ADR 0015).
+pub const RESERVED_LABEL: &str = "reserved_label";
+
+/// The mount record labels (ADR 0015) are written only by `graph mount`:
+/// a validated write that adds or removes a `pim-mount:` label, or a
+/// `pim-alias:` label whose alias contains `#` (the mounted `NAME#A`
+/// form), is `reserved_label`. Raw writes attach no spec and are outside
+/// the guarantee.
+fn guard_mount_labels<S: CommandStore>(store: &S, muts: &[Mutation]) -> Result<()> {
+    if store.appspec().is_none() {
+        return Ok(());
+    }
+    for m in muts {
+        let (verb, label) = match &m.op {
+            Op::LabelAdd { label } => ("add", label),
+            Op::LabelRemove { label } => ("remove", label),
+            _ => continue,
+        };
+        let mounted_alias = label
+            .strip_prefix(ALIAS_LABEL_PREFIX)
+            .is_some_and(|a| a.contains('#'));
+        if label.starts_with(pim_document::profile::MOUNT_LABEL_PREFIX) || mounted_alias {
+            return Err(Error::InvalidArgs(format!(
+                "{RESERVED_LABEL}: cannot {verb} label `{label}`: mount records (`pim-mount:` labels and `pim-alias:NAME#A` aliases) are written only by `graph mount`; use --raw to bypass deliberately"
+            )));
+        }
+    }
+    Ok(())
+}
+
+/// [`guard_generic`], the mount-label reservation, then `Store::apply`:
+/// the apply of every generic verb and app command.
 pub fn guarded_apply<S: CommandStore>(
+    store: &mut S,
+    ns: &Namespace,
+    muts: Vec<Mutation>,
+) -> Result<pim_core::ApplyReport> {
+    guard_mount_labels(&*store, &muts)?;
+    guarded_apply_mount(store, ns, muts)
+}
+
+/// [`guarded_apply`] without the mount-label reservation: the apply of
+/// `graph mount`, the only writer of mount records.
+pub(crate) fn guarded_apply_mount<S: CommandStore>(
     store: &mut S,
     ns: &Namespace,
     muts: Vec<Mutation>,
@@ -1157,7 +1196,7 @@ impl RunView {
             .collect()
     }
 
-    /// True when every occurrence succeeded or was skipped.
+    /// Whether every occurrence succeeded or was skipped.
     pub fn all_done(&self) -> bool {
         self.occ
             .iter()

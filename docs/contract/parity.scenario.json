@@ -1,11 +1,11 @@
 {
   "format": "pim-parity-scenario",
   "version": 1,
-  "description": "pim-plan-contract v1 (ADR 0020): one store from empty through two guarded owners, an exception, a refused plan bypass, an explicit invocation retry (replayed), rework by attempt retry and by review rounds, two owner crashes with lost-acknowledgement replay, a reopen and eventual guarded success. Each driver maps the abstract ops to its own front end (CLI processes, Python API) and must produce parity.expected.json.",
+  "description": "pim-plan-contract v2 (ADR 0020): one store from empty through two guarded owners, an exception, a refused plan bypass, an explicit invocation retry (replayed), rework by attempt retry and by review rounds, two owner crashes with lost-acknowledgement replay, a reopen and eventual guarded success. Each driver maps the abstract ops to its own front end (CLI processes, Python API) and must produce parity.expected.json.",
   "definition": "docs/tutorial/review-rounds.edn",
   "steps": [
     {"name": "init", "op": "init", "ns": "work", "app": "issue"},
-    {"name": "capabilities", "op": "capabilities", "require_contract": 1,
+    {"name": "capabilities", "op": "capabilities", "require_contract": 2,
      "require": ["graph_mount", "invoke", "run_outcomes", "run_cancel", "repeat_rounds", "guarded_close", "attempt_identity", "export_restore", "offline_inspection"],
      "record": ["contract.version", "contract.name", "format"]},
     {"name": "mount", "op": "mount", "ns": "work", "file": "rounds.edn", "as": "rv",

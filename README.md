@@ -25,13 +25,13 @@ Copy `data.node.id` from the response to `create`, then run `pim --json claim <i
 | `provenance` | Claims, sources, evidence and confidence |
 | `process` | Acyclic process definitions, exclusive gateways, task occurrences and run outcomes |
 
-PIM records changes in an append-only journal. A persistent LadybugDB store has one owner process shared by CLI, Node and Python clients. The owner commits the journal and its queryable graph in one transaction. Use `--store ladybug:DIR` for an explicit store directory. `ladybug-memory:` provides process-local storage, and `offline:PATH` opens an export or stopped store read-only. The `git:` journal backend has been retired: a `git:` store is refused with `unsupported`.
+PIM records changes in an append-only journal. A persistent LadybugDB store has one owner process shared by CLI, Node and Python clients. The owner publishes each accepted command to the journal first and then applies it to the queryable graph in a separate native transaction. A failure between the two leaves the command committed and pending; the next owner applies it. Use `--store ladybug:DIR` for an explicit store directory. `ladybug-memory:` provides process-local storage, and `offline:PATH` reads an export or a store directory read-only, without an owner; it also reads a store whose owner is running. The `git:` journal backend and the native-authoritative store format have been retired: both are refused with `unsupported`. If a store reports `rebuild_required`, stop its owner and run `pim owner maintenance --action rebuild`, which rebuilds the graph from the journal.
 
 The shipped apps are EDN definitions in [apps/](apps/). Use a `file:` DSN to load or export an app or graph. For example, `pim --json app export issue -o file:issue.app.edn` exports the installed app. `pim --json graph export file:calculator.graph.edn` captures every namespace in the current persistent LadybugDB store, including app bindings and journal history. See the [file DSN reference](docs/pim-edn/README.md), [tutorials](docs/tutorial.md) and [architecture decisions](docs/adr/README.md).
 
 ## Consumer contract
 
-`pim --json capabilities` prints the versioned contract this build serves: its version, build identity, backends, app revisions and capabilities. Python's `pim.capabilities()` and Node's `capabilities()` return the same document. Add `--require-contract 1 --require guarded_close` to fail early when a capability is missing. Results are submitted with `--attempt`. An identical retry is acknowledged without writing, while conflicting or stale replies are refused. `--store offline:FILE` inspects an export or a stopped store read-only. See the [contract tutorial](docs/tutorial/contract.md) and [ADR 0020](docs/adr/0020-consumer-contract.md).
+`pim --json capabilities` prints the versioned contract this build serves: its version, build identity, backends, app revisions and capabilities. Python's `pim.capabilities()` and Node's `capabilities()` return the same document. Add `--require-contract 1 --require guarded_close` to fail early when a capability is missing. Results are submitted with `--attempt`. An identical retry is acknowledged without writing, while conflicting or stale replies are refused. `--store offline:PATH` inspects an export or a store directory read-only. See the [contract tutorial](docs/tutorial/contract.md) and [ADR 0020](docs/adr/0020-consumer-contract.md).
 
 ## Project settings
 
@@ -53,7 +53,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
 
-The workspace contains the graph model in `crates/pim-core`, document handling in `crates/pim-document`, shared application operations in `crates/pim-app`, and the `pim` binary in `crates/pim-cli`. Agents can install the [CLI skill](skills/pim/README.md).
+The workspace contains the graph model in `crates/pim-core`, document handling in `crates/pim-document`, the LadybugDB store and command journal in `crates/pim-ladybug`, the per-store owner process in `crates/pim-owner`, shared application operations in `crates/pim-app`, the `pim` binary in `crates/pim-cli`, the Node and Python bindings in `crates/pim-node` and `crates/pim-py`, and cross-backend regression tests in `crates/pim-regression`. Agents can install the [CLI skill](skills/pim/README.md).
 
 ## License
 

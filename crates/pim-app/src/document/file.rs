@@ -1,4 +1,4 @@
-//! Document mode (contracts.md C10.1–C10.4, C10.6, C8.4, C8.5, C7.4):
+//! Document mode (ADR 0014):
 //! operations on one instance `.edn` file, and source edits of a
 //! definition file.
 //!

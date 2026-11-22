@@ -351,6 +351,8 @@ fn a_damaged_mount_is_reported_not_repaired() {
     let ma = f.mount(&a, Some("pub-a")).unwrap();
     let label = format!("pim-mount:pub-a@{}", ma["sha256"].as_str().unwrap());
     let victim = ma["nodes"][0]["id"].as_str().unwrap().to_string();
+    // Mount labels are reserved for validated writes; damage needs --raw.
+    f.cx.raw = true;
     f.cx.locator.namespace = Some("reviews".into());
     pim_app::dag::run_label_in(
         &pim_app::dag::LabelCommand::Rm(pim_app::dag::LabelRmArgs {
@@ -361,10 +363,84 @@ fn a_damaged_mount_is_reported_not_repaired() {
         &mut f.cx,
     )
     .unwrap();
+    f.cx.raw = false;
     f.cx.locator.namespace = Some("work".into());
     let before = f.snapshot();
     assert_conflict(f.mount(&a, Some("pub-a")), "is damaged");
     assert_eq!(f.snapshot(), before);
+}
+
+/// Mount records are written only by `graph mount`: validated verbs refuse
+/// to forge or remove a `pim-mount:` label or a `pim-alias:NAME#A` alias
+/// (`reserved_label`, `invalid_args`), so a mount cannot be erased and
+/// remounted under a second name without --raw.
+#[test]
+fn mount_records_are_reserved_for_graph_mount() {
+    let mut f = Fixture::new();
+    let a = f.write("a.edn", PUBLICATION);
+    let ma = f.mount(&a, Some("pub-a")).unwrap();
+    let sha = ma["sha256"].as_str().unwrap().to_string();
+    let task = f.nodes("work")[0].id.to_hex();
+    let before = f.snapshot();
+    let add = |f: &mut Fixture, id: &str, label: &str| {
+        pim_app::dag::run_label_in(
+            &pim_app::dag::LabelCommand::Add(pim_app::dag::LabelAddArgs {
+                id: id.into(),
+                label: label.into(),
+                by: None,
+            }),
+            &mut f.cx,
+        )
+    };
+    let rm = |f: &mut Fixture, id: &str, label: &str| {
+        pim_app::dag::run_label_in(
+            &pim_app::dag::LabelCommand::Rm(pim_app::dag::LabelRmArgs {
+                id: id.into(),
+                label: label.into(),
+                by: None,
+            }),
+            &mut f.cx,
+        )
+    };
+    for label in ["pim-mount:x@deadbeef", "pim-alias:zed#stray"] {
+        let e = add(&mut f, &task, label).unwrap_err();
+        assert_eq!(e.code(), "invalid_args", "{e}");
+        assert!(e.to_string().contains("reserved_label"), "{e}");
+    }
+    // A creating verb cannot carry one either.
+    let e = pim_app::node::run_in(
+        &NodeCommand::Create(CreateArgs {
+            kind: "task".into(),
+            props: vec![],
+            prop_strs: vec!["title=forged".into()],
+            labels: vec![format!("pim-mount:forged@{sha}")],
+            by: None,
+        }),
+        &mut f.cx,
+    )
+    .unwrap_err();
+    assert!(e.to_string().contains("reserved_label"), "{e}");
+    // Removing a mount label or a mounted alias is refused.
+    f.cx.locator.namespace = Some("reviews".into());
+    for n in ma["nodes"].as_array().unwrap() {
+        let id = n["id"].as_str().unwrap();
+        for label in [
+            format!("pim-mount:pub-a@{sha}"),
+            format!("pim-alias:{}", n["mounted_alias"].as_str().unwrap()),
+        ] {
+            let e = rm(&mut f, id, &label).unwrap_err();
+            assert!(e.to_string().contains("reserved_label"), "{e}");
+        }
+    }
+    f.cx.locator.namespace = Some("work".into());
+    assert_eq!(f.snapshot(), before);
+    // So the digest is still held by `pub-a`: no second live copy.
+    let again = f.mount(&a, None).unwrap();
+    assert_eq!(again["status"], "existing");
+    assert_eq!(again["name"], "pub-a");
+    assert_conflict(f.mount(&a, Some("pub-z")), "already mounted");
+    // An ordinary alias label is still a validated write.
+    add(&mut f, &task, "pim-alias:plain").unwrap();
 }
 
 #[test]

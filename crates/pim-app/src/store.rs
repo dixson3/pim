@@ -153,7 +153,7 @@ impl NodeIds {
         Self::with_planned(store, &Namespace::default(), std::iter::empty())
     }
 
-    /// Include predicted IDs in a formula preview as well as existing nodes.
+    /// Include predicted (not yet written) IDs as well as existing nodes.
     pub fn with_planned<R: GraphRead + ?Sized>(
         store: &R,
         ns: &Namespace,
@@ -651,8 +651,8 @@ pub fn open_uri(uri: &StoreUri, replica: &str, mode: OpenMode) -> Result<Opened>
 /// Create a new persistent store at the absent `path` (crash-safe
 /// no-clobber publication) in the default format: a journal-authority
 /// store (private Git command journal = authority, derived Ladybug graph).
-/// Existing legacy native-authoritative stores are still opened unchanged;
-/// they are never converted. Losing a concurrent creation race is not an
+/// A retired native-authoritative store is refused with `unsupported`
+/// when opened; it is never converted. Losing a concurrent creation race is not an
 /// error: the winner's store is there.
 pub fn create_ladybug(path: &Path) -> Result<()> {
     if let Some(parent) = path.parent() {

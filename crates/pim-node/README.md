@@ -6,7 +6,7 @@ The Node.js binding uses napi-rs. `Pim` exposes app commands and `PimStore` prov
 
 | locator | mode |
 |---|---|
-| `ladybug:DIR` (high-level `Pim`), or a directory path / `ladybug:DIR` (low-level store) | persistent LadybugDB store, always reached through its **per-store owner** process (private Unix socket, protocol v1). Several handles, processes and the CLI share one owner per store; each handle has its own writer replica and actor; reads are current (owner-coherent). |
+| `ladybug:DIR` (high-level `Pim`), or a directory path / `ladybug:DIR` (low-level store) | persistent LadybugDB store, always reached through its **per-store owner** process (private Unix socket, protocol v3). Several handles, processes and the CLI share one owner per store; each handle has its own writer replica and actor; reads are current (owner-coherent). |
 | `ladybug-memory:` (`Pim`), `":memory:"` (low-level) | memory-only LadybugDB store owned by the handle; no owner, no durability. |
 | `offline:PATH` (`Pim`) | read-only inspection of a graph export file or a stopped store directory; every write is refused. |
 
@@ -64,7 +64,7 @@ Every method returns the `data` object `pim --json` prints for the same call, an
   booleans are coerced to `"true"` / `"false"`, absent = false (unless a row default pins it).
 - The handle re-resolves namespace and app per call, so `init` / `appBind` on an open handle
   take effect on the next call. `storeUri` is the envelope `store` field.
-- CLI-only, no method: `sync`, `formula pour`, `prime`, `status`, `app import` / `export` /
+- CLI-only, no method: `prime`, `status`, `app import` / `export` /
   `list` / `unbind`, `namespace create` / `default`, `ref rm`.
 
 ## PIM EDN documents

@@ -1,11 +1,11 @@
 //! EDN `:app-definition` documents in the runtime (plan edn-native-pim P5;
-//! contracts.md C5.2 `import_app`, C6.2, C6.7 Option A).
+//! ADR 0014).
 //!
 //! An app-definition is compiled by `pim-document` to canonical AppSpec
 //! TOML and then handled **exactly like a TOML app document**: validated by
 //! `AppSpec::from_toml` plus this front end's [`builtins::check_spec`],
 //! imported into `_config` by the existing [`config::import_spec`] path
-//! (content-hash dedup, ADR 0012 hash of the generated TOML) and bound by the
+//! (content-hash dedup, ADR 0003 hash of the generated TOML) and bound by the
 //! existing [`config::bind`]. The only addition is the optional
 //! `edn_source_sha256` prop on a newly created `appspec` node. No AppSpec,
 //! `config_spec` or persistence format changes.
@@ -77,7 +77,7 @@ impl From<Diagnostic> for DocumentError {
 
 /// Add an EDN app-definition to `catalog` (C6.2: the caller passes the
 /// bytes explicitly; nothing is looked up). The entry's text is the
-/// generated TOML and its hash the ADR 0012 hash of that TOML.
+/// generated TOML and its hash the ADR 0003 hash of that TOML.
 pub fn add_app_definition<'c>(
     catalog: &'c mut AppCatalog,
     bytes: &[u8],
@@ -116,7 +116,7 @@ pub struct ImportedApp {
     pub name: String,
     /// `[app] version`.
     pub version: u32,
-    /// ADR 0012 hash of the generated TOML.
+    /// ADR 0003 hash of the generated TOML.
     pub hash: String,
     /// The `edn_source_sha256` actually **stored** on the `appspec` node.
     /// First source wins ([`config::import_spec_with`]): on dedup this is

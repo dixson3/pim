@@ -661,7 +661,7 @@ pub struct WireHeads {
 #[serde(deny_unknown_fields)]
 pub struct ReadinessAt {
     pub view: pim_core::appspec::readiness::ReadinessView,
-    /// `None` for legacy stores.
+    /// `None` when the owner reports no heads.
     pub heads: Option<WireHeads>,
 }
 

@@ -26,7 +26,6 @@
 //!
 //! * isolated recovery + validated publication; receipts resolve and an
 //!   exact keyed retry replays, a mismatched payload conflicts;
-//! * read-only export from a private recovered copy, store bytes unchanged;
 //! * refused recovery (damaged frozen WAL, envelope/metadata mismatch)
 //!   leaves every byte unchanged; another process's ownership excludes it;
 //! * a recovery publication killed at each step is refused by read-only
@@ -96,7 +95,7 @@ fn child_entry() {
         return;
     };
     let path = PathBuf::from(std::env::var(STORE_ENV).unwrap());
-    let store = LadybugStore::open(&path, &cfg()).expect("child open");
+    let store = LadybugStore::open_detached(&path, &cfg()).expect("child open");
     match mode.as_str() {
         "hang-before" | "hang-after" => {
             for i in 0..3 {
@@ -196,7 +195,7 @@ fn sigkill(child: &mut Child) {
 
 fn new_store(dir: &Path) -> PathBuf {
     let p = dir.join("store");
-    drop(LadybugStore::create(&p, &cfg()).unwrap());
+    drop(LadybugStore::create_detached(&p, &cfg()).unwrap());
     p
 }
 
@@ -290,12 +289,12 @@ fn death_inside_native_commit_publishes_nothing() {
     );
     // While the owner process lives, another process cannot open it.
     assert!(
-        LadybugStore::open(&path, &cfg()).is_err(),
+        LadybugStore::open_detached(&path, &cfg()).is_err(),
         "second open while owned"
     );
     sigkill(&mut child);
 
-    let store = LadybugStore::open(&path, &cfg()).unwrap();
+    let store = LadybugStore::open_detached(&path, &cfg()).unwrap();
     let receipts = assert_consistent(&store);
     assert_eq!(receipts.len(), 3, "only the three acknowledged commands");
     assert_eq!(store.export().unwrap().events().len(), 6);
@@ -329,7 +328,7 @@ fn death_after_native_commit_before_ack_keeps_the_whole_commit() {
     );
     sigkill(&mut child);
 
-    let store = LadybugStore::open(&path, &cfg()).unwrap();
+    let store = LadybugStore::open_detached(&path, &cfg()).unwrap();
     let receipts = assert_consistent(&store);
     assert_eq!(
         receipts.get("victim"),
@@ -352,7 +351,7 @@ fn death_after_native_commit_before_ack_keeps_the_whole_commit() {
     // The store keeps working and stays consistent across another reopen.
     command(&store, "parent", "after", 1).unwrap();
     drop(store);
-    let store = LadybugStore::open(&path, &cfg()).unwrap();
+    let store = LadybugStore::open_detached(&path, &cfg()).unwrap();
     assert_eq!(assert_consistent(&store).len(), 5);
 }
 
@@ -389,7 +388,7 @@ fn repeated_kills_at_arbitrary_points_recover_a_committed_prefix() {
         sigkill(&mut child);
         let acked: usize = std::fs::read_to_string(&progress).unwrap().parse().unwrap();
 
-        let store = LadybugStore::open(&path, &cfg()).unwrap();
+        let store = LadybugStore::open_detached(&path, &cfg()).unwrap();
         let receipts = assert_consistent(&store);
         let loops: Vec<usize> = receipts
             .keys()
@@ -437,7 +436,7 @@ fn damaged_wal_tail_recovers_a_prefix_or_is_refused_unchanged() {
     let wal_len = std::fs::metadata(&wal).map(|m| m.len()).unwrap_or(0);
     if wal_len == 0 {
         // Nothing to damage (engine checkpointed); the intact store must open.
-        let store = LadybugStore::open(&path, &cfg()).unwrap();
+        let store = LadybugStore::open_detached(&path, &cfg()).unwrap();
         assert_consistent(&store);
         eprintln!("note: WAL empty after kill; damaged-tail case not exercised");
         return;
@@ -451,7 +450,7 @@ fn damaged_wal_tail_recovers_a_prefix_or_is_refused_unchanged() {
         f.set_len(wal_len.saturating_sub(cut)).unwrap();
         drop(f);
         let before = snapshot(&copy);
-        match LadybugStore::open(&copy, &cfg()) {
+        match LadybugStore::open_detached(&copy, &cfg()) {
             Ok(store) => {
                 let receipts = assert_consistent(&store);
                 // A prefix of the committed history: base commands are
@@ -481,11 +480,11 @@ fn a_live_owner_process_excludes_other_processes() {
     let mut child = spawn_child("hold", &path, &[(MARKER_ENV, marker.to_str().unwrap())]);
     wait_for(&marker, Duration::from_secs(60));
     let before = snapshot(&path);
-    let err = LadybugStore::open(&path, &cfg()).unwrap_err();
+    let err = LadybugStore::open_detached(&path, &cfg()).unwrap_err();
     eprintln!("second-process open refused: {err}");
     assert_eq!(snapshot(&path), before, "refused open changed bytes");
     sigkill(&mut child);
-    let store = LadybugStore::open(&path, &cfg()).unwrap();
+    let store = LadybugStore::open_detached(&path, &cfg()).unwrap();
     assert_consistent(&store);
 }
 
@@ -536,7 +535,7 @@ fn recovery_child() {
         other => panic!("unknown recovery fault {other}"),
     };
     pim_ladybug::set_recovery_fault(Some(fault));
-    let _ = LadybugStore::open(&path, &cfg());
+    let _ = LadybugStore::open_detached(&path, &cfg());
     unreachable!("recovery fault returned");
 }
 
@@ -596,7 +595,7 @@ fn recovery_pending_store_is_recovered_in_isolation_and_published() {
     assert!(msg.contains("recovery is pending"), "{msg}");
 
     let path = pending::pending_copy(dir.path(), "store", PENDING_CHILD);
-    let store = LadybugStore::open(&path, &cfg()).unwrap();
+    let store = LadybugStore::open_detached(&path, &cfg()).unwrap();
     assert!(
         pending::recovery_leftovers(&path).is_empty(),
         "{:?}",
@@ -617,30 +616,13 @@ fn recovery_pending_store_is_recovered_in_isolation_and_published() {
     pending::command(&store, "parent", "after", 2).unwrap();
     drop(store);
     // Restart: an ordinary admitted store again (read-only precheck works).
-    let store = LadybugStore::open(&path, &cfg()).unwrap();
+    let store = LadybugStore::open_detached(&path, &cfg()).unwrap();
     assert_eq!(assert_consistent(&store).len(), pending::ACKED + 2);
     assert_eq!(
         store.envelope().unwrap().store_uuid,
         store.metadata().unwrap()["store_uuid"],
         "identity preserved"
     );
-}
-
-#[test]
-fn read_export_of_a_pending_store_uses_a_private_copy_and_changes_nothing() {
-    let dir = tempfile::tempdir().unwrap();
-    let path = pending::pending_copy(dir.path(), "store", PENDING_CHILD);
-    let before = pending::snapshot(&path);
-    let export = LadybugStore::read_export(&path, &cfg()).unwrap();
-    assert_eq!(export.events().len(), (pending::ACKED + 1) * pending::PER);
-    assert_eq!(
-        pending::snapshot(&path),
-        before,
-        "export modified the store"
-    );
-    // The same history is what a writable recovery publishes.
-    let store = LadybugStore::open(&path, &cfg()).unwrap();
-    assert_eq!(store.export().unwrap().events(), export.events());
 }
 
 #[test]
@@ -660,17 +642,10 @@ fn refused_recovery_leaves_every_byte_unchanged() {
     }
     std::fs::write(&victim, &bytes).unwrap();
     let before = pending::snapshot(&path);
-    let e = LadybugStore::open(&path, &cfg()).unwrap_err();
+    let e = LadybugStore::open_detached(&path, &cfg()).unwrap_err();
     eprintln!("damaged pending artifact refused: {e}");
     assert_eq!(e.code(), "recovery_refused", "{e}");
     assert_eq!(pending::snapshot(&path), before, "refusal modified bytes");
-    let e = LadybugStore::read_export(&path, &cfg()).unwrap_err();
-    assert_eq!(e.code(), "recovery_refused", "{e}");
-    assert_eq!(
-        pending::snapshot(&path),
-        before,
-        "refused export modified bytes"
-    );
 
     // (b) Recovered metadata disagrees with the envelope (store identity).
     let path = pending::pending_copy(dir.path(), "foreign", PENDING_CHILD);
@@ -680,7 +655,7 @@ fn refused_recovery_leaves_every_byte_unchanged() {
     env["store_uuid"] = json!("00000000-0000-4000-8000-000000000000");
     std::fs::write(&env_path, serde_json::to_vec_pretty(&env).unwrap()).unwrap();
     let before = pending::snapshot(&path);
-    let e = LadybugStore::open(&path, &cfg()).unwrap_err();
+    let e = LadybugStore::open_detached(&path, &cfg()).unwrap_err();
     eprintln!("identity mismatch refused: {e}");
     assert_eq!(e.code(), "recovery_refused", "{e}");
     assert!(e.to_string().contains("store_uuid"), "{e}");
@@ -695,24 +670,19 @@ fn recovery_is_excluded_while_another_process_owns_the_store() {
     let mut child = spawn_recovery_child("lock", &path, &marker);
     wait_for(&marker, Duration::from_secs(60));
     let before = pending::snapshot(&path);
-    let e = LadybugStore::open(&path, &cfg()).unwrap_err();
+    let e = LadybugStore::open_detached(&path, &cfg()).unwrap_err();
     assert!(
         matches!(e, pim_ladybug::Error::OwnedElsewhere { .. }),
         "expected OwnedElsewhere, got {e}"
     );
     assert_eq!(e.code(), "db_busy");
-    let e = LadybugStore::read_export(&path, &cfg()).unwrap_err();
-    assert!(
-        matches!(e, pim_ladybug::Error::OwnedElsewhere { .. }),
-        "{e}"
-    );
     assert_eq!(
         pending::snapshot(&path),
         before,
         "excluded recovery changed bytes"
     );
     sigkill(&mut child);
-    let store = LadybugStore::open(&path, &cfg()).unwrap();
+    let store = LadybugStore::open_detached(&path, &cfg()).unwrap();
     assert_recovered_history(&store);
 }
 
@@ -749,8 +719,6 @@ fn interrupted_recovery_publication_is_completed_by_a_writable_open() {
             }
             // Read-only admission refuses, bytes unchanged.
             let before = pending::snapshot(&path);
-            let e = LadybugStore::read_export(&path, &cfg()).unwrap_err();
-            assert_eq!(e.code(), "recovery_pending", "{mode}: {e}");
             assert!(matches!(
                 pim_ladybug::envelope::inspect(&path),
                 Err(pim_ladybug::Error::RecoveryInterrupted { .. })
@@ -761,7 +729,7 @@ fn interrupted_recovery_publication_is_completed_by_a_writable_open() {
                 "{mode}: refusal changed bytes"
             );
         }
-        let store = LadybugStore::open(&path, &cfg()).unwrap();
+        let store = LadybugStore::open_detached(&path, &cfg()).unwrap();
         assert!(
             pending::recovery_leftovers(&path).is_empty(),
             "{mode}: leftovers {:?}",
@@ -773,7 +741,6 @@ fn interrupted_recovery_publication_is_completed_by_a_writable_open() {
             RequestOutcome::Replayed(_)
         ));
         drop(store);
-        LadybugStore::read_export(&path, &cfg()).unwrap();
         eprintln!("publication interrupted at {mode}: completed on writable open");
     }
 }
@@ -791,7 +758,7 @@ fn before_commit_failure_and_unkeyed_lost_ack_are_honest() {
     use pim_core::Transactional;
     let dir = tempfile::tempdir().unwrap();
     let path = new_store(dir.path());
-    let store = LadybugStore::open(&path, &cfg()).unwrap();
+    let store = LadybugStore::open_detached(&path, &cfg()).unwrap();
 
     // Before COMMIT: a genuine native failure is a rejected write, not an
     // unknown outcome, and publishes nothing.
@@ -832,7 +799,7 @@ fn before_commit_failure_and_unkeyed_lost_ack_are_honest() {
     // copy of the command (it committed; nothing replayed it).
     drop(s);
     drop(store);
-    let store = LadybugStore::open(&path, &cfg()).unwrap();
+    let store = LadybugStore::open_detached(&path, &cfg()).unwrap();
     assert_consistent(&store);
     assert_eq!(store.export().unwrap().events().len(), 3);
 }
@@ -842,7 +809,7 @@ fn keyed_retry_after_unknown_outcomes_is_exactly_once_with_concurrent_clients() 
     let dir = tempfile::tempdir().unwrap();
     let path = new_store(dir.path());
     {
-        let store = LadybugStore::open(&path, &cfg()).unwrap();
+        let store = LadybugStore::open_detached(&path, &cfg()).unwrap();
         // k1: durable commit, lost acknowledgement.
         store.inject_fault(Some(Fault::LostCommitAck));
         let e = command(&store, "a", "k1", 3).unwrap_err();
@@ -857,7 +824,7 @@ fn keyed_retry_after_unknown_outcomes_is_exactly_once_with_concurrent_clients() 
         store.inject_fault(None);
     }
     // Restart, then race four clients retrying each request.
-    let store = LadybugStore::open(&path, &cfg()).unwrap();
+    let store = LadybugStore::open_detached(&path, &cfg()).unwrap();
     assert!(matches!(status(&store, "k1"), RequestStatus::Committed(_)));
     assert_eq!(status(&store, "k2"), RequestStatus::Unknown);
     let outcomes: Vec<(RequestOutcome, RequestOutcome)> = std::thread::scope(|sc| {

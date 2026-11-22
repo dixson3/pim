@@ -1,4 +1,4 @@
-//! PIM EDN syntax layer (contracts.md C1.1–C1.5, C1.8b, C1.10, C2): an own,
+//! PIM EDN syntax layer (ADR 0014): an own,
 //! iterative lexer plus a lossless concrete syntax tree.
 //!
 //! * The reader never recurses over input depth. It keeps an explicit frame

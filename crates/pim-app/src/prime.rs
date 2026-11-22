@@ -128,7 +128,8 @@ const COMMANDS: &[(&str, &str)] = &[
     ("prime", "this primer"),
     (
         "init [--app issue|guidance|provenance|process|FILE] [--namespace NS] [--force]",
-        "create the store, write .pim/pim.json, import+bind the app, set the default namespace",
+        "create the store, import+bind the app, set the default namespace; writes .pim/pim.json \
+         only for --store or outside a Git repository",
     ),
     (
         "app import|export|list|show|bind|unbind",
@@ -156,10 +157,6 @@ const COMMANDS: &[(&str, &str)] = &[
         "labels (exclusive label sets enforced by the app)",
     ),
     ("comment ID TEXT", "append a comment"),
-    (
-        "formula pour NAME [--var k=v]",
-        "hydrate a TOML formula into a node DAG",
-    ),
     ("ref add|list|rm", "external references on a node"),
 ];
 
@@ -289,7 +286,7 @@ fn summarize(global: &GlobalArgs, cwd: &Path) -> Result<(StoreSummary, Vec<Comma
 fn render(data: &PrimeData) -> String {
     let mut out = format!(
         "# pim {} (schema_version {})\n\n\
-         Agent memory: nodes, typed edges, gates, formulas; journal is truth.\n\n\
+         Agent memory: nodes, typed edges, gates; journal is truth.\n\n\
          ## Contract\n\
          Always pass `--json`. stdout is one envelope:\n\
          - success: {{\"schema_version\":{},\"ok\":true,\"data\":{{...}}}}\n\

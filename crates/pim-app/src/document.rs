@@ -5,7 +5,7 @@
 //! Shared by the CLI and the bindings; `pim-document` stays free of
 //! `pim-app` (it only compiles a document into a plan).
 //!
-//! **Admission order** (contracts.md C9.3, C9.4, C6.4):
+//! **Admission order** (ADR 0014):
 //!
 //! 1. In a fresh private `Store<MemoryJournal>`, under the built-in
 //!    `_config` spec: [`config::import_spec`] with the resolved app's exact
@@ -283,7 +283,7 @@ pub struct Loaded {
     pub app: ResolvedApp,
     /// Header `:id` of the definition, if any.
     pub definition_id: Option<String>,
-    /// Semantic hash of the definition (§L.5).
+    /// Semantic hash of the definition (ADR 0015).
     pub semantic_hash: String,
     /// sha256 of the definition's source bytes.
     pub source_hash: String,
@@ -592,7 +592,7 @@ pub struct MalformedCarrier {
 /// The derived alias→id map of one namespace (C4.3): live (non-tombstoned)
 /// nodes' `pim-alias:` labels and live edges' `pim-alias` prop.
 ///
-/// Node and edge aliases share **one alias space** (§L.1): an alias carried
+/// Node and edge aliases share **one alias space** (ADR 0014): an alias carried
 /// by more than one live entity, of either kind, is ambiguous, and every
 /// lookup of it (node or edge) is `ambiguous_alias`. Edges whose
 /// `pim-alias` value is not a string are listed in `malformed` and
@@ -810,8 +810,8 @@ pub fn instantiate_into<'a, 'd>(
     Ok(dest.insert(instantiate(input, catalog, opts)?))
 }
 
-/// The lineage props of a binding node (contracts.md B-1 as settled for
-/// P3: optional props on the existing `_config` `binding` kind).
+/// The lineage props of a binding node (ADR 0014;
+/// optional props on the existing `_config` `binding` kind).
 fn lineage_props(
     instance_id: &str,
     definition_id: Option<&str>,

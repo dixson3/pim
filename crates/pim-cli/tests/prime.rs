@@ -1,20 +1,9 @@
 //! `pim prime` end-to-end: works before any store exists, and summarizes a
-//! store once a formula has been poured into it.
+//! store once nodes have been created in it.
 
 mod support;
 
 use serde_json::Value;
-
-const FORMULA: &str = r#"
-formula = "demo"
-[[steps]]
-id = "a"
-title = "A"
-[[steps]]
-id = "b"
-title = "B"
-needs = ["a"]
-"#;
 
 fn pim(dir: &std::path::Path, args: &[&str]) -> std::process::Output {
     support::pim_command()
@@ -56,19 +45,21 @@ fn prime_without_store_reports_contract() {
 #[test]
 fn prime_summarizes_existing_store() {
     let tmp = tempfile::tempdir().unwrap();
-    let fdir = tmp.path().join(".pim/formulas");
-    std::fs::create_dir_all(&fdir).unwrap();
-    std::fs::write(fdir.join("demo.formula.toml"), FORMULA).unwrap();
     assert!(pim(tmp.path(), &["init"]).status.success());
-    let poured = pim(tmp.path(), &["--json", "formula", "pour", "demo"]);
-    assert!(
-        poured.status.success(),
-        "{}",
-        String::from_utf8_lossy(&poured.stdout)
-    );
-    let created = serde_json::from_slice::<Value>(&poured.stdout).unwrap()["data"]["created"]
-        .as_u64()
-        .unwrap();
+    let created = 2u64;
+    for title in ["title=A", "title=B"] {
+        let made = pim(
+            tmp.path(),
+            &[
+                "--json", "node", "create", "--kind", "task", "--prop", title,
+            ],
+        );
+        assert!(
+            made.status.success(),
+            "{}",
+            String::from_utf8_lossy(&made.stdout)
+        );
+    }
 
     let out = pim(tmp.path(), &["--json", "prime"]);
     assert!(out.status.success());

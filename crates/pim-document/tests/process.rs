@@ -556,6 +556,42 @@ fn invalid_rework_budget() {
     compile_definition(src.as_bytes(), &shipped()).unwrap();
 }
 
+/// `:repeat` (ADR 0018) is checked at compile time: a map with only
+/// `:max_rounds` (a positive integer) and `:independent` (a boolean).
+#[test]
+fn invalid_repeat_declaration() {
+    let f04 = fixture_str("valid/research-process.edn");
+    let with = |r: &str| {
+        f04.replacen(
+            ":rework {:max_cycles 2}",
+            &format!(":rework {{:max_cycles 2}} :repeat {r}"),
+            1,
+        )
+    };
+    for bad in [
+        "{:max_rounds 0}",
+        "{:max_rounds -1}",
+        "{:max_rounds \"many\"}",
+        "{:independent \"yes\"}",
+        "{:max_rounds 2 :bogus 1}",
+        "3",
+    ] {
+        let src = with(bad);
+        let d = errs(src.as_bytes());
+        assert_eq!(d.len(), 1, "{bad}: {d:#?}");
+        assert_eq!(d[0].code, Code::InvalidProcess);
+        assert_eq!(d[0].rule.as_deref(), Some("invalid_repeat"), "{bad}");
+        assert_eq!(d[0].alias.as_deref(), Some("research/retrieve"));
+    }
+    for good in [
+        "{:max_rounds 3 :independent true}",
+        "{:independent false}",
+        "{}",
+    ] {
+        compile_definition(with(good).as_bytes(), &shipped()).unwrap();
+    }
+}
+
 /// Correction 1: an implicit split is anchored on the outflow declared
 /// later in the source, with the other as `related`, whatever the alias
 /// order.

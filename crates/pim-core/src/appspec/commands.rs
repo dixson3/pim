@@ -1,4 +1,4 @@
-//! `[[commands]]`: app verbs declared as data (plan-002 S3, ADR 0012).
+//! `[[commands]]`: app verbs declared as data (plan-002 S3, ADR 0003).
 //!
 //! This module only **parses and validates** the section; the runner that
 //! expands a command into mutations lives in the CLI. A command is one of

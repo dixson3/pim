@@ -1,5 +1,5 @@
 //! App verbs as data: the runner for an AppSpec's `[[commands]]`
-//! (plan-002 S3, ADR 0012).
+//! (plan-002 S3, ADR 0003).
 //!
 //! The verbs available depend on the namespace's binding; the front end
 //! resolves them first ([`resolve_commands`]; the CLI's argv pre-scan and
@@ -51,13 +51,21 @@ impl Unresolved {
         }
     }
 
-    /// The store error when it is a typed freshness/outcome result that a
-    /// front end must report as itself (`not_current`, `command_rejected`,
-    /// `authority_outcome_unknown`, `committed_pending`).
+    /// The store error when it is a typed result that a front end must
+    /// report as itself: a freshness/outcome result (`not_current`,
+    /// `command_rejected`, `authority_outcome_unknown`,
+    /// `committed_pending`) or a refusal of the store (`unsupported`,
+    /// `duplicate_identity`, `rebuild_required`).
     pub fn typed(self) -> Option<Error> {
         match self {
             Unresolved::Store(e)
-                if matches!(e, Error::NotCurrent { .. } | Error::CommandOutcome(_)) =>
+                if matches!(
+                    e,
+                    Error::NotCurrent { .. }
+                        | Error::CommandOutcome(_)
+                        | Error::Unsupported(_)
+                        | Error::StoreRefused { .. }
+                ) =>
             {
                 Some(e)
             }

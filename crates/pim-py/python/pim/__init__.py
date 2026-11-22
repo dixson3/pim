@@ -143,7 +143,7 @@ def _merge(args: VerbArgs | None, kwargs: dict[str, Any]) -> dict[str, Any]:
 
 
 #: The consumer contract version this package's API speaks (ADR 0020).
-CONTRACT_VERSION = 1
+CONTRACT_VERSION = 2
 
 
 def capabilities(*, require_contract: int | None = None, require: list[str] | None = None) -> dict[str, Any]:
@@ -466,12 +466,6 @@ class Pim:
         and `n`)."""
         return self.run("run", {"op": "show", "target": run})["outcome"]
 
-    def satisfies_success(self, run: str) -> bool:
-        """True only for a `succeeded` run: it reached a success end and that end's
-        output contract holds. Exception, cancelled, exhausted and unfinished runs
-        are False."""
-        return self.run_outcome(run)["outcome"] == "succeeded"
-
     def cancel_run(self, run: str, *, reason: str | None = None, by: str | None = None) -> dict[str, Any]:
         """`run cancel RUN [--reason R]`: end a running run with outcome `cancelled`
         (raises `PimError("conflict")` for a run that already ended)."""
@@ -520,12 +514,23 @@ class Pim:
             args["params"] = json.dumps(dict(params))
         return self.run("run", args, by=by)
 
-    def rounds(self, owner: str, *, hook: str, owner_namespace: str | None = None) -> dict[str, Any]:
-        """`run rounds OWNER --hook HOOK`: the review series of the owner's current
-        generation, with every round and its decision."""
+    def rounds(
+        self,
+        owner: str,
+        *,
+        hook: str,
+        owner_namespace: str | None = None,
+        plan: str | None = None,
+    ) -> dict[str, Any]:
+        """`run rounds OWNER --hook HOOK [--plan PLAN]`: the review series of the owner's
+        current generation in one plan, with every round and its decision. The plan
+        defaults as for `invoke` (a guarded owner's sealed plan, else the owner's mount
+        name, else its calling plan); with none of these, `PimError("invalid_args")`."""
         args: dict[str, str] = {"op": "rounds", "target": owner, "hook": hook}
         if owner_namespace is not None:
             args["owner-namespace"] = owner_namespace
+        if plan is not None:
+            args["plan"] = plan
         return self.run("run", args)
 
     def invocations(self, owner: str, *, owner_namespace: str | None = None) -> dict[str, Any]:

@@ -1,5 +1,5 @@
 //! `pim doc`: PIM EDN documents from the command line (plan
-//! edn-native-pim P3; contracts.md C5.2, C8, C10, §D).
+//! edn-native-pim P3; ADR 0014).
 //!
 //! ```text
 //! pim doc validate    FILE
@@ -28,21 +28,21 @@
 //! pim doc run-fail     INSTANCE OCCURRENCE [--reason TEXT] [--attempt ID]
 //! ```
 //!
-//! **Process runs** (P6, contracts.md C12): the `run-*` subcommands run the
+//! **Process runs** (P6, ADR 0014): the `run-*` subcommands run the
 //! `process` app's `process` builtin on an instance of a process
 //! definition (PROCESS = process alias; RUN = run id or prefix;
 //! OCCURRENCE = occurrence id or prefix, or `RUN:ELEMENT-ALIAS`).
 //! `run-ready` is process activation; `ready` is AppSpec dependency
 //! readiness, which the `process` app does not enable.
 //!
-//! **Canonical definition export** (contracts.md C8.6): `format` compiles
+//! **Canonical definition export** (ADR 0014): `format` compiles
 //! a `:definition` (any other role is `role_mismatch`) and prints its
 //! canonical declarations ([`pim_document::format`]): stdout by default
 //! (exactly the bytes), or a **new** file with `--out` (an existing path is
 //! `destination_not_empty`; temp file then no-clobber link, no lock file).
 //! The source is only read. Nothing else ever reformats a document.
 //!
-//! **App definitions** (P5, contracts.md C6.7 Option A): `app-compile`
+//! **App definitions** (P5, ADR 0014): `app-compile`
 //! compiles an EDN `:app-definition` to its canonical AppSpec TOML and
 //! prints exactly the TOML bytes on stdout, the `# app_hash H` line on
 //! stderr (JSON: `name`, `version`, `app_hash`, `source_sha256`,
@@ -51,7 +51,7 @@
 //! (`nonrepresentable_value` names any field with no EDN form).
 //! `--app-file` accepts `.edn` / `.pim` app-definitions as well as TOML.
 //!
-//! **Frozen stores** (P4, contracts.md C7.5, C10.5, C11): `freeze` restores
+//! **Frozen stores** (P4, ADR 0014): `freeze` restores
 //! an instance file (read under its lock, never written) verbatim into a
 //! persistent LadybugDB store directory DB; `restore` does the same for any
 //! instance document. Both run the full C11.3 check order; DB is a new

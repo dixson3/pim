@@ -36,7 +36,7 @@
 //! `readiness_beads_parity_*` tests.
 //!
 //! Blocking cycles are rejected at write, but a merge of two replicas can
-//! still produce one (ADR 0004). Parent propagation is cycle-safe: a node
+//! still produce one (ADR 0001: replicas merge by folding journals). Parent propagation is cycle-safe: a node
 //! reached again while its own blocked state is being computed contributes
 //! nothing, and every node on such a cycle is reported in
 //! [`ReadinessReport::cycles`].

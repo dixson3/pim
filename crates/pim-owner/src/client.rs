@@ -335,6 +335,26 @@ fn log_tail(path: &Path) -> String {
     lines.into_iter().rev().collect::<Vec<_>>().join(" | ")
 }
 
+/// The store refusal a started owner reported before exiting, read from the
+/// last line of its log (`pim-owner serve: [<code>] <message>`, written by
+/// `pim owner serve`). Only refusals the operator must resolve with a
+/// specific command are surfaced by code; anything else stays
+/// `owner_unavailable`.
+fn serve_refusal(path: &Path) -> Option<OwnerError> {
+    let text = std::fs::read_to_string(path).ok()?;
+    let rest = text
+        .lines()
+        .last()?
+        .strip_prefix(crate::cli::SERVE_ERROR_PREFIX)?;
+    let (code, message) = rest.strip_prefix('[')?.split_once("] ")?;
+    (code == "rebuild_required").then(|| OwnerError::Remote {
+        code: code.to_string(),
+        message: message.to_string(),
+        rule: None,
+        detail: None,
+    })
+}
+
 impl Client {
     /// Connect to the live owner of `store`, starting the configured owner
     /// executable if (and only if) no live owner holds the store.
@@ -376,6 +396,11 @@ impl Client {
             {
                 child = None;
                 if status.code() != Some(EXIT_ALREADY_OWNED) {
+                    if !status.success()
+                        && let Some(refusal) = serve_refusal(&paths.log)
+                    {
+                        return Err(refusal);
+                    }
                     return Err(OwnerError::OwnerUnavailable {
                         store: paths.store.clone(),
                         reason: format!(
@@ -575,7 +600,7 @@ impl Client {
     }
 
     /// The journal head captured at acceptance and the native applied head
-    /// read inside one snapshot (`None` for legacy stores).
+    /// read inside one snapshot (`None` when the owner reports none).
     pub fn heads(&mut self) -> Result<Option<WireHeads>> {
         self.typed(&Request::Heads)
     }

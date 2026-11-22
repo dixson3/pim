@@ -51,10 +51,10 @@ fn entries(p: &std::path::Path) -> Vec<String> {
 fn durable_commit_with_interrupted_checkpoint_resolves_exactly_once() {
     let dir = tempfile::tempdir().unwrap();
     let path = pending::pending_copy(dir.path(), "store", PENDING_CHILD);
-    let store = LadybugStore::open(&path, &pending::cfg()).unwrap();
+    let store = LadybugStore::open_detached(&path, &pending::cfg()).unwrap();
     assert!(pending::recovery_leftovers(&path).is_empty());
     let reference = dir.path().join("reference");
-    LadybugStore::create_from_events(
+    LadybugStore::create_detached_from_events(
         &reference,
         &pending::cfg(),
         &store.export().unwrap().events(),
@@ -105,7 +105,7 @@ fn unkeyed_unknown_outcome_is_never_replayed_across_recovery() {
     let dir = tempfile::tempdir().unwrap();
     let path = pending::pending_copy(dir.path(), "store", PENDING_CHILD);
     let base = {
-        let store = LadybugStore::open(&path, &pending::cfg()).unwrap();
+        let store = LadybugStore::open_detached(&path, &pending::cfg()).unwrap();
         let base = store.export().unwrap().events().len();
         store.inject_fault(Some(Fault::LostCommitAck));
         let mut s = store.session(ReplicaId::new("u")).unwrap();
@@ -123,7 +123,7 @@ fn unkeyed_unknown_outcome_is_never_replayed_across_recovery() {
         assert!(e.reconciliation().unwrap().contains("NOT retried"));
         base
     };
-    let store = LadybugStore::open(&path, &pending::cfg()).unwrap();
+    let store = LadybugStore::open_detached(&path, &pending::cfg()).unwrap();
     let events = store.export().unwrap().events();
     assert_eq!(events.len(), base + 1, "exactly one copy, no replay");
     assert!(store.verify().unwrap().mismatched.is_empty());

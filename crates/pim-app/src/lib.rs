@@ -2,7 +2,7 @@
 //! language bindings.
 //!
 //! Store/namespace/app resolution ([`store`], [`config`]), the generic verbs
-//! ([`node`], [`dag`], [`app`], [`ref_cmd`], [`formula`], [`init`],
+//! ([`node`], [`dag`], [`app`], [`ref_cmd`], [`init`],
 //! [`prime`]), the `[[commands]]` runner ([`appcmd`]), the builtin registry
 //! ([`builtins`]) and the JSON envelope ([`envelope`]). Every verb returns
 //! `Result<(Value, String)>`: the envelope `data` payload and its human
@@ -32,7 +32,6 @@ pub mod dag;
 pub mod doccmd;
 pub mod document;
 pub mod envelope;
-pub mod formula;
 pub mod graph;
 pub mod init;
 pub mod invoke;

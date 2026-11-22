@@ -9,7 +9,7 @@
     "ok": true,
     "values": {
       "contract.name": "pim-plan-contract",
-      "contract.version": 1,
+      "contract.version": 2,
       "format": "pim-capabilities"
     }
   },

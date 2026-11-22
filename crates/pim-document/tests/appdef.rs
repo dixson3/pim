@@ -1,5 +1,5 @@
-//! P5: `:app-definition` documents (contracts.md C5.1, C6.7 Option A, B-3
-//! option c): compile, canonical TOML, canonical export, round trips and
+//! P5: `:app-definition` documents (ADR 0014):
+//! compile, canonical TOML, canonical export, round trips and
 //! refusals. Deterministic; no file other than fixtures is read.
 
 mod common;
@@ -214,7 +214,7 @@ fn bundled_edn_defaults_equal_the_previous_toml() {
     }
 }
 
-/// The historical raw-TOML hashes (ADR 0012 over the pre-EDN bytes) are
+/// The historical raw-TOML hashes (ADR 0003 over the pre-EDN bytes) are
 /// still what the compatibility files hash to: stores and documents pinned
 /// to them keep their meaning.
 #[test]

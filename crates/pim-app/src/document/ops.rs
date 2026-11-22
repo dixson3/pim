@@ -1,4 +1,4 @@
-//! Runtime operations on an instance (contracts.md C8.1): `claim`, `close`
+//! Runtime operations on an instance (ADR 0014): `claim`, `close`
 //! (complete) and `reopen` through the bound app's `[[commands]]`; prop
 //! set/unset (non-reserved, status through the app's transitions) and label
 //! add/remove through the same pinned dispatch as `pim node update`; plus

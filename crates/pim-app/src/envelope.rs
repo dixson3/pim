@@ -25,7 +25,7 @@ pub enum Envelope {
         data: Value,
         /// The durable command receipt of a mutating command on a
         /// journal-authority store ([`receipt_json`]); absent for reads,
-        /// legacy stores and transport backends.
+        /// stores without a command journal and transport backends.
         #[serde(skip_serializing_if = "Option::is_none")]
         command: Option<Value>,
     },

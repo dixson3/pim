@@ -1,6 +1,6 @@
 //! `pim graph mount` / `pim graph mounts`: load a pinned `:definition`
 //! document into a populated store, additively and idempotently
-//! ([ADR 0015](../../../docs/adr/0015-definition-mounts.md)).
+//! (ADR 0015).
 //!
 //! Author: James Dixson (`dixson3`). License: MIT.
 //!
@@ -8,7 +8,7 @@
 //! of the open store under a mount name `NAME`:
 //!
 //! * **Content identity.** [`pim_document::mount_digest`]: the semantic
-//!   hash (§L.5) of the definition with its app pinned to the resolved app
+//!   hash (ADR 0015) of the definition with its app pinned to the resolved app
 //!   hash. It does not depend on `NAME`.
 //! * **Collision-safe aliases.** Every node and edge alias `A` becomes
 //!   `NAME#A`. `NAME` is a declaration alias and declaration aliases never
@@ -37,8 +37,13 @@
 //! import and namespace binding (when the namespace is unbound) and every
 //! node, label, edge and ref commit together or not at all.
 //!
+//! **Reserved record.** Only a mount writes `pim-mount:` labels and
+//! `pim-alias:NAME#A` aliases: every other validated verb and app command
+//! refuses to add or remove them (`reserved_label`, envelope
+//! `invalid_args`). Raw writes are outside the guarantee.
+//!
 //! **Runs.** A mount only creates nodes and edges between them, through
-//! [`crate::process::guarded_apply`]. It never changes an earlier mount, so a
+//! [`crate::process::guarded_apply`]'s checks. It never changes an earlier mount, so a
 //! run started from one revision keeps its pinned definition when another
 //! revision is mounted.
 
@@ -459,7 +464,7 @@ fn mount(args: &MountArgs, cx: &mut Context) -> Result<(Value, String)> {
     let ids = with_store!(&mut cx.handle.opened, s => -> Result<Vec<NodeId>> {
         let ids = s.predict_create_ids(&ns, &plan.create_mutations())?;
         let muts = plan.mutations(&ids).map_err(|e| Error::Internal(e.to_string()))?;
-        let report = crate::process::guarded_apply(s, &ns, muts)?;
+        let report = crate::process::guarded_apply_mount(s, &ns, muts)?;
         if report.created != ids {
             return Err(Error::Internal("applied ids differ from predicted ids".into()));
         }

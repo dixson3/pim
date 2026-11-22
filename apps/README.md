@@ -8,7 +8,7 @@
 | [process.app.edn](process.app.edn) | Process definitions, runs and task attempts |
 | [_config.app.edn](_config.app.edn) | Internal namespace for app definitions, bindings and settings |
 
-`pim-document` embeds these definitions and compiles each one to canonical AppSpec TOML. The `blake2b-256` digest of the compiled bytes identifies the stored app. A namespace binding pins those bytes. Updating a bundled definition affects fresh imports. See the [app architecture decision](../docs/adr/0003-open-kind-and-appspec.md).
+`pim-document` embeds these definitions and compiles each one to canonical AppSpec TOML. The `blake2b-256` digest of the compiled bytes identifies the stored app. A namespace binding pins those bytes. Updating a bundled definition affects fresh imports. See the app architecture decision (ADR 0003).
 
 ## Exchange an app
 

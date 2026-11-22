@@ -69,10 +69,9 @@ pub fn fork(global: &GlobalArgs, cwd: &Path, file: &Path) -> Result<(Value, Stri
 /// directory, in journal order, read without an owner (ADR 0020).
 pub fn offline_events(path: &Path) -> Result<Vec<pim_core::Iota>> {
     if path.is_dir() {
-        if LadybugStore::is_journal_store(path) {
-            return Ok(LadybugStore::read_journal_export(path)?.0.events());
-        }
-        return Ok(LadybugStore::read_export(path, &EngineConfig::default())?.events());
+        // Read-only: one captured head of the command journal. A retired
+        // native-authoritative store is refused with `unsupported`.
+        return Ok(LadybugStore::read_journal_export(path)?.0.events());
     }
     pim_document::check_extension(path).map_err(invalid)?;
     let backup = decode(&std::fs::read(path)?)?;

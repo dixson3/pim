@@ -290,6 +290,23 @@ fn doc_subcommands_smoke() {
         (code.as_str(), dcode.as_str()),
         ("invalid_args", "role_mismatch")
     );
+    // `:repeat` is checked at compile time (ADR 0018): `invalid_repeat`.
+    let rounds = std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/tutorial/review-rounds.edn"),
+    )
+    .unwrap();
+    let bad_repeat = rounds.replace(
+        ":repeat {:max_rounds 3 :independent true}",
+        ":repeat {:max_rounds 0 :bogus 1}",
+    );
+    assert_ne!(bad_repeat, rounds);
+    std::fs::write(&bad, bad_repeat).unwrap();
+    let (code, _, _, v) = err(&["validate", s(&bad)]);
+    assert_eq!(code, "invalid_args", "{v}");
+    assert_eq!(
+        v["error"]["details"]["diagnostics"][0]["rule"], "invalid_repeat",
+        "{v}"
+    );
     let toml = dir.path().join("x.toml");
     std::fs::write(&toml, "x").unwrap();
     let (code, dcode, _, _) = err(&["validate", s(&toml)]);
@@ -666,7 +683,7 @@ fn p4_concurrent_frozen_claimers_exactly_one_wins() {
         );
         assert!(
             !db.join(pim_ladybug::envelope::ENVELOPE_FILE).exists(),
-            "not a legacy native-authoritative store"
+            "no native envelope at the store root"
         );
         let (export, _head) = pim_ladybug::LadybugStore::read_journal_export(&db).unwrap();
         let claims = export

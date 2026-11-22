@@ -76,7 +76,7 @@ fn tree(root: &Path) -> BTreeMap<PathBuf, String> {
 
 /// Create a valid store with one committed node, closed again.
 fn make_store(path: &Path) -> String {
-    let store = LadybugStore::create(path, &cfg()).unwrap();
+    let store = LadybugStore::create_detached(path, &cfg()).unwrap();
     let mut s = store.session(ReplicaId::new("r")).unwrap();
     s.apply(
         &Namespace::new("local"),
@@ -102,7 +102,7 @@ fn write_envelope_value(store: &Path, v: &serde_json::Value) {
 /// unchanged afterwards.
 fn refused_unchanged(path: &Path, watch: &Path, check: impl Fn(&Error) -> bool) -> Error {
     let before = tree(watch);
-    let err = LadybugStore::open(path, &cfg()).unwrap_err();
+    let err = LadybugStore::open_detached(path, &cfg()).unwrap_err();
     assert!(
         check(&err),
         "unexpected refusal for {}: {err:?}",
@@ -110,7 +110,7 @@ fn refused_unchanged(path: &Path, watch: &Path, check: impl Fn(&Error) -> bool) 
     );
     assert_eq!(tree(watch), before, "refusal modified {}", watch.display());
     // Refusals are stable: a second attempt refuses the same way.
-    let again = LadybugStore::open(path, &cfg()).unwrap_err();
+    let again = LadybugStore::open_detached(path, &cfg()).unwrap_err();
     assert_eq!(again.to_string(), err.to_string());
     assert_eq!(tree(watch), before);
     err
@@ -133,7 +133,10 @@ fn created_store_is_published_admitted_and_reopens() {
 
     let admitted = envelope::inspect(&path).unwrap();
     let lock = pim_ladybug::native::lock();
-    assert_eq!(admitted.envelope.format, envelope::ENVELOPE_FORMAT);
+    assert_eq!(
+        admitted.envelope.format,
+        envelope::MATERIALIZED_ENVELOPE_FORMAT
+    );
     assert_eq!(admitted.envelope.store_uuid, uuid);
     assert_eq!(
         admitted.envelope.native_storage_version,
@@ -144,7 +147,7 @@ fn created_store_is_published_admitted_and_reopens() {
     assert_eq!(header.database_id, admitted.envelope.native_database_id);
     assert_eq!(header.storage_version, 49);
 
-    let store = LadybugStore::open(&path, &cfg()).unwrap();
+    let store = LadybugStore::open_detached(&path, &cfg()).unwrap();
     assert_eq!(store.store_uuid(), uuid);
     assert_eq!(store.metadata().unwrap()["store_uuid"], uuid);
     assert_eq!(store.metadata().unwrap()["schema_version"], "1");
@@ -169,7 +172,7 @@ fn symlinked_store_root_resolves_to_the_canonical_store() {
     let uuid = make_store(&real);
     let alias = dir.path().join("alias");
     symlink(&real, &alias).unwrap();
-    let store = LadybugStore::open(&alias, &cfg()).unwrap();
+    let store = LadybugStore::open_detached(&alias, &cfg()).unwrap();
     assert_eq!(store.store_uuid(), uuid);
     assert_eq!(
         store.location(),
@@ -178,10 +181,10 @@ fn symlinked_store_root_resolves_to_the_canonical_store() {
     // The alias and the real path are one store: a second Database object
     // in this process is refused (the native lock only covers other
     // processes).
-    let err = LadybugStore::open(&real, &cfg()).unwrap_err();
+    let err = LadybugStore::open_detached(&real, &cfg()).unwrap_err();
     assert!(matches!(err, Error::AlreadyOpen { .. }), "{err:?}");
     drop(store);
-    LadybugStore::open(&real, &cfg()).unwrap();
+    LadybugStore::open_detached(&real, &cfg()).unwrap();
 }
 
 // ---- creation refusals ----------------------------------------------------------
@@ -200,7 +203,7 @@ fn create_never_adopts_or_clobbers_an_existing_path() {
 
     let before = tree(dir.path());
     for p in [&file, &empty, &existing, &link] {
-        let err = LadybugStore::create(p, &cfg()).unwrap_err();
+        let err = LadybugStore::create_detached(p, &cfg()).unwrap_err();
         assert!(
             matches!(err, Error::PathExists { .. }),
             "{}: {err:?}",
@@ -219,7 +222,7 @@ fn create_never_adopts_or_clobbers_an_existing_path() {
 
     // A missing parent is an error and creates nothing.
     let deep = dir.path().join("no/such/parent/store");
-    assert!(LadybugStore::create(&deep, &cfg()).is_err());
+    assert!(LadybugStore::create_detached(&deep, &cfg()).is_err());
     assert!(!dir.path().join("no").exists());
 }
 
@@ -356,7 +359,7 @@ fn newer_or_incompatible_formats_are_refused_unchanged() {
 
     // Positive control: restoring the envelope makes the store admissible.
     write_envelope_value(&path, &good);
-    LadybugStore::open(&path, &cfg()).unwrap();
+    LadybugStore::open_detached(&path, &cfg()).unwrap();
 }
 
 #[test]
@@ -411,7 +414,7 @@ fn truncated_corrupt_and_swapped_databases_are_refused_unchanged() {
 
     // Positive control: original bytes restored -> admissible again.
     fs::write(path.join(ENVELOPE_FILE), &original_env).unwrap();
-    LadybugStore::open(&path, &cfg()).unwrap();
+    LadybugStore::open_detached(&path, &cfg()).unwrap();
 }
 
 #[test]
@@ -468,7 +471,7 @@ fn symlinked_or_irregular_components_are_refused_unchanged() {
     });
 
     // Positive control: all components restored.
-    LadybugStore::open(&path, &cfg()).unwrap();
+    LadybugStore::open_detached(&path, &cfg()).unwrap();
 }
 
 #[test]
@@ -497,7 +500,7 @@ fn recovery_pending_store_is_admitted_and_recovered_not_refused() {
     // Byte-level admission does not depend on native recovery state.
     let admitted = envelope::inspect(&path).unwrap();
     assert!(pim_ladybug::recovery::recovery_pending(&admitted.database).unwrap());
-    let store = LadybugStore::open(&path, &cfg()).unwrap();
+    let store = LadybugStore::open_detached(&path, &cfg()).unwrap();
     assert!(pending::recovery_leftovers(&path).is_empty());
     assert_eq!(
         store.export().unwrap().events().len(),
@@ -534,7 +537,7 @@ fn irregular_recovery_artifacts_are_refused_unchanged() {
         fs::remove_dir(&shadow).unwrap();
     }
     // Restored: recovers normally.
-    LadybugStore::open(&path, &cfg()).unwrap();
+    LadybugStore::open_detached(&path, &cfg()).unwrap();
 }
 
 #[test]
@@ -576,12 +579,10 @@ fn malformed_or_foreign_recovery_intents_are_refused_unchanged() {
     fs::write(&intent, serde_json::to_vec(&own).unwrap()).unwrap();
     let e = refused_unchanged(&path, dir.path(), |e| matches!(e, Error::Corrupt { .. }));
     assert!(e.to_string().contains("recovery intent"), "{e}");
-    let e = LadybugStore::read_export(&path, &cfg()).unwrap_err();
-    assert_eq!(e.code(), "recovery_pending", "{e}");
 
     // Removing the intent restores an ordinary store.
     fs::remove_file(&intent).unwrap();
-    LadybugStore::open(&path, &cfg()).unwrap();
+    LadybugStore::open_detached(&path, &cfg()).unwrap();
 }
 
 #[test]
@@ -592,7 +593,7 @@ fn stale_recovery_staging_without_intent_does_not_block_open() {
     let stale = path.join(".pim-recovery-0badc0de");
     fs::create_dir(&stale).unwrap();
     fs::write(stale.join(DATABASE_FILE), b"partial").unwrap();
-    let store = LadybugStore::open(&path, &cfg()).unwrap();
+    let store = LadybugStore::open_detached(&path, &cfg()).unwrap();
     assert_eq!(store.records().unwrap().len(), 1);
 }
 
@@ -634,19 +635,19 @@ fn journal_authority_store_is_admitted_only_by_its_own_constructor() {
             pim_ladybug::schema::MATERIALIZED_FORMAT_NAME
         );
     }
-    // The legacy constructor never opens a journal-authority root...
+    // Native-directory admission never opens a journal-authority root...
     refused_unchanged(&jpath, &jpath, |e| {
         matches!(e, Error::JournalAuthorityStore { .. })
     });
-    // ...nor its derived materialization as a native-authoritative store.
+    // ...and the journal-authority constructor never adopts a native
+    // directory (its own materialization) as a store root.
     let native = jpath.join(envelope::NATIVE_DIR);
-    refused_unchanged(&native, &jpath, |e| {
-        matches!(e, Error::WrongAuthority { .. })
-    });
+    let before = tree(&jpath);
     assert!(matches!(
-        LadybugStore::read_export(&native, &cfg()),
+        LadybugStore::open_journal(&native, &cfg()),
         Err(Error::WrongAuthority { .. })
     ));
+    assert_eq!(tree(&jpath), before);
     // create_journal never clobbers.
     let before = tree(&jpath);
     assert!(matches!(
@@ -657,21 +658,45 @@ fn journal_authority_store_is_admitted_only_by_its_own_constructor() {
 }
 
 #[test]
-fn legacy_native_authoritative_stores_are_never_adopted_as_journal_stores() {
+fn retired_native_authoritative_stores_are_refused_unchanged() {
     let dir = tempfile::tempdir().unwrap();
+    // The retired layout: `pim-store.json` with format `pim-ladybug-store`
+    // and the database at the store root, no command journal.
     let legacy = dir.path().join("legacy");
     make_store(&legacy);
+    let mut env = read_envelope(&legacy);
+    env["format"] = serde_json::json!(envelope::RETIRED_ENVELOPE_FORMAT);
+    write_envelope_value(&legacy, &env);
+    assert!(envelope::is_retired_store(&legacy));
     let before = tree(&legacy);
+    let retired = |e: &Error| {
+        assert!(matches!(e, Error::RetiredFormat { .. }), "{e:?}");
+        assert_eq!(e.code(), "unsupported");
+        let m = e.to_string();
+        assert!(
+            m.contains("pim-ladybug-store") && m.contains("retired"),
+            "{m}"
+        );
+    };
     for _ in 0..2 {
-        let e = LadybugStore::open_journal(&legacy, &cfg()).unwrap_err();
-        assert!(matches!(e, Error::WrongAuthority { .. }), "{e:?}");
-        let e = LadybugStore::rebuild_native(&legacy, &cfg()).unwrap_err();
-        assert!(matches!(e, Error::WrongAuthority { .. }), "{e:?}");
+        retired(&envelope::inspect(&legacy).unwrap_err());
+        retired(&LadybugStore::open_detached(&legacy, &cfg()).unwrap_err());
+        retired(&LadybugStore::open_journal(&legacy, &cfg()).unwrap_err());
+        retired(&LadybugStore::rebuild_native(&legacy, &cfg()).unwrap_err());
+        retired(&LadybugStore::read_journal_export(&legacy).unwrap_err());
+        retired(&LadybugStore::backup_authority_at(&legacy).unwrap_err());
         assert!(LadybugStore::journal_request_status_at(&legacy, "x").is_err());
     }
-    assert_eq!(tree(&legacy), before, "legacy store bytes changed");
-    // Positive control: the legacy store still opens on its own path.
-    LadybugStore::open(&legacy, &cfg()).unwrap();
+    assert_eq!(tree(&legacy), before, "retired store bytes changed");
+    // A detached native directory is not a store root either.
+    let detached = dir.path().join("detached");
+    make_store(&detached);
+    let before = tree(&detached);
+    assert!(matches!(
+        LadybugStore::open_journal(&detached, &cfg()),
+        Err(Error::WrongAuthority { .. })
+    ));
+    assert_eq!(tree(&detached), before);
     // Absent / empty / foreign paths are refused by the journal path too.
     assert!(matches!(
         LadybugStore::open_journal(dir.path().join("absent"), &cfg()),

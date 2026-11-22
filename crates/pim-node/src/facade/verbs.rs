@@ -200,7 +200,8 @@ impl Pim {
     /// committed on a journal-authority store (the CLI envelope's `command`
     /// member: `{status: "committed_applied", journal_id, command_id, head:
     /// {sequence, id}, request, event_count}`), or `None` when the last call
-    /// committed nothing (a read, a failure, a legacy store). A committed
+    /// committed nothing (a read, a failure, a store without a command
+    /// journal). A committed
     /// but not yet materialized command is reported as an error with code
     /// `committed_pending` and its receipt in `details.command`.
     pub fn last_command(&self) -> Option<&Value> {
@@ -236,8 +237,9 @@ impl Pim {
 
     /// `pim init --app <app>` in `dir` (relative to the handle's `cwd`):
     /// import `app` (a shipped name or a `file:` DSN for an EDN app definition under `dir`), create and
-    /// bind the handle's namespace and make it the default; writes
-    /// `.pim/pim.json` under `dir`. `args` = `{force?: bool, by?: string}`.
+    /// bind the handle's namespace and make it the default. Writes
+    /// `.pim/pim.json` under `dir` only when the CLI would (not inside a Git
+    /// repository using the discovered shared store). `args` = `{force?: bool, by?: string}`.
     pub fn init(&mut self, dir: &str, app: &str, args: Value) -> Result<Value> {
         let args: InitArgs = from_value(args)?;
         let dir = absolutize(Path::new(dir), &self.cx.cwd);

@@ -481,7 +481,7 @@ fn appspec_guidance_app_mutation_table() {
     assert_eq!(covered.len(), 9, "{covered:?}");
 }
 
-/// Known R4 gap, pinned so ADR 0007 stays honest: the TOML validator does
+/// Known R4 gap, pinned so the gap stays visible: the TOML validator does
 /// not require a scope label, nor that a superseded node's status follows.
 #[test]
 fn appspec_guidance_app_inexpressible_rules_are_accepted() {
@@ -669,8 +669,8 @@ fn appspec_provenance_app_mutation_table() {
     assert_eq!(covered.len(), 10, "{covered:?}");
 }
 
-/// Known R4 gaps for provenance, pinned (ADR 0007 lists them and
-/// `crates/pim-rules-probe` re-expresses them): the TOML validator accepts a
+/// Known R4 gaps for provenance, pinned (`crates/pim-rules-probe`
+/// re-expresses them): the TOML validator accepts a
 /// non-numeric or out-of-range confidence, a cites edge to a source with no
 /// ExternalRef, one evidence both supporting and refuting one claim, and
 /// accepting a claim that has no support.

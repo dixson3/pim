@@ -1,4 +1,4 @@
-//! Process runs on an instance (P6; contracts.md C12, decisions-P6.md):
+//! Process runs on an instance (P6; ADR 0014, decisions-P6.md):
 //! thin wrappers that run the bound app's `process` builtin through the
 //! pinned [`Instance::dispatch_as`], exactly as `pim run ...` does on an
 //! opened store. Every write is one atomic apply, so document files,

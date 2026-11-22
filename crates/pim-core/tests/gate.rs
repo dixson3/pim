@@ -532,18 +532,7 @@ statuses = ["pending", "resolved"]
 }
 
 #[test]
-fn gate_spec_from_formula_parts() {
-    let h = GateSpec::from_formula_parts("human", None, None, &["a".into(), "b".into()]).unwrap();
-    assert_eq!(h.composition, Composition::Any);
-    assert_eq!(h.conditions.len(), 2);
-    let c = GateSpec::from_formula_parts("command", Some("make"), None, &[]).unwrap();
-    assert_eq!(c.conditions[0].command.as_deref(), Some("make"));
-    let t = GateSpec::from_formula_parts("timer", None, Some("2h"), &[]).unwrap();
-    assert_eq!(t.conditions[0].after_ms, Some(7_200_000));
-    let e = GateSpec::from_formula_parts("external", Some("run-1"), None, &[]).unwrap();
-    assert_eq!(e.conditions[0].kind, GateKind::External);
-    assert!(GateSpec::from_formula_parts("auto", None, None, &[]).is_err());
-    assert!(GateSpec::from_formula_parts("command", None, None, &[]).is_err());
+fn gate_duration_parsing() {
     assert_eq!(gate::parse_duration_ms("500ms").unwrap(), 500);
     assert_eq!(gate::parse_duration_ms("30").unwrap(), 30_000);
     assert!(gate::parse_duration_ms("3w").is_err());

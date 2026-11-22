@@ -1,5 +1,18 @@
-//! [`LadybugStore`]: the authoritative journal and the rebuildable graph in
-//! one LadybugDB database, committed together in one native transaction.
+//! [`LadybugStore`]: the LadybugDB graph of a PIM store and the sessions
+//! that read and write it.
+//!
+//! A persistent store is a journal-authority store (ADR 0001, ADR 0006):
+//! an accepted command is published to the command journal first and then
+//! applied to the native graph in a separate native transaction. The
+//! journal protocol, command outcomes, freshness and the isolated native
+//! rebuild live in the `authority` submodule. A failure between publication
+//! and application leaves the command committed and pending.
+//!
+//! [`LadybugStore::memory`] is a process-local store without a command
+//! journal: its events and graph rows commit in one native transaction
+//! (the single-transaction commit described below). It has no on-disk
+//! form. The persistent store format that worked this way is retired and
+//! refused at admission ([`Error::RetiredFormat`]).
 //!
 //! # Publication boundary
 //!
@@ -20,7 +33,8 @@
 //!   transaction-owned overlay of the touched [`NodeRecord`]s only (never a
 //!   full graph copy), layered over committed native reads. A rejected batch
 //!   restores the overlay exactly. Savepoints snapshot the overlay.
-//! * `commit` writes, in **one native write transaction**: the original
+//! * `commit` of a store without a command journal writes, in **one native
+//!   write transaction**: the original
 //!   events (identity-checked), namespace clocks, the changed graph rows of
 //!   every touched record (visible state AND hidden merge state, native
 //!   adjacency), the commit record and the request receipt. Only after the
@@ -39,8 +53,8 @@
 //!
 //! There is no permanent Rust [`pim_core::Projection`] on this path: reads
 //! are served from native tables. A transient projection exists only inside
-//! [`LadybugStore::rebuild`] / [`LadybugStore::verify`] (built from the
-//! journal, compared, dropped).
+//! [`LadybugStore::verify`] and the isolated native rebuild (built from the
+//! events, compared, dropped).
 //!
 //! Triggers ([`pim_core::trigger`]) are not dispatched by Ladybug sessions
 //! (they remain a reference-`Store` feature); front-end routing is a later
@@ -61,7 +75,9 @@ use pim_core::{
 };
 
 use crate::codec;
-use crate::engine::{EngineConfig, wal_path};
+use crate::engine::EngineConfig;
+#[cfg(feature = "fault-injection")]
+use crate::engine::wal_path;
 use crate::envelope::{self, Admitted, Envelope};
 use crate::error::{Error, Result};
 use crate::native::{self, NativeIdentity};
@@ -217,17 +233,6 @@ pub struct ImportReport {
     pub duplicates: usize,
 }
 
-/// Result of [`LadybugStore::rebuild`].
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct RebuildReport {
-    /// Events replayed.
-    pub events: usize,
-    /// Records written.
-    pub records: usize,
-    /// True if the previous graph state already equalled the rebuild.
-    pub previous_matched: bool,
-}
-
 /// Result of [`LadybugStore::verify`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct VerifyReport {
@@ -329,8 +334,8 @@ pub struct LadybugStore {
     policy: MergeTable,
     writer: WriterLock,
     writer_timeout: Mutex<std::time::Duration>,
-    /// Journal-authority stores: the authoritative command journal. `None`
-    /// for legacy native-authoritative stores.
+    /// The authoritative command journal. `None` for a store without one
+    /// ([`LadybugStore::memory`] and test-only detached native directories).
     authority: Option<authority::Authority>,
     _registration: Option<Registration>,
     #[cfg(feature = "fault-injection")]
@@ -385,13 +390,8 @@ fn write_txn<T>(repo: &Repo<'_, '_>, f: impl FnOnce(&Repo<'_, '_>) -> Result<T>)
 
 /// The database's `PimStoreMeta` must equal the envelope.
 fn check_meta(meta: &BTreeMap<String, String>, env: &Envelope, database: &Path) -> Result<()> {
-    let format = if env.format == envelope::MATERIALIZED_ENVELOPE_FORMAT {
-        schema::MATERIALIZED_FORMAT_NAME
-    } else {
-        schema::FORMAT_NAME
-    };
     let want = [
-        (keys::FORMAT, format.to_string()),
+        (keys::FORMAT, schema::MATERIALIZED_FORMAT_NAME.to_string()),
         (
             keys::SCHEMA_VERSION,
             schema::STORE_SCHEMA_VERSION.to_string(),
@@ -489,7 +489,7 @@ impl LadybugStore {
         let identity = native::verify_linked()?;
         let db = Database::in_memory(system(config))?;
         let store_uuid = envelope::random_id()?;
-        init_schema(&db, &store_uuid, &identity)?;
+        init_schema(&db, &store_uuid, &identity, schema::FORMAT_NAME)?;
         Ok(Self {
             db,
             location: Location::Memory,
@@ -508,15 +508,24 @@ impl LadybugStore {
         })
     }
 
-    /// Create and publish a new persistent store at absent `path` (see
-    /// [`crate::envelope`] for the crash-safe publication protocol), then
-    /// open it through admission.
-    pub fn create(path: impl AsRef<Path>, config: &EngineConfig) -> Result<Self> {
-        Self::create_with_policy(path, config, MergeTable::new())
+    /// Test-only: create and publish a **detached native directory** at
+    /// absent `path` (see [`crate::envelope`] for the crash-safe publication
+    /// protocol), then open it through admission. A detached native
+    /// directory has the layout and envelope of a journal-authority store's
+    /// `native/` directory but no command journal beside it; it exists so
+    /// the admission, recovery and native-transaction machinery shared with
+    /// journal-authority stores can be exercised directly. It is not a
+    /// store: the owner and the journal-authority constructors refuse it.
+    #[cfg(feature = "fault-injection")]
+    #[doc(hidden)]
+    pub fn create_detached(path: impl AsRef<Path>, config: &EngineConfig) -> Result<Self> {
+        Self::create_detached_with_policy(path, config, MergeTable::new())
     }
 
-    /// [`LadybugStore::create`] with a merge table.
-    pub fn create_with_policy(
+    /// [`LadybugStore::create_detached`] with a merge table.
+    #[cfg(feature = "fault-injection")]
+    #[doc(hidden)]
+    pub fn create_detached_with_policy(
         path: impl AsRef<Path>,
         config: &EngineConfig,
         policy: MergeTable,
@@ -528,7 +537,12 @@ impl LadybugStore {
             let store_uuid = envelope::random_id()?;
             {
                 let db = Database::new(&db_path, system(config))?;
-                init_schema(&db, &store_uuid, &identity)?;
+                init_schema(
+                    &db,
+                    &store_uuid,
+                    &identity,
+                    schema::MATERIALIZED_FORMAT_NAME,
+                )?;
                 Connection::new(&db)?.query("CHECKPOINT")?;
             }
             if wal_path(&db_path).exists() {
@@ -545,35 +559,34 @@ impl LadybugStore {
                 now_ms(),
             ))
         })?;
-        Self::open_with_policy(path, config, policy)
+        Self::open_detached_with_policy(path, config, policy)
     }
 
-    /// Open an existing persistent store through safe-open admission
+    /// Test-only: open a detached native directory
+    /// ([`LadybugStore::create_detached`]) through safe-open admission
     /// ([`envelope::inspect`]); every refusal leaves the bytes unchanged.
-    pub fn open(path: impl AsRef<Path>, config: &EngineConfig) -> Result<Self> {
-        Self::open_with_policy(path, config, MergeTable::new())
+    #[cfg(feature = "fault-injection")]
+    #[doc(hidden)]
+    pub fn open_detached(path: impl AsRef<Path>, config: &EngineConfig) -> Result<Self> {
+        Self::open_detached_with_policy(path, config, MergeTable::new())
     }
 
-    /// [`LadybugStore::open`] with a merge table.
-    pub fn open_with_policy(
+    /// [`LadybugStore::open_detached`] with a merge table.
+    #[cfg(feature = "fault-injection")]
+    #[doc(hidden)]
+    pub fn open_detached_with_policy(
         path: impl AsRef<Path>,
         config: &EngineConfig,
         policy: MergeTable,
     ) -> Result<Self> {
-        Self::open_native_store(path.as_ref(), config, policy, envelope::ENVELOPE_FORMAT)
+        Self::open_native_store(path.as_ref(), config, policy)
     }
 
-    /// Open a native store directory whose envelope format must be `want`
-    /// ([`envelope::ENVELOPE_FORMAT`] for legacy native-authoritative
-    /// stores, [`envelope::MATERIALIZED_ENVELOPE_FORMAT`] for the derived
-    /// materialization of a journal-authority store). The authority model
-    /// is checked from bytes before any recovery or writable open.
-    fn open_native_store(
-        path: &Path,
-        config: &EngineConfig,
-        policy: MergeTable,
-        want: &str,
-    ) -> Result<Self> {
+    /// Open a native directory (the derived materialization of a
+    /// journal-authority store) through safe-open admission. The envelope
+    /// format is checked from bytes before any recovery or writable open;
+    /// a retired native-authoritative store is refused there.
+    fn open_native_store(path: &Path, config: &EngineConfig, policy: MergeTable) -> Result<Self> {
         let identity = native::verify_linked()?;
         // Admission. An interrupted recovery publication is completed
         // (roll-forward) under this process's registration and the
@@ -597,20 +610,6 @@ impl LadybugStore {
                 (admitted, registration)
             }
         };
-        if admitted.envelope.format != want {
-            return Err(Error::WrongAuthority {
-                path: path.to_path_buf(),
-                reason: if want == envelope::ENVELOPE_FORMAT {
-                    "this is the derived native materialization of a journal-authority store; \
-                     it is never opened as a native-authoritative store"
-                        .into()
-                } else {
-                    "this is a legacy native-authoritative store; it is never adopted, \
-                     migrated or reinterpreted as a journal materialization"
-                        .into()
-                },
-            });
-        }
         // A recovery-pending store (frozen WAL / shadow file present, by
         // file presence) cannot be opened read-only by the native engine.
         // Recover an isolated copy, validate it against the envelope and
@@ -662,7 +661,8 @@ impl LadybugStore {
         })
     }
 
-    /// Create and publish a new persistent store at absent `path` that
+    /// Test-only: create and publish a detached native directory
+    /// ([`LadybugStore::create_detached`]) at absent `path` that
     /// already holds `iotas` (original events, imported unchanged — see
     /// [`LadybugStore::import_events`]). The store is built and filled in a
     /// private staging directory and published with the crash-safe
@@ -674,7 +674,9 @@ impl LadybugStore {
     /// `before_publish` runs after the import committed inside the staging
     /// store and before publication (test fault point); its error aborts
     /// the publication.
-    pub fn create_from_events(
+    #[cfg(feature = "fault-injection")]
+    #[doc(hidden)]
+    pub fn create_detached_from_events(
         path: impl AsRef<Path>,
         config: &EngineConfig,
         iotas: &[Iota],
@@ -688,7 +690,12 @@ impl LadybugStore {
             let store_uuid = envelope::random_id()?;
             {
                 let db = Database::new(&db_path, system(config))?;
-                init_schema(&db, &store_uuid, &identity)?;
+                init_schema(
+                    &db,
+                    &store_uuid,
+                    &identity,
+                    schema::MATERIALIZED_FORMAT_NAME,
+                )?;
                 let tmp = LadybugStore {
                     db,
                     location: Location::Persistent(staging.to_path_buf()),
@@ -724,70 +731,6 @@ impl LadybugStore {
             ))
         })?;
         Ok(report.unwrap_or_default())
-    }
-
-    /// A consistent export of the existing persistent store at `path`
-    /// read through a **read-only** native open after safe-open admission
-    /// ([`envelope::inspect`] and the database-metadata check). Never opens
-    /// the database writable and never modifies its bytes. The caller must
-    /// hold the store's exclusive lifetime lock (no owner running): a
-    /// read-only object is not a coherent view of a store with a live
-    /// writer.
-    pub fn read_export(path: impl AsRef<Path>, config: &EngineConfig) -> Result<Export> {
-        native::verify_linked()?;
-        let admitted: Admitted = envelope::inspect(path.as_ref())?;
-        if admitted.envelope.format != envelope::ENVELOPE_FORMAT {
-            return Err(Error::WrongAuthority {
-                path: path.as_ref().to_path_buf(),
-                reason: "a derived journal materialization is not an event export source; \
-                         export from the command journal"
-                    .into(),
-            });
-        }
-        let _registration = Registration::claim(&admitted.canonical)?;
-        // A recovery-pending store is exported from a private recovered
-        // copy outside the store (validated metadata); the store's bytes
-        // are never modified and nothing is published.
-        let private = if recovery::recovery_pending(&admitted.database)? {
-            let env = admitted.envelope.clone();
-            Some(recovery::private_copy(&admitted, &|staged: &Path| {
-                validate_recovered(staged, config, &env, None)
-            })?)
-        } else {
-            None
-        };
-        let source = private
-            .as_ref()
-            .map_or(admitted.database.clone(), |p| p.database.clone());
-        let ro = Database::new(&source, system(config).read_only(true))?;
-        let conn = Connection::new(&ro)?;
-        let (meta, events, lamport) = read_txn(&Repo::new(&conn), |r| {
-            Ok((r.metadata()?, r.events(None)?, r.committed_lamport()?))
-        })?;
-        let env = &admitted.envelope;
-        for (k, v) in [
-            (keys::FORMAT, schema::FORMAT_NAME.to_string()),
-            (keys::STORE_UUID, env.store_uuid.clone()),
-        ] {
-            if meta.get(k) != Some(&v) {
-                return Err(Error::Corrupt {
-                    path: admitted.database.clone(),
-                    reason: format!(
-                        "database metadata {k}={:?} does not match envelope {v:?}",
-                        meta.get(k)
-                    ),
-                });
-            }
-        }
-        let mut by_ns: BTreeMap<Namespace, Vec<Iota>> = BTreeMap::new();
-        for iota in events {
-            by_ns.entry(iota.ns.clone()).or_default().push(iota);
-        }
-        Ok(Export {
-            store_uuid: env.store_uuid.clone(),
-            namespaces: by_ns.into_iter().collect(),
-            lamport,
-        })
     }
 
     // ---- accessors ---------------------------------------------------------
@@ -1021,64 +964,6 @@ impl LadybugStore {
         })
     }
 
-    /// Verified rebuild of the disposable graph from the journal, under the
-    /// writer lock (exclusive within this owner). The original events are
-    /// read, never rewritten; the candidate is written and re-read inside
-    /// the same native transaction and must equal the fold before the
-    /// transaction commits — otherwise nothing changes.
-    pub fn rebuild(&self) -> Result<RebuildReport> {
-        if let Some(a) = &self.authority {
-            return Err(Error::WrongAuthority {
-                path: a.root().unwrap_or_else(|| PathBuf::from("<memory>")),
-                reason: "in-place graph rebuild is not offered for journal-authority stores; \
-                         use LadybugStore::rebuild_native (isolated candidate from the journal)"
-                    .into(),
-            });
-        }
-        let _w = self.lock_writer()?;
-        let conn = Connection::new(&self.db)?;
-        let repo = Repo::new(&conn);
-        let (events, previous) = read_txn(&repo, |r| Ok((r.events(None)?, r.records(None)?)))?;
-        let candidate = fold_all(&events, &self.policy);
-        let previous_matched = diff_records(&previous, &candidate).is_empty();
-        let event_count = events.len() as u64;
-        write_txn(&repo, |r| {
-            r.clear_graph()?;
-            for rec in candidate.values() {
-                r.upsert_record(None, rec)?;
-            }
-            let written = r.records(None)?;
-            let bad = diff_records(&written, &candidate);
-            if !bad.is_empty() {
-                return Err(Error::Corrupt {
-                    path: PathBuf::from("<graph>"),
-                    reason: format!(
-                        "rebuild candidate failed verification for {} records",
-                        bad.len()
-                    ),
-                });
-            }
-            if r.event_count()? != event_count {
-                return Err(Error::Conflict("journal changed during rebuild".into()));
-            }
-            let seq = r.next_commit_seq()?;
-            r.insert_commit(&CommitRow {
-                seq,
-                kind: "rebuild".into(),
-                request_id: None,
-                events: 0,
-                lamport: r.committed_lamport()?,
-                namespaces: vec![],
-                committed_at: now_ms(),
-            })
-        })?;
-        Ok(RebuildReport {
-            events: events.len(),
-            records: candidate.len(),
-            previous_matched,
-        })
-    }
-
     /// Write one commit: events + namespace clocks + touched records +
     /// commit record (+ request receipt) in one native transaction.
     fn persist(
@@ -1187,7 +1072,12 @@ fn request_reused(id: &str) -> Error {
     ))
 }
 
-fn init_schema(db: &Database, store_uuid: &str, identity: &NativeIdentity) -> Result<()> {
+fn init_schema(
+    db: &Database,
+    store_uuid: &str,
+    identity: &NativeIdentity,
+    format: &str,
+) -> Result<()> {
     let conn = Connection::new(db)?;
     let repo = Repo::new(&conn);
     for ddl in schema::STORE_DDL {
@@ -1195,7 +1085,7 @@ fn init_schema(db: &Database, store_uuid: &str, identity: &NativeIdentity) -> Re
     }
     write_txn(&repo, |r| {
         for (k, v) in [
-            (keys::FORMAT, schema::FORMAT_NAME.to_string()),
+            (keys::FORMAT, format.to_string()),
             (
                 keys::SCHEMA_VERSION,
                 schema::STORE_SCHEMA_VERSION.to_string(),

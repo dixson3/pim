@@ -419,8 +419,118 @@ fn unguarded_issues_close_as_before() {
     let e = f.create("Epic", "epic", None);
     let c = f.create("Child", "task", Some(&e));
     f.cmd("close", &[("id", &e)]).unwrap();
-    f.update(&c, &["hook_generation=3"], None).unwrap();
     f.update(&c, &[], Some("closed")).unwrap();
+}
+
+/// The hook generation keys invocations (ADR 0016), so validated writes
+/// refuse `hook_generation` and `hook_seals` on every issue-app task and
+/// epic, guarded or not; raw writes stay outside the guarantee.
+#[test]
+fn hook_generation_is_protected_on_unguarded_issues() {
+    let mut f = Fx::new();
+    let t = f.create("Task", "task", None);
+    let before = f.iotas();
+    for set in ["hook_generation=5", "hook_seals=[]"] {
+        let err = f.update(&t, &[set], None).unwrap_err();
+        assert_eq!(err.code(), "appspec_violation", "{set}: {err}");
+        assert!(err.to_string().contains("guard_state_protected"), "{err}");
+    }
+    assert_eq!(f.iotas(), before);
+    let err = f
+        .run(&[
+            ("op", "invoke"),
+            ("target", "rv#round"),
+            ("owner", &t),
+            ("owner-namespace", "work"),
+            ("hook", "review"),
+            ("plan", "p"),
+            ("generation", "5"),
+        ])
+        .unwrap_err();
+    assert!(err.to_string().contains("stale_generation"), "{err}");
+    f.cx.raw = true;
+    f.update(&t, &["hook_generation=5"], None).unwrap();
+}
+
+/// Every validated reopen route bumps the generation, including the prop
+/// route `node update --set status=open` after `--set status=closed`.
+#[test]
+fn every_reopen_route_bumps_the_generation() {
+    let mut f = Fx::new();
+    type Route = fn(&mut Fx, &str) -> pim_core::Result<Value>;
+    let routes: [(Route, Route); 4] = [
+        (
+            |f, id| f.cmd("close", &[("id", id)]),
+            |f, id| f.cmd("reopen", &[("id", id)]),
+        ),
+        (
+            |f, id| {
+                f.node(NodeCommand::Close(CloseArgs {
+                    id: id.into(),
+                    reason: None,
+                    by: None,
+                }))
+            },
+            |f, id| {
+                f.node(NodeCommand::Reopen(ReopenArgs {
+                    id: id.into(),
+                    by: None,
+                }))
+            },
+        ),
+        (
+            |f, id| f.update(id, &[], Some("closed")),
+            |f, id| f.update(id, &[], Some("open")),
+        ),
+        (
+            |f, id| f.update(id, &["status=\"closed\""], None),
+            |f, id| f.update(id, &["status=\"open\""], None),
+        ),
+    ];
+    for (i, (close, reopen)) in routes.into_iter().enumerate() {
+        let e = f.create("Epic", "epic", None);
+        f.enable(&e);
+        f.seal(&e, &[]).unwrap();
+        close(&mut f, &e).unwrap();
+        assert_eq!(f.show(&e)["generation"], 1, "route {i}");
+        reopen(&mut f, &e).unwrap();
+        let s = f.show(&e);
+        assert_eq!(s["generation"], 2, "route {i}: {s}");
+        assert_eq!(s["status"], "open", "route {i}");
+        assert_eq!(s["sealed"], false, "route {i}");
+        f.refused(&e, "no sealed hook set for generation 2");
+    }
+}
+
+/// `completion_guard` is refused by validated writes on anything but an
+/// issue-app task or epic, and ignored there by the close check.
+#[test]
+fn the_guard_prop_only_applies_to_tasks_and_epics() {
+    let mut f = Fx::new();
+    let g = f
+        .node(NodeCommand::Create(pim_app::node::CreateArgs {
+            kind: "gate".into(),
+            props: vec![],
+            prop_strs: vec!["title=Gate".into()],
+            labels: vec![],
+            by: None,
+        }))
+        .unwrap()["node"]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let err = f.update(&g, &["completion_guard=true"], None).unwrap_err();
+    assert!(err.to_string().contains("guard_state_protected"), "{err}");
+    f.cx.raw = true;
+    f.update(&g, &["completion_guard=true"], None).unwrap();
+    f.cx.raw = false;
+    assert_eq!(f.show(&g)["guarded"], false);
+    f.node(NodeCommand::Close(CloseArgs {
+        id: g,
+        reason: None,
+        by: None,
+    }))
+    .unwrap();
 }
 
 #[test]

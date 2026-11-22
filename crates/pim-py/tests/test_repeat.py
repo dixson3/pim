@@ -66,4 +66,4 @@ def test_review_revise_independent_review_and_stale_accept(tmp_path: Path) -> No
     assert [r["reviewers"] for r in s["rounds"]] == [["alice"], ["bob"], ["carol"]]
     assert handle("editor").rounds(owner, hook="review")["rounds"] == s["rounds"]
     assert handle("editor").run_outcome(article)["outputs"]["subject"]["value"] == "rev-3"
-    assert handle("editor").satisfies_success(article)
+    assert handle("editor").run_outcome(article)["outcome"] == "succeeded"

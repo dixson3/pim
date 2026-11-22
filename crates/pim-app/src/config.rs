@@ -21,7 +21,7 @@
 //!   open bindings is reported as ambiguous; `pim app bind` repairs it by
 //!   closing the losers. `created_at` is replica-local wall-clock time, so
 //!   under clock skew the winner is deterministic but not necessarily the
-//!   most recent bind (ADR 0012).
+//!   most recent bind (ADR 0003).
 
 use std::path::Path;
 
@@ -355,30 +355,6 @@ pub fn stamp_props(props: &mut Props, resolved: &Resolved) {
     }
 }
 
-/// `Set` mutations stamping already-planned nodes (used where the create
-/// props cannot change without changing the planned ids, e.g. formula pour).
-pub fn stamp_sets(
-    ids: &[NodeId],
-    resolved: &Resolved,
-    by: Option<pim_core::ActorId>,
-) -> Vec<Mutation> {
-    let Some(b) = &resolved.binding else {
-        return Vec::new();
-    };
-    ids.iter()
-        .flat_map(|id| {
-            [(STAMP_APP, json!(b.app)), (STAMP_APP_HASH, json!(b.hash))].map(|(f, v)| Mutation {
-                target: Some(*id),
-                by: by.clone(),
-                op: Op::Set {
-                    field: f.into(),
-                    value: v,
-                },
-            })
-        })
-        .collect()
-}
-
 /// Reject names that cannot be a namespace on every backend.
 pub fn validate_user_ns(ns: &str) -> Result<()> {
     if ns == CONFIG_NS {
@@ -514,7 +490,7 @@ pub struct Imported {
 }
 
 /// Optional `appspec` prop: sha256 of the EDN `:app-definition` the
-/// imported TOML was compiled from (P5 Option A; contracts.md B-4 (a)).
+/// imported TOML was compiled from (ADR 0014).
 pub const PROP_EDN_SOURCE_SHA256: &str = "edn_source_sha256";
 
 /// Import a spec document (content-hash dedup). Validates it first.
@@ -741,7 +717,7 @@ pub fn foreign_stamps<R: pim_core::GraphRead + ?Sized>(
 }
 
 /// An opened store with `_config` folded, for the one-shot CLI-only paths
-/// (`prime`, `formula`, the verb-list pre-resolution). Verbs reachable from
+/// (`prime`, the verb-list pre-resolution). Verbs reachable from
 /// the bindings take a [`crate::Context`] instead.
 pub struct Ctx {
     /// The store handle.
@@ -1041,7 +1017,7 @@ mod tests {
     }
 
     /// R2: `_config` is folded on every open. Measure it on a store whose
-    /// user namespace holds 2,000 nodes (recorded in ADR 0012).
+    /// user namespace holds 2,000 nodes (recorded in ADR 0003).
     #[test]
     fn resolve_ns_config_fold_cost_is_small() {
         let mut s = bound_store();

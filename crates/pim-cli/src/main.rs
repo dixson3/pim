@@ -3,7 +3,7 @@
 use clap::error::ErrorKind;
 use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
 use pim_app::envelope::Envelope;
-use pim_app::{app, appcmd, builtins, dag, doccmd, formula, init, node, prime, ref_cmd, store};
+use pim_app::{app, appcmd, builtins, dag, doccmd, init, node, prime, ref_cmd, store};
 use pim_core::SCHEMA_VERSION;
 use serde::Serialize;
 use serde_json::Map;
@@ -63,8 +63,6 @@ enum Command {
     Namespace(app::NamespaceArgs),
     /// Context primer for agents: contract, global options, resolution order, verbs, store summary.
     Prime(prime::PrimeArgs),
-    /// Formula (DAG template) commands: pour into the resolved namespace.
-    Formula(formula::FormulaArgs),
     /// External references on a node: add, list, rm.
     Ref(ref_cmd::RefArgs),
     /// PIM EDN documents: validate, instantiate, show, ready, claim, close, reopen, set,
@@ -218,14 +216,6 @@ fn run(command: &Command, global: &store::GlobalArgs) -> pim_core::Result<Outcom
         }
         Command::Prime(args) => {
             let (data, human) = prime::run(args, global, &cwd()?, VERSION)?;
-            Ok(Outcome {
-                note: None,
-                human,
-                envelope: Envelope::success(data),
-            })
-        }
-        Command::Formula(args) => {
-            let (data, human) = formula::run(args, global, &cwd()?)?;
             Ok(Outcome {
                 note: None,
                 human,

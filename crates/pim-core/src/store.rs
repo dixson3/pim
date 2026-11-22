@@ -462,7 +462,7 @@ impl<J: Journal> Store<J> {
     /// the prediction is exact provided `apply(ns, muts)` is the next write
     /// to this store. This lets a caller build one transactional batch whose
     /// later mutations (edges, labels) reference nodes created earlier in
-    /// the same batch (used by formula pour).
+    /// the same batch.
     pub fn predict_create_ids(&self, ns: &Namespace, muts: &[Mutation]) -> Result<Vec<NodeId>> {
         let mut clock = self.clock.clone();
         let mut ids = Vec::new();

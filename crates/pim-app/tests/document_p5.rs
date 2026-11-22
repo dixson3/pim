@@ -1,5 +1,5 @@
 //! Plan edn-native-pim P5 (pim-pan.6): app definitions in PIM EDN (Option
-//! A, contracts.md C6.7) and vocabulary resolution. F-01 under the shipped
+//! A, ADR 0014) and vocabulary resolution. F-01 under the shipped
 //! TOML issue app and under the EDN-defined issue app (S-01 completed)
 //! behaves the same; `import_app` writes `_config` through the existing
 //! import/bind; a resumed instance keeps its pinned spec; unresolved apps,

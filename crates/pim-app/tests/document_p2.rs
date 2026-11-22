@@ -137,7 +137,7 @@ fn f01_instantiate_config_closure_and_pinned_iotas() {
     let binding = s.get(&c[1].target).unwrap();
     assert_eq!(binding.kind, config::KIND_BINDING);
     // P3 correction 1: the binding also records the instance lineage
-    // (contracts.md B-1 as settled by the controller).
+    // (ADR 0014).
     let compiled = pim_document::compile_definition(&fixture(F01), &catalog()).unwrap();
     let want: Props = [
         ("namespace", json!(NS)),

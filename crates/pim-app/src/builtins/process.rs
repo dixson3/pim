@@ -1,5 +1,5 @@
 //! Builtin `process`: process activation over runs of an acyclic process
-//! definition ([`crate::process`]; contracts.md C12, decisions-P6.md
+//! definition ([`crate::process`]; ADR 0014, decisions-P6.md
 //! Decision 2 = A). The `process` app enables it as the verb `run`:
 //!
 //! ```text
@@ -116,12 +116,12 @@ impl Builtin for Process {
             flag(
                 "owner",
                 "OWNER",
-                "invoke: the calling task, epic or occurrence (id, prefix or alias)",
+                "invoke/repeat: the calling task, epic or occurrence (id, prefix or alias)",
             ),
             flag(
                 "owner-namespace",
                 "NS",
-                "invoke/invocations: the owner's namespace (default: this namespace)",
+                "invoke/invocations/repeat/rounds: the owner's namespace (default: this namespace)",
             ),
             flag(
                 "hook",
@@ -149,7 +149,7 @@ impl Builtin for Process {
             flag(
                 "plan",
                 "PLAN",
-                "invoke: plan instance (default: the owner's mount name, else its calling plan)",
+                "invoke/repeat/rounds: plan instance (default: a guarded owner's sealed plan, else the owner's mount name, else its calling plan)",
             ),
             flag(
                 "generation",
@@ -159,7 +159,7 @@ impl Builtin for Process {
             flag(
                 "params",
                 "JSON",
-                "invoke: parameters (a JSON object, pinned)",
+                "invoke/repeat: parameters (a JSON object, pinned; per round for repeat)",
             ),
             ArgDef {
                 name: "retry",
@@ -226,7 +226,7 @@ impl Builtin for Process {
                 "independent",
                 "by",
             ],
-            "rounds" => &["owner-namespace", "hook"],
+            "rounds" => &["owner-namespace", "hook", "plan"],
             _ => &[],
         };
         if let Some(k) = [
@@ -399,7 +399,14 @@ fn exec<S: CommandStore>(s: &mut S, u: &UserInfo, a: &Call<'_>) -> Result<(Value
         "invocations" => crate::invoke::invocations(s, u, a.target, a.invoke.owner_namespace),
         "caller" => crate::invoke::caller(s, u, a.target),
         "repeat" => crate::repeat::repeat(s, u, &a.repeat),
-        "rounds" => crate::repeat::rounds(s, u, a.target, a.repeat.owner_namespace, a.repeat.hook),
+        "rounds" => crate::repeat::rounds(
+            s,
+            u,
+            a.target,
+            a.repeat.owner_namespace,
+            a.repeat.hook,
+            a.repeat.plan,
+        ),
         _ => unreachable!("checked by the caller"),
     }
 }

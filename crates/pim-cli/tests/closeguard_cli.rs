@@ -230,6 +230,143 @@ fn guard_state_and_satisfaction_survive_export_and_import() {
     support::stop_owner(&p.cwd().join("restored"));
 }
 
+/// Every validated route from effective-closed back to open starts a new
+/// generation in the same command, including a plain `status` prop write
+/// (`node update --set status=open`), so an old seal never satisfies a
+/// reopened issue.
+#[test]
+fn every_validated_reopen_route_starts_a_new_generation() {
+    let p = Plan::new();
+    let routes: [(&[&str], &[&str]); 4] = [
+        (&["close"], &["reopen"]),
+        (&["node", "close"], &["node", "reopen"]),
+        (
+            &["node", "update", "--status", "closed"],
+            &["node", "update", "--status", "open"],
+        ),
+        (
+            &["node", "update", "--set", "status=closed"],
+            &["node", "update", "--set", "status=open"],
+        ),
+    ];
+    for (close, reopen) in routes {
+        let e = p.ok(&["create", "Epic", "--kind", "epic"])["node"]["id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        p.ok(&["node", "guard", "enable", &e]);
+        p.ok(&["node", "guard", "seal", &e, "--none", "--plan", "p"]);
+        // Positional id: app commands take it after the verb, generic
+        // `node` verbs after the subcommand; both accept trailing flags.
+        let with_id = |v: &[&str]| -> Vec<String> {
+            let split = if v[0] == "node" { 2 } else { 1 };
+            let mut a: Vec<String> = v[..split].iter().map(|s| s.to_string()).collect();
+            a.push(e.clone());
+            a.extend(v[split..].iter().map(|s| s.to_string()));
+            a
+        };
+        let c = with_id(close);
+        p.ok(&c.iter().map(String::as_str).collect::<Vec<_>>());
+        let shown = p.ok(&["node", "guard", "show", &e]);
+        assert_eq!(shown["status"], "closed", "{close:?}");
+        assert_eq!(shown["generation"], 1, "{close:?}");
+        let r = with_id(reopen);
+        p.ok(&r.iter().map(String::as_str).collect::<Vec<_>>());
+        let shown = p.ok(&["node", "guard", "show", &e]);
+        assert_eq!(shown["generation"], 2, "{reopen:?}: {shown}");
+        assert_eq!(shown["sealed"], false, "{reopen:?}");
+        assert_eq!(shown["closable"], false, "{reopen:?}");
+        let err = call(
+            p.cwd(),
+            &p.store,
+            &c.iter().map(String::as_str).collect::<Vec<_>>(),
+            false,
+        );
+        let m = err["message"].as_str().unwrap();
+        assert!(
+            m.contains("close_guarded") && m.contains("generation 2"),
+            "{close:?}: {m}"
+        );
+    }
+}
+
+/// `completion_guard` applies only to issue-app tasks and epics:
+/// validated writes refuse it on any other node, and the close check
+/// ignores it there (a raw write can still put it on a gate).
+#[test]
+fn the_guard_prop_is_refused_and_ignored_outside_tasks_and_epics() {
+    let p = Plan::new();
+    let g = p.ok(&[
+        "node",
+        "create",
+        "--kind",
+        "gate",
+        "--prop-str",
+        "title=Gate",
+    ])["node"]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let err = call(
+        p.cwd(),
+        &p.store,
+        &["node", "update", &g, "--set", "completion_guard=true"],
+        false,
+    );
+    assert_eq!(err["code"], "appspec_violation", "{err}");
+    assert!(
+        err["message"]
+            .as_str()
+            .unwrap()
+            .contains("guard_state_protected"),
+        "{err}"
+    );
+    let err = call(
+        p.cwd(),
+        &p.store,
+        &[
+            "node",
+            "create",
+            "--kind",
+            "gate",
+            "--prop-str",
+            "title=G2",
+            "--prop",
+            "completion_guard=true",
+        ],
+        false,
+    );
+    assert!(
+        err["message"]
+            .as_str()
+            .unwrap()
+            .contains("guard_state_protected"),
+        "{err}"
+    );
+    let err = call(p.cwd(), &p.store, &["node", "guard", "enable", &g], false);
+    assert_eq!(err["code"], "invalid_args", "{err}");
+    // Put there by a raw write, the prop does not guard the gate.
+    p.ok(&[
+        "--raw",
+        "node",
+        "update",
+        &g,
+        "--set",
+        "completion_guard=true",
+    ]);
+    let shown = p.ok(&["node", "guard", "show", &g]);
+    assert_eq!(shown["guarded"], false, "{shown}");
+    let err = call(
+        p.cwd(),
+        &p.store,
+        &["node", "guard", "seal", &g, "--none", "--plan", "p"],
+        false,
+    );
+    assert_eq!(err["code"], "invalid_args", "{err}");
+    let v = p.ok(&["node", "close", &g]);
+    assert_eq!(v["node"]["status"], "closed");
+}
+
 /// A store written from an existing instance (no guard props anywhere)
 /// opens and closes its issues exactly as before.
 #[test]

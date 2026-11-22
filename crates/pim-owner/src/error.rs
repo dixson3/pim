@@ -206,6 +206,10 @@ impl From<OwnerError> for pim_core::Error {
                 },
                 "wal_error" => E::Wal(message),
                 "internal_error" => E::Internal(message),
+                "rebuild_required" => E::StoreRefused {
+                    code: "rebuild_required",
+                    message,
+                },
                 "not_current" => {
                     let parsed = detail.as_deref().and_then(|d| {
                         let (j, a) = d.split_once('/')?;
@@ -219,6 +223,12 @@ impl From<OwnerError> for pim_core::Error {
                 other => E::Internal(format!("owner error [{other}]: {message}")),
             },
             OwnerError::Store(e) => e.into(),
+            // A copy of a store whose original still holds the identity:
+            // the same code on every open path (CLI, Node, Python).
+            OwnerError::DuplicateIdentity { .. } => E::StoreRefused {
+                code: "duplicate_identity",
+                message: e.to_string(),
+            },
             OwnerError::Command(o) => E::CommandOutcome(o),
             // Retryable owner conditions surface as busy to core callers;
             // owner-level APIs keep the distinct codes.

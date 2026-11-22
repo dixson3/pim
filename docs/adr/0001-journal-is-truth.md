@@ -1,7 +1,0 @@
-# 0001 — Journal and identity
-
-A persistent journal-authority store records an accepted command in a private Git journal before applying it to Ladybug. Its command envelope preserves original events and the command result. A writer acquires the journal lease, reconciles unknown publication, and brings the graph to the journal head before admitting the next command. The native transaction applies graph rows, indexes and the applied-head receipt together. [Store implementation](../../crates/pim-ladybug/src/store/authority.rs)
-
-A rejected command, a publication whose outcome is unknown, and a committed command whose materialization is pending require different handling. A caller can resolve the request identity after an uncertain publication. A native failure after confirmed publication leaves the command committed. Fresh reads require the materialization to cover the journal head. A rebuild replays a validated journal into a separate candidate and compares it with an independent fold before replacing the graph. It refuses a replacement when native receipts indicate missing authority history.
-
-A namespace scopes its events. Nodes, edges and external references receive identifiers derived from their creation events. Subsequent changes retain the target's identity. Replicas and logical clocks support deterministic replay. External references identify resources such as URLs or files. Resolving those resources belongs to the consumer. [Core model](../../crates/pim-core/src/model.rs)

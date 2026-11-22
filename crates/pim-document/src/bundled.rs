@@ -65,7 +65,7 @@ pub struct BundledApp {
     /// The canonical AppSpec TOML compiled from [`BundledApp::edn`]: the
     /// document that is imported and hashed.
     pub toml: String,
-    /// ADR 0012 app hash: blake2b-256 hex of [`BundledApp::toml`].
+    /// ADR 0003 app hash: blake2b-256 hex of [`BundledApp::toml`].
     pub hash: String,
     /// The compiled spec.
     pub spec: AppSpec,

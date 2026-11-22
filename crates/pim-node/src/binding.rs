@@ -162,7 +162,7 @@ impl Pim {
     /// committed on a journal-authority store: `{status:
     /// "committed_applied", journal_id, command_id, head: {sequence, id},
     /// request, event_count}`, or `null` when the last call committed
-    /// nothing (a read, a failure, a legacy store).
+    /// nothing (a read, a failure, a store without a command journal).
     #[napi]
     pub fn last_command(&self) -> Option<Value> {
         self.inner.last_command().cloned()
@@ -189,7 +189,8 @@ impl Pim {
     }
 
     /// `pim init --app <app>` in `dir`: import the app, bind the handle's
-    /// namespace and make it the default; writes `dir/.pim/pim.json`.
+    /// namespace and make it the default. Writes `dir/.pim/pim.json` only when
+    /// the CLI would (not inside a Git repository using the shared store).
     /// `args` = `{force?: boolean, by?: string}`.
     #[napi(ts_args_type = "dir: string, app: string, args?: { force?: boolean, by?: string }")]
     pub fn init(&mut self, dir: String, app: String, args: Option<Value>) -> Result<Value> {

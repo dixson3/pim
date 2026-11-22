@@ -1,6 +1,6 @@
-//! Issue 2.5: `pim ref add|list|rm` end-to-end on both LadybugDB store
-//! formats (legacy native-authoritative and journal authority); refs
-//! survive a cold rebuild of the graph. All stores are tempfile stores.
+//! Issue 2.5: `pim ref add|list|rm` end-to-end on a LadybugDB store; refs
+//! survive a rebuild of the native graph from the command journal. All
+//! stores are tempfile stores.
 
 mod support;
 
@@ -127,42 +127,6 @@ fn add_list_rm(store: &[&str], node: &NodeId, backend: &str) -> String {
 }
 
 #[test]
-fn external_ref_cli_ladybug_survives_rebuild() {
-    let dir = tempfile::tempdir().unwrap();
-    let db = dir.path().join("store");
-    let node = {
-        let st =
-            pim_ladybug::LadybugStore::create(&db, &pim_ladybug::EngineConfig::default()).unwrap();
-        let mut s = st.session(ReplicaId::new("seed")).unwrap();
-        seed(&mut s)
-    };
-    let db_s = db.to_str().unwrap();
-
-    let keep = add_list_rm(&["--db", db_s], &node, "ladybug");
-
-    // Cold verified rebuild through the library: the graph rebuilt from the
-    // original events carries exactly the surviving ref.
-    support::stop_owner(&db);
-    let st = pim_ladybug::LadybugStore::open(&db, &pim_ladybug::EngineConfig::default()).unwrap();
-    st.rebuild().unwrap();
-    let got = st
-        .session(ReplicaId::new("r"))
-        .unwrap()
-        .node(&node)
-        .unwrap()
-        .unwrap();
-    let refs = &got.refs;
-    assert_eq!(refs.len(), 1);
-    assert_eq!(refs[0].id.to_hex(), keep);
-    assert_eq!(refs[0].target, "https://example.invalid/spec");
-    assert_eq!(refs[0].role.as_deref(), Some("source"));
-
-    // Missing store is not_found, not silently created.
-    let (code, _) = pim(&["ref", "list", "ab", "--db", "/nonexistent/store"]);
-    assert_eq!(code, 3);
-}
-
-#[test]
 fn external_ref_cli_journal_store_survives_native_rebuild() {
     let dir = tempfile::tempdir().unwrap();
     let db = dir.path().join("store");
@@ -195,4 +159,8 @@ fn external_ref_cli_journal_store_survives_native_rebuild() {
     // And through the CLI after the rebuild.
     let d = ok(&["ref", "list", &node.to_hex(), "--db", db_s]);
     assert_eq!(targets(&d), vec!["https://example.invalid/spec"]);
+
+    // Missing store is not_found, not silently created.
+    let (code, _) = pim(&["ref", "list", "ab", "--db", "/nonexistent/store"]);
+    assert_eq!(code, 3);
 }

@@ -156,14 +156,10 @@ pub enum OwnerCmd {
         #[command(flatten)]
         loc: LocatorArgs,
         /// Create a journal-authority store (Git command journal + derived
-        /// Ladybug graph). This is the default; the flag is accepted for
-        /// explicitness.
-        #[arg(long, conflicts_with = "legacy_native")]
-        journal: bool,
-        /// Create a legacy native-authoritative store instead of the default
-        /// journal-authority store (compatibility/testing only).
+        /// Ladybug graph). This is the only format; the flag is accepted
+        /// for explicitness.
         #[arg(long)]
-        legacy_native: bool,
+        journal: bool,
     },
     /// Ensure the store's owner is running.
     Start {
@@ -195,14 +191,22 @@ pub enum OwnerCmd {
         #[command(flatten)]
         loc: LocatorArgs,
     },
-    /// Exclusive maintenance through the owner (verify, rebuild, hold), or
-    /// offline (`--offline-hold-ms`): hold the owner locks so no owner runs.
+    /// Store maintenance. `verify` and `hold` run through the owner
+    /// (exclusive within it). `rebuild` runs offline, without an owner: it
+    /// rebuilds the native graph (`native/`) from the command journal in an
+    /// isolated candidate, checks it against an independent fold of the
+    /// journal's events, then replaces `native/`; the replaced directory is
+    /// kept under `native-evidence/` and the journal is never written. It
+    /// repairs a store reported as `rebuild_required`, is refused with
+    /// `already_owned` while an owner runs (stop it first), and refuses when
+    /// the existing native data shows history the journal lacks.
+    /// `--offline-hold-ms` holds the owner locks so no owner runs.
     Maintenance {
         #[command(flatten)]
         loc: LocatorArgs,
         #[command(flatten)]
         start: StartArgs,
-        /// verify | rebuild | hold
+        /// verify | rebuild | hold (`rebuild` is offline: no owner may run)
         #[arg(long, default_value = "verify")]
         action: String,
         /// Hold duration for `hold` (ms).
@@ -262,6 +266,11 @@ pub enum OwnerCmd {
         op: ClientOp,
     },
 }
+
+/// Prefix of the line `serve` writes to stderr (the owner log) when it
+/// fails: `pim-owner serve: [<code>] <message>`. The client reads it back
+/// to report why a started owner exited.
+pub const SERVE_ERROR_PREFIX: &str = "pim-owner serve: ";
 
 /// The result of running an owner command.
 pub struct CmdOutcome {
@@ -362,7 +371,7 @@ fn serve(a: &ServeArgs) -> CmdOutcome {
         let _ = out.flush();
     });
     if let Err(e) = &r {
-        eprintln!("pim-owner serve: [{}] {e}", e.code());
+        eprintln!("{SERVE_ERROR_PREFIX}[{}] {e}", e.code());
     }
     envelope(r.map(|o| json!({"outcome": o})))
 }
@@ -433,24 +442,15 @@ fn run_inner(cmd: &OwnerCmd, owner_cmd: &OwnerCommand) -> Result<Value> {
             };
             Ok(json!({"resolved": r, "exists": exists, "socket": socket, "store_uuid": uuid}))
         }
-        OwnerCmd::Init {
-            loc,
-            journal: _,
-            legacy_native,
-        } => {
-            let journal = !*legacy_native;
+        OwnerCmd::Init { loc, journal: _ } => {
             let r = loc.resolve()?;
             if let Some(parent) = r.store.parent() {
                 std::fs::create_dir_all(parent).map_err(|e| OwnerError::io(parent, e))?;
             }
-            let store = if journal {
-                LadybugStore::create_journal(&r.store, &EngineConfig::default())?
-            } else {
-                LadybugStore::create(&r.store, &EngineConfig::default())?
-            };
+            let store = LadybugStore::create_journal(&r.store, &EngineConfig::default())?;
             let uuid = store.store_uuid().to_string();
             drop(store);
-            Ok(json!({"store": r.store, "store_uuid": uuid, "how": r.how, "journal": journal}))
+            Ok(json!({"store": r.store, "store_uuid": uuid, "how": r.how, "journal": true}))
         }
         OwnerCmd::Start { loc, start } => {
             let store = existing_store(loc)?;
@@ -490,9 +490,18 @@ fn run_inner(cmd: &OwnerCmd, owner_cmd: &OwnerCommand) -> Result<Value> {
                     Ok(json!({"offline_hold_ms": h, "store": p.store}))
                 });
             }
+            if action == "rebuild" {
+                let rt = Runtime::from_env()?;
+                let r = owner::rebuild_offline(
+                    &store,
+                    &rt,
+                    Duration::from_secs(10),
+                    &EngineConfig::default(),
+                )?;
+                return Ok(serde_json::to_value(r).unwrap_or(Value::Null));
+            }
             let action = match action.as_str() {
                 "verify" => MaintenanceAction::Verify,
-                "rebuild" => MaintenanceAction::Rebuild,
                 "hold" => MaintenanceAction::Hold { ms: *hold },
                 other => {
                     return Err(OwnerError::Locator(format!(

@@ -1,4 +1,4 @@
-//! Document envelope (contracts.md C1.1, C5.1, C13, §G):
+//! Document envelope (ADR 0014):
 //! `(pim {:format :pim/document :version 1 :role ROLE [:id S] [:doc S]} BODY...)`.
 //!
 //! The header is closed. Envelope errors stop at the first one, checked in

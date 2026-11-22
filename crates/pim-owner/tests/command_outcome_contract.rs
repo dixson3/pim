@@ -22,7 +22,7 @@
 //!   applies the command without re-executing it.
 //! * Maintenance acceptance and completion are distinct journal commands.
 //! * Reads report journal/applied heads bound inside one native snapshot.
-//! * Independent stores and legacy stores keep their behaviour.
+//! * Independent stores have independent owners.
 
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -81,16 +81,9 @@ impl Env {
         c
     }
 
-    fn init(&self, name: &str, journal: bool) -> PathBuf {
+    fn init(&self, name: &str) -> PathBuf {
         let p = self.root.join(name);
-        let mut args = vec!["init", "--store-dir", p.to_str().unwrap()];
-        // Journal authority is the default format; the legacy
-        // native-authoritative store must be requested explicitly.
-        args.push(if journal {
-            "--journal"
-        } else {
-            "--legacy-native"
-        });
+        let args = ["init", "--store-dir", p.to_str().unwrap(), "--journal"];
         let out = self.cmd(&args).output().unwrap();
         assert!(out.status.success(), "init: {out:?}");
         self.stores.lock().unwrap().push(p.clone());
@@ -225,7 +218,7 @@ fn command_outcome(e: OwnerError) -> CommandOutcome {
 #[test]
 fn explicit_transaction_binds_a_client_token_and_returns_the_durable_receipt() {
     let env = Env::new();
-    let store = env.init("s", true);
+    let store = env.init("s");
     let mut s = env.session(&store, "w");
     assert!(s.is_journal());
     let before = head(&store);
@@ -272,7 +265,7 @@ fn explicit_transaction_binds_a_client_token_and_returns_the_durable_receipt() {
 #[test]
 fn key_substitution_and_digest_conflict_are_typed_rejections_that_publish_nothing() {
     let env = Env::new();
-    let store = env.init("s", true);
+    let store = env.init("s");
     let mut s = env.session(&store, "w");
     let k1 = token_key("cmd-substitution-1");
     let k2 = token_key("cmd-substitution-2");
@@ -324,7 +317,7 @@ fn key_substitution_and_digest_conflict_are_typed_rejections_that_publish_nothin
 #[test]
 fn zero_event_and_implicit_commands_keep_their_durable_receipts() {
     let env = Env::new();
-    let store = env.init("s", true);
+    let store = env.init("s");
     let mut s = env.session(&store, "w");
 
     // A keyed command with no events is a receipt-only envelope.
@@ -364,7 +357,7 @@ fn zero_event_and_implicit_commands_keep_their_durable_receipts() {
 #[test]
 fn a_lost_reply_after_commit_resolves_to_the_frozen_receipt_exactly_once() {
     let env = Env::new();
-    let store = env.init("s", true);
+    let store = env.init("s");
     let faulted = env.serve(&store, Some("exit-after-commit"));
     let mut s = env.session(&store, "w");
     let before = head(&store);
@@ -389,7 +382,7 @@ fn a_lost_reply_after_commit_resolves_to_the_frozen_receipt_exactly_once() {
 #[test]
 fn a_lost_reply_before_commit_resolves_to_a_typed_rejection() {
     let env = Env::new();
-    let store = env.init("s", true);
+    let store = env.init("s");
     let faulted = env.serve(&store, Some("exit-before-commit"));
     let mut s = env.session(&store, "w");
     let before = head(&store);
@@ -413,7 +406,7 @@ fn a_lost_reply_before_commit_resolves_to_a_typed_rejection() {
 #[test]
 fn pending_materialization_blocks_writes_and_refuses_stale_reads_until_applied() {
     let env = Env::new();
-    let store = env.init("s", true);
+    let store = env.init("s");
     {
         let mut s = env.session(&store, "w");
         s.apply(&ns("work"), tasks(&["base"])).unwrap();
@@ -511,7 +504,7 @@ fn pending_materialization_blocks_writes_and_refuses_stale_reads_until_applied()
 #[test]
 fn maintenance_acceptance_and_completion_are_distinct_journal_commands() {
     let env = Env::new();
-    let store = env.init("s", true);
+    let store = env.init("s");
     let mut c = env.client(&store, "m");
     let before = head(&store);
     assert_eq!(
@@ -574,7 +567,7 @@ fn maintenance_acceptance_and_completion_are_distinct_journal_commands() {
 #[test]
 fn reads_report_journal_and_applied_heads_bound_inside_one_snapshot() {
     let env = Env::new();
-    let store = env.init("s", true);
+    let store = env.init("s");
     let spec = AppSpec::from_toml(ISSUE).unwrap();
     let q = ReadinessQuery {
         spec,
@@ -625,11 +618,10 @@ fn reads_report_journal_and_applied_heads_bound_inside_one_snapshot() {
 }
 
 #[test]
-fn independent_stores_and_legacy_stores_keep_their_behaviour() {
+fn independent_stores_have_independent_owners() {
     let env = Env::new();
-    let a = env.init("a", true);
-    let b = env.init("b", true);
-    let legacy = env.init("legacy", false);
+    let a = env.init("a");
+    let b = env.init("b");
     let mut sa = env.session(&a, "w");
     let sb = env.session(&b, "w");
     let hb = head(&b);
@@ -645,18 +637,6 @@ fn independent_stores_and_legacy_stores_keep_their_behaviour() {
         sb.with_client(|c| c.welcome().pid),
     );
     assert_ne!(pa, pb, "one owner per store");
-
-    // Legacy native-authoritative store: unchanged unkeyed protocol, no
-    // journal receipt, never opened through the journal path.
-    let mut sl = env.session(&legacy, "w");
-    assert!(!sl.is_journal());
-    sl.begin().unwrap();
-    assert!(sl.bound_token().is_none());
-    sl.apply(&ns("work"), tasks(&["l"])).unwrap();
-    assert!(sl.commit().unwrap().receipt.is_none());
-    assert!(LadybugStore::journal_head_at(&legacy).is_err());
-    let none = sl.with_client(|c| c.heads()).unwrap();
-    assert!(none.is_none());
 }
 
 #[test]

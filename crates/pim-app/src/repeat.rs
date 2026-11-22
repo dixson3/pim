@@ -1,5 +1,5 @@
 //! Bounded review and rework: `run repeat` and `run rounds`
-//! ([ADR 0018](../../../docs/adr/0018-review-rounds.md)).
+//! (ADR 0018).
 //!
 //! Author: James Dixson (`dixson3`). License: MIT.
 //!
@@ -197,6 +197,7 @@ fn series_view<R: GraphRead + ?Sized>(
     store: &R,
     owner: &Node,
     hook: &str,
+    plan: Option<&str>,
     rounds: &[Round],
 ) -> Result<Value> {
     let status = match rounds.last().and_then(Round::decision) {
@@ -212,6 +213,7 @@ fn series_view<R: GraphRead + ?Sized>(
     Ok(json!({
         "owner": owner.id.to_hex(),
         "hook": hook,
+        "plan": plan,
         "generation": invoke::generation_of(owner),
         "status": status,
         "max_rounds": first.and_then(|r| r.get("max_rounds")),
@@ -242,6 +244,13 @@ pub fn repeat<S: CommandStore>(
     config::validate_user_ns(owner_ns.as_str())?;
     let owner = invoke::find_owner(store, &owner_ns, req.owner)?;
     invoke::check_owner(&owner)?;
+    // One series per plan: resolve the default plan as `run invoke` does,
+    // so a series never mixes rounds of different plans.
+    let plan = invoke::resolve_plan(store, &owner, req.plan)?;
+    let req = &RepeatRequest {
+        plan: Some(plan.as_str()),
+        ..req.clone()
+    };
     let generation = invoke::generation_of(&owner);
     let rounds = rounds_of(store, &owner.id, req.hook, generation, req.plan)?;
 
@@ -294,7 +303,7 @@ pub fn repeat<S: CommandStore>(
 
     // A decided series is final.
     if rounds.last().and_then(Round::decision).is_some() {
-        let mut v = series_view(store, &owner, req.hook, &rounds)?;
+        let mut v = series_view(store, &owner, req.hook, req.plan, &rounds)?;
         v["action"] = json!("decided");
         let human = format!("series {} is {}", req.hook, v["status"]);
         return Ok((v, human));
@@ -345,7 +354,7 @@ pub fn repeat<S: CommandStore>(
     let last_view = process::load_run_read(store, last.node.id)?;
     let running = last_view.status != RUN_COMPLETED;
     if running && last.subject == req.subject {
-        let mut v = series_view(store, &owner, req.hook, &rounds)?;
+        let mut v = series_view(store, &owner, req.hook, req.plan, &rounds)?;
         v["action"] = json!("resumed");
         return Ok((v, format!("round {} is in progress", last.iteration)));
     }
@@ -471,7 +480,7 @@ fn finish<S: CommandStore>(
 ) -> Result<Outcome> {
     let generation = invoke::generation_of(owner);
     let rounds = rounds_of(store, &owner.id, req.hook, generation, req.plan)?;
-    let mut v = series_view(store, owner, req.hook, &rounds)?;
+    let mut v = series_view(store, owner, req.hook, req.plan, &rounds)?;
     v["action"] = json!(action);
     let human = format!(
         "series {}: {action}; {} round(s), {}",
@@ -482,19 +491,27 @@ fn finish<S: CommandStore>(
     Ok((v, human))
 }
 
-/// `run rounds OWNER --hook H`: the series of the owner's current
-/// generation.
+/// `run rounds OWNER --hook H [--plan P]`: the series of the owner's
+/// current generation in one plan (default resolved as for `run invoke`).
 pub fn rounds<R: GraphRead + ?Sized>(
     store: &R,
     u: &UserInfo,
     owner: &str,
     owner_namespace: Option<&str>,
     hook: &str,
+    plan: Option<&str>,
 ) -> Result<Outcome> {
     let ns = owner_namespace.map_or_else(|| u.resolved.ns.clone(), Namespace::new);
     let owner = invoke::find_owner(store, &ns, owner)?;
-    let rounds = rounds_of(store, &owner.id, hook, invoke::generation_of(&owner), None)?;
-    let v = series_view(store, &owner, hook, &rounds)?;
+    let plan = invoke::resolve_plan(store, &owner, plan)?;
+    let rounds = rounds_of(
+        store,
+        &owner.id,
+        hook,
+        invoke::generation_of(&owner),
+        Some(&plan),
+    )?;
+    let v = series_view(store, &owner, hook, Some(&plan), &rounds)?;
     let human = format!(
         "series {hook}: {} round(s), {}",
         rounds.len(),

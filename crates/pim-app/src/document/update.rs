@@ -1,5 +1,4 @@
-//! `update(instance, definition')` (contracts.md C5.2, C5.4, C8.2, C8.3,
-//! C4.6): a **three-way**, alias-keyed diff of a new revision of the same
+//! `update(instance, definition')` (ADR 0014): a **three-way**, alias-keyed diff of a new revision of the same
 //! definition against the previously applied one, applied to the live
 //! instance.
 //!

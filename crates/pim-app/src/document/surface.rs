@@ -1,4 +1,4 @@
-//! The §D surface mapping (contracts.md §D, P3): document diagnostics onto
+//! The §D surface mapping (ADR 0014): document diagnostics onto
 //! the **existing** envelope codes, shared by the CLI and the bindings. No
 //! new envelope code is introduced; the document code travels in
 //! `details.document_code` and the full list in `details.diagnostics`.

@@ -1,5 +1,4 @@
-//! Frozen instances (plan edn-native-pim P4; contracts.md C7.5, C9.6,
-//! C10.5, C11.2–C11.5; plan `ladybugdb-option-b` step `app-documents`): an
+//! Frozen instances (ADR 0014; plan `ladybugdb-option-b` step `app-documents`): an
 //! instance's journal restored **verbatim** into a persistent LadybugDB
 //! store, which is then its authority, and operated on through the same
 //! app dispatch as a document instance.
@@ -15,8 +14,8 @@
 //!     journal-authority stores: the events become **one** import command
 //!     of the Git command journal, then the derived native graph is
 //!     materialized ([`pim_ladybug::LadybugStore::create_journal_from_events`]).
-//!     Existing legacy native-authoritative frozen stores are still read and
-//!     written in their own format and never converted. A crash leaves
+//!     A retired native-authoritative store at the path is refused with
+//!     `unsupported` and left unchanged. A crash leaves
 //!     the path absent or fully restored. A concurrent restorer that loses
 //!     the publication race compares against the winner's complete store
 //!     and gets `already_restored` or the C11.5 refusal;
@@ -235,26 +234,18 @@ fn engine() -> EngineConfig {
 }
 
 /// Consistent original-event export of an admitted frozen store under the
-/// exclusive lock. A journal-authority store (the format new frozen stores
-/// are created in) is read from one captured head of its Git command
-/// journal, never from the derived native graph; an existing legacy
-/// native-authoritative frozen store keeps its read-only native export and
-/// is never converted.
+/// exclusive lock: read from one captured head of the store's Git command
+/// journal, never from the derived native graph. A retired
+/// native-authoritative store is refused with `unsupported`, unchanged.
 fn read_frozen_export(store: &Path) -> Result<Export, pim_ladybug::Error> {
-    if LadybugStore::is_journal_store(store) {
-        return LadybugStore::read_journal_export(store).map(|(e, _)| e);
-    }
-    LadybugStore::read_export(store, &engine())
+    LadybugStore::read_journal_export(store).map(|(e, _)| e)
 }
 
-/// Writable open of an admitted frozen store in its own format. A
-/// journal-authority store's import is one atomic import command envelope
-/// published to the journal before materialization.
+/// Writable open of an admitted frozen store. An import is one atomic
+/// import command envelope published to the journal before
+/// materialization.
 fn open_frozen_live(store: &Path) -> Result<LadybugStore, pim_ladybug::Error> {
-    if LadybugStore::is_journal_store(store) {
-        return LadybugStore::open_journal(store, &engine());
-    }
-    LadybugStore::open(store, &engine())
+    LadybugStore::open_journal(store, &engine())
 }
 
 /// Map a pim-ladybug error onto the document error envelope.

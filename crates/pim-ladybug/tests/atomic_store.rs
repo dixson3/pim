@@ -92,7 +92,8 @@ fn snapshot(store: &LadybugStore) -> Snapshot {
 fn persistent() -> (tempfile::TempDir, LadybugStore) {
     let dir = tempfile::tempdir().unwrap();
     let store =
-        LadybugStore::create_with_policy(dir.path().join("store"), &cfg(), policy()).unwrap();
+        LadybugStore::create_detached_with_policy(dir.path().join("store"), &cfg(), policy())
+            .unwrap();
     (dir, store)
 }
 
@@ -329,7 +330,7 @@ fn genuine_native_failure_mid_commit_rolls_back_journal_and_graph() {
     };
     drop(s);
     drop(store);
-    let store = LadybugStore::open_with_policy(&path, &cfg(), policy()).unwrap();
+    let store = LadybugStore::open_detached_with_policy(&path, &cfg(), policy()).unwrap();
     assert_eq!(snapshot(&store), after);
 }
 
@@ -585,7 +586,7 @@ fn typed_values_roundtrip_losslessly_through_persistent_storage() {
     drop(s);
     let path = dir.path().join("store");
     drop(store);
-    let store = LadybugStore::open_with_policy(&path, &cfg(), policy()).unwrap();
+    let store = LadybugStore::open_detached_with_policy(&path, &cfg(), policy()).unwrap();
     let s = store.session(ReplicaId::new("r")).unwrap();
     let node = s.node(&a).unwrap().unwrap();
     let want: Props = props(values);
@@ -833,12 +834,6 @@ fn incremental_import_rebuild_and_reference_agree_on_hidden_state() {
         pim_core::journal::sort_iotas(&mut want);
         assert_eq!(exported, want);
 
-        // Clean verified rebuild reproduces the incremental state.
-        let report = store.rebuild().unwrap();
-        assert!(report.previous_matched);
-        assert_eq!(report.events, history.len());
-        assert_eq!(store.records().unwrap(), truth);
-
         // The merged history holds a blocking cycle x<->y; replay recorded
         // it, but a new local write closing another cycle is refused.
         let mut s = store.session(ReplicaId::new("gamma")).unwrap();
@@ -965,7 +960,7 @@ fn read_failures_are_errors_not_empty_results() {
 }
 
 #[test]
-fn verified_rebuild_repairs_a_damaged_graph_from_the_journal_only() {
+fn verify_detects_a_damaged_graph_against_its_events() {
     let (history, _, _) = merged_history();
     let (dir, store) = persistent();
     store.import_events(&history).unwrap();
@@ -989,25 +984,16 @@ fn verified_rebuild_repairs_a_damaged_graph_from_the_journal_only() {
             .unwrap();
     }
 
-    let store = LadybugStore::open_with_policy(dir.path().join("store"), &cfg(), policy()).unwrap();
+    let store = LadybugStore::open_detached_with_policy(dir.path().join("store"), &cfg(), policy())
+        .unwrap();
     let damaged = store.verify().unwrap();
     assert!(!damaged.mismatched.is_empty(), "verify detects graph drift");
     assert_ne!(store.records().unwrap(), truth);
 
-    let report = store.rebuild().unwrap();
-    assert!(!report.previous_matched);
-    assert_eq!(report.events, history.len());
-    assert_eq!(store.records().unwrap(), truth);
-    assert!(store.verify().unwrap().mismatched.is_empty());
-    // The journal (authority) is unchanged by the rebuild.
+    // Verification is read-only: the events are unchanged. Repair is the
+    // isolated native rebuild of a journal-authority store
+    // (journal_materialization_contract).
     assert_eq!(store.export().unwrap(), events_before);
-    // Incoming adjacency was rebuilt too.
-    let s = store.session(ReplicaId::new("r")).unwrap();
-    for rec in truth.values() {
-        for e in &rec.node.edges_out {
-            assert!(s.incoming(&e.to).unwrap().iter().any(|x| x.id == e.id));
-        }
-    }
 }
 
 #[test]
@@ -1023,7 +1009,6 @@ fn writer_admission_is_bounded_never_a_deadlock() {
     let err = b.begin().unwrap_err();
     assert_eq!(err.code(), "db_busy", "{err}");
     assert_eq!(store.import_events(&[]).unwrap_err().code(), "db_busy");
-    assert_eq!(store.rebuild().unwrap_err().code(), "db_busy");
     // Readers are never blocked by the writer.
     assert_eq!(b.all_nodes().unwrap().len(), 0);
     a.commit().unwrap();

@@ -58,24 +58,18 @@ pub fn stop_owner(store: &Path) {
 }
 
 /// Every original event of the store at `store` after its owner has been
-/// stopped: from the Git command journal of a journal-authority store (the
-/// default format; the native graph is not opened), or through a read-only
-/// native open of a legacy native-authoritative store.
+/// stopped, read from its Git command journal (the native graph is not
+/// opened).
 pub fn events(store: &Path) -> Vec<pim_core::Iota> {
     stop_owner(store);
     store_events(store)
 }
 
-/// Original events of a store with no live owner, in its own format.
+/// Original events of a store with no live owner.
 pub fn store_events(store: &Path) -> Vec<pim_core::Iota> {
-    if pim_ladybug::LadybugStore::is_journal_store(store) {
-        return pim_ladybug::LadybugStore::read_journal_export(store)
-            .unwrap()
-            .0
-            .events();
-    }
-    pim_ladybug::LadybugStore::read_export(store, &pim_ladybug::EngineConfig::default())
+    pim_ladybug::LadybugStore::read_journal_export(store)
         .unwrap()
+        .0
         .events()
 }
 
@@ -98,13 +92,7 @@ pub fn with_session<T>(
 ) -> T {
     stop_owner(store);
     let cfg = pim_ladybug::EngineConfig::default();
-    // Open the store in its own format: journal authority (the default for
-    // new stores) or a legacy native-authoritative store.
-    let st = if pim_ladybug::LadybugStore::is_journal_store(store) {
-        pim_ladybug::LadybugStore::open_journal(store, &cfg).unwrap()
-    } else {
-        pim_ladybug::LadybugStore::open(store, &cfg).unwrap()
-    };
+    let st = pim_ladybug::LadybugStore::open_journal(store, &cfg).unwrap();
     let mut s = st.session(pim_core::ReplicaId::new(replica)).unwrap();
     let out = f(&mut s);
     drop(s);

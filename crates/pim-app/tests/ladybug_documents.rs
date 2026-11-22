@@ -136,25 +136,15 @@ fn mem_iotas(i: &Instance) -> Vec<Iota> {
     iotas_of(i.store().journal())
 }
 
-/// The frozen store's original events: from the Git command journal of a
-/// journal-authority store (the default format), or through a read-only
-/// native open of a legacy native-authoritative store.
+/// The frozen store's original events, from its Git command journal.
 fn db_journal(db: &Path) -> MemoryJournal {
-    let export = if LadybugStore::is_journal_store(db) {
-        LadybugStore::read_journal_export(db).unwrap().0
-    } else {
-        LadybugStore::read_export(db, &engine()).unwrap()
-    };
+    let export = LadybugStore::read_journal_export(db).unwrap().0;
     export.to_memory_journal().unwrap()
 }
 
-/// Open a frozen store in its own format.
+/// Open a frozen store.
 fn open_db(db: &Path) -> LadybugStore {
-    if LadybugStore::is_journal_store(db) {
-        LadybugStore::open_journal(db, &engine()).unwrap()
-    } else {
-        LadybugStore::open(db, &engine()).unwrap()
-    }
+    LadybugStore::open_journal(db, &engine()).unwrap()
 }
 
 fn db_iotas(db: &Path) -> Vec<Iota> {
@@ -220,13 +210,13 @@ fn snapshot(db: &Path) -> (Vec<(String, Vec<u8>)>, Vec<String>) {
 
 /// A new, empty persistent LadybugDB store at `db`.
 fn empty_store(db: &Path) {
-    drop(LadybugStore::create(db, &engine()).unwrap());
+    drop(LadybugStore::create_journal(db, &engine()).unwrap());
 }
 
 /// A store with an unrelated namespace (other data, not an instance).
 fn other_store(dir: &Path) -> PathBuf {
     let db = dir.join("other.db");
-    let store = LadybugStore::create(&db, &engine()).unwrap();
+    let store = LadybugStore::create_journal(&db, &engine()).unwrap();
     let mut s = store.session(ReplicaId::new("o")).unwrap();
     s.apply(
         &Namespace::new("notes"),

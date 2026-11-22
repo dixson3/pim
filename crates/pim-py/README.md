@@ -7,7 +7,7 @@ provides low-level access. The Pydantic v2 models are generated from pim-core’
 
 | locator | mode |
 |---|---|
-| `ladybug:DIR` (high-level `Pim`), or a directory path / `ladybug:DIR` (low-level store) | persistent LadybugDB store, always reached through its **per-store owner** process (private Unix socket, protocol v1). Several handles, processes and the CLI share one owner per store; each handle has its own writer replica and actor; reads are current (owner-coherent). |
+| `ladybug:DIR` (high-level `Pim`), or a directory path / `ladybug:DIR` (low-level store) | persistent LadybugDB store, always reached through its **per-store owner** process (private Unix socket, protocol v3). Several handles, processes and the CLI share one owner per store; each handle has its own writer replica and actor; reads are current (owner-coherent). |
 | `ladybug-memory:` (`Pim`), `":memory:"` (low-level) | memory-only LadybugDB store owned by the handle; no owner, no durability. |
 | `offline:PATH` (`Pim`) | read-only inspection of a graph export file or a stopped store directory; every write is refused. |
 
@@ -78,7 +78,7 @@ call; errors raise `pim.PimError(code, message)`.
   absent = false (unless a row default pins it).
 - The handle re-resolves namespace and app per call, so `init` / `app_bind` on an open handle take
   effect on the next call.
-- CLI-only, no method: `sync`, `formula pour`, `prime`, `status`, `app import` / `export` /
+- CLI-only, no method: `prime`, `status`, `app import` / `export` /
   `list` / `unbind`, `namespace create` / `default`, `ref rm`.
 
 ## PIM EDN documents

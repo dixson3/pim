@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use pim_app::mount::MountArgs;
 use pim_app::store::Opened;
 use pim_app::{Context, StoreLocator};
-use pim_core::{Iota, Journal, MemoryJournal, NodeId, ReplicaId, Store};
+use pim_core::{Iota, Journal, MemoryJournal, ReplicaId, Store};
 use serde_json::{Value, json};
 
 const EXEC: &str = r#"{:kind :agent :role "worker"}"#;
@@ -126,12 +126,9 @@ impl Fx {
         self.complete(run, "decision", None).unwrap()
     }
 
-    fn satisfies(&self, run: &str) -> bool {
-        let id = NodeId::parse(run).unwrap();
-        pim_app::store::with_store!(&self.cx.handle.opened, s => {
-            pim_app::invoke::satisfies_success(s, id)
-        })
-        .unwrap()
+    /// The run's outcome record says `succeeded`.
+    fn succeeded(&mut self, run: &str) -> bool {
+        self.show(run)["outcome"]["outcome"] == "succeeded"
     }
 
     fn iotas(&self) -> Vec<Iota> {
@@ -183,7 +180,7 @@ fn success_needs_the_success_end_and_the_contract_and_records_references() {
     assert_eq!(o["outputs"]["pages"]["value"], 3);
     let shown = f.show(&run);
     assert_eq!(shown["outcome"], *o, "persisted on the run");
-    assert!(f.satisfies(&run));
+    assert!(f.succeeded(&run));
     let rejected_end = shown["occurrences"]
         .as_array()
         .unwrap()
@@ -210,7 +207,7 @@ fn a_success_end_without_its_contract_is_an_exception() {
         "{reason}"
     );
     assert!(v["outcome"].get("outputs").is_none());
-    assert!(!f.satisfies(&run));
+    assert!(!f.succeeded(&run));
 }
 
 #[test]
@@ -251,7 +248,7 @@ fn an_exception_end_is_not_success() {
     let v = f.draft_and_decide(&run, json!({"route": "reject", "report": "r.md"}));
     assert_eq!(outcome(&v), "exception");
     assert_eq!(v["outcome"]["end"], "r1#rev/rejected");
-    assert!(!f.satisfies(&run));
+    assert!(!f.succeeded(&run));
 }
 
 #[test]
@@ -290,7 +287,7 @@ fn exhaustion_ends_the_run_at_the_error_end_or_as_exhausted() {
                 .all(|o| o["status"] != "pending"),
             "{shown}"
         );
-        assert!(!f.satisfies(&run));
+        assert!(!f.succeeded(&run));
         let e = f
             .run(&[("op", "claim"), ("target", &format!("{run}:r1#rev/draft"))])
             .unwrap_err();
@@ -324,7 +321,7 @@ fn cancel_records_reason_and_actor_and_is_final() {
     assert_eq!(draft["status"], "failed");
     assert_eq!(draft["attempts"][0]["attempt"], attempt.as_str());
     assert_eq!(draft["attempts"][0]["reason"], "cancelled: superseded");
-    assert!(!f.satisfies(&run));
+    assert!(!f.succeeded(&run));
     let before = f.iotas();
     let e = f.run(&[("op", "cancel"), ("target", &run)]).unwrap_err();
     assert_eq!(e.code(), "conflict");
@@ -411,5 +408,5 @@ fn invocation_views_report_the_outcome() {
     assert_eq!(state["outcome"], "succeeded");
     assert_eq!(state["success"], true);
     assert_eq!(state["outputs"]["report"]["value"], "r.md");
-    assert!(f.satisfies(&run));
+    assert!(f.succeeded(&run));
 }

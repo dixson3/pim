@@ -1,4 +1,4 @@
-//! Canonical definition export (contracts.md C8.6): `pim doc format`.
+//! Canonical definition export (ADR 0014): `pim doc format`.
 //!
 //! [`format_definition`] compiles a `:definition` document through the
 //! normal path ([`crate::compile_definition`]: syntax, envelope, role, app
@@ -44,14 +44,14 @@
 //!   node whose kind is the scope kind is always printed as the scope form
 //!   (a scope with no elements is semantically the same node); generated
 //!   membership edges are implied by it and never printed.
-//! * **Order:** §L.3 within each scope: (a) nodes by qualified alias (a
+//! * **Order:** the canonical order within each scope: (a) nodes by qualified alias (a
 //!   scope node's form, with its body, sits at its node's position),
 //!   (b) labels by (alias, text), (c) edges by qualified alias, (d) refs by
 //!   (target, kind, locator, role). A label or ref is printed in its
 //!   target's scope; an edge in its alias's scope.
 //! * **References:** inside a scope, a member of that scope is written by
 //!   its local alias; every other node by its qualified alias (bare for a
-//!   namespace-level node). §L.1 forbids shadowing, so this never changes
+//!   namespace-level node). ADR 0014 forbids shadowing, so this never changes
 //!   what a reference resolves to.
 //!
 //! The printed text is compiled again before it is returned; a semantic
@@ -127,7 +127,7 @@ fn reference(target: &str, scope: Option<&str>) -> String {
 }
 
 /// Print the declarations of one scope (`None` = the namespace body) at
-/// `indent`, in §L.3 order.
+/// `indent`, in canonical order (ADR 0014).
 fn print_scope(
     def: &Definition,
     scope: Option<&str>,

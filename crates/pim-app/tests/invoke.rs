@@ -263,13 +263,40 @@ fn drift_and_stale_generation_are_refused_without_writes() {
     assert_eq!(ok["run"], r1["run"]);
 }
 
+/// One mount (one digest) can hold several processes: the drift check
+/// compares the mount digest plus the local process key, so invoking a
+/// different process of the same mount under an existing key is
+/// `invocation_drift`, not the existing run.
+#[test]
+fn another_process_of_the_same_mount_is_drift() {
+    let mut f = Fx::new();
+    let saved = f.cx.locator.namespace.replace("reviews".into());
+    f.mount(
+        "rounds.edn",
+        include_str!("../../../docs/tutorial/review-rounds.edn"),
+        "rv",
+    );
+    f.cx.locator.namespace = saved;
+    let r = f.invoke("rv#round", "plan1#e1", &[]).unwrap();
+    assert_eq!(r["status"], "created");
+    let before = f.iotas();
+    let e = f.invoke("rv#article", "plan1#e1", &[]).unwrap_err();
+    code_and(e, "conflict", "invocation_drift");
+    assert_eq!(f.iotas(), before);
+    let again = f.invoke("rv#round", "plan1#e1", &[]).unwrap();
+    assert_eq!(again["status"], "existing");
+    assert_eq!(again["run"], r["run"]);
+}
+
 #[test]
 fn a_new_generation_is_a_new_key_and_reverse_lookup_finds_both() {
     let mut f = Fx::new();
     let g1 = f.invoke("pub#publish", "plan1#e1", &[]).unwrap();
     let owner = g1["binding"]["owner"].as_str().unwrap().to_string();
-    // The generation is an explicit owner prop (the completion guard
-    // advances it); here it is set directly.
+    // The generation is an explicit owner prop advanced only by the
+    // completion guard; validated writes refuse it, so the test sets it
+    // with a raw write.
+    f.cx.raw = true;
     pim_app::node::run_in(
         &pim_app::node::NodeCommand::Update(pim_app::node::UpdateArgs {
             id: owner.clone(),
@@ -283,6 +310,7 @@ fn a_new_generation_is_a_new_key_and_reverse_lookup_finds_both() {
         &mut f.cx,
     )
     .unwrap();
+    f.cx.raw = false;
     let e = f
         .invoke("pub#publish", "plan1#e1", &[("generation", "1")])
         .unwrap_err();

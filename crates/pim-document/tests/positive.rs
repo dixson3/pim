@@ -202,7 +202,7 @@ fn f01_f02_f03_semantic_equal_source_different() {
         a.plan("planner").mutations(&ids).unwrap(),
         c.plan("planner").mutations(&ids).unwrap()
     );
-    // Semantic form shape (§L.5).
+    // Semantic form shape (ADR 0015).
     let s = &a.semantic;
     assert_eq!(s["format"], "pim/document");
     assert_eq!(s["app"], json!({"name": "issue"}));

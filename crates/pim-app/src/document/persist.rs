@@ -1,5 +1,4 @@
-//! Instance export and resume (contracts.md C5.2, C7.2, C11.1, C11.3,
-//! C11.4, C11.6), definition snapshot export (C5.2, C8.6) and whole-document
+//! Instance export and resume (ADR 0014), definition snapshot export and whole-document
 //! validation.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -328,7 +327,7 @@ fn props_text(props: &BTreeMap<String, Value>) -> Result<String, DocumentError> 
 
 /// Export a reusable `:definition` snapshot of the instance's current
 /// projection (C5.2): no history and no ids. It is canonical (C8.6):
-/// generic `node`/`edge`/`label`/`ref` forms, §L.3 order, C1.8 values,
+/// generic `node`/`edge`/`label`/`ref` forms in canonical order, canonical values,
 /// two-space indentation, one declaration per line. Each node's `status`
 /// is its effective status. The header keeps the
 /// definition `:id` (lineage) and the namespace header pins the bound app
@@ -514,7 +513,7 @@ pub enum Validated {
         name: String,
         /// `[app] version`.
         version: u32,
-        /// ADR 0012 hash of the generated canonical TOML.
+        /// ADR 0003 hash of the generated canonical TOML.
         app_hash: String,
         /// sha256 of the EDN source.
         source_sha256: String,

@@ -93,16 +93,7 @@ impl Env {
 
     fn init(&self, name: &str) -> PathBuf {
         let p = self.root.join(name);
-        // These scenarios pin legacy native-authoritative owner behaviour
-        // (store layout, in-place rebuild, unkeyed commit_unknown), which
-        // must stay unchanged; journal authority is now the default and is
-        // covered by command_outcome_contract and the worktree scenarios.
-        let d = self.ok(&[
-            "init",
-            "--store-dir",
-            p.to_str().unwrap(),
-            "--legacy-native",
-        ]);
+        let d = self.ok(&["init", "--store-dir", p.to_str().unwrap()]);
         assert!(d["store_uuid"].is_string());
         self.track(&p);
         p
@@ -492,7 +483,7 @@ fn many_client_processes_share_one_owner_with_their_own_identities() {
         );
     }
     // Clients never open the database themselves: the owner holds it.
-    assert!(LadybugStore::open(&store, &EngineConfig::default()).is_err());
+    assert!(LadybugStore::open_journal(&store, &EngineConfig::default()).is_err());
     env.stop(&store);
     assert_eq!(env.status(&store)["state"], json!("stopped"));
 }
@@ -794,7 +785,7 @@ fn aliases_reach_one_owner_copies_and_moves_are_refused_until_reconciled() {
 
     // A move keeps the identity; the stale claim/endpoint is refused until
     // the explicit reconciliation.
-    let envelope_before = std::fs::read(store.join("pim-store.json")).unwrap();
+    let envelope_before = std::fs::read(store.join("pim-journal-store.json")).unwrap();
     let moved = env.root.join("moved");
     std::fs::rename(&store, &moved).unwrap();
     env.track(&moved);
@@ -810,11 +801,70 @@ fn aliases_reach_one_owner_copies_and_moves_are_refused_until_reconciled() {
     assert_eq!(l["count"], json!(1), "data intact after move");
     assert_ne!(l["owner"]["generation"], gen0);
     assert_eq!(
-        std::fs::read(moved.join("pim-store.json")).unwrap(),
+        std::fs::read(moved.join("pim-journal-store.json")).unwrap(),
         envelope_before,
         "identity/envelope not mutated by reconciliation"
     );
     env.stop(&moved);
+}
+
+/// A directory in the retired native-authoritative layout: `pim-store.json`
+/// with format `pim-ladybug-store` and the database at the store root, no
+/// command journal.
+fn retired_layout(path: &Path) {
+    drop(LadybugStore::create_detached(path, &EngineConfig::default()).unwrap());
+    let env_path = path.join("pim-store.json");
+    let mut v: Value = serde_json::from_slice(&std::fs::read(&env_path).unwrap()).unwrap();
+    v["format"] = json!("pim-ladybug-store");
+    std::fs::write(&env_path, serde_json::to_vec_pretty(&v).unwrap()).unwrap();
+}
+
+#[test]
+fn a_retired_native_authoritative_store_is_refused_and_left_untouched() {
+    let env = Env::new();
+    let legacy = env.root.join("legacy");
+    retired_layout(&legacy);
+    let s = legacy.to_str().unwrap();
+    let before = snapshot(&legacy);
+    let out = env.root.join("legacy-backup.json");
+    let cases: Vec<Vec<&str>> = vec![
+        vec!["serve", "--store-dir", s],
+        vec!["start", "--store-dir", s],
+        vec!["status", "--store-dir", s],
+        vec!["client", "--store-dir", s, "list"],
+        vec!["client", "--store-dir", s, "create"],
+        vec!["reconcile", "--store-dir", s],
+        vec!["maintenance", "--store-dir", s, "--action", "verify"],
+        vec!["maintenance", "--store-dir", s, "--action", "rebuild"],
+        vec!["maintenance", "--store-dir", s, "--offline-hold-ms", "1"],
+        vec!["backup", "--store-dir", s, "--out", out.to_str().unwrap()],
+    ];
+    for args in &cases {
+        let (code, msg) = env.err(args);
+        assert_eq!(code, "unsupported", "{args:?}: {msg}");
+        assert!(
+            msg.contains("pim-ladybug-store") && msg.contains("retired"),
+            "{args:?}: {msg}"
+        );
+        assert_eq!(snapshot(&legacy), before, "{args:?} modified the store");
+    }
+    assert!(!out.exists());
+    // No flag creates such a store any more.
+    let out = env
+        .cmd(&[
+            "init",
+            "--store-dir",
+            env.root.join("x").to_str().unwrap(),
+            "--legacy-native",
+        ])
+        .output()
+        .unwrap();
+    assert!(!out.status.success(), "{out:?}");
+    assert!(!env.root.join("x").exists());
+    // The library owner refuses it the same way.
+    let e = pim_owner::StorePaths::admit(&legacy, &env.runtime()).unwrap_err();
+    assert_eq!(e.code(), "unsupported");
+    assert_eq!(snapshot(&legacy), before);
 }
 
 // ---- endpoints ---------------------------------------------------------------------------------
@@ -1016,7 +1066,9 @@ fn lost_acknowledgements_and_owner_death_resolve_through_request_status() {
     assert_eq!(export(&env, &store).len(), 4);
     env.stop(&store);
 
-    // (c) Owner killed while blocked inside the native commit transaction.
+    // (c) Owner killed while blocked inside the native transaction that
+    // applies the command. The command was published to the journal
+    // first, so it is committed; the next owner materializes it.
     let marker = env.root.join("marker");
     let (mut o, _) = env.serve(
         &store,
@@ -1049,18 +1101,19 @@ fn lost_acknowledgements_and_owner_death_resolve_through_request_status() {
     sigkill(&mut o);
     let (_, v) = parse_out(&pending.wait_with_output().unwrap());
     assert_eq!(v["error"]["code"], json!("commit_unknown"), "{v}");
-    assert_eq!(req_status("mid"), json!("unknown"));
+    assert_eq!(req_status("mid"), json!("committed"));
     let verify = env.ok(&["maintenance", "--store-dir", s, "--action", "verify"]);
     assert_eq!(verify["mismatched"], json!(0));
-    assert_eq!(verify["events"], json!(4), "nothing from the killed commit");
+    assert_eq!(verify["events"], json!(6), "the published command applied");
     let (_, v) = create("mid");
-    assert_eq!(v["data"]["run"]["status"], json!("committed"));
+    assert_eq!(v["data"]["run"]["status"], json!("replayed"));
     env.stop(&store);
 
-    // (d) Lost acknowledgement with a live owner.
+    // (d) Lost native acknowledgement with a live owner: the journal
+    // publication was confirmed, so the command is committed and pending.
     let (_o, ready) = env.serve(&store, &[], &[("PIM_OWNER_FAULT", "lost-ack")]);
     let (_, v) = create("lost");
-    assert_eq!(v["error"]["code"], json!("commit_unknown"));
+    assert_eq!(v["error"]["code"], json!("committed_pending"), "{v}");
     assert!(alive(ready["pid"].as_u64().unwrap()));
     assert_eq!(req_status("lost"), json!("committed"));
     env.stop(&store);
@@ -1373,12 +1426,16 @@ fn maintenance_excludes_clients_online_and_offline() {
     let env = Env::new();
     let store = env.init("s");
     let s = store.to_str().unwrap();
-    let (_o, _) = env.serve(&store, &["--maintenance-wait-ms", "400"], &[]);
+    // The wait covers a held transaction plus its journal publication
+    // (durable barriers), and stays below the 1500 ms hold further down.
+    let (_o, _) = env.serve(&store, &["--maintenance-wait-ms", "800"], &[]);
     env.client_ok(&store, "w", &["create", "--count", "3"]);
     let v = env.ok(&["maintenance", "--store-dir", s, "--action", "verify"]);
     assert_eq!(v["mismatched"], json!(0));
-    let v = env.ok(&["maintenance", "--store-dir", s, "--action", "rebuild"]);
-    assert_eq!(v["previous_matched"], json!(true));
+    // The rebuild replaces `native/`, so it is offline: refused while an
+    // owner runs, with nothing changed.
+    let (code, _) = env.err(&["maintenance", "--store-dir", s, "--action", "rebuild"]);
+    assert_eq!(code, "already_owned");
 
     // Online exclusive maintenance: clients wait (bounded) then fail.
     let hold = env
@@ -1411,7 +1468,7 @@ fn maintenance_excludes_clients_online_and_offline() {
             "--no-start",
             "hold-txn",
             "--ms",
-            "300",
+            "100",
         ])
         .stdout(Stdio::piped())
         .spawn()

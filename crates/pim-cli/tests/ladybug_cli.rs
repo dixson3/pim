@@ -131,18 +131,12 @@ fn uri(p: &Path) -> String {
     format!("ladybug:{}", p.display())
 }
 
-/// Original events of a store with no live owner: from the Git command
-/// journal of a journal-authority store (the default format), or a
-/// read-only native open of a legacy native-authoritative store.
+/// Original events of a store with no live owner, read from its Git
+/// command journal.
 fn events(store: &Path) -> Vec<pim_core::Iota> {
-    if pim_ladybug::LadybugStore::is_journal_store(store) {
-        return pim_ladybug::LadybugStore::read_journal_export(store)
-            .unwrap()
-            .0
-            .events();
-    }
-    pim_ladybug::LadybugStore::read_export(store, &pim_ladybug::EngineConfig::default())
+    pim_ladybug::LadybugStore::read_journal_export(store)
         .unwrap()
+        .0
         .events()
 }
 
@@ -555,8 +549,7 @@ fn freeze_restore_lifecycle() {
     let db = env.store("plan.db");
     let v = env.ok(&d, &["doc", "freeze", s(&inst), s(&db)]);
     assert_eq!(v["status"], "restored");
-    // New frozen stores are journal-authority stores, not legacy
-    // native-authoritative ones.
+    // New frozen stores are journal-authority stores.
     assert!(pim_ladybug::LadybugStore::is_journal_store(&db));
     assert!(!db.join(pim_ladybug::envelope::ENVELOPE_FILE).exists());
     let v = env.ok(&d, &["doc", "restore", s(&inst), s(&db)]);

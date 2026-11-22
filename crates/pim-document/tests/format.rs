@@ -125,7 +125,7 @@ fn layout_rules() {
     }
 }
 
-/// §L.3 order: within a scope, nodes, then labels, then edges, then refs,
+/// Canonical order (ADR 0014): within a scope, nodes, then labels, then edges, then refs,
 /// each sorted.
 #[test]
 fn declaration_order_is_l3() {

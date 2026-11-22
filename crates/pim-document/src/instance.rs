@@ -1,5 +1,4 @@
-//! `:instance` documents (contracts.md C7.2, C10.2, C11.1, C11.3 steps 1–8,
-//! C11.6, §G): the machine-written, verbatim journal export of one
+//! `:instance` documents (ADR 0014): the machine-written, verbatim journal export of one
 //! instance.
 //!
 //! ```text
@@ -61,7 +60,7 @@ pub const PROP_SEMANTIC_SHA256: &str = "document_semantic_sha256";
 pub const PROP_SOURCE_SHA256: &str = "document_source_sha256";
 /// Binding prop: the definition source name, or null.
 pub const PROP_SOURCE: &str = "document_source";
-/// Binding prop: the last-applied definition's semantic form (§L.5).
+/// Binding prop: the last-applied definition's semantic form (ADR 0015).
 pub const PROP_DEFINITION: &str = "document_definition";
 
 /// An instance's lineage as recorded **in the journal**: the props of the
@@ -154,7 +153,7 @@ const DEFINITION_KEYS: &[&str] = &["id", "semantic_sha256", "source_sha256", "so
 pub struct DefinitionRecord {
     /// The definition's header `:id`, if it had one.
     pub id: Option<String>,
-    /// Semantic hash of the definition (§L.5).
+    /// Semantic hash of the definition (ADR 0015).
     pub semantic_sha256: String,
     /// sha256 of the definition's source bytes.
     pub source_sha256: String,

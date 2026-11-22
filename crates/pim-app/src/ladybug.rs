@@ -13,8 +13,8 @@
 //!   inside the command's owner transaction, so no check runs on a stale
 //!   client copy.
 //!
-//! Both implement [`CommandStore`]: the generic verbs, app commands,
-//! builtins and formula pours run on them unchanged, one complete command
+//! Both implement [`CommandStore`]: the generic verbs, app commands
+//! and builtins run on them unchanged, one complete command
 //! per owner/native transaction ([`crate::Context::transact`]).
 
 use std::mem::ManuallyDrop;

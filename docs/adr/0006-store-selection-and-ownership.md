@@ -1,0 +1,25 @@
+# 0006 — Store selection and ownership
+
+**Locators.** A store is selected by a locator. `ladybug:DIR` selects a persistent PIM store directory; for example, `--store ladybug:/tmp/team-pim`. Clients can share that directory and select their namespaces independently. `ladybug-memory:` is a process-local store with no owner. `offline:PATH` opens an export file or a store directory as a private, read-only replay (ADR 0020). No other scheme is accepted. A `file:` DSN locates an EDN document for app or graph interchange and is not a store. [File DSN syntax](../pim-edn/README.md#file-dsns-and-graph-interchange)
+
+**Selection.** The store comes from `--store`, then the `store` field of the nearest `.pim/pim.json` found by searching upward, then discovery. Inside a Git repository discovery selects `ladybug:<git-common-dir>/pim/store`, shared by all worktrees. Outside Git it selects `ladybug:<cwd>/.pim/store`. The namespace comes from `--namespace`, then `default_namespace` in the config, then the store's own default recorded in `_config`. The writer identity comes from `--replica`, then `replica`, then `local`. There is no user-level config and no environment variable for the store or namespace; `PIM_ACTOR` sets only the CLI's actor. `pim init` writes `.pim/pim.json` only outside Git or when `--store` is given, so a project can keep its store beside its files or point several projects at a shared directory. [Configuration and CLI examples](../../README.md)
+
+Namespace names match `[A-Za-z0-9._-]+`, without a leading `.` or a trailing `.lock`; `pim_app::config::validate_namespace_name` reports "is not a valid namespace name".
+
+**Ownership.** One owner process serves a persistent store, and concurrent local clients connect to it; it coordinates commands and reads. Independent stores have independent owners. A client starts the owner on demand from a deliberately located executable, never from `PATH`: the CLI runs `pim owner serve`, and a binding runs the `pim-owner` bundled with it after checking its identity. The owner exits after an idle timeout, on `pim owner stop`, or on SIGTERM. Its sockets live under `/tmp/pim-owner-<uid>` and its identity claims under `~/.local/state/pim/owner`, overridable with `PIM_OWNER_RUNTIME_DIR` and `PIM_OWNER_STATE_DIR`. A copied store keeps the original's identity and is refused while the original holds it; a moved store needs `pim owner reconcile` (ADR 0020). `ladybug-memory:` and `offline:` have no owner. [Owner implementation](../../crates/pim-owner/src/owner.rs)
+
+**Layout.** A store directory holds `pim-journal-store.json` (the store envelope), `journal/` (the command journal, the authority), `native/` (the Ladybug graph derived from it), `owner/` (locks, the endpoint and the owner log) and, after a rebuild, `native-evidence/`. Back up the journal; `native/` can be rebuilt from it with `pim owner maintenance --action rebuild`, and `pim owner backup` and `restore-backup` copy a store as a whole. [Journal contract](0001-journal-and-identity.md)
+
+## Retired formats
+
+**`git:` journal backend (removed 2026-11-22).** That backend kept per-namespace journals under `refs/pim/<ns>/wal` in a Git repository, with snapshots and push/pull namespace sync, in the `pim-git` crate. None of it remains.
+
+- `--store git:PATH` and `"store": "git:..."` are refused with `unsupported` before the store location is touched. The CLI has already read `.pim/pim.json` by then; nothing at the target is opened or created. There is no fallback. The Node and Python bindings refuse a `git:` locator the same way.
+- If the enclosing repository holds refs under `refs/pim/*` and no Ladybug store exists yet, discovery refuses with `unsupported` and asks for `--store ladybug:PATH` or a `store` setting. The refs are detected read-only and never read as data, rewritten or removed. There is no migration tool.
+- The private command journal of a store (`<store>/journal/`, a bare Git repository holding `refs/pim/authority`) is part of the Ladybug store, not the retired backend.
+
+**Native-authoritative stores (removed 2026-11-22).** See ADR 0001. Such a store is refused with `unsupported` and left untouched.
+
+**`.pim/pim.db`.** Discovery refuses when `<cwd>/.pim/pim.db` exists, the file of an earlier embedded store.
+
+Both removals are part of consumer contract version 2 (ADR 0020).

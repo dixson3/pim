@@ -227,6 +227,68 @@ pub fn reconcile(store: &Path, runtime: &Runtime, lock_wait: Duration) -> Result
     })
 }
 
+/// Answer to a rebuild requested through a running owner: the rebuild
+/// replaces the native directory, so it only runs offline.
+pub const REBUILD_IS_OFFLINE: &str = "the native graph of a store is rebuilt offline, not through \
+     a running owner: stop the owner (`pim owner stop`) and run `pim owner maintenance --action \
+     rebuild` for this store";
+
+/// Result of [`rebuild_offline`].
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct OfflineRebuildReport {
+    /// Canonical store directory.
+    pub store: PathBuf,
+    /// Always `"rebuild"`.
+    pub action: &'static str,
+    /// Journal head the rebuilt native graph is applied at.
+    pub head: pim_core::authority::HeadId,
+    /// Commands replayed from the journal (genesis excluded).
+    pub commands: usize,
+    /// Events replayed.
+    pub events: usize,
+    /// Records written.
+    pub records: usize,
+    /// Where the replaced native directory was preserved (`None` when the
+    /// store had none).
+    pub preserved: Option<PathBuf>,
+    /// Older preserved native directories removed by retention.
+    pub pruned: Vec<PathBuf>,
+    /// Bytes held under `native-evidence/` afterwards.
+    pub evidence_bytes: u64,
+    /// The command journal is never written by a rebuild.
+    pub journal_modified: bool,
+}
+
+/// Offline rebuild of a journal-authority store's native graph from its
+/// command journal (ADR 0001): replay into an isolated candidate, compare
+/// with an independent fold, then replace `native/`. Runs under the owner
+/// locks ([`exclusive_maintenance`]), so it is refused with `already_owned`
+/// while an owner runs. Works when `native/` is missing or damaged; refuses
+/// (changing nothing) when the previous native state shows history the
+/// journal lacks. The journal is not modified.
+pub fn rebuild_offline(
+    store: &Path,
+    runtime: &Runtime,
+    lock_wait: Duration,
+    engine: &pim_ladybug::EngineConfig,
+) -> Result<OfflineRebuildReport> {
+    exclusive_maintenance(store, runtime, lock_wait, |paths| {
+        let r = LadybugStore::rebuild_native(&paths.store, engine)?;
+        Ok(OfflineRebuildReport {
+            store: paths.store.clone(),
+            action: "rebuild",
+            head: r.head,
+            commands: r.commands,
+            events: r.events,
+            records: r.records,
+            preserved: r.preserved,
+            pruned: r.pruned,
+            evidence_bytes: r.evidence_bytes,
+            journal_modified: false,
+        })
+    })
+}
+
 /// Offline exclusive maintenance: hold the startup and lifetime locks (so
 /// no owner can start or run) while `f` runs on the store directory —
 /// the mode used for restore/replacement. Refused while a live owner runs.
@@ -435,8 +497,6 @@ struct Shared {
     last_activity: Mutex<Instant>,
     started: Instant,
     fault: Option<OwnerFault>,
-    /// The served store is journal-authority.
-    journal_authority: bool,
 }
 
 impl Shared {
@@ -581,7 +641,7 @@ pub fn serve(cfg: OwnerConfig, on_ready: impl FnOnce(&Endpoint)) -> Result<Serve
         Some(r) => r.clone(),
         None => Runtime::from_env()?,
     };
-    let (paths, admitted) = StorePaths::admit(&cfg.store, &runtime)?;
+    let (paths, _) = StorePaths::admit(&cfg.store, &runtime)?;
     // Identity checks happen before the first write into the store.
     check_identity(&paths)?;
     paths.ensure_owner_dir()?;
@@ -605,12 +665,7 @@ pub fn serve(cfg: OwnerConfig, on_ready: impl FnOnce(&Endpoint)) -> Result<Serve
     endpoint::remove_if_present(&paths.endpoint)?;
     endpoint::remove_if_present(&paths.socket)?;
 
-    let journal_authority = admitted.is_journal();
-    let store = if journal_authority {
-        LadybugStore::open_journal(&paths.store, &cfg.engine)?
-    } else {
-        LadybugStore::open(&paths.store, &cfg.engine)?
-    };
+    let store = LadybugStore::open_journal(&paths.store, &cfg.engine)?;
     store.set_writer_timeout(cfg.writer_timeout);
     let (fault, store_fault) = read_fault_env();
     #[cfg(feature = "fault-injection")]
@@ -659,7 +714,6 @@ pub fn serve(cfg: OwnerConfig, on_ready: impl FnOnce(&Endpoint)) -> Result<Serve
         last_activity: Mutex::new(Instant::now()),
         started: Instant::now(),
         fault,
-        journal_authority,
     };
     let outcome = accept_loop(&shared, &listener)?;
 
@@ -891,7 +945,7 @@ fn handshake(shared: &Shared, stream: &mut UnixStream) -> Option<Hello> {
         native_storage_version: ep.native_storage_version,
         max_message_bytes: shared.cfg.max_message_bytes,
         max_connections: shared.cfg.max_connections,
-        journal_authority: shared.journal_authority,
+        journal_authority: true,
     };
     if !send(
         stream,
@@ -1032,20 +1086,17 @@ impl Conn<'_> {
                         Ok(json!({"events": v.events, "records": v.records,
                             "mismatched": v.mismatched.len()}))
                     }
-                    MaintenanceAction::Rebuild => {
-                        let v = shared.store.rebuild()?;
-                        Ok(json!({"events": v.events, "records": v.records,
-                            "previous_matched": v.previous_matched}))
-                    }
+                    MaintenanceAction::Rebuild => Err(OwnerError::Remote {
+                        code: "unsupported".into(),
+                        message: REBUILD_IS_OFFLINE.into(),
+                        rule: None,
+                        detail: None,
+                    }),
                     MaintenanceAction::Hold { ms } => {
                         std::thread::sleep(Duration::from_millis(ms.min(600_000)));
                         Ok(json!({"held_ms": ms}))
                     }
                     MaintenanceAction::Checkpoint { token } => {
-                        if !shared.journal_authority {
-                            shared.store.checkpoint()?;
-                            return Ok(json!({"journaled": false}));
-                        }
                         let m = shared
                             .store
                             .run_maintenance(&checkpoint_spec(&token), |r| {
@@ -1093,7 +1144,6 @@ impl Conn<'_> {
                 // typed `not_current` result (never stale data, never an
                 // unbounded queue).
                 if let Some(req) = retry
-                    && shared.journal_authority
                     && reply
                         .error
                         .as_ref()
@@ -1185,7 +1235,7 @@ impl Conn<'_> {
             return Reply::err(core_err(no_txn()));
         }
         let bound = self.bound.take();
-        let request = if shared.journal_authority {
+        let request = {
             // The transaction identity is bound once, at begin.
             match (&bound, request) {
                 (_, None) => bound.clone(),
@@ -1204,8 +1254,6 @@ impl Conn<'_> {
                     ));
                 }
             }
-        } else {
-            request
         };
         shared.fault_point(OwnerFault::ExitBeforeCommit);
         let outcome = outcome.unwrap_or(Value::Null);

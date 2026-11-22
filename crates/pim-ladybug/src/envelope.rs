@@ -1,24 +1,31 @@
 //! The PIM-owned safe-open envelope and crash-safe store publication.
 //!
-//! # Persistent store layout
+//! # Native directory layout
 //!
-//! A persistent store is a directory:
+//! A persistent store is a journal-authority store: a directory holding
+//! `pim-journal-store.json` ([`JOURNAL_STORE_FILE`]), the command journal
+//! (`journal/`) and the derived native materialization (`native/`). The
+//! native materialization is itself a directory admitted by this module:
 //!
 //! ```text
-//! <store>/
+//! <store>/native/
 //!   pim-store.json     envelope: format/identity/native admission metadata
-//!   graph.lbug         LadybugDB database file (journal + graph)
+//!   graph.lbug         LadybugDB database file (derived graph)
 //!   graph.lbug.wal     LadybugDB write-ahead log (present between checkpoints)
 //! ```
 //!
-//! Other entries (for example owner lock/endpoint files added by the owner
-//! runtime) are ignored by admission; locks never live inside the
-//! replaceable database files.
+//! The envelope is **admission metadata, not an event authority**: it says
+//! which format, schema, physical identity and native build the directory
+//! holds, so that it can be judged *before* the native library is asked to
+//! open it writable. The command journal is the only commit authority.
 //!
-//! The envelope is **admission metadata, not a second event authority**:
-//! it says which format, schema, physical store identity and native build
-//! the directory holds, so that a store can be judged *before* the native
-//! library is asked to open it writable. Events live only in the database.
+//! # Retired format
+//!
+//! A `pim-store.json` whose format is [`RETIRED_ENVELOPE_FORMAT`] marks a
+//! native-authoritative store (no command journal; events and graph in one
+//! database). That format is retired: admission refuses it with
+//! [`Error::RetiredFormat`] after reading the envelope only. Nothing
+//! creates, opens, migrates or modifies such a store.
 //!
 //! # Supported-format policy (admission, [`inspect`])
 //!
@@ -35,7 +42,8 @@
 //!    foreign directory).
 //! 4. Envelope, database and WAL must be regular files, not symlinks
 //!    ([`Error::BadComponent`]). The envelope is size-bounded and parsed
-//!    strictly: another `format` → `NotAStore`; a newer envelope/schema
+//!    strictly: the retired format → [`Error::RetiredFormat`]; another
+//!    `format` → `NotAStore`; a newer envelope/schema
 //!    version or unknown fields → [`Error::NewerFormat`]; an older schema
 //!    (including the scaffold, version 0) → [`Error::UnsupportedFormat`]; a
 //!    different native library source or storage version →
@@ -58,7 +66,7 @@
 //!
 //! # Publication protocol ([`publish_new`])
 //!
-//! A new persistent store is never built in place:
+//! A new native directory is never built in place:
 //!
 //! 1. the destination must be absent (an existing file, directory — even an
 //!    empty one — or symlink is refused unchanged);
@@ -76,9 +84,7 @@
 //! admissible store at the destination); after step 4 the destination is a
 //! complete store. Durability beyond this is the pinned engine's own WAL /
 //! checkpoint contract; power-loss behaviour is not inferred from process
-//! death. Replacement/restore of existing stores additionally needs the
-//! owner runtime's maintenance lock (a later plan step) and is not offered
-//! here.
+//! death.
 
 use std::fs;
 use std::io::{Read, Write};
@@ -94,12 +100,13 @@ use crate::schema;
 pub const ENVELOPE_FILE: &str = "pim-store.json";
 /// Database file name inside a store directory.
 pub const DATABASE_FILE: &str = "graph.lbug";
-/// Envelope format name (legacy native-authoritative store).
-pub const ENVELOPE_FORMAT: &str = "pim-ladybug-store";
+/// Envelope format name of the retired native-authoritative store. Kept
+/// only so admission can name the format it refuses
+/// ([`Error::RetiredFormat`]); nothing writes it.
+pub const RETIRED_ENVELOPE_FORMAT: &str = "pim-ladybug-store";
 /// Envelope format name of the derived native materialization inside a
-/// journal-authority store (`<store>/native/`). Same fields; a different
-/// authority model. The legacy constructors refuse it
-/// ([`Error::WrongAuthority`]).
+/// journal-authority store (`<store>/native/`): the only format admission
+/// accepts.
 pub const MATERIALIZED_ENVELOPE_FORMAT: &str = "pim-ladybug-materialized-store";
 /// Top-level envelope of a journal-authority store.
 pub const JOURNAL_STORE_FILE: &str = "pim-journal-store.json";
@@ -216,7 +223,7 @@ pub const LBUG_MAGIC: &[u8; 4] = b"LBUG";
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Envelope {
-    /// Always [`ENVELOPE_FORMAT`].
+    /// Always [`MATERIALIZED_ENVELOPE_FORMAT`].
     pub format: String,
     /// Envelope version ([`ENVELOPE_VERSION`]).
     pub envelope_version: u32,
@@ -474,10 +481,18 @@ fn parse_envelope(path: &Path, text: &[u8]) -> Result<Envelope> {
         reason: format!("envelope is not valid JSON: {e}"),
     })?;
     let format = loose.get("format").and_then(|v| v.as_str());
-    if format != Some(ENVELOPE_FORMAT) && format != Some(MATERIALIZED_ENVELOPE_FORMAT) {
+    if format == Some(RETIRED_ENVELOPE_FORMAT) {
+        return Err(Error::RetiredFormat {
+            path: path.parent().unwrap_or(path).to_path_buf(),
+            format: RETIRED_ENVELOPE_FORMAT.into(),
+        });
+    }
+    if format != Some(MATERIALIZED_ENVELOPE_FORMAT) {
         return Err(Error::NotAStore {
             path: path.to_path_buf(),
-            reason: format!("envelope format {format:?}, expected {ENVELOPE_FORMAT:?}"),
+            reason: format!(
+                "envelope format {format:?}, expected {MATERIALIZED_ENVELOPE_FORMAT:?}"
+            ),
         });
     }
     let version = |k: &str| loose.get(k).and_then(serde_json::Value::as_u64);
@@ -550,27 +565,32 @@ pub fn random_id() -> Result<String> {
     ))
 }
 
-/// Build the envelope for a freshly created (legacy) database.
+/// Whether `dir` holds the envelope of a retired native-authoritative
+/// store ([`RETIRED_ENVELOPE_FORMAT`]) at its top level. Reads the envelope
+/// file only (size-bounded); never writes. An unreadable, oversized or
+/// unparseable envelope is `false`.
+pub fn is_retired_store(dir: &Path) -> bool {
+    let p = dir.join(ENVELOPE_FILE);
+    match fs::symlink_metadata(&p) {
+        Ok(m) if m.file_type().is_file() && m.len() <= MAX_ENVELOPE_BYTES => {}
+        _ => return false,
+    }
+    fs::read(&p)
+        .ok()
+        .and_then(|text| serde_json::from_slice::<serde_json::Value>(&text).ok())
+        .is_some_and(|v| v.get("format").and_then(|f| f.as_str()) == Some(RETIRED_ENVELOPE_FORMAT))
+}
+
+/// Build the envelope ([`MATERIALIZED_ENVELOPE_FORMAT`]) for a freshly
+/// created native database.
 pub fn new_envelope(
     store_uuid: &str,
     identity: &NativeIdentity,
     header: &DbHeader,
     created_at_ms: i64,
 ) -> Envelope {
-    new_envelope_of(ENVELOPE_FORMAT, store_uuid, identity, header, created_at_ms)
-}
-
-/// Build an envelope of `format` ([`ENVELOPE_FORMAT`] or
-/// [`MATERIALIZED_ENVELOPE_FORMAT`]) for a freshly created database.
-pub fn new_envelope_of(
-    format: &str,
-    store_uuid: &str,
-    identity: &NativeIdentity,
-    header: &DbHeader,
-    created_at_ms: i64,
-) -> Envelope {
     Envelope {
-        format: format.into(),
+        format: MATERIALIZED_ENVELOPE_FORMAT.into(),
         envelope_version: ENVELOPE_VERSION,
         schema_version: schema::STORE_SCHEMA_VERSION,
         store_uuid: store_uuid.into(),

@@ -30,7 +30,7 @@ export declare class Pim {
    * committed on a journal-authority store: `{status:
    * "committed_applied", journal_id, command_id, head: {sequence, id},
    * request, event_count}`, or `null` when the last call committed
-   * nothing (a read, a failure, a legacy store).
+   * nothing (a read, a failure, a store without a command journal).
    */
   lastCommand(): any | null
   /**
@@ -49,7 +49,8 @@ export declare class Pim {
   get storeUri(): string
   /**
    * `pim init --app <app>` in `dir`: import the app, bind the handle's
-   * namespace and make it the default; writes `dir/.pim/pim.json`.
+   * namespace and make it the default. Writes `dir/.pim/pim.json` only when
+   * the CLI would (not inside a Git repository using the shared store).
    * `args` = `{force?: boolean, by?: string}`.
    */
   init(dir: string, app: string, args?: { force?: boolean, by?: string }): any

@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use pim_app::mount::MountArgs;
 use pim_app::store::Opened;
 use pim_app::{Context, StoreLocator};
-use pim_core::{Iota, Journal, MemoryJournal, NodeId, ReplicaId, Store};
+use pim_core::{Iota, Journal, MemoryJournal, ReplicaId, Store};
 use serde_json::{Value, json};
 
 const ROUNDS: &str = include_str!("../../../docs/tutorial/review-rounds.edn");
@@ -150,12 +150,9 @@ impl Fx {
             .collect()
     }
 
-    fn satisfies(&self, run: &str) -> bool {
-        let id = NodeId::parse(run).unwrap();
-        pim_app::store::with_store!(&self.cx.handle.opened, s => {
-            pim_app::invoke::satisfies_success(s, id)
-        })
-        .unwrap()
+    /// The run's outcome record says `succeeded`.
+    fn succeeded(&mut self, run: &str) -> bool {
+        self.show(run)["outcome"]["outcome"] == "succeeded"
     }
 }
 
@@ -238,7 +235,7 @@ fn review_revise_and_independent_second_review_accepts_the_latest_subject() {
     let a = f.show(&article);
     assert_eq!(a["outcome"]["outcome"], "succeeded");
     assert_eq!(a["outcome"]["outputs"]["subject"]["value"], "rev-2");
-    assert!(f.satisfies(&article));
+    assert!(f.succeeded(&article));
 
     // Final: a repeat returns the series and writes nothing.
     let before = f.iotas();
@@ -342,7 +339,7 @@ fn always_revise_reaches_the_exception_end_at_the_bound_across_restarts() {
     assert_eq!(a["status"], "completed");
     assert_eq!(a["outcome"]["outcome"], "exception");
     assert_eq!(a["outcome"]["end"], "rv#article/failed");
-    assert!(!f.satisfies(&article));
+    assert!(!f.succeeded(&article));
     let before = f.iotas();
     assert_eq!(f.repeat(&owner, "rev-5").unwrap()["action"], "decided");
     assert_eq!(f.iotas(), before);
@@ -407,6 +404,123 @@ fn an_issue_owner_pins_its_bound() {
     let s = call(&mut f, req("s3", None)).unwrap();
     assert_eq!(s["status"], "exhausted");
     assert_eq!(s["rounds"].as_array().unwrap().len(), 2);
+}
+
+/// A series belongs to one plan: two plans on one owner and hook are two
+/// series, `run rounds` reports one plan at a time, and with no plan to
+/// default to (an unmounted, unguarded issue owner) it asks for `--plan`.
+#[test]
+fn two_plans_on_one_owner_and_hook_are_separate_series() {
+    let mut f = Fx::new();
+    let root = f.root.clone();
+    f.cx.locator.namespace = Some("work".into());
+    pim_app::init::run_in(&mut f.cx, &root, Some("issue"), &Default::default()).unwrap();
+    let (v, _) = pim_app::node::run_in(
+        &pim_app::node::NodeCommand::Create(pim_app::node::CreateArgs {
+            kind: "epic".into(),
+            props: vec![],
+            prop_strs: vec!["title=Epic".into()],
+            labels: vec![],
+            by: None,
+        }),
+        &mut f.cx,
+    )
+    .unwrap();
+    f.cx.locator.namespace = Some("reviews".into());
+    let epic = v["node"]["id"].as_str().unwrap().to_string();
+    for (plan, max) in [("a", "2"), ("b", "5")] {
+        let s = f
+            .run(
+                &[
+                    ("op", "repeat"),
+                    ("target", "rv#round"),
+                    ("owner", &epic),
+                    ("owner-namespace", "work"),
+                    ("hook", "review"),
+                    ("plan", plan),
+                    ("subject", "s1"),
+                    ("max-rounds", max),
+                ],
+                "editor",
+            )
+            .unwrap();
+        assert_eq!(s["action"], "started", "plan {plan}: {s}");
+        assert_eq!(s["plan"], plan);
+        assert_eq!(s["rounds"].as_array().unwrap().len(), 1, "plan {plan}");
+    }
+    for (plan, max) in [("a", 2), ("b", 5)] {
+        let s = f
+            .run(
+                &[
+                    ("op", "rounds"),
+                    ("target", &epic),
+                    ("owner-namespace", "work"),
+                    ("hook", "review"),
+                    ("plan", plan),
+                ],
+                "editor",
+            )
+            .unwrap();
+        assert_eq!(s["plan"], plan);
+        assert_eq!(s["max_rounds"], max, "plan {plan}: {s}");
+        assert_eq!(s["rounds"].as_array().unwrap().len(), 1, "plan {plan}");
+    }
+    let e = f
+        .run(
+            &[
+                ("op", "rounds"),
+                ("target", &epic),
+                ("owner-namespace", "work"),
+                ("hook", "review"),
+            ],
+            "editor",
+        )
+        .unwrap_err();
+    code(e, "invalid_args", "--plan");
+    // An occurrence owner defaults to its run's process mount name.
+    let (_, owner) = f.article();
+    let s = f.repeat(&owner, "v1").unwrap();
+    assert_eq!(s["plan"], "rv");
+    let s = f
+        .run(
+            &[("op", "rounds"), ("target", &owner), ("hook", "review")],
+            "editor",
+        )
+        .unwrap();
+    assert_eq!(s["plan"], "rv");
+    assert_eq!(s["rounds"].as_array().unwrap().len(), 1);
+}
+
+/// An invalid `:repeat` declaration is refused when the definition is
+/// mounted (`invalid_repeat`), and nothing is written.
+#[test]
+fn an_invalid_repeat_declaration_is_refused_at_mount() {
+    let mut f = Fx::new();
+    let before = f.iotas();
+    let bad = ROUNDS.replace(
+        ":repeat {:max_rounds 3 :independent true}",
+        ":repeat {:max_rounds \"many\" :independent \"yes\" :bogus 1}",
+    );
+    assert_ne!(bad, ROUNDS);
+    let p = f.root.join("bad.edn");
+    std::fs::write(&p, bad).unwrap();
+    let e = pim_app::mount::run_in(
+        &MountArgs {
+            file: p,
+            name: Some("bad".into()),
+            by: None,
+        },
+        &mut f.cx,
+    )
+    .unwrap_err();
+    // The mount error carries the document code and the rule's message.
+    let m = e.to_string();
+    assert_eq!(e.code(), "invalid_args", "{m}");
+    assert!(
+        m.contains("invalid_process") && m.contains("`:repeat` must be a map"),
+        "{m}"
+    );
+    assert_eq!(f.iotas(), before);
 }
 
 #[test]

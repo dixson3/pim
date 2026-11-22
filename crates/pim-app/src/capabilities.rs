@@ -1,5 +1,5 @@
 //! The versioned consumer contract: `pim capabilities`, `pim.capabilities()`
-//! and Node `capabilities()` ([ADR 0020](../../../docs/adr/0020-consumer-contract.md)).
+//! and Node `capabilities()` (ADR 0020).
 //!
 //! Author: James Dixson (`dixson3`). License: MIT.
 //!
@@ -17,10 +17,10 @@ pub const FORMAT: &str = "pim-capabilities";
 /// Name of the consumer contract.
 pub const CONTRACT: &str = "pim-plan-contract";
 /// The contract version this build implements.
-pub const CONTRACT_VERSION: u64 = 1;
+pub const CONTRACT_VERSION: u64 = 2;
 /// Contract versions this build serves (a consumer pinned to any of them
 /// is compatible).
-pub const COMPATIBLE: &[u64] = &[1];
+pub const COMPATIBLE: &[u64] = &[2];
 /// Message prefix of a refused requirement.
 pub const CONTRACT_UNSUPPORTED: &str = "contract_unsupported";
 

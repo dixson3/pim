@@ -1,4 +1,4 @@
-//! PIM EDN profile (contracts.md C1.2–C1.8b, C3.7): which EDN values are
+//! PIM EDN profile (ADR 0014): which EDN values are
 //! admitted as data, how they map to JSON, and canonical value printing.
 //!
 //! * `nil`→`null`, booleans, i64 integers, finite f64 floats, strings,
@@ -20,7 +20,7 @@ use serde_json::{Map, Number, Value};
 use crate::diag::{Code, Diagnostic};
 use crate::syntax::{Cst, CstId, NodeKind, classify_symbol};
 
-/// Create props written by the loader only (ADR 0012 stamps).
+/// Create props written by the loader only (ADR 0003 stamps).
 pub const NODE_RESERVED_PROPS: &[&str] = &["app", "app_hash"];
 /// Edge props written by the loader only (C4.2 alias carrier).
 pub const EDGE_RESERVED_PROPS: &[&str] = &[EDGE_ALIAS_PROP];

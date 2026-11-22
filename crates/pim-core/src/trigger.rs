@@ -21,8 +21,8 @@
 //!
 //! # Dispatch is deterministic and non-recursive
 //!
-//! A trigger receives `&mut Store` and may write (that is how a loop re-pours
-//! a formula partial). Writes made inside a trigger do not recurse: their
+//! A trigger receives `&mut Store` and may write (for example to start a
+//! loop's next iteration). Writes made inside a trigger do not recurse: their
 //! events are appended to the queue of the dispatch already in progress and
 //! handled after the current event, breadth-first. There are no threads and
 //! no reordering; the same writes against the same journal fire the same

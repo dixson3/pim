@@ -195,7 +195,7 @@ fn generated_documents_agree_with_edn_format() {
 }
 
 /// Inputs PIM rejects at the syntax layer although edn-format accepts them.
-/// Each is on contracts.md C1.4 ("stricter than EDN"), named here.
+/// Each is a place the profile is stricter than EDN (ADR 0014), named here.
 const STRICTER: &[(&str, &str)] = &[
     ("[a:b]", "symbol containing `:`"),
     ("[schema_version:]", "symbol containing `:`"),

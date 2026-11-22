@@ -146,12 +146,10 @@ fn rebuild_reopen_and_cold_parity(
     );
     assert_eq!(exported.len(), events.len());
 
-    // Verified rebuild of the incremental store: already consistent.
+    // The incremental store verifies against a clean fold of its events.
     let v = incremental.verify().unwrap();
     assert!(v.mismatched.is_empty(), "{label}: verify {v:?}");
     assert_eq!(v.events, events.len());
-    let rb = incremental.rebuild().unwrap();
-    assert!(rb.previous_matched, "{label}: rebuild changed state");
     assert_eq!(incremental.records().unwrap(), inc);
 
     let session = incremental.session(ReplicaId::new("r")).unwrap();
@@ -201,10 +199,10 @@ fn rebuild_reopen_and_cold_parity(
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("store");
     {
-        let p = LadybugStore::create(&path, &cfg()).unwrap();
+        let p = LadybugStore::create_detached(&path, &cfg()).unwrap();
         p.import_events(&shuffled(events, 99)).unwrap();
     }
-    let p = LadybugStore::open(&path, &cfg()).unwrap();
+    let p = LadybugStore::open_detached(&path, &cfg()).unwrap();
     assert_eq!(p.records().unwrap(), inc, "{label}: persistent reopen");
     assert_eq!(
         by_stamp(&ladybug::native_events(&p).unwrap()),

@@ -335,7 +335,7 @@ mod verb_args {
     use serde::de::{self, Deserialize, Deserializer, Visitor};
     use serde_json::json;
 
-    use crate::{app, dag, formula, init, node, prime, ref_cmd};
+    use crate::{app, dag, init, node, prime, ref_cmd};
 
     /// A deserializer that records the field list a derived `Deserialize`
     /// asks for (post-`rename`), then bails out.
@@ -418,7 +418,6 @@ mod verb_args {
             ("ref list", serde_fields::<ref_cmd::NodeArgs>()),
             ("ref rm", serde_fields::<ref_cmd::RmArgs>()),
             ("init", serde_fields::<init::InitArgs>()),
-            ("formula pour", serde_fields::<formula::PourArgs>()),
             ("prime", serde_fields::<prime::PrimeArgs>()),
             (
                 "capabilities",
@@ -439,7 +438,6 @@ mod verb_args {
             app::NamespaceArgs::augment_args(Command::new("namespace")),
             ref_cmd::RefArgs::augment_args(Command::new("ref")),
             init::InitArgs::augment_args(Command::new("init")),
-            formula::FormulaArgs::augment_args(Command::new("formula")),
             prime::PrimeArgs::augment_args(Command::new("prime")),
             crate::capabilities::CapabilitiesArgs::augment_args(Command::new("capabilities")),
         ]
@@ -505,8 +503,6 @@ mod verb_args {
         assert_eq!(a.to_namespace.as_deref(), Some("x"));
         let a: node::ListArgs = super::from_value(serde_json::Value::Null).unwrap();
         assert!(!a.open && a.limit.is_none());
-        let a: formula::PourArgs = super::from_value(json!({"formula": "f"})).unwrap();
-        assert_eq!(a.root_kind, "epic");
         for bad in [
             json!({"kind": "t", "bogus": 1}),
             json!({}),

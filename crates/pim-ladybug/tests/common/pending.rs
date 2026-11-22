@@ -69,7 +69,7 @@ pub fn pending_child_entry() {
     }
     let path = PathBuf::from(std::env::var(STORE_ENV).unwrap());
     let mark = PathBuf::from(std::env::var(MARK_ENV).unwrap());
-    let store = LadybugStore::open(&path, &cfg()).expect("pending child open");
+    let store = LadybugStore::open_detached(&path, &cfg()).expect("pending child open");
     for i in 0..ACKED {
         command(&store, "child", &format!("ack-{i}"), PER).unwrap();
     }
@@ -98,7 +98,7 @@ pub fn make_pending_store(path: &Path, child_test: &str) -> usize {
         if path.exists() {
             std::fs::remove_dir_all(path).unwrap();
         }
-        drop(LadybugStore::create(path, &cfg()).unwrap());
+        drop(LadybugStore::create_detached(path, &cfg()).unwrap());
         let mark = path.with_extension(format!("mark{attempt}"));
         let mut child = Command::new(std::env::current_exe().unwrap())
             .args(["--exact", child_test, "--nocapture", "--test-threads=1"])

@@ -1,9 +1,9 @@
-//! Localized source edits of a `:definition` document (contracts.md C8.5).
+//! Localized source edits of a `:definition` document (ADR 0014).
 //!
 //! An edit patches only the bytes of the changed value, the inserted map
 //! entry or the inserted PROPS map; every other byte (comments, layout,
 //! declaration order) is kept. After each patch the whole document is
-//! re-read and recompiled, and its semantic form (§L.5) must equal the
+//! re-read and recompiled, and its semantic form (ADR 0015) must equal the
 //! previous semantic form with exactly the intended change applied;
 //! otherwise the edit is refused and nothing is returned. A stale source
 //! (sha256 differs from the one the caller read) is `stale_document`.

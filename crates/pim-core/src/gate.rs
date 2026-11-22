@@ -387,52 +387,6 @@ impl GateSpec {
         Ok(Some(spec))
     }
 
-    /// Build a spec from a formula `[steps.gate]` table (`type`, `await_id`,
-    /// `timeout`, `approvers`):
-    ///
-    /// * `human`: one [`Condition::approver`] per approver combined with
-    ///   [`Composition::Any`], or a single open [`Condition::human`];
-    /// * `command`: `await_id` is the command;
-    /// * `timer`: `timeout` (a duration, see [`parse_duration_ms`]) after
-    ///   creation;
-    /// * `external`: awaits `await_id`.
-    ///
-    /// Other types (e.g. beads' `auto`) are [`Error::InvalidArgs`].
-    pub fn from_formula_parts(
-        ty: &str,
-        await_id: Option<&str>,
-        timeout: Option<&str>,
-        approvers: &[String],
-    ) -> Result<GateSpec> {
-        let spec =
-            match ty.parse::<GateKind>()? {
-                GateKind::Human if approvers.is_empty() => Self::single(Condition::human("human")),
-                GateKind::Human => Self::new(
-                    Composition::Any,
-                    approvers.iter().map(Condition::approver).collect(),
-                ),
-                GateKind::Command => Self::single(Condition::command(
-                    "command",
-                    await_id.ok_or_else(|| {
-                        Error::InvalidArgs("command gate requires await_id (the command)".into())
-                    })?,
-                )),
-                GateKind::Timer => Self::single(Condition::timer_after(
-                    "timer",
-                    parse_duration_ms(timeout.ok_or_else(|| {
-                        Error::InvalidArgs("timer gate requires a timeout".into())
-                    })?)?,
-                )),
-                GateKind::External => {
-                    let mut c = Condition::bare("external", GateKind::External);
-                    c.await_id = await_id.map(str::to_string);
-                    Self::single(c)
-                }
-            };
-        spec.validate()?;
-        Ok(spec)
-    }
-
     /// The condition with id `id`.
     pub fn condition(&self, id: &str) -> Option<&Condition> {
         self.conditions.iter().find(|c| c.id == id)

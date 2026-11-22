@@ -1,7 +1,6 @@
 //! [`CommandStore`]: the store surface an application command needs.
 //!
-//! Application layers (`pim-app` verbs, app commands, builtins, formula
-//! pours) are written once against this trait instead of a concrete
+//! Application layers (`pim-app` verbs, app commands, builtins) are written once against this trait instead of a concrete
 //! backend. It combines the complete-command transaction boundary
 //! ([`Transactional`]), fallible graph reads ([`GraphRead`]) and the
 //! write-side operations: admitted `apply`, create-id prediction, the

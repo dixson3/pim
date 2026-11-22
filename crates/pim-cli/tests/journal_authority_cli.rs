@@ -18,10 +18,13 @@
 //!   materializes the command without re-executing it;
 //! * full authority backup/restore through `pim owner backup` /
 //!   `restore-backup`: exclusive with a live owner, no-clobber, tamper
-//!   refusal, identical restored chain, legacy stores refused unchanged;
-//! * explicit formats: `--legacy-native` stores keep their behaviour (no
-//!   receipt, never the private command journal); the retired `git:`
-//!   backend is refused with no fallback and nothing created;
+//!   refusal, identical restored chain;
+//! * retired formats: a native-authoritative store directory and the
+//!   `git:` backend are refused with `unsupported`, no fallback, nothing
+//!   created or modified;
+//! * offline rebuild: `pim owner maintenance --action rebuild` repairs a
+//!   store reported as `rebuild_required` and refuses when the native data
+//!   shows history the journal lacks;
 //! * `pim doc freeze` creates a journal-authority store with one import
 //!   command.
 //!
@@ -480,10 +483,7 @@ fn owner_backup_and_restore_preserve_the_exact_chain() {
         &a,
     ];
     let (code, _, _) = env.err(&proj, &show);
-    assert!(
-        code == "duplicate_identity" || code == "internal_error",
-        "{code}"
-    );
+    assert_eq!(code, "duplicate_identity");
     assert!(std::fs::read(&out).is_ok());
     // Disaster recovery: the original is lost; after explicit
     // reconciliation the restored store serves the same history.
@@ -529,24 +529,62 @@ fn owner_backup_and_restore_preserve_the_exact_chain() {
     );
     assert_eq!((code.as_str(), exit), ("invalid_args", 2));
     assert!(!bad_dst.exists());
+}
 
-    // A legacy native-authoritative store has no authority to back up.
-    let legacy = env.store("legacy");
-    env.ok(
-        &env.root,
-        &[
-            "owner",
-            "init",
-            "--store-dir",
-            s(&legacy),
-            "--legacy-native",
-        ],
-    );
+// ---- explicit formats ---------------------------------------------------------------
+
+/// A directory in the retired native-authoritative layout: `pim-store.json`
+/// with format `pim-ladybug-store` and the database at the store root, no
+/// command journal.
+fn retired_layout(path: &Path) {
+    std::fs::create_dir(path).unwrap();
+    std::fs::write(
+        path.join("pim-store.json"),
+        br#"{"format": "pim-ladybug-store", "envelope_version": 1, "schema_version": 1}"#,
+    )
+    .unwrap();
+    std::fs::write(path.join("graph.lbug"), vec![0x5a; 8192]).unwrap();
+}
+
+#[test]
+fn retired_store_formats_are_refused_and_left_untouched() {
+    let env = Env::new();
+    let proj = env.dir("p5");
+
+    // A retired native-authoritative store: refused with `unsupported` by
+    // every command that would open or serve it, byte-for-byte unchanged.
+    let legacy = env.root.join("legacy");
+    retired_layout(&legacy);
     let before = snapshot(&legacy);
     let lout = env.root.join("legacy.json");
-    let (code, _, _) = env.err(
-        &env.root,
-        &[
+    let u = uri(&legacy);
+    let off = format!("offline:{}", legacy.display());
+    let cases: Vec<Vec<&str>> = vec![
+        vec!["--store", &u, "--namespace", "work", "node", "list"],
+        vec![
+            "--store",
+            &u,
+            "--namespace",
+            "work",
+            "node",
+            "create",
+            "--kind",
+            "task",
+        ],
+        vec!["--store", &u, "init", "--app", "issue"],
+        vec!["--store", &off, "--namespace", "work", "node", "list"],
+        vec!["owner", "start", "--store-dir", s(&legacy)],
+        vec!["owner", "status", "--store-dir", s(&legacy)],
+        vec!["owner", "reconcile", "--store-dir", s(&legacy)],
+        vec![
+            "owner",
+            "maintenance",
+            "--store-dir",
+            s(&legacy),
+            "--action",
+            "rebuild",
+        ],
+        vec![
             "owner",
             "backup",
             "--store-dir",
@@ -554,49 +592,18 @@ fn owner_backup_and_restore_preserve_the_exact_chain() {
             "--out",
             s(&lout),
         ],
-    );
-    assert_eq!(code, "unsupported");
+    ];
+    for args in &cases {
+        let (code, _, v) = env.err(&proj, args);
+        assert_eq!(code, "unsupported", "{args:?}: {v}");
+        let m = v["error"]["message"].as_str().unwrap_or_default();
+        assert!(
+            m.contains("pim-ladybug-store") && m.contains("retired"),
+            "{args:?}: {v}"
+        );
+        assert_eq!(snapshot(&legacy), before, "{args:?} modified the store");
+    }
     assert!(!lout.exists());
-    assert_eq!(snapshot(&legacy), before);
-}
-
-// ---- explicit formats ---------------------------------------------------------------
-
-#[test]
-fn explicit_native_and_git_stores_keep_their_behaviour() {
-    let env = Env::new();
-    let proj = env.dir("p5");
-
-    // Explicit legacy native-authoritative store: no journal, no receipt.
-    let legacy = env.store("legacy");
-    env.ok(
-        &env.root,
-        &[
-            "owner",
-            "init",
-            "--store-dir",
-            s(&legacy),
-            "--legacy-native",
-        ],
-    );
-    assert!(!LadybugStore::is_journal_store(&legacy));
-    assert!(legacy.join(pim_ladybug::envelope::ENVELOPE_FILE).is_file());
-    let v = env.ok_env(
-        &proj,
-        &[
-            "--store",
-            &uri(&legacy),
-            "--namespace",
-            "work",
-            "node",
-            "create",
-            "--kind",
-            "task",
-            "--prop-str",
-            "title=x",
-        ],
-    );
-    assert!(v.get("command").is_none(), "{v}");
     assert!(!LadybugStore::is_journal_store(&legacy), "never converted");
 
     // Explicit git: the retired Git journal backend is refused before any
@@ -630,18 +637,149 @@ fn explicit_native_and_git_stores_keep_their_behaviour() {
         &["owner", "init", "--store-dir", s(&j2), "--journal"],
     );
     assert!(LadybugStore::is_journal_store(&j1) && LadybugStore::is_journal_store(&j2));
-    let (code, _, _) = env.err(
+    // No flag creates a native-authoritative store.
+    let (v, exit) = env.run(
         &env.root,
         &[
             "owner",
             "init",
             "--store-dir",
             s(&env.root.join("j3")),
-            "--journal",
             "--legacy-native",
         ],
     );
-    assert_eq!(code, "invalid_args");
+    assert_ne!(exit, 0, "{v}");
+    assert!(!env.root.join("j3").exists());
+}
+
+// ---- offline rebuild ---------------------------------------------------------------
+
+fn copy_tree(from: &Path, to: &Path) {
+    std::fs::create_dir_all(to).unwrap();
+    for e in std::fs::read_dir(from).unwrap() {
+        let e = e.unwrap();
+        let dst = to.join(e.file_name());
+        if e.file_type().unwrap().is_dir() {
+            copy_tree(&e.path(), &dst);
+        } else {
+            std::fs::copy(e.path(), &dst).unwrap();
+        }
+    }
+}
+
+/// A store whose `native/` is gone reports `rebuild_required`; the offline
+/// rebuild repairs it from the journal, which it never writes, and the
+/// store then answers the same queries.
+#[test]
+fn offline_rebuild_repairs_a_store_reported_as_rebuild_required() {
+    let env = Env::new();
+    let (proj, st) = project(&env, "s7");
+    let a = node_id(&env.ok_env(&proj, &["create", "first"]));
+    env.ok(&proj, &["create", "second"]);
+    env.ok(&proj, &["comment", &a, "hello"]);
+    let queries: [&[&str]; 3] = [&["node", "list"], &["ready"], &["node", "show", &a]];
+    let answers = |env: &Env| -> Vec<Value> { queries.iter().map(|q| env.ok(&proj, q)).collect() };
+    let live = answers(&env);
+    let rebuild = [
+        "owner",
+        "maintenance",
+        "--store-dir",
+        s(&st),
+        "--action",
+        "rebuild",
+    ];
+
+    // Refused while an owner runs: the rebuild is offline.
+    let (code, _, v) = env.err(&env.root, &rebuild);
+    assert_eq!(code, "already_owned", "{v}");
+    env.stop(&st);
+
+    let journal = snapshot(&st.join("journal"));
+    let head_before = head(&st);
+    std::fs::rename(st.join("native"), env.root.join("native-moved-away")).unwrap();
+    for q in queries {
+        let (code, exit, v) = env.err(&proj, q);
+        assert_eq!((code.as_str(), exit), ("rebuild_required", 1), "{v}");
+        let m = v["error"]["message"].as_str().unwrap();
+        assert!(m.contains("pim owner maintenance --action rebuild"), "{m}");
+        assert!(!m.contains("LadybugStore"), "{m}");
+    }
+    let (code, _, v) = env.err(&env.root, &["owner", "start", "--store-dir", s(&st)]);
+    assert_eq!(code, "rebuild_required", "{v}");
+    assert!(!st.join("native").exists(), "a refusal repairs nothing");
+    assert_eq!(snapshot(&st.join("journal")), journal);
+
+    let r = env.ok(&env.root, &rebuild);
+    assert_eq!(r["action"], "rebuild", "{r}");
+    assert_eq!(r["journal_modified"], false, "{r}");
+    assert_eq!(
+        r["head"]["sequence"].as_u64().unwrap(),
+        head_before.sequence
+    );
+    assert_eq!(r["head"]["id"], head_before.id);
+    assert_eq!(r["commands"].as_u64().unwrap(), head_before.sequence);
+    assert!(r["events"].as_u64().unwrap() >= 3, "{r}");
+    assert!(r["records"].as_u64().unwrap() >= 2, "{r}");
+    assert!(
+        r["preserved"].is_null(),
+        "no native directory to preserve: {r}"
+    );
+    assert_eq!(snapshot(&st.join("journal")), journal, "journal untouched");
+    assert_eq!(head(&st), head_before);
+
+    assert_eq!(answers(&env), live, "same answers after the rebuild");
+    env.stop(&st);
+
+    // With a native directory present the replaced one is preserved.
+    let r = env.ok(&env.root, &rebuild);
+    let kept = PathBuf::from(r["preserved"].as_str().unwrap());
+    assert!(
+        kept.starts_with(st.join("native-evidence")) && kept.is_dir(),
+        "{r}"
+    );
+    assert_eq!(snapshot(&st.join("journal")), journal);
+    assert_eq!(answers(&env), live);
+}
+
+/// The rebuild refuses, changing nothing, when the native data shows
+/// history the journal no longer holds.
+#[test]
+fn offline_rebuild_refuses_when_authority_history_is_missing() {
+    let env = Env::new();
+    let (proj, st) = project(&env, "s8");
+    env.ok(&proj, &["create", "first"]);
+    env.stop(&st);
+    let old_journal = env.root.join("old-journal");
+    copy_tree(&st.join("journal"), &old_journal);
+    env.ok(&proj, &["create", "second"]);
+    env.ok(&proj, &["create", "third"]);
+    env.stop(&st);
+    // The journal rolls back to an older valid prefix while the native
+    // data is applied at the newer head.
+    std::fs::remove_dir_all(st.join("journal")).unwrap();
+    copy_tree(&old_journal, &st.join("journal"));
+    let before = (snapshot(&st.join("journal")), snapshot(&st.join("native")));
+    let (code, _, v) = env.err(
+        &env.root,
+        &[
+            "owner",
+            "maintenance",
+            "--store-dir",
+            s(&st),
+            "--action",
+            "rebuild",
+        ],
+    );
+    assert_eq!(code, "authority_refused", "{v}");
+    assert_eq!(
+        (snapshot(&st.join("journal")), snapshot(&st.join("native"))),
+        before,
+        "refusal changed bytes"
+    );
+    assert!(!st.join("native-evidence").exists());
+    // The store is not served either.
+    let (v, exit) = env.run(&proj, &["node", "list"]);
+    assert_ne!(exit, 0, "{v}");
 }
 
 // ---- EDN freeze -----------------------------------------------------------------

@@ -1,12 +1,14 @@
 //! `pim init [--app issue|guidance|provenance|process|<file>] [--namespace NS]`:
-//! create the store if absent, write `.pim/pim.json`, import the spec, create
-//! and bind the namespace, and make it the default. Idempotent; `--force`
+//! create the store if absent, record the store in `.pim/pim.json` when it
+//! was selected by `--store` or defaulted outside a Git repository (inside a
+//! Git repository the shared store is rediscovered and no file is written),
+//! import the spec, create and bind the namespace, and make it the default. Idempotent; `--force`
 //! rebinds a namespace bound to a different spec. Without `--force`, a
 //! refused `init` writes no journal entries: the binding and foreign-stamp
 //! conflicts are decided from the document's hash before the spec is
 //! imported, so no spec, namespace, setting or binding is written and
 //! `.pim/pim.json` is not created or changed. (Opening the store may still
-//! create an empty store file, e.g. the default `.pim/pim.db`.) With
+//! create an empty store directory.) With
 //! `--force` the behaviour is unchanged: the spec is imported, then bound.
 
 use std::path::{Path, PathBuf};
@@ -165,7 +167,8 @@ pub fn run(args: &InitArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, S
 /// `pim init` against an open [`Context`]: import `app` (a shipped name or
 /// a spec file relative to `dir`), create and bind the namespace (the
 /// context's `namespace`, else [`DEFAULT_NS`]) and make it the default;
-/// `dir` receives `.pim/pim.json` as the CLI would write it there.
+/// `dir` receives `.pim/pim.json` when the CLI would write one there (not
+/// inside a Git repository using the discovered shared store).
 pub fn run_in(
     ctx: &mut Context,
     dir: &Path,

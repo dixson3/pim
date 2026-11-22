@@ -11,7 +11,7 @@ Objective: ship a Ladybug-backed PIM with file DSNs, JSON configuration, current
 | Bundle | `Momotron/current/` at `637148b` |
 | Approval | Review round 3 approved on 2026-11-21, after two rounds that required revision |
 | Delivery | `e26aad7` standardized file DSNs and JSON settings and consolidated the storage and app tutorials. `734c7f2` recorded the controller's acceptance of implementation and verification. |
-| Criterion `current` | Storage and configuration round-trip using file DSNs and Ladybug, with the former backend removed. See [ADR 0006](adr/0006-storage-backends.md). |
+| Criterion `current` | Storage and configuration round-trip using file DSNs and Ladybug, with the former backend removed. See [ADR 0006](adr/0006-store-selection-and-ownership.md). |
 | Criterion `apps` | Four application tutorials and a tested shared-store calculator gate. See [docs/tutorial.md](tutorial.md) and `docs/tutorial/verify.py`. |
 
 The plan also retired the old issue tracker. Before the original was removed, its data was exported and the export was reopened to check it. The archive is stored outside the checkout at `~/.local/share/pim-archives/20261121-150859`. The reopened embedded store holds 329 issues, and the export holds 105 distinct issues, SHA-256 `f567980bf36a050ddc3f4eec234c2fe1288e005a53f28f5cba004f782366b8aa`.
@@ -20,7 +20,7 @@ The plan also retired the old issue tracker. Before the original was removed, it
 
 The `current` plan took inventory of every directory under `docs/plans/` at source tree `f5c3127`. The table below records that inventory, which lists the 18 plans. Three nested `references/predecessor` manifests are snapshots of plans in the table. The numbered series has no plan 011.
 
-Decision key: A = [ADR 0001](adr/0001-journal-is-truth.md), B = [ADR 0003](adr/0003-open-kind-and-appspec.md), C = [ADR 0006](adr/0006-storage-backends.md), D = [ADR 0010](adr/0010-embedding-architecture.md), E = [ADR 0014](adr/0014-edn-documents.md).
+Decision key: A = [ADR 0001](adr/0001-journal-and-identity.md), B = [ADR 0003](adr/0003-apps-and-graph-operations.md), C = [ADR 0006](adr/0006-store-selection-and-ownership.md), D = [ADR 0010](adr/0010-client-interfaces.md), E = [ADR 0014](adr/0014-edn-documents.md).
 
 | Former plan directory | Objective and disposition |
 | --- | --- |

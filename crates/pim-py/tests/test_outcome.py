@@ -50,30 +50,26 @@ def test_outcomes_contract_exhaustion_and_cancel(tmp_path: Path) -> None:
     o = p.run_outcome(ok)
     assert o["outcome"] == "succeeded" and o["end"] == "r1#rev/done"
     assert o["outputs"]["report"]["value"] == "r.md"
-    assert p.satisfies_success(ok)
 
     missing = start()
     step(missing, "draft", {"route": "accept"})
     step(missing, "decision")
     assert p.run_outcome(missing)["outcome"] == "exception"
-    assert not p.satisfies_success(missing)
 
     rejected = start()
     step(rejected, "draft", {"route": "reject", "report": "r.md"})
     step(rejected, "decision")
     assert p.run_outcome(rejected)["end"] == "r1#rev/rejected"
-    assert not p.satisfies_success(rejected)
+    assert p.run_outcome(rejected)["outcome"] != "succeeded"
 
     ex = start()
     p.run("run", {"op": "claim", "target": f"{ex}:r1#rev/draft"})
     f = p.run("run", {"op": "fail", "target": f"{ex}:r1#rev/draft"})
     assert f["run_status"] == "completed" and f["outcome"]["outcome"] == "exhausted"
-    assert not p.satisfies_success(ex)
 
     c = start()
     v = p.cancel_run(c, reason="superseded", by="controller")
     assert v["outcome"]["outcome"] == "cancelled" and v["outcome"]["cancelled_by"] == "controller"
-    assert not p.satisfies_success(c)
     with pytest.raises(PimError) as ei:
         p.cancel_run(c)
     assert ei.value.code == "conflict"
