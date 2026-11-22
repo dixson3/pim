@@ -85,6 +85,7 @@ impl Fx {
             id: id.into(),
             hooks: hooks.iter().map(|h| h.to_string()).collect(),
             none: hooks.is_empty(),
+            plan: Some("p".into()),
             by: None,
         }))
     }
@@ -218,7 +219,7 @@ fn pending_failed_and_satisfied_hooks_across_every_close_route() {
     assert_eq!(hook_status(&f.show(&e), "review"), "missing");
     f.refused(&e, "hook `review` is missing");
 
-    let r1 = f.invoke(&e, "review", "p1");
+    let r1 = f.invoke(&e, "review", "p");
     assert_eq!(hook_status(&f.show(&e), "review"), "pending");
     f.refused(&e, "hook `review` is pending");
 
@@ -226,7 +227,36 @@ fn pending_failed_and_satisfied_hooks_across_every_close_route() {
     assert_eq!(hook_status(&f.show(&e), "review"), "failed");
     f.refused(&e, "hook `review` is failed");
 
-    let r2 = f.invoke(&e, "review", "p2");
+    // A failed hook is retried within its plan (ADR 0016), never by
+    // minting another plan.
+    let e2 = f
+        .run(&[
+            ("op", "invoke"),
+            ("target", "rv#round"),
+            ("owner", &e),
+            ("owner-namespace", "work"),
+            ("hook", "review"),
+            ("plan", "p2"),
+        ])
+        .unwrap_err();
+    assert!(e2.to_string().contains("plan_mismatch"), "{e2}");
+    let v = f
+        .run(&[
+            ("op", "invoke"),
+            ("target", "rv#round"),
+            ("owner", &e),
+            ("owner-namespace", "work"),
+            ("hook", "review"),
+            ("retry", "true"),
+        ])
+        .unwrap();
+    assert_eq!(v["binding"]["attempt"], 2);
+    let r2 = v["run"].as_str().unwrap().to_string();
+    assert_eq!(
+        hook_status(&f.show(&e), "review"),
+        "pending",
+        "the latest attempt decides"
+    );
     f.review(&r2, "accept");
     let s = f.show(&e);
     assert_eq!(hook_status(&s, "review"), "satisfied");
@@ -358,6 +388,7 @@ fn guard_state_is_protected_and_seals_are_immutable() {
             id: e.clone(),
             hooks: vec![],
             none: false,
+            plan: Some("p".into()),
             by: None,
         }))
         .unwrap_err();

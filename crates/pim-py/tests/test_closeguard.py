@@ -40,9 +40,9 @@ def test_guarded_close_reopen_and_verbs(tmp_path: Path) -> None:
             assert "close_guarded" in ei.value.message and needle in ei.value.message
 
     refused("no sealed hook set")
-    work.guard_seal(epic, ["review"])
+    work.guard_seal(epic, ["review"], plan="p")
     with pytest.raises(PimError) as ei:
-        work.guard_seal(epic, ["other"])
+        work.guard_seal(epic, ["other"], plan="p")
     assert "already_sealed" in ei.value.message
 
     run = reviews.invoke("rv#round", owner=epic, owner_namespace="work", hook="review", plan="p")["run"]

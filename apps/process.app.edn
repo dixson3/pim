@@ -1,5 +1,5 @@
 (pim {:format :pim/document :version 1 :role :app-definition}
-  (app process {:version 1}
+  (app process {:version 2}
     (kind process {:required_props ["title"] :statuses [:open :closed] :initial_status :open})
     (kind start-event {:statuses [:open :closed] :initial_status :open})
     (kind end-event {:statuses [:open :closed] :initial_status :open})
@@ -18,5 +18,5 @@
     (transition occurrence {:from :pending :to [:running :succeeded :skipped]})
     (transition occurrence {:from :running :to [:succeeded :failed :pending :blocked]})
     (transition attempt {:from :running :to [:succeeded :failed]})
-    (command run {:description "process runs: start, ready, claim, complete, fail, show"
+    (command run {:description "process runs: start, ready, claim, complete, fail, cancel, show, invoke, invocations, caller, repeat, rounds"
                   :builtin "process"})))

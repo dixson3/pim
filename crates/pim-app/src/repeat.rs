@@ -331,6 +331,8 @@ pub fn repeat<S: CommandStore>(
                 digest: None,
                 by: req.by,
                 round: Some(round),
+                retry: false,
+                expect_attempt: None,
             },
         )?;
         Ok(())

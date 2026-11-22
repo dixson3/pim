@@ -31,7 +31,14 @@ fn bundled_cases() -> Vec<(&'static str, Vec<u8>, &'static str)> {
     ]
     .into_iter()
     .map(|(n, t)| {
-        let p = format!("{root}/{n}.app.edn");
+        // ADR 0020: the process app's revision 1 (kept in apps/compat/) is
+        // the one equal to the pre-EDN TOML; revision 2 is checked by
+        // `process_revision_two_only_changes_version_and_help`.
+        let p = if n == "process" {
+            format!("{root}/compat/process.v1.app.edn")
+        } else {
+            format!("{root}/{n}.app.edn")
+        };
         (
             n,
             std::fs::read(&p).unwrap_or_else(|e| panic!("{p}: {e}")),
@@ -174,7 +181,11 @@ fn bundled_edn_defaults_equal_the_previous_toml() {
     let cases = bundled_cases();
     assert_eq!(cases.len(), pim_document::bundled_apps().len());
     for (name, edn, toml_text) in cases {
-        let b = pim_document::bundled_app(name).unwrap();
+        let b = if name == "process" {
+            &pim_document::bundled::historical_apps()[0]
+        } else {
+            pim_document::bundled_app(name).unwrap()
+        };
         assert_eq!(
             b.edn.as_bytes(),
             &edn[..],
@@ -238,6 +249,7 @@ fn embedded_catalog_is_the_public_bundled_apps() {
     let got: Vec<(&str, &str)> = c
         .entries()
         .iter()
+        .filter(|e| !e.pinned_only)
         .map(|e| (e.name.as_str(), e.hash.as_str()))
         .collect();
     let want: Vec<(&str, &str)> = ["issue", "guidance", "provenance", "process"]
@@ -246,6 +258,50 @@ fn embedded_catalog_is_the_public_bundled_apps() {
         .collect();
     assert_eq!(got, want);
     assert!(pim_document::shipped_app("_config").is_none());
+}
+
+/// ADR 0020: process revision 2 differs from revision 1 only in its
+/// version and the `run` command's help; revision 1 keeps its hash and
+/// stays resolvable by an explicit pin, never by name.
+#[test]
+fn process_revision_two_only_changes_version_and_help() {
+    let v1 = &pim_document::bundled::historical_apps()[0];
+    let v2 = pim_document::shipped_app("process").unwrap();
+    assert_eq!(
+        v1.hash,
+        "c306a45c2608c781ea54acd690cda8eb15959c9a47af6d18963b09f31d56095e"
+    );
+    assert_ne!(v1.hash, v2.hash);
+    assert_eq!((v1.spec.app.version, v2.spec.app.version), (1, 2));
+    let mut s = v2.spec.clone();
+    s.app.version = 1;
+    s.commands[0].description = v1.spec.commands[0].description.clone();
+    assert_eq!(s, v1.spec);
+    let help = v2.spec.commands[0].description.as_deref().unwrap();
+    for op in [
+        "cancel",
+        "invoke",
+        "invocations",
+        "caller",
+        "repeat",
+        "rounds",
+    ] {
+        assert!(help.contains(op), "{help}");
+    }
+    let c = AppCatalog::embedded();
+    let def = |app: &str| {
+        format!(
+            "(pim {{:format :pim/document :version 1 :role :definition}}\n  (namespace p {{:app process{app}}}\n    (process q {{:title \"Q\"}} (start s) (end e) (sequence-flow f s e))))\n"
+        )
+    };
+    let unpinned = pim_document::compile_definition(def("").as_bytes(), &c).unwrap();
+    assert_eq!(unpinned.definition.app.hash, v2.hash);
+    let pinned = pim_document::compile_definition(
+        def(&format!(" :app_hash \"{}\"", v1.hash)).as_bytes(),
+        &c,
+    )
+    .unwrap();
+    assert_eq!(pinned.definition.app.hash, v1.hash);
 }
 
 #[test]

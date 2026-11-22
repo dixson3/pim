@@ -27,7 +27,11 @@ Select a persistent store with `--store ladybug:DIR`. Persistent clients share t
 | `provenance` | `claim-fact STATEMENT`, `support CLAIM SUMMARY`, `pending` |
 | `process` | `run start PROCESS`, `run ready RUN`, `run claim OCC`, `run complete OCC`, `run show RUN`, `run cancel RUN`, `run invoke PROCESS --owner ID --hook H`, `run invocations OWNER`, `run caller RUN`, `run repeat PROCESS --owner ID --hook H --subject REV`, `run rounds OWNER --hook H` |
 
-Guard an issue's completion with `pim node guard enable ID`, then seal its required hooks with `pim node guard seal ID --hook H` (or `--none`). After that, closing requires every hook's current-generation invocation to have succeeded and every child to be closed. `pim node guard show ID` explains a refusal. A directed dependency points from the dependent node to its prerequisite. Set `--to-namespace` on `edge add` to name a target in another namespace. Inspect prerequisites before resolving gates.
+Guard an issue's completion with `pim node guard enable ID`, then seal its required hooks with `pim node guard seal ID --hook H --plan P` (or `--none`). The plan defaults to the issue's mount name. After that, closing requires every hook's current-generation invocation to have succeeded and every child to be closed. `pim node guard show ID` explains a refusal. A directed dependency points from the dependent node to its prerequisite. Set `--to-namespace` on `edge add` to name a target in another namespace. Inspect prerequisites before resolving gates.
+
+## Check the contract
+
+Run `pim --json capabilities --require-contract 1 --require attempt_identity` before relying on a feature. A guarded issue accepts invocations only under its sealed plan. Retry a failed hook with `run invoke ... --retry --expect-attempt N`, never with a new plan. Submit results with `run complete OCC --attempt ID`. Replaying the same result returns the same `ack` with `replayed: true`. A different result fails with `result_conflict`, and a superseded attempt fails with `stale_attempt`. Use `--store offline:EXPORT.edn` to read an export without an owner. Use `graph import FILE --fork` to make a same-host copy with a fresh identity.
 
 ## Work with graph files
 

@@ -40,6 +40,9 @@ struct Cli {
 enum Command {
     /// Show pim version and schema version.
     Status,
+    /// The versioned consumer contract: contract version, build identity, backends and
+    /// capabilities (ADR 0020). --require-contract / --require fail when not offered.
+    Capabilities(pim_app::capabilities::CapabilitiesArgs),
     /// Create the store, import and bind an app, set the default namespace.
     Init(init::InitArgs),
     /// Export or import a whole graph through a local EDN file DSN, or mount a
@@ -78,8 +81,14 @@ enum Command {
 enum GraphCommand {
     /// Write the store's graph to a new EDN file.
     Export { file_dsn: String },
-    /// Load a graph from an EDN file.
-    Import { file_dsn: String },
+    /// Load a graph from an EDN file. With --fork, create a new store with a fresh
+    /// identity from its events (a same-host copy that can run next to the original).
+    Import {
+        file_dsn: String,
+        /// Create a new store with a fresh physical identity (ADR 0020).
+        #[arg(long)]
+        fork: bool,
+    },
     /// Load a :definition document into its namespace of the store under a mount name.
     /// Aliases become NAME#ALIAS and every mounted node records its content digest.
     /// Repeating a mount returns the existing one; a conflicting binding writes nothing.
@@ -115,6 +124,14 @@ fn run(command: &Command, global: &store::GlobalArgs) -> pim_core::Result<Outcom
                 envelope: Envelope::success(data),
             })
         }
+        Command::Capabilities(args) => {
+            let (data, human) = pim_app::capabilities::run(args)?;
+            Ok(Outcome {
+                note: None,
+                human,
+                envelope: Envelope::success(data),
+            })
+        }
         Command::Graph(command) => {
             let cwd = cwd()?;
             let path = |file_dsn: &str| -> pim_core::Result<std::path::PathBuf> {
@@ -126,9 +143,14 @@ fn run(command: &Command, global: &store::GlobalArgs) -> pim_core::Result<Outcom
                 GraphCommand::Export { file_dsn } => {
                     pim_app::graph::export(global, &cwd, &path(file_dsn)?)?
                 }
-                GraphCommand::Import { file_dsn } => {
-                    pim_app::graph::import(global, &cwd, &path(file_dsn)?)?
-                }
+                GraphCommand::Import {
+                    file_dsn,
+                    fork: false,
+                } => pim_app::graph::import(global, &cwd, &path(file_dsn)?)?,
+                GraphCommand::Import {
+                    file_dsn,
+                    fork: true,
+                } => pim_app::graph::fork(global, &cwd, &path(file_dsn)?)?,
                 GraphCommand::Mount(args) => pim_app::mount::run(args, global, &cwd)?,
                 GraphCommand::Mounts(args) => pim_app::mount::run_list(args, global, &cwd)?,
             };

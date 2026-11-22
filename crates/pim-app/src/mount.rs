@@ -168,7 +168,16 @@ fn catalog(view: &ConfigView, ns: Option<&str>) -> Result<AppCatalog> {
             c.add_document(d);
         }
     }
+    let embedded = AppCatalog::embedded();
     for s in &view.specs {
+        // A stored historical revision stays pin-only (ADR 0020).
+        if embedded
+            .entries()
+            .iter()
+            .any(|d| d.pinned_only && d.hash == s.hash)
+        {
+            continue;
+        }
         if Some(s.name.as_str()) != skip
             && let Err(e) = c.add(s.toml.as_bytes())
         {

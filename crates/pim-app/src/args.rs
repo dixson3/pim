@@ -420,6 +420,10 @@ mod verb_args {
             ("init", serde_fields::<init::InitArgs>()),
             ("formula pour", serde_fields::<formula::PourArgs>()),
             ("prime", serde_fields::<prime::PrimeArgs>()),
+            (
+                "capabilities",
+                serde_fields::<crate::capabilities::CapabilitiesArgs>(),
+            ),
         ]
     }
 
@@ -437,6 +441,7 @@ mod verb_args {
             init::InitArgs::augment_args(Command::new("init")),
             formula::FormulaArgs::augment_args(Command::new("formula")),
             prime::PrimeArgs::augment_args(Command::new("prime")),
+            crate::capabilities::CapabilitiesArgs::augment_args(Command::new("capabilities")),
         ]
     }
 

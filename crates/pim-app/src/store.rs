@@ -222,6 +222,11 @@ pub enum StoreUri {
     /// refuses it; it is only constructed around an existing
     /// `Store<MemoryJournal>` ([`crate::Context::in_memory`]).
     Memory,
+    /// Read-only offline inspection (`offline:PATH`, ADR 0020): a graph
+    /// export file or a stopped store directory, replayed into a private
+    /// memory store. No owner is started or registered; every write is
+    /// refused (`read_only`).
+    Offline(PathBuf),
 }
 
 impl StoreUri {
@@ -242,11 +247,12 @@ impl StoreUri {
         match scheme {
             "git" => Ok(StoreUri::Git(path)),
             "ladybug" => Ok(StoreUri::Ladybug(path)),
+            "offline" => Ok(StoreUri::Offline(path)),
             "ladybug-memory" => Err(Error::InvalidArgs(format!(
                 "store URI {raw:?}: a memory store takes no path (use `ladybug-memory:`)"
             ))),
             other => Err(Error::InvalidArgs(format!(
-                "unknown store scheme {other:?} (expected ladybug, ladybug-memory or git)"
+                "unknown store scheme {other:?} (expected ladybug, ladybug-memory, git or offline)"
             ))),
         }
     }
@@ -258,13 +264,14 @@ impl StoreUri {
             StoreUri::Ladybug(_) => "ladybug",
             StoreUri::LadybugMemory => "ladybug-memory",
             StoreUri::Memory => "memory",
+            StoreUri::Offline(_) => "offline",
         }
     }
 
     /// The path part (empty for [`StoreUri::Memory`], which has none).
     pub fn path(&self) -> &Path {
         match self {
-            StoreUri::Git(p) | StoreUri::Ladybug(p) => p,
+            StoreUri::Git(p) | StoreUri::Ladybug(p) | StoreUri::Offline(p) => p,
             StoreUri::Memory | StoreUri::LadybugMemory => Path::new(""),
         }
     }
@@ -689,6 +696,7 @@ pub fn open_uri_with(
         StoreUri::LadybugMemory => Ok(Opened::Ladybug(crate::ladybug::LadybugLocal::memory(
             replica_id,
         )?)),
+        StoreUri::Offline(path) => Ok(Opened::Memory(crate::graph::offline_store(path)?)),
         other => open_journal(other, replica_id, mode),
     }
 }
@@ -708,7 +716,7 @@ fn open_journal(uri: &StoreUri, replica: ReplicaId, mode: OpenMode) -> Result<Op
         StoreUri::Memory => Err(Error::Unsupported(
             "a memory store has no location to open; instantiate a document instead".into(),
         )),
-        StoreUri::Ladybug(_) | StoreUri::LadybugMemory => {
+        StoreUri::Ladybug(_) | StoreUri::LadybugMemory | StoreUri::Offline(_) => {
             unreachable!("handled by open_uri_with")
         }
     }

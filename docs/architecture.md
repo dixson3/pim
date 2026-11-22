@@ -6,4 +6,6 @@ A project’s JSON configuration selects its store and default namespace. A `lad
 
 The CLI and native bindings use a shared Rust application runtime. For a persistent store, clients communicate with the store owner. It serializes writes, commits the command to the journal and applies it to the Ladybug graph used by readers. A later reader can tell whether the graph includes the committed command. [Journal and recovery](adr/0001-journal-is-truth.md) · [Client interfaces](adr/0010-embedding-architecture.md)
 
+Consumers such as Momotron verify a versioned capability manifest before they use a store. Each result they submit names its attempt and carries a digest, so a retry after a lost acknowledgement is answered without writing. An export can be inspected offline, restored, forked under a fresh identity, or taken over once the original is retired. [Consumer contract](adr/0020-consumer-contract.md)
+
 [Application tutorials](tutorial.md) · [Architecture decisions](adr/README.md)

@@ -160,6 +160,13 @@ export declare function doc(op: 'validate' | 'instantiate' | 'show' | 'ready' | 
  */
 export declare function nativeIdentity(): any
 
+/**
+ * The versioned capability manifest (ADR 0020); `args` =
+ * `{"require-contract"?: N, "require"?: string[]}` throws
+ * `[unsupported] contract_unsupported: ...` when not offered.
+ */
+export declare function capabilities(args?: Record<string, unknown>): any
+
 /** Options for [`Pim::open`]. */
 export interface OpenOptions {
   /** Default actor when a verb gets no `by` (the CLI's `$PIM_ACTOR`). */

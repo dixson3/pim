@@ -261,6 +261,21 @@ impl Context {
             None
         };
         let out = f(self);
+        // ADR 0020: an offline store is read-only; a command that wrote is
+        // refused and its writes discarded.
+        let out = match out {
+            Ok(_)
+                if sp.is_none()
+                    && matches!(self.handle.uri, store::StoreUri::Offline(_))
+                    && matches!(&self.handle.opened, Opened::Memory(s) if !s.pending().is_empty()) =>
+            {
+                Err(pim_core::Error::Unsupported(format!(
+                    "read_only: {} is an offline inspection store; writes need a live store",
+                    self.handle.uri
+                )))
+            }
+            other => other,
+        };
         let out = match (out, sp) {
             (Ok(v), Some(sp)) => self.handle.opened.release(sp).map(|()| v),
             (Ok(v), None) => self.handle.opened.commit().map(|report| {

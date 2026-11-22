@@ -47,6 +47,7 @@ from ._native import SCHEMA_VERSION, model_json_schema
 from .models import Edge, ExternalRef, Node
 
 __all__ = [
+    "CONTRACT_VERSION",
     "DOC_OPS",
     "SCHEMA_VERSION",
     "VERBS",
@@ -57,7 +58,10 @@ __all__ = [
     "Pim",
     "PimError",
     "Store",
+    "capabilities",
     "doc",
+    "require_contract",
+    "result_digest",
     "doc_app_compile",
     "doc_app_export",
     "doc_claim",
@@ -136,6 +140,50 @@ def _merge(args: VerbArgs | None, kwargs: dict[str, Any]) -> dict[str, Any]:
     out = dict(args or {})
     out.update({k.replace("_", "-"): v for k, v in kwargs.items()})
     return out
+
+
+#: The consumer contract version this package's API speaks (ADR 0020).
+CONTRACT_VERSION = 1
+
+
+def capabilities(*, require_contract: int | None = None, require: list[str] | None = None) -> dict[str, Any]:
+    """The versioned capability manifest of this build (ADR 0020): `format`, `contract`
+    (`name`, `version`, `compatible`), `build` (`pim_version`, `schema_version`,
+    `source_revision`, `native`), `backends`, `apps` (current and historical hashes),
+    `capabilities` (name -> {version, adr, ...}) and `sha256`. Identical to
+    `pim --json capabilities` of the same build. With `require_contract` / `require`
+    (`NAME` or `NAME@VERSION`), raises `PimError("unsupported")` prefixed
+    `contract_unsupported` when this build does not offer them."""
+    args: dict[str, Any] = {}
+    if require_contract is not None:
+        args["require-contract"] = require_contract
+    if require:
+        args["require"] = list(require)
+    return json.loads(_native.capabilities(json.dumps(args) if args else None))
+
+
+def require_contract(version: int = CONTRACT_VERSION, capabilities_: list[str] | None = None) -> dict[str, Any]:
+    """Verify, before instantiating anything, that this build serves contract `version`
+    and every capability in `capabilities_`; returns the manifest or raises
+    `PimError("unsupported")`."""
+    return capabilities(require_contract=version, require=capabilities_)
+
+
+def result_digest(
+    kind: str,
+    outputs: Mapping[str, Any] | None = None,
+    result: Any = None,
+    reason: str | None = None,
+) -> str:
+    """The digest pim records for a submitted result (ADR 0020): `kind` "complete" (with
+    `outputs` / `result`) or "fail" (with `reason`). Pass it as `result_sha256` to have
+    pim refuse a submission that does not match."""
+    return _native.result_digest(
+        kind,
+        None if outputs is None else json.dumps(dict(outputs)),
+        None if result is None else json.dumps(result),
+        reason,
+    )
 
 
 def native_identity() -> dict[str, Any]:
@@ -278,6 +326,49 @@ class Pim:
     def namespace_list(self) -> dict[str, Any]:
         return self.verb("namespace_list")
 
+    def run_complete(
+        self,
+        occurrence: str,
+        *,
+        attempt: str,
+        outputs: Mapping[str, Any] | None = None,
+        result: Any = None,
+        result_sha256: str | None = None,
+        by: str | None = None,
+    ) -> dict[str, Any]:
+        """`run complete OCCURRENCE --attempt ID`: submit an attempt-identified success
+        (ADR 0020). The response carries `ack` (run, occurrence, element, attempt, n,
+        kind, result_sha256) and `replayed`. Repeating the identical submission returns
+        the same `ack` with `replayed: True` and writes nothing; a different result for
+        the attempt raises `PimError("conflict")` prefixed `result_conflict`, a reply
+        for a superseded attempt `stale_attempt`."""
+        args: dict[str, str] = {"op": "complete", "target": occurrence, "attempt": attempt}
+        if outputs is not None:
+            args["outputs"] = json.dumps(dict(outputs))
+        if result is not None:
+            args["result"] = json.dumps(result)
+        if result_sha256 is not None:
+            args["result-sha256"] = result_sha256
+        return self.run("run", args, by=by)
+
+    def run_fail(
+        self,
+        occurrence: str,
+        *,
+        attempt: str,
+        reason: str | None = None,
+        result_sha256: str | None = None,
+        by: str | None = None,
+    ) -> dict[str, Any]:
+        """`run fail OCCURRENCE --attempt ID [--reason R]`: submit an attempt-identified
+        failure (ADR 0020), with the replay and conflict rules of `run_complete`."""
+        args: dict[str, str] = {"op": "fail", "target": occurrence, "attempt": attempt}
+        if reason is not None:
+            args["reason"] = reason
+        if result_sha256 is not None:
+            args["result-sha256"] = result_sha256
+        return self.run("run", args, by=by)
+
     def guard_enable(self, id: str, *, by: str | None = None) -> dict[str, Any]:
         """`pim node guard enable ID`: guard the completion of an issue-app task or epic
         (ADR 0019). Returns the guard state (see `guard_show`)."""
@@ -287,12 +378,23 @@ class Pim:
         return self.verb("guard_enable", args)
 
     def guard_seal(
-        self, id: str, hooks: list[str] | None = None, *, none: bool = False, by: str | None = None
+        self,
+        id: str,
+        hooks: list[str] | None = None,
+        *,
+        none: bool = False,
+        plan: str | None = None,
+        by: str | None = None,
     ) -> dict[str, Any]:
         """`pim node guard seal ID --hook H... | --none`: seal the hook set of the node's
         current generation (once; repeating the same set is a no-op, another set raises
-        `PimError("conflict")` prefixed `already_sealed`)."""
+        `PimError("conflict")` prefixed `already_sealed`). `plan` pins the plan whose
+        invocations satisfy the hooks (default: the owner's mount name; required for an
+        unmounted owner); invocations of a guarded owner under another plan are refused
+        (`plan_mismatch`)."""
         args: dict[str, Any] = {"id": id, "hook": list(hooks or []), "none": none}
+        if plan is not None:
+            args["plan"] = plan
         if by is not None:
             args["by"] = by
         return self.verb("guard_seal", args)
@@ -323,6 +425,8 @@ class Pim:
         generation: int | None = None,
         params: Mapping[str, Any] | None = None,
         digest: str | None = None,
+        retry: bool = False,
+        expect_attempt: int | None = None,
         by: str | None = None,
     ) -> dict[str, Any]:
         """`run invoke PROCESS --owner OWNER --hook HOOK`: ensure the one run of
@@ -332,7 +436,10 @@ class Pim:
         repeat after a lost acknowledgement resumes it). Drift, a stale generation,
         a digest mismatch and recursion raise `PimError("conflict")` with the
         message prefixed `invocation_drift`, `stale_generation`,
-        `definition_mismatch` or `recursive_invocation`; nothing is written."""
+        `definition_mismatch` or `recursive_invocation`; nothing is written. A guarded owner
+        only takes its sealed plan (`plan_mismatch`). `retry=True` starts the next
+        invocation attempt after one ended without success (else `retry_not_allowed`);
+        `expect_attempt=N` makes a replayed retry return attempt N instead of failing."""
         args: dict[str, str] = {"op": "invoke", "target": process, "owner": owner, "hook": hook}
         if owner_namespace is not None:
             args["owner-namespace"] = owner_namespace
@@ -344,6 +451,10 @@ class Pim:
             args["params"] = json.dumps(dict(params))
         if digest is not None:
             args["digest"] = digest
+        if retry:
+            args["retry"] = "true"
+        if expect_attempt is not None:
+            args["expect-attempt"] = str(expect_attempt)
         return self.run("run", args, by=by)
 
     def run_outcome(self, run: str) -> dict[str, Any]:

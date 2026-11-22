@@ -70,6 +70,12 @@ pub const RECURSIVE_INVOCATION: &str = "recursive_invocation";
 /// The request names a generation other than the owner's current one
 /// (`conflict`).
 pub const STALE_GENERATION: &str = "stale_generation";
+/// A guarded owner's sealed plan differs from the request (`conflict`,
+/// ADR 0019).
+pub const PLAN_MISMATCH: &str = "plan_mismatch";
+/// `--retry` is not allowed: the latest invocation attempt is still running
+/// or succeeded, or `--expect-attempt` names another attempt (`conflict`).
+pub const RETRY_NOT_ALLOWED: &str = "retry_not_allowed";
 /// `--digest` does not identify the target definition (`conflict`).
 pub const DEFINITION_MISMATCH: &str = "definition_mismatch";
 /// The owner is not an issue-app task/epic or a process occurrence
@@ -105,6 +111,13 @@ pub struct InvokeRequest<'a> {
     pub digest: Option<&'a str>,
     /// Acting actor.
     pub by: Option<&'a str>,
+    /// Start the next invocation attempt of the key (ADR 0016): only when
+    /// the latest attempt ended without success.
+    pub retry: bool,
+    /// With `retry`: the attempt number the caller wants to exist; an
+    /// existing attempt with this number is returned (a retry replayed after
+    /// a lost acknowledgement).
+    pub expect_attempt: Option<u64>,
     /// A review round (ADR 0018): `{iteration, subject, max_rounds,
     /// independent, revised_by}`. Its `iteration` joins the key; the whole
     /// object is pinned in the binding as `round`.
@@ -123,7 +136,7 @@ fn live<R: GraphRead + ?Sized>(store: &R, id: &NodeId) -> Result<Option<Node>> {
 }
 
 /// The mount (name, digest) recorded on a node, if exactly one.
-fn mount_of(n: &Node) -> Option<(String, String)> {
+pub(crate) fn mount_of(n: &Node) -> Option<(String, String)> {
     let mut it = n.labels.iter().filter_map(|l| parse_mount_label(l));
     let first = it.next()?;
     it.next()
@@ -179,6 +192,11 @@ pub fn generation_of(n: &Node) -> u64 {
         .get(GENERATION_PROP)
         .and_then(Value::as_u64)
         .unwrap_or(1)
+}
+
+/// The invocation attempt number of a binding (1 when not recorded).
+pub fn attempt_of(b: &Map<String, Value>) -> u64 {
+    b.get("attempt").and_then(Value::as_u64).unwrap_or(1)
 }
 
 /// The binding recorded on run node `r`, if any.
@@ -393,8 +411,13 @@ pub fn invoke<S: CommandStore>(
             }
         }
     }
+    // ADR 0019: a guarded owner's seal pins the plan of its generation.
+    let sealed_plan = crate::closeguard::is_guarded(&owner)
+        .then(|| crate::closeguard::sealed_plan(&owner, generation))
+        .flatten();
     let plan = match req.plan {
         Some(p) => p.to_string(),
+        None if sealed_plan.is_some() => sealed_plan.clone().unwrap_or_default(),
         None => mount_of(&owner)
             .map(|m| m.0)
             .or(inherited_plan)
@@ -410,6 +433,27 @@ pub fn invoke<S: CommandStore>(
             "--plan must be 1..128 characters without control characters".into(),
         ));
     }
+    if let Some(sp) = &sealed_plan
+        && *sp != plan
+    {
+        return Err(conflict(
+            PLAN_MISMATCH,
+            format!(
+                "owner {} sealed plan {sp} for generation {generation}; the request names plan {plan}",
+                owner.id.to_hex()
+            ),
+        ));
+    }
+    if req.expect_attempt.is_some() && !req.retry {
+        return Err(Error::InvalidArgs(
+            "--expect-attempt applies to --retry only".into(),
+        ));
+    }
+    if req.retry && req.round.is_some() {
+        return Err(Error::InvalidArgs(
+            "review rounds advance with `run repeat`, not --retry".into(),
+        ));
+    }
     let mut key = json!({
         "plan": plan,
         "owner": owner.id.to_hex(),
@@ -420,61 +464,118 @@ pub fn invoke<S: CommandStore>(
     if let Some(r) = &round {
         key["iteration"] = r.get("iteration").cloned().unwrap_or(Value::Null);
     }
-    let key_sha256 = sha256_json(&key);
-
-    // Ensure.
-    let existing: Vec<&Node> = runs
+    // Ensure: every invocation attempt of this key (ADR 0016), by number.
+    let iteration = round.as_ref().and_then(|r| r.get("iteration")).cloned();
+    let owner_hex = owner.id.to_hex();
+    let mut attempts: Vec<(u64, &Node)> = runs
         .iter()
-        .filter(|r| binding_of(r).and_then(|b| bstr(b, "key_sha256")) == Some(&key_sha256))
+        .filter_map(|r| {
+            let b = binding_of(r)?;
+            let same = bstr(b, "plan") == Some(plan.as_str())
+                && bstr(b, "owner") == Some(owner_hex.as_str())
+                && bstr(b, "hook") == Some(req.hook)
+                && b.get("generation").and_then(Value::as_u64) == Some(generation)
+                && b.get("round").and_then(|x| x.get("iteration")).cloned() == iteration;
+            same.then(|| (attempt_of(b), r))
+        })
         .collect();
-    match existing.as_slice() {
-        [] => {}
-        [r] => {
-            let b = binding_of(r).expect("filtered on the binding");
-            let pinned = (
-                b.get("definition")
-                    .and_then(|d| d.get("mount_sha256"))
-                    .and_then(Value::as_str)
-                    .map(str::to_string),
-                b.get("definition")
-                    .and_then(|d| d.get(DEFINITION_DIGEST_PROP))
-                    .and_then(Value::as_str)
-                    .map(str::to_string),
-            );
-            let def_same = match (&pinned.0, &target.0) {
-                (Some(a), Some(b)) => a == b,
-                (None, None) => pinned.1 == target.1,
-                _ => false,
-            };
-            let round_same = b.get("round").cloned() == round;
-            if !def_same || !round_same || bstr(b, "params_sha256") != Some(params_sha256.as_str())
-            {
+    attempts.sort_by_key(|(n, r)| (*n, r.id));
+    if attempts.windows(2).any(|w| w[0].0 == w[1].0) {
+        return Err(Error::InvalidArgs(format!(
+            "malformed_run: two runs carry attempt {} of one invocation",
+            attempts
+                .iter()
+                .map(|a| a.0.to_string())
+                .collect::<Vec<_>>()
+                .join(",")
+        )));
+    }
+    let check_drift = |r: &Node| -> Result<()> {
+        let b = binding_of(r).expect("filtered on the binding");
+        let pinned = (
+            b.get("definition")
+                .and_then(|d| d.get("mount_sha256"))
+                .and_then(Value::as_str)
+                .map(str::to_string),
+            b.get("definition")
+                .and_then(|d| d.get(DEFINITION_DIGEST_PROP))
+                .and_then(Value::as_str)
+                .map(str::to_string),
+        );
+        let def_same = match (&pinned.0, &target.0) {
+            (Some(a), Some(b)) => a == b,
+            (None, None) => pinned.1 == target.1,
+            _ => false,
+        };
+        let round_same = b.get("round").cloned() == round;
+        if !def_same || !round_same || bstr(b, "params_sha256") != Some(params_sha256.as_str()) {
+            return Err(conflict(
+                INVOCATION_DRIFT,
+                format!(
+                    "invocation (plan {plan}, owner {}, hook {}, generation {generation}) is bound to run {} with definition {} and params {}; the request has definition {} and params {params_sha256}",
+                    owner.id.to_hex(),
+                    req.hook,
+                    r.id.to_hex(),
+                    pinned.0.or(pinned.1).unwrap_or_default(),
+                    bstr(b, "params_sha256").unwrap_or_default(),
+                    target.0.clone().unwrap_or(graph_sha256.clone()),
+                ),
+            ));
+        }
+        Ok(())
+    };
+    let existing = |r: &Node, store: &S| -> Result<Outcome> {
+        check_drift(r)?;
+        let mut v = view(store, r)?;
+        v["status"] = json!("existing");
+        v["run_view"] = run_view(store, r)?;
+        let human = format!("existing invocation: run {}", r.id.to_hex());
+        Ok((v, human))
+    };
+    let attempt = match (req.retry, attempts.last()) {
+        (false, None) => 1,
+        (false, Some((_, r))) => return existing(r, store),
+        (true, None) => {
+            return Err(conflict(
+                RETRY_NOT_ALLOWED,
+                format!(
+                    "owner {} has no invocation of hook {} (plan {plan}, generation {generation}) to retry",
+                    owner.id.to_hex(),
+                    req.hook
+                ),
+            ));
+        }
+        (true, Some((n, r))) => {
+            if let Some(e) = req.expect_attempt {
+                if let Some((_, hit)) = attempts.iter().find(|(m, _)| *m == e) {
+                    return existing(hit, store);
+                }
+                if e != n + 1 {
+                    return Err(conflict(
+                        RETRY_NOT_ALLOWED,
+                        format!("--expect-attempt {e}: the latest invocation attempt is {n}"),
+                    ));
+                }
+            }
+            let outcome = process::load_run_read(store, r.id)?.outcome().to_string();
+            let terminal = process::TERMINAL_OUTCOMES.contains(&outcome.as_str());
+            if !terminal || outcome == process::OUTCOME_SUCCEEDED {
                 return Err(conflict(
-                    INVOCATION_DRIFT,
+                    RETRY_NOT_ALLOWED,
                     format!(
-                        "invocation {key_sha256} (plan {plan}, owner {}, hook {}, generation {generation}) is bound to run {} with definition {} and params {}; the request has definition {} and params {params_sha256}",
-                        owner.id.to_hex(),
-                        req.hook,
-                        r.id.to_hex(),
-                        pinned.0.or(pinned.1).unwrap_or_default(),
-                        bstr(b, "params_sha256").unwrap_or_default(),
-                        target.0.clone().unwrap_or(graph_sha256.clone()),
+                        "invocation attempt {n} (run {}) is {outcome}; only an attempt that ended without success can be retried",
+                        r.id.to_hex()
                     ),
                 ));
             }
-            let mut v = view(store, r)?;
-            v["status"] = json!("existing");
-            v["run_view"] = run_view(store, r)?;
-            let human = format!("existing invocation: run {}", r.id.to_hex());
-            return Ok((v, human));
+            check_drift(r)?;
+            n + 1
         }
-        many => {
-            return Err(Error::InvalidArgs(format!(
-                "malformed_run: {} runs carry invocation {key_sha256}",
-                many.len()
-            )));
-        }
+    };
+    if attempt > 1 {
+        key["attempt"] = json!(attempt);
     }
+    let key_sha256 = sha256_json(&key);
 
     let mut binding = json!({
         "version": BINDING_VERSION,
@@ -485,6 +586,7 @@ pub fn invoke<S: CommandStore>(
         "owner_kind": owner.kind,
         "hook": req.hook,
         "generation": generation,
+        "attempt": attempt,
         "definition": {
             "process": pid.to_hex(),
             "process_key": def.key,
@@ -514,7 +616,7 @@ pub fn invoke<S: CommandStore>(
     v["status"] = json!("created");
     v["run_view"] = started;
     let human = format!(
-        "invoked {} for {} hook {} (generation {generation}): run {}",
+        "invoked {} for {} hook {} (generation {generation}, attempt {attempt}): run {}",
         def.key,
         owner.id.to_hex(),
         req.hook,
@@ -556,6 +658,10 @@ pub fn invocations<R: GraphRead + ?Sized>(
                     .unwrap_or_default()
                     .to_string(),
                 v["binding"]["generation"].as_u64().unwrap_or(0),
+                // Rounds of one series in iteration order (ADR 0018), then
+                // invocation attempts in order.
+                v["binding"]["round"]["iteration"].as_u64().unwrap_or(0),
+                v["binding"]["attempt"].as_u64().unwrap_or(1),
                 v["run"].as_str().unwrap_or_default().to_string(),
             )
         };

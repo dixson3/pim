@@ -42,6 +42,30 @@ mod verbs;
 pub use doc::{DOC_OPS, DocError, DocOpts, doc, doc_value, parse_args};
 pub use verbs::{OpenOpts, Pim, VERBS, coerce_args};
 
+/// The capability manifest (ADR 0020) for `args` = `{"require-contract"?:
+/// N, "require"?: [CAP...]}` (`null` = no requirement); a requirement this
+/// build does not meet is `unsupported` (`contract_unsupported: ...`).
+pub fn capabilities(args: serde_json::Value) -> pim_core::Result<serde_json::Value> {
+    let args: pim_app::capabilities::CapabilitiesArgs = if args.is_null() {
+        Default::default()
+    } else {
+        pim_app::from_value(args)?
+    };
+    Ok(pim_app::capabilities::run(&args)?.0)
+}
+
+/// The digest of one submitted result (ADR 0020): `kind` is `complete`
+/// (with `outputs` / `result`) or `fail` (with `reason`).
+pub fn result_digest(
+    kind: &str,
+    outputs: serde_json::Value,
+    result: serde_json::Value,
+    reason: Option<&str>,
+) -> String {
+    let some = |v: serde_json::Value| (!v.is_null()).then_some(v);
+    pim_app::process::result_digest(kind, &some(outputs), &some(result), reason)
+}
+
 /// A pim store handle (LadybugDB by default) plus a default namespace.
 pub struct Facade {
     store: Opened,

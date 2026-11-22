@@ -439,3 +439,14 @@ pub fn doc(env: Env, op: String, args: Option<Value>, opts: Option<Value>) -> Re
 pub fn native_identity() -> Value {
     facade::bundle::native_identity(None)
 }
+
+/// The versioned capability manifest (ADR 0020); `args` =
+/// `{"require-contract"?: N, "require"?: string[]}` throws
+/// `[unsupported] contract_unsupported: ...` when not offered.
+#[napi(
+    ts_args_type = "args?: Record<string, unknown>",
+    ts_return_type = "any"
+)]
+pub fn capabilities(args: Option<Value>) -> Result<Value> {
+    facade::capabilities(args.unwrap_or(Value::Null)).map_err(to_napi)
+}

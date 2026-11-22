@@ -122,7 +122,7 @@ w node guard enable "$epic" | jq -e '.data.guarded'
 w claim "$epic" | jq -e '.data.node.effective_status == "in_progress"'
 ! w close "$epic" > guarded.json
 jq -e '.error.message | contains("no sealed hook set")' guarded.json
-w node guard seal "$epic" --hook review | jq -e '.data.sealed'
+w node guard seal "$epic" --hook review --plan ship | jq -e '.data | .sealed and .plan == "ship"'
 hook=$(r invoke 'rv#round' --owner "$epic" --owner-namespace work --hook review --plan ship | jq -er '.data.run')
 ! w node update "$epic" --status closed > pending.json
 jq -e '.error.message | contains("is pending")' pending.json

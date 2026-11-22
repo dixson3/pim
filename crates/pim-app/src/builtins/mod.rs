@@ -197,6 +197,7 @@ pub const GENERIC_VERBS: &[&str] = &[
     "graph",
     "doc",
     "owner",
+    "capabilities",
     "help",
 ];
 

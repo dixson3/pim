@@ -353,6 +353,35 @@ fn native_identity(py: Python<'_>) -> String {
     py.detach(|| pim_node::facade::bundle::native_identity(None).to_string())
 }
 
+/// The versioned capability manifest (ADR 0020) as JSON text; `args_json`
+/// = `{"require-contract"?: N, "require"?: [CAP...]}` raises
+/// `PimError("unsupported")` (`contract_unsupported: ...`) when not offered.
+#[pyfunction]
+#[pyo3(signature = (args_json=None))]
+fn capabilities(py: Python<'_>, args_json: Option<&str>) -> PyResult<String> {
+    let args = parse_arg(args_json, "capability requirements")?;
+    py.detach(|| pim_node::facade::capabilities(args))
+        .map(|v| v.to_string())
+        .map_err(to_pim_err)
+}
+
+/// The digest of a submitted result (ADR 0020): `kind` is `complete` or
+/// `fail`; `outputs_json` / `result_json` are JSON text or None.
+#[pyfunction]
+#[pyo3(signature = (kind, outputs_json=None, result_json=None, reason=None))]
+fn result_digest(
+    kind: &str,
+    outputs_json: Option<&str>,
+    result_json: Option<&str>,
+    reason: Option<&str>,
+) -> PyResult<String> {
+    let outputs = parse_arg(outputs_json, "outputs")?;
+    let result = parse_arg(result_json, "result")?;
+    Ok(pim_node::facade::result_digest(
+        kind, outputs, result, reason,
+    ))
+}
+
 /// JSON Schema (draft 2020-12, from pim-core's `schemars` derive) with one
 /// `$defs` entry per model type: `Node`, `Edge`, `ExternalRef` and the types
 /// they reference. This is the input of `scripts/gen_models.py`.
@@ -390,6 +419,8 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(_set_error_type, m)?)?;
     m.add_function(wrap_pyfunction!(doc, m)?)?;
     m.add_function(wrap_pyfunction!(native_identity, m)?)?;
+    m.add_function(wrap_pyfunction!(capabilities, m)?)?;
+    m.add_function(wrap_pyfunction!(result_digest, m)?)?;
     m.add("VERBS", VERBS.to_vec())?;
     m.add("DOC_OPS", DOC_OPS.to_vec())?;
     m.add("PimError", m.py().get_type::<PimError>())?;

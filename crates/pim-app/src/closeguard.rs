@@ -90,6 +90,20 @@ pub fn seal_for(n: &Node, generation: u64) -> Option<Vec<String>> {
         .collect()
 }
 
+/// The plan sealed for `generation` (ADR 0019): the only plan whose
+/// invocations can satisfy this generation's hooks. `None` for an unsealed
+/// generation or a seal written before plans were pinned.
+pub fn sealed_plan(n: &Node, generation: u64) -> Option<String> {
+    n.props
+        .get(SEALS_PROP)?
+        .as_array()?
+        .iter()
+        .find(|s| s.get("generation").and_then(Value::as_u64) == Some(generation))?
+        .get("plan")?
+        .as_str()
+        .map(str::to_string)
+}
+
 fn closes(node: &Node, op: &Op) -> bool {
     node.status != CLOSED
         && match op {
@@ -233,7 +247,7 @@ pub fn status<R: GraphRead + ?Sized>(
     let mut problems = Vec::new();
     let seal = seal_for(n, generation);
     let owner = n.id.to_hex();
-    let runs: Vec<Node> = invoke::all_runs(store)?
+    let mut runs: Vec<Node> = invoke::all_runs(store)?
         .into_iter()
         .filter(|r| {
             invoke::binding_of(r)
@@ -242,66 +256,110 @@ pub fn status<R: GraphRead + ?Sized>(
                 == Some(owner.as_str())
         })
         .collect();
+    // History in invocation order: generation, plan, round, attempt.
+    runs.sort_by_key(|r| {
+        let b = invoke::binding_of(r).expect("filtered on the binding");
+        (
+            b.get("generation").and_then(Value::as_u64).unwrap_or(0),
+            b.get("plan")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_string(),
+            b.get("round")
+                .and_then(|x| x.get("iteration"))
+                .and_then(Value::as_u64)
+                .unwrap_or(0),
+            invoke::attempt_of(b),
+            r.id,
+        )
+    });
     let mut hooks = Vec::new();
     match &seal {
         None => problems.push(format!(
             "no sealed hook set for generation {generation} (run `node guard seal`)"
         )),
         Some(list) => {
+            let plan = sealed_plan(n, generation);
             for h in list {
+                // Every run of this hook (history), and the deciding one:
+                // the latest invocation attempt (or latest round) of the
+                // sealed plan in this generation.
                 let mut views = Vec::new();
-                let mut current = 0usize;
                 let mut older = 0usize;
-                let mut satisfied = false;
-                let mut terminal_failure = false;
+                let mut latest: Option<((u64, u64), &Node)> = None;
                 for r in &runs {
                     let b = invoke::binding_of(r).expect("filtered on the binding");
                     if b.get("hook").and_then(Value::as_str) != Some(h.as_str()) {
                         continue;
                     }
                     let g = b.get("generation").and_then(Value::as_u64).unwrap_or(0);
-                    let (ok, outcome, recorded) = evidence(store, r)?;
-                    let round = b.get("round").is_some();
-                    let accepted = r
-                        .props
-                        .get(ROUND_DECISION_PROP)
-                        .and_then(|d| d.get("decision"))
-                        .and_then(Value::as_str);
-                    let counts = ok && (!round || accepted == Some(ACCEPT));
-                    views.push(json!({
-                        "run": r.id.to_hex(),
-                        "generation": g,
-                        "outcome": outcome,
-                        "recorded": recorded,
-                        "round": b.get("round").and_then(|x| x.get("iteration")),
-                        "round_decision": accepted,
-                        "satisfies": counts && g == generation,
-                    }));
-                    if g == generation {
-                        current += 1;
-                        satisfied |= counts;
-                        let terminal = process::TERMINAL_OUTCOMES.contains(&outcome.as_str());
-                        let decided_exhaust = accepted == Some(crate::repeat::EXHAUST);
-                        terminal_failure |= (terminal && !ok && !round) || decided_exhaust;
-                    } else {
+                    let p = b.get("plan").and_then(Value::as_str);
+                    if g != generation {
                         older += 1;
+                    } else if plan.is_some() && p == plan.as_deref() {
+                        let order = (
+                            b.get("round")
+                                .and_then(|x| x.get("iteration"))
+                                .and_then(Value::as_u64)
+                                .unwrap_or(0),
+                            invoke::attempt_of(b),
+                        );
+                        if latest.is_none_or(|(o, _)| order > o) {
+                            latest = Some((order, r));
+                        }
                     }
                 }
-                let state = if satisfied {
-                    "satisfied"
-                } else if terminal_failure {
-                    "failed"
-                } else if current > 0 {
-                    "pending"
+                let mut state = if plan.is_none() {
+                    "unpinned"
                 } else if older > 0 {
                     "stale"
                 } else {
                     "missing"
                 };
+                let decider = latest.map(|(_, r)| r.id);
+                for r in &runs {
+                    let b = invoke::binding_of(r).expect("filtered on the binding");
+                    if b.get("hook").and_then(Value::as_str) != Some(h.as_str()) {
+                        continue;
+                    }
+                    let (ok, outcome, recorded) = evidence(store, r)?;
+                    let round = b.get("round").is_some();
+                    let decision = r
+                        .props
+                        .get(ROUND_DECISION_PROP)
+                        .and_then(|d| d.get("decision"))
+                        .and_then(Value::as_str);
+                    let deciding = Some(r.id) == decider;
+                    let counts = ok && (!round || decision == Some(ACCEPT));
+                    if deciding {
+                        let terminal = process::TERMINAL_OUTCOMES.contains(&outcome.as_str());
+                        state = if counts {
+                            "satisfied"
+                        } else if (terminal && !ok && !round)
+                            || decision == Some(crate::repeat::EXHAUST)
+                        {
+                            "failed"
+                        } else {
+                            "pending"
+                        };
+                    }
+                    views.push(json!({
+                        "run": r.id.to_hex(),
+                        "plan": b.get("plan"),
+                        "generation": b.get("generation"),
+                        "attempt": invoke::attempt_of(b),
+                        "outcome": outcome,
+                        "recorded": recorded,
+                        "round": b.get("round").and_then(|x| x.get("iteration")),
+                        "round_decision": decision,
+                        "deciding": deciding,
+                        "satisfies": deciding && counts,
+                    }));
+                }
                 if state != "satisfied" {
                     problems.push(format!("hook `{h}` is {state} for generation {generation}"));
                 }
-                hooks.push(json!({"hook": h, "status": state, "runs": views}));
+                hooks.push(json!({"hook": h, "status": state, "plan": plan, "runs": views}));
             }
         }
     }
@@ -332,6 +390,7 @@ pub fn status<R: GraphRead + ?Sized>(
         "status": AppSpec::effective_status(n),
         "sealed": seal.is_some(),
         "hooks_sealed": seal,
+        "plan": sealed_plan(n, generation),
         "seals": n.props.get(SEALS_PROP).cloned().unwrap_or(json!([])),
         "hooks": hooks,
         "children": children,
@@ -399,6 +458,11 @@ pub struct SealArgs {
     #[arg(long, conflicts_with = "hooks")]
     #[serde(default)]
     pub none: bool,
+    /// The plan whose invocations satisfy the hooks (default: the owner's
+    /// mount name; required otherwise).
+    #[arg(long)]
+    #[serde(default)]
+    pub plan: Option<String>,
     /// Acting actor.
     #[arg(long)]
     #[serde(default)]
@@ -484,19 +548,32 @@ pub fn run_in(command: &GuardCommand, cx: &mut Context) -> Result<(Value, String
                     }
                     let hooks: Vec<String> = a.hooks.iter().cloned().collect::<BTreeSet<_>>().into_iter().collect();
                     let generation = invoke::generation_of(&n);
+                    let plan = match a.plan.clone().or_else(|| invoke::mount_of(&n).map(|m| m.0)) {
+                        Some(p) if !p.is_empty() && p.len() <= 128 && !p.chars().any(char::is_control) => p,
+                        Some(p) => return Err(Error::InvalidArgs(format!("invalid plan {p:?}"))),
+                        None => {
+                            return Err(Error::InvalidArgs(format!(
+                                "node {} is not mounted; name its plan with --plan",
+                                n.id.to_hex()
+                            )));
+                        }
+                    };
                     match seal_for(&n, generation) {
-                        Some(existing) if existing == hooks => {}
+                        Some(existing)
+                            if existing == hooks
+                                && sealed_plan(&n, generation).as_deref() == Some(plan.as_str()) => {}
                         Some(existing) => {
                             return Err(Error::Conflict(format!(
-                                "{ALREADY_SEALED}: generation {generation} of {} is sealed with [{}]",
+                                "{ALREADY_SEALED}: generation {generation} of {} is sealed with [{}] for plan {}",
                                 n.id.to_hex(),
-                                existing.join(", ")
+                                existing.join(", "),
+                                sealed_plan(&n, generation).unwrap_or_else(|| "(none)".into())
                             )));
                         }
                         None => {
                             let actor = u.actor_for(a.by.as_deref());
                             let mut seals = n.props.get(SEALS_PROP).and_then(Value::as_array).cloned().unwrap_or_default();
-                            seals.push(json!({"generation": generation, "hooks": hooks, "by": actor}));
+                            seals.push(json!({"generation": generation, "hooks": hooks, "plan": plan, "by": actor}));
                             let mut m = Mutation::on(n.id, Op::Set { field: SEALS_PROP.into(), value: json!(seals) });
                             m.by = Some(ActorId::new(actor));
                             s.apply(&ns, vec![m])?;
@@ -504,7 +581,7 @@ pub fn run_in(command: &GuardCommand, cx: &mut Context) -> Result<(Value, String
                     }
                     let n = find(s, &ns, &n.id.to_hex())?;
                     let st = status(s, &n, &BTreeSet::new())?;
-                    Ok((st.json, format!("sealed generation {generation} of {}: [{}]", n.id.to_hex(), hooks.join(", "))))
+                    Ok((st.json, format!("sealed generation {generation} of {} for plan {plan}: [{}]", n.id.to_hex(), hooks.join(", "))))
                 }
             }
         })

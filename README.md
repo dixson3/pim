@@ -29,6 +29,10 @@ PIM records changes in an append-only journal. A persistent LadybugDB store has 
 
 The shipped apps are EDN definitions in [apps/](apps/). Use a `file:` DSN to load or export an app or graph. For example, `pim --json app export issue -o file:issue.app.edn` exports the installed app. `pim --json graph export file:calculator.graph.edn` captures every namespace in the current persistent LadybugDB store, including app bindings and journal history. See the [file DSN reference](docs/pim-edn/README.md), [tutorials](docs/tutorial.md) and [architecture decisions](docs/adr/README.md).
 
+## Consumer contract
+
+`pim --json capabilities` prints the versioned contract this build serves: its version, build identity, backends, app revisions and capabilities. Python's `pim.capabilities()` and Node's `capabilities()` return the same document. Add `--require-contract 1 --require guarded_close` to fail early when a capability is missing. Results are submitted with `--attempt`. An identical retry is acknowledged without writing, while conflicting or stale replies are refused. `--store offline:FILE` inspects an export or a stopped store read-only. See the [contract tutorial](docs/tutorial/contract.md) and [ADR 0020](docs/adr/0020-consumer-contract.md).
+
 ## Project settings
 
 The CLI searches upward for `.pim/pim.json`. `store` selects the database, `default_namespace` selects an app instance and `replica` identifies the writer in the journal. Relative store paths start at the directory containing `.pim/`. Each field is optional.

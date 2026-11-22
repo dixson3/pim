@@ -1,0 +1,501 @@
+[
+  {
+    "name": "init",
+    "ok": true,
+    "values": {}
+  },
+  {
+    "name": "capabilities",
+    "ok": true,
+    "values": {
+      "contract.name": "pim-plan-contract",
+      "contract.version": 1,
+      "format": "pim-capabilities"
+    }
+  },
+  {
+    "name": "mount",
+    "ok": true,
+    "values": {
+      "name": "rv",
+      "namespace": "reviews",
+      "status": "mounted"
+    }
+  },
+  {
+    "name": "create E1",
+    "ok": true,
+    "values": {}
+  },
+  {
+    "name": "create E2",
+    "ok": true,
+    "values": {}
+  },
+  {
+    "name": "guard E1",
+    "ok": true,
+    "values": {
+      "generation": 1,
+      "guarded": true
+    }
+  },
+  {
+    "name": "guard E2",
+    "ok": true,
+    "values": {
+      "guarded": true
+    }
+  },
+  {
+    "name": "seal E1",
+    "ok": true,
+    "values": {
+      "hooks_sealed": [
+        "review"
+      ],
+      "plan": "p1",
+      "sealed": true
+    }
+  },
+  {
+    "name": "seal E2",
+    "ok": true,
+    "values": {
+      "plan": "p1",
+      "sealed": true
+    }
+  },
+  {
+    "name": "E1 starts work",
+    "ok": true,
+    "values": {
+      "node.effective_status": "in_progress"
+    }
+  },
+  {
+    "name": "E1 invoke",
+    "ok": true,
+    "values": {
+      "binding.attempt": 1,
+      "binding.generation": 1,
+      "run_state.outcome": "created",
+      "status": "created"
+    }
+  },
+  {
+    "name": "R1 claim",
+    "ok": true,
+    "values": {
+      "n": 1
+    }
+  },
+  {
+    "name": "R1 completes without a verdict",
+    "ok": true,
+    "values": {
+      "outcome.outcome": "exception",
+      "outcome.success": false,
+      "replayed": false
+    }
+  },
+  {
+    "code": "conflict",
+    "error": "close_guarded",
+    "name": "E1 close refused (exception)",
+    "ok": false
+  },
+  {
+    "code": "conflict",
+    "error": "plan_mismatch",
+    "name": "bypass with another plan refused",
+    "ok": false
+  },
+  {
+    "name": "E1 retry",
+    "ok": true,
+    "values": {
+      "binding.attempt": 2,
+      "binding.plan": "p1",
+      "status": "created"
+    }
+  },
+  {
+    "name": "E1 retry replayed",
+    "ok": true,
+    "values": {
+      "binding.attempt": 2,
+      "status": "existing"
+    }
+  },
+  {
+    "name": "R1B claim 1",
+    "ok": true,
+    "values": {}
+  },
+  {
+    "name": "R1B fail (retry)",
+    "ok": true,
+    "values": {
+      "cycles": 1,
+      "outcome.outcome": "retrying",
+      "status": "pending"
+    }
+  },
+  {
+    "name": "R1B claim 2",
+    "ok": true,
+    "values": {
+      "n": 2
+    }
+  },
+  {
+    "code": "conflict",
+    "error": "stale_attempt",
+    "name": "stale attempt refused",
+    "ok": false
+  },
+  {
+    "name": "R1B accept",
+    "ok": true,
+    "values": {
+      "ack.kind": "complete",
+      "ack.n": 2,
+      "outcome.outcome": "succeeded",
+      "outcome.outputs.verdict.n": 2,
+      "outcome.outputs.verdict.value": "accept"
+    }
+  },
+  {
+    "name": "E2 round 1",
+    "ok": true,
+    "values": {
+      "action": "started",
+      "max_rounds": 3,
+      "status": "open"
+    }
+  },
+  {
+    "name": "round 1 claim",
+    "ok": true,
+    "values": {}
+  },
+  {
+    "name": "round 1 revise",
+    "ok": true,
+    "values": {
+      "outcome.outcome": "succeeded"
+    }
+  },
+  {
+    "name": "E2 round 2",
+    "ok": true,
+    "values": {
+      "action": "continue",
+      "rounds.0.decision.decision": "continue"
+    }
+  },
+  {
+    "name": "round 2 claim",
+    "ok": true,
+    "values": {}
+  },
+  {
+    "name": "crash during round 2",
+    "ok": true
+  },
+  {
+    "name": "resume round 2 after the crash",
+    "ok": true,
+    "values": {
+      "action": "resumed"
+    }
+  },
+  {
+    "name": "round 2 accept",
+    "ok": true,
+    "values": {
+      "outcome.outcome": "succeeded",
+      "replayed": false
+    }
+  },
+  {
+    "name": "crash after the acknowledgement was lost",
+    "ok": true
+  },
+  {
+    "name": "replay the lost acknowledgement",
+    "ok": true,
+    "values": {
+      "outcome.outcome": "succeeded",
+      "replayed": true
+    }
+  },
+  {
+    "code": "conflict",
+    "error": "result_conflict",
+    "name": "conflicting reply refused",
+    "ok": false
+  },
+  {
+    "name": "E2 accept",
+    "ok": true,
+    "values": {
+      "action": "accept",
+      "rounds.1.decision.decision": "accept",
+      "status": "accepted"
+    }
+  },
+  {
+    "name": "E2 guarded close",
+    "ok": true,
+    "values": {
+      "node.status": "closed"
+    }
+  },
+  {
+    "name": "E1 guarded close",
+    "ok": true,
+    "values": {
+      "node.status": "closed"
+    }
+  },
+  {
+    "name": "E1 reopen",
+    "ok": true,
+    "values": {
+      "node.props.hook_generation": 2
+    }
+  },
+  {
+    "code": "conflict",
+    "error": "close_guarded",
+    "name": "E1 close refused (new generation)",
+    "ok": false
+  },
+  {
+    "name": "reseal E1",
+    "ok": true,
+    "values": {
+      "generation": 2,
+      "plan": "p1",
+      "sealed": true
+    }
+  },
+  {
+    "name": "E1 invoke generation 2",
+    "ok": true,
+    "values": {
+      "binding.attempt": 1,
+      "binding.generation": 2,
+      "status": "created"
+    }
+  },
+  {
+    "name": "R4 claim",
+    "ok": true,
+    "values": {}
+  },
+  {
+    "name": "R4 accept",
+    "ok": true,
+    "values": {
+      "outcome.outcome": "succeeded"
+    }
+  },
+  {
+    "name": "E1 eventual close",
+    "ok": true,
+    "values": {
+      "node.status": "closed"
+    }
+  },
+  {
+    "name": "invocations of E1",
+    "ok": true,
+    "values": {
+      "generation": 2,
+      "invocations.#": 3,
+      "invocations.*.binding.attempt": [
+        1,
+        2,
+        1
+      ],
+      "invocations.*.binding.generation": [
+        1,
+        1,
+        2
+      ],
+      "invocations.*.binding.hook": [
+        "review",
+        "review",
+        "review"
+      ],
+      "invocations.*.binding.plan": [
+        "p1",
+        "p1",
+        "p1"
+      ],
+      "invocations.*.run_state.outcome": [
+        "exception",
+        "succeeded",
+        "succeeded"
+      ]
+    }
+  },
+  {
+    "name": "invocations of E2",
+    "ok": true,
+    "values": {
+      "invocations.#": 2,
+      "invocations.*.binding.round.iteration": [
+        1,
+        2
+      ],
+      "invocations.*.run_state.outcome": [
+        "succeeded",
+        "succeeded"
+      ]
+    }
+  },
+  {
+    "name": "caller of R1B",
+    "ok": true,
+    "values": {
+      "binding.attempt": 2,
+      "binding.generation": 1,
+      "binding.hook": "review",
+      "binding.plan": "p1"
+    }
+  },
+  {
+    "name": "outcome of R1",
+    "ok": true,
+    "values": {
+      "outcome.outcome": "exception",
+      "outcome.reason": "output_contract_violation: end `rv#round/done`: missing required output `verdict`",
+      "outcome.recorded": true
+    }
+  },
+  {
+    "name": "outcome of R1B",
+    "ok": true,
+    "values": {
+      "occurrences.*.attempts.*.actor": [
+        [],
+        [],
+        [
+          "alice",
+          "alice"
+        ]
+      ],
+      "occurrences.*.attempts.*.status": [
+        [],
+        [],
+        [
+          "failed",
+          "succeeded"
+        ]
+      ],
+      "outcome.end": "rv#round/done",
+      "outcome.outcome": "succeeded",
+      "outcome.outputs.verdict.n": 2,
+      "outcome.outputs.verdict.value": "accept"
+    }
+  },
+  {
+    "name": "rounds of E2",
+    "ok": true,
+    "values": {
+      "rounds.*.decision.decision": [
+        "continue",
+        "accept"
+      ],
+      "rounds.*.iteration": [
+        1,
+        2
+      ],
+      "rounds.*.reviewers": [
+        [
+          "bob"
+        ],
+        [
+          "carol"
+        ]
+      ],
+      "rounds.*.revised_by": [
+        "dev",
+        "dev"
+      ],
+      "rounds.*.subject": [
+        "rev-1",
+        "rev-2"
+      ],
+      "rounds.*.verdict": [
+        "revise",
+        "accept"
+      ],
+      "status": "accepted"
+    }
+  },
+  {
+    "name": "guard of E1",
+    "ok": true,
+    "values": {
+      "closable": true,
+      "generation": 2,
+      "hooks.*.runs.*.attempt": [
+        [
+          1,
+          2,
+          1
+        ]
+      ],
+      "hooks.*.runs.*.deciding": [
+        [
+          false,
+          false,
+          true
+        ]
+      ],
+      "hooks.*.status": [
+        "satisfied"
+      ],
+      "plan": "p1",
+      "sealed": true,
+      "seals.*.by": [
+        "lead",
+        "lead"
+      ],
+      "seals.*.generation": [
+        1,
+        2
+      ],
+      "seals.*.plan": [
+        "p1",
+        "p1"
+      ]
+    }
+  },
+  {
+    "name": "guard of E2",
+    "ok": true,
+    "values": {
+      "closable": true,
+      "generation": 1,
+      "hooks.*.status": [
+        "satisfied"
+      ]
+    }
+  },
+  {
+    "name": "E1 node",
+    "ok": true,
+    "values": {
+      "node.props.completion_guard": true,
+      "node.props.hook_generation": 2,
+      "node.props.title": "Ship the docs",
+      "node.status": "closed"
+    }
+  }
+]

@@ -27,6 +27,8 @@ pim --store ladybug:/tmp/source-pim graph export file:graph.edn
 pim --store ladybug:/tmp/destination-pim graph import file:graph.edn
 ```
 
+A verbatim import keeps the store identity. On the host where the original is still registered, the copy is refused with `duplicate_identity`. `graph import file:graph.edn --fork` creates a new store from the same events under a fresh identity. `--store offline:graph.edn` answers read-only queries from the file without an owner. See [ADR 0020](../adr/0020-consumer-contract.md).
+
 ## Graph definitions
 
 ```clojure

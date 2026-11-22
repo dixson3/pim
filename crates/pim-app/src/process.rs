@@ -155,6 +155,140 @@ pub const TERMINAL_OUTCOMES: &[&str] = &[
 /// (envelope `invalid_args`).
 pub const OUTPUT_CONTRACT_VIOLATION: &str = "output_contract_violation";
 
+/// Attempt prop: digest of the submitted result (ADR 0020).
+pub const RESULT_DIGEST_PROP: &str = "result_sha256";
+/// A different result for an attempt that already has one (`conflict`).
+pub const RESULT_CONFLICT: &str = "result_conflict";
+/// A reply for an attempt that is no longer the occurrence's latest, or
+/// that was settled without a submitted result (`conflict`).
+pub const STALE_ATTEMPT: &str = "stale_attempt";
+/// `--attempt` names no attempt of the occurrence (`conflict`).
+pub const UNKNOWN_ATTEMPT: &str = "unknown_attempt";
+/// `--result-sha256` differs from the digest of the submitted result
+/// (`invalid_args`).
+pub const RESULT_DIGEST_MISMATCH: &str = "result_digest_mismatch";
+
+/// The digest of one submitted result: sha256 hex of the canonical JSON of
+/// `{kind, outputs, result}` (complete) or `{kind, reason}` (fail).
+pub fn result_digest(
+    kind: &str,
+    outputs: &Option<Value>,
+    result: &Option<Value>,
+    reason: Option<&str>,
+) -> String {
+    let v = if kind == "fail" {
+        json!({"kind": kind, "reason": reason})
+    } else {
+        json!({"kind": kind, "outputs": outputs, "result": result})
+    };
+    let mut text = String::new();
+    pim_core::model::canonical_json(&v, &mut text);
+    pim_document::source_hash(text.as_bytes())
+}
+
+/// Attempt identity (ADR 0020): `None` to proceed with a fresh submission
+/// (the running attempt is checked as before), `Some(attempt)` when the
+/// identified attempt already recorded exactly this result (a replay).
+fn identify(
+    view: &RunView,
+    i: usize,
+    attempt: Option<&str>,
+    digest: &str,
+    claimed: Option<&str>,
+) -> Result<Option<AttemptView>> {
+    if let Some(c) = claimed
+        && !c.eq_ignore_ascii_case(digest)
+    {
+        return Err(Error::InvalidArgs(format!(
+            "{RESULT_DIGEST_MISMATCH}: --result-sha256 {c} does not match the submitted result ({digest})"
+        )));
+    }
+    let Some(want) = attempt else {
+        return Ok(None);
+    };
+    let want = want.trim().to_ascii_lowercase();
+    let key = &view.def.graph.elements[i].key;
+    let o = &view.occ[i];
+    let hits: Vec<&AttemptView> = o
+        .attempts
+        .iter()
+        .filter(|a| !want.is_empty() && a.id.to_hex().starts_with(&want))
+        .collect();
+    let a = match hits.as_slice() {
+        [a] => *a,
+        _ => {
+            return Err(Error::Conflict(format!(
+                "{UNKNOWN_ATTEMPT}: `{key}` has no attempt {want}"
+            )));
+        }
+    };
+    if o.attempts.last().map(|l| l.id) != Some(a.id) {
+        return Err(Error::Conflict(format!(
+            "{STALE_ATTEMPT}: attempt {} (n={}) of `{key}` was superseded by attempt n={}",
+            a.id.to_hex(),
+            a.n,
+            o.attempts.len()
+        )));
+    }
+    if a.status == RUNNING {
+        return Ok(None);
+    }
+    match a.node.props.get(RESULT_DIGEST_PROP).and_then(Value::as_str) {
+        Some(d) if d == digest => Ok(Some(a.clone())),
+        Some(d) => Err(Error::Conflict(format!(
+            "{RESULT_CONFLICT}: attempt {} of `{key}` already recorded result {d}; this result is {digest}",
+            a.id.to_hex()
+        ))),
+        None => Err(Error::Conflict(format!(
+            "{STALE_ATTEMPT}: attempt {} of `{key}` was settled ({}) without a submitted result",
+            a.id.to_hex(),
+            a.status
+        ))),
+    }
+}
+
+/// The acknowledgement of a recorded result (the same object on the
+/// original submission and on every replay).
+fn ack(view: &RunView, i: usize, a: &AttemptView, kind: &str, digest: &str) -> Value {
+    json!({
+        "run": view.run.to_hex(),
+        "occurrence": view.occ[i].id.to_hex(),
+        "element": view.def.graph.elements[i].key,
+        "attempt": a.id.to_hex(),
+        "n": a.n,
+        "kind": kind,
+        "result_sha256": digest,
+    })
+}
+
+/// The response to a replayed submission: the acknowledgement plus the
+/// run's current state; nothing is written.
+fn replayed(view: &RunView, i: usize, a: &AttemptView, kind: &str, digest: &str) -> Outcome {
+    let o = &view.occ[i];
+    let v = json!({
+        "run": view.run.to_hex(),
+        "occurrence": o.id.to_hex(),
+        "element": view.def.graph.elements[i].key,
+        "attempt": a.id.to_hex(),
+        "n": a.n,
+        "status": o.status,
+        "cycles": o.cycles,
+        "run_status": view.status,
+        "completed": view.status == RUN_COMPLETED,
+        "outcome": view.outcome_json(),
+        "actionable": view.actionable_json(),
+        "ack": ack(view, i, a, kind, digest),
+        "replayed": true,
+    });
+    let human = format!(
+        "`{}` attempt {}: {kind} already recorded ({}); nothing written",
+        view.def.graph.elements[i].key,
+        a.n,
+        &digest[..12]
+    );
+    (v, human)
+}
+
 /// Message prefix of a claim refused because the claimer revised the
 /// round's subject (ADR 0018; envelope `conflict`).
 pub const REVIEWER_NOT_INDEPENDENT: &str = "reviewer_not_independent";
@@ -1810,6 +1944,22 @@ pub fn complete<S: CommandStore>(
     result: Option<Value>,
     by: Option<&str>,
 ) -> Result<Outcome> {
+    complete_identified(store, u, target, attempt, outputs, result, None, by)
+}
+
+/// [`complete`] with an optional claimed result digest (`--result-sha256`,
+/// ADR 0020).
+#[allow(clippy::too_many_arguments)]
+pub fn complete_identified<S: CommandStore>(
+    store: &mut S,
+    u: &UserInfo,
+    target: &str,
+    attempt: Option<&str>,
+    outputs: Option<Value>,
+    result: Option<Value>,
+    claimed: Option<&str>,
+    by: Option<&str>,
+) -> Result<Outcome> {
     let ns = u.resolved.ns.clone();
     let by = Some(ActorId::new(u.actor_for(by)));
     if let Some(o) = &outputs
@@ -1820,10 +1970,14 @@ pub fn complete<S: CommandStore>(
         )));
     }
     let (mut view, i) = find_occurrence(store, &ns, target)?;
+    let digest = result_digest("complete", &outputs, &result, None);
+    if let Some(a) = identify(&view, i, attempt, &digest, claimed)? {
+        return Ok(replayed(&view, i, &a, "complete", &digest));
+    }
     let a = running_attempt(&view, i, attempt)?.clone();
     let el = view.def.graph.elements[i].clone();
     let occ = view.occ[i].id;
-    let mut muts = Vec::new();
+    let mut muts = vec![set(a.id, RESULT_DIGEST_PROP, json!(digest), &by)];
     let mut effect = String::from("succeeded");
     if el.kind == ElementKind::Gateway {
         if outputs.is_some() || result.is_some() {
@@ -1898,6 +2052,13 @@ pub fn complete<S: CommandStore>(
     let view = finish(store, &ns, view, muts, &by)?;
     let keys = view.actionable_keys();
     let o = &view.occ[i];
+    let recorded = view.occ[i]
+        .attempts
+        .iter()
+        .find(|x| x.id == a.id)
+        .cloned()
+        .unwrap_or(a.clone());
+    let acknowledgement = ack(&view, i, &recorded, "complete", &digest);
     let mut v = json!({
         "run": view.run.to_hex(),
         "occurrence": o.id.to_hex(),
@@ -1909,6 +2070,8 @@ pub fn complete<S: CommandStore>(
         "completed": view.status == RUN_COMPLETED,
         "outcome": view.outcome_json(),
         "actionable": view.actionable_json(),
+        "ack": acknowledgement,
+        "replayed": false,
     });
     if let Some(s) = &o.selection {
         v["selection"] = json!(s);
@@ -1936,13 +2099,34 @@ pub fn fail<S: CommandStore>(
     reason: Option<&str>,
     by: Option<&str>,
 ) -> Result<Outcome> {
+    fail_identified(store, u, target, attempt, reason, None, by)
+}
+
+/// [`fail`] with an optional claimed result digest (`--result-sha256`,
+/// ADR 0020).
+pub fn fail_identified<S: CommandStore>(
+    store: &mut S,
+    u: &UserInfo,
+    target: &str,
+    attempt: Option<&str>,
+    reason: Option<&str>,
+    claimed: Option<&str>,
+    by: Option<&str>,
+) -> Result<Outcome> {
     let ns = u.resolved.ns.clone();
     let by = Some(ActorId::new(u.actor_for(by)));
     let (mut view, i) = find_occurrence(store, &ns, target)?;
+    let digest = result_digest("fail", &None, &None, reason);
+    if let Some(a) = identify(&view, i, attempt, &digest, claimed)? {
+        return Ok(replayed(&view, i, &a, "fail", &digest));
+    }
     let a = running_attempt(&view, i, attempt)?.clone();
     let el = view.def.graph.elements[i].clone();
     let o = view.occ[i].clone();
-    let mut muts = vec![set(a.id, STATUS, json!(FAILED), &by)];
+    let mut muts = vec![
+        set(a.id, STATUS, json!(FAILED), &by),
+        set(a.id, RESULT_DIGEST_PROP, json!(digest), &by),
+    ];
     if let Some(last) = view.occ[i].attempts.last_mut() {
         last.status = FAILED.into();
     }
@@ -1991,6 +2175,16 @@ pub fn fail<S: CommandStore>(
             "completed": view.status == RUN_COMPLETED,
             "outcome": view.outcome_json(),
             "actionable": view.actionable_json(),
+            "ack": {
+                "run": view.run.to_hex(),
+                "occurrence": oc.id.to_hex(),
+                "element": el.key,
+                "attempt": a.id.to_hex(),
+                "n": a.n,
+                "kind": "fail",
+                "result_sha256": digest,
+            },
+            "replayed": false,
         }),
         format!(
             "`{}` attempt {} failed: {effect}; actionable: {}",

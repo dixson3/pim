@@ -11,7 +11,7 @@
 //! run fail     OCCURRENCE [--reason TEXT] [--attempt ID]
 //! run cancel   RUN [--reason TEXT]        end the run with outcome `cancelled`
 //! run invoke   PROCESS --owner OWNER --hook HOOK [--owner-namespace NS] [--plan PLAN]
-//!              [--generation N] [--params JSON] [--digest SHA256]
+//!              [--generation N] [--params JSON] [--digest SHA256] [--retry [--expect-attempt N]]
 //!                                         ensure the one run of (plan, owner, hook, generation)
 //! run invocations OWNER [--owner-namespace NS]   the owner's invocations
 //! run caller   RUN                        the run's invocation binding
@@ -162,10 +162,28 @@ impl Builtin for Process {
                 "JSON",
                 "invoke: parameters (a JSON object, pinned)",
             ),
+            ArgDef {
+                name: "retry",
+                long: true,
+                switch: true,
+                value_name: "",
+                help: "invoke: start the next invocation attempt (only after one ended without success)",
+                conflicts_with: None,
+            },
+            flag(
+                "expect-attempt",
+                "N",
+                "invoke --retry: the attempt number to ensure (a replayed retry returns it)",
+            ),
             flag(
                 "digest",
                 "SHA256",
                 "invoke: refuse unless the process has this mount or definition digest",
+            ),
+            flag(
+                "result-sha256",
+                "SHA256",
+                "complete/fail: refuse unless the submitted result has this digest (ADR 0020)",
             ),
             flag("by", "ACTOR", "Acting actor"),
         ]
@@ -181,8 +199,8 @@ impl Builtin for Process {
             )));
         }
         let allowed: &[&str] = match op {
-            "complete" => &["outputs", "result", "attempt", "by"],
-            "fail" => &["reason", "attempt", "by"],
+            "complete" => &["outputs", "result", "attempt", "result-sha256", "by"],
+            "fail" => &["reason", "attempt", "result-sha256", "by"],
             "cancel" => &["reason", "by"],
             "start" | "claim" => &["by"],
             "invoke" => &[
@@ -193,6 +211,8 @@ impl Builtin for Process {
                 "generation",
                 "params",
                 "digest",
+                "retry",
+                "expect-attempt",
                 "by",
             ],
             "invocations" => &["owner-namespace"],
@@ -226,13 +246,16 @@ impl Builtin for Process {
             "subject",
             "max-rounds",
             "independent",
+            "result-sha256",
+            "retry",
+            "expect-attempt",
         ]
         .iter()
         .find(|k| {
             // A switch is passed as "false" when absent.
             let given = match args.get(**k).map(String::as_str) {
                 None => false,
-                Some("false") => **k != "independent",
+                Some("false") => !matches!(**k, "independent" | "retry"),
                 Some(_) => true,
             };
             given && !allowed.contains(k)
@@ -290,6 +313,17 @@ impl Builtin for Process {
                 digest: args.get("digest").map(String::as_str),
                 by: args.get("by").map(String::as_str),
                 round: None,
+                retry: args.get("retry").map(String::as_str) == Some("true"),
+                expect_attempt: args
+                    .get("expect-attempt")
+                    .map(|g| {
+                        g.parse::<u64>().map_err(|_| {
+                            Error::InvalidArgs(format!(
+                                "--expect-attempt must be a positive integer, got {g:?}"
+                            ))
+                        })
+                    })
+                    .transpose()?,
             },
             repeat: crate::repeat::RepeatRequest {
                 process: target,
@@ -308,6 +342,7 @@ impl Builtin for Process {
             by: args.get("by").map(String::as_str),
             attempt: args.get("attempt").map(String::as_str),
             reason: args.get("reason").map(String::as_str),
+            result_sha256: args.get("result-sha256").map(String::as_str),
         };
         let write = !matches!(op, "ready" | "show" | "invocations" | "caller" | "rounds");
         let ctx = cx.user()?;
@@ -344,6 +379,7 @@ struct Call<'a> {
     by: Option<&'a str>,
     attempt: Option<&'a str>,
     reason: Option<&'a str>,
+    result_sha256: Option<&'a str>,
 }
 
 fn exec<S: CommandStore>(s: &mut S, u: &UserInfo, a: &Call<'_>) -> Result<(Value, String)> {
@@ -352,16 +388,19 @@ fn exec<S: CommandStore>(s: &mut S, u: &UserInfo, a: &Call<'_>) -> Result<(Value
         "ready" => process::ready(s, u, a.target),
         "show" => process::show(s, u, a.target),
         "claim" => process::claim(s, u, a.target, a.by),
-        "complete" => process::complete(
+        "complete" => process::complete_identified(
             s,
             u,
             a.target,
             a.attempt,
             a.outputs.clone(),
             a.result.clone(),
+            a.result_sha256,
             a.by,
         ),
-        "fail" => process::fail(s, u, a.target, a.attempt, a.reason, a.by),
+        "fail" => {
+            process::fail_identified(s, u, a.target, a.attempt, a.reason, a.result_sha256, a.by)
+        }
         "cancel" => process::cancel(s, u, a.target, a.reason, a.by),
         "invoke" => crate::invoke::invoke(s, u, &a.invoke),
         "invocations" => crate::invoke::invocations(s, u, a.target, a.invoke.owner_namespace),

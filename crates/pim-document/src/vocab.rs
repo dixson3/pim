@@ -50,6 +50,9 @@ pub struct AppDocument {
     /// sha256 hex of the EDN app-definition source this entry was compiled
     /// from (P5 Option A); `None` for a TOML document.
     pub source_sha256: Option<String>,
+    /// A historical revision (ADR 0020): resolved only by an explicit
+    /// `:app_hash` pin, never by name alone.
+    pub pinned_only: bool,
 }
 
 /// Why app bytes could not be added to a catalog. This is a caller error,
@@ -109,7 +112,15 @@ impl AppCatalog {
                 for name in crate::bundled::PUBLIC_APPS {
                     let a = crate::bundled::shipped_app(name)
                         .unwrap_or_else(|| panic!("invariant: shipped app {name} is bundled"));
-                    c.insert(&a.toml, a.spec.clone(), Some(a.source_sha256.clone()));
+                    c.insert(
+                        &a.toml,
+                        a.spec.clone(),
+                        Some(a.source_sha256.clone()),
+                        false,
+                    );
+                }
+                for a in crate::bundled::historical_apps() {
+                    c.insert(&a.toml, a.spec.clone(), Some(a.source_sha256.clone()), true);
                 }
                 c
             })
@@ -120,7 +131,7 @@ impl AppCatalog {
     pub fn add(&mut self, bytes: &[u8]) -> Result<&AppDocument, CatalogError> {
         let text = std::str::from_utf8(bytes).map_err(|_| CatalogError::NotUtf8)?;
         let spec = AppSpec::from_toml(text).map_err(CatalogError::Spec)?;
-        Ok(self.insert(text, spec, None))
+        Ok(self.insert(text, spec, None, false))
     }
 
     /// Add an EDN `:app-definition` document (P5, Option A): it is compiled
@@ -138,7 +149,7 @@ impl AppCatalog {
     /// `pim_app::document::appdef::add_app_definition`, which runs them.
     pub fn add_app_definition(&mut self, bytes: &[u8]) -> Result<&AppDocument, CatalogError> {
         let c = crate::appdef::compile_app_definition(bytes).map_err(CatalogError::Document)?;
-        Ok(self.insert(&c.toml, c.spec, Some(c.source_sha256)))
+        Ok(self.insert(&c.toml, c.spec, Some(c.source_sha256), false))
     }
 
     /// Builder form of [`AppCatalog::add_app_definition`].
@@ -147,7 +158,13 @@ impl AppCatalog {
         Ok(self)
     }
 
-    fn insert(&mut self, text: &str, spec: AppSpec, source: Option<String>) -> &AppDocument {
+    fn insert(
+        &mut self,
+        text: &str,
+        spec: AppSpec,
+        source: Option<String>,
+        pinned_only: bool,
+    ) -> &AppDocument {
         let hash = app_hash(text.as_bytes());
         let pos = match self
             .entries
@@ -163,6 +180,7 @@ impl AppCatalog {
                     text: text.to_string(),
                     spec,
                     source_sha256: source,
+                    pinned_only,
                 });
                 self.entries.len() - 1
             }
@@ -173,7 +191,12 @@ impl AppCatalog {
     /// Add a copy of an entry of another catalog, keeping its EDN source
     /// hash. Identical (name, hash) entries are kept once.
     pub fn add_document(&mut self, doc: &AppDocument) -> &AppDocument {
-        self.insert(&doc.text, doc.spec.clone(), doc.source_sha256.clone())
+        self.insert(
+            &doc.text,
+            doc.spec.clone(),
+            doc.source_sha256.clone(),
+            doc.pinned_only,
+        )
     }
 
     /// Builder form of [`AppCatalog::add`].
@@ -312,10 +335,11 @@ fn app_name(cst: &Cst, v: CstId) -> Result<String, Diagnostic> {
 
 /// Resolve an app reference against the catalog (C6.3).
 pub fn resolve_app<'c>(catalog: &'c AppCatalog, r: &AppRef) -> Result<&'c AppDocument, Diagnostic> {
+    // Historical revisions resolve only by an explicit pin (ADR 0020).
     let named: Vec<&AppDocument> = catalog
         .entries
         .iter()
-        .filter(|e| e.name == r.name)
+        .filter(|e| e.name == r.name && (r.pinned.is_some() || !e.pinned_only))
         .collect();
     if named.is_empty() {
         return Err(Diagnostic::at(
@@ -758,7 +782,20 @@ mod tests {
     #[test]
     fn embedded_catalog_has_four_apps() {
         let c = AppCatalog::embedded();
-        let names: Vec<&str> = c.entries().iter().map(|e| e.name.as_str()).collect();
+        let names: Vec<&str> = c
+            .entries()
+            .iter()
+            .filter(|e| !e.pinned_only)
+            .map(|e| e.name.as_str())
+            .collect();
         assert_eq!(names, ["issue", "guidance", "provenance", "process"]);
+        // ADR 0020: historical revisions are pin-only entries.
+        let pinned: Vec<(&str, u32)> = c
+            .entries()
+            .iter()
+            .filter(|e| e.pinned_only)
+            .map(|e| (e.name.as_str(), e.version))
+            .collect();
+        assert_eq!(pinned, [("process", 1)]);
     }
 }

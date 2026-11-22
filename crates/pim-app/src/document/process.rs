@@ -49,8 +49,11 @@ pub struct CompleteRequest {
     pub outputs: Option<Value>,
     /// The attempt's result (any JSON value, stored verbatim).
     pub result: Option<Value>,
-    /// Refuse unless this (id or prefix) is the running attempt.
+    /// Refuse unless this (id or prefix) is the running attempt; with a
+    /// recorded result, an identical submission is acknowledged (ADR 0020).
     pub attempt: Option<String>,
+    /// Refuse unless the submitted result has this digest (ADR 0020).
+    pub result_sha256: Option<String>,
 }
 
 impl Instance {
@@ -115,6 +118,9 @@ impl Instance {
         if let Some(a) = &req.attempt {
             extra.insert("attempt".into(), a.clone());
         }
+        if let Some(d) = &req.result_sha256 {
+            extra.insert("result-sha256".into(), d.clone());
+        }
         self.run_op("complete", occurrence, extra, by)
     }
 
@@ -126,12 +132,27 @@ impl Instance {
         attempt: Option<&str>,
         by: Option<&str>,
     ) -> Result<Value, DocumentError> {
+        self.run_fail_identified(occurrence, reason, attempt, None, by)
+    }
+
+    /// [`Instance::run_fail`] with a claimed result digest (ADR 0020).
+    pub fn run_fail_identified(
+        &mut self,
+        occurrence: &str,
+        reason: Option<&str>,
+        attempt: Option<&str>,
+        result_sha256: Option<&str>,
+        by: Option<&str>,
+    ) -> Result<Value, DocumentError> {
         let mut extra = BTreeMap::new();
         if let Some(r) = reason {
             extra.insert("reason".into(), r.into());
         }
         if let Some(a) = attempt {
             extra.insert("attempt".into(), a.into());
+        }
+        if let Some(d) = result_sha256 {
+            extra.insert("result-sha256".into(), d.into());
         }
         self.run_op("fail", occurrence, extra, by)
     }

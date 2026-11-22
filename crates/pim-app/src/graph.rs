@@ -28,6 +28,73 @@ fn store_path(global: &GlobalArgs, cwd: &Path) -> Result<PathBuf> {
     }
 }
 
+/// Same-host fork (ADR 0020): create a **new** store at the destination
+/// from the export's original events (node and edge ids, actors,
+/// replicas and timestamps unchanged) under a fresh physical store and
+/// journal identity, so it can be served next to the original. Command
+/// boundaries and receipts of the original journal are not carried over.
+/// An existing destination is refused.
+pub fn fork(global: &GlobalArgs, cwd: &Path, file: &Path) -> Result<(Value, String)> {
+    let path = cwd.join(file);
+    pim_document::check_extension(&path).map_err(invalid)?;
+    let backup = decode(&std::fs::read(&path)?)?;
+    let dst = store_path(global, cwd)?;
+    if std::fs::symlink_metadata(&dst).is_ok() {
+        return Err(Error::Conflict(format!(
+            "{} exists; a fork creates a new store",
+            dst.display()
+        )));
+    }
+    let events: Vec<pim_core::Iota> = backup
+        .commands
+        .iter()
+        .flat_map(|c| c.envelope.events.iter().map(|e| e.iota.clone()))
+        .collect();
+    LadybugStore::create_journal_from_events(&dst, &EngineConfig::default(), &events, |_| Ok(()))?;
+    let forked = LadybugStore::backup_authority_at(&dst)?;
+    Ok((
+        json!({"file": path, "store": dst, "events": events.len(),
+               "source_store_id": backup.store_id, "store_id": forked.store_id,
+               "journal_id": forked.journal_id, "forked": true}),
+        format!(
+            "Forked {} events into {} (new store identity {})",
+            events.len(),
+            dst.display(),
+            forked.store_id
+        ),
+    ))
+}
+
+/// The original events of a graph export file (`.edn`) or a store
+/// directory, in journal order, read without an owner (ADR 0020).
+pub fn offline_events(path: &Path) -> Result<Vec<pim_core::Iota>> {
+    if path.is_dir() {
+        if LadybugStore::is_journal_store(path) {
+            return Ok(LadybugStore::read_journal_export(path)?.0.events());
+        }
+        return Ok(LadybugStore::read_export(path, &EngineConfig::default())?.events());
+    }
+    pim_document::check_extension(path).map_err(invalid)?;
+    let backup = decode(&std::fs::read(path)?)?;
+    Ok(backup
+        .commands
+        .iter()
+        .flat_map(|c| c.envelope.events.iter().map(|e| e.iota.clone()))
+        .collect())
+}
+
+/// A private memory store replayed from [`offline_events`] (the
+/// `offline:PATH` store).
+pub fn offline_store(path: &Path) -> Result<pim_core::Store<pim_core::MemoryJournal>> {
+    use pim_core::Journal;
+    let mut journal = pim_core::MemoryJournal::new();
+    for iota in offline_events(path)? {
+        let ns = iota.ns.clone();
+        journal.append(&ns, std::slice::from_ref(&iota))?;
+    }
+    pim_core::Store::open(journal, pim_core::ReplicaId::new("offline"))
+}
+
 fn decode(bytes: &[u8]) -> Result<AuthorityBackup> {
     let cst = pim_document::parse(bytes).map_err(invalid)?;
     let [root] = *cst.roots() else {

@@ -90,7 +90,9 @@ impl Plan {
             .unwrap()
             .to_string();
         self.ok(&["node", "guard", "enable", &e]);
-        self.ok(&["node", "guard", "seal", &e, "--hook", "review"]);
+        self.ok(&[
+            "node", "guard", "seal", &e, "--hook", "review", "--plan", "p",
+        ]);
         let r = self.run(&[
             "invoke",
             "rv#round",

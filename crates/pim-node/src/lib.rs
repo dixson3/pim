@@ -49,6 +49,6 @@ pub mod facade;
 mod binding;
 
 #[cfg(feature = "napi")]
-pub use binding::{OpenOptions, Pim, PimStore, doc, native_identity};
+pub use binding::{OpenOptions, Pim, PimStore, capabilities, doc, native_identity};
 
 pub use facade::Facade;

@@ -36,7 +36,8 @@ fn node_verbs_cannot_close_an_unsealed_guarded_issue() {
     ] {
         assert!(e.to_string().contains("close_guarded"), "{e}");
     }
-    pim.guard_seal(json!({"id": id, "none": true})).unwrap();
+    pim.guard_seal(json!({"id": id, "none": true, "plan": "p"}))
+        .unwrap();
     let v = pim.node_close(json!({"id": id})).unwrap();
     assert_eq!(v["node"]["status"], "closed");
 }

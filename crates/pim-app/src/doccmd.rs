@@ -312,9 +312,13 @@ pub enum DocCommand {
         /// The attempt's result, any JSON value.
         #[arg(long, value_name = "JSON")]
         result: Option<String>,
-        /// Refuse unless this is the running attempt (id or prefix).
+        /// The attempt (id or prefix): refuse unless it is running, or
+        /// acknowledge an identical recorded result (ADR 0020).
         #[arg(long, value_name = "ID")]
         attempt: Option<String>,
+        /// Refuse unless the submitted result has this digest.
+        #[arg(long = "result-sha256", value_name = "SHA256")]
+        result_sha256: Option<String>,
         #[command(flatten)]
         write: WriteArgs,
     },
@@ -327,9 +331,13 @@ pub enum DocCommand {
         /// Why the attempt failed.
         #[arg(long)]
         reason: Option<String>,
-        /// Refuse unless this is the running attempt (id or prefix).
+        /// The attempt (id or prefix): refuse unless it is running, or
+        /// acknowledge an identical recorded result (ADR 0020).
         #[arg(long, value_name = "ID")]
         attempt: Option<String>,
+        /// Refuse unless the submitted result has this digest.
+        #[arg(long = "result-sha256", value_name = "SHA256")]
+        result_sha256: Option<String>,
         #[command(flatten)]
         write: WriteArgs,
     },
@@ -911,12 +919,14 @@ pub fn run(
             outputs,
             result,
             attempt,
+            result_sha256,
             write,
         } => {
             let req = CompleteRequest {
                 outputs: json_flag("outputs", outputs.as_deref())?,
                 result: json_flag("result", result.as_deref())?,
                 attempt: attempt.clone(),
+                result_sha256: result_sha256.clone(),
             };
             mutate(file, fz, global, cwd, write, "run completed", |i| {
                 i.run_complete(occurrence, &req, write.by.as_deref())
@@ -927,12 +937,14 @@ pub fn run(
             occurrence,
             reason,
             attempt,
+            result_sha256,
             write,
         } => mutate(file, fz, global, cwd, write, "run failed", |i| {
-            i.run_fail(
+            i.run_fail_identified(
                 occurrence,
                 reason.as_deref(),
                 attempt.as_deref(),
+                result_sha256.as_deref(),
                 write.by.as_deref(),
             )
         }),

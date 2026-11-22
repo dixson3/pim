@@ -41,11 +41,15 @@ fn shipped_process_app_is_compiled_from_bundled_edn() {
     let e = c
         .entries()
         .iter()
-        .find(|e| e.name == "process")
+        .find(|e| e.name == "process" && !e.pinned_only)
         .expect("process shipped");
-    // The entry is the canonical TOML compiled from apps/process.app.edn;
-    // its AppSpec equals the pre-EDN TOML's (apps/compat/process.toml).
-    assert_eq!(e.spec, pim_core::AppSpec::from_toml(PROCESS_TOML).unwrap());
+    // The entry is the canonical TOML compiled from apps/process.app.edn.
+    // Revision 2 (ADR 0020) equals the pre-EDN TOML's AppSpec
+    // (apps/compat/process.toml) except its version and `run` help.
+    let mut old = pim_core::AppSpec::from_toml(PROCESS_TOML).unwrap();
+    old.app.version = 2;
+    old.commands[0].description = e.spec.commands[0].description.clone();
+    assert_eq!(e.spec, old);
     assert_eq!(e.hash, process_hash());
     assert_ne!(e.hash, app_hash(PROCESS_TOML.as_bytes()));
     // Every element kind and run kind, and no readiness / no `ready` verb.

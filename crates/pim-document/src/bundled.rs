@@ -37,6 +37,15 @@ pub const BUNDLED_APP_DEFINITIONS: &[(&str, &str)] = &[
     ("_config", include_str!("../../../apps/_config.app.edn")),
 ];
 
+/// `(name, EDN source)` of historical revisions of bundled apps (ADR 0020),
+/// kept so documents pinned to their hashes keep resolving. They are in
+/// the embedded catalog as pin-only entries; `pim init` never imports them.
+pub const HISTORICAL_APP_DEFINITIONS: &[(&str, &str, &str)] = &[(
+    "process",
+    "apps/compat/process.v1.app.edn",
+    include_str!("../../../apps/compat/process.v1.app.edn"),
+)];
+
 /// The public shipped apps (`pim init --app NAME`, the embedded catalog).
 /// `_config` is internal and not among them.
 pub const PUBLIC_APPS: &[&str] = &["issue", "guidance", "provenance", "process"];
@@ -68,7 +77,10 @@ pub struct BundledApp {
 /// Compile one bundled definition. Panics (a build-time inconsistency) if
 /// the source does not compile or names another app.
 fn compile_bundled(name: &'static str, edn: &'static str) -> BundledApp {
-    let path = format!("apps/{name}.app.edn");
+    compile_at(name, format!("apps/{name}.app.edn"), edn)
+}
+
+fn compile_at(name: &'static str, path: String, edn: &'static str) -> BundledApp {
     let c = compile_app_definition(edn.as_bytes()).unwrap_or_else(|d| {
         let msgs: Vec<String> = d
             .iter()
@@ -102,6 +114,17 @@ pub fn bundled_apps() -> &'static [BundledApp] {
         BUNDLED_APP_DEFINITIONS
             .iter()
             .map(|(n, e)| compile_bundled(n, e))
+            .collect()
+    })
+}
+
+/// Every historical revision ([`HISTORICAL_APP_DEFINITIONS`]), compiled once.
+pub fn historical_apps() -> &'static [BundledApp] {
+    static APPS: OnceLock<Vec<BundledApp>> = OnceLock::new();
+    APPS.get_or_init(|| {
+        HISTORICAL_APP_DEFINITIONS
+            .iter()
+            .map(|(n, p, e)| compile_at(n, (*p).to_string(), e))
             .collect()
     })
 }
