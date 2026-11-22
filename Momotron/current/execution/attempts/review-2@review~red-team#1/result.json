@@ -1,9 +1,0 @@
-{
-  "status": "succeeded",
-  "summary": "RT-1 and RT-3 are addressed. RT-2 remains blocking because the plan permits removal of the original tracker before successful external backup readback.",
-  "outputs": {
-    "route": "revise",
-    "review": "reviews/red-team-review-2@review~red-team#1.md"
-  },
-  "artifacts": ["reviews/red-team-review-2@review~red-team#1.md"]
-}

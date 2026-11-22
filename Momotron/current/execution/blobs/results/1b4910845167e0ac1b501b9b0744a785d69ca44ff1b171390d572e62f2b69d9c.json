@@ -1,8 +1,0 @@
-{
- "artifacts": [],
- "outputs": {
-  "findings": "references/investigation.md"
- },
- "status": "succeeded",
- "summary": "Inventoried storage consumers, app assets, ADRs and historical plans."
-}

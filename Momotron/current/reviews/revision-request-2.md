@@ -1,1 +1,0 @@
-Require external backup and reopening expected records before removing any original tracker. If readback fails, keep the original. Master session supplied readback evidence of 329 live issues and 105 distinct exported issues.

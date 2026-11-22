@@ -1,8 +1,0 @@
-{
- "artifacts": [],
- "outputs": {
-  "request": "reviews/revision-request-2.md"
- },
- "status": "succeeded",
- "summary": "Record backup before removal ordering."
-}

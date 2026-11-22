@@ -1,9 +1,0 @@
-{
- "artifacts": [],
- "outputs": {
-  "decision": "accept",
-  "evidence": "artifacts/controller-decision.json"
- },
- "status": "succeeded",
- "summary": "Controller accepted the verified implementation."
-}

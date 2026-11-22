@@ -1,9 +1,0 @@
-{
-  "status": "succeeded",
-  "summary": "Revision 3 requires a successful backup readback before tracker removal. No blocking concerns remain.",
-  "outputs": {
-    "route": "pass",
-    "review": "reviews/red-team-review-3@review~red-team#1.md"
-  },
-  "artifacts": ["reviews/red-team-review-3@review~red-team#1.md"]
-}
