@@ -138,6 +138,13 @@ export declare class PimStore {
 }
 
 /**
+ * The versioned capability manifest (ADR 0020); `args` =
+ * `{"require-contract"?: N, "require"?: string[]}` throws
+ * `[unsupported] contract_unsupported: ...` when not offered.
+ */
+export declare function capabilities(args?: Record<string, unknown>): any
+
+/**
  * Run PIM EDN document operation `op` (`pim doc <op>`: `validate`,
  * `instantiate`, `show`, `ready`, `claim`, `close`, `reopen`, `set`,
  * `update`, `edit`, `export`, `format`, `freeze`, `restore`, `app-compile`,
@@ -159,13 +166,6 @@ export declare function doc(op: 'validate' | 'instantiate' | 'show' | 'ready' | 
  * owner's verification outcome and the supported owner platforms.
  */
 export declare function nativeIdentity(): any
-
-/**
- * The versioned capability manifest (ADR 0020); `args` =
- * `{"require-contract"?: N, "require"?: string[]}` throws
- * `[unsupported] contract_unsupported: ...` when not offered.
- */
-export declare function capabilities(args?: Record<string, unknown>): any
 
 /** Options for [`Pim::open`]. */
 export interface OpenOptions {
