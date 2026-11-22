@@ -305,6 +305,24 @@ impl Pim {
         self.verb("namespace_list", Value::Null)
     }
 
+    /// `pim node guard enable`: `{id, by?}` (ADR 0019).
+    #[napi]
+    pub fn guard_enable(&mut self, args: Value) -> Result<Value> {
+        self.verb("guard_enable", args)
+    }
+
+    /// `pim node guard seal`: `{id, hook?: string[], none?, by?}`.
+    #[napi]
+    pub fn guard_seal(&mut self, args: Value) -> Result<Value> {
+        self.verb("guard_seal", args)
+    }
+
+    /// `pim node guard show`: `{id}`.
+    #[napi]
+    pub fn guard_show(&mut self, args: Value) -> Result<Value> {
+        self.verb("guard_show", args)
+    }
+
     /// Run the bound app's command `command` (a `[[commands]]` template or
     /// builtin row), e.g. `run("create", {title: "t"})`. Switches are
     /// `true`/`false` (or `"true"`/`"false"`), absent = the row default.

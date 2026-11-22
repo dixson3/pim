@@ -278,6 +278,31 @@ class Pim:
     def namespace_list(self) -> dict[str, Any]:
         return self.verb("namespace_list")
 
+    def guard_enable(self, id: str, *, by: str | None = None) -> dict[str, Any]:
+        """`pim node guard enable ID`: guard the completion of an issue-app task or epic
+        (ADR 0019). Returns the guard state (see `guard_show`)."""
+        args: dict[str, Any] = {"id": id}
+        if by is not None:
+            args["by"] = by
+        return self.verb("guard_enable", args)
+
+    def guard_seal(
+        self, id: str, hooks: list[str] | None = None, *, none: bool = False, by: str | None = None
+    ) -> dict[str, Any]:
+        """`pim node guard seal ID --hook H... | --none`: seal the hook set of the node's
+        current generation (once; repeating the same set is a no-op, another set raises
+        `PimError("conflict")` prefixed `already_sealed`)."""
+        args: dict[str, Any] = {"id": id, "hook": list(hooks or []), "none": none}
+        if by is not None:
+            args["by"] = by
+        return self.verb("guard_seal", args)
+
+    def guard_show(self, id: str) -> dict[str, Any]:
+        """`pim node guard show ID`: `guarded`, `generation`, `sealed`, `hooks_sealed`,
+        `seals` (history), `hooks` (status satisfied, pending, failed, stale or missing,
+        with their runs), `children`, `closable` and `problems`."""
+        return self.verb("guard_show", {"id": id})
+
     def graph_mount(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
         """`pim graph mount FILE [--as NAME]`: load a `:definition` document into its
         namespace under a mount name (aliases become `NAME#ALIAS`). Keys: `file`

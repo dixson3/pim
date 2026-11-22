@@ -11,5 +11,6 @@
 | [Invocation bindings](0016-invocation-bindings.md) | One run per caller, hook and generation, with pinned inputs and reverse lookup |
 | [Run outcomes](0017-run-outcomes.md) | Terminal outcomes, success and exception ends, output contracts, exhaustion and cancel |
 | [Review rounds](0018-review-rounds.md) | Bounded, independent review and rework as a series of preserved child rounds |
+| [Completion guards](0019-completion-guards.md) | Opt-in close requirements: sealed hooks, successful current-generation runs and closed children |
 
 [Architecture overview](../architecture.md) · [Application tutorials](../tutorial.md)

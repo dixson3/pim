@@ -89,6 +89,12 @@ export declare class Pim {
   appShow(args: any): any
   /** `pim namespace list`. */
   namespaceList(): any
+  /** `pim node guard enable`: `{id, by?}` (ADR 0019). */
+  guardEnable(args: any): any
+  /** `pim node guard seal`: `{id, hook?: string[], none?, by?}`. */
+  guardSeal(args: any): any
+  /** `pim node guard show`: `{id}`. */
+  guardShow(args: any): any
   /**
    * Run the bound app's command `command` (a `[[commands]]` template or
    * builtin row), e.g. `run("create", {title: "t"})`. Switches are

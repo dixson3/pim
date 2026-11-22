@@ -27,7 +27,7 @@ Select a persistent store with `--store ladybug:DIR`. Persistent clients share t
 | `provenance` | `claim-fact STATEMENT`, `support CLAIM SUMMARY`, `pending` |
 | `process` | `run start PROCESS`, `run ready RUN`, `run claim OCC`, `run complete OCC`, `run show RUN`, `run cancel RUN`, `run invoke PROCESS --owner ID --hook H`, `run invocations OWNER`, `run caller RUN`, `run repeat PROCESS --owner ID --hook H --subject REV`, `run rounds OWNER --hook H` |
 
-A directed dependency points from the dependent node to its prerequisite. Set `--to-namespace` on `edge add` to name a target in another namespace. Inspect prerequisites before resolving gates.
+Guard an issue's completion with `pim node guard enable ID`, then seal its required hooks with `pim node guard seal ID --hook H` (or `--none`). After that, closing requires every hook's current-generation invocation to have succeeded and every child to be closed. `pim node guard show ID` explains a refusal. A directed dependency points from the dependent node to its prerequisite. Set `--to-namespace` on `edge add` to name a target in another namespace. Inspect prerequisites before resolving gates.
 
 ## Work with graph files
 

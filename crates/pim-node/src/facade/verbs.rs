@@ -53,6 +53,9 @@ pub const VERBS: &[&str] = &[
     "namespace_list",
     "graph_mount",
     "graph_mounts",
+    "guard_enable",
+    "guard_seal",
+    "guard_show",
 ];
 
 /// Options for [`Pim::open`] (the CLI's global options a binding may set).
@@ -263,6 +266,18 @@ impl Pim {
             "ref_list" => ref_cmd::run_in(&RefCommand::List(from_value(args)?), cx),
             "app_bind" => app::run_in(&AppCommand::Bind(from_value::<BindArgs>(args)?), cx),
             "app_show" => app::run_in(&AppCommand::Show(from_value::<AppShowArgs>(args)?), cx),
+            "guard_enable" => pim_app::closeguard::run_in(
+                &pim_app::closeguard::GuardCommand::Enable(from_value(args)?),
+                cx,
+            ),
+            "guard_seal" => pim_app::closeguard::run_in(
+                &pim_app::closeguard::GuardCommand::Seal(from_value(args)?),
+                cx,
+            ),
+            "guard_show" => pim_app::closeguard::run_in(
+                &pim_app::closeguard::GuardCommand::Show(from_value(args)?),
+                cx,
+            ),
             "graph_mount" => pim_app::mount::run_in(&from_value(args)?, cx),
             "graph_mounts" => pim_app::mount::run_list_in(&from_value(args)?, cx),
             "namespace_list" => {

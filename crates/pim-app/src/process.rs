@@ -960,6 +960,8 @@ pub fn guarded_apply<S: CommandStore>(
     muts: Vec<Mutation>,
 ) -> Result<pim_core::ApplyReport> {
     guard_generic(store, &muts)?;
+    // ADR 0019: completion guards (close check, reopen generation bump).
+    let muts = crate::closeguard::check_batch(&*store, muts)?;
     store.apply(ns, muts)
 }
 

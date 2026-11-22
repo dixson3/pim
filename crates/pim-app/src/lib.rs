@@ -24,6 +24,7 @@ pub mod app;
 pub mod appcmd;
 pub mod args;
 pub mod builtins;
+pub mod closeguard;
 pub mod config;
 pub mod context;
 pub mod dag;

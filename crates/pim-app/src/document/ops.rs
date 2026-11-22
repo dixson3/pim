@@ -126,7 +126,9 @@ impl Instance {
         let replica = self.store.clock().replica().clone();
         let spec = self.store.appspec().cloned();
         let backup = self.store.journal().clone();
-        let out = self.set_unchecked(&actor, id, req)?;
+        let out = self
+            .set_unchecked(&actor, id, req)
+            .map_err(super::process::classify)?;
         if let Err(e) = crate::process::check_running_runs(&self.store, &self.ns()) {
             let mut s = pim_core::Store::open(backup, replica)?;
             s.set_appspec(spec);
@@ -174,7 +176,9 @@ impl Instance {
                         m
                     })
                     .collect();
-                pim_core::CommandStore::apply(s, &ns, muts)?;
+                // The validated apply of every generic verb (run-state and
+                // completion guards, ADR 0019).
+                crate::process::guarded_apply(s, &ns, muts)?;
                 let node = pim_core::GraphRead::node(&*s, &id)?.ok_or_else(|| Error::NotFound(format!("node {id}")))?;
                 Ok(json!({"node": node_json(&node)}))
             })

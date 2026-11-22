@@ -95,7 +95,7 @@ def test_verbs_roundtrip_git(tmp_path: Path) -> None:
 
 
 def test_verbs_list_matches_methods() -> None:
-    assert len(pim.VERBS) == 20
+    assert len(pim.VERBS) == 23
     for name in pim.VERBS:
         assert callable(getattr(Pim, name)), name
 

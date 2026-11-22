@@ -111,3 +111,25 @@ done
 rounds v4 | jq -e '.data | .status == "exhausted" and (.rounds | length) == 3'
 r show "$art" | jq -e '.data.outcome | .outcome == "exception" and .end == "rv#article/failed"'
 ```
+
+Guard an issue's completion with process hooks. A guarded epic can start work as usual. It closes only after its sealed hooks have succeeded in the current generation and its children are closed. Reopening it starts a new generation, so it needs a new seal and new successful runs before it can close again.
+
+```bash
+w() { p --namespace work "$@"; }
+w init --app issue > /dev/null
+epic=$(w create 'Ship the article' --kind epic | jq -er '.data.node.id')
+w node guard enable "$epic" | jq -e '.data.guarded'
+w claim "$epic" | jq -e '.data.node.effective_status == "in_progress"'
+! w close "$epic" > guarded.json
+jq -e '.error.message | contains("no sealed hook set")' guarded.json
+w node guard seal "$epic" --hook review | jq -e '.data.sealed'
+hook=$(r invoke 'rv#round' --owner "$epic" --owner-namespace work --hook review --plan ship | jq -er '.data.run')
+! w node update "$epic" --status closed > pending.json
+jq -e '.error.message | contains("is pending")' pending.json
+r claim "$hook:rv#round/review" --by alice
+r complete "$hook:rv#round/review" --by alice --outputs '{"verdict":"accept"}'
+w node guard show "$epic" | jq -e '.data.closable'
+w close "$epic" | jq -e '.data.node.status == "closed"'
+w reopen "$epic" | jq -e '.data.node.props.hook_generation == 2'
+w node guard show "$epic" | jq -e '.data | .closable == false and .sealed == false'
+```

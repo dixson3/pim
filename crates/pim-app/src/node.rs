@@ -46,6 +46,8 @@ pub enum NodeCommand {
     Rm(RmArgs),
     /// List nodes in the namespace.
     List(ListArgs),
+    /// Completion guards: enable, seal, show (ADR 0019).
+    Guard(crate::closeguard::GuardArgs),
 }
 
 /// `pim node create` arguments.
@@ -505,6 +507,9 @@ fn run_in_command(command: &NodeCommand, cx: &mut Context) -> Result<(Value, Str
     if let NodeCommand::List(a) = command {
         a.check()?;
     }
+    if let NodeCommand::Guard(g) = command {
+        return crate::closeguard::run_in(&g.command, cx);
+    }
     let ctx = cx.user()?;
     let u = &ctx.info;
     let raw = u.raw;
@@ -604,6 +609,7 @@ fn run_in_command(command: &NodeCommand, cx: &mut Context) -> Result<(Value, Str
                 crate::process::guarded_apply(s, &ns,vec![with_by(Mutation::on(id, Op::Tombstone), &by)])?;
                 done(s, u, &get(s, &id)?, "deleted")
             }
+            NodeCommand::Guard(_) => unreachable!("dispatched before the store is entered"),
             NodeCommand::List(a) => {
                 let owned = select_read(s, &ns, a)?;
                 let nodes: Vec<&Node> = owned.iter().collect();
