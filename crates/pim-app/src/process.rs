@@ -118,7 +118,17 @@ pub const RUN_COMPLETED: &str = "completed";
 pub const DEFAULT_MAX_CYCLES: u64 = 1;
 
 /// The operations of the `process` builtin.
-pub const OPS: &[&str] = &["start", "ready", "claim", "complete", "fail", "show"];
+pub const OPS: &[&str] = &[
+    "start",
+    "ready",
+    "claim",
+    "complete",
+    "fail",
+    "show",
+    "invoke",
+    "invocations",
+    "caller",
+];
 
 const STATUS: &str = "status";
 
@@ -464,7 +474,8 @@ pub fn find_run<R: GraphRead + ?Sized>(store: &R, ns: &Namespace, target: &str) 
     find_kind(store, ns, target, RUN_KIND)
 }
 
-fn run_of<R: GraphRead + ?Sized>(store: &R, occ: &NodeId) -> Result<NodeId> {
+/// The run an occurrence belongs to (its `in-run` edge).
+pub fn run_of<R: GraphRead + ?Sized>(store: &R, occ: &NodeId) -> Result<NodeId> {
     store
         .outgoing(occ)?
         .into_iter()
@@ -1124,6 +1135,28 @@ pub fn start<S: CommandStore>(
     target: &str,
     by: Option<&str>,
 ) -> Result<Outcome> {
+    start_with(store, u, target, by, pim_core::Props::new())
+}
+
+/// [`start`] with `extra` props on the new run node, written in the same
+/// apply as the run, its occurrences and links (the invocation binding of
+/// [`crate::invoke`]). `extra` must not name `process` or
+/// [`DEFINITION_DIGEST_PROP`].
+pub fn start_with<S: CommandStore>(
+    store: &mut S,
+    u: &UserInfo,
+    target: &str,
+    by: Option<&str>,
+    extra: pim_core::Props,
+) -> Result<Outcome> {
+    if let Some(k) = extra
+        .keys()
+        .find(|k| matches!(k.as_str(), "process" | DEFINITION_DIGEST_PROP))
+    {
+        return Err(Error::Internal(format!(
+            "run prop {k:?} is set by start itself"
+        )));
+    }
     let ns = u.resolved.ns.clone();
     let by = Some(ActorId::new(u.actor_for(by)));
     let pid = find_process(store, &ns, target)?;
@@ -1145,7 +1178,9 @@ pub fn start<S: CommandStore>(
                         json!(def.graph.digest()),
                     ),
                 ]
-                .into(),
+                .into_iter()
+                .chain(extra)
+                .collect(),
             ),
         ),
         &by,

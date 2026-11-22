@@ -25,7 +25,7 @@ Select a persistent store with `--store ladybug:DIR`. Persistent clients share t
 | `issue` | `create TITLE`, `claim ID`, `ready --explain`, `gate ID`, `resolve ID --run` |
 | `guidance` | `remember TEXT --scope S`, `recall --scope S`, `retire ID` |
 | `provenance` | `claim-fact STATEMENT`, `support CLAIM SUMMARY`, `pending` |
-| `process` | `run start PROCESS`, `run ready RUN`, `run claim OCC`, `run complete OCC`, `run show RUN` |
+| `process` | `run start PROCESS`, `run ready RUN`, `run claim OCC`, `run complete OCC`, `run show RUN`, `run invoke PROCESS --owner ID --hook H`, `run invocations OWNER`, `run caller RUN` |
 
 A directed dependency points from the dependent node to its prerequisite. Set `--to-namespace` on `edge add` to name a target in another namespace. Inspect prerequisites before resolving gates.
 

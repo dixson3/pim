@@ -43,3 +43,20 @@ jq -e '.error.code == "conflict"' refused.json
 r show "$first" | jq -e '.data | .status == "running" and .process_key == "publish-v1#publish" and .definition_current'
 p graph mounts | jq -e '[.data.mounts[].name] == ["publish-v1", "publish-v2"]'
 ```
+
+Bind callers to runs with `run invoke`. Each (plan, owner, hook, generation) gets exactly one run, with its definition digest and parameters pinned. The plan below has two epics, and each gets its own run of the same definition. Repeating a request returns the existing run. Changing its parameters is refused. `run invocations` and `run caller` look the binding up from either side.
+
+```bash
+printf '%s\n' '(pim {:format :pim/document :version 1 :role :definition :id "plan"}' \
+  '  (namespace work {:app issue} (epic e1 {:title "First epic"}) (epic e2 {:title "Second epic"})))' > plan.edn
+p graph mount plan.edn --as plan1 | jq -e '.data.status == "mounted"'
+inv() { r invoke 'publish-v1#publish' --owner "$1" --owner-namespace work --hook review --params "$2"; }
+one=$(inv 'plan1#e1' '{"draft":"a.md"}' | jq -er '.data.run')
+two=$(inv 'plan1#e2' '{"draft":"a.md"}' | jq -er '.data.run')
+test "$one" != "$two"
+inv 'plan1#e1' '{"draft":"a.md"}' | jq -e --arg one "$one" '.data | .status == "existing" and .run == $one'
+! inv 'plan1#e1' '{"draft":"b.md"}' > drift.json
+jq -e '.error.code == "conflict" and (.error.message | contains("invocation_drift"))' drift.json
+r invocations 'plan1#e1' --owner-namespace work | jq -e --arg one "$one" '[.data.invocations[].run] == [$one]'
+r caller "$two" | jq -e '.data.binding | .hook == "review" and .plan == "plan1" and .generation == 1'
+```

@@ -9,7 +9,15 @@
 //! run claim    OCCURRENCE                 open a new attempt on an actionable occurrence
 //! run complete OCCURRENCE [--outputs JSON] [--result JSON] [--attempt ID]
 //! run fail     OCCURRENCE [--reason TEXT] [--attempt ID]
+//! run invoke   PROCESS --owner OWNER --hook HOOK [--owner-namespace NS] [--plan PLAN]
+//!              [--generation N] [--params JSON] [--digest SHA256]
+//!                                         ensure the one run of (plan, owner, hook, generation)
+//! run invocations OWNER [--owner-namespace NS]   the owner's invocations
+//! run caller   RUN                        the run's invocation binding
 //! ```
+//!
+//! `invoke`, `invocations` and `caller` are invocation bindings
+//! ([`crate::invoke`], ADR 0016).
 //!
 //! PROCESS is a process alias or node id (prefix); RUN a run node id
 //! (prefix); OCCURRENCE an occurrence node id (prefix) or `RUN:ELEMENT`
@@ -66,16 +74,20 @@ impl Builtin for Process {
     }
 
     fn about(&self) -> &'static str {
-        "process runs: start, ready, claim, complete, fail, show (activation, not dependency readiness)"
+        "process runs: start, ready, claim, complete, fail, show, invoke, invocations, caller (activation, not dependency readiness)"
     }
 
     fn args(&self) -> Vec<ArgDef> {
         vec![
-            positional("op", "OP", "start | ready | show | claim | complete | fail"),
+            positional(
+                "op",
+                "OP",
+                "start | ready | show | claim | complete | fail | invoke | invocations | caller",
+            ),
             positional(
                 "target",
                 "TARGET",
-                "start: PROCESS; ready/show: RUN; claim/complete/fail: OCCURRENCE or RUN:ELEMENT",
+                "start/invoke: PROCESS; ready/show/caller: RUN; claim/complete/fail: OCCURRENCE or RUN:ELEMENT; invocations: OWNER",
             ),
             flag(
                 "outputs",
@@ -92,6 +104,37 @@ impl Builtin for Process {
                 "attempt",
                 "ID",
                 "complete/fail: refuse unless this is the running attempt",
+            ),
+            flag(
+                "owner",
+                "OWNER",
+                "invoke: the calling task, epic or occurrence (id, prefix or alias)",
+            ),
+            flag(
+                "owner-namespace",
+                "NS",
+                "invoke/invocations: the owner's namespace (default: this namespace)",
+            ),
+            flag("hook", "HOOK", "invoke: the logical hook name"),
+            flag(
+                "plan",
+                "PLAN",
+                "invoke: plan instance (default: the owner's mount name, else its calling plan)",
+            ),
+            flag(
+                "generation",
+                "N",
+                "invoke: refuse unless the owner is at this hook generation",
+            ),
+            flag(
+                "params",
+                "JSON",
+                "invoke: parameters (a JSON object, pinned)",
+            ),
+            flag(
+                "digest",
+                "SHA256",
+                "invoke: refuse unless the process has this mount or definition digest",
             ),
             flag("by", "ACTOR", "Acting actor"),
         ]
@@ -110,26 +153,78 @@ impl Builtin for Process {
             "complete" => &["outputs", "result", "attempt", "by"],
             "fail" => &["reason", "attempt", "by"],
             "start" | "claim" => &["by"],
+            "invoke" => &[
+                "owner",
+                "owner-namespace",
+                "hook",
+                "plan",
+                "generation",
+                "params",
+                "digest",
+                "by",
+            ],
+            "invocations" => &["owner-namespace"],
             _ => &[],
         };
-        if let Some(k) = ["outputs", "result", "reason", "attempt", "by"]
-            .iter()
-            .find(|k| args.contains_key(**k) && !allowed.contains(k))
+        if let Some(k) = [
+            "outputs",
+            "result",
+            "reason",
+            "attempt",
+            "by",
+            "owner",
+            "owner-namespace",
+            "hook",
+            "plan",
+            "generation",
+            "params",
+            "digest",
+        ]
+        .iter()
+        .find(|k| args.contains_key(**k) && !allowed.contains(k))
         {
             return Err(Error::InvalidArgs(format!(
                 "--{k} does not apply to `run {op}`"
             )));
         }
+        let generation = args
+            .get("generation")
+            .map(|g| {
+                g.parse::<u64>().map_err(|_| {
+                    Error::InvalidArgs(format!(
+                        "--generation must be a non-negative integer, got {g:?}"
+                    ))
+                })
+            })
+            .transpose()?;
+        if op == "invoke" {
+            for k in ["owner", "hook"] {
+                if !args.contains_key(k) {
+                    return Err(Error::InvalidArgs(format!("`run invoke` needs --{k}")));
+                }
+            }
+        }
         let a = Call {
             op,
             target,
+            invoke: crate::invoke::InvokeRequest {
+                process: target,
+                owner: args.get("owner").map_or("", String::as_str),
+                owner_namespace: args.get("owner-namespace").map(String::as_str),
+                hook: args.get("hook").map_or("", String::as_str),
+                plan: args.get("plan").map(String::as_str),
+                generation,
+                params: process::json_arg("params", args.get("params"))?,
+                digest: args.get("digest").map(String::as_str),
+                by: args.get("by").map(String::as_str),
+            },
             outputs: process::json_arg("outputs", args.get("outputs"))?,
             result: process::json_arg("result", args.get("result"))?,
             by: args.get("by").map(String::as_str),
             attempt: args.get("attempt").map(String::as_str),
             reason: args.get("reason").map(String::as_str),
         };
-        let write = !matches!(op, "ready" | "show");
+        let write = !matches!(op, "ready" | "show" | "invocations" | "caller");
         let ctx = cx.user()?;
         process::check_spec(ctx.info.resolved.spec.as_ref())?;
         let u = &ctx.info;
@@ -157,6 +252,7 @@ impl Builtin for Process {
 struct Call<'a> {
     op: &'a str,
     target: &'a str,
+    invoke: crate::invoke::InvokeRequest<'a>,
     outputs: Option<Value>,
     result: Option<Value>,
     by: Option<&'a str>,
@@ -180,6 +276,9 @@ fn exec<S: CommandStore>(s: &mut S, u: &UserInfo, a: &Call<'_>) -> Result<(Value
             a.by,
         ),
         "fail" => process::fail(s, u, a.target, a.attempt, a.reason, a.by),
+        "invoke" => crate::invoke::invoke(s, u, &a.invoke),
+        "invocations" => crate::invoke::invocations(s, u, a.target, a.invoke.owner_namespace),
+        "caller" => crate::invoke::caller(s, u, a.target),
         _ => unreachable!("checked by the caller"),
     }
 }

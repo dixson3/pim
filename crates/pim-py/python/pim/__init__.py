@@ -287,6 +287,52 @@ class Pim:
         nothing."""
         return self.verb("graph_mount", args, **kwargs)
 
+    def invoke(
+        self,
+        process: str,
+        *,
+        owner: str,
+        hook: str,
+        owner_namespace: str | None = None,
+        plan: str | None = None,
+        generation: int | None = None,
+        params: Mapping[str, Any] | None = None,
+        digest: str | None = None,
+        by: str | None = None,
+    ) -> dict[str, Any]:
+        """`run invoke PROCESS --owner OWNER --hook HOOK`: ensure the one run of
+        (plan, owner, hook, generation) in this handle's process namespace.
+        Returns `status` ("created" or "existing"), `run`, `binding` (the pinned
+        definition digest and params) and `run_view` (the run's current state, so a
+        repeat after a lost acknowledgement resumes it). Drift, a stale generation,
+        a digest mismatch and recursion raise `PimError("conflict")` with the
+        message prefixed `invocation_drift`, `stale_generation`,
+        `definition_mismatch` or `recursive_invocation`; nothing is written."""
+        args: dict[str, str] = {"op": "invoke", "target": process, "owner": owner, "hook": hook}
+        if owner_namespace is not None:
+            args["owner-namespace"] = owner_namespace
+        if plan is not None:
+            args["plan"] = plan
+        if generation is not None:
+            args["generation"] = str(generation)
+        if params is not None:
+            args["params"] = json.dumps(dict(params))
+        if digest is not None:
+            args["digest"] = digest
+        return self.run("run", args, by=by)
+
+    def invocations(self, owner: str, *, owner_namespace: str | None = None) -> dict[str, Any]:
+        """`run invocations OWNER`: the owner's invocations (run, binding, run state)."""
+        args: dict[str, str] = {"op": "invocations", "target": owner}
+        if owner_namespace is not None:
+            args["owner-namespace"] = owner_namespace
+        return self.run("run", args)
+
+    def invocation_caller(self, run: str) -> dict[str, Any]:
+        """`run caller RUN`: the run's invocation binding (`binding` is None for a
+        run started without one)."""
+        return self.run("run", {"op": "caller", "target": run})
+
     def graph_mounts(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
         """`pim graph mounts [--in NS]`: every mount with its namespace, name and digest."""
         return self.verb("graph_mounts", args, **kwargs)

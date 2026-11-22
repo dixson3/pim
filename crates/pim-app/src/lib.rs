@@ -33,6 +33,7 @@ pub mod envelope;
 pub mod formula;
 pub mod graph;
 pub mod init;
+pub mod invoke;
 pub mod ladybug;
 pub mod mount;
 pub mod node;

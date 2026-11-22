@@ -8,5 +8,6 @@
 | [Client interfaces](0010-embedding-architecture.md) | Shared Rust runtime, CLI, Node and Python |
 | [EDN documents](0014-edn-documents.md) | Graph input, instance history and the process profile |
 | [Definition mounts](0015-definition-mounts.md) | Loading a definition into a populated store by content digest and mount name |
+| [Invocation bindings](0016-invocation-bindings.md) | One run per caller, hook and generation, with pinned inputs and reverse lookup |
 
 [Architecture overview](../architecture.md) · [Application tutorials](../tutorial.md)
