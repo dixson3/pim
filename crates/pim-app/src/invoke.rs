@@ -40,8 +40,8 @@
 //! caller and so on form the ancestry chain. Invoking a definition that any
 //! run in the chain was started from is `recursive_invocation`.
 //!
-//! **Outcomes** are not interpreted here: views report the run's `status`
-//! only ([`run_state`] is the seam for terminal outcomes).
+//! **Outcomes** (ADR 0017): views report the run's outcome record
+//! ([`run_state`]); [`satisfies_success`] is true only for `succeeded`.
 
 use std::collections::BTreeSet;
 
@@ -231,19 +231,31 @@ fn all_runs<R: GraphRead + ?Sized>(store: &R) -> Result<Vec<Node>> {
     Ok(out)
 }
 
-/// The terminal-outcome seam: what an invocation view reports about its
-/// run. Today: the run `status` only.
-pub fn run_state(r: &Node) -> Value {
-    json!({ "status": pim_core::AppSpec::effective_status(r) })
+/// What an invocation view reports about its run: its lifecycle `status`
+/// and its outcome record (ADR 0017: `outcome`, `terminal`, `success`,
+/// `recorded`, and when terminal `reason`, `end`, `outputs`).
+pub fn run_state<R: GraphRead + ?Sized>(store: &R, r: &Node) -> Result<Value> {
+    let view = process::load_run_read(store, r.id)?;
+    let mut v = view.outcome_json();
+    v["status"] = json!(view.status);
+    Ok(v)
 }
 
-fn view(r: &Node) -> Value {
-    json!({
+/// True only for a run whose outcome is `succeeded`: a success end was
+/// reached and its declared output contract holds. `exception`,
+/// `cancelled`, `exhausted` and every nonterminal outcome are false. The
+/// completion guard requires this of every hook run.
+pub fn satisfies_success<R: GraphRead + ?Sized>(store: &R, run: NodeId) -> Result<bool> {
+    Ok(process::load_run_read(store, run)?.outcome() == process::OUTCOME_SUCCEEDED)
+}
+
+fn view<R: GraphRead + ?Sized>(store: &R, r: &Node) -> Result<Value> {
+    Ok(json!({
         "run": r.id.to_hex(),
         "namespace": r.ns.as_str(),
-        "run_state": run_state(r),
+        "run_state": run_state(store, r)?,
         "binding": binding_of(r).cloned().map_or(Value::Null, Value::Object),
-    })
+    }))
 }
 
 /// `run invoke`: ensure the run of one invocation key (module docs).
@@ -411,7 +423,7 @@ pub fn invoke<S: CommandStore>(
                     ),
                 ));
             }
-            let mut v = view(r);
+            let mut v = view(store, r)?;
             v["status"] = json!("existing");
             v["run_view"] = run_view(store, r)?;
             let human = format!("existing invocation: run {}", r.id.to_hex());
@@ -456,7 +468,7 @@ pub fn invoke<S: CommandStore>(
     )?;
     let run = NodeId::parse(started["run"].as_str().unwrap_or_default())?;
     let r = live(store, &run)?.ok_or_else(|| Error::Internal("started run is missing".into()))?;
-    let mut v = view(&r);
+    let mut v = view(store, &r)?;
     v["status"] = json!("created");
     v["run_view"] = started;
     let human = format!(
@@ -488,8 +500,8 @@ pub fn invocations<R: GraphRead + ?Sized>(
     let mut out: Vec<Value> = all_runs(store)?
         .iter()
         .filter(|r| binding_of(r).and_then(|b| bstr(b, "owner")) == Some(id.as_str()))
-        .map(view)
-        .collect();
+        .map(|r| view(store, r))
+        .collect::<Result<_>>()?;
     out.sort_by(|a, b| {
         let k = |v: &Value| {
             (
@@ -519,7 +531,7 @@ pub fn invocations<R: GraphRead + ?Sized>(
 pub fn caller<R: GraphRead + ?Sized>(store: &R, u: &UserInfo, run: &str) -> Result<Outcome> {
     let rid = process::find_run(store, &u.resolved.ns, run)?;
     let r = live(store, &rid)?.ok_or_else(|| Error::NotFound(format!("run {run}")))?;
-    let v = view(&r);
+    let v = view(store, &r)?;
     let human = match binding_of(&r) {
         Some(b) => format!(
             "run {} invoked by {} hook {} (plan {}, generation {})",

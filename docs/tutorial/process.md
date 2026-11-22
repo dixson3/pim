@@ -60,3 +60,21 @@ jq -e '.error.code == "conflict" and (.error.message | contains("invocation_drif
 r invocations 'plan1#e1' --owner-namespace work | jq -e --arg one "$one" '[.data.invocations[].run] == [$one]'
 r caller "$two" | jq -e '.data.binding | .hook == "review" and .plan == "plan1" and .generation == 1'
 ```
+
+Each run reports one outcome. `succeeded` requires a success end and its declared output contract. `exception`, `cancelled` and `exhausted` never satisfy a success requirement. The first run above succeeded. Cancel another run, then mount a revision whose end declares an output contract. A completion that reports the wrong type is refused. The run's outcome records the output together with the attempt that produced it.
+
+```bash
+r show "$run" | jq -e '.data.outcome | .outcome == "succeeded" and .end == "publish/done"'
+spare=$(r start publish | jq -er '.data.run')
+r cancel "$spare" --reason "not needed" | jq -e '.data.outcome | .outcome == "cancelled" and .reason == "not needed"'
+sed 's/(end done)/(end done {:outputs {:url {:type :string :from :distribute}}})/' "$ROOT/docs/tutorial/publication.edn" > contract.edn
+p graph mount contract.edn --as contract | jq -e '.data.status == "mounted"'
+c=$(r start 'contract#publish' | jq -er '.data.run')
+co() { r ready "$c" | jq -er --arg s "contract#publish/$1" '.data.actionable[] | select(.element == $s) | .occurrence'; }
+o=$(co inspect); r claim "$o"; r complete "$o" --outputs '{"route":"accept"}'
+o=$(co decision); r claim "$o"; r complete "$o"
+o=$(co distribute); r claim "$o"
+! r complete "$o" --outputs '{"url":42}' > bad.json
+jq -e '.error.code == "invalid_args" and (.error.message | contains("output_contract_violation"))' bad.json
+r complete "$o" --outputs '{"url":"https://example.test/post"}' | jq -e '.data.outcome | .outcome == "succeeded" and .outputs.url.value == "https://example.test/post"'
+```

@@ -22,7 +22,11 @@
 //! **States.** Occurrence `status`: `pending`, `running`, `succeeded`,
 //! `failed`, `skipped`, `blocked`; a gateway occurrence records its
 //! `selection`, a task occurrence its rework `cycles`. Attempt `status`:
-//! `running`, `succeeded`, `failed`. Run `status`: `running`, `completed`.
+//! `running`, `succeeded`, `failed`. Run `status`: `running`, `completed`;
+//! the run **outcome** (ADR 0017: `created`, `running`, `retrying`;
+//! terminal `succeeded`, `exception`, `cancelled`, `exhausted`) says how it
+//! ended, with output references checked against the reached success
+//! end's contract.
 //! The process app's `[[transitions]]` make terminal states final in core.
 //!
 //! **Activation** (Momotron `edge_status` / `classify` / `settle`, §M). A
@@ -114,6 +118,43 @@ pub const RUN_RUNNING: &str = "running";
 /// Run state.
 pub const RUN_COMPLETED: &str = "completed";
 
+/// Run prop: the terminal outcome (ADR 0017).
+pub const OUTCOME_PROP: &str = "outcome";
+/// Run prop: why the run reached its outcome.
+pub const OUTCOME_REASON_PROP: &str = "outcome_reason";
+/// Run prop: the key of the end event the run reached (or null).
+pub const END_PROP: &str = "end";
+/// Run prop: checked output references of a succeeded run.
+pub const RUN_OUTPUTS_PROP: &str = "outputs";
+/// Run prop: who cancelled the run.
+pub const CANCELLED_BY_PROP: &str = "cancelled_by";
+/// Nonterminal outcome: no attempt has been claimed yet.
+pub const OUTCOME_CREATED: &str = "created";
+/// Nonterminal outcome: work is actionable or in progress.
+pub const OUTCOME_RUNNING: &str = "running";
+/// Nonterminal outcome: a task failed and waits for its retry.
+pub const OUTCOME_RETRYING: &str = "retrying";
+/// Terminal outcome: a success end was reached and its contract holds.
+pub const OUTCOME_SUCCEEDED: &str = "succeeded";
+/// Terminal outcome: an exception end, an unmet output contract or an
+/// unrecoverable failure.
+pub const OUTCOME_EXCEPTION: &str = "exception";
+/// Terminal outcome: cancelled by `run cancel`.
+pub const OUTCOME_CANCELLED: &str = "cancelled";
+/// Terminal outcome: a task used its rework budget and the process
+/// declares no error end.
+pub const OUTCOME_EXHAUSTED: &str = "exhausted";
+/// Terminal outcomes.
+pub const TERMINAL_OUTCOMES: &[&str] = &[
+    OUTCOME_SUCCEEDED,
+    OUTCOME_EXCEPTION,
+    OUTCOME_CANCELLED,
+    OUTCOME_EXHAUSTED,
+];
+/// Message prefix of outputs refused against the declared contract
+/// (envelope `invalid_args`).
+pub const OUTPUT_CONTRACT_VIOLATION: &str = "output_contract_violation";
+
 /// Default `rework.max_cycles` (Momotron's default).
 pub const DEFAULT_MAX_CYCLES: u64 = 1;
 
@@ -124,6 +165,7 @@ pub const OPS: &[&str] = &[
     "claim",
     "complete",
     "fail",
+    "cancel",
     "show",
     "invoke",
     "invocations",
@@ -223,6 +265,8 @@ pub struct RunView {
     /// completed run can be read with `false` (its history is rebuilt from
     /// its own occurrences); every write needs `true`.
     pub definition_current: bool,
+    /// The run node's props (the recorded outcome lives here, ADR 0017).
+    pub run_props: pim_core::Props,
 }
 
 fn str_prop<'a>(n: &'a Node, k: &str) -> Option<&'a str> {
@@ -755,6 +799,7 @@ fn load<R: GraphRead + ?Sized>(store: &R, run: NodeId, read: bool) -> Result<Run
         occ,
         definition_sha256: pinned.map(str::to_string),
         definition_current: current,
+        run_props: r.props.clone(),
     })
 }
 
@@ -937,6 +982,10 @@ impl RunView {
 
     /// Momotron `classify` for element `i` (meaningful while it is pending).
     pub fn classify(&self, i: usize) -> Activation {
+        // The error end is reached only when the run cannot progress.
+        if self.def.graph.is_error_end(i) {
+            return Activation::Waiting;
+        }
         let st: Vec<FlowStatus> = self
             .def
             .graph
@@ -974,11 +1023,17 @@ impl RunView {
     }
 
     /// Momotron `settle`: in topological order, record `skipped` for
-    /// skipped occurrences and `succeeded` for ready start/end events, then
-    /// `completed` for a finished run. Updates `self` and returns the
-    /// mutations.
+    /// skipped occurrences and `succeeded` for ready start/end events. Then
+    /// decide the run (ADR 0017): when every occurrence other than the
+    /// error end is done, the reached end and its output contract give the
+    /// outcome; when nothing is running or actionable, the run ends at the
+    /// error end (`exception`), else `exhausted` (a task used its rework
+    /// budget) or `exception`. Updates `self` and returns the mutations.
     fn settle(&mut self, by: &Option<ActorId>) -> Vec<Mutation> {
         let mut out = Vec::new();
+        if self.status != RUN_RUNNING {
+            return out;
+        }
         let order = self.def.graph.topo().unwrap_or_default();
         for i in order {
             if self.occ[i].status != PENDING {
@@ -992,11 +1047,261 @@ impl RunView {
             self.occ[i].status = to.to_string();
             out.push(set(self.occ[i].id, STATUS, json!(to), by));
         }
-        if self.status == RUN_RUNNING && self.all_done() {
-            self.status = RUN_COMPLETED.into();
-            out.push(set(self.run, STATUS, json!(RUN_COMPLETED), by));
+        let n = self.occ.len();
+        let done = |o: &OccurrenceView| o.status == SUCCEEDED || o.status == SKIPPED;
+        if (0..n).all(|i| self.def.graph.is_error_end(i) || done(&self.occ[i])) {
+            // Every flow-reachable occurrence is done: an end was reached.
+            for o in self.occ.iter_mut().filter(|o| o.status == PENDING) {
+                o.status = SKIPPED.into();
+                out.push(set(o.id, STATUS, json!(SKIPPED), by));
+            }
+            let end = (0..n).find(|i| {
+                self.def.graph.elements[*i].kind == ElementKind::End
+                    && self.occ[*i].status == SUCCEEDED
+            });
+            let (outcome, reason, outputs) = match end {
+                None => (
+                    OUTCOME_EXCEPTION,
+                    "no end event was reached".to_string(),
+                    None,
+                ),
+                Some(e)
+                    if self.def.graph.elements[e].end_result() == Some(profile::END_EXCEPTION) =>
+                {
+                    (
+                        OUTCOME_EXCEPTION,
+                        format!("reached exception end `{}`", self.def.graph.elements[e].key),
+                        None,
+                    )
+                }
+                Some(e) => match self.contract_outputs(e) {
+                    Ok(o) => (
+                        OUTCOME_SUCCEEDED,
+                        format!("reached success end `{}`", self.def.graph.elements[e].key),
+                        Some(o),
+                    ),
+                    Err(errs) => (
+                        OUTCOME_EXCEPTION,
+                        format!(
+                            "{OUTPUT_CONTRACT_VIOLATION}: end `{}`: {}",
+                            self.def.graph.elements[e].key,
+                            errs.join("; ")
+                        ),
+                        None,
+                    ),
+                },
+            };
+            out.extend(self.terminate(outcome, &reason, end, outputs, by));
+            return out;
         }
+        let stuck = (0..n).all(|i| {
+            let o = &self.occ[i];
+            o.status != RUNNING && (o.status != PENDING || self.classify(i) != Activation::Ready)
+        });
+        if !stuck {
+            return out;
+        }
+        let exhausted: Vec<String> = (0..n)
+            .filter(|i| {
+                self.occ[*i].status == BLOCKED
+                    && self.occ[*i].attempts.last().is_some_and(|a| {
+                        a.node.props.get("exhausted").and_then(Value::as_bool) == Some(true)
+                    })
+            })
+            .map(|i| format!("`{}`", self.def.graph.elements[i].key))
+            .collect();
+        let failed: Vec<String> = (0..n)
+            .filter(|i| matches!(self.occ[*i].status.as_str(), FAILED | BLOCKED))
+            .map(|i| format!("`{}`", self.def.graph.elements[i].key))
+            .collect();
+        let cause = if exhausted.is_empty() {
+            format!("cannot progress: failed {}", list(&failed))
+        } else {
+            format!("rework budget exhausted at {}", list(&exhausted))
+        };
+        let error_end = self.def.graph.error_end();
+        if let Some(e) = error_end {
+            self.occ[e].status = SUCCEEDED.into();
+            out.push(set(self.occ[e].id, STATUS, json!(SUCCEEDED), by));
+        }
+        for o in self.occ.iter_mut().filter(|o| o.status == PENDING) {
+            o.status = SKIPPED.into();
+            out.push(set(o.id, STATUS, json!(SKIPPED), by));
+        }
+        let outcome = match (error_end, exhausted.is_empty()) {
+            (Some(_), _) | (None, true) => OUTCOME_EXCEPTION,
+            (None, false) => OUTCOME_EXHAUSTED,
+        };
+        let reason = match error_end {
+            Some(e) => format!(
+                "{cause}; reached error end `{}`",
+                self.def.graph.elements[e].key
+            ),
+            None => cause,
+        };
+        out.extend(self.terminate(outcome, &reason, error_end, None, by));
         out
+    }
+
+    /// Complete the run with `outcome`: status `completed` plus the
+    /// outcome record on the run node.
+    fn terminate(
+        &mut self,
+        outcome: &str,
+        reason: &str,
+        end: Option<usize>,
+        outputs: Option<Value>,
+        by: &Option<ActorId>,
+    ) -> Vec<Mutation> {
+        let end = end.map(|e| self.def.graph.elements[e].key.clone());
+        self.status = RUN_COMPLETED.into();
+        self.run_props.insert(OUTCOME_PROP.into(), json!(outcome));
+        self.run_props
+            .insert(OUTCOME_REASON_PROP.into(), json!(reason));
+        self.run_props.insert(END_PROP.into(), json!(end));
+        let mut muts = vec![
+            set(self.run, OUTCOME_PROP, json!(outcome), by),
+            set(self.run, OUTCOME_REASON_PROP, json!(reason), by),
+            set(self.run, END_PROP, json!(end), by),
+        ];
+        if let Some(o) = outputs {
+            self.run_props.insert(RUN_OUTPUTS_PROP.into(), o.clone());
+            muts.push(set(self.run, RUN_OUTPUTS_PROP, o, by));
+        }
+        muts.push(set(self.run, STATUS, json!(RUN_COMPLETED), by));
+        muts
+    }
+
+    /// Succeeded task occurrences in flow order with their latest
+    /// successful attempt.
+    fn producers(&self) -> Vec<(usize, &AttemptView)> {
+        self.def
+            .graph
+            .topo()
+            .unwrap_or_else(|| (0..self.occ.len()).collect())
+            .into_iter()
+            .filter(|i| {
+                self.def.graph.elements[*i].kind == ElementKind::Task
+                    && self.occ[*i].status == SUCCEEDED
+            })
+            .filter_map(|i| {
+                self.occ[i]
+                    .attempts
+                    .iter()
+                    .rev()
+                    .find(|a| a.status == SUCCEEDED)
+                    .map(|a| (i, a))
+            })
+            .collect()
+    }
+
+    /// The output references of success end `e` (`{name: {value, element,
+    /// occurrence, attempt, n}}`), or every contract violation.
+    fn contract_outputs(&self, e: usize) -> std::result::Result<Value, Vec<String>> {
+        let contract =
+            profile::output_contract(&self.def.graph.elements[e]).map_err(|m| vec![m])?;
+        let producers = self.producers();
+        let mut refs = serde_json::Map::new();
+        let mut errs = Vec::new();
+        for spec in contract {
+            let found = producers
+                .iter()
+                .rev()
+                .filter(|(i, _)| {
+                    spec.from
+                        .as_deref()
+                        .is_none_or(|f| self.def.graph.elements[*i].local_name() == f)
+                })
+                .find_map(|(i, a)| {
+                    a.node
+                        .props
+                        .get("outputs")
+                        .and_then(|o| o.get(&spec.name))
+                        .filter(|v| !v.is_null())
+                        .map(|v| (*i, *a, v.clone()))
+                });
+            match found {
+                None if spec.required => {
+                    errs.push(format!("missing required output `{}`", spec.name))
+                }
+                None => {}
+                Some((_, _, v)) if !spec.ty.accepts(&v) => errs.push(format!(
+                    "output `{}` must be {}, got {v}",
+                    spec.name,
+                    spec.ty.as_str()
+                )),
+                Some((i, a, v)) => {
+                    refs.insert(
+                        spec.name.clone(),
+                        json!({
+                            "value": v,
+                            "element": self.def.graph.elements[i].key,
+                            "occurrence": self.occ[i].id.to_hex(),
+                            "attempt": a.id.to_hex(),
+                            "n": a.n,
+                        }),
+                    );
+                }
+            }
+        }
+        if errs.is_empty() {
+            Ok(Value::Object(refs))
+        } else {
+            Err(errs)
+        }
+    }
+
+    /// The run outcome (ADR 0017): the recorded terminal outcome; for a
+    /// completed run without one (written before outcomes were recorded,
+    /// when a process had exactly one end) `succeeded`; for a running run
+    /// `created`, `retrying` or `running`.
+    pub fn outcome(&self) -> &str {
+        if let Some(o) = self.run_props.get(OUTCOME_PROP).and_then(Value::as_str) {
+            return o;
+        }
+        if self.status == RUN_COMPLETED {
+            return OUTCOME_SUCCEEDED;
+        }
+        if self.occ.iter().all(|o| o.attempts.is_empty()) {
+            return OUTCOME_CREATED;
+        }
+        let retrying = self
+            .occ
+            .iter()
+            .any(|o| o.status == PENDING && o.attempts.last().is_some_and(|a| a.status == FAILED));
+        if retrying {
+            OUTCOME_RETRYING
+        } else {
+            OUTCOME_RUNNING
+        }
+    }
+
+    /// The outcome record (`run show` `outcome`).
+    pub fn outcome_json(&self) -> Value {
+        let outcome = self.outcome();
+        // A null prop is an unset one.
+        let recorded = self
+            .run_props
+            .get(OUTCOME_PROP)
+            .and_then(Value::as_str)
+            .is_some();
+        let mut v = json!({
+            "outcome": outcome,
+            "terminal": TERMINAL_OUTCOMES.contains(&outcome),
+            "success": outcome == OUTCOME_SUCCEEDED,
+            "recorded": recorded,
+        });
+        for k in [
+            OUTCOME_REASON_PROP,
+            END_PROP,
+            RUN_OUTPUTS_PROP,
+            CANCELLED_BY_PROP,
+        ] {
+            if let Some(x) = self.run_props.get(k).filter(|x| recorded && !x.is_null()) {
+                v[k.strip_prefix("outcome_").unwrap_or(k)] = x.clone();
+            }
+        }
+        v
     }
 
     fn element_json(&self, i: usize) -> Value {
@@ -1073,6 +1378,7 @@ impl RunView {
             "definition_current": self.definition_current,
             "status": self.status,
             "completed": self.status == RUN_COMPLETED,
+            "outcome": self.outcome_json(),
             "occurrences": occurrences,
             "actionable": self.actionable_json(),
         })
@@ -1233,6 +1539,7 @@ pub fn start_with<S: CommandStore>(
             .collect(),
         definition_sha256: Some(def.graph.digest()),
         definition_current: true,
+        run_props: Default::default(),
         def,
     };
     muts.extend(view.settle(&by));
@@ -1545,7 +1852,18 @@ pub fn complete<S: CommandStore>(
             }
         }
     } else {
+        if let Some(o) = &outputs {
+            check_outputs(&view, &el, o)?;
+        }
         muts.push(set(a.id, STATUS, json!(SUCCEEDED), &by));
+        // `settle` reads the view (the output contract at an end): mirror
+        // the attempt's new state.
+        if let Some(last) = view.occ[i].attempts.last_mut() {
+            last.status = SUCCEEDED.into();
+            if let Some(o) = &outputs {
+                last.node.props.insert("outputs".into(), o.clone());
+            }
+        }
         if let Some(o) = outputs {
             muts.push(set(a.id, "outputs", o, &by));
         }
@@ -1567,6 +1885,7 @@ pub fn complete<S: CommandStore>(
         "status": o.status,
         "run_status": view.status,
         "completed": view.status == RUN_COMPLETED,
+        "outcome": view.outcome_json(),
         "actionable": view.actionable_json(),
     });
     if let Some(s) = &o.selection {
@@ -1602,6 +1921,9 @@ pub fn fail<S: CommandStore>(
     let el = view.def.graph.elements[i].clone();
     let o = view.occ[i].clone();
     let mut muts = vec![set(a.id, STATUS, json!(FAILED), &by)];
+    if let Some(last) = view.occ[i].attempts.last_mut() {
+        last.status = FAILED.into();
+    }
     if let Some(r) = reason {
         muts.push(set(a.id, "reason", json!(r), &by));
     }
@@ -1614,6 +1936,11 @@ pub fn fail<S: CommandStore>(
             (PENDING, format!("retry {cycles}/{max}"), Some(max))
         } else {
             muts.push(set(a.id, "exhausted", json!(true), &by));
+            // `settle` reads the view: mirror the attempt's new state.
+            if let Some(last) = view.occ[i].attempts.last_mut() {
+                last.status = FAILED.into();
+                last.node.props.insert("exhausted".into(), json!(true));
+            }
             (
                 BLOCKED,
                 format!("rework budget exhausted ({max}): blocked"),
@@ -1640,6 +1967,7 @@ pub fn fail<S: CommandStore>(
             "max_cycles": max,
             "run_status": view.status,
             "completed": view.status == RUN_COMPLETED,
+            "outcome": view.outcome_json(),
             "actionable": view.actionable_json(),
         }),
         format!(
@@ -1649,6 +1977,104 @@ pub fn fail<S: CommandStore>(
             list(&keys)
         ),
     ))
+}
+
+/// Refuse task outputs that a success end's contract types differently
+/// (`output_contract_violation`, nothing written): an output named by a
+/// contract whose `:from` is absent or this task must have its type.
+fn check_outputs(view: &RunView, el: &profile::Element, outputs: &Value) -> Result<()> {
+    let mut errs = Vec::new();
+    for e in view
+        .def
+        .graph
+        .elements
+        .iter()
+        .filter(|e| e.end_result() == Some(profile::END_SUCCESS))
+    {
+        let Ok(contract) = profile::output_contract(e) else {
+            continue;
+        };
+        for spec in contract {
+            if spec.from.as_deref().is_some_and(|f| f != el.local_name()) {
+                continue;
+            }
+            if let Some(v) = outputs.get(&spec.name).filter(|v| !v.is_null())
+                && !spec.ty.accepts(v)
+            {
+                errs.push(format!(
+                    "output `{}` must be {} (end `{}`), got {v}",
+                    spec.name,
+                    spec.ty.as_str(),
+                    e.key
+                ));
+            }
+        }
+    }
+    if errs.is_empty() {
+        Ok(())
+    } else {
+        Err(Error::InvalidArgs(format!(
+            "{OUTPUT_CONTRACT_VIOLATION}: `{}`: {}",
+            el.key,
+            errs.join("; ")
+        )))
+    }
+}
+
+/// `cancel`: end a running run with outcome `cancelled`. Running attempts
+/// fail with the reason, running occurrences fail, pending ones are
+/// skipped, and the run records `cancelled_by` and `outcome_reason`.
+pub fn cancel<S: CommandStore>(
+    store: &mut S,
+    u: &UserInfo,
+    target: &str,
+    reason: Option<&str>,
+    by: Option<&str>,
+) -> Result<Outcome> {
+    let ns = u.resolved.ns.clone();
+    let actor = u.actor_for(by);
+    let by = Some(ActorId::new(actor.clone()));
+    let run = find_run(store, &ns, target)?;
+    let mut view = load_run(store, run)?;
+    if view.status != RUN_RUNNING {
+        return Err(conflict(format!(
+            "run {} is {} ({}); only a running run can be cancelled",
+            run.to_hex(),
+            view.status,
+            view.outcome()
+        )));
+    }
+    let reason = reason.unwrap_or("cancelled").to_string();
+    let mut muts = Vec::new();
+    for i in 0..view.occ.len() {
+        let o = view.occ[i].clone();
+        match o.status.as_str() {
+            RUNNING => {
+                if let Some(a) = o.attempts.last().filter(|a| a.status == RUNNING) {
+                    muts.push(set(a.id, STATUS, json!(FAILED), &by));
+                    muts.push(set(
+                        a.id,
+                        "reason",
+                        json!(format!("cancelled: {reason}")),
+                        &by,
+                    ));
+                }
+                muts.push(set(o.id, STATUS, json!(FAILED), &by));
+                view.occ[i].status = FAILED.into();
+            }
+            PENDING => {
+                muts.push(set(o.id, STATUS, json!(SKIPPED), &by));
+                view.occ[i].status = SKIPPED.into();
+            }
+            _ => {}
+        }
+    }
+    muts.extend(view.terminate(OUTCOME_CANCELLED, &reason, None, None, &by));
+    muts.push(set(run, CANCELLED_BY_PROP, json!(actor), &by));
+    apply(store, &ns, muts)?;
+    let view = load_run(store, run)?;
+    let v = view.to_json();
+    Ok((v, format!("cancelled run {} ({reason})", run.to_hex())))
 }
 
 /// Parse an optional JSON argument.

@@ -20,7 +20,12 @@
 //! | `missing_executor` | a `task` without an `:executor` |
 //! | `invalid_outcomes` | a gateway whose `:outcomes` is not a non-empty vector of distinct names |
 //! | `undeclared_default` | a gateway `:default` that is not one of its `:outcomes` |
-//! | `start_event_count` / `end_event_count` | not exactly one start / end event |
+//! | `invalid_end_result` | an end `:result` other than `:success` / `:exception` |
+//! | `invalid_outputs` | an end `:outputs` that is not a contract map, or one on an exception end |
+//! | `unknown_output_source` | an output `:from` that names no task of the process |
+//! | `start_event_count` | not exactly one start event |
+//! | `end_event_count` / `success_end_count` | no end event / no success end |
+//! | `error_end_count` | more than one error end (an exception end without inflows) |
 //! | `flow_into_start` / `flow_out_of_end` | a flow into a start or out of an end |
 //! | `missing_outcome` | a gateway outflow without an `:outcome` |
 //! | `undeclared_outcome` | an `:outcome` outside the gateway's `:outcomes` |
@@ -28,7 +33,7 @@
 //! | `unexpected_outcome` | an `:outcome` on a flow out of a non-gateway |
 //! | `implicit_parallel_split` | a second outflow of a start event or task: a parallel split, refused as `unsupported_bpmn_construct` (C12 register) |
 //! | `process_cycle_unsupported` | a sequence-flow cycle (anchored at the cycle-closing flow) |
-//! | `unreachable_element` / `cannot_reach_end` | an element not reachable from start / unable to reach end |
+//! | `unreachable_element` / `cannot_reach_end` | an element (other than the error end) not reachable from start / unable to reach an end |
 //! | `ambiguous_join` | an element conditional on a gateway that also depends on a flow from outside its branches |
 //!
 //! When the flow graph has a cycle, the reachability and join rules (which
@@ -63,6 +68,14 @@ pub const ELEMENT_KINDS: &[&str] = &[START_KIND, END_KIND, TASK_KIND, GATEWAY_KI
 pub const FLOW_EDGE: &str = "sequence-flow";
 /// Membership edge type (element -> process).
 pub const MEMBERSHIP_EDGE: &str = "element-of";
+/// End-event prop: `success` (default) or `exception` (ADR 0017).
+pub const END_RESULT_PROP: &str = "result";
+/// End result: the run succeeds here (subject to the output contract).
+pub const END_SUCCESS: &str = "success";
+/// End result: the run ends in an exception here.
+pub const END_EXCEPTION: &str = "exception";
+/// Success-end prop: the declared output contract (ADR 0017).
+pub const OUTPUTS_PROP: &str = "outputs";
 /// Run-state node kinds (written only by the `process` builtin).
 pub const RUN_KINDS: &[&str] = &["process-run", "occurrence", "attempt"];
 /// Run-link edge types (written only by the `process` builtin).
@@ -126,6 +139,25 @@ impl Element {
             .collect()
     }
 
+    /// The result of an end event (`success` when absent); `None` for other
+    /// kinds or an invalid value.
+    pub fn end_result(&self) -> Option<&str> {
+        if self.kind != ElementKind::End {
+            return None;
+        }
+        match self.props.get(END_RESULT_PROP) {
+            None | Some(Value::Null) => Some(END_SUCCESS),
+            Some(v) => v
+                .as_str()
+                .filter(|r| [END_SUCCESS, END_EXCEPTION].contains(r)),
+        }
+    }
+
+    /// The local name of the element: its key after the last `/`.
+    pub fn local_name(&self) -> &str {
+        self.key.rsplit('/').next().unwrap_or(&self.key)
+    }
+
     /// The gateway `default` outcome, when it is a string.
     pub fn default_outcome(&self) -> Option<&str> {
         self.props.get("default").and_then(Value::as_str)
@@ -143,6 +175,142 @@ pub struct Flow {
     pub to: usize,
     /// The `outcome` prop, if any (any JSON value; checked here).
     pub outcome: Option<Value>,
+}
+
+/// Type of one declared output (ADR 0017).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OutputType {
+    /// A JSON string.
+    String,
+    /// Any JSON number.
+    Number,
+    /// A JSON integer.
+    Integer,
+    /// `true` / `false`.
+    Boolean,
+    /// A JSON object.
+    Object,
+    /// A JSON array.
+    Array,
+    /// Any non-null value.
+    Any,
+}
+
+impl OutputType {
+    fn parse(s: &str) -> Option<OutputType> {
+        Some(match s {
+            "string" => OutputType::String,
+            "number" => OutputType::Number,
+            "integer" => OutputType::Integer,
+            "boolean" => OutputType::Boolean,
+            "object" => OutputType::Object,
+            "array" => OutputType::Array,
+            "any" => OutputType::Any,
+            _ => return None,
+        })
+    }
+
+    /// The type name.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            OutputType::String => "string",
+            OutputType::Number => "number",
+            OutputType::Integer => "integer",
+            OutputType::Boolean => "boolean",
+            OutputType::Object => "object",
+            OutputType::Array => "array",
+            OutputType::Any => "any",
+        }
+    }
+
+    /// True if `v` (non-null) has this type.
+    pub fn accepts(self, v: &Value) -> bool {
+        match self {
+            OutputType::String => v.is_string(),
+            OutputType::Number => v.is_number(),
+            OutputType::Integer => v.is_i64() || v.is_u64(),
+            OutputType::Boolean => v.is_boolean(),
+            OutputType::Object => v.is_object(),
+            OutputType::Array => v.is_array(),
+            OutputType::Any => !v.is_null(),
+        }
+    }
+}
+
+/// One declared output of a success end (ADR 0017).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OutputSpec {
+    /// Output name (a key of a task attempt's `outputs`).
+    pub name: String,
+    /// Required type.
+    pub ty: OutputType,
+    /// Must be present for the run to succeed (default true).
+    pub required: bool,
+    /// Producing task, by local name; `None`: the last task (in flow
+    /// order) whose successful attempt reported it.
+    pub from: Option<String>,
+}
+
+/// Parse an end event's `:outputs` contract: a map from name to a type
+/// (`:string`, ...) or to `{:type T :required BOOL :from TASK}`. Absent or
+/// null means no contract.
+pub fn output_contract(e: &Element) -> Result<Vec<OutputSpec>, String> {
+    let Some(v) = e.props.get(OUTPUTS_PROP).filter(|v| !v.is_null()) else {
+        return Ok(Vec::new());
+    };
+    let m = v
+        .as_object()
+        .ok_or_else(|| format!("`:outputs` must be a map, got {v}"))?;
+    let mut out = Vec::new();
+    for (name, spec) in m {
+        if name.is_empty() {
+            return Err("an output name must not be empty".into());
+        }
+        let bad = |what: &str| format!("output `{name}`: {what}, got {spec}");
+        let (ty, required, from) = match spec {
+            Value::String(t) => (t.as_str(), true, None),
+            Value::Object(o) => {
+                if let Some(k) = o
+                    .keys()
+                    .find(|k| !["type", "required", "from"].contains(&k.as_str()))
+                {
+                    return Err(bad(&format!("unknown key `{k}`")));
+                }
+                let ty = match o.get("type") {
+                    None => "any",
+                    Some(t) => t
+                        .as_str()
+                        .ok_or_else(|| bad("`:type` must be a type name"))?,
+                };
+                let required = match o.get("required") {
+                    None => true,
+                    Some(r) => r
+                        .as_bool()
+                        .ok_or_else(|| bad("`:required` must be a boolean"))?,
+                };
+                let from = match o.get("from") {
+                    None | Some(Value::Null) => None,
+                    Some(f) => Some(
+                        f.as_str()
+                            .ok_or_else(|| bad("`:from` must name a task"))?
+                            .to_string(),
+                    ),
+                };
+                (ty, required, from)
+            }
+            _ => return Err(bad("expected a type name or a map")),
+        };
+        let ty = OutputType::parse(ty).ok_or_else(|| {
+            bad("`:type` must be one of string, number, integer, boolean, object, array, any")
+        })?;
+        out.push(OutputSpec {
+            name: name.clone(),
+            ty,
+            required,
+            from,
+        });
+    }
+    Ok(out)
 }
 
 /// A process definition as a graph: elements and flows in a stable order
@@ -270,6 +438,19 @@ impl ProcessGraph {
             (Some(i), None) => Some(i),
             _ => None,
         }
+    }
+
+    /// True for the error end: an `:exception` end event without inflows.
+    /// It is never reached by flow; a run that cannot progress ends there
+    /// (ADR 0017).
+    pub fn is_error_end(&self, i: usize) -> bool {
+        let e = &self.elements[i];
+        e.end_result() == Some(END_EXCEPTION) && self.preds(i).next().is_none()
+    }
+
+    /// The error end, if the process declares one.
+    pub fn error_end(&self) -> Option<usize> {
+        (0..self.elements.len()).find(|i| self.is_error_end(*i))
     }
 
     /// Indices of the flows into element `i`.
@@ -443,32 +624,113 @@ pub fn check(g: &ProcessGraph) -> Vec<Violation> {
                     }
                 }
             }
+            ElementKind::End => {
+                match e.end_result() {
+                    None => out.push(Violation::new(
+                        "invalid_end_result",
+                        Subject::ElementProp(i, END_RESULT_PROP),
+                        format!(
+                            "end event `{}`: `:result` must be :success or :exception",
+                            e.key
+                        ),
+                    )),
+                    Some(r) => match output_contract(e) {
+                        Err(m) => out.push(Violation::new(
+                            "invalid_outputs",
+                            Subject::ElementProp(i, OUTPUTS_PROP),
+                            format!("end event `{}`: {m}", e.key),
+                        )),
+                        Ok(c) if !c.is_empty() && r == END_EXCEPTION => out.push(Violation::new(
+                            "invalid_outputs",
+                            Subject::ElementProp(i, OUTPUTS_PROP),
+                            format!(
+                                "end event `{}` is an exception end; only success ends declare `:outputs`",
+                                e.key
+                            ),
+                        )),
+                        Ok(c) => {
+                            for spec in c {
+                                let Some(f) = &spec.from else { continue };
+                                let found = g.elements.iter().any(|t| {
+                                    t.kind == ElementKind::Task && t.local_name() == f
+                                });
+                                if !found {
+                                    out.push(Violation::new(
+                                        "unknown_output_source",
+                                        Subject::ElementProp(i, OUTPUTS_PROP),
+                                        format!(
+                                            "end event `{}`: output `{}` names `:from {f}`, which is not a task of process `{}`",
+                                            e.key, spec.name, g.process
+                                        ),
+                                    ));
+                                }
+                            }
+                        }
+                    },
+                }
+            }
             _ => {}
         }
     }
     // Start / end counts.
     let mut counts_ok = true;
-    for (kind, rule) in [
-        (ElementKind::Start, "start_event_count"),
-        (ElementKind::End, "end_event_count"),
-    ] {
-        let of: Vec<usize> = (0..g.elements.len())
-            .filter(|i| g.elements[*i].kind == kind)
-            .collect();
-        if of.len() != 1 {
-            counts_ok = false;
-            let subject = of.get(1).map_or(Subject::Process, |i| Subject::Element(*i));
-            out.push(Violation::new(
-                rule,
-                subject,
-                format!(
-                    "process `{}` needs exactly one {}, found {}",
-                    g.process,
-                    kind.as_str(),
-                    of.len()
-                ),
-            ));
-        }
+    let starts: Vec<usize> = (0..g.elements.len())
+        .filter(|i| g.elements[*i].kind == ElementKind::Start)
+        .collect();
+    if starts.len() != 1 {
+        counts_ok = false;
+        let subject = starts
+            .get(1)
+            .map_or(Subject::Process, |i| Subject::Element(*i));
+        out.push(Violation::new(
+            "start_event_count",
+            subject,
+            format!(
+                "process `{}` needs exactly one start-event, found {}",
+                g.process,
+                starts.len()
+            ),
+        ));
+    }
+    let ends: Vec<usize> = (0..g.elements.len())
+        .filter(|i| g.elements[*i].kind == ElementKind::End)
+        .collect();
+    if ends.is_empty() {
+        counts_ok = false;
+        out.push(Violation::new(
+            "end_event_count",
+            Subject::Process,
+            format!("process `{}` needs at least one end-event", g.process),
+        ));
+    } else if !ends
+        .iter()
+        // An invalid `:result` is reported once, by `invalid_end_result`.
+        .any(|i| g.elements[*i].end_result() != Some(END_EXCEPTION))
+    {
+        out.push(Violation::new(
+            "success_end_count",
+            Subject::Element(ends[0]),
+            format!(
+                "process `{}` needs at least one success end (an end-event whose `:result` is :success or absent)",
+                g.process
+            ),
+        ));
+    }
+    let error_ends: Vec<usize> = ends
+        .iter()
+        .copied()
+        .filter(|i| g.is_error_end(*i))
+        .collect();
+    if error_ends.len() > 1 {
+        out.push(Violation::new(
+            "error_end_count",
+            Subject::Element(error_ends[1]),
+            format!(
+                "process `{}` declares {} exception ends without inflows; at most one error end is allowed",
+                g.process,
+                error_ends.len()
+            ),
+        ));
     }
     // Flow rules.
     let mut seen_outcomes: BTreeMap<(usize, String), usize> = BTreeMap::new();
@@ -572,10 +834,12 @@ pub fn check(g: &ProcessGraph) -> Vec<Violation> {
     }
     if counts_ok {
         let start = g.only(ElementKind::Start).expect("one start");
-        let end = g.only(ElementKind::End).expect("one end");
         let fwd = g.reach(&[start], true);
-        let back = g.reach(&[end], false);
+        let back = g.reach(&ends, false);
         for (i, e) in g.elements.iter().enumerate() {
+            if g.is_error_end(i) {
+                continue;
+            }
             if !fwd.contains(&i) {
                 out.push(Violation::new(
                     "unreachable_element",
@@ -586,7 +850,7 @@ pub fn check(g: &ProcessGraph) -> Vec<Violation> {
                 out.push(Violation::new(
                     "cannot_reach_end",
                     Subject::Element(i),
-                    format!("`{}` cannot reach the end event", e.key),
+                    format!("`{}` cannot reach an end event", e.key),
                 ));
             }
         }

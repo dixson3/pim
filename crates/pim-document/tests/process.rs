@@ -236,11 +236,37 @@ fn rule_cases() -> Vec<(&'static str, Code, String, &'static str)> {
             "(start s2",
         ),
         (
-            "end_event_count",
+            "success_end_count",
             ip,
-            base.replace("(end e)", "(end e)\n      (end e2)")
-                .replace("(sequence-flow f5 b e)", "(sequence-flow f5 b e2)"),
-            "(end e2",
+            base.replace("(end e)", "(end e {:result :exception})"),
+            "(end e",
+        ),
+        (
+            "invalid_end_result",
+            ip,
+            base.replace("(end e)", "(end e {:result :maybe})"),
+            ":maybe",
+        ),
+        (
+            "invalid_outputs",
+            ip,
+            base.replace("(end e)", "(end e {:outputs {:report :text}})"),
+            "{:report",
+        ),
+        (
+            "unknown_output_source",
+            ip,
+            base.replace("(end e)", "(end e {:outputs {:report {:type :string :from :zz}}})"),
+            "{:report",
+        ),
+        (
+            "error_end_count",
+            ip,
+            base.replace(
+                "(end e)",
+                "(end e)\n      (end x1 {:result :exception})\n      (end x2 {:result :exception})",
+            ),
+            "(end x2",
         ),
         (
             "missing_outcome",
@@ -547,4 +573,40 @@ fn implicit_split_anchors_on_the_later_declaration() {
     assert_eq!(d[0].related.len(), 1);
     let r = d[0].related[0].span.byte_start;
     assert!(src[r..].starts_with("(sequence-flow zz"));
+}
+
+/// ADR 0017: several ends, each `:success` (default) or `:exception`; an
+/// exception end without inflows is the error end and is exempt from
+/// reachability; success ends may declare an output contract.
+#[test]
+fn end_results_error_end_and_output_contracts() {
+    let body = base_body()
+        .replace(
+            "(end e)",
+            "(end e {:outputs {:report :string :pages {:type :integer :required false :from :b}}})\n      (end rejected {:result :exception})\n      (end failed {:result :exception})",
+        )
+        .replace("(sequence-flow f4 g e {:outcome :y})", "(sequence-flow f4 g rejected {:outcome :y})");
+    let doc = process_doc(&body);
+    let c = compile_definition(doc.as_bytes(), &shipped()).unwrap_or_else(|d| panic!("{d:#?}"));
+    assert!(!c.definition.nodes.is_empty());
+    // Two exception ends without inflows: only one error end is allowed.
+    let doc = process_doc(&base_body().replace(
+        "(end e)",
+        "(end e)\n      (end x1 {:result :exception})\n      (end x2 {:result :exception})",
+    ));
+    let r: Vec<_> = errs(doc.as_bytes())
+        .iter()
+        .map(|d| d.rule.clone().unwrap())
+        .collect();
+    assert_eq!(r, ["error_end_count"]);
+    // Outputs on an exception end are refused.
+    let doc = process_doc(&base_body().replace(
+        "(end e)",
+        "(end e)\n      (end x1 {:result :exception :outputs {:r :string}})",
+    ));
+    let r: Vec<_> = errs(doc.as_bytes())
+        .iter()
+        .map(|d| d.rule.clone().unwrap())
+        .collect();
+    assert_eq!(r, ["invalid_outputs"]);
 }

@@ -321,6 +321,28 @@ class Pim:
             args["digest"] = digest
         return self.run("run", args, by=by)
 
+    def run_outcome(self, run: str) -> dict[str, Any]:
+        """The run's outcome record (`run show` `outcome`): `outcome` (created, running,
+        retrying; terminal: succeeded, exception, cancelled, exhausted), `terminal`,
+        `success`, `recorded`, and when terminal `reason`, `end` and, for a success,
+        `outputs` (each with its `value`, producing `element`, `occurrence`, `attempt`
+        and `n`)."""
+        return self.run("run", {"op": "show", "target": run})["outcome"]
+
+    def satisfies_success(self, run: str) -> bool:
+        """True only for a `succeeded` run: it reached a success end and that end's
+        output contract holds. Exception, cancelled, exhausted and unfinished runs
+        are False."""
+        return self.run_outcome(run)["outcome"] == "succeeded"
+
+    def cancel_run(self, run: str, *, reason: str | None = None, by: str | None = None) -> dict[str, Any]:
+        """`run cancel RUN [--reason R]`: end a running run with outcome `cancelled`
+        (raises `PimError("conflict")` for a run that already ended)."""
+        args: dict[str, str] = {"op": "cancel", "target": run}
+        if reason is not None:
+            args["reason"] = reason
+        return self.run("run", args, by=by)
+
     def invocations(self, owner: str, *, owner_namespace: str | None = None) -> dict[str, Any]:
         """`run invocations OWNER`: the owner's invocations (run, binding, run state)."""
         args: dict[str, str] = {"op": "invocations", "target": owner}

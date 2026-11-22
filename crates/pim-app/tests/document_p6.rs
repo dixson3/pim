@@ -377,8 +377,12 @@ fn t5_retry_keeps_failed_attempt_then_blocks() {
         [json!("fail 1"), json!("fail 2"), json!("fail 3")]
     );
     assert!(ready(&mut i, &r2).is_empty());
-    // Downstream is derived-blocked (a broken flow), never actionable.
-    assert_eq!(occurrence(&v, "assess")["activation"], "blocked");
+    // ADR 0017: an exhausted task ends the run (no error end declared:
+    // outcome `exhausted`); nothing downstream stays pending.
+    assert_eq!(v["status"], "completed");
+    assert_eq!(v["outcome"]["outcome"], "exhausted");
+    assert_eq!(v["outcome"]["success"], false);
+    assert_eq!(occurrence(&v, "assess")["status"], "skipped");
     let e = i.run_claim(&occ(&r2, "retrieve"), None).unwrap_err();
     assert_eq!(e.code(), "conflict");
     let e = i.run_claim(&occ(&r2, "assess"), None).unwrap_err();
@@ -699,10 +703,12 @@ fn gateway_routes_fallbacks_and_failure() {
     assert!(g.get("selection").is_none());
     assert!(actionable(&g).is_empty());
     let v = i.run_show(&run).unwrap();
-    assert_eq!(v["status"], "running");
+    // ADR 0017: a run that cannot progress ends in `exception`.
+    assert_eq!(v["status"], "completed");
+    assert_eq!(v["outcome"]["outcome"], "exception");
     for o in v["occurrences"].as_array().unwrap() {
         if o["element"] == "p/b" || o["element"] == "p/c" {
-            assert_eq!(o["activation"], "blocked");
+            assert_eq!(o["status"], "skipped");
         }
     }
 

@@ -9,6 +9,7 @@
 //! run claim    OCCURRENCE                 open a new attempt on an actionable occurrence
 //! run complete OCCURRENCE [--outputs JSON] [--result JSON] [--attempt ID]
 //! run fail     OCCURRENCE [--reason TEXT] [--attempt ID]
+//! run cancel   RUN [--reason TEXT]        end the run with outcome `cancelled`
 //! run invoke   PROCESS --owner OWNER --hook HOOK [--owner-namespace NS] [--plan PLAN]
 //!              [--generation N] [--params JSON] [--digest SHA256]
 //!                                         ensure the one run of (plan, owner, hook, generation)
@@ -74,7 +75,7 @@ impl Builtin for Process {
     }
 
     fn about(&self) -> &'static str {
-        "process runs: start, ready, claim, complete, fail, show, invoke, invocations, caller (activation, not dependency readiness)"
+        "process runs: start, ready, claim, complete, fail, cancel, show, invoke, invocations, caller (activation, not dependency readiness)"
     }
 
     fn args(&self) -> Vec<ArgDef> {
@@ -82,12 +83,12 @@ impl Builtin for Process {
             positional(
                 "op",
                 "OP",
-                "start | ready | show | claim | complete | fail | invoke | invocations | caller",
+                "start | ready | show | claim | complete | fail | cancel | invoke | invocations | caller",
             ),
             positional(
                 "target",
                 "TARGET",
-                "start/invoke: PROCESS; ready/show/caller: RUN; claim/complete/fail: OCCURRENCE or RUN:ELEMENT; invocations: OWNER",
+                "start/invoke: PROCESS; ready/show/cancel/caller: RUN; claim/complete/fail: OCCURRENCE or RUN:ELEMENT; invocations: OWNER",
             ),
             flag(
                 "outputs",
@@ -99,7 +100,11 @@ impl Builtin for Process {
                 "JSON",
                 "complete: the attempt's result (any JSON value)",
             ),
-            flag("reason", "TEXT", "fail: why the attempt failed"),
+            flag(
+                "reason",
+                "TEXT",
+                "fail/cancel: why the attempt failed or the run was cancelled",
+            ),
             flag(
                 "attempt",
                 "ID",
@@ -152,6 +157,7 @@ impl Builtin for Process {
         let allowed: &[&str] = match op {
             "complete" => &["outputs", "result", "attempt", "by"],
             "fail" => &["reason", "attempt", "by"],
+            "cancel" => &["reason", "by"],
             "start" | "claim" => &["by"],
             "invoke" => &[
                 "owner",
@@ -276,6 +282,7 @@ fn exec<S: CommandStore>(s: &mut S, u: &UserInfo, a: &Call<'_>) -> Result<(Value
             a.by,
         ),
         "fail" => process::fail(s, u, a.target, a.attempt, a.reason, a.by),
+        "cancel" => process::cancel(s, u, a.target, a.reason, a.by),
         "invoke" => crate::invoke::invoke(s, u, &a.invoke),
         "invocations" => crate::invoke::invocations(s, u, a.target, a.invoke.owner_namespace),
         "caller" => crate::invoke::caller(s, u, a.target),
