@@ -64,7 +64,7 @@
 //!
 //! **Journaled.** Every operation is one atomic `Store::apply` of ordinary
 //! mutations under the bound spec, through the existing app dispatch, so
-//! document mode, frozen SQLite mode, freeze / restore and resume see runs
+//! document mode, frozen LadybugDB mode, freeze / restore and resume see runs
 //! exactly like any other history.
 
 use std::collections::BTreeMap;

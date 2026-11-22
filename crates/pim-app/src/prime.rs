@@ -85,7 +85,7 @@ const GLOBAL_OPTIONS: &[(&str, &str)] = &[
     ),
     (
         "--store <ladybug:DIR|ladybug-memory:|git:PATH>",
-        "the physical store (sqlite: is retired and refused)",
+        "the physical store (default: persistent LadybugDB)",
     ),
     (
         "--namespace <NS>",
@@ -104,13 +104,13 @@ const GLOBAL_OPTIONS: &[(&str, &str)] = &[
 
 const RESOLUTION_STORE: &[&str] = &[
     "--store",
-    ".pim/pim.toml `store` (nearest, searching upward)",
+    ".pim/pim.json `store` (nearest, searching upward)",
     "the git repository enclosing the cwd -> ladybug:<git-common-dir>/pim/store (shared by its worktrees)",
     "ladybug:<cwd>/.pim/store",
 ];
 const RESOLUTION_NS: &[&str] = &[
     "--namespace",
-    ".pim/pim.toml `default_namespace`",
+    ".pim/pim.json `default_namespace`",
     "_config settings.default_namespace (pim namespace default / pim init)",
     "otherwise invalid_args",
 ];
@@ -127,8 +127,8 @@ const COMMANDS: &[(&str, &str)] = &[
     ),
     ("prime", "this primer"),
     (
-        "init [--app issue|guidance|provenance|FILE] [--namespace NS] [--force]",
-        "create the store, write .pim/pim.toml, import+bind the app, set the default namespace",
+        "init [--app issue|guidance|provenance|process|FILE] [--namespace NS] [--force]",
+        "create the store, write .pim/pim.json, import+bind the app, set the default namespace",
     ),
     (
         "app import|export|list|show|bind|unbind",

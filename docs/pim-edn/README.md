@@ -1,47 +1,46 @@
-# PIM EDN documents
+# PIM EDN reference
 
-PIM EDN is a text format for PIM graphs, written in Lispy, declarative EDN. You write a plan or a
-process as a *definition*, for example `(issue research {...})` and
-`(depends-on decide research)`. PIM turns it into a self-contained *instance* file, which records
-everything that happens to it. You can operate on that file directly, freeze it into a LadybugDB store, and
-restore it later with the same ids and history. Nothing in a document is ever executed.
+A version 1 document starts with `(pim {:format :pim/document :version 1 :role ROLE} ...)`. Its role determines the permitted declarations.
 
-## Status
+| Role | Contents | Use |
+| --- | --- | --- |
+| `:definition` | A namespace, an app name or pin, and graph declarations | Validate and instantiate a graph |
+| `:app-definition` | An app name, version, vocabulary, commands and rules | Compile an AppSpec |
+| `:instance` | Instance metadata, namespace journal events and a closing count and digest | Resume an instance or persist its history |
 
-These pages use three status labels:
+## File DSNs and graph interchange
 
-| Label | Meaning |
-| :-- | :-- |
-| **Implemented** | committed locally in PIM `189d39f` and Momotron `296cc44` (branch `pim-edn-p7`). Each phase was independently reviewed and tested. Momotron has not been merged to its main branch, and neither commit has been pushed |
-| **Accepted, not implemented** | decided, with no code yet |
-| **Proposed** | not decided |
+`file:graph.edn` resolves against the caller’s current working directory. `file:///tmp/graph.edn` names an absolute local path. Percent-encode spaces and reserved characters using their UTF-8 bytes, as in `file:review%20notes.edn`. The parser rejects an empty path, a foreign authority or scheme, malformed escapes, a query or fragment, NUL and encoded path separators.
 
-Unless a paragraph says otherwise, everything in these pages is *implemented* in that sense. The
-authority for the behaviour is the plan's
-[contracts.md](../plans/edn-native-pim/contracts.md), with its amendments,
-[decisions-P6.md](../plans/edn-native-pim/decisions-P6.md) and the per-phase
-[evidence](../plans/edn-native-pim/evidence/). These pages explain that behaviour; they are
-not ADRs.
-
-## Pages
-
-| Page | Read it for |
-| :-- | :-- |
-| [reference.md](reference.md) | the language: envelope and roles, the EDN profile, forms and alias tables, identity and hashes, diagnostics, limits |
-| [operations.md](operations.md) | `pim doc`, `pim run`, Node and Python, with tested examples |
-| [process-profile.md](process-profile.md) | the supported BPMN slice: runs, occurrences, attempts, routing, rework, guards, the unsupported register |
-| [roles-and-persistence.md](roles-and-persistence.md) | definition, app-definition and instance documents; instantiate, resume, update and edit; locking; freeze and restore |
-| [format-transition.md](format-transition.md) | EDN versus TOML and YAML: what was added, what is retained, Momotron's optional backend |
-| [limits.md](limits.md) | every known limit and gap, with its source |
-
-## A first walkthrough
+App commands accept file DSNs for EDN definitions:
 
 ```sh
-cargo build -p pim-cli
-docs/pim-edn/examples/walkthrough.sh      # validate → instantiate → ready → claim → close →
-                                          # update → freeze → --frozen → restore → a process run
+pim init --app file:apps/issue.app.edn
+pim app import file:apps/issue.app.edn
+pim app export issue -o file:out.app.edn
 ```
 
-The script uses [examples/storage-plan.edn](examples/storage-plan.edn) and
-[examples/review-process.edn](examples/review-process.edn) in a temporary directory. Its
-recorded output is [examples/walkthrough.out](examples/walkthrough.out).
+`pim graph export` captures the complete persistent Ladybug journal in a version 1 `pim-authority-backup` EDN map. It includes every namespace, app definition, binding, event identity and command receipt through the captured head. Run the following commands in the same working directory. Export creates a new file. Import creates the destination store or verifies that an existing store already matches the backup. A different destination is refused.
+
+```sh
+pim --store ladybug:/tmp/source-pim graph export file:graph.edn
+pim --store ladybug:/tmp/destination-pim graph import file:graph.edn
+```
+
+## Graph definitions
+
+```clojure
+(pim {:format :pim/document :version 1 :role :definition :id "release"}
+  (namespace release {:app issue}
+    (issue build {:title "Build the package"})
+    (issue verify {:title "Verify the package"})
+    (depends-on verify-needs-build verify build)))
+```
+
+Here `verify` depends on `build`. The dependency has its own alias, `verify-needs-build`. The compiler resolves aliases within scope and rejects duplicated names or missing targets. Generic node and edge forms and app-specific forms describe the same graph. Properties accept nil, booleans, integers, finite floats, strings, keywords, vectors and maps. PIM treats declarations as data. [Document compiler](../../crates/pim-document/src/lib.rs)
+
+`pim doc validate` checks a definition. `pim doc instantiate` creates a separate instance. The source hash identifies exact file bytes, the semantic hash identifies the normalized definition, and the app hash identifies the stored AppSpec. Instance operations use journal identities for nodes and edges. Freeze and restore preserve the original events. [Document runtime](../../crates/pim-app/src/document.rs) · [Application tutorials](../tutorial.md)
+
+## Process definitions
+
+The process app supports a start event, tasks, exclusive gateways, an end event and sequence flows. Tasks declare executors. Gateway flows use declared outcomes. The validator checks reachability, rejects ambiguous joins and requires an acyclic sequence-flow graph. Bounded rework records another attempt at an occurrence. The external executor claims work and reports the result. [Process validator](../../crates/pim-document/src/process.rs) · [Process app](../../apps/process.app.edn)

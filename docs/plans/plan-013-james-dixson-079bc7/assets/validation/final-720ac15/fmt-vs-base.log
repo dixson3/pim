@@ -1,3 +1,0 @@
-$ cargo fmt --all --check (files) vs base 60c1e5d
-newly dirty vs base:
-base_dirty=      23 now_dirty=      23

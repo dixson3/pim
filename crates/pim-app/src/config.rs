@@ -389,7 +389,7 @@ pub fn validate_user_ns(ns: &str) -> Result<()> {
     pim_git::validate_namespace(&Namespace::new(ns))
 }
 
-/// Resolve the namespace name: `--namespace` → `pim.toml` →
+/// Resolve the namespace name: `--namespace` → `pim.json` →
 /// `_config/settings.default_namespace` → `invalid_args`.
 pub fn resolve_ns_name(
     view: &ConfigView,

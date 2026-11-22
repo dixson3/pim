@@ -1,0 +1,11 @@
+(pim {:format :pim/document :version 1 :role :definition :id "calculator-review"}
+  (namespace reviews {:app process}
+    (process review {:title "Review calculator release"}
+      (start begin)
+      (task tests {:title "Run required calculator tests" :executor {:kind :agent :role "tester"}
+                   :rework {:max_cycles 2}})
+      (task inspect {:title "Review test evidence" :executor {:kind :agent :role "reviewer"}})
+      (end done)
+      (sequence-flow f1 begin tests)
+      (sequence-flow f2 tests inspect)
+      (sequence-flow f3 inspect done))))

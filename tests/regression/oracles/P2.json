@@ -92,50 +92,6 @@
         "value": 1
       },
       "expect": "pass"
-    },
-    {
-      "id": "P2.snapshot-plus-tail",
-      "set": "main",
-      "authority": "shipped-calibration",
-      "source": [
-        "design/corpus-contract.md Git P2"
-      ],
-      "description": "git rebuild used a snapshot (snapshot-plus-tail)",
-      "at": "final",
-      "check": {
-        "op": "eq",
-        "path": "storage.snapshot_refs.p2",
-        "value": 1
-      },
-      "expect": "pass",
-      "stages": [
-        "rebuild"
-      ],
-      "backends": [
-        "git"
-      ]
-    },
-    {
-      "id": "P2.full-wal",
-      "set": "main",
-      "authority": "shipped-calibration",
-      "source": [
-        "design/corpus-contract.md Git P2"
-      ],
-      "description": "full-WAL reconstruction had no snapshot",
-      "at": "final",
-      "check": {
-        "op": "eq",
-        "path": "storage.snapshot_refs.p2",
-        "value": 0
-      },
-      "expect": "pass",
-      "stages": [
-        "full-wal"
-      ],
-      "backends": [
-        "git"
-      ]
     }
   ]
 }

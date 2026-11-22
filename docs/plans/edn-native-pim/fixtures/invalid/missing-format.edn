@@ -1,4 +1,0 @@
-;; N-05 missing_header_key (:format).
-(pim {:version 1 :role :definition}
-  (namespace p {:app issue}
-    (issue research {:title "Research"})))

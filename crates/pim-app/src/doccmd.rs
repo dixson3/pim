@@ -62,8 +62,7 @@
 //! `run-*`; each runs under the store's exclusive owner-protocol lock
 //! (`--lock-timeout-ms` is the wait; a store served by a live owner is
 //! `lock_unavailable`) and a mutation imports its new events in one native
-//! transaction. Existing pre-LadybugDB SQLite frozen stores are refused
-//! unchanged (`unsupported`, SQLite is retired).
+//! transaction. Frozen operations require an admitted LadybugDB store.
 //!
 //! Mutating instance commands take `--expected-frontier REV`
 //! (`revision_conflict`) and `--lock-timeout-ms N` (`lock_unavailable`),
@@ -95,12 +94,12 @@ use crate::document::{
 use crate::store::{self, GlobalArgs};
 
 /// `pim doc` arguments.
-#[derive(Debug, Args)]
+#[derive(Debug, Args, Clone)]
 pub struct DocArgs {
     #[command(subcommand)]
     pub command: DocCommand,
-    /// Add an app document (its exact bytes) to the catalog (repeatable).
-    #[arg(long = "app-file", value_name = "PATH", global = true)]
+    /// Add an app document by path or local file DSN (repeatable).
+    #[arg(long = "app-file", value_name = "PATH_OR_FILE_DSN", global = true)]
     pub app_files: Vec<PathBuf>,
     /// INSTANCE names a frozen store (see `freeze`), not an instance file.
     #[arg(long, global = true)]
@@ -136,7 +135,7 @@ pub struct PropArgs {
 }
 
 /// `pim doc` subcommands.
-#[derive(Debug, Subcommand)]
+#[derive(Debug, Subcommand, Clone)]
 pub enum DocCommand {
     /// Validate a document of any role (an instance gets every integrity and closure check).
     Validate {
@@ -355,6 +354,73 @@ pub enum DocCommand {
     },
 }
 
+impl DocArgs {
+    /// Resolve DSNs only for document arguments. Frozen-store directories and
+    /// `db` destinations belong to the store layer.
+    fn resolve_file_dsns(&mut self, cwd: &Path) -> Result<(), Error> {
+        let resolve = |path: &mut PathBuf| -> Result<(), Error> {
+            if let Some(dsn) = path.to_str().filter(|s| s.starts_with("file:")) {
+                let local = pim_document::parse_file_dsn(dsn)
+                    .map_err(|e| Error::InvalidArgs(e.to_string()))?;
+                *path = cwd.join(local);
+            }
+            Ok(())
+        };
+        for path in &mut self.app_files {
+            resolve(path)?;
+        }
+        use DocCommand::*;
+        match &mut self.command {
+            Instantiate {
+                definition, out, ..
+            } => {
+                resolve(definition)?;
+                resolve(out)
+            }
+            Update {
+                file, definition, ..
+            } => {
+                resolve(definition)?;
+                if !self.frozen {
+                    resolve(file)?;
+                }
+                Ok(())
+            }
+            Export { file, out, .. } | AppExport { file, out } | Format { file, out } => {
+                if !self.frozen {
+                    resolve(file)?;
+                }
+                if let Some(out) = out {
+                    resolve(out)?;
+                }
+                Ok(())
+            }
+            Validate { file }
+            | AppCompile { file }
+            | Freeze { file, .. }
+            | Restore { file, .. }
+            | Show { file, .. }
+            | Ready { file }
+            | Claim { file, .. }
+            | Close { file, .. }
+            | Reopen { file, .. }
+            | Set { file, .. }
+            | Edit { file, .. }
+            | RunStart { file, .. }
+            | RunReady { file, .. }
+            | RunShow { file, .. }
+            | RunClaim { file, .. }
+            | RunComplete { file, .. }
+            | RunFail { file, .. } => {
+                if !self.frozen {
+                    resolve(file)?;
+                }
+                Ok(())
+            }
+        }
+    }
+}
+
 fn catalog(args: &DocArgs) -> Result<AppCatalog, DocumentError> {
     let mut c = AppCatalog::embedded();
     for p in &args.app_files {
@@ -480,6 +546,9 @@ pub fn run(
         )
         .into());
     }
+    let mut resolved = args.clone();
+    resolved.resolve_file_dsns(cwd)?;
+    let args = &resolved;
     let read_opts = || resume_opts(global, None, cwd);
     let fz = args.frozen;
     let open = |f: &Path| {

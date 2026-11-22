@@ -1,6 +1,0 @@
-;; N-03 duplicate_alias: nodes and edges share one alias space per scope.
-(pim {:format :pim/document :version 1 :role :definition}
-  (namespace p {:app issue}
-    (issue research {:title "Research"})
-    (issue decide {:title "Decide"})
-    (depends-on research decide research)))

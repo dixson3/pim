@@ -1,4 +1,0 @@
-;; N-06 unknown_format: only :pim/document is recognised.
-(pim {:format :momotron/plan :version 1 :role :definition}
-  (namespace p {:app issue}
-    (issue research {:title "Research"})))

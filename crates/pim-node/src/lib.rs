@@ -24,7 +24,7 @@
 //! ```
 //!
 //! The original low-level API (raw mutations, point reads), now over
-//! LadybugDB (SQLite is retired; a SQLite file is refused unchanged):
+//! LadybugDB:
 //!
 //! ```js
 //! const { PimStore } = require("./pim.node");

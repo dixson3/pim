@@ -1,3 +1,0 @@
-certify exit=1
-  - D22.main/git/library/recovery: measured-defect (match=true)
-EXIT_CODE=1

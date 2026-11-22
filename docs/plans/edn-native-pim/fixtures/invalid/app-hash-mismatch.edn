@@ -1,4 +1,0 @@
-;; N-32 app_hash_mismatch: a pinned hash must match the resolved document exactly.
-(pim {:format :pim/document :version 1 :role :definition}
-  (namespace p {:app issue :app_hash "0000000000000000000000000000000000000000000000000000000000000000"}
-    (issue research {:title "Research"})))

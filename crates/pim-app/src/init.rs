@@ -1,11 +1,11 @@
 //! `pim init [--app issue|guidance|provenance|process|<file>] [--namespace NS]`:
-//! create the store if absent, write `.pim/pim.toml`, import the spec, create
+//! create the store if absent, write `.pim/pim.json`, import the spec, create
 //! and bind the namespace, and make it the default. Idempotent; `--force`
 //! rebinds a namespace bound to a different spec. Without `--force`, a
 //! refused `init` writes no journal entries: the binding and foreign-stamp
 //! conflicts are decided from the document's hash before the spec is
 //! imported, so no spec, namespace, setting or binding is written and
-//! `.pim/pim.toml` is not created or changed. (Opening the store may still
+//! `.pim/pim.json` is not created or changed. (Opening the store may still
 //! create an empty store file, e.g. the default `.pim/pim.db`.) With
 //! `--force` the behaviour is unchanged: the spec is imported, then bound.
 
@@ -65,9 +65,12 @@ fn spec_text(app: &str, cwd: &Path) -> Result<SpecInput> {
             edn_source_sha256: Some(a.source_sha256.clone()),
         });
     }
+    if app.starts_with("file:") {
+        return read_spec_file(Path::new(app), cwd);
+    }
     let path = cwd.join(app);
     if path.is_file() {
-        return read_spec_file(&path);
+        return read_spec_file(Path::new(app), cwd);
     }
     Err(Error::InvalidArgs(format!(
         "--app {app:?} is neither a shipped app ({}) nor a file",
@@ -78,13 +81,15 @@ fn spec_text(app: &str, cwd: &Path) -> Result<SpecInput> {
 /// Read an explicit spec file: an EDN app-definition (`.edn`/`.pim`) is
 /// compiled to its canonical TOML; anything else is AppSpec TOML, imported
 /// byte-exact.
-pub(crate) fn read_spec_file(path: &Path) -> Result<SpecInput> {
+pub(crate) fn read_spec_file(input: &Path, cwd: &Path) -> Result<SpecInput> {
+    let dsn = app_dsn_path(input, cwd)?;
+    let path = dsn.unwrap_or_else(|| cwd.join(input));
     let edn = path
         .extension()
         .and_then(|e| e.to_str())
         .is_some_and(|e| pim_document::envelope::EXTENSIONS.contains(&e));
     if edn {
-        let bytes = std::fs::read(path)?;
+        let bytes = std::fs::read(&path)?;
         let c = crate::document::appdef::compile_app(&bytes).map_err(|e| match e {
             crate::document::DocumentError::Core(e) => e,
             e => Error::InvalidArgs(format!("{}: {e}", path.display())),
@@ -101,7 +106,25 @@ pub(crate) fn read_spec_file(path: &Path) -> Result<SpecInput> {
     }
 }
 
-/// Write `.pim/pim.toml` (and a `.pim/.gitignore`) under `root` unless one
+/// Decode an explicit app file DSN and enforce its EDN payload extension.
+pub(crate) fn app_dsn_path(input: &Path, cwd: &Path) -> Result<Option<PathBuf>> {
+    let Some(dsn) = input.to_str().filter(|s| s.starts_with("file:")) else {
+        return Ok(None);
+    };
+    let path = pim_document::parse_file_dsn(dsn).map_err(|e| Error::InvalidArgs(e.to_string()))?;
+    if !path
+        .extension()
+        .and_then(|s| s.to_str())
+        .is_some_and(|s| pim_document::envelope::EXTENSIONS.contains(&s))
+    {
+        return Err(Error::InvalidArgs(format!(
+            "app file DSN must name an .edn or .pim document: {dsn}"
+        )));
+    }
+    Ok(Some(cwd.join(path)))
+}
+
+/// Write `.pim/pim.json` (and a `.pim/.gitignore`) under `root` unless one
 /// exists. Returns the file path and whether it was written.
 fn write_local_config(root: &Path, store_uri: &str) -> Result<(PathBuf, bool)> {
     let dir = root.join(PIM_DIR);
@@ -114,11 +137,8 @@ fn write_local_config(root: &Path, store_uri: &str) -> Result<(PathBuf, bool)> {
         store: Some(store_uri.to_string()),
         ..LocalConfig::default()
     };
-    let text = toml::to_string(&cfg).map_err(|e| Error::Internal(e.to_string()))?;
-    std::fs::write(
-        &file,
-        format!("# pim local overrides (never the source of truth; see ADR 0012)\n{text}"),
-    )?;
+    let text = serde_json::to_string_pretty(&cfg).map_err(|e| Error::Internal(e.to_string()))?;
+    std::fs::write(&file, format!("{text}\n"))?;
     let ignore = dir.join(".gitignore");
     if !ignore.exists() {
         std::fs::write(&ignore, "# local pim state\n*\n")?;
@@ -145,7 +165,7 @@ pub fn run(args: &InitArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, S
 /// `pim init` against an open [`Context`]: import `app` (a shipped name or
 /// a spec file relative to `dir`), create and bind the namespace (the
 /// context's `namespace`, else [`DEFAULT_NS`]) and make it the default;
-/// `dir` receives `.pim/pim.toml` as the CLI would write it there.
+/// `dir` receives `.pim/pim.json` as the CLI would write it there.
 pub fn run_in(
     ctx: &mut Context,
     dir: &Path,

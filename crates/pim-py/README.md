@@ -1,20 +1,17 @@
 # pim-py
 
-Python binding for pim: pyo3 0.30 + maturin, with pydantic v2 models generated from pim-core's
-`schemars` JSON schema. Plan-001 Issue 6.3 (`Store`); plan-005 Epic 3 (`Pim`, over `pim-app`);
-plan `ladybugdb-option-b` (LadybugDB memory and owner-served persistent stores, bundled owner,
-installable wheel).
+Python binding for pim, built with PyO3 and maturin. `Pim` exposes app commands and `Store`
+provides low-level access. The Pydantic v2 models are generated from pim-core’s JSON schema.
 
-## Stores and the bundled owner (plan `ladybugdb-option-b`)
+## Stores and the bundled owner
 
 | locator | mode |
 |---|---|
 | `ladybug:DIR` (high-level `Pim`), or a directory path / `ladybug:DIR` (low-level store) | persistent LadybugDB store, always reached through its **per-store owner** process (private Unix socket, protocol v1). Several handles, processes and the CLI share one owner per store; each handle has its own writer replica and actor; reads are current (owner-coherent). |
 | `ladybug-memory:` (`Pim`), `":memory:"` (low-level) | memory-only LadybugDB store owned by the handle; no owner, no durability. |
 | `git:PATH` | the Git journal (reference backend; run writes refused). |
-| `sqlite:PATH` | **retired**: refused `[unsupported]` unchanged, as is a SQLite file given as a LadybugDB path; nothing is created. |
 
-**Owner distribution (one strategy for Node and Python).** The installed package carries the
+**Owner distribution.** The installed package carries the
 owner executable `pim-owner` and `pim-owner.manifest.json` (SHA-256 + reported identity) next to
 its native library. Before opening a persistent store the binding locates that directory from
 its own loaded library (never `PATH`, the environment or a caller argument) and verifies: the
@@ -34,10 +31,10 @@ multi-client / multi-store / failure / lifecycle check. Supported: macOS arm64 (
 bundled and relinked to `@loader_path`) and Linux x86_64 glibc (system OpenSSL 3); other targets
 are refused (`package.py` exit 3; npm `EBADPLATFORM`; wheel platform tag).
 
+## `Store` low-level API
 
-The low-level API (kept for compatibility). It is an unvalidated raw path (as with #47): it bypasses
-the app layer, so process run state (runs, occurrences, attempts and their links) written through it
-is not guarded.
+`Store` bypasses the app layer. Writes through it skip validation of runs, occurrences,
+attempts and their links.
 
 ```python
 from pim import Store
@@ -48,12 +45,13 @@ node = store.get(nid)                              # pim.models.Node (pydantic v
 store.query(kind="issue", label="mem")             # list[Node]
 ```
 
-## `Pim`: the envelope mirror (plan-005)
+## `Pim` app commands
 
 ```python
 from pim import Pim, PimError
 pim = Pim("ladybug:/tmp/pim-store", "work", actor="me", create=True)  # or "ladybug-memory:"; "" = discover
-pim.init("/tmp", "issue")                                          # force=, by=; writes /tmp/.pim/pim.toml
+pim.init("/tmp", "issue")                                          # writes /tmp/.pim/pim.json
+# For a local EDN app definition, use pim.init("/tmp", "file:apps/my%20issue.edn").
 node = pim.node_create({"kind": "task", "prop-str": ["title=hi"]})["node"]
 pim.run("claim", {"id": node["id"]}, by="alice")                    # app verb: a [[commands]] row
 pim.builtin("readiness", {"explain": True})                         # registry builtin
@@ -81,9 +79,7 @@ call; errors raise `pim.PimError(code, message)`.
 - CLI-only, no method: `sync`, `formula pour`, `prime`, `status`, `app import` / `export` /
   `list` / `unbind`, `namespace create` / `default`, `ref rm`.
 
-Full method/flag table: `skills/pim/SKILL.md`, "Bindings".
-
-## `doc`: PIM EDN documents (plan edn-native-pim P7a)
+## PIM EDN documents
 
 ```python
 import pim
@@ -148,7 +144,7 @@ The JSON args are parsed by the CLI's own clap definition and run through `doccm
 (`src/facade/doc.rs`), so `data` and errors are the CLI's by construction; nothing launches a
 process. Parity: `scripts/doc-parity.sh`.
 
-**Process runs** (P6; an instance of a definition under the shipped `process` app): `run-start`
+**Process runs** use an instance of a definition under the shipped `process` app. `run-start`
 takes a process alias; `run-ready` / `run-show` a run id (or unique prefix); `run-claim`,
 `run-complete` and `run-fail` an occurrence id or `RUN:ELEMENT-ALIAS`. `outputs` (a JSON object;
 `route` drives a downstream exclusive gateway) and `result` take JSON text as a string, or any
@@ -173,50 +169,30 @@ input / app-spec violations, `pim.PimError` otherwise.
 | `scripts/build_native.py` | `maturin build` + unpack the wheel into `<target>/pim-py/site` |
 | `scripts/gen_models.py` | regenerate schema + models (datamodel-code-generator 0.86.0) |
 | `tests/` | pytest; `conftest.py` builds the extension when `pim` is not importable |
-| `docs/pydantic-ai-tool-interface.md` | one-page note on the pydantic-ai tool / memory interface (fetched) |
 
-## Design decisions
+## Implementation
 
-- **JSON across the FFI boundary, models in Python.** The native layer reuses the binding-neutral
-  JSON facade from `pim-node` (`pim_node::Facade`, depended on with `default-features = false`,
-  so no napi). pydantic-core pins its own pyo3, so no pyo3 type is shared with pydantic (plan R6);
-  the models are generated from the same Rust types that produce the JSON, and
-  `tests/test_roundtrip.py::test_schema_is_current` fails if the committed schema drifts from
-  the Rust types (re-run `uv run crates/pim-py/scripts/gen_models.py`).
-- **abi3-py310**: one wheel (`cp310-abi3`) for every CPython >= 3.10 (pydantic-ai's floor). The
-  same release wheel imported and round-tripped a node on CPython 3.10.19 and 3.14.8 (measured).
-- **`extension-module` + `test = false`**: the cdylib does not link libpython, so it builds under
-  plain `cargo build --workspace` (pyo3 adds `-undefined dynamic_lookup` on macOS), and no Rust test
-  harness is built for it (it could not link). The binding is tested from pytest only.
+- The native layer reuses `pim_node::Facade` with `default-features = false`. It exchanges JSON
+  with the Python wrapper, which constructs the Pydantic models.
+  `tests/test_roundtrip.py::test_schema_is_current` checks the committed schema against the Rust
+  types. Regenerate it with `uv run crates/pim-py/scripts/gen_models.py`.
+- The `cp310-abi3` wheel supports CPython 3.10 and newer on the platforms listed above.
+- The `extension-module` feature builds a `cdylib` without linking libpython. The binding runs
+  its tests through pytest.
 
-## Running the tests (SC9)
+## Running the tests
 
-From the workspace root, exactly as SC9 states:
+From the workspace root, run
 
 ```sh
 uv run --with maturin --with pydantic --with pytest pytest crates/pim-py/tests
 ```
 
 `uv run` gives an ephemeral env with maturin, pydantic and pytest but not `pim`. `tests/conftest.py`
-therefore runs that env's `maturin build` (incremental cargo, ~1-2 s warm) and puts the unpacked
+therefore runs that env's `maturin build` and puts the unpacked
 wheel (`target/pim-py/site`) first on `sys.path`. No venv or `maturin develop` step is needed.
 Alternatives: `maturin develop` into your own venv (conftest then uses the installed `pim`), or
 `PIM_PY_NO_BUILD=1` to forbid the build and require an installed `pim`. Like an installed wheel,
 the unpacked one gets the bundled `pim/pim-owner` + manifest (built from this workspace), and the
 tests run owners in a private runtime directory and stop them at session end. On macOS the build
 uses `MACOSX_DEPLOYMENT_TARGET=14.0` (the engine's C++ bridge needs >= 13.3).
-
-## Build times and wheel (measured 2026-10-22, macOS arm64, maturin 1.15.0, rustc 1.99.1, fresh `CARGO_TARGET_DIR`)
-
-| build | command | time |
-| :-- | :-- | :-- |
-| cold, dev | `uv tool run maturin build` | 9.0 s |
-| incremental, dev (touch `src/lib.rs`) | same | 1.13 s |
-| cold, release | `uv tool run maturin build --release` | 26.4 s |
-| incremental, release (touch `src/lib.rs`) | same | 1.52 s |
-| SC9 pytest run, warm cache | `uv run --with maturin --with pydantic --with pytest pytest crates/pim-py/tests` | ~2.1 s (4 passed) |
-
-Release wheel `pim-0.1.0-cp310-abi3-macosx_11_0_arm64.whl`: 1.6 MB (dev 2.1 MB); contents
-`pim/_native.abi3.so` (3.5 MB unpacked), `pim/__init__.py`, `pim/models.py`, plus a CycloneDX SBOM
-maturin adds. pydantic resolved at test time: 2.14.1 (pydantic-core 2.50.1). Not published to PyPI;
-no manylinux build here (EXP-010 recommendation 2).

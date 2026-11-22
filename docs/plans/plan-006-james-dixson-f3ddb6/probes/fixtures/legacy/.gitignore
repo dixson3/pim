@@ -1,5 +1,0 @@
-# plan-006 4.1: the legacy fixtures are committed on purpose (root .gitignore
-# ignores *.db; a global ignore may cover *.gz). Never regenerate in place
-# except via the recorded freeze step.
-!legacy.db
-!legacy-git.tar.gz

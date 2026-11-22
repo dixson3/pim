@@ -468,7 +468,7 @@ mod verb_args {
             // it has no JSON-args binding surface yet (P8 gap). `owner`
             // (per-store owner lifecycle, plan ladybugdb-option-b) is
             // CLI-only administration with no binding surface.
-            .filter(|v| !matches!(*v, "status" | "help" | "doc" | "owner"))
+            .filter(|v| !matches!(*v, "status" | "help" | "graph" | "doc" | "owner"))
             .collect();
         assert_eq!(names, expected);
         for (path, cmd) in &leaves {

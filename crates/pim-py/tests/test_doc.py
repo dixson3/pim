@@ -9,9 +9,8 @@ from __future__ import annotations
 import pickle
 from pathlib import Path
 
-import pytest
-
 import pim
+import pytest
 from pim import PimError
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -92,9 +91,9 @@ def test_definitions_and_apps(tmp_path: Path) -> None:
     assert v["role"] == "definition" and v["valid"] is True
     c = pim.doc_app_compile(S01)
     assert c["app"] == "issue" and c["toml"].startswith("[app]\n")
-    out = tmp_path / "issue.app.edn"
+    out = tmp_path / "issue export.app.edn"
     assert pim.doc_app_export(ROOT / "apps/compat/issue.toml", out=out)["file"] == str(out)
-    assert pim.doc_app_compile(out)["app_hash"] == c["app_hash"]
+    assert pim.doc_app_compile("file:issue%20export.app.edn", cwd=tmp_path)["app_hash"] == c["app_hash"]
     with pytest.raises(PimError) as ei:
         pim.doc_app_export(ROOT / "apps/compat/issue.toml", out=out)
     assert (ei.value.code, ei.value.details["document_code"]) == ("conflict", "destination_not_empty")
@@ -138,6 +137,7 @@ def test_diagnostics_and_pickle(tmp_path: Path) -> None:
     assert e.code == "invalid_args"
     assert isinstance(e.details["document_code"], str)
     assert e.details["diagnostics"][0]["file"] == str(bad)
+    # Round-trip the locally constructed exception to verify its pickle contract.
     e2 = pickle.loads(pickle.dumps(e))
     assert e.exit_code == 2
     assert (e2.code, e2.message, e2.details, e2.exit_code) == (e.code, e.message, e.details, 2)

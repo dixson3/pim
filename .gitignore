@@ -1,31 +1,10 @@
-
-# Beads / Dolt files (added by bd init)
-.dolt/
+# Local data and build products
 *.db
-.beads-credential-key
-.beads/proxieddb/
-*.gate.lock*
-
-# Skill runtime state + local config (yf-beads-init; Surface Convention §6)
-/.yf/
-!/.yf/
-!/.yf/*/
-/.yf/*/*
-!/.yf/*/config.json
-
-# Skill runtime state + local config (yf-plan; Surface Convention §6)
-/.beads/formulas/
-
-# Rust
 /target/
 /.worktrees/
 
-# Generated local review UI and visual artifacts
+# Local editor and renderer state
 /.archify/
-
-# Obsidian vault workspace state (local editor config)
 .obsidian/
-
-# Generated language-server caches and session-local schedules
 **/.clj-kondo/.cache/
 /.pi/subagent-schedules/

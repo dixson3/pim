@@ -1,0 +1,15 @@
+(pim {:format :pim/document :version 1 :role :definition :id "publication"}
+  (namespace reviews {:app process}
+    (process publish {:title "Review a draft"}
+      (start begin)
+      (task inspect {:title "Review the draft" :executor {:kind :agent :role "reviewer"}})
+      (exclusive-gateway decision {:title "Publish?" :outcomes [:accept :revise] :default :revise})
+      (task distribute {:title "Publish the accepted draft" :executor {:kind :agent :role "editor"}})
+      (task revise {:title "Request revisions" :executor {:kind :agent :role "editor"}})
+      (end done)
+      (sequence-flow f1 begin inspect)
+      (sequence-flow f2 inspect decision)
+      (sequence-flow f3 decision distribute {:outcome :accept})
+      (sequence-flow f4 decision revise {:outcome :revise})
+      (sequence-flow f5 distribute done)
+      (sequence-flow f6 revise done))))

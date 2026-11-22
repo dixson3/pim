@@ -1,19 +1,16 @@
 # pim-node
 
-Node.js binding for pim (napi-rs 3). Plan-001 Issue 6.2 (`PimStore`); plan-005 Epic 2 (`Pim`,
-over `pim-app`); plan `ladybugdb-option-b` (LadybugDB memory and owner-served persistent stores,
-bundled owner, installable package).
+The Node.js binding uses napi-rs. `Pim` exposes app commands and `PimStore` provides low-level access.
 
-## Stores and the bundled owner (plan `ladybugdb-option-b`)
+## Stores and the bundled owner
 
 | locator | mode |
 |---|---|
 | `ladybug:DIR` (high-level `Pim`), or a directory path / `ladybug:DIR` (low-level store) | persistent LadybugDB store, always reached through its **per-store owner** process (private Unix socket, protocol v1). Several handles, processes and the CLI share one owner per store; each handle has its own writer replica and actor; reads are current (owner-coherent). |
 | `ladybug-memory:` (`Pim`), `":memory:"` (low-level) | memory-only LadybugDB store owned by the handle; no owner, no durability. |
 | `git:PATH` | the Git journal (reference backend; run writes refused). |
-| `sqlite:PATH` | **retired**: refused `[unsupported]` unchanged, as is a SQLite file given as a LadybugDB path; nothing is created. |
 
-**Owner distribution (one strategy for Node and Python).** The installed package carries the
+**Owner distribution.** The installed package carries the
 owner executable `pim-owner` and `pim-owner.manifest.json` (SHA-256 + reported identity) next to
 its native library. Before opening a persistent store the binding locates that directory from
 its own loaded library (never `PATH`, the environment or a caller argument) and verifies: the
@@ -39,8 +36,9 @@ are refused (`package.py` exit 3; npm `EBADPLATFORM`; wheel platform tag).
 const { Pim } = require("@dixson3/pim-node");
 const pim = Pim.open("ladybug:/tmp/pim-store", "work", { actor: "me", create: true });
 // opts: {actor?, raw?, cwd?, replica?, create?}; store "" = discover from cwd;
-// also "ladybug-memory:", "git:PATH" ("sqlite:PATH" is retired and refused)
-pim.init("/tmp", "issue");                                    // {force?, by?}; writes /tmp/.pim/pim.toml
+// also "ladybug-memory:", "git:PATH"
+pim.init("/tmp", "issue");                                    // writes /tmp/.pim/pim.json
+// For a local EDN app definition, use pim.init("/tmp", "file:apps/my%20issue.edn").
 const { node } = pim.nodeCreate({ kind: "task", "prop-str": ["title=hi"] });
 pim.run("claim", { id: node.id }, "alice");                   // app verb: a [[commands]] row
 pim.builtin("readiness", { explain: true });                  // registry builtin, as the spec enables it
@@ -67,9 +65,7 @@ Every method returns the `data` object `pim --json` prints for the same call, an
 - CLI-only, no method: `sync`, `formula pour`, `prime`, `status`, `app import` / `export` /
   `list` / `unbind`, `namespace create` / `default`, `ref rm`.
 
-Full method/flag table: `skills/pim/SKILL.md`, "Bindings".
-
-## `doc`: PIM EDN documents (plan edn-native-pim P7a)
+## PIM EDN documents
 
 ```js
 const { doc } = require("./pim.node");
@@ -125,7 +121,7 @@ The JSON args are parsed by the CLI's own clap definition and run through `doccm
 (`src/facade/doc.rs`), so `data` and errors are the CLI's by construction; nothing launches a
 process. Parity: `scripts/doc-parity.sh`.
 
-**Process runs** (P6; an instance of a definition under the shipped `process` app): `run-start`
+**Process runs** use an instance of a definition under the shipped `process` app. `run-start`
 takes a process alias; `run-ready` / `run-show` a run id (or unique prefix); `run-claim`,
 `run-complete` and `run-fail` an occurrence id or `RUN:ELEMENT-ALIAS`. `outputs` (a JSON object;
 `route` drives a downstream exclusive gateway) and `result` take JSON text as a string, or any
@@ -133,10 +129,10 @@ other JSON value, which is serialized. `run-ready` is process activation, never 
 readiness (`ready`, which the `process` app does not enable). PIM records what the caller
 reports; nothing runs an agent, command or check.
 
-## `PimStore`: the low-level API (kept for compatibility)
+## `PimStore` low-level API
 
-The low-level API is an unvalidated raw path (as with #47): it bypasses the app layer, so
-process run state (runs, occurrences, attempts and their links) written through it is not guarded.
+`PimStore` bypasses the app layer. Writes through it skip validation of runs, occurrences,
+attempts and their links.
 
 ```js
 const { PimStore } = require("@dixson3/pim-node"); // or require("./pim.node")
@@ -159,56 +155,10 @@ Errors are thrown as JS `Error`s whose message starts with pim's stable code, e.
   i.e. without napi). `edge_add` / `ref_add` may omit the store-derived `id` / `from`. The `Pim`
   class's logic is the binding-neutral `facade::Pim` (`src/facade/verbs.rs`), also shared with
   `pim-py`; `src/binding.rs` only adds the `#[napi]` glue and the error mapping.
-- **git in the addon.** `pim-app` pulls in `pim-git` (gix) unconditionally (plan-005 D4), so the
-  addon opens `git:` stores; the build-time and size figures below predate that and were measured
-  without gix.
-- **Features.** `napi` (default) = the addon. napi is used with its default features so that
-  `dyn-symbols` is on: N-API symbols are resolved at load time, which is what lets `cargo test`
-  link a test binary containing the `#[napi]` glue. With `default-features = false` on napi the
-  `roundtrip` test binary failed to link (`_napi_wrap`, `_napi_throw`, ... undefined) — measured.
-- **crate-type** `["cdylib", "rlib"]`; `build.rs` calls `napi_build::setup()` (EXP-010: nothing else
-  is needed; no extra linker flags).
+- **Features.** The default `napi` feature builds the addon. The `dyn-symbols` feature resolves
+  N-API symbols at load time, so Rust tests can link the `#[napi]` glue.
+- **Build.** The crate produces a `cdylib` and an `rlib`. `build.rs` calls `napi_build::setup()`.
 - **Test.** `tests/roundtrip.rs::roundtrip` creates a node through `PimStore` (the `#[napi]` class,
   called as plain Rust), applies a label, reopens the file-backed store and reads it back, then
   queries. `roundtrip_edge_and_bad_input` covers `edge_add` and batch atomicity.
   The JS side is exercised by `examples/pi-durable-ext` (vitest, real pi-durable `Harness`).
-
-## Build times (measured 2026-10-22, macOS arm64, rustc/cargo 1.99.1, fresh `CARGO_TARGET_DIR`)
-
-| build | command | time |
-| :-- | :-- | :-- |
-| cold, dev | `cargo build -p pim-node` | 9.8 s |
-| incremental, dev (touch `src/binding.rs`) | `cargo build -p pim-node` | 0.39 s |
-| cold, release | `cargo build -p pim-node --release` | 25.6 s |
-| incremental, release (touch `src/binding.rs`) | `cargo build -p pim-node --release` | 1.49 s |
-| packaging build, release (after a pim-core change) | `npx -p @napi-rs/cli@3 napi build --platform --release` (cli 3.10.9) | 8 s |
-
-These timings predate plan `ladybugdb-option-b`: pim-node then linked rusqlite (bundled SQLite
-C) and no gix. It now links the pinned LadybugDB engine and no SQLite; the build and package
-sizes in the plan's `bindings-packages` evidence supersede the figures here.
-
-Artifact: release `libpim_node.dylib` 3.3 MB (debug 6.9 MB); `otool -L` shows only
-`libSystem` and `libiconv`; exports `_napi_register_module_v1`, so a plain rename to `.node` loads
-(`node -e 'require("./pim.node")'` verified).
-
-## npm packaging shape (historical, pre-LadybugDB; not published)
-
-Superseded for local packages by `scripts/ladybug-packages/package.py` (one npm tarball per
-supported platform holding the addon, the bundled owner, its manifest and, on macOS, the bundled
-OpenSSL dylibs; `os`/`cpu` restrict it). The measurements below are kept as history.
-
-`package.json` here carries the `@napi-rs/cli` 3 config (`napi.binaryName = "pim"`, target triples).
-`napi build --platform --release` produced (measured):
-
-- `pim.darwin-arm64.node` — the platform-suffixed addon (3.3 MB);
-- `index.d.ts` — generated TypeScript declarations (committed here for reference);
-- `index.js` — an 838-line generated loader that picks `./pim.<platform>-<arch>[-abi].node` locally,
-  else `require('@dixson3/pim-node-<platform>-<arch>[-abi]')` (generated, gitignored).
-
-The publish shape that loader expects is the standard napi-rs layout: one root package
-`@dixson3/pim-node` (`index.js`, `index.d.ts`, `optionalDependencies` on every platform package) plus
-one package per target (`@dixson3/pim-node-darwin-arm64`, `-darwin-x64`, `-linux-x64-gnu`,
-`-linux-arm64-gnu`, `-win32-x64-msvc`), each holding just its `.node`, with `os`/`cpu` fields so
-npm installs only the matching one. Those per-platform packages are created by
-`napi create-npm-dirs` / `napi prepublish` in CI (one build per target). Not exercised: no npm
-publish, and no Linux/Windows build (EXP-010 recommendation 2 still stands).

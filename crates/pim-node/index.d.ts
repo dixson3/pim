@@ -19,8 +19,7 @@ export declare const __napiBindingTarget: 'native' | 'wasm32-wasi' | 'wasm32-was
 export declare class Pim {
   /**
    * Open `store` (`ladybug:DIR` = persistent, owner-served;
-   * `ladybug-memory:` = owned by this handle; `git:PATH`; a retired
-   * `sqlite:PATH` is refused unchanged;
+   * `ladybug-memory:` = owned by this handle; `git:PATH`;
    * `""` = discover from `cwd`) on `namespace` (default: the store's
    * default namespace). A persistent store auto-starts the package's
    * bundled, verified owner when none is live.
@@ -50,7 +49,7 @@ export declare class Pim {
   get storeUri(): string
   /**
    * `pim init --app <app>` in `dir`: import the app, bind the handle's
-   * namespace and make it the default; writes `dir/.pim/pim.toml`.
+   * namespace and make it the default; writes `dir/.pim/pim.json`.
    * `args` = `{force?: boolean, by?: string}`.
    */
   init(dir: string, app: string, args?: { force?: boolean, by?: string }): any

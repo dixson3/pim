@@ -1,3 +1,0 @@
-cargo_test=101
-pim_py=0
-check_h0=0

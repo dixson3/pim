@@ -5,9 +5,7 @@
 //! ```
 //!
 //! Workload per backend (memory baseline, git bare repo), all in tempfile
-//! directories. (The SQLite row of ADR 0006's historical table came from
-//! this harness before SQLite was retired; the LadybugDB comparison is
-//! `scripts/bench-ladybug.sh`.)
+//! directories. See `scripts/bench-ladybug.sh` for the LadybugDB comparison.
 //!
 //! * create 10,000 nodes and 20,000 edges via `Store::apply` in batches of
 //!   [`BATCH`] mutations (one journal append = one git WAL commit per

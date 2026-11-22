@@ -31,7 +31,7 @@ pub trait Journal {
     /// order).
     ///
     /// Journals that can do so override this to be all-or-nothing across
-    /// every section ([`MemoryJournal`], SQLite). The default appends
+    /// every section (see [`MemoryJournal`]). The default appends
     /// section by section through [`Journal::append`]: each section is
     /// atomic, but an error on a later section leaves earlier ones
     /// appended. That default is only acceptable for transport journals
@@ -47,8 +47,7 @@ pub trait Journal {
 }
 
 /// A boxed journal is a journal: lets a caller hand a front end a
-/// reference journal whose concrete type the front end does not name (e.g.
-/// the regression harness's historical SQLite reader).
+/// reference journal whose concrete type the front end does not name.
 impl<J: Journal + ?Sized> Journal for Box<J> {
     fn append(&mut self, ns: &Namespace, iotas: &[Iota]) -> Result<()> {
         (**self).append(ns, iotas)

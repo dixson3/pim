@@ -4,7 +4,7 @@
 //!
 //! * [`Pim`] (in `verbs`) — the envelope mirror over `pim-app`: generic
 //!   verbs, app commands and builtins against LadybugDB (`ladybug:`,
-//!   `ladybug-memory:`) or `git:` stores (`sqlite:` is retired and refused),
+//!   `ladybug-memory:`) or `git:` stores,
 //!   each returning the CLI's `--json` `data` value.
 //! * [`doc`] (in `doc`) — PIM EDN document operations, the mirror of
 //!   `pim --json doc ...`: strict JSON arguments, the CLI's `data`, and the
@@ -55,11 +55,14 @@ pub fn facade_uri(path: &str) -> Result<StoreUri> {
     if path == ":memory:" || path.is_empty() {
         return Ok(StoreUri::LadybugMemory);
     }
-    // `sqlite:` is recognised so that it is refused (retired), never taken
-    // as a directory name.
-    let has_scheme = ["ladybug:", "ladybug-memory:", "sqlite:", "git:"]
-        .iter()
-        .any(|p| path.starts_with(p));
+    // Delegate explicit schemes to the app parser, including unknown ones.
+    let has_scheme = path.split_once(':').is_some_and(|(scheme, _)| {
+        scheme.starts_with(|c: char| c.is_ascii_alphabetic())
+            && scheme
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'))
+            && !Path::new(path).has_root()
+    });
     if has_scheme {
         StoreUri::parse(path, &std::env::current_dir()?)
     } else {
@@ -79,8 +82,7 @@ impl Facade {
     /// Open (or create) the store `path` names (see [`facade_uri`]):
     /// `":memory:"` is a LadybugDB store owned by this handle; a directory
     /// path is a persistent LadybugDB store reached through its owner (the
-    /// bundled, verified `pim-owner` is started if none is live). A legacy
-    /// SQLite file is refused unchanged. `replica` defaults to `"local"`
+    /// bundled, verified `pim-owner` is started if none is live). `replica` defaults to `"local"`
     /// (this handle's writer replica), `ns` to `"local"`.
     pub fn open(path: &str, replica: Option<&str>, ns: Option<&str>) -> Result<Self> {
         Self::open_with(path, replica, ns, None)

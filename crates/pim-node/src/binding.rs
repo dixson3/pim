@@ -140,8 +140,7 @@ pub struct Pim {
 #[napi]
 impl Pim {
     /// Open `store` (`ladybug:DIR` = persistent, owner-served;
-    /// `ladybug-memory:` = owned by this handle; `git:PATH`; a retired
-    /// `sqlite:PATH` is refused unchanged;
+    /// `ladybug-memory:` = owned by this handle; `git:PATH`;
     /// `""` = discover from `cwd`) on `namespace` (default: the store's
     /// default namespace). A persistent store auto-starts the package's
     /// bundled, verified owner when none is live.
@@ -190,7 +189,7 @@ impl Pim {
     }
 
     /// `pim init --app <app>` in `dir`: import the app, bind the handle's
-    /// namespace and make it the default; writes `dir/.pim/pim.toml`.
+    /// namespace and make it the default; writes `dir/.pim/pim.json`.
     /// `args` = `{force?: boolean, by?: string}`.
     #[napi(ts_args_type = "dir: string, app: string, args?: { force?: boolean, by?: string }")]
     pub fn init(&mut self, dir: String, app: String, args: Option<Value>) -> Result<Value> {

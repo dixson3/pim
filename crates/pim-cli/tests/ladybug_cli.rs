@@ -187,10 +187,10 @@ fn generic_and_app_verbs_through_owner() {
     let d = env.ok(&proj, &["--store", &uri(&st), "init", "--app", "issue"]);
     assert_eq!(d["app"], "issue");
     assert!(d["store"].as_str().unwrap().starts_with("ladybug:"), "{d}");
-    let cfg = std::fs::read_to_string(proj.join(".pim/pim.toml")).unwrap();
+    let cfg = std::fs::read_to_string(proj.join(".pim/pim.json")).unwrap();
     assert!(cfg.contains("ladybug:"), "{cfg}");
 
-    // From here on the store is found through .pim/pim.toml.
+    // From here on the store is found through .pim/pim.json.
     let a = env.ok(&proj, &["create", "first"])["node"]["id"]
         .as_str()
         .unwrap()
@@ -454,8 +454,7 @@ fn independent_stores_have_independent_owners() {
 
 /// Locators: `ladybug-memory:` is process-local (nothing survives the
 /// invocation); explicit Git stays Git; a missing `ladybug:` store is
-/// `not_found` and nothing is created; a SQLite file named as a LadybugDB
-/// store is refused unchanged.
+/// `not_found` and nothing is created. A plain file is refused unchanged.
 #[test]
 fn explicit_locators() {
     let env = Env::new();
@@ -505,26 +504,11 @@ fn explicit_locators() {
     assert_eq!(code, "not_found");
     assert!(!missing.exists());
 
-    // A pre-retirement SQLite journal (header magic; SQLite is retired, so
-    // no SQLite library writes it any more).
-    let sqlite = d.join("old.db");
-    let mut legacy = b"SQLite format 3\0".to_vec();
-    legacy.extend(std::iter::repeat_n(0x5a, 4080));
-    std::fs::write(&sqlite, &legacy).unwrap();
-    let (code, _, v) = env.err(
-        &d,
-        &["--store", &format!("sqlite:{}", sqlite.display()), "init"],
-    );
-    assert_eq!(code, "unsupported", "{v}");
-    let bytes = std::fs::read(&sqlite).unwrap();
-    assert_eq!(bytes, legacy);
-    let (code, _, v) = env.err(&d, &["--store", &uri(&sqlite), "node", "list"]);
-    assert_eq!(code, "unsupported", "{v}");
-    assert!(
-        v["error"]["message"].as_str().unwrap().contains("SQLite"),
-        "{v}"
-    );
-    assert_eq!(std::fs::read(&sqlite).unwrap(), bytes, "unchanged");
+    let plain = d.join("notes.txt");
+    let bytes = b"user data";
+    std::fs::write(&plain, bytes).unwrap();
+    env.err(&d, &["--store", &uri(&plain), "node", "list"]);
+    assert_eq!(std::fs::read(&plain).unwrap(), bytes);
 }
 
 // ------------------------------------------------ freeze / restore

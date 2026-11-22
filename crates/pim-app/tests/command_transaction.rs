@@ -2,8 +2,8 @@
 //! (`Context::transact`): every store write of one command — several
 //! `apply` calls, `_config` updates (app import, namespace, settings,
 //! binding) and user-namespace writes — commits together or not at all,
-//! on a real durable store (the Git reference backend, since SQLite was
-//! retired; the LadybugDB path is covered by `ladybug_documents`), checked
+//! on the durable Git backend (the LadybugDB path is covered by
+//! `ladybug_documents`), checked
 //! by reopening the store from disk.
 
 use std::path::{Path, PathBuf};

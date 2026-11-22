@@ -1,13 +1,7 @@
 //! Ladybug loaders and native-vs-reference parity observation.
 //!
-//! The reference is unchanged: fixtures load through the real `pim-app`
-//! [`Context`] on a scratch SQLite store, exactly as [`crate::runner`]
-//! does. Every command's original events (from the reference journal,
-//! never re-stamped) are imported into a **real native** LadybugDB store
-//! ([`pim_ladybug::LadybugStore`]) and the native graph is read back only
-//! through its fallible [`GraphRead`] session — never through a Rust
-//! projection rebuilt from the native export (that would only prove journal
-//! transport).
+//! Fixtures run through pim-app over a MemoryJournal. Each command’s original events
+//! are imported into LadybugDB and observed through a native graph session.
 //!
 //! * [`observe_read`] — the [`crate::adapter::observe`] observation computed
 //!   over any [`GraphRead`] (proved equal to the historical observer on the
@@ -18,7 +12,7 @@
 //!   show`, process `run ready` / `run show`, and the folded `_config` view
 //!   (app pins / lineage);
 //! * [`fixture_queries`] — a fixture's declared queries over a
-//!   [`GraphRead`] in the [`crate::runner`] result shape;
+//!   [`GraphRead`] in the fixture result shape;
 //! * [`load_fixture`] — the per-command incremental loader: reference live
 //!   load plus native import after every step, comparing complete reducer
 //!   records (visible + hidden merge state) and observations each time.
@@ -26,14 +20,14 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use pim_app::config::{self, UserInfo};
-use pim_app::store::{GlobalArgs, OpenMode, with_journal_store};
+use pim_app::store::{GlobalArgs, with_journal_store};
 use pim_core::appspec::readiness::readiness;
 use pim_core::ids::{Namespace, NodeId, ReplicaId};
 use pim_core::{GraphRead, Iota, Journal, MemoryJournal, NodeRecord, Store};
 use pim_ladybug::{EngineConfig, LadybugStore};
 use serde_json::{Value, json};
 
-use crate::adapter::{self, Env, Labels, SetupError, StepOutcome};
+use crate::adapter::{self, Labels, SetupError, StepOutcome};
 use crate::fixture::{Fixture, Query, Step};
 use crate::scratch::Scratch;
 
@@ -457,7 +451,7 @@ pub fn fixture_query<R: GraphRead + ?Sized>(
     }
 }
 
-/// Every fixture query over `r`, in the [`crate::runner`] `queries` shape
+/// Every fixture query over `r`, in the fixture `queries` shape
 /// (a read never appends, so `journal_delta` is 0 by construction and is
 /// checked by the caller against the native journal).
 pub fn fixture_queries<R: GraphRead + ?Sized>(
@@ -503,7 +497,7 @@ pub fn native_subset<R: GraphRead + ?Sized>(
 }
 
 /// The per-command incremental loader: a real reference store (pim-app
-/// [`pim_app::Context`] on scratch SQLite) plus a native store that receives
+/// [`pim_app::Context`] on a MemoryJournal) plus a native store that receives
 /// each command's new original events as one import (one native
 /// transaction). [`Driver::sync`] compares, after every command, complete
 /// reducer records against the live reference projection, the
@@ -531,22 +525,14 @@ impl<'n> Driver<'n> {
         preload: &[Iota],
     ) -> Result<Self, SetupError> {
         let tag = format!("{}-{}", fx.family, fx.replica);
-        let dir = scratch.fresh_dir(&format!("{tag}-ladybug-ref"))?;
-        let cwd = scratch.fresh_dir(&format!("{tag}-ladybug-cwd"))?;
-        let store_path = dir.join("store.db");
-        scratch.owned(&store_path)?;
-        let uri = format!("sqlite:{}", store_path.display());
-        let ctx = if preload.is_empty() {
-            let mut ctx = adapter::open_ctx(&uri, fx, &cwd, OpenMode::Create)?;
+        let cwd = scratch.fresh_dir(&format!("{tag}-cwd"))?;
+        let mut journal = MemoryJournal::new();
+        adapter::append_grouped(&mut journal, preload)?;
+        let store = Store::open(journal, ReplicaId::new(&fx.replica))?;
+        let mut ctx = pim_app::Context::in_memory(store, &adapter::locator("memory:", fx), &cwd)?;
+        if preload.is_empty() {
             adapter::bind_apps(&mut ctx, fx)?;
-            ctx
-        } else {
-            {
-                let mut j = crate::legacy_sqlite::SqliteJournal::open(&store_path)?;
-                adapter::append_grouped(&mut j, preload)?;
-            }
-            adapter::open_ctx(&uri, fx, &cwd, OpenMode::Existing)?
-        };
+        }
         let mut d = Driver {
             fx: fx.clone(),
             ctx,
@@ -644,16 +630,12 @@ impl<'n> Driver<'n> {
 
     /// Run one fixture step on the reference, then [`Driver::sync`].
     /// Returns the step's outcome value (as the runner records it).
-    pub fn step(&mut self, step: &Step, scratch: &Scratch) -> Result<Value, SetupError> {
-        let env = Env {
-            scratch,
-            backend: "sqlite",
-        };
+    pub fn step(&mut self, step: &Step) -> Result<Value, SetupError> {
         let v = match step {
             Step::Checkpoint { .. } | Step::SnapshotPoint { .. } => Value::Null,
             _ => {
                 let StepOutcome { value, .. } =
-                    adapter::run_step(&mut self.ctx, &self.fx, step, &mut self.labels, &env)?;
+                    adapter::run_step(&mut self.ctx, &self.fx, step, &mut self.labels)?;
                 value
             }
         };
@@ -696,12 +678,12 @@ impl<'n> Driver<'n> {
 }
 
 /// What the incremental loader observed for one fixture, in the
-/// [`crate::runner`] `live` observation shape on both sides.
+/// fixture `live` observation shape on both sides.
 #[derive(Debug)]
 pub struct FixtureParity {
     /// Logical labels assigned by the reference load.
     pub labels: Labels,
-    /// The historical reference `live` observation (SQLite, real
+    /// The historical reference `live` observation (in-memory, real
     /// Context/app commands, checkpoint scopes, queries, label map).
     pub reference: Value,
     /// The same observation with every graph-derived part (final state,
@@ -738,14 +720,14 @@ pub fn load_fixture(
     let mut ref_scopes = serde_json::Map::new();
     let mut nat_scopes = serde_json::Map::new();
     for step in &fx.steps {
-        let v = d.step(step, scratch)?;
+        let v = d.step(step)?;
         match step {
             Step::Checkpoint { id } => {
                 ref_scopes.insert(id.clone(), d.reference_observation()?);
                 nat_scopes.insert(id.clone(), d.native_observation()?);
             }
             Step::SnapshotPoint { id } => {
-                let v = json!({"snapshots_written": 0, "not_applicable": "sqlite"});
+                let v = json!({"snapshots_written": 0, "not_applicable": true});
                 ref_scopes.insert(id.clone(), v.clone());
                 nat_scopes.insert(id.clone(), v);
             }
@@ -755,15 +737,11 @@ pub fn load_fixture(
             }
         }
     }
-    let env = Env {
-        scratch,
-        backend: "sqlite",
-    };
     let mut reference = d.reference_observation()?;
     let mut rq = serde_json::Map::new();
     for q in &fx.queries {
         let before = d.events()?.len();
-        let v = adapter::run_query(&mut d.ctx, q, &d.labels, &env)?;
+        let v = adapter::run_query(&mut d.ctx, q, &d.labels)?;
         let after = d.events()?.len();
         rq.insert(
             q.name().to_string(),
@@ -781,7 +759,13 @@ pub fn load_fixture(
     nat["queries"] = fixture_queries(&session, fx, &labels, &subset)?;
     nat["scopes"] = Value::Object(nat_scopes);
     for o in [&mut reference, &mut nat] {
-        let unmet = crate::runner::unmet_steps(&o["scopes"]);
+        let unmet = o["scopes"]
+            .as_object()
+            .unwrap()
+            .iter()
+            .filter(|(_, v)| v["expectation_met"] == false)
+            .map(|(k, _)| k)
+            .collect::<Vec<_>>();
         o["steps_unmet"] = json!(unmet);
         o["label_map"] = serde_json::to_value(&labels)?;
     }

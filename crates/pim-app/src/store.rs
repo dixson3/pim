@@ -5,15 +5,14 @@
 //! `--raw`). Resolution of the physical journal:
 //!
 //! 1. `--store <uri>` (`ladybug:DIR`, `ladybug-memory:` or `git:PATH`);
-//! 2. the `store` key of the nearest `.pim/pim.toml` (local-only overrides);
+//! 2. the `store` key of the nearest `.pim/pim.json` (local-only overrides);
 //! 3. ADR 0006 discovery (as amended by plan `ladybugdb-option-b`): a Git
 //!    repository enclosing `cwd` → the LadybugDB store shared by all of its
 //!    worktrees, `ladybug:<git-common-dir>/pim/store`; otherwise
 //!    `ladybug:<cwd>/.pim/store`.
 //!
-//! SQLite is retired: an explicit, configured or implicit (`.pim/pim.db`)
-//! SQLite store is refused unchanged with guidance, never redirected to a
-//! new empty store. Explicitly configured Git stays Git; an implicit Git
+//! Discovery refuses to start a new store alongside an existing `.pim/pim.db`.
+//! Explicitly configured Git stays Git; an implicit Git
 //! journal that already holds history (`refs/pim/*`) and no LadybugDB store
 //! yet is refused with guidance instead of being silently abandoned.
 //!
@@ -36,7 +35,7 @@ use serde::Deserialize;
 /// Directory holding local pim state, relative to a project root.
 pub const PIM_DIR: &str = ".pim";
 /// Local-only overrides file inside [`PIM_DIR`].
-pub const LOCAL_CONFIG: &str = "pim.toml";
+pub const LOCAL_CONFIG: &str = "pim.json";
 /// Default replica id.
 pub const DEFAULT_REPLICA: &str = "local";
 
@@ -45,9 +44,8 @@ pub const DEFAULT_REPLICA: &str = "local";
 pub struct GlobalArgs {
     /// Store URI: `ladybug:DIR` (persistent LadybugDB store served by its
     /// per-store owner), `ladybug-memory:` (process-local) or `git:PATH`
-    /// (default: `.pim/pim.toml`, else the LadybugDB store shared by the
+    /// (default: `.pim/pim.json`, else the LadybugDB store shared by the
     /// worktrees of the enclosing git repository, else `.pim/store`).
-    /// `sqlite:PATH` is recognised only to refuse it (SQLite is retired).
     #[arg(long, global = true, value_name = "URI")]
     pub store: Option<String>,
     /// Namespace (sub-store / app instance) to operate on.
@@ -56,7 +54,7 @@ pub struct GlobalArgs {
     /// App the namespace must be bound to (checked against the binding).
     #[arg(long, global = true, value_name = "NAME")]
     pub app: Option<String>,
-    /// Replica id stamped on new iotas (default: `.pim/pim.toml`, else `local`).
+    /// Replica id stamped on new iotas (default: `.pim/pim.json`, else `local`).
     #[arg(long, global = true, value_name = "ID")]
     pub replica: Option<String>,
     /// Bypass AppSpec validation; the actor is recorded as `raw:<actor>`.
@@ -211,11 +209,6 @@ impl NodeIds {
 /// A parsed store location.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StoreUri {
-    /// A SQLite journal file (retired backend). Parsed only so that it can
-    /// be refused unchanged with guidance; [`open_uri`] never opens it. The
-    /// regression harness also uses it to label its historical reference
-    /// journal ([`crate::Context::with_reference`]).
-    Sqlite(PathBuf),
     /// Git repository: bare (central) or a path inside a working tree.
     Git(PathBuf),
     /// A persistent LadybugDB store directory, served by its private
@@ -232,9 +225,7 @@ pub enum StoreUri {
 }
 
 impl StoreUri {
-    /// Parse `ladybug:PATH` / `ladybug-memory:` / `git:PATH` (and the
-    /// retired `sqlite:PATH`, refused on open); relative paths resolve
-    /// against `base`.
+    /// Parse `ladybug:PATH`, `ladybug-memory:` or `git:PATH` relative to `base`.
     pub fn parse(raw: &str, base: &Path) -> Result<StoreUri> {
         if raw == "ladybug-memory:" {
             return Ok(StoreUri::LadybugMemory);
@@ -249,7 +240,6 @@ impl StoreUri {
         }
         let path = absolutize(Path::new(path), base);
         match scheme {
-            "sqlite" => Ok(StoreUri::Sqlite(path)),
             "git" => Ok(StoreUri::Git(path)),
             "ladybug" => Ok(StoreUri::Ladybug(path)),
             "ladybug-memory" => Err(Error::InvalidArgs(format!(
@@ -261,11 +251,9 @@ impl StoreUri {
         }
     }
 
-    /// Backend name: `ladybug`, `ladybug-memory`, `sqlite`, `git` or
-    /// `memory`.
+    /// Backend name used in store reports.
     pub fn backend(&self) -> &'static str {
         match self {
-            StoreUri::Sqlite(_) => "sqlite",
             StoreUri::Git(_) => "git",
             StoreUri::Ladybug(_) => "ladybug",
             StoreUri::LadybugMemory => "ladybug-memory",
@@ -276,7 +264,7 @@ impl StoreUri {
     /// The path part (empty for [`StoreUri::Memory`], which has none).
     pub fn path(&self) -> &Path {
         match self {
-            StoreUri::Sqlite(p) | StoreUri::Git(p) | StoreUri::Ladybug(p) => p,
+            StoreUri::Git(p) | StoreUri::Ladybug(p) => p,
             StoreUri::Memory | StoreUri::LadybugMemory => Path::new(""),
         }
     }
@@ -300,7 +288,7 @@ fn absolutize(path: &Path, base: &Path) -> PathBuf {
     }
 }
 
-/// `.pim/pim.toml`: local-only overrides, never the source of truth.
+/// `.pim/pim.json`: local-only overrides, never the source of truth.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct LocalConfig {
@@ -317,14 +305,14 @@ pub struct LocalConfig {
 }
 
 impl LocalConfig {
-    /// Parse the TOML text of a `pim.toml`.
-    pub fn from_toml(text: &str) -> Result<LocalConfig> {
-        toml::from_str(text)
+    /// Parse the project-local JSON configuration.
+    pub fn from_json(text: &str) -> Result<LocalConfig> {
+        serde_json::from_str(text)
             .map_err(|e| Error::InvalidArgs(format!("{PIM_DIR}/{LOCAL_CONFIG}: {e}")))
     }
 }
 
-/// A `.pim/pim.toml` found on disk.
+/// A `.pim/pim.json` found on disk.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FoundConfig {
     /// Directory containing `.pim/`.
@@ -333,7 +321,7 @@ pub struct FoundConfig {
     pub config: LocalConfig,
 }
 
-/// Find the nearest `.pim/pim.toml` in `cwd` or an ancestor.
+/// Find the nearest `.pim/pim.json` in `cwd` or an ancestor.
 pub fn find_local_config(cwd: &Path) -> Result<Option<FoundConfig>> {
     for dir in cwd.ancestors() {
         let file = dir.join(PIM_DIR).join(LOCAL_CONFIG);
@@ -341,7 +329,7 @@ pub fn find_local_config(cwd: &Path) -> Result<Option<FoundConfig>> {
             let text = std::fs::read_to_string(&file)?;
             return Ok(Some(FoundConfig {
                 root: dir.to_path_buf(),
-                config: LocalConfig::from_toml(&text)?,
+                config: LocalConfig::from_json(&text)?,
             }));
         }
     }
@@ -354,7 +342,7 @@ pub fn find_local_config(cwd: &Path) -> Result<Option<FoundConfig>> {
 pub enum StoreSource {
     /// `--store`.
     Flag,
-    /// `.pim/pim.toml`.
+    /// `.pim/pim.json`.
     LocalConfig,
     /// The LadybugDB store shared by every worktree of the Git repository
     /// enclosing the cwd (`<git-common-dir>/pim/store`).
@@ -370,7 +358,7 @@ pub enum StoreSource {
 
 /// Resolve the store URI (without opening it): `--store`, else the local
 /// config's `store`, else implicit LadybugDB discovery (see the module
-/// docs). Every SQLite locator is refused unchanged with guidance.
+/// docs).
 pub fn resolve_uri(
     global: &GlobalArgs,
     cwd: &Path,
@@ -378,46 +366,29 @@ pub fn resolve_uri(
 ) -> Result<(StoreUri, StoreSource)> {
     if let Some(raw) = &global.store {
         let uri = StoreUri::parse(raw, cwd)?;
-        if matches!(uri, StoreUri::Sqlite(_)) {
-            return Err(retired_sqlite(&uri, "--store"));
-        }
         return Ok((uri, StoreSource::Flag));
     }
     if let Some(found) = local
         && let Some(raw) = &found.config.store
     {
         let uri = StoreUri::parse(raw, &found.root)?;
-        if matches!(uri, StoreUri::Sqlite(_)) {
-            return Err(retired_sqlite(
-                &uri,
-                &format!("{}/{PIM_DIR}/{LOCAL_CONFIG}", found.root.display()),
-            ));
-        }
         return Ok((uri, StoreSource::LocalConfig));
     }
     discover_ladybug(cwd)
 }
 
-/// The refusal for a retired SQLite store: `unsupported`, naming the
-/// locator and where it came from. Nothing is opened, created or changed.
-pub fn retired_sqlite(uri: &StoreUri, from: &str) -> Error {
-    Error::Unsupported(format!(
-        "{uri} ({from}) is a SQLite store; SQLite stores are no longer opened. The store is \
-         unchanged. Export its history with a pim release that still reads SQLite and import \
-         it into a LadybugDB store, or point `--store` / `.pim/pim.toml` at a LadybugDB \
-         (`ladybug:PATH`) or Git (`git:PATH`) store; pim never converts, truncates or \
-         replaces it."
-    ))
-}
-
 /// Implicit LadybugDB resolution (see the module docs).
 fn discover_ladybug(cwd: &Path) -> Result<(StoreUri, StoreSource)> {
-    let sqlite = cwd.join(PIM_DIR).join("pim.db");
-    if std::fs::symlink_metadata(&sqlite).is_ok() {
-        return Err(retired_sqlite(
-            &StoreUri::Sqlite(sqlite),
-            "the implicit project store",
-        ));
+    let existing = cwd.join(PIM_DIR).join("pim.db");
+    match std::fs::symlink_metadata(&existing) {
+        Ok(_) => {
+            return Err(Error::Unsupported(format!(
+                "{} already exists. Select a store explicitly with --store or .pim/pim.json",
+                existing.display()
+            )));
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => return Err(e.into()),
     }
     let located = pim_owner::locate::resolve(&pim_owner::Locator::Project {
         cwd: cwd.to_path_buf(),
@@ -460,8 +431,7 @@ pub fn discover_git_workdir(cwd: &Path) -> Option<PathBuf> {
     journal.repo().workdir().map(Path::to_path_buf)
 }
 
-/// A journal of a type the front end does not name, handed in by a caller
-/// (e.g. the regression harness's historical SQLite reader).
+/// A journal supplied by a caller, for example a regression oracle.
 pub type ReferenceJournal = Box<dyn Journal + Send>;
 
 /// An open store on either backend (CLI-only; the core stays generic).
@@ -601,7 +571,7 @@ pub struct StoreHandle {
     pub source: StoreSource,
     /// Replica id in use.
     pub replica: String,
-    /// Local overrides, if a `pim.toml` was found.
+    /// Local overrides, if a `pim.json` was found.
     pub local: Option<FoundConfig>,
     /// The open store (no AppSpec attached yet).
     pub opened: Opened,
@@ -725,7 +695,6 @@ pub fn open_uri_with(
 
 fn open_journal(uri: &StoreUri, replica: ReplicaId, mode: OpenMode) -> Result<Opened> {
     match uri {
-        StoreUri::Sqlite(_) => Err(retired_sqlite(uri, "store locator")),
         StoreUri::Git(path) => {
             if !path.exists() {
                 if mode == OpenMode::Existing {
@@ -769,12 +738,7 @@ mod tests {
             StoreUri::parse("git:/srv/pim.git", base).unwrap(),
             StoreUri::Git(PathBuf::from("/srv/pim.git"))
         );
-        // Recognised only so that it can be refused with guidance.
-        assert_eq!(
-            StoreUri::parse("sqlite:x/pim.db", base).unwrap(),
-            StoreUri::Sqlite(PathBuf::from("/base/x/pim.db"))
-        );
-        for bad in ["nocolon", "sqlite:", "ladybug:", "s3:bucket"] {
+        for bad in ["nocolon", "git:", "ladybug:", "s3:bucket"] {
             let err = StoreUri::parse(bad, base).unwrap_err();
             assert_eq!(err.code(), "invalid_args", "{bad}");
         }
@@ -787,7 +751,7 @@ mod tests {
         std::fs::create_dir_all(dir.path().join(PIM_DIR)).unwrap();
         std::fs::write(
             dir.path().join(PIM_DIR).join(LOCAL_CONFIG),
-            "store = \"git:from-config.git\"\n",
+            r#"{"store":"git:from-config.git"}"#,
         )
         .unwrap();
         let mut g = args();
@@ -804,7 +768,7 @@ mod tests {
         std::fs::create_dir_all(dir.path().join(PIM_DIR)).unwrap();
         std::fs::write(
             dir.path().join(PIM_DIR).join(LOCAL_CONFIG),
-            "store = \"git:.pim/other.git\"\nreplica = \"r9\"\n",
+            r#"{"store":"git:.pim/other.git","replica":"r9"}"#,
         )
         .unwrap();
         let sub = dir.path().join("a/b");
@@ -866,28 +830,12 @@ mod tests {
     }
 
     #[test]
-    fn ladybug_discovery_outside_git_and_sqlite_refusals() {
+    fn discovery_respects_explicit_settings_and_existing_data() {
         let dir = tempfile::tempdir().unwrap();
         let (uri, src) = lady(dir.path(), &args()).unwrap();
         assert_eq!(src, StoreSource::DefaultLadybug);
         assert_eq!(uri, StoreUri::Ladybug(dir.path().join(".pim/store")));
-        // An explicit SQLite locator is refused (never redirected), on
-        // resolution and on a direct open.
         let mut g = args();
-        g.store = Some("sqlite:x.db".into());
-        let e = lady(dir.path(), &g).unwrap_err();
-        assert_eq!(e.code(), "unsupported");
-        assert!(e.to_string().contains("unchanged"), "{e}");
-        let e = match open_uri(
-            &StoreUri::Sqlite(dir.path().join("x.db")),
-            "r",
-            OpenMode::Create,
-        ) {
-            Err(e) => e,
-            Ok(_) => panic!("a SQLite locator must not open"),
-        };
-        assert_eq!(e.code(), "unsupported");
-        assert!(!dir.path().join("x.db").exists(), "nothing created");
         // Explicit Git stays Git; explicit LadybugDB wins.
         g.store = Some("git:central.git".into());
         assert_eq!(lady(dir.path(), &g).unwrap().0.backend(), "git");
@@ -896,25 +844,23 @@ mod tests {
             lady(dir.path(), &g).unwrap().0,
             StoreUri::Ladybug(dir.path().join("s"))
         );
-        // A configured SQLite store is refused unchanged.
+        // An unknown configured scheme fails before falling back to discovery.
         std::fs::create_dir_all(dir.path().join(PIM_DIR)).unwrap();
         let cfg = dir.path().join(PIM_DIR).join(LOCAL_CONFIG);
-        std::fs::write(&cfg, "store = \"sqlite:.pim/pim.db\"\n").unwrap();
+        let config = r#"{"store":"unknown:store"}"#;
+        std::fs::write(&cfg, config).unwrap();
         let e = lady(dir.path(), &args()).unwrap_err();
-        assert_eq!(e.code(), "unsupported");
-        assert_eq!(
-            std::fs::read_to_string(&cfg).unwrap(),
-            "store = \"sqlite:.pim/pim.db\"\n"
-        );
-        // An implicit SQLite store is refused, its bytes unchanged.
+        assert_eq!(e.code(), "invalid_args");
+        assert_eq!(std::fs::read_to_string(&cfg).unwrap(), config);
+        // An existing implicit store is left untouched.
         std::fs::remove_file(&cfg).unwrap();
         let db = dir.path().join(PIM_DIR).join("pim.db");
-        let bytes = b"SQLite format 3\0legacy pim journal bytes".to_vec();
+        let bytes = b"existing user data".to_vec();
         std::fs::write(&db, &bytes).unwrap();
         for mode in [OpenMode::Existing, OpenMode::Create] {
             let e = match open(&args(), dir.path(), mode) {
                 Err(e) => e,
-                Ok(_) => panic!("implicit SQLite must be refused"),
+                Ok(_) => panic!("existing implicit store must be refused"),
             };
             assert_eq!(e.code(), "unsupported");
         }
@@ -984,7 +930,7 @@ mod tests {
 
     #[test]
     fn discovery_local_config_rejects_unknown_keys() {
-        let err = LocalConfig::from_toml("bogus = 1\n").unwrap_err();
+        let err = LocalConfig::from_json(r#"{"bogus":1}"#).unwrap_err();
         assert_eq!(err.code(), "invalid_args");
     }
 }

@@ -11,8 +11,7 @@ use serde_json::Value;
 
 /// Translate the legacy `--db P` / `--git P` spelling these tests were
 /// written with into the unified `--store ladybug:P|git:P --namespace local`
-/// (`--db` named a SQLite file before SQLite was retired; it now names a
-/// LadybugDB store directory).
+/// (`--db` is test shorthand for a LadybugDB directory).
 fn translate(args: &[&str]) -> Vec<String> {
     let mut out = vec!["--namespace".to_string(), "local".to_string()];
     let mut it = args.iter();

@@ -1,9 +1,0 @@
-# Independent journal-authority acceptance
-
-Read the packet and `plan-assets/journal-authority-contract.md`. Audit the actual changed code and fresh verifier evidence. Original C2 is replaced by atomic journal commitment plus separate atomic native application; C8 now names Git authority + Ladybug graph. Other C1–C10 obligations remain. Native-only/witness requirements are historical, not acceptance rules for this successor.
-
-Verify current source hashes against `verify-all` outputs and confirm every named check executed successfully against this source. Examine raw command logs and actual metrics/sample counts, not only summary booleans. Missing, ignored, stale, unsupported, timed-out or incomplete evidence blocks acceptance. Require installed CLI/Node/Python concurrency evidence on both platforms; no release claim rests on local in-tree tests alone.
-
-Try to refute atomic command publication, ordered object/ref/directory durability, complete unacknowledged authority preservation, exact retry outcomes, no-event handling, initialized-store refusal, fresh snapshot capture, native rebuild parity, and strict legacy/foreign-data preservation. Check that the supervisor actually controls its children after controller loss and that exhausted campaigns were not restarted under new labels. Do not conflate process death/model tests with physical power-loss certification.
-
-Audit performance accounting for both journal and native materialization, all frozen limits and full fixtures. Ensure source changes after verification force re-verification. Check ADR/overview/user descriptions accurately distinguish accepted/implemented behavior and remaining limits. Do not edit shipping code, waive criteria, bless a new engine or change budgets. Record a failed result with concrete evidence for any blocking issue; otherwise provide a C1–C10 mapping and operator-controlled landing handoff. Landing, product commits and push are not authorized.

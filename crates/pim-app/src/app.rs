@@ -42,7 +42,7 @@ pub enum AppCommand {
 #[derive(Debug, Args, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ImportArgs {
-    /// AppSpec TOML file, or an EDN app-definition (`.edn`/`.pim`).
+    /// AppSpec TOML path or EDN app-definition file DSN.
     pub file: PathBuf,
     /// Store under this app name instead of the document's `[app].name`.
     #[arg(long)]
@@ -60,7 +60,7 @@ pub struct ImportArgs {
 pub struct ExportArgs {
     /// `name` or `name@hashprefix`.
     pub app: String,
-    /// Write to this file instead of stdout.
+    /// Write a new app file. EDN file DSNs and EDN paths receive canonical EDN.
     #[arg(short = 'o', long)]
     #[serde(default)]
     pub output: Option<PathBuf>,
@@ -230,6 +230,26 @@ fn to_value(v: impl Serialize) -> Result<Value> {
     serde_json::to_value(v).map_err(|e| Error::Internal(e.to_string()))
 }
 
+fn write_app_export(output: &Path, cwd: &Path, toml: &str) -> Result<()> {
+    let dest = crate::init::app_dsn_path(output, cwd)?.unwrap_or_else(|| cwd.join(output));
+    let edn;
+    let payload = if dest
+        .extension()
+        .and_then(|s| s.to_str())
+        .is_some_and(|s| pim_document::envelope::EXTENSIONS.contains(&s))
+    {
+        edn = crate::document::appdef::export_app(toml)
+            .map_err(|e| Error::InvalidArgs(e.to_string()))?;
+        &edn
+    } else {
+        toml
+    };
+    crate::document::file::write_new_atomic(&dest, payload.as_bytes()).map_err(|e| match e {
+        crate::document::DocumentError::Core(e) => e,
+        e => Error::InvalidArgs(e.to_string()),
+    })
+}
+
 /// Run `pim app`.
 pub fn run(args: &AppArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, String)> {
     let mode = match args.command {
@@ -251,7 +271,7 @@ fn run_in_command(command: &AppCommand, ctx: &mut Context) -> Result<(Value, Str
     let store_uri = ctx.store_uri.clone();
     match command {
         AppCommand::Import(ImportArgs { file, name, by }) => {
-            let input = crate::init::read_spec_file(file)?;
+            let input = crate::init::read_spec_file(file, &ctx.cwd)?;
             let extra = crate::init::edn_extra(&input);
             let by = ctx.actor_of(by.as_deref());
             let imp = with_store!(&mut ctx.handle.opened, s => {
@@ -277,7 +297,7 @@ fn run_in_command(command: &AppCommand, ctx: &mut Context) -> Result<(Value, Str
         AppCommand::Export(ExportArgs { app, output }) => {
             let entry = ctx.view.find_spec(app)?;
             if let Some(path) = output {
-                std::fs::write(path, entry.toml.as_bytes())?;
+                write_app_export(path, &ctx.cwd, &entry.toml)?;
             }
             let human = match output {
                 Some(p) => format!(

@@ -1,9 +1,0 @@
-{
-  "entrypoint": "/Users/james/.cargo/bin/pim",
-  "binary": "/Users/james/.local/share/pim/releases/journal-authority-16c69e269889/pim-cli/bin/pim",
-  "backup": "/Users/james/.local/share/pim/backups/pim-20261121-113827",
-  "version": "pim 0.1.0",
-  "cli_sha256": "5a68124981f6220c808674f34f8fcee95fdc97288bd7405f3d03ecbbc2115ec9",
-  "source_commit": "ead551214667e37bea66a4203d83717557f53ac2",
-  "source_branch": "candidate/journal-authority"
-}

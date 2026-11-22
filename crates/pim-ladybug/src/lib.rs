@@ -22,9 +22,7 @@
 //! ([`pim_core::reduce`]); Cypher is only the storage/query execution inside
 //! [`repo`]. There is no permanent full Rust projection on this path.
 //!
-//! Scope (plan `ladybugdb-option-b`, step `ladybug-store`): not yet wired
-//! into the CLI/app front ends or bindings and not yet owner-managed; SQLite
-//! remains the shipped backend until the defaults step. Supported native
+//! The application uses owner-managed LadybugDB for its default persistent store. Supported native
 //! targets are those in `native/ladybug-native.lock.json` (macOS arm64,
 //! Linux x86_64 glibc "compat"); other targets refuse with
 //! [`Error::UnsupportedPlatform`].

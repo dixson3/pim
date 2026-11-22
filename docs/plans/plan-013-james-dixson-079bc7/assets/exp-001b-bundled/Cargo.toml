@@ -1,6 +1,0 @@
-[package]
-name="pim-exp001c"
-version="0.0.0"
-edition="2024"
-[dependencies]
-rusqlite={version="0.40",features=["bundled"]}

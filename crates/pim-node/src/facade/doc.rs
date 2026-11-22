@@ -203,7 +203,12 @@ type Resolved = Vec<(String, String)>;
 
 fn resolve(id: &str, raw: String, base: Option<&Path>, rel: &mut Resolved) -> String {
     match base {
-        Some(b) if PATH_IDS.contains(&id) && Path::new(&raw).is_relative() => {
+        // The document dispatcher decodes file DSNs relative to its cwd.
+        Some(b)
+            if PATH_IDS.contains(&id)
+                && !raw.starts_with("file:")
+                && Path::new(&raw).is_relative() =>
+        {
             let abs = b.join(&raw).display().to_string();
             rel.push((abs.clone(), raw));
             abs

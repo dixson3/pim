@@ -25,8 +25,7 @@ and runs real client processes against real per-store owners:
    event carries its own session's replica and actor; low-level handles
    (`PimStore` / `Store`) join the same owner;
 4. independent stores get independent owners;
-5. errors: `not_found` / `invalid_args` envelopes, a legacy SQLite file
-   refused unchanged, and missing / tampered / older bundled owners
+5. errors: `not_found` / `invalid_args` envelopes and missing / tampered / older bundled owners
    refused (`owner_unavailable` / `owner_mismatch`) without creating
    stores, even while a live owner serves the store;
 6. process lifecycle: owners outlive their clients, are reused, stop in
@@ -52,11 +51,19 @@ import sys
 import tarfile
 import tempfile
 import time
+from contextlib import suppress
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-LOCK = json.loads((ROOT / "crates/pim-ladybug/native/ladybug-native.lock.json").read_text())
+def read_manifest(path: Path) -> dict:
+    try:
+        return json.loads(path.read_text())
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"cannot read manifest {path}: {exc}") from exc
+
+
+LOCK = read_manifest(ROOT / "crates/pim-ladybug/native/ladybug-native.lock.json")
 
 RESULTS: list[dict] = []
 # PIM_CHECK_NO_UV=1: use the system Python (venv + pip) instead of uv, e.g.
@@ -94,11 +101,13 @@ def host_target() -> str:
 class Env:
     """The isolated test environment."""
 
+    pim: Path
+
     def __init__(self, base: Path, pkgs: Path, target: str) -> None:
         self.base = base
         self.pkgs = pkgs
         self.target = target
-        self.manifest = json.loads((pkgs / "platform-native-manifest.json").read_text())
+        self.manifest = read_manifest(pkgs / "platform-native-manifest.json")
         self.rt, self.st = base / "rt", base / "st"
         for d in (self.rt, self.st):
             d.mkdir(mode=0o700)
@@ -196,7 +205,10 @@ def finish(p: subprocess.Popen, timeout: int = 300) -> list[dict]:
         p.kill()
         out, err = p.communicate()
         return [{"ok": False, "error": {"code": "client_timeout", "message": err[-2000:]}}]
-    lines = [json.loads(ln) for ln in out.splitlines() if ln.strip()]
+    try:
+        lines = [json.loads(ln) for ln in out.splitlines() if ln.strip()]
+    except ValueError as exc:
+        raise RuntimeError(f"client emitted invalid JSON: {exc}") from exc
     if p.returncode != 0:
         lines.append({"ok": False, "error": {"code": "client_exit", "message": f"exit {p.returncode}: {err[-2000:]}"}})
     return lines
@@ -278,14 +290,20 @@ def check_identity(env: Env, node_pkg: Path, py_pkg: Path) -> dict:
     for name, path, art in pairs:
         record(f"installed-artifact-sha256:{name}", path.is_file() and sha256(path) == art["sha256"], path=str(path), sha256=art["sha256"])
     for name, path, _ in pairs:
-        record(f"installed-artifact-executable:{name}", os.access(path, os.X_OK) or name.endswith(("addon", "extension")), path=str(path))
+        try:
+            executable = os.access(path, os.X_OK)
+        except OSError as exc:
+            raise RuntimeError(f"cannot inspect installed artifact {path}: {exc}") from exc
+        record(f"installed-artifact-executable:{name}", executable or name.endswith(("addon", "extension")), path=str(path))
     for k in ("node", "python", "cli"):
         p = env.pkg(k)
-        exp = next(x for x in m["packages"] if x["kind"] == k)
+        exp = next((x for x in m["packages"] if x["kind"] == k), None)
+        if exp is None:
+            raise ValueError(f"package {k} is missing from manifest")
         record(f"package-file-sha256:{k}", sha256(p) == exp["sha256"], file=p.name)
 
     # Native linkage of the installed files.
-    installed = [p for _, p, _ in pairs] + [p for p in list(node_pkg.glob("*.dylib")) + list(py_pkg.glob("*.dylib"))]
+    installed = [p for _, p, _ in pairs] + list(node_pkg.glob("*.dylib")) + list(py_pkg.glob("*.dylib"))
     linkage = {}
     for p in installed:
         if sys.platform == "darwin":
@@ -304,7 +322,7 @@ def check_identity(env: Env, node_pkg: Path, py_pkg: Path) -> dict:
 
     expected_owner = m["owner_identity"]
     cli_id = env.cli("owner", "identity")
-    record("cli-owner-identity", cli_id.get("ok") and cli_id["data"] == expected_owner, reported=cli_id)
+    record("cli-owner-identity", cli_id.get("ok") is True and cli_id["data"] == expected_owner, reported=cli_id)
 
     reports = {}
     for lang, proc, pkgdir, lib in (
@@ -334,7 +352,7 @@ def check_identity(env: Env, node_pkg: Path, py_pkg: Path) -> dict:
 def check_platform_refusal(env: Env, node_pkg: Path) -> None:
     host_os, host_cpu = ("darwin", "arm64") if sys.platform == "darwin" else ("linux", "x64")
     other_os, other_cpu = ("linux", "x64") if sys.platform == "darwin" else ("darwin", "arm64")
-    pj = json.loads((node_pkg / "package.json").read_text())
+    pj = read_manifest(node_pkg / "package.json")
     record("npm-package-declares-platform", pj.get("os") == [host_os] and pj.get("cpu") == [host_cpu], os=pj.get("os"), cpu=pj.get("cpu"))
     # npm enforces os/cpu for a direct install: the same package rebuilt for
     # the other platform (only the declaration changed) is refused here.
@@ -395,7 +413,9 @@ def check_one_store(env: Env, node_pkg: Path) -> dict:
     record("node-create-store-and-init", ok_all(lines), lines=lines)
     id0 = lines[-1]["data"]["node"]["id"] if ok_all(lines) else None
     pid = owner_pid(env, s1)
-    args = proc_args(pid) if pid else ""
+    if not isinstance(id0, str) or pid is None:
+        raise RuntimeError(f"missing node ID or owner PID after creation: {lines}")
+    args = proc_args(pid)
     owner_exe = (node_pkg / "pim-owner").resolve()
     # Under binfmt qemu-user emulation `ps` shows the interpreter first
     # (`/usr/bin/qemu-x86_64-static <exe> <argv0> ...`); strip it.
@@ -427,9 +447,9 @@ def check_one_store(env: Env, node_pkg: Path) -> dict:
 
     # The CLI sees the Python comment, and comments itself.
     show = env.cli("--store", store, "--namespace", "work", "--replica", "cli-0", "node", "show", id0, actor="cli-0")
-    record("cli-reads-python-write", show.get("ok") and "py-0 saw it" in json.dumps(show), out=show)
+    record("cli-reads-python-write", show.get("ok") is True and "py-0 saw it" in json.dumps(show), out=show)
     c = env.cli("--store", store, "--namespace", "work", "--replica", "cli-0", "comment", id0, "cli-0 was here", actor="cli-0")
-    record("cli-writes", c.get("ok"), out=c)
+    record("cli-writes", c.get("ok") is True, out=c)
     lines = finish(env.node({"store": store, "ns": "work", "opts": nopts("node-0"), "ops": [{"op": "verb", "name": "node_show", "args": {"id": id0}}]}))
     record("node-reads-cli-write", ok_all(lines) and "cli-0 was here" in json.dumps(lines), lines=lines)
 
@@ -562,7 +582,8 @@ def check_journal_receipts(env: Env) -> dict:
     def authority() -> str:
         return ref.read_text().strip() if ref.is_file() else ""
 
-    create = lambda t: {"op": "verb", "name": "node_create", "args": {"kind": "task", "prop-str": [f"title={t}"]}}
+    def create(title: str) -> dict:
+        return {"op": "verb", "name": "node_create", "args": {"kind": "task", "prop-str": [f"title={title}"]}}
     ln = finish(env.node({"store": f"ladybug:{s4}", "ns": "w4", "opts": {"actor": "n4", "replica": "n4", "create": True}, "ops": [create("node-receipt")]}))
     record("journal-default-store-format", (s4 / "pim-journal-store.json").is_file() and not (s4 / "pim-store.json").exists(), files=sorted(p.name for p in s4.iterdir()) if s4.exists() else None)
     nc = ln[-1].get("command") if ok_all(ln) else None
@@ -572,7 +593,7 @@ def check_journal_receipts(env: Env) -> dict:
     head_after_py = authority()
     pc = lp[1].get("command") if len(lp) == 4 and lp[1].get("ok") else None
     record("python-receipt-names-authority-head", bool(pc) and bool(nc) and pc.get("status") == "committed_applied" and pc["head"]["id"] == head_after_py and pc["head"]["sequence"] == nc["head"]["sequence"] + 1, line=lp[1] if len(lp) > 1 else None, authority=head_after_py)
-    record("python-read-has-no-receipt", len(lp) == 4 and lp[2].get("ok") and "command" not in lp[2] and authority() == head_after_py, line=lp[2] if len(lp) > 2 else None)
+    record("python-read-has-no-receipt", len(lp) == 4 and lp[2].get("ok") is True and "command" not in lp[2] and authority() == head_after_py, line=lp[2] if len(lp) > 2 else None)
     err = lp[3].get("error", {}) if len(lp) == 4 else {}
     record("python-error-structured", err.get("code") == "not_found" and err.get("exitCode") == 3 and isinstance(err.get("details"), dict), error=err)
     cl = env.cli("--store", f"ladybug:{s4}", "--namespace", "w4", "node", "create", "--kind", "task", "--prop-str", "title=cli-receipt", actor="c4")
@@ -583,34 +604,6 @@ def check_journal_receipts(env: Env) -> dict:
     nerr = lr[-1].get("error", {}) if lr else {}
     record("node-error-structured", nerr.get("code") == "not_found" and nerr.get("exitCode") == 3 and isinstance(nerr.get("details"), dict), error=nerr)
     return {"store": str(s4), "owner_pid": owner_pid(env, s4)}
-
-
-def legacy_sqlite(env: Env) -> None:
-    db = env.base / "legacy.db"
-    # A pre-retirement SQLite journal (header magic). SQLite is retired:
-    # no shipped package can create one, and every locator form refuses it.
-    db.write_bytes(b"SQLite format 3\x00" + b"\x5a" * 4080)
-    before = sha256(db)
-    ls = finish(env.py({"low": {"path": f"sqlite:{db}"}, "ops": []}))
-    ok = ls[0].get("error", {}).get("code") == "unsupported"
-    ln = finish(env.node({"low": {"path": str(db)}, "ops": []}))
-    lp = finish(env.py({"low": {"path": str(db)}, "ops": []}))
-    lc = env.cli("--store", f"ladybug:{db}", "node", "list")
-    lq = env.cli("--store", f"sqlite:{db}", "node", "list")
-    codes = [
-        ln[0].get("error", {}).get("code"),
-        lp[0].get("error", {}).get("code"),
-        (lc.get("error") or {}).get("code"),
-        (lq.get("error") or {}).get("code"),
-    ]
-    record(
-        "legacy-sqlite-refused-unchanged",
-        ok and codes == ["unsupported"] * 4 and sha256(db) == before and "SQLite" in json.dumps([ln, lp, ls]),
-        codes=codes,
-        node=ln,
-        python=lp,
-        cli=lc,
-    )
 
 
 def broken_owner_variants(env: Env, node_pkg: Path, py_pkg: Path, live_store: Path) -> dict:
@@ -648,11 +641,11 @@ def broken_owner_variants(env: Env, node_pkg: Path, py_pkg: Path, live_store: Pa
                 old = dict(expected, pim_version="0.0.9")
                 exe.write_text("#!/bin/sh\necho '" + json.dumps({"ok": True, "data": old}) + "'\n")
                 exe.chmod(0o755)
-                m = json.loads(man.read_text())
+                m = read_manifest(man)
                 m["sha256"] = sha256(exe)
                 man.write_text(json.dumps(m))
             elif v == "old-manifest":
-                m = json.loads(man.read_text())
+                m = read_manifest(man)
                 m["identity"]["protocol"] += 1
                 man.write_text(json.dumps(m))
             fresh = env.base / f"never-{lang}-{v}"
@@ -671,12 +664,12 @@ def broken_owner_variants(env: Env, node_pkg: Path, py_pkg: Path, live_store: Pa
 def lifecycle(env: Env, stores: list[Path], pids: list[int]) -> dict:
     out = {}
     record("owners-outlive-their-clients", all(alive(p) for p in pids), pids=pids)
-    for s, p in zip(stores, pids):
+    for s, p in zip(stores, pids, strict=True):
         r = env.cli("owner", "stop", "--store-dir", str(s))
         dead = wait_dead(p)
         st = owner_status(env, s)
-        no_owner = st.get("ok") and not (st.get("data") or {}).get("owner")
-        record(f"orderly-stop:{s.name}", r.get("ok") and r["data"].get("was_running") is True and dead and no_owner, stop=r, status=st, pid=p)
+        no_owner = st.get("ok") is True and not (st.get("data") or {}).get("owner")
+        record(f"orderly-stop:{s.name}", r.get("ok") is True and r["data"].get("was_running") is True and dead and no_owner, stop=r, status=st, pid=p)
         out[s.name] = {"stop": r, "status_after": st}
     ps = sh(["ps", "-axo", "pid=,args="]).stdout
     left = [ln for ln in ps.splitlines() if str(env.base) in ln and "ps -axo" not in ln]
@@ -690,10 +683,8 @@ def emergency_stop(env: Env) -> None:
     for ln in ps.splitlines():
         if str(env.base) in ln and " serve " in ln:
             pid = int(ln.split(None, 1)[0])
-            try:
+            with suppress(ProcessLookupError):
                 os.kill(pid, signal.SIGTERM)
-            except ProcessLookupError:
-                pass
 
 
 def main() -> None:
@@ -720,7 +711,7 @@ def main() -> None:
     # Stores must live on a filesystem the durable command journal qualifies
     # (ext4/xfs/btrfs on Linux, apfs on macOS): a container's overlayfs /tmp
     # is refused by design, so the container recipe points this at a volume.
-    base = Path(tempfile.mkdtemp(prefix="pim-pk-", dir=os.environ.get("PIM_CHECK_TMPDIR", "/tmp")))
+    base = Path(tempfile.mkdtemp(prefix="pim-pk-", dir=os.environ.get("PIM_CHECK_TMPDIR", "/tmp")))  # noqa: S108 — private mkdtemp, short Unix socket paths
     env = Env(base, pkgs, target)
     details: dict = {"tmp": str(base), "host": {"system": platform.system(), "machine": platform.machine(), "release": platform.release()}}
     try:
@@ -741,7 +732,6 @@ def main() -> None:
         details["independent"] = ind
         jr = check_journal_receipts(env)
         details["journal_receipts"] = jr
-        legacy_sqlite(env)
         details["broken_owner"] = broken_owner_variants(env, node_pkg, py_pkg, env.base / "s1")
         stores = [env.base / "s1", env.base / "s2", env.base / "s3", env.base / "s4"]
         details["lifecycle"] = lifecycle(env, stores, [one["owner_pid"], *ind["owner_pids"], jr["owner_pid"]])

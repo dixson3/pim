@@ -42,7 +42,9 @@ def test_roundtrip(tmp_path: Path) -> None:
     assert ref.kind.root == "url" and ref.target == "https://example.com" and ref.role == "source"
 
     # Model -> JSON -> model is lossless against the binding's own JSON.
-    raw = json.loads(Store(db)._inner.get(nid))
+    raw_node = Store(db)._inner.get(nid)
+    assert raw_node is not None
+    raw = json.loads(raw_node)
     assert node.model_dump(mode="json", by_alias=True, exclude_none=True) == raw
 
 
@@ -105,15 +107,11 @@ def test_native_identity_reports_the_bundled_owner() -> None:
     assert ident["owner"]["identity"] == ident["expected_owner"]
 
 
-def test_legacy_sqlite_file_is_refused_unchanged(tmp_path: Path) -> None:
-    db = tmp_path / "legacy.db"
-    # A pre-retirement SQLite journal (header magic; SQLite is retired).
-    db.write_bytes(b"SQLite format 3\x00" + b"\x5a" * 4080)
-    with pytest.raises(PimError) as ei:
-        Store(f"sqlite:{db}")
-    assert ei.value.code == "unsupported" and "SQLite" in str(ei.value)
-    before = db.read_bytes()
+def test_regular_file_is_refused_unchanged(tmp_path: Path) -> None:
+    db = tmp_path / "foreign.db"
+    before = b"unrelated application data"
+    db.write_bytes(before)
     with pytest.raises(PimError) as ei:
         Store(db)
-    assert ei.value.code == "unsupported" and "SQLite" in str(ei.value)
+    assert ei.value.code == "unsupported"
     assert db.read_bytes() == before

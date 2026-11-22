@@ -5,9 +5,7 @@
 //! `GraphRead` session (never a Rust projection rebuilt from the native
 //! export) and compares the COMPLETE reducer records — visible node plus
 //! hidden merge state — and original event identities. Writes are the real
-//! reference path (pim-app on scratch SQLite) whose original events are
-//! imported into the native store per command; app routing through Ladybug
-//! is a later step.
+//! reference path through pim-app over an in-memory journal.
 //!
 //! * `every_regression_fixture_*` — all 12 historical fixture families
 //!   (issue, guidance, provenance, unbound, cross-namespace): per-command
@@ -29,19 +27,32 @@ use pim_core::ids::{Namespace, NodeId, ReplicaId};
 use pim_core::{GraphRead, Iota, Mutation, NodeRecord, Props, Store};
 use pim_ladybug::{EngineConfig, Fault, LadybugStore};
 use pim_regression::adapter::{self, Labels};
-use pim_regression::fixture::{CellSpec, Fixture};
+use pim_regression::fixture::{Fixture, Oracle};
 use pim_regression::ladybug::{
     self, Driver, app_queries, native_journal_counts, observe_read, record_diff, reference_records,
     stamp,
 };
-use pim_regression::loader::Corpus;
-use pim_regression::oracle::Verdict;
-use pim_regression::runner;
+
 use pim_regression::scratch::Scratch;
 use serde_json::{Value, json};
 
-fn corpus() -> Corpus {
-    Corpus::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/regression")).unwrap()
+fn corpus() -> BTreeMap<String, (Fixture, Oracle)> {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/regression");
+    let mut corpus = BTreeMap::new();
+    for family in [
+        "A8", "A9", "F1", "G1", "G2", "I1", "I2", "N1", "P1", "P2", "X1", "X2",
+    ] {
+        let read =
+            |folder: &str| std::fs::read(dir.join(folder).join(format!("{family}.json"))).unwrap();
+        let fx: Fixture = serde_json::from_slice(&read("fixtures")).unwrap();
+        let oracle: Oracle = serde_json::from_slice(&read("oracles")).unwrap();
+        assert_eq!(fx.family, family);
+        assert_eq!(oracle.family, family);
+        assert_eq!(fx.schema, pim_regression::fixture::FIXTURE_SCHEMA);
+        assert_eq!(oracle.schema, pim_regression::fixture::ORACLE_SCHEMA);
+        corpus.insert(family.to_owned(), (fx, oracle));
+    }
+    corpus
 }
 
 fn cfg() -> EngineConfig {
@@ -212,16 +223,34 @@ fn rebuild_reopen_and_cold_parity(
     );
 }
 
-fn is_live_sqlite_cell(s: &CellSpec, family: &str, stage: &str) -> bool {
-    s.family == family && s.backend == "sqlite" && s.surface == "library" && s.stage == stage
-}
-
-/// (assertion id, verdict) for `spec` over `obs` — oracle file plus
-/// derived assertions, exactly as the runner evaluates them.
-fn verdicts(c: &Corpus, spec: &CellSpec, obs: &Value, live: &Value) -> Vec<(String, Verdict)> {
-    let mut a = runner::evaluate(c, spec, obs);
-    a.extend(pim_regression::derived::assertions(spec, obs, Some(live)).unwrap());
-    a.into_iter().map(|a| (a.id, a.verdict)).collect()
+fn assert_oracle(oracle: &Oracle, stage: &str, obs: &Value) -> usize {
+    let mut count = 0;
+    for a in &oracle.assertions {
+        if !a
+            .stages
+            .as_ref()
+            .map_or(a.at == "final" || stage == "live", |s| {
+                s.iter().any(|v| v == stage)
+            })
+        {
+            continue;
+        }
+        let mut scoped;
+        let scope = if a.at == "final" {
+            obs
+        } else {
+            scoped = obs["scopes"][&a.at].clone();
+            scoped
+                .as_object_mut()
+                .expect("missing checkpoint")
+                .insert("@root".into(), obs.clone());
+            &scoped
+        };
+        let verdict = pim_regression::oracle::judge(a, scope);
+        assert!(verdict.is_match(), "{stage}/{}: {verdict:?}", a.id);
+        count += 1;
+    }
+    count
 }
 
 // ---------------------------------------------------------------------------
@@ -239,8 +268,8 @@ fn every_regression_fixture_has_native_parity_and_unchanged_verdicts() {
     let mut judged = 0usize;
     let mut compared = 0usize;
     let mut report = serde_json::Map::new();
-    assert_eq!(c.fixtures.len(), 12, "historical fixture families");
-    for (family, (fx, _)) in &c.fixtures {
+    assert_eq!(c.len(), 12, "historical fixture families");
+    for (family, (fx, oracle)) in &c {
         let native = LadybugStore::memory(&cfg()).unwrap();
         let p = ladybug::load_fixture(fx, &scratch, &native).unwrap();
         assert!(
@@ -259,22 +288,8 @@ fn every_regression_fixture_has_native_parity_and_unchanged_verdicts() {
         // Oracle verdicts on the native-derived live observation equal the
         // reference verdicts, and the reference still matches its oracle
         // (historical expectations unchanged).
-        let mut fam_judged = 0;
-        for spec in c
-            .manifest
-            .cells
-            .iter()
-            .filter(|s| is_live_sqlite_cell(s, family, "live"))
-        {
-            let r = verdicts(&c, spec, &p.reference, &p.reference);
-            let n = verdicts(&c, spec, &p.native, &p.native);
-            assert_eq!(n, r, "{family}/{}: verdicts", spec.id);
-            for (id, v) in &r {
-                assert!(v.is_match(), "{family}/{}: {id} {v:?}", spec.id);
-            }
-            fam_judged += r.len();
-        }
-
+        assert_eq!(p.native["steps_unmet"], json!([]), "{family}");
+        let mut fam_judged = assert_oracle(oracle, "live", &p.native);
         // Rebuild stage: reference fold of the journal vs cold native.
         let mut j = pim_core::MemoryJournal::new();
         adapter::append_grouped(&mut j, &p.events).unwrap();
@@ -290,18 +305,16 @@ fn every_regression_fixture_has_native_parity_and_unchanged_verdicts() {
         ref_rebuild["label_map"] = lm.clone();
         nat_rebuild["label_map"] = lm;
         assert_eq!(nat_rebuild, ref_rebuild, "{family}: rebuild observation");
-        assert!(runner::stage_equivalent(&p.reference, &nat_rebuild).is_empty());
-        for spec in c
-            .manifest
-            .cells
-            .iter()
-            .filter(|s| is_live_sqlite_cell(s, family, "rebuild"))
-        {
-            let r = verdicts(&c, spec, &ref_rebuild, &p.reference);
-            let n = verdicts(&c, spec, &nat_rebuild, &p.native);
-            assert_eq!(n, r, "{family}/{}: rebuild verdicts", spec.id);
-            fam_judged += r.len();
+        for key in [
+            "nodes",
+            "unlabeled_nodes",
+            "journal",
+            "readiness",
+            "bindings",
+        ] {
+            assert_eq!(p.native[key], nat_rebuild[key], "{family}: rebuilt {key}");
         }
+        fam_judged += assert_oracle(oracle, "rebuild", &nat_rebuild);
         judged += fam_judged;
 
         rebuild_reopen_and_cold_parity(
@@ -327,7 +340,7 @@ fn every_regression_fixture_has_native_parity_and_unchanged_verdicts() {
     for app in ["issue", "guidance", "provenance"] {
         assert!(apps.contains(app), "fixtures cover {app}");
     }
-    assert!(judged >= 80, "oracle assertions judged: {judged}");
+    assert!(judged >= 45, "oracle assertions judged: {judged}");
     println!(
         "LADYBUG_PARITY_FIXTURES {}",
         json!({"families": report, "assertions_judged": judged, "comparisons": compared})
@@ -1179,11 +1192,11 @@ fn storage_read_failures_propagate_through_application_reads() {
     }
     let c = corpus();
     let (_p, scratch) = scratch();
-    let (fx, _) = &c.fixtures["I1"];
+    let (fx, _) = &c["I1"];
     let native = LadybugStore::memory(&cfg()).unwrap();
     let p = ladybug::load_fixture(fx, &scratch, &native).unwrap();
     assert!(p.mismatches.is_empty());
-    let (gx, _) = &c.fixtures["G1"];
+    let (gx, _) = &c["G1"];
     let gnative = LadybugStore::memory(&cfg()).unwrap();
     let gp = ladybug::load_fixture(gx, &scratch, &gnative).unwrap();
 

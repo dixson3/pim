@@ -1,9 +1,0 @@
-540a316e3b25797fbf1ab58ffa5dd73c2724a28659c7b1cafecc6872e417493e  target/debug/build/lbug/8a5d7edb117c3a1b/out/lbug-prebuilt/latest/lib/liblbug.a
-target/debug/ladybugdb-rust-probe 22115240 bytes
-target/debug/pim_parity 25292456 bytes
-cargo:rustc-env=LBUG_PRECOMPILED_SOURCE=release:LadybugDB/ladybug/latest
-cargo:rustc-link-lib=static:+whole-archive=lbug
-cargo:rustc-link-lib=dylib=c++
-cargo:rustc-link-lib=dylib=ssl
-cargo:rustc-link-lib=dylib=crypto
-cargo:rustc-link-lib=static=lbug_rs

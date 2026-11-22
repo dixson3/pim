@@ -60,7 +60,7 @@ pub fn drive<J: Journal>(store: &mut Store<J>) -> Created {
                 Mutation::create(
                     "issue",
                     props(&[
-                        ("title", serde_json::json!("sqlite journal")),
+                        ("title", serde_json::json!("memory journal")),
                         ("priority", serde_json::json!(1)),
                     ]),
                 )
@@ -142,7 +142,7 @@ pub fn drive<J: Journal>(store: &mut Store<J>) -> Created {
                     "https://example.invalid/issue/1",
                     Some("source".into()),
                 ),
-                Mutation::ref_add(issue_a, RefKind::Path, "crates/pim-sqlite", None),
+                Mutation::ref_add(issue_a, RefKind::Path, "crates/pim-core", None),
                 Mutation::ref_add(
                     issue_b,
                     RefKind::Custom("ticket".into()),

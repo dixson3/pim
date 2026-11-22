@@ -1,7 +1,0 @@
-[package]
-name = "pim-exp003"
-version = "0.0.0"
-edition = "2024"
-[dependencies]
-pim-regression = { path = "/Users/james/workspace/dixson3/pim/crates/pim-regression" }
-serde_json = "1"

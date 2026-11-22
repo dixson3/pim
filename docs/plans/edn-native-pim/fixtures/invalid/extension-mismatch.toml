@@ -1,5 +1,0 @@
-;; N-24 unsupported_extension: valid PIM EDN content in a .toml file is refused by
-;; path-based loading; the extension never selects or overrides semantics.
-(pim {:format :pim/document :version 1 :role :definition}
-  (namespace p {:app issue}
-    (issue research {:title "Research"})))

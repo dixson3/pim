@@ -1,7 +1,0 @@
-{
-  "result": "error",
-  "error": {
-    "code": "pim-unavailable",
-    "message": "cannot import pim from /Users/james/.local/state/pim/integration-candidates/journal-authority-16c69e269889/site: No module named 'pydantic'"
-  }
-}

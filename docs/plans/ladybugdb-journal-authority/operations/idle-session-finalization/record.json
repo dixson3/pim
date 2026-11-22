@@ -1,8 +1,0 @@
-{
-  "at": "2026-11-21T05:05:09.928127+00:00",
-  "action": "runtime_session_finalization",
-  "node": "command-journal",
-  "ordinal": 2,
-  "attempt": "product:command-journal#3",
-  "reason": "ACP transcript end_turn and queueDepth=0/running=false proved completed turn; closed exact retained queue-owner session and verified process tree exited. No new attempt or native recover; current 18 hashes match. Driver now distinguishes completed persistent transport from active work."
-}

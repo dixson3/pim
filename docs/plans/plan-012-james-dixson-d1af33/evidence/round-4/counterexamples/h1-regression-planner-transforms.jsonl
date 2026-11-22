@@ -1,8 +1,0 @@
-{"variant":"baseline","exit":1}
-{"variant":"exact-missing-stream-hash","exit":2}
-{"variant":"exact-wrong-stream-hash","exit":2}
-{"variant":"live-failed-step-summary-true","exit":2}
-{"variant":"live-missing-step","exit":2}
-{"variant":"missing-label-map","exit":2}
-{"variant":"sync-erase-required-rejection","exit":2}
-{"variant":"sync-missing-operations","exit":2}

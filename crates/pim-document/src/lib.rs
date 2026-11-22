@@ -38,6 +38,7 @@ pub mod bundled;
 pub mod diag;
 pub mod edit;
 pub mod envelope;
+pub mod file_dsn;
 pub mod format;
 pub mod instance;
 pub mod lower;
@@ -55,6 +56,7 @@ pub use bundled::{BundledApp, bundled_app, bundled_apps, config_app, shipped_app
 pub use diag::{Code, Diagnostic, Pos, Related, Severity, Span, sort_diagnostics};
 pub use edit::{EditOp, EditOutcome, edit_definition};
 pub use envelope::{Envelope, Role, check_extension, read_document_path, read_envelope};
+pub use file_dsn::{FileDsnError, format_file_dsn, parse_file_dsn};
 pub use format::{format_definition, print_definition};
 pub use instance::{
     DefinitionRecord, InstanceDoc, InstanceHeader, Section, print_instance, read_instance,

@@ -8,7 +8,7 @@
 //! Since plan `ladybugdb-option-b` a bare path names a persistent LadybugDB
 //! store reached through the package's bundled owner, which a cargo test
 //! binary does not have; this napi-class roundtrip therefore names the
-//! durable Git reference backend explicitly (`git:PATH`; SQLite is retired).
+//! durable Git reference backend explicitly (`git:PATH`).
 //! The LadybugDB persistent roundtrip (owner restart + reopen) is
 //! `tests/ladybug_bindings.rs`.
 

@@ -29,9 +29,7 @@
 //!     `destination_not_empty` and `already_restored` never open it
 //!     writable, so its bytes stay unchanged. Only an empty store is opened
 //!     writable and filled in **one** native transaction (all or nothing);
-//!   - an existing **SQLite** frozen store (the pre-LadybugDB format, now
-//!     retired) is refused `unsupported` with guidance and left unchanged,
-//!     by every frozen operation; it is never opened, converted or replaced.
+//!   - a foreign file or directory is refused unchanged.
 //! * [`freeze`] restores an in-memory [`Instance`] by way of its canonical
 //!   export (so C11.6 representability is enforced, and the stored events
 //!   are exactly the ones an instance file would hold); [`freeze_file`]
@@ -42,8 +40,8 @@
 //!   use: `show`, `ready`, export). [`export_frozen`] and
 //!   [`export_frozen_definition`] export it; the instance export is
 //!   byte-identical to the document that was restored when nothing changed.
-//! * [`with_frozen`] runs one operation under the exclusive lock (the
-//!   analogue of SQLite's `BEGIN IMMEDIATE`, C10.5): catch-up of the whole
+//! * [`with_frozen`] runs one operation under the exclusive lock (C10.5):
+//!   catch-up of the whole
 //!   store, the closure check, an optional revision check, the operation
 //!   through [`Instance`] app dispatch (validation), then importing exactly
 //!   the new original events in one native transaction (never re-stamped;
@@ -223,50 +221,13 @@ pub(crate) fn attach(e: DocumentError, at: &Path) -> DocumentError {
 
 // ---- destinations -----------------------------------------------------------
 
-/// What a frozen-store path currently holds (decided from bytes only).
-enum Dest {
-    /// Nothing at the path.
-    Absent,
-    /// A pre-LadybugDB SQLite frozen store (retired: refused unchanged).
-    Sqlite,
-    /// Anything else: must be admitted as a LadybugDB store.
-    Ladybug,
-}
-
-const SQLITE_MAGIC: &[u8; 16] = b"SQLite format 3\0";
-
-fn dest_of(db: &Path) -> Dest {
-    let Ok(meta) = std::fs::symlink_metadata(db) else {
-        return Dest::Absent;
-    };
-    // Follow a symlink only to classify; admission re-checks it.
-    let file = if meta.file_type().is_symlink() {
-        std::fs::metadata(db).map(|m| m.is_file()).unwrap_or(false)
-    } else {
-        meta.is_file()
-    };
-    if file {
-        let mut head = [0u8; 16];
-        if let Ok(mut f) = std::fs::File::open(db)
-            && std::io::Read::read_exact(&mut f, &mut head).is_ok()
-            && &head == SQLITE_MAGIC
-        {
-            return Dest::Sqlite;
-        }
+/// Check the directory entry itself so dangling symlinks also go through admission.
+fn destination_exists(db: &Path) -> Result<bool, Error> {
+    match std::fs::symlink_metadata(db) {
+        Ok(_) => Ok(true),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(e) => Err(e.into()),
     }
-    Dest::Ladybug
-}
-
-/// The refusal for a retired SQLite frozen store at `db` (never opened).
-fn retired_sqlite(db: &Path) -> DocumentError {
-    Error::Unsupported(format!(
-        "frozen store {} is a pre-LadybugDB SQLite store; SQLite is retired and the file is \
-         unchanged. Export it with a pim release that still reads SQLite (`pim doc export \
-         --frozen`) and restore the exported instance into a new frozen store (`pim doc \
-         restore`)",
-        db.display()
-    ))
-    .into()
 }
 
 fn engine() -> EngineConfig {
@@ -495,20 +456,16 @@ pub fn restore_with(
         .collect();
     let mut hook = Some(before_commit);
     // Step 10.
-    match dest_of(db) {
-        Dest::Sqlite => return Err(retired_sqlite(db)),
-        Dest::Absent => {
-            let h = hook.take().expect("unused");
-            match LadybugStore::create_journal_from_events(db, &engine(), &events, |_| {
-                h().map_err(pim_ladybug::Error::Pim)
-            }) {
-                Ok(_) => return report(Outcome::Restored, db, &doc, namespace),
-                // Lost the publication race: compare with the winner below.
-                Err(pim_ladybug::Error::PathExists { .. }) => {}
-                Err(e) => return Err(store_err(e, db)),
-            }
+    if !destination_exists(db)? {
+        let h = hook.take().expect("unused");
+        match LadybugStore::create_journal_from_events(db, &engine(), &events, |_| {
+            h().map_err(pim_ladybug::Error::Pim)
+        }) {
+            Ok(_) => return report(Outcome::Restored, db, &doc, namespace),
+            // Lost the publication race: compare with the winner below.
+            Err(pim_ladybug::Error::PathExists { .. }) => {}
+            Err(e) => return Err(store_err(e, db)),
         }
-        Dest::Ladybug => {}
     }
     let out = exclusive(db, DEFAULT_BUSY_TIMEOUT, |store| {
         let export = read_frozen_export(store).map_err(|e| store_err(e, db))?;
@@ -600,14 +557,11 @@ fn frozen_doc(db: &Path, wait: Duration) -> Result<InstanceDoc, DocumentError> {
 /// assigned (`opts.replica`), but nothing done to the returned instance is
 /// written back; use [`with_frozen`] to change the store.
 pub fn open_frozen(db: &Path, opts: &ResumeOptions) -> Result<Instance, DocumentError> {
-    match dest_of(db) {
-        Dest::Sqlite => Err(retired_sqlite(db)),
-        Dest::Absent => Err(Error::NotFound(format!("frozen store {}", db.display())).into()),
-        Dest::Ladybug => {
-            let doc = frozen_doc(db, DEFAULT_BUSY_TIMEOUT)?;
-            resume_doc(doc, opts).map_err(|e| attach(e, db))
-        }
+    if !destination_exists(db)? {
+        return Err(Error::NotFound(format!("frozen store {}", db.display())).into());
     }
+    let doc = frozen_doc(db, DEFAULT_BUSY_TIMEOUT)?;
+    resume_doc(doc, opts).map_err(|e| attach(e, db))
 }
 
 /// The canonical instance export of the frozen store at `db` (C11.1).
@@ -630,12 +584,8 @@ pub fn with_frozen<T>(
     fopts: &FrozenOptions,
     f: impl FnOnce(&mut Instance) -> Result<T, DocumentError>,
 ) -> Result<(T, Committed), DocumentError> {
-    match dest_of(db) {
-        Dest::Sqlite => return Err(retired_sqlite(db)),
-        Dest::Absent => {
-            return Err(Error::NotFound(format!("frozen store {}", db.display())).into());
-        }
-        Dest::Ladybug => {}
+    if !destination_exists(db)? {
+        return Err(Error::NotFound(format!("frozen store {}", db.display())).into());
     }
     exclusive(db, fopts.busy_timeout, |store| {
         // Catch-up: the complete current store, under the exclusive lock.

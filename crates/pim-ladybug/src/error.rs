@@ -47,14 +47,6 @@ pub enum Error {
     /// unchanged.
     #[error("{path} is not a pim-ladybug store: {reason}")]
     NotAStore { path: PathBuf, reason: String },
-    /// Safe-open: the path is a SQLite database (the retired PIM backend
-    /// format). It is never reinterpreted, migrated or modified.
-    #[error(
-        "{path} is a SQLite PIM store; pim-ladybug does not open, convert or modify SQLite stores. \
-         Export its journal with a SQLite-capable pim and import the original events into a new \
-         store, or point the locator at a pim-ladybug store"
-    )]
-    SqliteStore { path: PathBuf },
     /// Safe-open: the store was written by a newer format/schema than this
     /// build supports. Refused unchanged (no downgrade).
     #[error("{path}: {what} {found} is newer than supported {supported}; refusing to open")]
@@ -202,7 +194,6 @@ impl Error {
             Error::CommitOutcomeUnknown { .. } => "commit_unknown",
             Error::UnsupportedPlatform { .. }
             | Error::NotAStore { .. }
-            | Error::SqliteStore { .. }
             | Error::NewerFormat { .. }
             | Error::UnsupportedFormat { .. }
             | Error::IncompatibleEngine { .. }
@@ -280,7 +271,6 @@ impl From<Error> for pim_core::Error {
             }
             Error::UnsupportedPlatform { .. }
             | Error::NotAStore { .. }
-            | Error::SqliteStore { .. }
             | Error::NewerFormat { .. }
             | Error::UnsupportedFormat { .. }
             | Error::IncompatibleEngine { .. }

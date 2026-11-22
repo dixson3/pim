@@ -31,6 +31,7 @@ pub mod doccmd;
 pub mod document;
 pub mod envelope;
 pub mod formula;
+pub mod graph;
 pub mod init;
 pub mod ladybug;
 pub mod node;

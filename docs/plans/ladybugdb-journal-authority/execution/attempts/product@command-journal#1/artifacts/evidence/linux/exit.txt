@@ -1,2 +1,0 @@
-command_outcome_contract exit=0
-command_authority_contract exit=0

@@ -8,10 +8,9 @@
 //! re-implemented here.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
 
 use pim_app::config;
-use pim_app::store::{GlobalArgs, OpenMode, with_journal_store};
+use pim_app::store::{GlobalArgs, with_journal_store};
 use pim_app::{Context, StoreLocator, from_value};
 use pim_core::appspec::readiness::readiness;
 use pim_core::ids::{EdgeId, Namespace, NodeId, RefId, ReplicaId};
@@ -19,7 +18,6 @@ use pim_core::{Iota, Journal, Op, Props, Store};
 use serde_json::{Value, json};
 
 use crate::fixture::{Fixture, Query, Step};
-use crate::scratch::Scratch;
 
 /// Harness/infrastructure failure (never a semantic result).
 /// (No `Display` impl on purpose: it would collide with the blanket
@@ -184,7 +182,6 @@ pub fn run_step(
     fx: &Fixture,
     step: &Step,
     labels: &mut Labels,
-    env: &Env<'_>,
 ) -> Result<StepOutcome, SetupError> {
     let Some(common) = step.common() else {
         return Ok(StepOutcome {
@@ -234,7 +231,7 @@ pub fn run_step(
                 .map_err(code_of)
         }
         Step::Read { query, .. } => {
-            result = run_query(ctx, query, labels, env).map_err(|e| format!("setup:{}", e.0))?;
+            result = run_query(ctx, query, labels).map_err(|e| format!("setup:{}", e.0))?;
             Ok(())
         }
         Step::Checkpoint { .. } | Step::SnapshotPoint { .. } => Ok(()),
@@ -321,19 +318,8 @@ fn code_of(e: pim_core::Error) -> String {
     e.code().to_string()
 }
 
-/// What a query needs beyond the context.
-pub struct Env<'a> {
-    pub scratch: &'a Scratch,
-    pub backend: &'a str,
-}
-
 /// Run a read-only query and normalize it to labels.
-pub fn run_query(
-    ctx: &mut Context,
-    q: &Query,
-    labels: &Labels,
-    env: &Env<'_>,
-) -> Result<Value, SetupError> {
+pub fn run_query(ctx: &mut Context, q: &Query, labels: &Labels) -> Result<Value, SetupError> {
     match q {
         Query::Command {
             ns,
@@ -391,33 +377,18 @@ pub fn run_query(
             let view = with_journal_store!(&ctx.handle.opened, s => config::fold(s))?;
             let spec =
                 resolve_spec(&view, ns)?.ok_or_else(|| SetupError(format!("{ns} is not bound")))?;
-            let dir = env.scratch.fresh_dir("subset")?;
             let picked: Vec<Iota> = iotas
                 .into_iter()
                 .filter(|i| copy.iter().any(|c| c == i.ns.as_str()))
                 .collect();
-            let r = match env.backend {
-                "sqlite" => {
-                    let mut j = crate::legacy_sqlite::SqliteJournal::open(dir.join("subset.db"))?;
-                    append_grouped(&mut j, &picked)?;
-                    readiness_labels(
-                        &Store::open(j, ReplicaId::new("subset"))?,
-                        &spec,
-                        ns,
-                        labels,
-                    )?
-                }
-                _ => {
-                    let mut j = pim_git::GitJournal::init_bare(dir.join("subset.git"))?;
-                    append_grouped(&mut j, &picked)?;
-                    readiness_labels(
-                        &Store::open(j, ReplicaId::new("subset"))?,
-                        &spec,
-                        ns,
-                        labels,
-                    )?
-                }
-            };
+            let mut j = pim_core::MemoryJournal::new();
+            append_grouped(&mut j, &picked)?;
+            let r = readiness_labels(
+                &Store::open(j, ReplicaId::new("subset"))?,
+                &spec,
+                ns,
+                labels,
+            )?;
             Ok(r)
         }
     }
@@ -581,41 +552,3 @@ pub fn derived_ok(i: &Iota) -> bool {
 /// Parse ids for compile-time use of the id types (silences unused imports
 /// on some cfgs).
 pub fn _ids(_: EdgeId, _: RefId) {}
-
-/// Open a Context on an explicit scratch URI; `cwd` must be inside scratch.
-///
-/// A historical `sqlite:PATH` cell (SQLite is retired from the product,
-/// which refuses that locator) runs on the harness-only reference journal
-/// [`crate::legacy_sqlite`], handed to the same `pim-app` dispatch through
-/// [`Context::with_reference`] with the same open-mode semantics the
-/// retired backend had (`Existing` admits an existing store only, `Create`
-/// creates or admits). Every other URI opens through `pim-app` as before.
-pub fn open_ctx(
-    uri: &str,
-    fx: &Fixture,
-    cwd: &Path,
-    mode: OpenMode,
-) -> Result<Context, SetupError> {
-    let loc = locator(uri, fx);
-    if let Some(raw) = uri.strip_prefix("sqlite:") {
-        let path = std::path::PathBuf::from(raw);
-        let journal = match mode {
-            OpenMode::Existing => crate::legacy_sqlite::SqliteJournal::open_existing(&path)?,
-            OpenMode::Create => {
-                if let Some(parent) = path.parent() {
-                    std::fs::create_dir_all(parent)?;
-                }
-                crate::legacy_sqlite::SqliteJournal::open(&path)?
-            }
-        };
-        let journal: pim_app::store::ReferenceJournal = Box::new(journal);
-        let store = Store::open(journal, ReplicaId::new(&fx.replica))?;
-        return Ok(Context::with_reference(
-            store,
-            pim_app::store::StoreUri::Sqlite(path),
-            &loc,
-            cwd,
-        )?);
-    }
-    Ok(Context::open(&loc, cwd, mode)?)
-}

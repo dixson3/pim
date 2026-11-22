@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Install the pim harness skill (skills/pim/) into agent skill directories.
 #
-# Default destinations (yf-beads-* pattern: a plain directory copy per harness):
+# Default destinations (one directory copy per harness):
 #   $HOME/.agents/skills  $HOME/.claude/skills  $HOME/.codex/skills
 #
 # Usage: skills/install.sh [--dest DIR]... [--force] [--dry-run]

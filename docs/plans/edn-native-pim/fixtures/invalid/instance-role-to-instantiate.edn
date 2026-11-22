@@ -1,4 +1,0 @@
-;; N-39 role_mismatch: instantiate() accepts only :definition; an :instance must be resumed.
-;; (Header-only instance; even a complete instance document is refused by instantiate.)
-(pim {:format :pim/document :version 1 :role :instance}
-  (instance {:id "00000000-0000-4000-8000-000000000000"}))

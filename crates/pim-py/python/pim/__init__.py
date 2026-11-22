@@ -148,8 +148,7 @@ def native_identity() -> dict[str, Any]:
 class Pim:
     """An open pim store over pim-app: `ladybug:DIR` (persistent, served by
     its per-store owner — the wheel's bundled, verified `pim-owner`),
-    `ladybug-memory:` (owned by this handle), or legacy `sqlite:PATH` /
-    `git:PATH`.
+    `ladybug-memory:` (owned by this handle), or `git:PATH`.
 
     Mirrors the CLI: each method returns the `data` dict of the `--json`
     envelope; failures raise `PimError(code, message)`.
@@ -208,7 +207,7 @@ class Pim:
         force: bool = False,
         by: str | None = None,
     ) -> dict[str, Any]:
-        """`pim init --app <app>` in `dir`: import `app`, bind this namespace."""
+        """Bind this namespace to a shipped app name or an EDN app at a `file:` DSN under `dir`."""
         args: dict[str, Any] = {"force": force}
         if by is not None:
             args["by"] = by

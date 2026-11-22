@@ -1,134 +1,12 @@
-//! Strict corpus schemas: manifest, logical fixtures and oracles.
-//!
-//! Everything here is pure data. Decoding rejects unknown fields
-//! (`deny_unknown_fields`), and [`crate::loader::Corpus::load`] validates
-//! references, digests and paths before any store is created.
+//! Typed schemas for the logical fixtures and their expected observations.
 
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-pub const MANIFEST_SCHEMA: &str = "pim-regression-manifest/v1";
 pub const FIXTURE_SCHEMA: &str = "pim-regression-fixture/v1";
 pub const ORACLE_SCHEMA: &str = "pim-regression-oracle/v1";
-
-/// The corpus manifest. Cells are enumerated explicitly; nothing is
-/// expanded from a Cartesian product.
-#[derive(Clone, Debug, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct Manifest {
-    pub schema: String,
-    pub corpus: String,
-    /// Relative path of the pinned source index.
-    pub source_index: FileRef,
-    pub families: Vec<Family>,
-    #[serde(default)]
-    pub streams: Vec<StreamRef>,
-    pub cells: Vec<CellSpec>,
-    pub profiles: Vec<Profile>,
-}
-
-/// A corpus file pinned by digest.
-#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
-#[serde(deny_unknown_fields)]
-pub struct FileRef {
-    pub path: String,
-    pub sha256: String,
-}
-
-#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "kebab-case")]
-pub enum FamilyClass {
-    /// Seed case executed on real backends.
-    Executable,
-    /// Executable case whose oracles calibrate current behavior plus a
-    /// distinct unsupported/target assertion set.
-    Calibration,
-    /// One individually owned upstream defect (#14–#22).
-    Defect,
-    /// Accepted-unimplemented target guard (A8/A9).
-    Guard,
-}
-
-#[derive(Clone, Debug, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct Family {
-    pub id: String,
-    pub class: FamilyClass,
-    pub title: String,
-    /// Source intent, e.g. `plan-008 S-01`.
-    pub sources: Vec<String>,
-    #[serde(default)]
-    pub fixture: Option<FileRef>,
-    #[serde(default)]
-    pub oracle: Option<FileRef>,
-    /// Upstream owner for defect families (`#17`).
-    #[serde(default)]
-    pub owner: Option<String>,
-    /// Historical record for defect families (issue snapshot, probe).
-    #[serde(default)]
-    pub historical: Option<Value>,
-}
-
-#[derive(Clone, Debug, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct StreamRef {
-    pub id: String,
-    pub iotas: FileRef,
-    pub labels: FileRef,
-    pub families: Vec<String>,
-}
-
-/// What the runner is expected to do with a cell.
-#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "kebab-case")]
-pub enum CellPlan {
-    /// Run it and evaluate the oracle.
-    Evaluate,
-    /// Deliberately not run in this profile (reason required).
-    NotRun,
-    /// Not applicable/unsupported by design (reason required).
-    Unsupported,
-    /// Accepted semantics with no implementation to run (reason required);
-    /// no runtime pass is claimed.
-    AcceptedUnimplemented,
-}
-
-#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
-#[serde(deny_unknown_fields)]
-pub struct CellSpec {
-    pub id: String,
-    pub family: String,
-    /// Assertion set evaluated by this cell (`main`, `calibration`, `target`).
-    pub set: String,
-    /// `sqlite`, `git` or `none`.
-    pub backend: String,
-    /// `library`, `cli`, `rust-facade`, `node-runtime`, `python-runtime`.
-    pub surface: String,
-    /// `live`, `reopen`, `rebuild`, `full-wal`, `replay-exact`,
-    /// `sync:<schedule>`, `admission`, `decode`, `recovery`, `record`,
-    /// `suite`.
-    pub stage: String,
-    pub mandatory: bool,
-    pub plan: CellPlan,
-    /// Required for `not-run` / `unsupported`.
-    #[serde(default)]
-    pub reason: Option<String>,
-    /// For `not-run` defect records: status of the historical measurement.
-    #[serde(default)]
-    pub historical_status: Option<String>,
-}
-
-#[derive(Clone, Debug, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct Profile {
-    pub name: String,
-    pub description: String,
-    /// Explicit required cell ids.
-    pub cells: Vec<String>,
-}
-
 // ---- fixtures --------------------------------------------------------------
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -221,7 +99,7 @@ pub enum Step {
     },
     /// Record an intermediate observation.
     Checkpoint { id: String },
-    /// Git: write a snapshot of every namespace (no-op on SQLite).
+    /// A named checkpoint in the fixture.
     SnapshotPoint { id: String },
 }
 
@@ -338,7 +216,7 @@ pub struct Assertion {
     /// assertion; only `live` for a non-final (step/checkpoint) assertion,
     /// because load-step and checkpoint scopes exist only in the live
     /// observation. A non-final assertion reaches `reopen` (probe scopes)
-    /// only by listing it here. See [`crate::loader::applies`].
+    /// only by listing it here.
     #[serde(default)]
     pub stages: Option<Vec<String>>,
     #[serde(default)]

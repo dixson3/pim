@@ -194,6 +194,7 @@ pub const GENERIC_VERBS: &[&str] = &[
     "prime",
     "formula",
     "ref",
+    "graph",
     "doc",
     "owner",
     "help",

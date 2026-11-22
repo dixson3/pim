@@ -1,14 +1,14 @@
 """plan-005 Issue 3.1 (SC5): `pim.Pim`, the envelope mirror over pim-app.
 
 Generic verbs over LadybugDB (in-process `ladybug-memory:`) and git stores
-(write, reopen, read back), the refusal of a retired `sqlite:` store, app
+(write, reopen, read back), app
 verbs (`run`), builtins and their enablement, and `PimError(code, message)`.
 """
 
 from __future__ import annotations
 
+import copy
 import json
-import pickle
 from pathlib import Path
 
 import pim
@@ -85,13 +85,8 @@ def _verbs_roundtrip(store: str) -> None:
     assert v["node"]["labels"] == ["mem", "y"]
 
 
-def test_retired_sqlite_store_is_refused(tmp_path: Path) -> None:
-    db = tmp_path / "pim.db"
-    for create in (False, True):
-        with pytest.raises(PimError) as ei:
-            open_pim(f"sqlite:{db}", create=create)
-        assert ei.value.code == "unsupported" and "SQLite" in ei.value.message
-    assert not db.exists()
+def test_verbs_roundtrip_ladybug(tmp_path: Path) -> None:
+    _verbs_roundtrip(f"ladybug:{tmp_path / 'pim.store'}")
 
 
 def test_verbs_roundtrip_git(tmp_path: Path) -> None:
@@ -107,9 +102,11 @@ def test_verbs_list_matches_methods() -> None:
 
 def test_init_and_app_verbs(tmp_path: Path) -> None:
     p = open_pim(git_store(tmp_path), cwd=tmp_path)
-    v = p.init(".", "issue")
+    source = Path(__file__).resolve().parents[3] / "apps" / "issue.app.edn"
+    (tmp_path / "my issue.edn").write_bytes(source.read_bytes())
+    v = p.init(".", "file:my%20issue.edn")
     assert v["app"] == "issue" and v["namespace"] == "work"
-    assert (tmp_path / ".pim" / "pim.toml").is_file()
+    assert (tmp_path / ".pim" / "pim.json").is_file()
     assert p.app_show({"app": "issue"})["app"]["name"] == "issue"
     p.app_bind({"ns": "other", "app": "issue"})
     names = json.dumps(p.namespace_list())
@@ -193,7 +190,7 @@ def test_errors(tmp_path: Path) -> None:
     err = ei.value
     assert err.code == "not_found"
     assert str(err) == f"[not_found] {err.message}"
-    clone = pickle.loads(pickle.dumps(err))
+    clone = copy.deepcopy(err)
     assert (clone.code, clone.message) == (err.code, err.message)
 
     # Missing store without `create`.

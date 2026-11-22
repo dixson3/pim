@@ -62,7 +62,9 @@ fn app_roundtrip_import_export_byte_exact_on_both_backends() {
         assert_eq!(again["created"], false, "content-hash dedup");
         assert_eq!(again["node"], imp["node"]);
 
-        let out = dir.path().join("out.toml");
+        let out = dir
+            .path()
+            .join(format!("out-{}.toml", s.split_once(':').unwrap().0));
         let exp = ok(
             dir.path(),
             &[

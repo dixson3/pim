@@ -21,7 +21,6 @@
 //!   refusal, identical restored chain, legacy stores refused unchanged;
 //! * explicit formats: `--legacy-native` stores and `git:` journals keep
 //!   their behaviour (no receipt, never the private command journal);
-//!   retired `sqlite:` is refused unchanged;
 //! * `pim doc freeze` creates a journal-authority store with one import
 //!   command.
 //!
@@ -563,7 +562,7 @@ fn owner_backup_and_restore_preserve_the_exact_chain() {
 // ---- explicit formats ---------------------------------------------------------------
 
 #[test]
-fn explicit_legacy_git_and_sqlite_keep_their_behaviour() {
+fn explicit_native_and_git_stores_keep_their_behaviour() {
     let env = Env::new();
     let proj = env.dir("p5");
 
@@ -622,21 +621,6 @@ fn explicit_legacy_git_and_sqlite_keep_their_behaviour() {
     assert!(git.join("HEAD").is_file());
     assert!(!git.join(pim_git::authority::MARKER_FILE).exists());
     assert!(LadybugStore::journal_head_at(&git).is_err());
-
-    // Retired SQLite: refused, file unchanged.
-    let db = env.root.join("old.db");
-    std::fs::write(&db, b"SQLite format 3\0rest").unwrap();
-    let (code, _, _) = env.err(
-        &proj,
-        &[
-            "--store",
-            &format!("sqlite:{}", db.display()),
-            "node",
-            "list",
-        ],
-    );
-    assert_eq!(code, "unsupported");
-    assert_eq!(std::fs::read(&db).unwrap(), b"SQLite format 3\0rest");
 
     // `owner init` defaults to journal authority; `--journal` is accepted.
     let j1 = env.store("j1");

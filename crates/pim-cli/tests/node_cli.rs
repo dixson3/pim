@@ -56,7 +56,7 @@ fn store(backend: Backend, app: Option<&str>) -> tempfile::TempDir {
         args.extend(["--app", a]);
     }
     // Git is explicit now (implicit discovery inside a Git repository
-    // selects the shared LadybugDB store); `init` records it in pim.toml.
+    // selects the shared LadybugDB store); `init` records it in pim.json.
     if let Backend::Git = backend {
         args.extend(["--store", "git:."]);
     }

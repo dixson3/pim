@@ -1,9 +1,0 @@
-{
-  "accepted_files_verified_in_index": 1901,
-  "cargo_check": "pass",
-  "cargo_fmt": "pass",
-  "tutorial_cli_calls": 44,
-  "tutorial_owner_shutdown": "pass",
-  "new_python_lsp_errors": 0,
-  "whitespace_exception": "docs/pim-edn/examples/walkthrough.out: existing accepted output fixture kept byte-identical"
-}

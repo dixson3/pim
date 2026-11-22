@@ -1,5 +1,4 @@
-//! Shared test helpers. Fixtures are byte-identical copies of
-//! docs/plans/edn-native-pim/fixtures (checked in `fixtures_integrity.rs`).
+//! Shared helpers for the byte-pinned document fixtures.
 #![allow(dead_code)]
 
 use pim_document::{AppCatalog, Compiled, Diagnostic, compile_definition};

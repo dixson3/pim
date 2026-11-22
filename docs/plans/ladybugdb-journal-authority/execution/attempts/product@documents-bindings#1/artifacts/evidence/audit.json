@@ -1,7 +1,0 @@
-{
-  "failures": [],
-  "package_evidence": {
-    "aarch64-apple-darwin": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b/.authority-evidence/documents-bindings/attempt-1/packages-macos-run2",
-    "x86_64-unknown-linux-gnu": "/Users/james/workspace/dixson3/pim-ladybugdb-option-b/.authority-evidence/documents-bindings/attempt-1/packages-linux/evidence"
-  }
-}

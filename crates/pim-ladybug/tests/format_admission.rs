@@ -1,5 +1,5 @@
 //! format_admission: current-format safety is decided before any writable
-//! native open. Absent, empty, foreign, SQLite, bare-native, scaffold,
+//! native open. Absent, empty, foreign, bare-native, scaffold,
 //! truncated, corrupt, newer, incompatible-engine, inconsistent and
 //! symlink-aliased inputs are refused and left byte-for-byte unchanged;
 //! creation publishes atomically without clobbering; a valid store opens
@@ -265,15 +265,13 @@ fn foreign_files_and_directories_are_refused_unchanged() {
 }
 
 #[test]
-fn sqlite_store_is_refused_with_an_actionable_message() {
+fn foreign_file_is_refused_as_a_store_directory() {
     let dir = tempfile::tempdir().unwrap();
     let db = dir.path().join("pim.db");
-    let mut bytes = b"SQLite format 3\0".to_vec();
+    let mut bytes = b"unrelated application data".to_vec();
     bytes.resize(4096, 0);
     fs::write(&db, &bytes).unwrap();
-    let err = refused_unchanged(&db, &db, |e| matches!(e, Error::SqliteStore { .. }));
-    let msg = err.to_string();
-    assert!(msg.contains("SQLite") && msg.contains("import"), "{msg}");
+    let err = refused_unchanged(&db, &db, |e| matches!(e, Error::NotAStore { .. }));
     assert_eq!(pim_core::Error::from(err).code(), "unsupported");
 }
 

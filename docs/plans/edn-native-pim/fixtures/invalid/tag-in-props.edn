@@ -1,4 +1,0 @@
-;; N-12 unsupported_construct (tag): no tagged literals in v1, including #inst/#uuid.
-(pim {:format :pim/document :version 1 :role :definition}
-  (namespace p {:app issue}
-    (issue research {:title "Research" :due #inst "2026-12-01T00:00:00Z"})))

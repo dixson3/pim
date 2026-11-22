@@ -18,8 +18,9 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
     name = "pim",
     version,
     about = "pim: agent memory system",
-    after_help = "Global options may appear anywhere. The store resolves --store -> .pim/pim.toml -> \
-the enclosing git repository -> .pim/pim.db; the namespace --namespace -> .pim/pim.toml -> \
+    after_help = "Global options may appear anywhere. The store resolves --store -> .pim/pim.json -> \
+ladybug:<git-common-dir>/pim/store inside Git or ladybug:<cwd>/.pim/store outside Git. \
+The namespace resolves --namespace -> .pim/pim.json -> \
 the store's default. A namespace bound to an app (pim init / pim app bind) validates writes \
 and adds that app's verbs to this list. Run `pim prime` for the full primer."
 )]
@@ -41,6 +42,9 @@ enum Command {
     Status,
     /// Create the store, import and bind an app, set the default namespace.
     Init(init::InitArgs),
+    /// Export or import a graph through a local EDN file DSN.
+    #[command(subcommand)]
+    Graph(GraphCommand),
     /// Generic node verbs: create, show, update, close, reopen, rm, list.
     Node(node::NodeArgs),
     /// Edges between nodes: add, rm, list.
@@ -69,6 +73,14 @@ enum Command {
     Owner(pim_owner::cli::OwnerCmd),
 }
 
+#[derive(Debug, Subcommand)]
+enum GraphCommand {
+    /// Write the store's graph to a new EDN file.
+    Export { file_dsn: String },
+    /// Load a graph from an EDN file.
+    Import { file_dsn: String },
+}
+
 #[derive(Debug, Serialize)]
 struct StatusData {
     version: &'static str,
@@ -93,6 +105,22 @@ fn run(command: &Command, global: &store::GlobalArgs) -> pim_core::Result<Outcom
             Ok(Outcome {
                 note: None,
                 human: format!("pim {VERSION} (schema_version {SCHEMA_VERSION})"),
+                envelope: Envelope::success(data),
+            })
+        }
+        Command::Graph(command) => {
+            let (GraphCommand::Export { file_dsn } | GraphCommand::Import { file_dsn }) = command;
+            let cwd = cwd()?;
+            let path = pim_document::parse_file_dsn(file_dsn)
+                .map_err(|e| pim_core::Error::InvalidArgs(e.to_string()))?;
+            let path = cwd.join(path);
+            let (data, human) = match command {
+                GraphCommand::Export { .. } => pim_app::graph::export(global, &cwd, &path)?,
+                GraphCommand::Import { .. } => pim_app::graph::import(global, &cwd, &path)?,
+            };
+            Ok(Outcome {
+                note: None,
+                human,
                 envelope: Envelope::success(data),
             })
         }
@@ -315,9 +343,7 @@ fn main() -> ExitCode {
             if err.kind() == ErrorKind::InvalidSubcommand
                 && let Some(name) = &sub
             {
-                // A store the resolver refuses outright (a retired SQLite
-                // locator, an implicit Git journal holding history) is that
-                // refusal, not an unknown verb: report it as itself.
+                // Report a refused store locator before reporting an unknown verb.
                 if let Some(refusal) = refused_store(&global) {
                     return emit(outcome_of(Err(refusal)), wants_json);
                 }

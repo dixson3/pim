@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calculator</title>
+<style>
+:root { font: 110% Inter, system-ui, sans-serif; color: #192c30; background: #edf4ef }
+main { margin: 12vh auto; padding: 2rem; max-width: 27rem; background: white; border-radius: 1rem }
+form { display: grid; gap: .8rem } label { display: grid; gap: .3rem }
+input, select, button { font: inherit; padding: .6rem } button { background: #174d44; color: white; border: 0 }
+output { font-size: 1.5rem; overflow-wrap: anywhere }
+</style>
+<main><h1>Calculator</h1><form>
+<label>First number<input name="a" type="number" step="any" value="6" required></label>
+<label>Operation<select name="op"><option value="add">Add</option><option value="divide">Divide</option></select></label>
+<label>Second number<input name="b" type="number" step="any" value="3" required></label>
+<button>Calculate</button><output aria-live="polite"></output></form></main>
+<script type="module">
+import { calculate } from './calculator.mjs';
+const form = document.querySelector('form');
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  const { a, op, b } = form.elements;
+  const out = form.querySelector('output');
+  try { out.value = calculate(a.valueAsNumber, op.value, b.valueAsNumber); }
+  catch (err) { out.value = err.message; }
+});
+</script></html>

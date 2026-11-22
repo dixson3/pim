@@ -1,2 +1,0 @@
-#!/bin/sh
-echo "$0 $*" >> /tmp/p012-h2f.gtxH/sentinel/pre-push

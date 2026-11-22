@@ -1,9 +1,0 @@
-{
-  "at": "2026-11-21T04:56:16.218231+00:00",
-  "action": "operational_recovery",
-  "node": "command-journal",
-  "ordinal": 1,
-  "from_attempt": "product:command-journal#2",
-  "reason": "Missing native submission/check execution, runtime repaired; no product changes or budget reset",
-  "native_revision": 49
-}

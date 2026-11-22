@@ -1255,10 +1255,10 @@ fn no_dual_authority_after_freeze() {
     assert_eq!(snapshot(&db), before);
 }
 
-/// Foreign, empty, symlinked and SQLite destinations follow safe-open: a
+/// Foreign, empty and symlinked destinations follow safe-open: a
 /// directory that is not a store and an empty directory are refused
 /// unchanged; a symlink alias reaches the same store (already restored);
-/// a legacy SQLite frozen store (SQLite is retired) is refused unchanged
+/// a regular file is refused unchanged
 /// by restore, open, export and frozen operations.
 #[test]
 fn restore_destination_kinds() {
@@ -1286,12 +1286,11 @@ fn restore_destination_kinds() {
     );
 
     let legacy = dir.path().join("legacy.db");
-    let mut old = b"SQLite format 3\0".to_vec();
+    let mut old = b"foreign application data".to_vec();
     old.extend(std::iter::repeat_n(0x5a, 4080));
     std::fs::write(&legacy, &old).unwrap();
     let e = frozen::restore(&bytes, &legacy).unwrap_err();
     assert_eq!(surface::error_code(&e), "unsupported", "{e}");
-    assert!(e.to_string().contains("SQLite"), "{e}");
     let e = frozen::export_frozen(&legacy).unwrap_err();
     assert_eq!(surface::error_code(&e), "unsupported", "{e}");
     assert!(frozen::open_frozen(&legacy, &ropts("r")).is_err());

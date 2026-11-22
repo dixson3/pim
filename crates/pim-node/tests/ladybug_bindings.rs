@@ -9,8 +9,7 @@
 //!   with its own replica and actor, and share one owner process; independent
 //!   stores get independent owners;
 //! * a missing / tampered / older bundled owner, or an old package manifest,
-//!   is refused before anything is created; a legacy SQLite file is refused
-//!   unchanged.
+//!   is refused before anything is created. Unrelated files remain unchanged.
 //!
 //! Real owner processes in an isolated runtime; owned temporary stores only.
 
@@ -313,35 +312,18 @@ fn missing_or_mismatched_bundled_owners_are_refused_before_open() {
 }
 
 #[test]
-fn legacy_sqlite_file_is_refused_unchanged() {
+fn foreign_file_is_refused_unchanged() {
     let dir = tmpdir();
-    let db = dir.path().join("legacy.db");
-    // A pre-retirement SQLite journal (header magic; SQLite is retired).
-    let mut legacy = b"SQLite format 3\0".to_vec();
-    legacy.extend(std::iter::repeat_n(0x5a, 4080));
-    std::fs::write(&db, &legacy).unwrap();
-    // The explicit retired locator is refused too, before anything opens.
-    let e = err_text(Facade::open(
-        &format!("sqlite:{}", db.display()),
-        None,
-        None,
-    ));
-    assert!(
-        e.starts_with("[unsupported]") && e.contains("SQLite"),
-        "{e}"
-    );
-    let before = std::fs::read(&db).unwrap();
+    let db = dir.path().join("foreign.db");
+    let before = b"unrelated application data";
+    std::fs::write(&db, before).unwrap();
     let e = err_text(Facade::open_with(
         db.to_str().unwrap(),
         None,
         None,
         Some(bundle()),
     ));
-    eprintln!("legacy refusal: {e}");
-    assert!(
-        e.starts_with("[unsupported]") && e.contains("SQLite"),
-        "{e}"
-    );
+    assert!(e.starts_with("[unsupported]"), "{e}");
     assert_eq!(std::fs::read(&db).unwrap(), before, "bytes unchanged");
     assert_eq!(owner_pid(&db), None);
 }

@@ -3,13 +3,9 @@
 #   * the CLI      `pim --json ...`            with PIM_ACTOR=parity
 #   * Node         `node -e` on pim.node       with {actor: "parity"}
 #   * Python       `uv run python` on the wheel with actor="parity"
-# each against its own explicit temp Git store `git:<dir>/.pim/pim.git`
-# (SQLite, which this harness used before, is retired; an explicit durable
-# store keeps the three sides' `init` local-config behaviour identical and
-# needs no owner process), then masks run-specific values and diffs the
-# `data` (or `error`) streams. Exit 0 iff all three are identical. The
-# owner-served LadybugDB path across CLI/Node/Python is exercised by
-# scripts/check-ladybug-packages.sh.
+# each against its own explicit temp Ladybug store `ladybug:<dir>/.pim/store`
+# Each store has an owner. Cross-client access to one shared owner is
+# exercised by scripts/check-ladybug-packages.sh.
 #
 # Inputs are built first: `cargo build -p pim-cli`, `npm ci && npm run build`
 # in crates/pim-node (-> crates/pim-node/pim.node), and
@@ -53,8 +49,16 @@ command -v jq >/dev/null 2>&1 || fail "jq is required"
 command -v node >/dev/null 2>&1 || fail "node is required"
 command -v uv >/dev/null 2>&1 || fail "uv is required"
 
-tmp="$(mktemp -d)"
-trap 'rm -rf "$tmp"' EXIT
+tmp="$(mktemp -d /tmp/pim-parity.XXXXXX)"
+export PIM_OWNER_RUNTIME_DIR="$tmp/rt" PIM_OWNER_STATE_DIR="$tmp/state"
+cleanup() {
+  local store
+  for store in "$tmp"/{cli,node,py}/{work,prov}/.pim/store; do
+    if [[ -d "$store" ]]; then "$pim" owner stop --store-dir "$store" >/dev/null 2>&1 || true; fi
+  done
+  rm -rf "$tmp"
+}
+trap cleanup EXIT
 
 # ---- build inputs -----------------------------------------------------------
 # quietly LABEL CMD... : run a build step, showing its log only on failure.
@@ -73,6 +77,10 @@ addon="$root/crates/pim-node/pim.node"
 quietly pim-py env -u VIRTUAL_ENV uv run -q crates/pim-py/scripts/build_native.py
 site="$(tail -1 "$tmp/build.log")"
 [ -d "$site/pim" ] || fail "build_native.py printed no wheel dir ($site)"
+# The local addon needs the same verified owner bundle as the local wheel.
+mkdir "$tmp/addon"
+cp "$addon" "$site/pim/pim-owner" "$site/pim/pim-owner.manifest.json" "$tmp/addon/"
+addon="$tmp/addon/pim.node"
 
 pyrun() {
   env -u VIRTUAL_ENV PYTHONPATH="$site" \
@@ -91,7 +99,7 @@ cli_side() {
   emit() {
     local step="$1" dir="$2"
     shift 2
-    j="$(cd "$dir" && env -u PIM_STORE -u PIM_NAMESPACE PIM_ACTOR=parity "$pim" --json --store "git:$dir/.pim/pim.git" "$@" || true)"
+    j="$(cd "$dir" && env -u PIM_STORE -u PIM_NAMESPACE PIM_ACTOR=parity "$pim" --json --store "ladybug:$dir/.pim/store" "$@" || true)"
     printf '%s' "$j" | jq -e 'type == "object" and has("ok")' >/dev/null ||
       fail "cli step $step: not an envelope: $j"
     printf '%s' "$j" | jq -c --arg step "$step" \
@@ -126,7 +134,7 @@ const { Pim } = require(process.env.PARITY_ADDON);
 const base = process.env.PARITY_BASE;
 const spec = process.env.PARITY_GATE_SPEC;
 const out = [];
-const open = (dir) => Pim.open(`git:${path.join(dir, '.pim', 'pim.git')}`, null,
+const open = (dir) => Pim.open(`ladybug:${path.join(dir, '.pim', 'store')}`, null,
   { actor: 'parity', create: true, cwd: dir });
 const emit = (step, f) => {
   try {
@@ -178,7 +186,7 @@ spec = os.environ["PARITY_GATE_SPEC"]
 out = []
 
 def open_(d):
-    return pim.Pim(f"git:{d / '.pim' / 'pim.git'}", None, actor="parity", create=True, cwd=d)
+    return pim.Pim(f"ladybug:{d / '.pim' / 'store'}", None, actor="parity", create=True, cwd=d)
 
 def emit(step, f):
     try:

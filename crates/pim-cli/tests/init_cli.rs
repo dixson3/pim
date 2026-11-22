@@ -42,18 +42,20 @@ fn init_creates_and_binds() {
     assert_eq!(d["bound"], true);
     assert!(d["store"].as_str().unwrap().starts_with("ladybug:"), "{d}");
     assert!(dir.path().join(".pim/store").is_dir());
-    assert!(!dir.path().join(".pim/pim.db").exists(), "no SQLite store");
-    let cfg = std::fs::read_to_string(dir.path().join(".pim/pim.toml")).unwrap();
-    assert!(cfg.contains("store = \"ladybug:.pim/store\""), "{cfg}");
+    let cfg = std::fs::read_to_string(dir.path().join(".pim/pim.json")).unwrap();
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&cfg).unwrap()["store"],
+        "ladybug:.pim/store"
+    );
 
-    // No flags needed afterwards: pim.toml + settings.default_namespace.
+    // No flags needed afterwards: pim.json + settings.default_namespace.
     let list = ok(dir.path(), &["namespace", "list"]);
     let ns = &list["namespaces"][0];
     assert_eq!(ns["namespace"], "local");
     assert_eq!(ns["app"], "issue");
     assert_eq!(ns["default"], true);
 
-    // Also resolvable from a subdirectory (pim.toml is found upward).
+    // Also resolvable from a subdirectory (pim.json is found upward).
     let sub = dir.path().join("deep/er");
     std::fs::create_dir_all(&sub).unwrap();
     assert_eq!(ok(&sub, &["app", "list"])["apps"][0]["name"], "issue");
@@ -93,8 +95,8 @@ fn init_in_git_repo_uses_the_shared_ladybug_store() {
         "the Git common directory's shared store: {d}"
     );
     assert_eq!(d["namespace"], "rules");
-    // Rediscovered from every worktree: no per-worktree pim.toml is written.
-    assert!(!dir.path().join(".pim/pim.toml").exists());
+    // Rediscovered from every worktree: no per-worktree pim.json is written.
+    assert!(!dir.path().join(".pim/pim.json").exists());
     assert!(dir.path().join(".git/pim/store").is_dir());
     let list = ok(dir.path(), &["namespace", "list"]);
     assert_eq!(list["namespaces"][0]["app"], "guidance");
@@ -125,8 +127,11 @@ fn init_with_explicit_git_store_stays_git() {
         ],
     );
     assert!(d["store"].as_str().unwrap().starts_with("git:"), "{d}");
-    let cfg = std::fs::read_to_string(dir.path().join(".pim/pim.toml")).unwrap();
-    assert!(cfg.contains("store = \"git:.\""), "{cfg}");
+    let cfg = std::fs::read_to_string(dir.path().join(".pim/pim.json")).unwrap();
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&cfg).unwrap()["store"],
+        "git:."
+    );
     let list = ok(dir.path(), &["namespace", "list"]);
     assert_eq!(list["namespaces"][0]["app"], "guidance");
     assert!(

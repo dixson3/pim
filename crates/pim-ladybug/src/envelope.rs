@@ -29,9 +29,8 @@
 //! 1. Absent path → [`Error::Absent`]. A symlinked store *root* is resolved
 //!    to its canonical directory (reported; the owner runtime keys
 //!    ownership on the canonical path).
-//! 2. A regular file at the store path: SQLite (`"SQLite format 3\0"`) →
-//!    [`Error::SqliteStore`] (actionable; never reinterpreted); a bare
-//!    LadybugDB file or anything else → [`Error::NotAStore`].
+//! 2. A regular file at the store path, including a bare LadybugDB file,
+//!    yields [`Error::NotAStore`].
 //! 3. A directory without an envelope → [`Error::NotAStore`] (empty or
 //!    foreign directory).
 //! 4. Envelope, database and WAL must be regular files, not symlinks
@@ -212,8 +211,6 @@ pub const MAX_ENVELOPE_BYTES: u64 = 64 * 1024;
 pub const PAGE_SIZE: u64 = 4096;
 /// LadybugDB database file magic.
 pub const LBUG_MAGIC: &[u8; 4] = b"LBUG";
-/// SQLite database file magic.
-pub const SQLITE_MAGIC: &[u8; 16] = b"SQLite format 3\0";
 
 /// The envelope (`pim-store.json`).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -346,12 +343,7 @@ pub fn inspect(path: &Path) -> Result<Admitted> {
     };
     let cmeta = fs::metadata(&canonical).map_err(io(&canonical))?;
     if cmeta.is_file() {
-        let head = read_prefix(&canonical, 16)?;
-        if head.as_slice() == SQLITE_MAGIC {
-            return Err(Error::SqliteStore {
-                path: path.to_path_buf(),
-            });
-        }
+        let head = read_prefix(&canonical, LBUG_MAGIC.len())?;
         let reason = if head.starts_with(LBUG_MAGIC) {
             "a bare LadybugDB database file (no PIM envelope)".to_string()
         } else {

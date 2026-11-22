@@ -1,7 +1,0 @@
-{
-  "checkedAt": "2026-10-29T00:54:52.749549+00:00",
-  "command": "bd list --all --type gate --json",
-  "gateCount": 28,
-  "nonClosed": [],
-  "scopeNote": "Historical gate beads only; future scoping plans still need explicit operator approval."
-}

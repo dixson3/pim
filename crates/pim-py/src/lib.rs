@@ -11,8 +11,7 @@
 //!
 //! * [`Pim`] — the envelope mirror over `pim_node::facade::Pim` (plan-005
 //!   Epic 3): generic verbs, app commands and builtins against `ladybug:`,
-//!   `ladybug-memory:` and `git:` stores (a retired `sqlite:` store is
-//!   refused unchanged), each
+//!   `ladybug-memory:` and `git:` stores, each
 //!   returning the CLI's `--json` `data` as JSON text.
 //! * [`Store`] — the original low-level API over `pim_node::Facade`.
 //!
@@ -237,8 +236,7 @@ impl Pim {
 #[pymethods]
 impl Pim {
     /// Open `store` (`ladybug:DIR` = persistent, owner-served;
-    /// `ladybug-memory:` = owned by this handle; `git:PATH`; a retired
-    /// `sqlite:PATH` is refused unchanged;
+    /// `ladybug-memory:` = owned by this handle; `git:PATH`;
     /// `""` = discover from `cwd`) on `namespace`. A persistent store
     /// auto-starts the wheel's bundled, verified owner when none is live. `opts_json` is the `OpenOpts` object
     /// (`actor`, `raw`, `cwd`, `replica`, `create`).

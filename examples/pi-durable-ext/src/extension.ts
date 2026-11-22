@@ -1,5 +1,5 @@
 // pim as a pi-durable extension: one `pim_query` tool backed by the
-// napi-rs binding (crates/pim-node) over a SQLite pim store.
+// napi-rs binding (crates/pim-node) over a Ladybug store.
 //
 // Shape follows jhonsfran/pi-durable-memory (src/pi/extension.ts):
 // a factory `createPimExtension(options)` returning `defineExtension({...})`

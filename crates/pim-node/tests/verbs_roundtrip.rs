@@ -1,9 +1,8 @@
 //! plan-005 Issue 2.1: the generic verbs through the `#[napi] class Pim`
 //! (called as plain Rust; JS value conversion is only in the N-API glue),
 //! over a git store (the EXP-002 template: write, reopen, read back from the
-//! journal), plus the `[code] message` error shape and the refusal of a
-//! retired `sqlite:` locator. (The owner-served LadybugDB roundtrip, which
-//! needs the bundled owner, is `tests/ladybug_bindings.rs`.)
+//! journal), plus the `[code] message` error shape. The owner-served
+//! LadybugDB roundtrip is in `tests/ladybug_bindings.rs`.
 
 use pim_node::{OpenOptions, Pim};
 use serde_json::{Value, json};
@@ -93,22 +92,19 @@ fn verbs_roundtrip_on(store: &str) {
 }
 
 #[test]
-fn verbs_refuse_a_retired_sqlite_locator() {
+fn verbs_refuse_an_unknown_scheme() {
     let dir = tempfile::tempdir().unwrap();
     let db = dir.path().join("pim.db");
     for create in [false, true] {
         let e = match Pim::open(
-            format!("sqlite:{}", db.display()),
+            format!("unknown:{}", db.display()),
             Some("work".into()),
             opts(create),
         ) {
             Err(e) => e.reason.clone(),
-            Ok(_) => panic!("a sqlite: locator must be refused"),
+            Ok(_) => panic!("an unknown locator must be refused"),
         };
-        assert!(
-            e.starts_with("[unsupported]") && e.contains("SQLite"),
-            "{e}"
-        );
+        assert!(e.starts_with("[invalid_args]"), "{e}");
     }
     assert!(!db.exists(), "nothing created");
 }
@@ -128,11 +124,20 @@ fn verbs_roundtrip_init_and_app() {
     let dir = tempfile::tempdir().unwrap();
     let store = format!("git:{}", dir.path().join("pim.git").display());
     let mut pim = Pim::open(store, Some("work".into()), opts(true)).unwrap();
+    std::fs::write(
+        dir.path().join("my issue.edn"),
+        include_bytes!("../../../apps/issue.app.edn"),
+    )
+    .unwrap();
     let v = pim
-        .init(dir.path().display().to_string(), "issue".into(), None)
+        .init(
+            dir.path().display().to_string(),
+            "file:my%20issue.edn".into(),
+            None,
+        )
         .unwrap();
     assert_eq!(v["app"], "issue", "{v}");
-    assert!(dir.path().join(".pim/pim.toml").is_file());
+    assert!(dir.path().join(".pim/pim.json").is_file());
 
     let v = pim.app_show(json!({"app": "issue"})).unwrap();
     assert_eq!(v["app"]["name"], "issue", "{v}");

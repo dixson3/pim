@@ -1,24 +1,19 @@
 // Drives a real pi-durable Harness (MemoryStorage + faux model provider) that
-// calls `pim_query`; the tool hits a file-backed SQLite pim store through the
+// calls `pim_query`; the tool queries a Ladybug store through the
 // napi-rs addon. Pattern from jhonsfran/pi-durable-memory test/pi.test.ts.
 
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { createModels, fauxAssistantMessage, fauxProvider, fauxText, fauxToolCall } from "@earendil-works/pi-ai";
 import { createRegistry, Harness, MemoryStorage } from "@earendil-works/pi-durable";
-import { afterAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { createPimExtension, loadPim } from "../src/extension.ts";
 
 const context = BACKGROUND_CONTEXT;
 const addon = process.env.PIM_NODE_ADDON ?? join(import.meta.dirname, "..", "pim.node");
 const { PimStore } = loadPim(addon);
-const dir = mkdtempSync(join(tmpdir(), "pim-ext-"));
-afterAll(() => rmSync(dir, { recursive: true, force: true }));
-
 async function setup() {
-	const store = PimStore.open(join(dir, `pim-${Math.random()}.db`));
+	const store = PimStore.open(":memory:");
 	const a = store.create("issue", { title: "wire pim into pi-durable" });
 	store.create("rule", { title: "never push without approval" });
 	store.apply([{ target: a, by: "agent", op: { op: "label_add", label: "embedding" } }]);

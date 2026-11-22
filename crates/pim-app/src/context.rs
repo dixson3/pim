@@ -122,8 +122,7 @@ impl Context {
 
     /// Wrap a caller-supplied reference journal: the same verb, command and
     /// builtin dispatch over [`Opened::Reference`]. For regression oracles
-    /// only (e.g. the H0 harness's historical SQLite reader, which no
-    /// shipped crate links). Nothing is discovered; `uri` is only the label
+    /// only. Nothing is discovered; `uri` is only the label
     /// reported as the envelope `store`, never opened.
     pub fn with_reference(
         store: pim_core::Store<store::ReferenceJournal>,

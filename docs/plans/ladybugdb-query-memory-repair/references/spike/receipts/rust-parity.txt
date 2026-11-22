@@ -1,4 +1,0 @@
-PASS in-memory journal roundtrip: 28 exact original Iotas across 2 namespaces; full Projection equality including private merge metadata and incoming-edge index
-PASS disk reopen journal roundtrip: 28 exact original Iotas across 2 namespaces; full Projection equality including private merge metadata and incoming-edge index
-PASS pim-core journal serialization/replay parity; elapsed_seconds=0.191789
-LIMIT: this does not prove Ladybug-native materializer equivalence, concurrency, or crash durability

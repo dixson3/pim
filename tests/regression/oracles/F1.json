@@ -14,7 +14,7 @@
       "source": [
         "plan-008 S-11",
         "plan-008 S-56",
-        "pim-sqlite/tests/journal.rs transactional rejection",
+        "rejected batch leaves the journal unchanged",
         "ADR 0001"
       ],
       "description": "the whole batch is rejected with zero appended effects",
@@ -43,7 +43,7 @@
       "source": [
         "plan-008 S-11",
         "plan-008 S-56",
-        "pim-sqlite/tests/journal.rs transactional rejection"
+        "rejected batch leaves the journal unchanged"
       ],
       "description": "no node from the rejected batch exists",
       "at": "final",
@@ -61,7 +61,7 @@
       "source": [
         "plan-008 S-11",
         "plan-008 S-56",
-        "pim-sqlite/tests/journal.rs transactional rejection"
+        "rejected batch leaves the journal unchanged"
       ],
       "description": "journal and projection after the rejection equal those before it",
       "at": "after",

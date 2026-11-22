@@ -64,7 +64,7 @@ pub struct OpenOpts {
     /// Working directory (discovery, relative paths, gate commands);
     /// default: the process's current directory.
     pub cwd: Option<PathBuf>,
-    /// Replica id stamped on new iotas (default: `.pim/pim.toml`, else `local`).
+    /// Replica id stamped on new iotas (default: `.pim/pim.json`, else `local`).
     pub replica: Option<String>,
     /// Create the store if it is missing (`OpenMode::Create`); otherwise a
     /// missing store is `not_found`.
@@ -145,8 +145,7 @@ pub struct Pim {
 impl Pim {
     /// Open the store `store` (as `--store`: `ladybug:DIR` = a persistent
     /// LadybugDB store served by its per-store owner, `ladybug-memory:` =
-    /// a store owned by this handle, `git:PATH`; a retired `sqlite:PATH` is
-    /// refused unchanged; empty =
+    /// a store owned by this handle, `git:PATH` = the Git backend, empty =
     /// discover from `cwd` like the CLI) on `namespace` (default: the
     /// store's default namespace).
     ///
@@ -230,9 +229,9 @@ impl Pim {
     }
 
     /// `pim init --app <app>` in `dir` (relative to the handle's `cwd`):
-    /// import `app` (a shipped name or a spec file under `dir`), create and
+    /// import `app` (a shipped name or a `file:` DSN for an EDN app definition under `dir`), create and
     /// bind the handle's namespace and make it the default; writes
-    /// `.pim/pim.toml` under `dir`. `args` = `{force?: bool, by?: string}`.
+    /// `.pim/pim.json` under `dir`. `args` = `{force?: bool, by?: string}`.
     pub fn init(&mut self, dir: &str, app: &str, args: Value) -> Result<Value> {
         let args: InitArgs = from_value(args)?;
         let dir = absolutize(Path::new(dir), &self.cx.cwd);

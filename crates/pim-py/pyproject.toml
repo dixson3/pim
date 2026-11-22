@@ -21,6 +21,11 @@ dev = ["pytest", "maturin"]
 # incremental cargo build) and puts it first on sys.path.
 package = false
 
+[tool.pyright]
+extraPaths = ["python"]
+venvPath = "."
+venv = ".venv"
+
 [tool.maturin]
 python-source = "python"
 module-name = "pim._native"
