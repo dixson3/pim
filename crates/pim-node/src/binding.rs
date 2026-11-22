@@ -140,7 +140,7 @@ pub struct Pim {
 #[napi]
 impl Pim {
     /// Open `store` (`ladybug:DIR` = persistent, owner-served;
-    /// `ladybug-memory:` = owned by this handle; `git:PATH`;
+    /// `ladybug-memory:` = owned by this handle; `offline:PATH` = read-only;
     /// `""` = discover from `cwd`) on `namespace` (default: the store's
     /// default namespace). A persistent store auto-starts the package's
     /// bundled, verified owner when none is live.

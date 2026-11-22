@@ -1,30 +1,30 @@
 //! Complete-command transactions at the application layer
 //! (`Context::transact`): every store write of one command — several
 //! `apply` calls, `_config` updates (app import, namespace, settings,
-//! binding) and user-namespace writes — commits together or not at all,
-//! on the durable Git backend (the LadybugDB path is covered by
-//! `ladybug_documents`), checked
-//! by reopening the store from disk.
+//! binding) and user-namespace writes — commits together or not at all.
+//! Checked against the store's committed original events and through a
+//! second client session on the same LadybugDB store (it reads committed
+//! state only). Durable reopen of persistent stores is covered by
+//! `ladybug_documents` and the CLI suites.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use pim_app::node::{CreateArgs, NodeCommand};
-use pim_app::store::OpenMode;
+use pim_app::store::{OpenMode, Opened};
 use pim_app::{Context, StoreLocator, open};
-use pim_core::{Error, GraphRead, Journal, Namespace};
-use pim_git::GitJournal;
+use pim_core::{Error, GraphRead, Namespace};
 
-fn db(dir: &Path) -> PathBuf {
-    dir.join("pim.git")
-}
-
-fn locator(dir: &Path) -> StoreLocator {
+fn locator() -> StoreLocator {
     StoreLocator {
-        store: Some(format!("git:{}", db(dir).display())),
+        store: Some("ladybug-memory:".into()),
         namespace: Some("work".into()),
         actor: Some("tester".into()),
         ..StoreLocator::default()
     }
+}
+
+fn new_store(dir: &Path) -> Context {
+    open(&locator(), dir, OpenMode::Create).unwrap()
 }
 
 fn create(kind: &str, title: &str) -> NodeCommand {
@@ -37,21 +37,18 @@ fn create(kind: &str, title: &str) -> NodeCommand {
     })
 }
 
-/// Iotas durably in the store file (a fresh handle, not the test's).
-fn journal_len(dir: &Path) -> usize {
-    let j = GitJournal::open(db(dir)).unwrap();
-    j.namespaces()
-        .unwrap()
-        .iter()
-        .map(|ns| j.replay(ns).unwrap().len())
-        .sum()
+/// Committed original events of the store (not the command's pending
+/// writes).
+fn journal_len(cx: &Context) -> usize {
+    match &cx.handle.opened {
+        Opened::Ladybug(l) => l.store().export().unwrap().events().len(),
+        _ => panic!("expected an in-process LadybugDB store"),
+    }
 }
 
 fn titles(cx: &Context, ns: &str) -> Vec<String> {
-    let nodes = match &cx.handle.opened {
-        pim_app::store::Opened::Git(s) => s.nodes_in(&Namespace::new(ns)).unwrap(),
-        _ => panic!("expected git"),
-    };
+    let nodes =
+        pim_app::with_store!(&cx.handle.opened, s => s.nodes_in(&Namespace::new(ns))).unwrap();
     let mut t: Vec<String> = nodes
         .iter()
         .filter_map(|n| {
@@ -65,15 +62,16 @@ fn titles(cx: &Context, ns: &str) -> Vec<String> {
     t
 }
 
-fn reopen(dir: &Path) -> Context {
-    open(&locator(dir), dir, OpenMode::Existing).unwrap()
+/// A fresh client session on the same store: committed state only.
+fn reopen(cx: &Context) -> Context {
+    cx.new_session("fresh", Some("tester".into())).unwrap()
 }
 
 #[test]
 fn real_multi_stage_init_commits_all_config_and_namespace_writes() {
     let dir = tempfile::tempdir().unwrap();
-    let mut cx = open(&locator(dir.path()), dir.path(), OpenMode::Create).unwrap();
-    assert_eq!(journal_len(dir.path()), 0);
+    let mut cx = new_store(dir.path());
+    assert_eq!(journal_len(&cx), 0);
     // `init` imports the spec, records the namespace, settings and binding:
     // several `_config` applies in one command.
     pim_app::init::run_in(&mut cx, dir.path(), Some("issue"), &Default::default()).unwrap();
@@ -81,27 +79,27 @@ fn real_multi_stage_init_commits_all_config_and_namespace_writes() {
         !cx.handle.opened.in_transaction(),
         "command closed its transaction"
     );
-    let after_init = journal_len(dir.path());
+    let after_init = journal_len(&cx);
     assert!(
         after_init >= 3,
         "init wrote spec, namespace and binding ({after_init})"
     );
 
     // A fresh handle sees the binding: everything was committed.
-    let mut fresh = reopen(dir.path());
+    let mut fresh = reopen(&cx);
     let resolved = fresh.enter_user().unwrap().clone();
     assert_eq!(resolved.app(), Some("issue"));
     let (v, _) = pim_app::node::run_in(&create("task", "t1"), &mut fresh).unwrap();
     assert_eq!(v["app"], "issue");
-    assert_eq!(journal_len(dir.path()), after_init + 1);
+    assert_eq!(journal_len(&cx), after_init + 1);
 }
 
 #[test]
 fn failure_after_earlier_stages_rolls_back_config_and_user_writes() {
     let dir = tempfile::tempdir().unwrap();
-    let mut cx = open(&locator(dir.path()), dir.path(), OpenMode::Create).unwrap();
+    let mut cx = new_store(dir.path());
     pim_app::node::run_in(&create("anything", "seed"), &mut cx).unwrap();
-    let before = journal_len(dir.path());
+    let before = journal_len(&cx);
     assert_eq!(before, 1);
 
     // One composite command: init (config stages) + a user write, then a
@@ -120,23 +118,23 @@ fn failure_after_earlier_stages_rolls_back_config_and_user_writes() {
 
     // Nothing from any stage is durable or visible; the cached `_config`
     // view was re-folded from committed state.
-    assert_eq!(journal_len(dir.path()), before);
+    assert_eq!(journal_len(&cx), before);
     assert_eq!(titles(&cx, "work"), vec!["seed"]);
     assert!(cx.view.bindings.is_empty());
     assert!(cx.view.specs.is_empty());
-    let mut fresh = reopen(dir.path());
+    let mut fresh = reopen(&cx);
     assert_eq!(fresh.enter_user().unwrap().app(), None);
     assert_eq!(titles(&fresh, "work"), vec!["seed"]);
 
     // The same handle keeps working in generic mode afterwards.
     pim_app::node::run_in(&create("anything", "after"), &mut cx).unwrap();
-    assert_eq!(journal_len(dir.path()), before + 1);
+    assert_eq!(journal_len(&cx), before + 1);
 }
 
 #[test]
 fn non_store_error_in_a_command_rolls_back_its_writes() {
     let dir = tempfile::tempdir().unwrap();
-    let mut cx = open(&locator(dir.path()), dir.path(), OpenMode::Create).unwrap();
+    let mut cx = new_store(dir.path());
     let err = cx
         .transact(|cx| {
             pim_app::node::run_in(&create("anything", "a"), cx)?;
@@ -145,14 +143,14 @@ fn non_store_error_in_a_command_rolls_back_its_writes() {
         })
         .unwrap_err();
     assert_eq!(err.code(), "invalid_args");
-    assert_eq!(journal_len(dir.path()), 0);
+    assert_eq!(journal_len(&cx), 0);
     assert!(titles(&cx, "work").is_empty());
 }
 
 #[test]
 fn nested_command_failure_keeps_outer_command_writes() {
     let dir = tempfile::tempdir().unwrap();
-    let mut cx = open(&locator(dir.path()), dir.path(), OpenMode::Create).unwrap();
+    let mut cx = new_store(dir.path());
     cx.transact(|cx| {
         pim_app::node::run_in(&create("anything", "outer"), cx)?;
         // A nested verb that fails runs under a savepoint: only it rolls back.
@@ -169,11 +167,11 @@ fn nested_command_failure_keeps_outer_command_writes() {
         assert_eq!(inner.unwrap_err().code(), "invalid_args");
         // Reads inside the command see its own uncommitted writes.
         assert_eq!(titles(cx, "work"), vec!["outer"]);
-        assert_eq!(journal_len(dir.path()), 0, "nothing durable before commit");
+        assert_eq!(journal_len(cx), 0, "nothing durable before commit");
         pim_app::node::run_in(&create("anything", "second"), cx)?;
         Ok(())
     })
     .unwrap();
-    assert_eq!(journal_len(dir.path()), 2);
-    assert_eq!(titles(&reopen(dir.path()), "work"), vec!["outer", "second"]);
+    assert_eq!(journal_len(&cx), 2);
+    assert_eq!(titles(&reopen(&cx), "work"), vec!["outer", "second"]);
 }

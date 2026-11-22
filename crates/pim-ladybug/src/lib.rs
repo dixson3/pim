@@ -15,6 +15,9 @@
 //!   [`pim_core::Transactional`] transactions, fallible
 //!   [`pim_core::GraphRead`], request-id outcomes). The publication boundary
 //!   is documented in [`store`].
+//! * [`command_journal`]: [`GitCommandJournal`], the durable command-wide
+//!   authority of journal-authority stores (a private bare Git repository
+//!   under `<store>/journal/`; not a project repository).
 //! * [`engine`]: the bare native construction used for native evidence
 //!   (scaffold schema; not an admissible PIM store).
 //!
@@ -28,6 +31,7 @@
 //! [`Error::UnsupportedPlatform`].
 
 pub mod codec;
+pub mod command_journal;
 pub mod engine;
 pub mod envelope;
 pub mod error;
@@ -37,6 +41,7 @@ pub mod repo;
 pub mod schema;
 pub mod store;
 
+pub use command_journal::{GitCommandJournal, qualify_filesystem};
 pub use engine::{Engine, EngineConfig, StorageKind};
 pub use error::{Error, Result};
 pub use native::{NativeIdentity, linked_identity, verify_archive, verify_linked};

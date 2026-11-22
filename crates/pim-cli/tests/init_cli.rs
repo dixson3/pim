@@ -5,8 +5,6 @@ mod support;
 
 use std::path::Path;
 
-use pim_core::Journal;
-use pim_git::GitJournal;
 use serde_json::Value;
 
 fn pim(cwd: &Path, args: &[&str]) -> (i32, Value) {
@@ -84,7 +82,7 @@ fn init_is_idempotent_and_force_rebinds() {
 #[test]
 fn init_in_git_repo_uses_the_shared_ladybug_store() {
     let dir = tempfile::tempdir().unwrap();
-    GitJournal::init(dir.path()).unwrap();
+    support::git_init(dir.path());
     let d = ok(
         dir.path(),
         &["init", "--app", "guidance", "--namespace", "rules"],
@@ -100,21 +98,15 @@ fn init_in_git_repo_uses_the_shared_ladybug_store() {
     assert!(dir.path().join(".git/pim/store").is_dir());
     let list = ok(dir.path(), &["namespace", "list"]);
     assert_eq!(list["namespaces"][0]["app"], "guidance");
-    // Nothing was written to the Git journal (refs/pim/*).
-    assert!(
-        GitJournal::project_local(dir.path())
-            .unwrap()
-            .namespaces()
-            .unwrap()
-            .is_empty()
-    );
+    // Nothing was written to the project repository's refs.
+    assert!(support::git_refs(dir.path(), "refs/pim/").is_empty());
 }
 
 #[test]
-fn init_with_explicit_git_store_stays_git() {
+fn init_with_retired_git_store_is_refused_without_fallback() {
     let dir = tempfile::tempdir().unwrap();
-    GitJournal::init(dir.path()).unwrap();
-    let d = ok(
+    support::git_init(dir.path());
+    let (code, v) = pim(
         dir.path(),
         &[
             "init",
@@ -126,17 +118,51 @@ fn init_with_explicit_git_store_stays_git() {
             "git:.",
         ],
     );
-    assert!(d["store"].as_str().unwrap().starts_with("git:"), "{d}");
-    let cfg = std::fs::read_to_string(dir.path().join(".pim/pim.json")).unwrap();
-    assert_eq!(
-        serde_json::from_str::<serde_json::Value>(&cfg).unwrap()["store"],
-        "git:."
-    );
-    let list = ok(dir.path(), &["namespace", "list"]);
-    assert_eq!(list["namespaces"][0]["app"], "guidance");
+    assert_ne!(code, 0, "{v}");
+    assert_eq!(v["error"]["code"], "unsupported", "{v}");
     assert!(
-        !dir.path().join(".git/pim/store").exists(),
-        "no LadybugDB store"
+        v["error"]["message"].as_str().unwrap().contains("retired"),
+        "{v}"
+    );
+    // Nothing was created anywhere: no pim.json, no LadybugDB store, no
+    // refs.
+    assert!(!dir.path().join(".pim").exists());
+    assert!(!dir.path().join(".git/pim/store").exists());
+    assert!(support::git_refs(dir.path(), "refs/pim/").is_empty());
+}
+
+#[test]
+fn init_refuses_a_repository_holding_retired_git_journal_data() {
+    let dir = tempfile::tempdir().unwrap();
+    support::git_init(dir.path());
+    let head = support::plant_legacy_git_journal(dir.path(), "local");
+    let (code, v) = pim(dir.path(), &["init", "--app", "issue"]);
+    assert_ne!(code, 0, "{v}");
+    assert_eq!(v["error"]["code"], "unsupported", "{v}");
+    let msg = v["error"]["message"].as_str().unwrap();
+    assert!(
+        msg.contains("retired") && msg.contains("--store ladybug:"),
+        "{v}"
+    );
+    // The legacy data is untouched and no store was started beside it.
+    assert_eq!(
+        support::git_refs(dir.path(), "refs/pim/"),
+        ["refs/pim/local/wal"]
+    );
+    assert_eq!(
+        support::git(dir.path(), &["rev-parse", "refs/pim/local/wal"]),
+        head
+    );
+    assert!(!dir.path().join(".git/pim/store").exists());
+    // An explicit LadybugDB store still works alongside it.
+    let d = ok(
+        dir.path(),
+        &["init", "--app", "issue", "--store", "ladybug:.pim/store"],
+    );
+    assert!(d["store"].as_str().unwrap().starts_with("ladybug:"), "{d}");
+    assert_eq!(
+        support::git_refs(dir.path(), "refs/pim/"),
+        ["refs/pim/local/wal"]
     );
 }
 

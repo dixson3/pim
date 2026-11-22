@@ -1,11 +1,11 @@
-//! plan-002 Issues 2.1–2.3: generic node verbs on both backends, in bound,
-//! unbound and raw modes. Stores are tempfile stores; cwd is explicit.
+//! plan-002 Issues 2.1–2.3: generic node verbs on both store locations
+//! (project-local LadybugDB outside Git, and the LadybugDB store shared by
+//! a Git project's worktrees), in bound, unbound and raw modes. Stores are tempfile stores; cwd is explicit.
 
 mod support;
 
 use std::path::Path;
 
-use pim_git::GitJournal;
 use serde_json::Value;
 
 fn pim(cwd: &Path, args: &[&str]) -> (i32, Value) {
@@ -40,32 +40,38 @@ fn fail(cwd: &Path, args: &[&str]) -> (i32, String) {
 
 #[derive(Clone, Copy)]
 enum Backend {
-    /// The implicit default: a project-local LadybugDB store.
+    /// The implicit default outside Git: a project-local LadybugDB store.
     Ladybug,
-    Git,
+    /// The implicit default inside a Git project: the LadybugDB store
+    /// under the Git common directory, shared by every worktree.
+    GitProject,
+}
+
+impl Backend {
+    fn store_path(self, dir: &Path) -> std::path::PathBuf {
+        match self {
+            Backend::Ladybug => support::project_store(dir),
+            Backend::GitProject => dir.join(".git").join("pim").join("store"),
+        }
+    }
 }
 
 /// A store with namespace `local` bound to `app` (or unbound).
 fn store(backend: Backend, app: Option<&str>) -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
-    if let Backend::Git = backend {
-        GitJournal::init(dir.path()).unwrap();
+    if let Backend::GitProject = backend {
+        support::git_init(dir.path());
     }
     let mut args = vec!["init"];
     if let Some(a) = app {
         args.extend(["--app", a]);
     }
-    // Git is explicit now (implicit discovery inside a Git repository
-    // selects the shared LadybugDB store); `init` records it in pim.json.
-    if let Backend::Git = backend {
-        args.extend(["--store", "git:."]);
-    }
     let d = ok(dir.path(), &args);
-    let want = match backend {
-        Backend::Ladybug => "ladybug:",
-        Backend::Git => "git:",
-    };
-    assert!(d["store"].as_str().unwrap().starts_with(want), "{d}");
+    let store = d["store"].as_str().unwrap();
+    assert!(store.starts_with("ladybug:"), "{d}");
+    if let Backend::GitProject = backend {
+        assert!(store.ends_with(".git/pim/store"), "{d}");
+    }
     dir
 }
 
@@ -137,8 +143,8 @@ fn node_ladybug_bound_create_and_show() {
 }
 
 #[test]
-fn node_git_bound_create_and_show() {
-    bound_create_show(Backend::Git);
+fn node_git_project_bound_create_and_show() {
+    bound_create_show(Backend::GitProject);
 }
 
 #[test]
@@ -147,20 +153,20 @@ fn node_ladybug_unbound_create() {
 }
 
 #[test]
-fn node_git_unbound_create() {
-    unbound_create(Backend::Git);
+fn node_git_project_unbound_create() {
+    unbound_create(Backend::GitProject);
 }
 
 #[test]
 fn node_raw_bypasses_validation_and_marks_actor() {
-    for backend in [Backend::Ladybug, Backend::Git] {
+    for backend in [Backend::Ladybug, Backend::GitProject] {
         let dir = store(backend, Some("issue"));
         let d = ok(dir.path(), &["node", "create", "--kind", "bogus", "--raw"]);
         let n = &d["node"];
         assert_eq!(n["kind"], "bogus");
         assert!(n["props"].get("app").is_none(), "raw skips stamping");
-        if let Backend::Ladybug = backend {
-            let iotas = support::events_in(&support::project_store(dir.path()), "local");
+        {
+            let iotas = support::events_in(&backend.store_path(dir.path()), "local");
             let by = iotas
                 .last()
                 .unwrap()
@@ -295,8 +301,8 @@ fn node_ladybug_update_close_reopen_rm() {
 }
 
 #[test]
-fn node_git_list_filters_and_order() {
-    let dir = store(Backend::Git, Some("issue"));
+fn node_git_project_list_filters_and_order() {
+    let dir = store(Backend::GitProject, Some("issue"));
     let a = id(&ok(
         dir.path(),
         &[

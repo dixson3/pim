@@ -47,7 +47,7 @@ ROOT = Path(__file__).resolve().parent.parent
 EVIDENCE = ROOT / ".authority-evidence"
 REQUIRED_TARGETS = [
     ("pim-core", "command_outcome_contract"),
-    ("pim-git", "command_authority_contract"),
+    ("pim-ladybug", "command_authority_contract"),
     ("pim-ladybug", "journal_materialization_contract"),
     ("pim-owner", "command_outcome_contract"),
     ("pim-app", "journal_documents"),

@@ -136,7 +136,7 @@ impl Definition {
 }
 
 /// True if `s` is a valid runtime namespace name (C4.9: the
-/// `pim_git::validate_namespace` rule, and `_config` is reserved).
+/// `pim_app::config::validate_namespace_name` rule, and `_config` is reserved).
 pub fn is_namespace_name(s: &str) -> bool {
     !s.is_empty()
         && s != "_config"

@@ -43,17 +43,30 @@ fn err(cwd: &Path, args: &[&str]) -> (i32, String) {
     (code, v["error"]["code"].as_str().unwrap().to_string())
 }
 
+/// Both LadybugDB store formats: the default journal-authority store
+/// (created on first use) and a legacy native-authoritative store.
 fn stores(dir: &Path) -> [String; 2] {
+    let legacy = dir.join("legacy");
+    ok(
+        dir,
+        &[
+            "owner",
+            "init",
+            "--legacy-native",
+            "--store-dir",
+            legacy.to_str().unwrap(),
+        ],
+    );
     [
         format!("ladybug:{}", dir.join("store").display()),
-        format!("git:{}", dir.join("g.git").display()),
+        format!("ladybug:{}", legacy.display()),
     ]
 }
 
 #[test]
-fn app_roundtrip_import_export_byte_exact_on_both_backends() {
+fn app_roundtrip_import_export_byte_exact_on_both_store_formats() {
     let dir = tempfile::tempdir().unwrap();
-    for store in stores(dir.path()) {
+    for (i, store) in stores(dir.path()).iter().enumerate() {
         let s = store.as_str();
         let imp = ok(dir.path(), &["--store", s, "app", "import", ISSUE]);
         assert_eq!(imp["app"], "issue");
@@ -62,9 +75,7 @@ fn app_roundtrip_import_export_byte_exact_on_both_backends() {
         assert_eq!(again["created"], false, "content-hash dedup");
         assert_eq!(again["node"], imp["node"]);
 
-        let out = dir
-            .path()
-            .join(format!("out-{}.toml", s.split_once(':').unwrap().0));
+        let out = dir.path().join(format!("out-{i}.toml"));
         let exp = ok(
             dir.path(),
             &[
@@ -177,7 +188,7 @@ fn app_errors_unknown_app_reserved_namespace_and_bad_spec() {
 #[test]
 fn app_namespace_create_default_and_list() {
     let dir = tempfile::tempdir().unwrap();
-    let store = format!("git:{}", dir.path().join("g.git").display());
+    let store = format!("ladybug:{}", dir.path().join("store").display());
     let s = store.as_str();
     assert_eq!(
         ok(dir.path(), &["--store", s, "namespace", "create", "a"])["created"],

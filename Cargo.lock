@@ -2228,10 +2228,10 @@ dependencies = [
  "blake2",
  "clap",
  "getrandom 0.4.3",
+ "gix",
  "pim-core",
  "pim-document",
  "pim-formula",
- "pim-git",
  "pim-ladybug",
  "pim-owner",
  "serde",
@@ -2249,7 +2249,6 @@ dependencies = [
  "pim-app",
  "pim-core",
  "pim-document",
- "pim-git",
  "pim-ladybug",
  "pim-owner",
  "serde",
@@ -2289,7 +2288,6 @@ name = "pim-formula"
 version = "0.1.0"
 dependencies = [
  "pim-core",
- "pim-git",
  "serde",
  "serde_json",
  "tempfile",
@@ -2298,32 +2296,17 @@ dependencies = [
 ]
 
 [[package]]
-name = "pim-git"
-version = "0.1.0"
-dependencies = [
- "blake2",
- "gix",
- "hex",
- "libc",
- "pim-core",
- "serde",
- "serde_cbor_2",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
-]
-
-[[package]]
 name = "pim-ladybug"
 version = "0.1.0"
 dependencies = [
+ "gix",
  "hex",
  "lbug",
  "libc",
  "pim-core",
- "pim-git",
  "pim-ladybug",
  "serde",
+ "serde_cbor_2",
  "serde_json",
  "sha2",
  "tempfile",

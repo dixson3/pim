@@ -4,7 +4,7 @@
 | --- | --- |
 | [Journal and identity](0001-journal-is-truth.md) | Command publication, graph materialization, replay and identities |
 | [Apps and graph operations](0003-open-kind-and-appspec.md) | Namespace bindings, typed edges, rules, gates and formulas |
-| [Store selection and ownership](0006-storage-backends.md) | Ladybug store locators, JSON configuration and per-store owners |
+| [Store selection and ownership](0006-storage-backends.md) | Ladybug store locators, JSON configuration, per-store owners and the retired `git:` backend |
 | [Client interfaces](0010-embedding-architecture.md) | Shared Rust runtime, CLI, Node and Python |
 | [EDN documents](0014-edn-documents.md) | Graph input, instance history and the process profile |
 | [Definition mounts](0015-definition-mounts.md) | Loading a definition into a populated store by content digest and mount name |

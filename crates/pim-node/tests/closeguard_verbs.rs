@@ -9,7 +9,7 @@ use serde_json::json;
 #[test]
 fn node_verbs_cannot_close_an_unsealed_guarded_issue() {
     let dir = tempfile::tempdir().unwrap();
-    let store = format!("git:{}", dir.path().join("pim.git").display());
+    let store = "ladybug-memory:".to_string();
     let mut pim = Pim::open(
         store,
         Some("work".into()),

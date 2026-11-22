@@ -111,3 +111,45 @@ pub fn with_session<T>(
     drop(st);
     out
 }
+
+/// Run hermetic `git` (no user/system config) in `cwd`; panics on failure.
+/// Returns trimmed stdout.
+pub fn git(cwd: &Path, args: &[&str]) -> String {
+    let out = Command::new("git")
+        .args(["-c", "user.name=t", "-c", "user.email=t@example.invalid"])
+        .args(args)
+        .current_dir(cwd)
+        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "git {args:?}: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    String::from_utf8(out.stdout).unwrap().trim().to_string()
+}
+
+/// `git init` an ordinary (non-bare) project repository at `dir`.
+pub fn git_init(dir: &Path) {
+    git(dir, &["init", "-q"]);
+}
+
+/// Every ref under `prefix` in the repository at `dir`.
+pub fn git_refs(dir: &Path, prefix: &str) -> Vec<String> {
+    git(dir, &["for-each-ref", "--format=%(refname)", prefix])
+        .lines()
+        .map(str::to_string)
+        .collect()
+}
+
+/// Plant data shaped like the retired `git:` journal backend
+/// (`refs/pim/<ns>/wal`) in the repository at `dir`; returns the commit id
+/// the ref names.
+pub fn plant_legacy_git_journal(dir: &Path, ns: &str) -> String {
+    let tree = git(dir, &["write-tree"]);
+    let commit = git(dir, &["commit-tree", &tree, "-m", "legacy wal"]);
+    git(dir, &["update-ref", &format!("refs/pim/{ns}/wal"), &commit]);
+    commit
+}

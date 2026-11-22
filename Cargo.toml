@@ -6,7 +6,6 @@ members = [
     "crates/pim-cli",
     "crates/pim-ladybug",
     "crates/pim-owner",
-    "crates/pim-git",
     "crates/pim-formula",
     "crates/pim-document",
     "crates/pim-node",

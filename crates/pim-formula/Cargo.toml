@@ -16,5 +16,3 @@ toml = { workspace = true }
 
 [dev-dependencies]
 tempfile = { workspace = true }
-# Issue 5.3: trigger behaviour across a git-backend sync (tests only).
-pim-git = { path = "../pim-git" }

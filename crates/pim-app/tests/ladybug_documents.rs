@@ -8,8 +8,8 @@
 //! non-empty and conflicting destinations, invalid documents refused before
 //! the destination is read, u64 representability, clock continuation),
 //! B-10 hard floats, C10.5 concurrent frozen writers, interrupted and
-//! aborted restores into empty and absent destinations, safe-open, Git
-//! parity and definition-vs-instance export. Refusals leave the store's
+//! aborted restores into empty and absent destinations, safe-open, event
+//! transport parity and definition-vs-instance export. Refusals leave the store's
 //! bytes unchanged (the only thing ever added is the owner protocol's empty
 //! lock files under `owner/`).
 //!
@@ -32,7 +32,6 @@ use pim_app::document::{
 };
 use pim_core::{GraphRead, Iota, Journal, MemoryJournal, Namespace, NodeId, Op, ReplicaId, Store};
 use pim_document::instance::{self, InstanceHeader};
-use pim_git::GitJournal;
 use pim_ladybug::{EngineConfig, LadybugStore};
 use serde_json::{Value, json};
 
@@ -708,8 +707,8 @@ fn b10_hard_floats_freeze_and_export_exactly() {
             }
         }
         assert_eq!(frozen::export_frozen(&db).unwrap(), export, "case {k}");
-        // Git parity with the hard floats (CBOR replay).
-        assert_git_parity(&db, &dir.path().join("parity.git"));
+        // Transport parity with the hard floats (serialized replay).
+        assert_transport_parity(&db);
         // And already_restored compares exactly too.
         assert_eq!(
             frozen::restore(&export, &db).unwrap().status,
@@ -894,54 +893,54 @@ fn restore_respects_safe_open() {
     assert_eq!(surface::error_code(&e), "not_found");
 }
 
-// ------------------------------------------------------- Git parity
+// ------------------------------------------------- transport parity
 
-/// Git is a parity consumer only: the iotas restored into LadybugDB, appended
-/// verbatim through the existing `GitJournal` public path (one append per
-/// namespace into a temporary bare repository), replay identically and
-/// fold to the identical projection, ids and ready set.
+/// Original events are transport-independent: the iotas restored into
+/// LadybugDB, serialized and decoded verbatim (one batch per namespace)
+/// into a fresh reference journal, replay identically and fold to the
+/// identical projection, ids and exported instance document.
 #[test]
-fn git_parity_of_restored_iotas() {
+fn transport_parity_of_restored_iotas() {
     let dir = tmpdir();
     let db = dir.path().join("plan.db");
     frozen::freeze(&claimed(), &db).unwrap();
-    assert_git_parity(&db, &dir.path().join("parity.git"));
+    assert_transport_parity(&db);
 }
 
-/// The Git parity check for the frozen store `db`, through a temporary
-/// bare repository at `repo`.
-fn assert_git_parity(db: &Path, repo: &Path) {
+/// The transport parity check for the frozen store `db`.
+fn assert_transport_parity(db: &Path) {
     let sq = db_journal(db);
-    let mut git = GitJournal::init_bare(repo).unwrap();
+    let mut moved = MemoryJournal::new();
     for ns in sq.namespaces().unwrap() {
-        git.append(&ns, &sq.replay(&ns).unwrap()).unwrap();
+        let bytes = serde_json::to_vec(&sq.replay(&ns).unwrap()).unwrap();
+        let decoded: Vec<Iota> = serde_json::from_slice(&bytes).unwrap();
+        moved.append(&ns, &decoded).unwrap();
     }
-    let git = GitJournal::open(repo).unwrap();
-    assert_eq!(git.namespaces().unwrap(), sq.namespaces().unwrap());
-    assert_same_iotas(&iotas_of(&git), &iotas_of(&sq));
-    for i in iotas_of(&git) {
+    assert_eq!(moved.namespaces().unwrap(), sq.namespaces().unwrap());
+    assert_same_iotas(&iotas_of(&moved), &iotas_of(&sq));
+    for i in iotas_of(&moved) {
         if i.op.is_create() {
             assert_eq!(
                 i.derived_node_id(),
                 i.target,
-                "id recomputes after Git replay"
+                "id recomputes after transport"
             );
         }
     }
     let r = ReplicaId::new("parity");
     let s_sq = Store::open(sq, r.clone()).unwrap();
-    let s_git = Store::open(git, r).unwrap();
+    let s_moved = Store::open(moved, r).unwrap();
     let ns = Namespace::new(NS);
     let a: Vec<_> = s_sq.nodes(&ns).cloned().collect();
-    let b: Vec<_> = s_git.nodes(&ns).cloned().collect();
+    let b: Vec<_> = s_moved.nodes(&ns).cloned().collect();
     assert_eq!(a, b, "identical projection");
-    assert_eq!(s_sq.clock().lamport(), s_git.clock().lamport());
-    // The Git-replayed history exports the same instance document.
+    assert_eq!(s_sq.clock().lamport(), s_moved.clock().lamport());
+    // The transported history exports the same instance document.
     let sections: Vec<instance::Section> = ["_config", NS]
         .iter()
         .map(|n| instance::Section {
             ns: n.to_string(),
-            iotas: s_git.journal().replay(&Namespace::new(*n)).unwrap(),
+            iotas: s_moved.journal().replay(&Namespace::new(*n)).unwrap(),
         })
         .collect();
     let exported = frozen::export_frozen(db).unwrap();

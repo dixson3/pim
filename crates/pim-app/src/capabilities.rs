@@ -107,7 +107,6 @@ fn body() -> Value {
         "backends": {
             "ladybug": {"uri": "ladybug:PATH", "writable": true, "owner": true, "runs": true},
             "ladybug-memory": {"uri": "ladybug-memory:", "writable": true, "owner": false, "runs": true},
-            "git": {"uri": "git:PATH", "writable": true, "owner": false, "runs": false},
             "offline": {"uri": "offline:PATH", "writable": false, "owner": false, "runs": false},
         },
         "apps": {

@@ -145,7 +145,7 @@ def test_diagnostics_and_pickle(tmp_path: Path) -> None:
 
 def test_non_doc_errors_carry_exit_code(tmp_path: Path) -> None:
     with pytest.raises(PimError) as ei:
-        pim.Pim(f"git:{tmp_path / 'none.git'}")
+        pim.Pim(f"ladybug:{tmp_path / 'none.store'}")
     assert (ei.value.code, ei.value.exit_code) == ("not_found", 3)
 
 

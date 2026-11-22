@@ -87,7 +87,7 @@ impl Context {
     }
 
     /// Wrap a private in-memory store (plan P2): the same verb, command and
-    /// builtin dispatch as an opened LadybugDB/Git store, over
+    /// builtin dispatch as an opened LadybugDB store, over
     /// [`Opened::Memory`]. Nothing is discovered or read from disk: the
     /// locator's `store` is ignored, `cwd` is only what gate commands see,
     /// and the replica is the store's own.
@@ -321,9 +321,9 @@ mod tests {
     use crate::app::{AppCommand, BindArgs, NamespaceCommand};
     use crate::node::{CreateArgs, NodeCommand};
 
-    fn locator(dir: &Path) -> StoreLocator {
+    fn locator(_dir: &Path) -> StoreLocator {
         StoreLocator {
-            store: Some(format!("git:{}", dir.join("pim.git").display())),
+            store: Some("ladybug-memory:".into()),
             namespace: Some("work".into()),
             actor: Some("tester".into()),
             ..StoreLocator::default()

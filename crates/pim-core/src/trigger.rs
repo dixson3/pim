@@ -15,7 +15,8 @@
 //!   `closed` for gates). Closing a gate therefore emits both events.
 //!
 //! Events are derived only from local `apply` calls. Iotas folded by
-//! [`Store::rebuild`] (cold start, or after a git-backend fetch) emit
+//! [`Store::rebuild`] (cold start, or after importing another replica's
+//! events) emit
 //! nothing: replaying history must not re-run side effects.
 //!
 //! # Dispatch is deterministic and non-recursive

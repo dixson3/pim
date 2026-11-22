@@ -196,7 +196,8 @@ def native_identity() -> dict[str, Any]:
 class Pim:
     """An open pim store over pim-app: `ladybug:DIR` (persistent, served by
     its per-store owner — the wheel's bundled, verified `pim-owner`),
-    `ladybug-memory:` (owned by this handle), or `git:PATH`.
+    `ladybug-memory:` (owned by this handle), or `offline:PATH` (read-only).
+    The retired `git:` scheme is refused with `PimError("unsupported", ...)`.
 
     Mirrors the CLI: each method returns the `data` dict of the `--json`
     envelope; failures raise `PimError(code, message)`.

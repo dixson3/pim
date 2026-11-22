@@ -46,7 +46,7 @@ use pim_core::{
     GraphRead, Iota, Journal, MemoryJournal, MergeTable, Mutation, Namespace, NodeId, NodeRecord,
     ReplicaId, Store, Transactional,
 };
-use pim_git::authority::{PublishHook, PublishStep, simulated_crash};
+use pim_ladybug::command_journal::{PublishHook, PublishStep, simulated_crash};
 use pim_ladybug::envelope::{JOURNAL_DIR, NATIVE_DIR, NATIVE_EVIDENCE_DIR};
 use pim_ladybug::{
     EngineConfig, Error, Fault, LadybugStore, RequestOutcome, RequestStatus, Session,

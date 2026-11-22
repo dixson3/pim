@@ -28,8 +28,7 @@ pim-owner = { path = "../pim-owner" }
 pim-ladybug = { path = "../pim-ladybug" }
 # dladdr: find this binding's own native library (and so its bundled owner).
 libc = "0.2"
-# The application layer (generic verbs, app commands, builtins). Pulls in
-# pim-git unconditionally (plan-005 D4, EXP-002): no `git` feature.
+# The application layer (generic verbs, app commands, builtins).
 pim-app = { path = "../pim-app" }
 # `doc`: JSON args are decoded through the `pim doc` clap definition.
 clap = { workspace = true }

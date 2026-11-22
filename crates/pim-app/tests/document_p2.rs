@@ -933,23 +933,15 @@ fn journal_snapshot(i: &Instance) -> (Vec<Iota>, pim_core::Projection, pim_core:
 }
 
 /// Replacing the handle inside a dispatch (with another memory store or a
-/// Git store) is refused and rolled back; `store()` / `into_parts()`
+/// LadybugDB store) is refused and rolled back; `store()` / `into_parts()`
 /// keep working on the instance's own store (reviewer probe item 4).
 #[test]
 fn dispatch_handle_swap_is_rolled_back() {
     let mut inst = load(F01);
     let before = journal_snapshot(&inst);
-    let dir = tempfile::tempdir().unwrap();
     let swaps: Vec<Box<dyn FnOnce() -> Opened>> = vec![
         Box::new(|| Opened::Memory(Store::new(MemoryJournal::new(), ReplicaId::new(REPLICA)))),
-        Box::new(|| {
-            open_uri(
-                &StoreUri::Git(dir.path().join("x.git")),
-                REPLICA,
-                OpenMode::Create,
-            )
-            .unwrap()
-        }),
+        Box::new(|| open_uri(&StoreUri::LadybugMemory, REPLICA, OpenMode::Create).unwrap()),
     ];
     for swap in swaps {
         let e = inst

@@ -21,7 +21,7 @@ The key digest is `sha256(canonical_json({plan, owner, hook, generation}))`, usi
 
 - Same inputs: the existing run and its current `run_view` are returned. Nothing is written, so a retry or resume is safe.
 - New key: the run is created with `status: created`.
-- On LadybugDB, the command holds the writer lock from its first read, so concurrent ensures of one key produce one run. Git stores refuse invocation writes, as they refuse other run writes.
+- On LadybugDB, the command holds the writer lock from its first read, so concurrent ensures of one key produce one run.
 
 **Recursion.** If the owner is an occurrence, the ancestry is its run, that run's caller if it was an occurrence, and so on. Invoking any definition that started a run in that chain is refused. Definitions match by mount digest or graph digest.
 

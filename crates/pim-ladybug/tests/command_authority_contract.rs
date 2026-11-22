@@ -31,9 +31,8 @@ use pim_core::authority::{
     Admission, CommandDraft, CommandEnvelope, CommandJournal, CommandKind, FrozenResult, HeadId,
     PublishOutcome, RejectReason, RequestIdentity, Resolution, admit,
 };
-use pim_core::{Clock, Error, Journal, Mutation, Namespace, Props, ReplicaId, build_iota};
-use pim_git::GitJournal;
-use pim_git::authority::{
+use pim_core::{Clock, Error, Mutation, Namespace, Props, ReplicaId, build_iota};
+use pim_ladybug::command_journal::{
     AUTHORITY_REF, BarrierMode, GitCommandJournal, MARKER_FILE, PublishHook, PublishStep,
     decode_envelope, encode_envelope, qualified_types, qualify_filesystem, simulated_crash,
 };
@@ -826,20 +825,31 @@ fn foreign_legacy_and_damaged_stores_are_refused_and_preserved() {
         "user data"
     );
 
-    // Legacy namespace Git journal: never reinterpreted or migrated.
+    // Legacy namespace Git journal (the retired `git:` backend's
+    // `refs/pim/<ns>/wal` layout): never reinterpreted or migrated.
     let legacy = t.path().join("legacy");
-    let mut g = GitJournal::init_bare(&legacy).unwrap();
-    let ns = Namespace::new("local");
-    let mut clock = Clock::new(ReplicaId::new("r1"));
-    let iota = build_iota(&ns, &mut clock, Mutation::create("issue", props("x")), 1).unwrap();
-    g.append(&ns, std::slice::from_ref(&iota)).unwrap();
-    let before = g.wal_head(&ns).unwrap();
-    drop(g);
+    let git = |args: &[&str]| -> String {
+        let out = std::process::Command::new("git")
+            .args(args)
+            .env("GIT_CONFIG_NOSYSTEM", "1")
+            .env("GIT_CONFIG_GLOBAL", "/dev/null")
+            .env("GIT_AUTHOR_NAME", "t")
+            .env("GIT_AUTHOR_EMAIL", "t@t")
+            .env("GIT_COMMITTER_NAME", "t")
+            .env("GIT_COMMITTER_EMAIL", "t@t")
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "git {args:?}");
+        String::from_utf8(out.stdout).unwrap().trim().to_string()
+    };
+    git(&["init", "-q", "--bare", legacy.to_str().unwrap()]);
+    let gd = format!("--git-dir={}", legacy.display());
+    let tree = git(&[&gd, "mktree"]);
+    let commit = git(&[&gd, "commit-tree", &tree, "-m", "wal"]);
+    git(&[&gd, "update-ref", "refs/pim/local/wal", &commit]);
     assert!(GitCommandJournal::open(&legacy).is_err());
     assert!(GitCommandJournal::init(&legacy, STORE).is_err());
-    let g = GitJournal::open(&legacy).unwrap();
-    assert_eq!(g.wal_head(&ns).unwrap(), before);
-    assert_eq!(g.replay(&ns).unwrap(), vec![iota]);
+    assert_eq!(git(&[&gd, "rev-parse", "refs/pim/local/wal"]), commit);
     assert!(!legacy.join(MARKER_FILE).exists());
 
     // Authority ref without marker.

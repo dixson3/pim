@@ -42,13 +42,13 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use crate::command_journal::GitCommandJournal;
+use crate::command_journal::{BarrierMode, PublishHook};
 use pim_core::authority::{
     self as auth, Admission, CommandDraft, CommandEnvelope, CommandJournal, CommandKind,
     CommandOutcome, CommandReceipt, FrozenResult, HeadId, JournalIdentity, MemoryCommandJournal,
     PublishOutcome, RequestIdentity, Resolution, UnknownPublication, WriterLease,
 };
-use pim_git::GitCommandJournal;
-use pim_git::authority::{BarrierMode, PublishHook};
 use serde_json::json;
 
 use super::*;
@@ -709,7 +709,7 @@ impl LadybugStore {
                 },
             )?;
             envelope::rename_noclobber(&staging, path)?;
-            pim_git::authority::sync_dir(&parent).map_err(io_err(&parent))
+            crate::command_journal::sync_dir(&parent).map_err(io_err(&parent))
         })();
         if let Err(e) = built {
             if fs::symlink_metadata(&staging).is_ok() {
@@ -765,7 +765,7 @@ impl LadybugStore {
             };
             before_publish(&staged)?;
             envelope::rename_noclobber(&staged, path)?;
-            pim_git::authority::sync_dir(&parent).map_err(io_err(&parent))?;
+            crate::command_journal::sync_dir(&parent).map_err(io_err(&parent))?;
             Ok(report)
         })();
         if built.is_err() && fs::symlink_metadata(&staged).is_ok() {
@@ -917,7 +917,7 @@ impl LadybugStore {
             let identity = store.journal_identity()?;
             drop(store);
             envelope::rename_noclobber(&staged, path)?;
-            pim_git::authority::sync_dir(&parent).map_err(io_err(&parent))?;
+            crate::command_journal::sync_dir(&parent).map_err(io_err(&parent))?;
             Ok(RestoreAuthorityReport {
                 head,
                 commands: backup.commands.len() - 1,
@@ -1639,7 +1639,7 @@ impl LadybugStore {
                 now_ms(),
             ))
         })?;
-        let sync = |d: &Path| pim_git::authority::sync_dir(d).map_err(io_err(d));
+        let sync = |d: &Path| crate::command_journal::sync_dir(d).map_err(io_err(d));
         let evidence = root.join(NATIVE_EVIDENCE_DIR);
         let preserved = if fs::symlink_metadata(&native_dir).is_ok() {
             fs::create_dir_all(&evidence).map_err(io_err(&evidence))?;

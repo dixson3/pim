@@ -13,7 +13,6 @@ path = "src/lib.rs"
 [dependencies]
 pim-core = { path = "../pim-core" }
 pim-formula = { path = "../pim-formula" }
-pim-git = { path = "../pim-git" }
 pim-ladybug = { path = "../pim-ladybug" }
 pim-owner = { path = "../pim-owner" }
 pim-document = { path = "../pim-document" }
@@ -26,6 +25,8 @@ tabled = "0.22.0"
 # OS randomness for the `pim-doc-<uuid-v4>` writer-session replica id
 # (contracts.md C4.7). Already in the tree via gix; no new crate.
 getrandom = "0.4"
+# Read-only detection of data left by the retired `git:` journal backend.
+gix = { workspace = true }
 
 [dev-dependencies]
 tempfile = { workspace = true }

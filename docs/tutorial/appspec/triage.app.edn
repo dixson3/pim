@@ -1,0 +1,16 @@
+(pim {:format :pim/document :version 1 :role :app-definition}
+  (app triage {:version 1}
+    (kind ticket {:required_props ["title"] :statuses [:open :closed] :initial_status :open})
+    (label-set priority {:values [:high :normal] :exclusive true :applies_to [ticket]})
+    (edge-type needs {:from [ticket] :to [ticket] :blocking true :readiness :dependency})
+    (readiness {:actionable_statuses [:open] :done_statuses [:closed]})
+    (transition ticket {:from :open :to [:closed]})
+    (command file {:args [{:name "title" :positional true :required true}
+                          {:name "priority" :flag true :enum ["normal" "high"] :default "normal"}
+                          {:name "needs" :flag true :node true}]
+                   :create {:kind "ticket" :props {:title "{title}"} :labels ["priority:{priority}"]
+                            :edges [{:when "needs" :type "needs" :to "{needs}"}]}})
+    (command finish {:args [{:name "id" :positional true :required true :node true}]
+                     :update {:target "{id}" :set {:status "closed"}}})
+    (command inbox {:list {:filter {:kind "ticket" :status "open"} :show ["title"]}})
+    (command next {:builtin "readiness" :defaults {:explain true}})))

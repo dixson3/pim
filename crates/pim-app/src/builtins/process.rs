@@ -33,8 +33,7 @@
 //! Every write is one atomic apply of ordinary mutations under the bound
 //! spec. Nothing is executed: results are reported by the caller. On a
 //! LadybugDB store every write runs inside the command's owner/native write
-//! transaction, so concurrent writers are serial; Git stores refuse `run`
-//! writes (`unsupported`) and serve `ready` / `show` only. Document instances (`pim doc run-*`) are
+//! transaction, so concurrent writers are serial. Document instances (`pim doc run-*`) are
 //! serialized by the document lock or the frozen store's transaction.
 
 use std::collections::BTreeMap;
@@ -344,7 +343,6 @@ impl Builtin for Process {
             reason: args.get("reason").map(String::as_str),
             result_sha256: args.get("result-sha256").map(String::as_str),
         };
-        let write = !matches!(op, "ready" | "show" | "invocations" | "caller" | "rounds");
         let ctx = cx.user()?;
         process::check_spec(ctx.info.resolved.spec.as_ref())?;
         let u = &ctx.info;
@@ -356,11 +354,6 @@ impl Builtin for Process {
             // other client and commit together.
             Opened::Ladybug(s) => exec(s, u, &a),
             Opened::Owner(s) => exec(s, u, &a),
-            Opened::Git(_) if write => Err(Error::Unsupported(format!(
-                "`run {op}` does not write to a Git store (no serializing write transaction); \
-                 run processes in a LadybugDB store or through `pim doc` / `pim doc --frozen`"
-            ))),
-            Opened::Git(s) => exec(s, u, &a),
             // A caller-supplied reference journal (regression oracles):
             // the command's own reference transaction.
             Opened::Reference(s) => exec(s, u, &a),

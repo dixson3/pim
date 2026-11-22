@@ -28,5 +28,4 @@ toml = { workspace = true }
 # `pim` process. Release/package builds never enable this feature.
 pim-owner = { path = "../pim-owner", features = ["fault-injection"] }
 pim-ladybug = { path = "../pim-ladybug" }
-pim-git = { path = "../pim-git" }
 tempfile = { workspace = true }

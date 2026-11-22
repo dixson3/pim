@@ -198,10 +198,10 @@ pub fn write_journal_store(dir: &Path, env: &JournalStoreEnvelope) -> Result<()>
             .open(&tmp)
             .map_err(io(&tmp))?;
         f.write_all(&text).map_err(io(&tmp))?;
-        pim_git::authority::sync_file(&tmp).map_err(io(&tmp))?;
+        crate::command_journal::sync_file(&tmp).map_err(io(&tmp))?;
     }
     fs::rename(&tmp, &target).map_err(io(&target))?;
-    pim_git::authority::sync_dir(dir).map_err(io(dir))
+    crate::command_journal::sync_dir(dir).map_err(io(dir))
 }
 /// Supported envelope version.
 pub const ENVELOPE_VERSION: u32 = 1;
@@ -609,10 +609,10 @@ pub fn write_envelope(dir: &Path, envelope: &Envelope) -> Result<()> {
 }
 
 /// Synchronize a directory's entries under the same barrier.
-pub use pim_git::authority::sync_dir;
+pub use crate::command_journal::sync_dir;
 /// Synchronize a file's data under the platform durability barrier of the
 /// command journal (macOS `F_FULLFSYNC`, Linux `fsync`).
-pub use pim_git::authority::sync_file;
+pub use crate::command_journal::sync_file;
 
 /// Atomic no-clobber rename of `from` onto absent `to`.
 pub fn rename_noclobber(from: &Path, to: &Path) -> Result<()> {

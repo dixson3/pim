@@ -4,7 +4,7 @@
 //! global options (`--store`, `--namespace`, `--app`, plus `--replica` and
 //! `--raw`). Resolution of the physical journal:
 //!
-//! 1. `--store <uri>` (`ladybug:DIR`, `ladybug-memory:` or `git:PATH`);
+//! 1. `--store <uri>` (`ladybug:DIR`, `ladybug-memory:` or `offline:PATH`);
 //! 2. the `store` key of the nearest `.pim/pim.json` (local-only overrides);
 //! 3. ADR 0006 discovery (as amended by plan `ladybugdb-option-b`): a Git
 //!    repository enclosing `cwd` → the LadybugDB store shared by all of its
@@ -12,9 +12,12 @@
 //!    `ladybug:<cwd>/.pim/store`.
 //!
 //! Discovery refuses to start a new store alongside an existing `.pim/pim.db`.
-//! Explicitly configured Git stays Git; an implicit Git
-//! journal that already holds history (`refs/pim/*`) and no LadybugDB store
-//! yet is refused with guidance instead of being silently abandoned.
+//! The `git:` journal backend is retired: a `git:` URI (flag or local
+//! config) is refused before any I/O, with no fallback to another store.
+//! An enclosing Git repository that still holds data of that backend
+//! (`refs/pim/*`) and no LadybugDB store yet is detected read-only and
+//! refused with guidance instead of being silently abandoned; its refs are
+//! never read as PIM data, rewritten or removed.
 //!
 //! Discovery always starts from an explicit `cwd` and never changes the
 //! process working directory (plan-002 R1), so tests can point it at
@@ -29,7 +32,6 @@ use pim_core::{
     AppSpec, CommandStore, CommitReport, Error, GraphRead, Journal, MemoryJournal, Namespace,
     NodeId, ReplicaId, Result, SavepointId, Store, Transactional,
 };
-use pim_git::GitJournal;
 use serde::Deserialize;
 
 /// Directory holding local pim state, relative to a project root.
@@ -43,8 +45,8 @@ pub const DEFAULT_REPLICA: &str = "local";
 #[derive(Debug, Clone, Default, Args)]
 pub struct GlobalArgs {
     /// Store URI: `ladybug:DIR` (persistent LadybugDB store served by its
-    /// per-store owner), `ladybug-memory:` (process-local) or `git:PATH`
-    /// (default: `.pim/pim.json`, else the LadybugDB store shared by the
+    /// per-store owner), `ladybug-memory:` (process-local) or `offline:PATH`
+    /// (read-only inspection) (default: `.pim/pim.json`, else the LadybugDB store shared by the
     /// worktrees of the enclosing git repository, else `.pim/store`).
     #[arg(long, global = true, value_name = "URI")]
     pub store: Option<String>,
@@ -209,8 +211,6 @@ impl NodeIds {
 /// A parsed store location.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StoreUri {
-    /// Git repository: bare (central) or a path inside a working tree.
-    Git(PathBuf),
     /// A persistent LadybugDB store directory, served by its private
     /// per-store owner process (`ladybug:PATH`).
     Ladybug(PathBuf),
@@ -230,29 +230,32 @@ pub enum StoreUri {
 }
 
 impl StoreUri {
-    /// Parse `ladybug:PATH`, `ladybug-memory:` or `git:PATH` relative to `base`.
+    /// Parse `ladybug:PATH`, `ladybug-memory:` or `offline:PATH` relative to
+    /// `base`. The retired `git:` scheme is refused ([`retired_git_scheme`]).
     pub fn parse(raw: &str, base: &Path) -> Result<StoreUri> {
         if raw == "ladybug-memory:" {
             return Ok(StoreUri::LadybugMemory);
         }
         let (scheme, path) = raw.split_once(':').ok_or_else(|| {
             Error::InvalidArgs(format!(
-                "store URI {raw:?} must be ladybug:PATH, ladybug-memory: or git:PATH"
+                "store URI {raw:?} must be ladybug:PATH, ladybug-memory: or offline:PATH"
             ))
         })?;
+        if scheme == "git" {
+            return Err(retired_git_scheme(raw));
+        }
         if path.is_empty() {
             return Err(Error::InvalidArgs(format!("store URI {raw:?} has no path")));
         }
         let path = absolutize(Path::new(path), base);
         match scheme {
-            "git" => Ok(StoreUri::Git(path)),
             "ladybug" => Ok(StoreUri::Ladybug(path)),
             "offline" => Ok(StoreUri::Offline(path)),
             "ladybug-memory" => Err(Error::InvalidArgs(format!(
                 "store URI {raw:?}: a memory store takes no path (use `ladybug-memory:`)"
             ))),
             other => Err(Error::InvalidArgs(format!(
-                "unknown store scheme {other:?} (expected ladybug, ladybug-memory, git or offline)"
+                "unknown store scheme {other:?} (expected ladybug, ladybug-memory or offline)"
             ))),
         }
     }
@@ -260,7 +263,6 @@ impl StoreUri {
     /// Backend name used in store reports.
     pub fn backend(&self) -> &'static str {
         match self {
-            StoreUri::Git(_) => "git",
             StoreUri::Ladybug(_) => "ladybug",
             StoreUri::LadybugMemory => "ladybug-memory",
             StoreUri::Memory => "memory",
@@ -271,7 +273,7 @@ impl StoreUri {
     /// The path part (empty for [`StoreUri::Memory`], which has none).
     pub fn path(&self) -> &Path {
         match self {
-            StoreUri::Git(p) | StoreUri::Ladybug(p) | StoreUri::Offline(p) => p,
+            StoreUri::Ladybug(p) | StoreUri::Offline(p) => p,
             StoreUri::Memory | StoreUri::LadybugMemory => Path::new(""),
         }
     }
@@ -285,6 +287,17 @@ impl std::fmt::Display for StoreUri {
             _ => write!(f, "{}:{}", self.backend(), self.path().display()),
         }
     }
+}
+
+/// The refusal of a `git:` store URI: the Git journal backend is retired.
+/// Raised before any filesystem access; nothing is opened, created or
+/// converted, and no other store is substituted.
+pub fn retired_git_scheme(raw: &str) -> Error {
+    Error::Unsupported(format!(
+        "store URI {raw:?}: the `git:` journal backend has been retired and is no longer \
+         supported (nothing was opened or changed); use `ladybug:PATH`, or omit --store to \
+         use the discovered LadybugDB store"
+    ))
 }
 
 fn absolutize(path: &Path, base: &Path) -> PathBuf {
@@ -403,22 +416,17 @@ fn discover_ladybug(cwd: &Path) -> Result<(StoreUri, StoreSource)> {
     });
     match located {
         Ok(r) => {
-            // An implicit Git journal that already holds history is not
-            // silently abandoned for a new empty LadybugDB store.
+            // Data of the retired Git journal backend is not silently
+            // abandoned for a new empty LadybugDB store (read-only check).
             if std::fs::symlink_metadata(&r.store).is_err()
-                && let Ok(j) = GitJournal::project_local(cwd)
-                && !j.namespaces()?.is_empty()
+                && let Some(root) = legacy_git_journal(cwd)
             {
-                let root = j
-                    .repo()
-                    .workdir()
-                    .map_or_else(|| cwd.to_path_buf(), Path::to_path_buf);
                 return Err(Error::Unsupported(format!(
-                    "the Git repository at {} holds a project-local pim journal (refs/pim/*) and \
-                     no LadybugDB store exists yet; pass `--store git:{}` to keep using it, or \
-                     `--store ladybug:PATH` to start a separate LadybugDB store (nothing was \
-                     changed)",
-                    root.display(),
+                    "the Git repository at {} holds data of the retired `git:` journal backend \
+                     (refs/pim/*), which this version no longer reads, and no LadybugDB store \
+                     exists yet; pass `--store ladybug:PATH` (or set `store` in .pim/pim.json) to \
+                     start a separate LadybugDB store. The refs/pim/* data is left untouched \
+                     (nothing was changed)",
                     root.display()
                 )));
             }
@@ -432,11 +440,23 @@ fn discover_ladybug(cwd: &Path) -> Result<(StoreUri, StoreSource)> {
     }
 }
 
-/// The working tree of the non-bare git repository enclosing `cwd`, if any.
-pub fn discover_git_workdir(cwd: &Path) -> Option<PathBuf> {
-    let journal = GitJournal::project_local(cwd).ok()?;
-    journal.repo().workdir().map(Path::to_path_buf)
+/// Read-only detection of data written by the retired `git:` journal
+/// backend: the Git repository enclosing `cwd` (its common refs) holds a
+/// reference under `refs/pim/`. Returns the repository's working tree (or
+/// Git directory when bare). Never writes, and never interprets the refs.
+pub fn legacy_git_journal(cwd: &Path) -> Option<PathBuf> {
+    let repo = gix::discover(cwd).ok()?;
+    let platform = repo.references().ok()?;
+    let mut refs = platform.prefixed(LEGACY_GIT_REF_PREFIX).ok()?;
+    refs.next()?.ok()?;
+    Some(
+        repo.workdir()
+            .map_or_else(|| repo.git_dir().to_path_buf(), Path::to_path_buf),
+    )
 }
+
+/// Ref prefix owned by the retired `git:` journal backend.
+pub const LEGACY_GIT_REF_PREFIX: &str = "refs/pim/";
 
 /// A journal supplied by a caller, for example a regression oracle.
 pub type ReferenceJournal = Box<dyn Journal + Send>;
@@ -449,8 +469,6 @@ pub enum Opened {
     /// A caller-supplied reference journal (regression/oracle use only,
     /// [`crate::Context::with_reference`]); never produced by [`open`].
     Reference(Store<ReferenceJournal>),
-    /// Git-backed.
-    Git(Store<GitJournal>),
     /// In-memory (a private `Store<MemoryJournal>`, e.g. an instantiated EDN
     /// document, plan P2). Runs the same app dispatch as the durable backends.
     Memory(Store<MemoryJournal>),
@@ -467,7 +485,6 @@ macro_rules! with_store {
     ($opened:expr, $s:ident => -> $ret:ty $body:block) => {
         match $opened {
             $crate::store::Opened::Reference($s) => (|| -> $ret { $body })(),
-            $crate::store::Opened::Git($s) => (|| -> $ret { $body })(),
             $crate::store::Opened::Memory($s) => (|| -> $ret { $body })(),
             $crate::store::Opened::Ladybug($s) => (|| -> $ret { $body })(),
             $crate::store::Opened::Owner($s) => (|| -> $ret { $body })(),
@@ -476,7 +493,6 @@ macro_rules! with_store {
     ($opened:expr, $s:ident => $body:expr) => {
         match $opened {
             $crate::store::Opened::Reference($s) => $body,
-            $crate::store::Opened::Git($s) => $body,
             $crate::store::Opened::Memory($s) => $body,
             $crate::store::Opened::Ladybug($s) => $body,
             $crate::store::Opened::Owner($s) => $body,
@@ -486,7 +502,7 @@ macro_rules! with_store {
 pub use with_store;
 
 /// [`with_store!`] restricted to the journal-backed reference stores
-/// (caller-supplied reference journal, Git, private memory projection): `$s` is a `Store<_>` with its
+/// (caller-supplied reference journal, private memory projection): `$s` is a `Store<_>` with its
 /// reference projection and journal. For reference-oracle and test code
 /// only; a LadybugDB handle has neither and panics here.
 #[macro_export]
@@ -494,17 +510,15 @@ macro_rules! with_journal_store {
     ($opened:expr, $s:ident => -> $ret:ty $body:block) => {
         match $opened {
             $crate::store::Opened::Reference($s) => (|| -> $ret { $body })(),
-            $crate::store::Opened::Git($s) => (|| -> $ret { $body })(),
             $crate::store::Opened::Memory($s) => (|| -> $ret { $body })(),
-            _ => panic!("reference access needs a journal-backed store (reference, git or memory)"),
+            _ => panic!("reference access needs a journal-backed store (reference or memory)"),
         }
     };
     ($opened:expr, $s:ident => $body:expr) => {
         match $opened {
             $crate::store::Opened::Reference($s) => $body,
-            $crate::store::Opened::Git($s) => $body,
             $crate::store::Opened::Memory($s) => $body,
-            _ => panic!("reference access needs a journal-backed store (reference, git or memory)"),
+            _ => panic!("reference access needs a journal-backed store (reference or memory)"),
         }
     };
 }
@@ -562,7 +576,6 @@ impl Opened {
     pub fn backend(&self) -> &'static str {
         match self {
             Opened::Reference(_) => "reference",
-            Opened::Git(_) => "git",
             Opened::Memory(_) => "memory",
             Opened::Ladybug(_) => "ladybug",
             Opened::Owner(_) => "ladybug",
@@ -629,7 +642,7 @@ pub struct OpenOptions {
     pub actor: Option<String>,
 }
 
-/// Open the journal at `uri` and fold it ([`open_uri_with`] without an
+/// Open the store at `uri` ([`open_uri_with`] without an
 /// owner executable: `ladybug:PATH` then needs a live owner).
 pub fn open_uri(uri: &StoreUri, replica: &str, mode: OpenMode) -> Result<Opened> {
     open_uri_with(uri, replica, mode, &OpenOptions::default())
@@ -697,42 +710,35 @@ pub fn open_uri_with(
             replica_id,
         )?)),
         StoreUri::Offline(path) => Ok(Opened::Memory(crate::graph::offline_store(path)?)),
-        other => open_journal(other, replica_id, mode),
-    }
-}
-
-fn open_journal(uri: &StoreUri, replica: ReplicaId, mode: OpenMode) -> Result<Opened> {
-    match uri {
-        StoreUri::Git(path) => {
-            if !path.exists() {
-                if mode == OpenMode::Existing {
-                    return Err(Error::NotFound(format!("store {uri}")));
-                }
-                return Ok(Opened::Git(fold(GitJournal::init_bare(path)?, replica)?));
-            }
-            let journal = GitJournal::open(path).or_else(|_| GitJournal::project_local(path))?;
-            Ok(Opened::Git(fold(journal, replica)?))
-        }
         StoreUri::Memory => Err(Error::Unsupported(
             "a memory store has no location to open; instantiate a document instead".into(),
         )),
-        StoreUri::Ladybug(_) | StoreUri::LadybugMemory | StoreUri::Offline(_) => {
-            unreachable!("handled by open_uri_with")
-        }
     }
-}
-
-fn fold<J: Journal>(journal: J, replica: ReplicaId) -> Result<Store<J>> {
-    Store::open(journal, replica)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use pim_core::{Mutation, Props};
 
     fn args() -> GlobalArgs {
         GlobalArgs::default()
+    }
+
+    fn git_out(args: &[&str], cwd: &Path) -> String {
+        let out = std::process::Command::new("git")
+            .args(["-c", "user.name=t", "-c", "user.email=t@example.invalid"])
+            .args(args)
+            .current_dir(cwd)
+            .env("GIT_CONFIG_GLOBAL", "/dev/null")
+            .env("GIT_CONFIG_NOSYSTEM", "1")
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "git {args:?}");
+        String::from_utf8(out.stdout).unwrap().trim().to_string()
+    }
+
+    fn git(args: &[&str], cwd: &Path) {
+        git_out(args, cwd);
     }
 
     #[test]
@@ -743,23 +749,58 @@ mod tests {
             StoreUri::Ladybug(PathBuf::from("/base/x/store"))
         );
         assert_eq!(
-            StoreUri::parse("git:/srv/pim.git", base).unwrap(),
-            StoreUri::Git(PathBuf::from("/srv/pim.git"))
+            StoreUri::parse("offline:/srv/export.json", base).unwrap(),
+            StoreUri::Offline(PathBuf::from("/srv/export.json"))
         );
-        for bad in ["nocolon", "git:", "ladybug:", "s3:bucket"] {
+        for bad in ["nocolon", "ladybug:", "s3:bucket"] {
             let err = StoreUri::parse(bad, base).unwrap_err();
             assert_eq!(err.code(), "invalid_args", "{bad}");
         }
     }
 
     #[test]
-    fn discovery_flag_wins_over_local_config_and_git() {
+    fn retired_git_scheme_is_refused_without_fallback() {
         let dir = tempfile::tempdir().unwrap();
-        GitJournal::init(dir.path()).unwrap();
+        for raw in ["git:/srv/pim.git", "git:rel.git", "git:"] {
+            let err = StoreUri::parse(raw, dir.path()).unwrap_err();
+            assert_eq!(err.code(), "unsupported", "{raw}");
+            assert!(err.to_string().contains("retired"), "{err}");
+        }
+        // Flag and local config alike: refused, nothing created, no
+        // fallback to discovery.
+        let mut g = args();
+        g.store = Some("git:central.git".into());
+        for mode in [OpenMode::Existing, OpenMode::Create] {
+            let e = match open(&g, dir.path(), mode) {
+                Err(e) => e,
+                Ok(_) => panic!("git: must be refused"),
+            };
+            assert_eq!(e.code(), "unsupported");
+        }
         std::fs::create_dir_all(dir.path().join(PIM_DIR)).unwrap();
         std::fs::write(
             dir.path().join(PIM_DIR).join(LOCAL_CONFIG),
-            r#"{"store":"git:from-config.git"}"#,
+            r#"{"store":"git:.pim/other.git"}"#,
+        )
+        .unwrap();
+        let e = match open(&args(), dir.path(), OpenMode::Create) {
+            Err(e) => e,
+            Ok(_) => panic!("git: in pim.json must be refused"),
+        };
+        assert_eq!(e.code(), "unsupported");
+        assert!(!dir.path().join("central.git").exists());
+        assert!(!dir.path().join(".pim/other.git").exists());
+        assert!(!dir.path().join(".pim/store").exists());
+    }
+
+    #[test]
+    fn discovery_flag_wins_over_local_config_and_git() {
+        let dir = tempfile::tempdir().unwrap();
+        git(&["init", "-q"], dir.path());
+        std::fs::create_dir_all(dir.path().join(PIM_DIR)).unwrap();
+        std::fs::write(
+            dir.path().join(PIM_DIR).join(LOCAL_CONFIG),
+            r#"{"store":"ladybug:from-config"}"#,
         )
         .unwrap();
         let mut g = args();
@@ -776,7 +817,7 @@ mod tests {
         std::fs::create_dir_all(dir.path().join(PIM_DIR)).unwrap();
         std::fs::write(
             dir.path().join(PIM_DIR).join(LOCAL_CONFIG),
-            r#"{"store":"git:.pim/other.git","replica":"r9"}"#,
+            r#"{"store":"offline:.pim/export.json","replica":"r9"}"#,
         )
         .unwrap();
         let sub = dir.path().join("a/b");
@@ -784,10 +825,10 @@ mod tests {
         let local = find_local_config(&sub).unwrap();
         let (uri, src) = resolve_uri(&args(), &sub, local.as_ref()).unwrap();
         assert_eq!(src, StoreSource::LocalConfig);
-        assert_eq!(uri, StoreUri::Git(dir.path().join(".pim/other.git")));
-        let h = open(&args(), &sub, OpenMode::Create).unwrap();
-        assert_eq!(h.replica, "r9");
-        assert_eq!(h.opened.backend(), "git");
+        assert_eq!(uri, StoreUri::Offline(dir.path().join(".pim/export.json")));
+        let found = local.unwrap();
+        assert_eq!(found.root, dir.path());
+        assert_eq!(found.config.replica.as_deref(), Some("r9"));
     }
 
     #[test]
@@ -811,25 +852,9 @@ mod tests {
             "Existing creates nothing"
         );
         let mut g = args();
-        g.store = Some("git:central.git".into());
+        g.store = Some("ladybug-memory:".into());
         let h = open(&g, dir.path(), OpenMode::Create).unwrap();
-        assert_eq!(h.opened.backend(), "git");
-        assert!(dir.path().join("central.git").exists());
-    }
-
-    #[test]
-    fn discovery_with_explicit_git_writes_and_reopens() {
-        let dir = tempfile::tempdir().unwrap();
-        let mut g = args();
-        g.store = Some("git:g.git".into());
-        let ns = Namespace::new("t");
-        let mut h = open(&g, dir.path(), OpenMode::Create).unwrap();
-        with_store!(&mut h.opened, s => {
-            s.apply(&ns, vec![Mutation::create("thing", Props::new())]).unwrap();
-        });
-        let h = open(&g, dir.path(), OpenMode::Existing).unwrap();
-        let n = with_store!(&h.opened, s => s.nodes_in(&ns).unwrap().len());
-        assert_eq!(n, 1);
+        assert_eq!(h.opened.backend(), "ladybug");
     }
 
     fn lady(cwd: &Path, g: &GlobalArgs) -> Result<(StoreUri, StoreSource)> {
@@ -844,9 +869,10 @@ mod tests {
         assert_eq!(src, StoreSource::DefaultLadybug);
         assert_eq!(uri, StoreUri::Ladybug(dir.path().join(".pim/store")));
         let mut g = args();
-        // Explicit Git stays Git; explicit LadybugDB wins.
+        // Explicit retired Git is refused (no fallback); explicit LadybugDB
+        // wins.
         g.store = Some("git:central.git".into());
-        assert_eq!(lady(dir.path(), &g).unwrap().0.backend(), "git");
+        assert_eq!(lady(dir.path(), &g).unwrap_err().code(), "unsupported");
         g.store = Some("ladybug:s".into());
         assert_eq!(
             lady(dir.path(), &g).unwrap().0,
@@ -882,17 +908,6 @@ mod tests {
         let root = dir.path().canonicalize().unwrap();
         let main = root.join("main");
         std::fs::create_dir_all(&main).unwrap();
-        let git = |args: &[&str], cwd: &Path| {
-            let ok = std::process::Command::new("git")
-                .args(args)
-                .current_dir(cwd)
-                .env("GIT_CONFIG_GLOBAL", "/dev/null")
-                .env("GIT_CONFIG_NOSYSTEM", "1")
-                .output()
-                .map(|o| o.status.success())
-                .unwrap_or(false);
-            assert!(ok, "git {args:?}");
-        };
         git(&["init", "-q"], &main);
         git(
             &[
@@ -918,22 +933,29 @@ mod tests {
         assert_eq!(sb, StoreSource::DiscoveredLadybug);
         assert_eq!(a, b, "linked worktrees share one store");
         assert_eq!(a, StoreUri::Ladybug(main.join(".git/pim/store")));
-        // An implicit Git journal holding history is not abandoned.
-        let mut j = GitJournal::project_local(&main).unwrap();
-        let mut st = Store::open(MemoryJournal::new(), ReplicaId::new("r")).unwrap();
-        st.apply(
-            &Namespace::new("n"),
-            vec![Mutation::create("thing", Props::new())],
-        )
-        .unwrap();
-        j.append(
-            &Namespace::new("n"),
-            &st.journal().replay(&Namespace::new("n")).unwrap(),
-        )
-        .unwrap();
-        let e = lady(&wt, &args()).unwrap_err();
-        assert_eq!(e.code(), "unsupported");
-        assert!(e.to_string().contains("--store git:"), "{e}");
+        assert!(legacy_git_journal(&wt).is_none());
+        // Data of the retired Git journal backend is detected read-only and
+        // refused, from every worktree, without creating a store.
+        let head = git_out(&["rev-parse", "HEAD"], &main);
+        git(&["update-ref", "refs/pim/n/wal", &head], &main);
+        let packed = std::fs::read(main.join(".git/packed-refs")).ok();
+        assert_eq!(legacy_git_journal(&sub), Some(main.clone()));
+        for cwd in [&sub, &wt] {
+            let e = lady(cwd, &args()).unwrap_err();
+            assert_eq!(e.code(), "unsupported");
+            assert!(e.to_string().contains("--store ladybug:"), "{e}");
+            assert!(e.to_string().contains("retired"), "{e}");
+        }
+        assert!(!main.join(".git/pim/store").exists());
+        assert_eq!(git_out(&["rev-parse", "refs/pim/n/wal"], &main), head);
+        assert_eq!(std::fs::read(main.join(".git/packed-refs")).ok(), packed);
+        // An explicit LadybugDB store is still usable alongside it.
+        let mut g = args();
+        g.store = Some("ladybug:elsewhere".into());
+        assert_eq!(
+            lady(&wt, &g).unwrap().0,
+            StoreUri::Ladybug(wt.join("elsewhere"))
+        );
     }
 
     #[test]

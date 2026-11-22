@@ -3,8 +3,8 @@
 //! Two layers live here, both free of napi so `pim-py` can reuse them:
 //!
 //! * [`Pim`] (in `verbs`) — the envelope mirror over `pim-app`: generic
-//!   verbs, app commands and builtins against LadybugDB (`ladybug:`,
-//!   `ladybug-memory:`) or `git:` stores,
+//!   verbs, app commands and builtins against LadybugDB stores (`ladybug:`,
+//!   `ladybug-memory:`) or read-only `offline:` inspection,
 //!   each returning the CLI's `--json` `data` value.
 //! * [`doc`] (in `doc`) — PIM EDN document operations, the mirror of
 //!   `pim --json doc ...`: strict JSON arguments, the CLI's `data`, and the
@@ -137,7 +137,7 @@ impl Facade {
         })
     }
 
-    /// Backend name (`ladybug`, or `git`).
+    /// Backend name (`ladybug`).
     pub fn backend(&self) -> &'static str {
         self.store.backend()
     }

@@ -2,26 +2,19 @@
 //!
 //! Drives the `#[napi]` class methods directly (they are plain Rust methods;
 //! JS value conversion happens only in the generated N-API glue), against a
-//! file-backed store in a tempdir, and reopens the store to prove the node
-//! came from the journal, not just the live projection.
-//!
-//! Since plan `ladybugdb-option-b` a bare path names a persistent LadybugDB
-//! store reached through the package's bundled owner, which a cargo test
-//! binary does not have; this napi-class roundtrip therefore names the
-//! durable Git reference backend explicitly (`git:PATH`).
-//! The LadybugDB persistent roundtrip (owner restart + reopen) is
-//! `tests/ladybug_bindings.rs`.
+//! `":memory:"` LadybugDB store owned by the handle. A persistent store is
+//! reached through the package's bundled owner, which a cargo test binary
+//! does not have; the LadybugDB persistent roundtrip (owner restart +
+//! reopen) is `tests/ladybug_bindings.rs`.
 
 use pim_node::PimStore;
 use serde_json::json;
 
 #[test]
 fn roundtrip() {
-    let dir = tempfile::tempdir().unwrap();
-    let path = format!("git:{}", dir.path().join("pim.git").display());
-
+    let mut store = PimStore::open(":memory:".into(), None, None).unwrap();
+    assert_eq!(store.backend(), "ladybug");
     let id = {
-        let mut store = PimStore::open(path.clone(), None, None).unwrap();
         let id = store
             .create("issue".into(), Some(json!({"title": "hello"})), None)
             .unwrap();
@@ -39,11 +32,7 @@ fn roundtrip() {
         id
     };
 
-    let store = PimStore::open(path, None, None).unwrap();
-    let node = store
-        .get(id.clone())
-        .unwrap()
-        .expect("node survives reopen");
+    let node = store.get(id.clone()).unwrap().expect("node is committed");
     assert_eq!(node["id"], id);
     assert_eq!(node["status"], "open");
     assert_eq!(node["labels"], json!(["mem"]));

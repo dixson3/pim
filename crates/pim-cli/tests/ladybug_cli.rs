@@ -486,18 +486,17 @@ fn explicit_locators() {
     );
     assert_eq!(v["nodes"].as_array().unwrap().len(), 0);
 
+    // The retired `git:` backend: refused, nothing created, no fallback.
     let git = d.join("central.git");
     let g = format!("git:{}", git.display());
-    env.ok(&d, &["--store", &g, "init", "--app", "issue"]);
-    env.ok(&d, &["--store", &g, "create", "in git"]);
-    assert!(git.join("HEAD").exists(), "a bare Git repository");
-    assert_eq!(
-        env.ok(&d, &["--store", &g, "node", "list"])["nodes"]
-            .as_array()
-            .unwrap()
-            .len(),
-        1
-    );
+    for args in [
+        &["--store", &g, "init", "--app", "issue"][..],
+        &["--store", &g, "node", "list"][..],
+    ] {
+        let (code, _, _) = env.err(&d, args);
+        assert_eq!(code, "unsupported");
+    }
+    assert!(!git.exists());
 
     let missing = d.join("missing");
     let (code, _, _) = env.err(&d, &["--store", &uri(&missing), "node", "list"]);

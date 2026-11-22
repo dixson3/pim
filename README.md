@@ -25,7 +25,7 @@ Copy `data.node.id` from the response to `create`, then run `pim --json claim <i
 | `provenance` | Claims, sources, evidence and confidence |
 | `process` | Acyclic process definitions, exclusive gateways, task occurrences and run outcomes |
 
-PIM records changes in an append-only journal. A persistent LadybugDB store has one owner process shared by CLI, Node and Python clients. The owner commits the journal and its queryable graph in one transaction. Use `--store ladybug:DIR` for an explicit store directory. `ladybug-memory:` provides process-local storage. `git:PATH` selects the Git journal.
+PIM records changes in an append-only journal. A persistent LadybugDB store has one owner process shared by CLI, Node and Python clients. The owner commits the journal and its queryable graph in one transaction. Use `--store ladybug:DIR` for an explicit store directory. `ladybug-memory:` provides process-local storage, and `offline:PATH` opens an export or stopped store read-only. The `git:` journal backend has been retired: a `git:` store is refused with `unsupported`.
 
 The shipped apps are EDN definitions in [apps/](apps/). Use a `file:` DSN to load or export an app or graph. For example, `pim --json app export issue -o file:issue.app.edn` exports the installed app. `pim --json graph export file:calculator.graph.edn` captures every namespace in the current persistent LadybugDB store, including app bindings and journal history. See the [file DSN reference](docs/pim-edn/README.md), [tutorials](docs/tutorial.md) and [architecture decisions](docs/adr/README.md).
 
@@ -35,7 +35,7 @@ The shipped apps are EDN definitions in [apps/](apps/). Use a `file:` DSN to loa
 
 ## Project settings
 
-The CLI searches upward for `.pim/pim.json`. `store` selects the database, `default_namespace` selects an app instance and `replica` identifies the writer in the journal. Relative store paths start at the directory containing `.pim/`. Each field is optional.
+The CLI searches upward for `.pim/pim.json`. `store` selects the database, `default_namespace` selects an app instance and `replica` identifies the writer in the journal. Relative store paths start at the directory containing `.pim/`. Each field is optional. Without a `store` setting, a project inside a Git repository uses `ladybug:<git-common-dir>/pim/store`, shared by all its worktrees; elsewhere the store is `ladybug:<cwd>/.pim/store`. Git only determines that location.
 
 ```json
 {

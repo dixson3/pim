@@ -1,5 +1,15 @@
 # PIM EDN reference
 
+PIM uses EDN for document contents. A DSN such as `file:checks.edn` tells the CLI where to read or write those contents. Start with the reference for syntax, or follow a tutorial to build and connect a working graph.
+
+| Guide | What it covers |
+| --- | --- |
+| [EDN forms](forms.md) | Reader syntax, document roles, declarations and generated journal forms |
+| [Build an AppSpec](appspec.md) | Define vocabulary and commands from primitives using issue and process examples |
+| [Builtin commands](builtins.md) | Registry IDs, arguments, defaults and the commands each shipped app exposes |
+| [Node and edge mutations](mutations.md) | Declare, update and remove graph data, and inspect how changes are persisted |
+| [Mount and link a subgraph](composition.md) | Insert a definition into a populated store and traverse a cross-namespace edge in both directions |
+
 A version 1 document starts with `(pim {:format :pim/document :version 1 :role ROLE} ...)`. Its role determines the permitted declarations.
 
 | Role | Contents | Use |
@@ -11,6 +21,18 @@ A version 1 document starts with `(pim {:format :pim/document :version 1 :role R
 ## File DSNs and graph interchange
 
 `file:graph.edn` resolves against the caller’s current working directory. `file:///tmp/graph.edn` names an absolute local path. Percent-encode spaces and reserved characters using their UTF-8 bytes, as in `file:review%20notes.edn`. The parser rejects an empty path, a foreign authority or scheme, malformed escapes, a query or fragment, NUL and encoded path separators.
+
+### Selecting a file or store
+
+| Spelling | Meaning | Example use |
+| --- | --- | --- |
+| `file:dir/name.edn` | Local file relative to the command's working directory | `pim graph mount file:plans/release.edn --as release` |
+| `file:///dir/name.edn` | Absolute local file with an empty authority. The parser also accepts `file:/dir/name.edn`. | `pim app import file:///tmp/issue.app.edn` |
+| `ladybug:DIR` | Persistent store directory shared through its owner | `pim --store ladybug:./data graph mounts` |
+| `ladybug-memory:` | In-memory LadybugDB for the lifetime of the client process | A binding can perform multiple calls on one handle. |
+| `offline:PATH` | Read-only inspection of a graph export or stopped store directory | `pim --store offline:backup.edn namespace list` |
+
+Use `/` for path separators in file DSNs. Letters, digits, `-`, `.`, `_` and `~` pass through literally. A literal `#` in a filename becomes `%23`, and `%` becomes `%25`. The retired `git:` locator is refused with `unsupported`. Store locators take ordinary filesystem paths after the scheme, so quote the entire argument when it contains spaces (for example, `--store 'ladybug:my data'`). A relative `--store` path starts at the working directory. A relative `store` setting in `.pim/pim.json` starts at the project directory containing `.pim/`. [File DSN parser](../../crates/pim-document/src/file_dsn.rs) · [Store locator parser](../../crates/pim-app/src/store.rs)
 
 App commands accept file DSNs for EDN definitions:
 

@@ -2,7 +2,7 @@
 # Linux x86_64 qualification of the command-journal node targets.
 #
 # Cross-builds `pim-core --test command_outcome_contract` and
-# `pim-git --test command_authority_contract` for x86_64-unknown-linux-gnu in
+# `pim-ladybug --test command_authority_contract` for x86_64-unknown-linux-gnu in
 # an arm64 container, then runs the binaries in a linux/amd64 container whose
 # CARGO_TARGET_TMPDIR lies on the podman VM's local filesystem (the
 # filesystem durable admission inspects). These are ordinary unit suites
@@ -37,7 +37,7 @@ copy='mkdir -p /work && tar -C /src --exclude=./target --exclude="*/target" --ex
     export CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=x86_64-linux-gnu-gcc
     export CC_x86_64_unknown_linux_gnu=x86_64-linux-gnu-gcc AR_x86_64_unknown_linux_gnu=x86_64-linux-gnu-ar
     rm -f /cache/target-cj/bins.txt
-    for spec in 'pim-core command_outcome_contract' 'pim-git command_authority_contract'; do
+    for spec in 'pim-core command_outcome_contract' 'pim-ladybug command_authority_contract'; do
       set -- \$spec
       cargo test --locked --target x86_64-unknown-linux-gnu -p \$1 --test \$2 --no-run --message-format=json 2>/out/build-\$2.stderr \
         | grep '\"executable\":\"/' | sed 's/.*\"executable\":\"\\([^\"]*\\)\".*/\\1/' | tail -1 > /tmp/exe

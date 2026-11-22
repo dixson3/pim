@@ -10,7 +10,7 @@
 //! ([`CommandJournal::resolve`]).
 //!
 //! This is distinct from [`crate::Journal`], which remains the per-namespace
-//! original-event **transport** interface (Git WAL, export, replay). A
+//! original-event **transport** interface (export, import, replay). A
 //! `Journal::append_batch` is not a command-wide authority.
 //!
 //! What this module defines:
@@ -35,7 +35,9 @@
 //!   and carries a fault injector so outcome classification can be tested
 //!   without a filesystem.
 //!
-//! The durable implementation lives in `pim-git` (`GitCommandJournal`).
+//! The durable implementation lives in `pim-ladybug`
+//! (`pim_ladybug::command_journal::GitCommandJournal`, a private bare Git
+//! repository inside each journal-authority store).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex};
@@ -107,7 +109,8 @@ impl JournalIdentity {
 }
 
 /// One published root of the authority chain: its sequence number and the
-/// implementation's root identifier (a Git commit id for `pim-git`).
+/// implementation's root identifier (a Git commit id for the durable
+/// `pim_ladybug::command_journal::GitCommandJournal`).
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct HeadId {

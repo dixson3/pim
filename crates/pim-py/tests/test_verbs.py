@@ -1,8 +1,9 @@
 """plan-005 Issue 3.1 (SC5): `pim.Pim`, the envelope mirror over pim-app.
 
-Generic verbs over LadybugDB (in-process `ladybug-memory:`) and git stores
-(write, reopen, read back), app
-verbs (`run`), builtins and their enablement, and `PimError(code, message)`.
+Generic verbs over LadybugDB (in-process `ladybug-memory:` and persistent,
+owner-served `ladybug:` stores: write, reopen, read back), app verbs
+(`run`), builtins and their enablement, `PimError(code, message)`, and the
+refusal of the retired `git:` scheme.
 """
 
 from __future__ import annotations
@@ -21,8 +22,9 @@ def memory_store(tmp_path: Path) -> str:
     return "ladybug-memory:"
 
 
-def git_store(tmp_path: Path) -> str:
-    return f"git:{tmp_path / 'pim.git'}"
+def ladybug_store(tmp_path: Path) -> str:
+    """A persistent LadybugDB store served by the bundled owner."""
+    return f"ladybug:{tmp_path / 'pim.store'}"
 
 
 def open_pim(store: str, ns: str = "work", *, create: bool = True, cwd: Path | None = None) -> Pim:
@@ -89,9 +91,15 @@ def test_verbs_roundtrip_ladybug(tmp_path: Path) -> None:
     _verbs_roundtrip(f"ladybug:{tmp_path / 'pim.store'}")
 
 
-def test_verbs_roundtrip_git(tmp_path: Path) -> None:
-    _verbs_roundtrip(git_store(tmp_path))
-    assert (tmp_path / "pim.git" / "HEAD").exists(), "bare repo initialised"
+def test_retired_git_scheme_is_refused(tmp_path: Path) -> None:
+    repo = tmp_path / "pim.git"
+    for create in (False, True):
+        with pytest.raises(PimError) as ei:
+            Pim(f"git:{repo}", "work", actor="tester", create=create)
+        assert ei.value.code == "unsupported"
+        assert "retired" in ei.value.message
+    assert not repo.exists(), "nothing created"
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_verbs_list_matches_methods() -> None:
@@ -101,7 +109,7 @@ def test_verbs_list_matches_methods() -> None:
 
 
 def test_init_and_app_verbs(tmp_path: Path) -> None:
-    p = open_pim(git_store(tmp_path), cwd=tmp_path)
+    p = open_pim(ladybug_store(tmp_path), cwd=tmp_path)
     source = Path(__file__).resolve().parents[3] / "apps" / "issue.app.edn"
     (tmp_path / "my issue.edn").write_bytes(source.read_bytes())
     v = p.init(".", "file:my%20issue.edn")
@@ -113,7 +121,7 @@ def test_init_and_app_verbs(tmp_path: Path) -> None:
     assert "other" in names and "work" in names
 
 
-@pytest.mark.parametrize("store_fn", [memory_store, git_store], ids=["ladybug-memory", "git"])
+@pytest.mark.parametrize("store_fn", [memory_store, ladybug_store], ids=["ladybug-memory", "ladybug"])
 def test_app_verbs_create_claim_ready_close(tmp_path: Path, store_fn) -> None:
     p = open_pim(store_fn(tmp_path))
     p.init(str(tmp_path), "issue")
@@ -195,7 +203,7 @@ def test_errors(tmp_path: Path) -> None:
 
     # Missing store without `create`.
     with pytest.raises(PimError) as ei:
-        Pim(f"git:{tmp_path / 'missing.git'}", "work")
+        Pim(f"ladybug:{tmp_path / 'missing.store'}", "work")
     assert ei.value.code == "not_found"
 
     with pytest.raises(PimError) as ei:

@@ -1,9 +1,14 @@
 //! plan-005 Issue 2.1: the generic verbs through the `#[napi] class Pim`
 //! (called as plain Rust; JS value conversion is only in the N-API glue),
-//! over a git store (the EXP-002 template: write, reopen, read back from the
-//! journal), plus the `[code] message` error shape. The owner-served
-//! LadybugDB roundtrip is in `tests/ladybug_bindings.rs`.
+//! over a `ladybug-memory:` store owned by the handle (write, then read
+//! back through a fresh session on the same store), plus the
+//! `[code] message` error shape and the refusal of the retired `git:`
+//! scheme. The owner-served persistent LadybugDB roundtrip (reopen through
+//! the bundled owner) is in `tests/ladybug_bindings.rs`.
 
+mod support;
+
+use pim_node::facade::OpenOpts;
 use pim_node::{OpenOptions, Pim};
 use serde_json::{Value, json};
 
@@ -19,9 +24,9 @@ fn id_of(v: &Value) -> String {
     v["node"]["id"].as_str().expect("node id").to_owned()
 }
 
-/// Every generic verb once, then reopen the store and read back.
+/// Every generic verb once, then read back through a fresh session.
 fn verbs_roundtrip_on(store: &str) {
-    let a = {
+    let (mut fresh, a) = {
         let mut pim = Pim::open(store.into(), Some("work".into()), opts(true)).unwrap();
         assert_eq!(pim.store_uri(), store);
 
@@ -81,14 +86,23 @@ fn verbs_roundtrip_on(store: &str) {
 
         let v = pim.namespace_list().unwrap();
         assert!(v["namespaces"].is_array(), "{v}");
-        a
+        let fresh = pim
+            .facade()
+            .context()
+            .new_session("fresh", Some("tester".into()))
+            .unwrap();
+        (fresh, a)
     };
 
-    // Reopen without `create`: the node comes from the journal.
-    let mut pim = Pim::open(store.into(), Some("work".into()), opts(false)).unwrap();
-    let v = pim.node_show(json!({"id": a})).unwrap();
-    assert_eq!(v["node"]["props"]["title"], "renamed");
-    assert_eq!(v["node"]["labels"], json!(["mem", "y"]));
+    // A fresh session reads committed state only: the node is there.
+    let id = pim_core::NodeId::parse(&a).unwrap();
+    let node = pim_app::with_store!(&mut fresh.handle.opened, s => {
+        pim_core::GraphRead::node(s, &id)
+    })
+    .unwrap()
+    .expect("committed node");
+    assert_eq!(node.props["title"], "renamed");
+    assert_eq!(node.labels.iter().collect::<Vec<_>>(), ["mem", "y"]);
 }
 
 #[test]
@@ -110,11 +124,46 @@ fn verbs_refuse_an_unknown_scheme() {
 }
 
 #[test]
-fn verbs_roundtrip_git() {
-    let dir = tempfile::tempdir().unwrap();
+fn verbs_roundtrip_ladybug_memory() {
+    verbs_roundtrip_on("ladybug-memory:");
+}
+
+/// The retired `git:` scheme is refused by every open path (napi class,
+/// low-level store, facade with a bundled owner), with or without
+/// `create`, before anything is created and with no fallback store.
+#[test]
+fn verbs_refuse_the_retired_git_scheme() {
+    let dir = support::tmpdir();
     let repo = dir.path().join("pim.git");
-    verbs_roundtrip_on(&format!("git:{}", repo.display()));
-    assert!(repo.join("HEAD").exists(), "bare repo initialised");
+    let uri = format!("git:{}", repo.display());
+    for create in [false, true] {
+        let e = match Pim::open(uri.clone(), Some("work".into()), opts(create)) {
+            Err(e) => e.reason.clone(),
+            Ok(_) => panic!("git: must be refused"),
+        };
+        assert!(e.starts_with("[unsupported] "), "{e}");
+        assert!(e.contains("retired"), "{e}");
+        let e = match pim_node::facade::Pim::open(
+            &uri,
+            Some("work"),
+            OpenOpts {
+                create,
+                owner_dir: Some(support::bundle().to_path_buf()),
+                ..OpenOpts::default()
+            },
+        ) {
+            Err(e) => e,
+            Ok(_) => panic!("git: must be refused"),
+        };
+        assert_eq!(e.code(), "unsupported");
+    }
+    let e = match pim_node::PimStore::open(uri.clone(), None, None) {
+        Err(e) => e.reason.clone(),
+        Ok(_) => panic!("git: must be refused"),
+    };
+    assert!(e.starts_with("[unsupported] "), "{e}");
+    assert!(!repo.exists(), "nothing created");
+    assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
 }
 
 /// `init` then the app verbs over the bound namespace: `app_show`,
@@ -122,7 +171,7 @@ fn verbs_roundtrip_git() {
 #[test]
 fn verbs_roundtrip_init_and_app() {
     let dir = tempfile::tempdir().unwrap();
-    let store = format!("git:{}", dir.path().join("pim.git").display());
+    let store = "ladybug-memory:".to_string();
     let mut pim = Pim::open(store, Some("work".into()), opts(true)).unwrap();
     std::fs::write(
         dir.path().join("my issue.edn"),
@@ -137,7 +186,10 @@ fn verbs_roundtrip_init_and_app() {
         )
         .unwrap();
     assert_eq!(v["app"], "issue", "{v}");
-    assert!(dir.path().join(".pim/pim.json").is_file());
+    assert!(
+        !dir.path().join(".pim/pim.json").exists(),
+        "a process-local store has nothing durable to record"
+    );
 
     let v = pim.app_show(json!({"app": "issue"})).unwrap();
     assert_eq!(v["app"]["name"], "issue", "{v}");
@@ -162,14 +214,26 @@ fn verbs_roundtrip_init_and_app() {
 /// Errors are thrown as `[code] message`.
 #[test]
 fn verbs_roundtrip_error_codes() {
-    let dir = tempfile::tempdir().unwrap();
-    let store = format!("git:{}", dir.path().join("pim.git").display());
+    let dir = support::tmpdir();
 
-    // Missing store without `create`.
-    let e = Pim::open(store.clone(), None, opts(false)).err().unwrap();
-    assert!(e.reason.starts_with("[not_found] "), "{}", e.reason);
+    // Missing persistent store without `create` (through the bundled
+    // owner): not_found, nothing created.
+    let missing = dir.path().join("missing");
+    let e = match pim_node::facade::Pim::open(
+        &format!("ladybug:{}", missing.display()),
+        None,
+        OpenOpts {
+            owner_dir: Some(support::bundle().to_path_buf()),
+            ..OpenOpts::default()
+        },
+    ) {
+        Err(e) => e,
+        Ok(_) => panic!("a missing store must be not_found"),
+    };
+    assert_eq!(e.code(), "not_found", "{e}");
+    assert!(!missing.exists());
 
-    let mut pim = Pim::open(store, Some("work".into()), opts(true)).unwrap();
+    let mut pim = Pim::open("ladybug-memory:".into(), Some("work".into()), opts(true)).unwrap();
     let e = pim.node_show(json!({"id": "ffffffff"})).unwrap_err();
     assert!(e.reason.starts_with("[invalid_args] "), "{}", e.reason);
     let e = pim.node_show(json!({"id": "ffffffffffff"})).unwrap_err();

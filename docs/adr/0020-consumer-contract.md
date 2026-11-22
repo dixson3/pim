@@ -7,7 +7,7 @@ Momotron and other consumers drive PIM through the CLI or the Python binding. Th
 - `format` (`pim-capabilities`).
 - `contract`: `name` (`pim-plan-contract`), `version` and `compatible`.
 - `build`: `pim_version`, `schema_version`, `source_revision` (the Git commit the build came from), `source_dirty` (the working tree differed from that commit; false when packaging sets `PIM_SOURCE_REVISION`) and `native` (the owner and engine identity).
-- `backends`: `ladybug`, `ladybug-memory`, `git` and `offline`, with what each supports.
+- `backends`: `ladybug`, `ladybug-memory` and `offline`, with what each supports. The retired `git` backend is no longer listed.
 - `apps`: the current hash of each shipped app and its historical hashes.
 - `capabilities`: entries for `graph_mount`, `invoke`, `run_outcomes`, `run_cancel`, `repeat_rounds`, `guarded_close`, `attempt_identity`, `export_restore` and `offline_inspection`. Each entry has a `version` and its ADR.
 - `sha256` over the canonical JSON of the rest.

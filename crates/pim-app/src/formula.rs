@@ -94,8 +94,15 @@ fn pour_stamped<S: CommandStore>(
 /// Run a `pim formula` subcommand: returns the JSON `data` payload and its
 /// human rendering.
 pub fn run(args: &FormulaArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, String)> {
+    let mut ctx = Ctx::open(global, cwd, OpenMode::Existing)?;
+    run_with(args, global, &mut ctx)
+}
+
+/// [`run`] on an already opened store (`global` supplies the namespace,
+/// actor and `--raw`; its `store` is not consulted).
+pub fn run_with(args: &FormulaArgs, global: &GlobalArgs, ctx: &mut Ctx) -> Result<(Value, String)> {
     match &args.command {
-        FormulaCommand::Pour(p) => run_pour(p, global, cwd),
+        FormulaCommand::Pour(p) => run_pour(p, global, ctx),
     }
 }
 
@@ -110,7 +117,7 @@ fn parse_vars(raw: &[String]) -> Result<BTreeMap<String, String>> {
         .collect()
 }
 
-fn run_pour(p: &PourArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, String)> {
+fn run_pour(p: &PourArgs, global: &GlobalArgs, ctx: &mut Ctx) -> Result<(Value, String)> {
     let path = Formula::find(&p.formula, &Formula::default_search_paths())?;
     let parsed = Formula::load(&path)?;
     let mut opts = PourOptions {
@@ -128,9 +135,12 @@ fn run_pour(p: &PourArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, Str
         attach_to: None,
         ..PourOptions::default()
     };
-    let ctx = Ctx::open(global, cwd, OpenMode::Existing)?;
     let resolved = ctx.resolve(global)?;
-    let mut ctx = ctx.for_user_writes(&resolved, global.raw);
+    if !global.raw
+        && let Some(spec) = &resolved.spec
+    {
+        ctx.handle.opened.set_spec(Some(spec.clone()));
+    }
     let stamp = (!global.raw).then_some(&resolved);
     // One complete command: attachment lookup, the pour and its id preview
     // commit together or not at all.

@@ -2,10 +2,11 @@
 //! synthetic IDs: no hash brute force and no changes to production ID generation.
 use std::collections::BTreeMap;
 
-use pim_app::store::{GlobalArgs, NodeIds, OpenMode, find_node, with_journal_store};
-use pim_app::{appcmd, builtins, context::Context, dag, node, ref_cmd};
-use pim_core::{Iota, Journal, Mutation, Namespace, NodeId, Op, Props, ReplicaId, Store};
-use pim_git::GitJournal;
+use pim_app::store::{NodeIds, Opened, find_node, with_journal_store};
+use pim_app::{StoreLocator, appcmd, builtins, context::Context, dag, node, ref_cmd};
+use pim_core::{
+    Iota, Journal, MemoryJournal, Mutation, Namespace, NodeId, Op, Props, ReplicaId, Store,
+};
 use serde_json::json;
 
 fn id(prefix: &str) -> NodeId {
@@ -41,8 +42,7 @@ fn seed(journal: &mut impl Journal, ns: &str, ids: &[(NodeId, &str)]) {
 
 fn fixture() -> (tempfile::TempDir, Context, NodeId, NodeId, NodeId) {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("pim.git");
-    let mut journal = GitJournal::init_bare(&path).unwrap();
+    let mut journal = MemoryJournal::new();
     let (a, b, c) = (
         id("abcdef012345a"),
         id("abcdef012345b"),
@@ -50,15 +50,35 @@ fn fixture() -> (tempfile::TempDir, Context, NodeId, NodeId, NodeId) {
     );
     seed(&mut journal, "work", &[(a, "task"), (b, "gate")]);
     seed(&mut journal, "other", &[(c, "task")]);
-    drop(journal);
-    let locator = GlobalArgs {
-        store: Some(format!("git:{}", path.display())),
+    let cx = reopen(journal, dir.path());
+    (dir, cx, a, b, c)
+}
+
+/// The one-shot CLI context ([`pim_app::config::Ctx`]) over `cx`'s store.
+fn into_ctx(cx: Context) -> pim_app::config::Ctx {
+    pim_app::config::Ctx {
+        handle: cx.handle,
+        view: cx.view,
+    }
+}
+
+/// The committed journal of a memory store.
+fn journal_of(opened: &Opened) -> MemoryJournal {
+    match opened {
+        Opened::Memory(s) => s.journal().clone(),
+        _ => panic!("expected a memory store"),
+    }
+}
+
+/// Cold-fold `journal` into a fresh memory-store context.
+fn reopen(journal: MemoryJournal, cwd: &std::path::Path) -> Context {
+    let locator = StoreLocator {
         namespace: Some("work".into()),
         actor: Some("tester".into()),
         ..Default::default()
     };
-    let cx = Context::open(&locator, dir.path(), OpenMode::Existing).unwrap();
-    (dir, cx, a, b, c)
+    let store = Store::open(journal, ReplicaId::new("local")).unwrap();
+    Context::in_memory(store, &locator, cwd).unwrap()
 }
 
 #[test]
@@ -262,7 +282,7 @@ fn dag_labels_comments_and_refs_render_collision_safe_endpoints() {
     .unwrap();
     assert_eq!(v["node"], a.to_hex());
     assert!(human.contains("to abcdef012345a\n"));
-    assert!(human.contains("on abcdef012345a [git]"));
+    assert!(human.contains("on abcdef012345a [memory]"), "{human}");
 }
 
 #[test]
@@ -355,7 +375,7 @@ fn create_builds_display_index_after_the_new_node_exists() {
     let sibling = NodeId::from_bytes(bytes);
     // Adding an older synthetic create does not advance the existing maximum
     // Lamport timestamp, so a cold reopen retains the same prediction.
-    let mut journal = GitJournal::open(dir.path().join("pim.git")).unwrap();
+    let mut journal = journal_of(&cx.handle.opened);
     journal
         .append(
             &ns,
@@ -373,8 +393,7 @@ fn create_builds_display_index_after_the_new_node_exists() {
             }],
         )
         .unwrap();
-    drop(journal);
-    cx = Context::open(&cx.locator, dir.path(), OpenMode::Existing).unwrap();
+    cx = reopen(journal, dir.path());
     let (value, human) = node::run_in(
         &node::NodeCommand::Create(node::CreateArgs {
             kind: "task".into(),
@@ -402,6 +421,8 @@ fn create_builds_display_index_after_the_new_node_exists() {
 fn formula_preview_and_pour_render_ids_and_accept_extended_attach_prefix() {
     use pim_app::formula::{FormulaArgs, FormulaCommand, PourArgs};
     let (dir, cx, a, _, _) = fixture();
+    let locator = cx.locator.clone();
+    let ctx = std::cell::RefCell::new(into_ctx(cx));
     let path = dir.path().join("demo.formula.toml");
     std::fs::write(
         &path,
@@ -409,7 +430,7 @@ fn formula_preview_and_pour_render_ids_and_accept_extended_attach_prefix() {
     )
     .unwrap();
     let run = |dry_run| {
-        pim_app::formula::run(
+        pim_app::formula::run_with(
             &FormulaArgs {
                 command: FormulaCommand::Pour(PourArgs {
                     formula: path.to_string_lossy().into_owned(),
@@ -420,8 +441,8 @@ fn formula_preview_and_pour_render_ids_and_accept_extended_attach_prefix() {
                     dry_run,
                 }),
             },
-            &cx.locator,
-            dir.path(),
+            &locator,
+            &mut ctx.borrow_mut(),
         )
         .unwrap()
     };
@@ -429,7 +450,7 @@ fn formula_preview_and_pour_render_ids_and_accept_extended_attach_prefix() {
     let (actual, human) = run(false);
     assert_eq!(preview, actual);
     assert_eq!(preview_human.replacen("would create", "created", 1), human);
-    let reopened = Context::open(&cx.locator, dir.path(), OpenMode::Existing).unwrap();
+    let reopened = reopen(journal_of(&ctx.borrow().handle.opened), dir.path());
     with_journal_store!(&reopened.handle.opened, s => {
         let ids = NodeIds::new(s).unwrap();
         for (name, value) in actual["id_mapping"].as_object().unwrap() {
@@ -448,6 +469,8 @@ fn formula_preview_and_pour_render_ids_and_accept_extended_attach_prefix() {
 fn formula_full_id_attachment_preserves_cross_namespace_behavior() {
     use pim_app::formula::{FormulaArgs, FormulaCommand, PourArgs};
     let (dir, cx, _, _, target) = fixture();
+    let locator = cx.locator.clone();
+    let mut ctx = into_ctx(cx);
     let path = dir.path().join("cross.formula.toml");
     std::fs::write(
         &path,
@@ -456,7 +479,7 @@ fn formula_full_id_attachment_preserves_cross_namespace_behavior() {
     .unwrap();
     let mut results = Vec::new();
     for dry_run in [true, false] {
-        let (data, _) = pim_app::formula::run(
+        let (data, _) = pim_app::formula::run_with(
             &FormulaArgs {
                 command: FormulaCommand::Pour(PourArgs {
                     formula: path.to_string_lossy().into_owned(),
@@ -467,14 +490,14 @@ fn formula_full_id_attachment_preserves_cross_namespace_behavior() {
                     dry_run,
                 }),
             },
-            &cx.locator,
-            dir.path(),
+            &locator,
+            &mut ctx,
         )
         .unwrap();
         results.push(data);
     }
     assert_eq!(results[0], results[1]);
-    let reopened = Context::open(&cx.locator, dir.path(), OpenMode::Existing).unwrap();
+    let reopened = reopen(journal_of(&ctx.handle.opened), dir.path());
     with_journal_store!(&reopened.handle.opened, s => {
         let root = NodeId::parse(results[1]["new_epic_id"].as_str().unwrap()).unwrap();
         assert_eq!(s.get(&root).unwrap().ns, Namespace::new("work"));

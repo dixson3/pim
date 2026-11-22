@@ -19,8 +19,10 @@ sha2 = { workspace = true }
 hex = { workspace = true }
 thiserror = { workspace = true }
 pim-core = { workspace = true }
-# The durable command-journal authority (journal-authority stores).
-pim-git = { path = "../pim-git" }
+# The durable command-journal authority (journal-authority stores): a
+# private bare Git repository under `<store>/journal/`.
+gix = { workspace = true }
+serde_cbor_2 = { workspace = true }
 libc = "0.2"
 
 [build-dependencies]

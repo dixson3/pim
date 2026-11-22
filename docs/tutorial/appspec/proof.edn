@@ -1,0 +1,8 @@
+(pim {:format :pim/document :version 1 :role :definition :id "proof"}
+  (namespace reviews {:app process}
+    (process proof {:title "Proofread a page"}
+      (start begin)
+      (task read-page {:executor {:kind :agent :role "reader"}})
+      (end done)
+      (sequence-flow first begin read-page)
+      (sequence-flow last read-page done))))

@@ -386,7 +386,25 @@ pub fn validate_user_ns(ns: &str) -> Result<()> {
             "namespace {CONFIG_NS:?} is reserved; use `pim app` / `pim namespace`"
         )));
     }
-    pim_git::validate_namespace(&Namespace::new(ns))
+    validate_namespace_name(ns)
+}
+
+/// The namespace name rule shared by every backend: `[A-Za-z0-9._-]+`, no
+/// leading `.`, not ending in `.lock`.
+pub fn validate_namespace_name(ns: &str) -> Result<()> {
+    let ok = !ns.is_empty()
+        && !ns.starts_with('.')
+        && !ns.ends_with(".lock")
+        && ns
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'));
+    if ok {
+        Ok(())
+    } else {
+        Err(Error::InvalidArgs(format!(
+            "namespace {ns:?} is not a valid namespace name ([A-Za-z0-9._-]+, no leading '.', not ending in '.lock')"
+        )))
+    }
 }
 
 /// Resolve the namespace name: `--namespace` → `pim.json` →

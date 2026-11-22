@@ -1,17 +1,46 @@
-//! Issue 5.3 evidence: triggers vs git-backend sync.
+//! Issue 5.3 evidence: triggers vs replica exchange.
 //!
-//! Two clones share a bare tempfile remote and both register the same
-//! loop trigger. A close that arrives through `GitJournal::sync` +
-//! `Store::rebuild` does not fire the receiving clone's trigger, so a
-//! sequential close re-pours exactly once. Two clones closing the same gate
-//! *concurrently* (before syncing) each fire locally, and the merged journal
-//! holds a duplicate iteration: the hazard ADR 0009 records.
+//! Two replicas exchange original iotas through a shared remote log and
+//! both register the same loop trigger. A close that arrives by exchange +
+//! `Store::rebuild` does not fire the receiving replica's trigger, so a
+//! sequential close re-pours exactly once. Two replicas closing the same
+//! gate *concurrently* (before exchanging) each fire locally, and the
+//! merged journal holds a duplicate iteration: the hazard ADR 0009 records.
+//!
+//! The exchange is backend-independent: each replica's journal is an
+//! in-memory journal whose log the test can extend with the other
+//! replica's iotas (union, no duplicates), standing in for any transport.
+
+use std::sync::{Arc, Mutex};
 
 use pim_core::gate::{self, Outcome};
-use pim_core::{ActorId, Event, Journal, Mutation, Namespace, NodeId, Props, ReplicaId, Store};
+use pim_core::{
+    ActorId, Event, Iota, Journal, MemoryJournal, Mutation, Namespace, NodeId, Props, ReplicaId,
+    Result, Store,
+};
 use pim_formula::{Formula, PourOptions, pour};
-use pim_git::GitJournal;
 use serde_json::json;
+
+/// A replica journal whose log is shared with the test's exchange.
+#[derive(Clone, Default)]
+struct Replica(Arc<Mutex<MemoryJournal>>);
+
+impl Journal for Replica {
+    fn append(&mut self, ns: &Namespace, iotas: &[Iota]) -> Result<()> {
+        self.0.lock().unwrap().append(ns, iotas)
+    }
+
+    fn replay(&self, ns: &Namespace) -> Result<Vec<Iota>> {
+        self.0.lock().unwrap().replay(ns)
+    }
+
+    fn namespaces(&self) -> Result<Vec<Namespace>> {
+        self.0.lock().unwrap().namespaces()
+    }
+}
+
+/// The shared remote: the union of every iota pushed to it.
+type Remote = Replica;
 
 const BODY: &str = r#"
 formula = "loop-body"
@@ -48,7 +77,7 @@ fn opts(i: u64, lp: NodeId) -> PourOptions {
 
 /// The loop trigger: on a gate resolution, pour the next iteration under
 /// the loop node until `count`.
-fn install(s: &mut Store<GitJournal>, f: Formula) {
+fn install(s: &mut Store<Replica>, f: Formula) {
     s.on_gate_resolved(move |s, e: &Event| {
         let Some(root) = parent_of(s, &e.node) else {
             return Ok(());
@@ -69,9 +98,26 @@ fn install(s: &mut Store<GitJournal>, f: Formula) {
     });
 }
 
-fn sync(s: &mut Store<GitJournal>, remote: &str) {
-    let mut handle = GitJournal::open(s.journal().repo().git_dir()).unwrap();
-    handle.sync(remote).unwrap();
+/// Append to `to` every iota of `from` it does not hold yet.
+fn copy_missing(from: &Replica, to: &mut Replica) {
+    for ns in from.namespaces().unwrap() {
+        let have = to.replay(&ns).unwrap();
+        let missing: Vec<Iota> = from
+            .replay(&ns)
+            .unwrap()
+            .into_iter()
+            .filter(|i| !have.contains(i))
+            .collect();
+        to.append(&ns, &missing).unwrap();
+    }
+}
+
+/// Push local iotas to the remote, pull the remote's into the local log,
+/// then rebuild the projection (no trigger dispatch on replay).
+fn sync(s: &mut Store<Replica>, remote: &Remote) {
+    let mut local = s.journal().clone();
+    copy_missing(&local, &mut remote.clone());
+    copy_missing(remote, &mut local);
     s.rebuild().unwrap();
 }
 
@@ -97,25 +143,17 @@ fn open_gate<J: Journal>(s: &Store<J>) -> NodeId {
         .id
 }
 
-fn resolve(s: &mut Store<GitJournal>, g: NodeId) {
+fn resolve(s: &mut Store<Replica>, g: NodeId) {
     gate::resolve(s, &ns(), g, None, Outcome::Pass, ActorId::new("op"), None).unwrap();
 }
 
-/// Two clones `a`, `b` synced through a bare remote, with iteration 1
+/// Two replicas `a`, `b` synced through a shared remote, with iteration 1
 /// poured on `a` and visible on both.
-fn setup(dir: &std::path::Path) -> (Store<GitJournal>, Store<GitJournal>, String) {
-    let remote = dir.join("remote.git");
-    GitJournal::init_bare(&remote).unwrap();
-    let remote = remote.to_str().unwrap().to_string();
+fn setup() -> (Store<Replica>, Store<Replica>, Remote) {
+    let remote = Remote::default();
     let f = Formula::parse(BODY).unwrap().formula;
-    let mut a = Store::new(
-        GitJournal::init_bare(dir.join("a.git")).unwrap(),
-        ReplicaId::new("a"),
-    );
-    let mut b = Store::new(
-        GitJournal::init_bare(dir.join("b.git")).unwrap(),
-        ReplicaId::new("b"),
-    );
+    let mut a = Store::new(Replica::default(), ReplicaId::new("a"));
+    let mut b = Store::new(Replica::default(), ReplicaId::new("b"));
     install(&mut a, f.clone());
     install(&mut b, f.clone());
     let lp = a
@@ -136,9 +174,8 @@ fn setup(dir: &std::path::Path) -> (Store<GitJournal>, Store<GitJournal>, String
 }
 
 #[test]
-fn trigger_does_not_fire_on_remote_close_arriving_via_sync() {
-    let dir = tempfile::tempdir().unwrap();
-    let (mut a, mut b, remote) = setup(dir.path());
+fn trigger_does_not_fire_on_remote_close_arriving_via_exchange() {
+    let (mut a, mut b, remote) = setup();
 
     // a resolves iteration 1's gate: a's trigger pours iteration 2.
     let g = open_gate(&a);
@@ -147,7 +184,7 @@ fn trigger_does_not_fire_on_remote_close_arriving_via_sync() {
     assert_eq!(a.triggers_dispatched(), 2);
     sync(&mut a, &remote);
 
-    // b receives the close by sync + rebuild: its trigger does not fire,
+    // b receives the close by exchange + rebuild: its trigger does not fire,
     // so iteration 2 exists exactly once.
     sync(&mut b, &remote);
     assert_eq!(b.triggers_dispatched(), 0);
@@ -166,11 +203,10 @@ fn trigger_does_not_fire_on_remote_close_arriving_via_sync() {
 }
 
 #[test]
-fn trigger_concurrent_close_on_two_clones_duplicates_iteration() {
-    let dir = tempfile::tempdir().unwrap();
-    let (mut a, mut b, remote) = setup(dir.path());
+fn trigger_concurrent_close_on_two_replicas_duplicates_iteration() {
+    let (mut a, mut b, remote) = setup();
 
-    // Both clones resolve the same gate before either syncs.
+    // Both replicas resolve the same gate before either syncs.
     let g = open_gate(&a);
     assert_eq!(open_gate(&b), g);
     resolve(&mut a, g);

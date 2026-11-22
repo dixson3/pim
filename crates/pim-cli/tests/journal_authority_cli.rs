@@ -19,8 +19,9 @@
 //! * full authority backup/restore through `pim owner backup` /
 //!   `restore-backup`: exclusive with a live owner, no-clobber, tamper
 //!   refusal, identical restored chain, legacy stores refused unchanged;
-//! * explicit formats: `--legacy-native` stores and `git:` journals keep
-//!   their behaviour (no receipt, never the private command journal);
+//! * explicit formats: `--legacy-native` stores keep their behaviour (no
+//!   receipt, never the private command journal); the retired `git:`
+//!   backend is refused with no fallback and nothing created;
 //! * `pim doc freeze` creates a journal-authority store with one import
 //!   command.
 //!
@@ -598,11 +599,10 @@ fn explicit_native_and_git_stores_keep_their_behaviour() {
     assert!(v.get("command").is_none(), "{v}");
     assert!(!LadybugStore::is_journal_store(&legacy), "never converted");
 
-    // Explicit git: the namespace transport journal, not the private
-    // command journal; no receipt.
+    // Explicit git: the retired Git journal backend is refused before any
+    // filesystem access, with no fallback store and no receipt.
     let git = env.root.join("j.git");
-    drop(pim_git::GitJournal::init_bare(&git).unwrap());
-    let v = env.ok_env(
+    let (code, _exit, v) = env.err(
         &proj,
         &[
             "--store",
@@ -617,10 +617,9 @@ fn explicit_native_and_git_stores_keep_their_behaviour() {
             "title=g",
         ],
     );
+    assert_eq!(code, "unsupported", "{v}");
     assert!(v.get("command").is_none(), "{v}");
-    assert!(git.join("HEAD").is_file());
-    assert!(!git.join(pim_git::authority::MARKER_FILE).exists());
-    assert!(LadybugStore::journal_head_at(&git).is_err());
+    assert!(!git.exists(), "nothing created");
 
     // `owner init` defaults to journal authority; `--journal` is accepted.
     let j1 = env.store("j1");

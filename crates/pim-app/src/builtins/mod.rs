@@ -303,14 +303,12 @@ mod tests {
     // ---- golden envelope shapes (the `--json` `data` payloads) ----
 
     use pim_core::gate::{Composition, Condition, GateSpec, create_gate};
-    use pim_core::{Mutation, Namespace, Op, Props, ReplicaId, Store};
-    use pim_git::GitJournal;
+    use pim_core::{CommandStore, MemoryJournal, Mutation, Namespace, Op, Props, ReplicaId, Store};
     use serde_json::json;
 
     struct Fixture {
         _dir: tempfile::TempDir,
-        cwd: std::path::PathBuf,
-        global: crate::store::GlobalArgs,
+        cx: std::cell::RefCell<crate::Context>,
         blocker: String,
         blocked: String,
         gate: String,
@@ -321,15 +319,13 @@ mod tests {
     /// failing command condition or an `alice` approval (`any`).
     fn fixture() -> Fixture {
         let dir = tempfile::tempdir().unwrap();
-        let db = dir.path().join("pim.git");
-        GitJournal::init_bare(&db).unwrap();
-        let open = || Store::open(GitJournal::open(&db).unwrap(), ReplicaId::new("seed")).unwrap();
-        let mut c = open().with_appspec(crate::config::config_spec());
+        let mut c = Store::new(MemoryJournal::new(), ReplicaId::new("seed"))
+            .with_appspec(crate::config::config_spec());
         let text = crate::init::shipped("issue").unwrap();
         let imported = crate::config::import_spec(&mut c, text, None, None).unwrap();
         crate::config::bind(&mut c, "local", imported.node, None).unwrap();
-        drop(c);
-        let mut s = open();
+        CommandStore::set_appspec(&mut c, None);
+        let mut s = c;
         let ns = Namespace::new("local");
         let t = |x: &str| Props::from([("title".to_string(), json!(x))]);
         let g = GateSpec::new(
@@ -363,16 +359,14 @@ mod tests {
             ],
         )
         .unwrap();
-        drop(s);
-        let global = crate::store::GlobalArgs {
-            store: Some(format!("git:{}", db.display())),
+        let locator = crate::StoreLocator {
             namespace: Some("local".into()),
             ..Default::default()
         };
+        let cx = crate::Context::in_memory(s, &locator, dir.path()).unwrap();
         Fixture {
-            cwd: dir.path().to_path_buf(),
             _dir: dir,
-            global,
+            cx: std::cell::RefCell::new(cx),
             blocker: ids[0].to_hex(),
             blocked: ids[1].to_hex(),
             gate: ids[2].to_hex(),
@@ -401,7 +395,8 @@ mod tests {
             }
         }
         let args = crate::args::collect_builtin(&defs, &BTreeMap::new(), &given)?;
-        let mut cx = crate::open(&f.global, &f.cwd, crate::store::OpenMode::Existing)?;
+        let mut cx = f.cx.borrow_mut();
+        cx.refresh()?;
         b.run(&mut cx, &args)
     }
 
@@ -495,7 +490,7 @@ mod tests {
     #[test]
     fn builtin_dispatch_by_id_and_name() {
         let f = fixture();
-        let mut cx = crate::open(&f.global, &f.cwd, crate::store::OpenMode::Existing).unwrap();
+        let mut cx = f.cx.borrow_mut();
         let (v, _) = run_builtin(&mut cx, "readiness", &BTreeMap::new()).unwrap();
         assert_eq!(v["app"], "issue");
         assert!(v.get("blocked").is_none());

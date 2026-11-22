@@ -1,14 +1,14 @@
 //! plan-005 Issue 2.2: app verbs (`run`) and builtins (`builtin`) through
-//! the `#[napi] class Pim`, called as plain Rust against durable Git
-//! reference stores (a cargo test binary has no bundled
+//! the `#[napi] class Pim`, called as plain Rust against `ladybug-memory:`
+//! stores owned by the handle (a cargo test binary has no bundled
 //! LadybugDB owner — the owner-served path is `tests/ladybug_bindings.rs`).
 
 use pim_core::gate::{self, Condition, GateSpec};
 use pim_node::{OpenOptions, Pim};
 use serde_json::{Value, json};
 
-fn store_in(dir: &std::path::Path) -> String {
-    format!("git:{}", dir.join("pim.git").display())
+fn store_in(_dir: &std::path::Path) -> String {
+    "ladybug-memory:".into()
 }
 
 fn open(store: &str, ns: &str, create: bool) -> Pim {
@@ -69,13 +69,12 @@ fn app_verbs_init_then_run_on_same_handle() {
 fn app_verbs_bind_then_run_on_same_handle() {
     let dir = tempfile::tempdir().unwrap();
     let store = store_in(dir.path());
-    {
-        // Import `issue` into the store (binds `work`).
-        let mut pim = open(&store, "work", true);
-        pim.init(dir.path().display().to_string(), "issue".into(), None)
-            .unwrap();
-    }
-    let mut pim = open(&store, "other", false);
+    // Import `issue` into the store (binds `work`), then switch the same
+    // handle to the unbound namespace `other`.
+    let mut pim = open(&store, "work", true);
+    pim.init(dir.path().display().to_string(), "issue".into(), None)
+        .unwrap();
+    pim.facade().context().locator.namespace = Some("other".into());
     let e = pim
         .run("create".into(), Some(json!({"title": "t"})), None)
         .unwrap_err();

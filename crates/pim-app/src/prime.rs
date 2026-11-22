@@ -84,7 +84,7 @@ const GLOBAL_OPTIONS: &[(&str, &str)] = &[
         "emit one JSON envelope on stdout (always pass it)",
     ),
     (
-        "--store <ladybug:DIR|ladybug-memory:|git:PATH>",
+        "--store <ladybug:DIR|ladybug-memory:|offline:PATH>",
         "the physical store (default: persistent LadybugDB)",
     ),
     (

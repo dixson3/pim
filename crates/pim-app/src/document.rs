@@ -428,7 +428,7 @@ impl Instance {
 
     /// Run `f` with a [`Context`] over this instance pinned to its
     /// namespace, app (exact hash) and `actor` (C8.1: the same entry points
-    /// as an opened LadybugDB/Git store, e.g. `node::run_in`,
+    /// as an opened LadybugDB store, e.g. `node::run_in`,
     /// `appcmd::run_command`, `builtins::run_builtin`).
     ///
     /// If, when `f` returns, the context no longer holds this instance's

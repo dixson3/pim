@@ -9,7 +9,9 @@ provides low-level access. The Pydantic v2 models are generated from pim-core’
 |---|---|
 | `ladybug:DIR` (high-level `Pim`), or a directory path / `ladybug:DIR` (low-level store) | persistent LadybugDB store, always reached through its **per-store owner** process (private Unix socket, protocol v1). Several handles, processes and the CLI share one owner per store; each handle has its own writer replica and actor; reads are current (owner-coherent). |
 | `ladybug-memory:` (`Pim`), `":memory:"` (low-level) | memory-only LadybugDB store owned by the handle; no owner, no durability. |
-| `git:PATH` | the Git journal (reference backend; run writes refused). |
+| `offline:PATH` (`Pim`) | read-only inspection of a graph export file or a stopped store directory; every write is refused. |
+
+The retired `git:` scheme is refused with `unsupported` before anything is opened or created; there is no fallback store.
 
 **Owner distribution.** The installed package carries the
 owner executable `pim-owner` and `pim-owner.manifest.json` (SHA-256 + reported identity) next to
