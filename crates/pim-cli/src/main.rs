@@ -42,7 +42,8 @@ enum Command {
     Status,
     /// Create the store, import and bind an app, set the default namespace.
     Init(init::InitArgs),
-    /// Export or import a graph through a local EDN file DSN.
+    /// Export or import a whole graph through a local EDN file DSN, or mount a
+    /// definition into the store.
     #[command(subcommand)]
     Graph(GraphCommand),
     /// Generic node verbs: create, show, update, close, reopen, rm, list.
@@ -79,6 +80,12 @@ enum GraphCommand {
     Export { file_dsn: String },
     /// Load a graph from an EDN file.
     Import { file_dsn: String },
+    /// Load a :definition document into its namespace of the store under a mount name.
+    /// Aliases become NAME#ALIAS and every mounted node records its content digest.
+    /// Repeating a mount returns the existing one; a conflicting binding writes nothing.
+    Mount(pim_app::mount::MountArgs),
+    /// List the mounted definitions: namespace, name and content digest.
+    Mounts(pim_app::mount::MountsArgs),
 }
 
 #[derive(Debug, Serialize)]
@@ -109,14 +116,21 @@ fn run(command: &Command, global: &store::GlobalArgs) -> pim_core::Result<Outcom
             })
         }
         Command::Graph(command) => {
-            let (GraphCommand::Export { file_dsn } | GraphCommand::Import { file_dsn }) = command;
             let cwd = cwd()?;
-            let path = pim_document::parse_file_dsn(file_dsn)
-                .map_err(|e| pim_core::Error::InvalidArgs(e.to_string()))?;
-            let path = cwd.join(path);
+            let path = |file_dsn: &str| -> pim_core::Result<std::path::PathBuf> {
+                let path = pim_document::parse_file_dsn(file_dsn)
+                    .map_err(|e| pim_core::Error::InvalidArgs(e.to_string()))?;
+                Ok(cwd.join(path))
+            };
             let (data, human) = match command {
-                GraphCommand::Export { .. } => pim_app::graph::export(global, &cwd, &path)?,
-                GraphCommand::Import { .. } => pim_app::graph::import(global, &cwd, &path)?,
+                GraphCommand::Export { file_dsn } => {
+                    pim_app::graph::export(global, &cwd, &path(file_dsn)?)?
+                }
+                GraphCommand::Import { file_dsn } => {
+                    pim_app::graph::import(global, &cwd, &path(file_dsn)?)?
+                }
+                GraphCommand::Mount(args) => pim_app::mount::run(args, global, &cwd)?,
+                GraphCommand::Mounts(args) => pim_app::mount::run_list(args, global, &cwd)?,
             };
             Ok(Outcome {
                 note: None,

@@ -29,3 +29,17 @@ r show "$run" | jq -e '.data | .status == "completed" and any(.occurrences[]; .e
 ```
 
 Try the other path in a second run by sending `{"route":"revise"}`. Use `occurrence revise` after completing the gateway. A task's executor describes who should do the work. A worker actually performs it and reports the attempt using `run complete` or `run fail`. See [the calculator worker](../../examples/calculator/demo.py) for an executable example.
+
+Mount revisions of a process into a store that already holds other work. Each mount name prefixes its aliases, and each mount records the definition's content digest. A run of the first revision keeps its definition when a second revision is mounted. Repeating a mount returns the existing nodes. A different definition under an existing name is refused, and nothing is written.
+
+```bash
+sed 's/"Review the draft"/"Review the draft twice"/' "$ROOT/docs/tutorial/publication.edn" > revised.edn
+v1=$(p graph mount "$ROOT/docs/tutorial/publication.edn" --as publish-v1 | jq -er '.data.sha256')
+first=$(r start 'publish-v1#publish' | jq -er '.data.run')
+p graph mount revised.edn --as publish-v2 | jq -e '.data.status == "mounted"'
+p graph mount "$ROOT/docs/tutorial/publication.edn" | jq -e --arg v1 "$v1" '.data | .status == "existing" and .name == "publish-v1" and .sha256 == $v1'
+! p graph mount revised.edn --as publish-v1 > refused.json
+jq -e '.error.code == "conflict"' refused.json
+r show "$first" | jq -e '.data | .status == "running" and .process_key == "publish-v1#publish" and .definition_current'
+p graph mounts | jq -e '[.data.mounts[].name] == ["publish-v1", "publish-v2"]'
+```

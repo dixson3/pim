@@ -28,6 +28,12 @@ pub const EDGE_RESERVED_PROPS: &[&str] = &[EDGE_ALIAS_PROP];
 pub const EDGE_ALIAS_PROP: &str = "pim-alias";
 /// Label prefix that carries a node's qualified alias (C4.2).
 pub const ALIAS_LABEL_PREFIX: &str = "pim-alias:";
+/// Label prefix that records a mount: `pim-mount:<name>@<sha256>` on every
+/// node a mount created (ADR 0015).
+pub const MOUNT_LABEL_PREFIX: &str = "pim-mount:";
+/// Separator between a mount name and a document alias in a mounted alias
+/// (`<name>#<qualified alias>`). Neither part can contain it (§G).
+pub const MOUNT_SEPARATOR: char = '#';
 
 /// True if `s` is a valid declaration alias:
 /// `^[A-Za-z][A-Za-z0-9_.-]{0,63}$` (§G). No `/`, `:` or `#`.

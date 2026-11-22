@@ -22,7 +22,7 @@ use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
 use crate::diag::Span;
-use crate::profile::{ALIAS_LABEL_PREFIX, EDGE_ALIAS_PROP};
+use crate::profile::{ALIAS_LABEL_PREFIX, EDGE_ALIAS_PROP, MOUNT_LABEL_PREFIX, MOUNT_SEPARATOR};
 use crate::resolve::Definition;
 
 /// Step (a): one node create.
@@ -434,4 +434,68 @@ pub fn semantic_hash(def: &Definition) -> String {
 /// Source hash: sha256 hex of the exact bytes (C4.4).
 pub fn source_hash(bytes: &[u8]) -> String {
     hex::encode(Sha256::digest(bytes))
+}
+
+/// Content identity of a definition for mounting (ADR 0015): the
+/// [`semantic_hash`] of the definition with its app pinned to the resolved
+/// app hash. Equal to the semantic hash of a document that pins
+/// `:app_hash`; independent of the mount name, header `:id`/`:doc`,
+/// comments, layout and declaration order.
+pub fn mount_digest(def: &Definition) -> String {
+    let mut pinned = def.clone();
+    pinned.app.pinned = true;
+    semantic_hash(&pinned)
+}
+
+/// The mounted alias of document alias `alias` under mount `name`.
+pub fn mounted_alias(name: &str, alias: &str) -> String {
+    format!("{name}{MOUNT_SEPARATOR}{alias}")
+}
+
+/// The mount label of mount `name` with content identity `digest`.
+pub fn mount_label(name: &str, digest: &str) -> String {
+    format!("{MOUNT_LABEL_PREFIX}{name}@{digest}")
+}
+
+/// Parse a mount label into (name, digest).
+pub fn parse_mount_label(label: &str) -> Option<(&str, &str)> {
+    label.strip_prefix(MOUNT_LABEL_PREFIX)?.split_once('@')
+}
+
+/// The plan of mounting `def` as `name` (ADR 0015): [`plan`] with every
+/// node and edge alias rewritten to [`mounted_alias`] and one extra
+/// [`mount_label`] per node. The caller checks that `name` is a valid
+/// alias; aliases, endpoints and refs keep their canonical order because
+/// one common prefix preserves the sort.
+pub fn mount_plan(def: &Definition, name: &str, digest: &str, actor: &str) -> Plan {
+    let mut p = plan(def, actor);
+    for c in &mut p.creates {
+        c.alias = mounted_alias(name, &c.alias);
+    }
+    for l in &mut p.labels {
+        if l.carrier {
+            l.label = format!("{ALIAS_LABEL_PREFIX}{}", p.creates[l.node].alias);
+        }
+    }
+    let label = mount_label(name, digest);
+    for (i, c) in p.creates.iter().enumerate() {
+        p.labels.push(PlannedLabel {
+            node: i,
+            label: label.clone(),
+            carrier: false,
+            span: c.span,
+        });
+    }
+    p.labels
+        .sort_by(|a, b| (a.node, &a.label).cmp(&(b.node, &b.label)));
+    for e in &mut p.edges {
+        e.alias = mounted_alias(name, &e.alias);
+        e.props.insert(EDGE_ALIAS_PROP.into(), json!(e.alias));
+    }
+    p.alias_index = p
+        .alias_index
+        .into_iter()
+        .map(|(a, i)| (mounted_alias(name, &a), i))
+        .collect();
+    p
 }

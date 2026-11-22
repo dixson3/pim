@@ -51,6 +51,8 @@ pub const VERBS: &[&str] = &[
     "app_bind",
     "app_show",
     "namespace_list",
+    "graph_mount",
+    "graph_mounts",
 ];
 
 /// Options for [`Pim::open`] (the CLI's global options a binding may set).
@@ -261,6 +263,8 @@ impl Pim {
             "ref_list" => ref_cmd::run_in(&RefCommand::List(from_value(args)?), cx),
             "app_bind" => app::run_in(&AppCommand::Bind(from_value::<BindArgs>(args)?), cx),
             "app_show" => app::run_in(&AppCommand::Show(from_value::<AppShowArgs>(args)?), cx),
+            "graph_mount" => pim_app::mount::run_in(&from_value(args)?, cx),
+            "graph_mounts" => pim_app::mount::run_list_in(&from_value(args)?, cx),
             "namespace_list" => {
                 no_args(args)?;
                 app::run_namespace_in(&NamespaceCommand::List, cx)

@@ -31,4 +31,4 @@ A directed dependency points from the dependent node to its prerequisite. Set `-
 
 ## Work with graph files
 
-Use `pim --json doc validate FILE` before instantiating a definition. `pim --json doc instantiate DEF OUT` creates an instance file. `pim --json doc show OUT` reports its state. For read-dependent writes, pass the `frontier` from the last read to `--expected-frontier` on operations that accept it.
+Use `pim --json doc validate FILE` before instantiating a definition. `pim --json doc instantiate DEF OUT` creates an instance file. `pim --json doc show OUT` reports its state. To add a definition to a live store, run `pim --json graph mount FILE --as NAME`. Its aliases become `NAME#ALIAS`, and `data.sha256` is its content digest. Repeating the request returns `status: existing`, and a conflicting binding fails with `conflict` without writing. For read-dependent writes, pass the `frontier` from the last read to `--expected-frontier` on operations that accept it.

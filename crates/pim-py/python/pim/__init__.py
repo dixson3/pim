@@ -278,6 +278,19 @@ class Pim:
     def namespace_list(self) -> dict[str, Any]:
         return self.verb("namespace_list")
 
+    def graph_mount(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
+        """`pim graph mount FILE [--as NAME]`: load a `:definition` document into its
+        namespace under a mount name (aliases become `NAME#ALIAS`). Keys: `file`
+        (path or `file:` DSN, relative to `cwd`), `as`, `by`. Returns `status`
+        ("mounted" or "existing"), `name`, `sha256` (content digest), `namespace`
+        and `nodes`. A conflicting binding raises `PimError("conflict")` and writes
+        nothing."""
+        return self.verb("graph_mount", args, **kwargs)
+
+    def graph_mounts(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
+        """`pim graph mounts [--in NS]`: every mount with its namespace, name and digest."""
+        return self.verb("graph_mounts", args, **kwargs)
+
 # ---- PIM EDN documents ------------------------------------------------------
 
 #: A document operation's argument object: positionals by name (`file`,

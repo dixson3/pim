@@ -170,6 +170,12 @@ impl AppCatalog {
         &self.entries[pos]
     }
 
+    /// Add a copy of an entry of another catalog, keeping its EDN source
+    /// hash. Identical (name, hash) entries are kept once.
+    pub fn add_document(&mut self, doc: &AppDocument) -> &AppDocument {
+        self.insert(&doc.text, doc.spec.clone(), doc.source_sha256.clone())
+    }
+
     /// Builder form of [`AppCatalog::add`].
     pub fn with(mut self, bytes: &[u8]) -> Result<AppCatalog, CatalogError> {
         self.add(bytes)?;

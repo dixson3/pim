@@ -62,7 +62,10 @@ pub use instance::{
     DefinitionRecord, InstanceDoc, InstanceHeader, Section, print_instance, read_instance,
     render_instance,
 };
-pub use lower::{Plan, PlanStep, StepKind, semantic_form, semantic_hash, source_hash};
+pub use lower::{
+    Plan, PlanStep, StepKind, mount_digest, mount_label, mount_plan, mounted_alias,
+    parse_mount_label, semantic_form, semantic_hash, source_hash,
+};
 pub use resolve::{Definition, EdgeDecl, NodeDecl, RefDecl};
 pub use syntax::{Cst, CstId, EdnValue, parse, parse_str};
 pub use vocab::{AppCatalog, AppDocument, CatalogError, ResolvedApp, app_hash};
