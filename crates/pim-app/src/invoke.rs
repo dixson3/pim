@@ -8,7 +8,7 @@
 //!
 //! * `plan`: the plan instance the caller works in (default: the owner's
 //!   mount name, ADR 0015, else the plan of the invocation that started the
-//!   owner occurrence's run);
+//!   owner occurrence's run, else that run's process mount name);
 //! * `owner`: the calling node, by graph identity: an issue-app `task` or
 //!   `epic`, or a process `occurrence`;
 //! * `hook`: the logical hook name (a declaration alias);
@@ -105,6 +105,10 @@ pub struct InvokeRequest<'a> {
     pub digest: Option<&'a str>,
     /// Acting actor.
     pub by: Option<&'a str>,
+    /// A review round (ADR 0018): `{iteration, subject, max_rounds,
+    /// independent, revised_by}`. Its `iteration` joins the key; the whole
+    /// object is pinned in the binding as `round`.
+    pub round: Option<Value>,
 }
 
 fn sha256_json(v: &Value) -> String {
@@ -129,7 +133,11 @@ fn mount_of(n: &Node) -> Option<(String, String)> {
 
 /// Resolve an owner reference in `ns`: `RUN:ELEMENT` (an occurrence), an
 /// exact `pim-alias`, else a node id or unique prefix.
-fn find_owner<R: GraphRead + ?Sized>(store: &R, ns: &Namespace, target: &str) -> Result<Node> {
+pub(crate) fn find_owner<R: GraphRead + ?Sized>(
+    store: &R,
+    ns: &Namespace,
+    target: &str,
+) -> Result<Node> {
     if target.contains(':') {
         let (view, i) = process::find_occurrence(store, ns, target)?;
         let id = view.occ[i].id;
@@ -153,7 +161,7 @@ fn find_owner<R: GraphRead + ?Sized>(store: &R, ns: &Namespace, target: &str) ->
     live(store, &id)?.ok_or_else(|| Error::NotFound(format!("owner {target} in namespace {ns}")))
 }
 
-fn check_owner(n: &Node) -> Result<()> {
+pub(crate) fn check_owner(n: &Node) -> Result<()> {
     let issue = n.props.get(config::STAMP_APP).and_then(Value::as_str) == Some("issue");
     if n.kind == OCCURRENCE_KIND || (issue && ISSUE_OWNER_KINDS.contains(&n.kind.as_str())) {
         return Ok(());
@@ -182,8 +190,18 @@ fn bstr<'a>(b: &'a Map<String, Value>, k: &str) -> Option<&'a str> {
     b.get(k).and_then(Value::as_str)
 }
 
-/// The identity of the definition a run was started from: (mount digest of
-/// its process node, if mounted; the run's `definition_sha256`).
+/// The process identity within a mount: the mount digest and the process
+/// key without its mount prefix. One mount (one digest) can hold several
+/// processes, so the digest alone does not identify a process.
+fn mounted_process(n: &Node) -> Option<String> {
+    let (_, digest) = mount_of(n)?;
+    let key = process::node_key(n);
+    let local = key.split_once('#').map_or(key.as_str(), |(_, k)| k);
+    Some(format!("{digest}:{local}"))
+}
+
+/// The identity of the definition a run was started from: (mounted process
+/// identity, if mounted; the run's `definition_sha256`).
 fn run_definition<R: GraphRead + ?Sized>(
     store: &R,
     r: &Node,
@@ -200,7 +218,7 @@ fn run_definition<R: GraphRead + ?Sized>(
         .filter(|e| e.ty == INSTANCE_OF)
     {
         if let Some(p) = live(store, &e.to)? {
-            mount = mount_of(&p).map(|m| m.1);
+            mount = mounted_process(&p);
         }
     }
     Ok((mount, graph))
@@ -215,7 +233,7 @@ fn same_definition(
 }
 
 /// Every live run in the store (all known namespaces).
-fn all_runs<R: GraphRead + ?Sized>(store: &R) -> Result<Vec<Node>> {
+pub(crate) fn all_runs<R: GraphRead + ?Sized>(store: &R) -> Result<Vec<Node>> {
     let view = config::fold(store)?;
     let mut out = Vec::new();
     for ns in view.known_namespaces() {
@@ -336,7 +354,8 @@ pub fn invoke<S: CommandStore>(
                 break;
             }
             let Some(r) = live(store, &rid)? else { break };
-            if same_definition(&run_definition(store, &r)?, &target) {
+            let recursion_target = (mounted_process(&pnode), target.1.clone());
+            if same_definition(&run_definition(store, &r)?, &recursion_target) {
                 return Err(conflict(
                     RECURSIVE_INVOCATION,
                     format!(
@@ -347,7 +366,21 @@ pub fn invoke<S: CommandStore>(
                     ),
                 ));
             }
-            let Some(b) = binding_of(&r) else { break };
+            let Some(b) = binding_of(&r) else {
+                // A run started without a caller: its process's mount.
+                if inherited_plan.is_none() {
+                    for e in store
+                        .outgoing(&r.id)?
+                        .into_iter()
+                        .filter(|e| e.ty == INSTANCE_OF)
+                    {
+                        if let Some(p) = live(store, &e.to)? {
+                            inherited_plan = mount_of(&p).map(|m| m.0);
+                        }
+                    }
+                }
+                break;
+            };
             if inherited_plan.is_none() {
                 inherited_plan = bstr(b, "plan").map(str::to_string);
             }
@@ -377,12 +410,16 @@ pub fn invoke<S: CommandStore>(
             "--plan must be 1..128 characters without control characters".into(),
         ));
     }
-    let key = json!({
+    let mut key = json!({
         "plan": plan,
         "owner": owner.id.to_hex(),
         "hook": req.hook,
         "generation": generation,
     });
+    let round = req.round.clone();
+    if let Some(r) = &round {
+        key["iteration"] = r.get("iteration").cloned().unwrap_or(Value::Null);
+    }
     let key_sha256 = sha256_json(&key);
 
     // Ensure.
@@ -409,7 +446,9 @@ pub fn invoke<S: CommandStore>(
                 (None, None) => pinned.1 == target.1,
                 _ => false,
             };
-            if !def_same || bstr(b, "params_sha256") != Some(params_sha256.as_str()) {
+            let round_same = b.get("round").cloned() == round;
+            if !def_same || !round_same || bstr(b, "params_sha256") != Some(params_sha256.as_str())
+            {
                 return Err(conflict(
                     INVOCATION_DRIFT,
                     format!(
@@ -437,7 +476,7 @@ pub fn invoke<S: CommandStore>(
         }
     }
 
-    let binding = json!({
+    let mut binding = json!({
         "version": BINDING_VERSION,
         "key_sha256": key_sha256,
         "plan": plan,
@@ -457,6 +496,9 @@ pub fn invoke<S: CommandStore>(
         "params_sha256": params_sha256,
         "parent_run": parent_run.map(|r| r.to_hex()),
     });
+    if let Some(r) = round {
+        binding["round"] = r;
+    }
     let (started, _) = process::start_with(
         store,
         u,

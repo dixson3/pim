@@ -78,3 +78,36 @@ o=$(co distribute); r claim "$o"
 jq -e '.error.code == "invalid_args" and (.error.message | contains("output_contract_violation"))' bad.json
 r complete "$o" --outputs '{"url":"https://example.test/post"}' | jq -e '.data.outcome | .outcome == "succeeded" and .outputs.url.value == "https://example.test/post"'
 ```
+
+Review until accepted without a cycle. [review-rounds.edn](review-rounds.edn) declares an article whose `review-loop` task allows three rounds by independent reviewers, and a one-step round process whose success end reports a `verdict`. `run repeat` reports each new revision of the subject. Each round is its own run. A reviewer cannot review their own revision. A revise verdict needs a new revision, and only a round on the latest revision can accept.
+
+```bash
+p graph mount "$ROOT/docs/tutorial/review-rounds.edn" --as rv | jq -e '.data.status == "mounted"'
+art=$(r start 'rv#article' | jq -er '.data.run')
+loop="$art:rv#article/review-loop"
+r claim "$loop" --by editor
+rounds() { r repeat 'rv#round' --owner "$loop" --hook review --subject "$1" --by editor; }
+review() { r claim "$1:rv#round/review" --by "$2"; r complete "$1:rv#round/review" --by "$2" --outputs "{\"verdict\":\"$3\"}"; }
+one=$(rounds draft-1 | jq -er '.data.current')
+! r claim "$one:rv#round/review" --by editor > self.json
+jq -e '.error.message | contains("reviewer_not_independent")' self.json
+review "$one" alice revise
+two=$(rounds draft-2 | jq -er '.data.current')
+review "$two" bob accept
+rounds draft-2 | jq -e '.data | .status == "accepted" and ([.rounds[].decision.decision] == ["continue", "accept"])'
+r show "$art" | jq -e '.data.outcome | .outcome == "succeeded" and .outputs.subject.value == "draft-2"'
+```
+
+A series that only ever gets revise verdicts stops at its bound. The third revise verdict exhausts the series, and the article ends at its declared error end with outcome `exception`.
+
+```bash
+art=$(r start 'rv#article' | jq -er '.data.run')
+loop="$art:rv#article/review-loop"
+r claim "$loop" --by editor
+for k in 1 2 3; do
+  round=$(rounds "v$k" | jq -er '.data.current')
+  review "$round" "reviewer-$k" revise
+done
+rounds v4 | jq -e '.data | .status == "exhausted" and (.rounds | length) == 3'
+r show "$art" | jq -e '.data.outcome | .outcome == "exception" and .end == "rv#article/failed"'
+```

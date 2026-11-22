@@ -5,7 +5,7 @@ A caller needs exactly one run of a process definition per logical hook. The bin
 **Key.** An invocation is keyed by (plan, owner, hook, generation).
 
 - `owner` is the calling node's id. It must be an issue-app `task` or `epic`, or a process `occurrence`. `--owner` accepts an id, unique prefix, exact alias or `RUN:ELEMENT` in `--owner-namespace`, which defaults to the run namespace.
-- `plan` names the plan instance. By default it is the owner's mount name from ADR 0015. For an occurrence owner, it defaults to the plan of the invocation that started the occurrence's run. Otherwise `--plan` is required.
+- `plan` names the plan instance. By default it is the owner's mount name from ADR 0015. For an occurrence owner, it defaults to the plan of the invocation that started the occurrence's run. If that run has no caller, it defaults to the mount name of the run's process. Otherwise `--plan` is required.
 - `hook` must be a declaration alias.
 - `generation` is the owner's `hook_generation` prop, an integer that defaults to 1. A request may state `--generation N`. Any value other than the current generation is refused. Reopening or revising an owner advances the generation, so later invocations get new keys. Earlier generations remain readable. The completion guard owns the rules that bump it.
 

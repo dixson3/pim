@@ -1,0 +1,16 @@
+(pim {:format :pim/document :version 1 :role :definition :id "reviewed"}
+  (namespace reviews {:app process}
+    (process article {:title "Publish a reviewed article"}
+      (start begin)
+      (task review-loop {:title "Review until accepted" :executor {:kind :agent :role "editor"}
+                         :repeat {:max_rounds 3 :independent true}})
+      (end done {:outputs {:subject {:type :string :from :review-loop}}})
+      (end failed {:result :exception})
+      (sequence-flow f1 begin review-loop)
+      (sequence-flow f2 review-loop done))
+    (process round {:title "Review one revision"}
+      (start begin)
+      (task review {:title "Review the revision" :executor {:kind :agent :role "reviewer"}})
+      (end done {:outputs {:verdict :string}})
+      (sequence-flow f1 begin review)
+      (sequence-flow f2 review done))))

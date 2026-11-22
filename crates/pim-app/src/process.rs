@@ -155,6 +155,10 @@ pub const TERMINAL_OUTCOMES: &[&str] = &[
 /// (envelope `invalid_args`).
 pub const OUTPUT_CONTRACT_VIOLATION: &str = "output_contract_violation";
 
+/// Message prefix of a claim refused because the claimer revised the
+/// round's subject (ADR 0018; envelope `conflict`).
+pub const REVIEWER_NOT_INDEPENDENT: &str = "reviewer_not_independent";
+
 /// Default `rework.max_cycles` (Momotron's default).
 pub const DEFAULT_MAX_CYCLES: u64 = 1;
 
@@ -170,6 +174,8 @@ pub const OPS: &[&str] = &[
     "invoke",
     "invocations",
     "caller",
+    "repeat",
+    "rounds",
 ];
 
 const STATUS: &str = "status";
@@ -1705,6 +1711,20 @@ pub fn claim<S: CommandStore>(
             )));
         }
     }
+    // ADR 0018: an independent review round refuses its reviser.
+    let round = view
+        .run_props
+        .get("invocation")
+        .and_then(|b| b.get("round"));
+    if let Some(r) = round
+        && r.get("independent").and_then(Value::as_bool) == Some(true)
+        && r.get("revised_by").and_then(Value::as_str) == Some(actor.as_str())
+    {
+        return Err(Error::Conflict(format!(
+            "{REVIEWER_NOT_INDEPENDENT}: `{actor}` revised the subject of round {} and cannot review it",
+            r.get("iteration").and_then(Value::as_u64).unwrap_or(0)
+        )));
+    }
     let n = o.attempts.len() as u64 + 1;
     let mut props: pim_core::Props = [
         ("n".to_string(), json!(n)),
@@ -2075,6 +2095,37 @@ pub fn cancel<S: CommandStore>(
     let view = load_run(store, run)?;
     let v = view.to_json();
     Ok((v, format!("cancelled run {} ({reason})", run.to_hex())))
+}
+
+/// End occurrence `target`'s running attempt as exhausted, whatever its
+/// rework budget: the attempt fails with `reason` and `exhausted`, the
+/// occurrence is `blocked` and the run settles (ADR 0017: its error end,
+/// else `exhausted`). Used when a repeat series exhausts its rounds
+/// (ADR 0018).
+pub fn exhaust<S: CommandStore>(
+    store: &mut S,
+    u: &UserInfo,
+    target: &str,
+    reason: &str,
+    by: Option<&str>,
+) -> Result<RunView> {
+    let ns = u.resolved.ns.clone();
+    let by = Some(ActorId::new(u.actor_for(by)));
+    let (mut view, i) = find_occurrence(store, &ns, target)?;
+    let a = running_attempt(&view, i, None)?.clone();
+    let o = view.occ[i].id;
+    let muts = vec![
+        set(a.id, STATUS, json!(FAILED), &by),
+        set(a.id, "reason", json!(reason), &by),
+        set(a.id, "exhausted", json!(true), &by),
+        set(o, STATUS, json!(BLOCKED), &by),
+    ];
+    if let Some(last) = view.occ[i].attempts.last_mut() {
+        last.status = FAILED.into();
+        last.node.props.insert("exhausted".into(), json!(true));
+    }
+    view.occ[i].status = BLOCKED.into();
+    finish(store, &ns, view, muts, &by)
 }
 
 /// Parse an optional JSON argument.

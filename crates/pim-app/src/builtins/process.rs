@@ -15,6 +15,10 @@
 //!                                         ensure the one run of (plan, owner, hook, generation)
 //! run invocations OWNER [--owner-namespace NS]   the owner's invocations
 //! run caller   RUN                        the run's invocation binding
+//! run repeat   PROCESS --owner OWNER --hook HOOK --subject REV [--max-rounds N]
+//!              [--independent] [--owner-namespace NS] [--plan PLAN] [--params JSON]
+//!                                         advance a bounded review series (ADR 0018)
+//! run rounds   OWNER --hook HOOK [--owner-namespace NS]   the series and its decisions
 //! ```
 //!
 //! `invoke`, `invocations` and `caller` are invocation bindings
@@ -75,7 +79,7 @@ impl Builtin for Process {
     }
 
     fn about(&self) -> &'static str {
-        "process runs: start, ready, claim, complete, fail, cancel, show, invoke, invocations, caller (activation, not dependency readiness)"
+        "process runs: start, ready, claim, complete, fail, cancel, show, invoke, invocations, caller, repeat, rounds (activation, not dependency readiness)"
     }
 
     fn args(&self) -> Vec<ArgDef> {
@@ -83,12 +87,12 @@ impl Builtin for Process {
             positional(
                 "op",
                 "OP",
-                "start | ready | show | claim | complete | fail | cancel | invoke | invocations | caller",
+                "start | ready | show | claim | complete | fail | cancel | invoke | invocations | caller | repeat | rounds",
             ),
             positional(
                 "target",
                 "TARGET",
-                "start/invoke: PROCESS; ready/show/cancel/caller: RUN; claim/complete/fail: OCCURRENCE or RUN:ELEMENT; invocations: OWNER",
+                "start/invoke/repeat: PROCESS; ready/show/cancel/caller: RUN; claim/complete/fail: OCCURRENCE or RUN:ELEMENT; invocations/rounds: OWNER",
             ),
             flag(
                 "outputs",
@@ -120,7 +124,29 @@ impl Builtin for Process {
                 "NS",
                 "invoke/invocations: the owner's namespace (default: this namespace)",
             ),
-            flag("hook", "HOOK", "invoke: the logical hook name"),
+            flag(
+                "hook",
+                "HOOK",
+                "invoke/repeat/rounds: the logical hook name",
+            ),
+            flag(
+                "subject",
+                "REV",
+                "repeat: the latest subject revision (a digest or revision id)",
+            ),
+            flag(
+                "max-rounds",
+                "N",
+                "repeat: the series bound when the owner's definition declares none",
+            ),
+            ArgDef {
+                name: "independent",
+                long: true,
+                switch: true,
+                value_name: "",
+                help: "repeat: a round's reviewer must differ from its reviser",
+                conflicts_with: None,
+            },
             flag(
                 "plan",
                 "PLAN",
@@ -170,6 +196,18 @@ impl Builtin for Process {
                 "by",
             ],
             "invocations" => &["owner-namespace"],
+            "repeat" => &[
+                "owner",
+                "owner-namespace",
+                "hook",
+                "plan",
+                "params",
+                "subject",
+                "max-rounds",
+                "independent",
+                "by",
+            ],
+            "rounds" => &["owner-namespace", "hook"],
             _ => &[],
         };
         if let Some(k) = [
@@ -185,10 +223,20 @@ impl Builtin for Process {
             "generation",
             "params",
             "digest",
+            "subject",
+            "max-rounds",
+            "independent",
         ]
         .iter()
-        .find(|k| args.contains_key(**k) && !allowed.contains(k))
-        {
+        .find(|k| {
+            // A switch is passed as "false" when absent.
+            let given = match args.get(**k).map(String::as_str) {
+                None => false,
+                Some("false") => **k != "independent",
+                Some(_) => true,
+            };
+            given && !allowed.contains(k)
+        }) {
             return Err(Error::InvalidArgs(format!(
                 "--{k} does not apply to `run {op}`"
             )));
@@ -203,13 +251,31 @@ impl Builtin for Process {
                 })
             })
             .transpose()?;
-        if op == "invoke" {
-            for k in ["owner", "hook"] {
-                if !args.contains_key(k) {
-                    return Err(Error::InvalidArgs(format!("`run invoke` needs --{k}")));
+        let required: &[&str] = match op {
+            "invoke" => &["owner", "hook"],
+            "repeat" => &["owner", "hook", "subject"],
+            "rounds" => &["hook"],
+            _ => &[],
+        };
+        {
+            for k in required {
+                if !args.contains_key(*k) {
+                    return Err(Error::InvalidArgs(format!("`run {op}` needs --{k}")));
                 }
             }
         }
+        let max_rounds = args
+            .get("max-rounds")
+            .map(|g| {
+                g.parse::<u64>().map_err(|_| {
+                    Error::InvalidArgs(format!(
+                        "--max-rounds must be a positive integer, got {g:?}"
+                    ))
+                })
+            })
+            .transpose()?;
+        let independent =
+            (args.get("independent").map(String::as_str) == Some("true")).then_some(true);
         let a = Call {
             op,
             target,
@@ -223,6 +289,19 @@ impl Builtin for Process {
                 params: process::json_arg("params", args.get("params"))?,
                 digest: args.get("digest").map(String::as_str),
                 by: args.get("by").map(String::as_str),
+                round: None,
+            },
+            repeat: crate::repeat::RepeatRequest {
+                process: target,
+                owner: args.get("owner").map_or("", String::as_str),
+                owner_namespace: args.get("owner-namespace").map(String::as_str),
+                hook: args.get("hook").map_or("", String::as_str),
+                plan: args.get("plan").map(String::as_str),
+                subject: args.get("subject").map_or("", String::as_str),
+                max_rounds,
+                independent,
+                params: process::json_arg("params", args.get("params"))?,
+                by: args.get("by").map(String::as_str),
             },
             outputs: process::json_arg("outputs", args.get("outputs"))?,
             result: process::json_arg("result", args.get("result"))?,
@@ -230,7 +309,7 @@ impl Builtin for Process {
             attempt: args.get("attempt").map(String::as_str),
             reason: args.get("reason").map(String::as_str),
         };
-        let write = !matches!(op, "ready" | "show" | "invocations" | "caller");
+        let write = !matches!(op, "ready" | "show" | "invocations" | "caller" | "rounds");
         let ctx = cx.user()?;
         process::check_spec(ctx.info.resolved.spec.as_ref())?;
         let u = &ctx.info;
@@ -259,6 +338,7 @@ struct Call<'a> {
     op: &'a str,
     target: &'a str,
     invoke: crate::invoke::InvokeRequest<'a>,
+    repeat: crate::repeat::RepeatRequest<'a>,
     outputs: Option<Value>,
     result: Option<Value>,
     by: Option<&'a str>,
@@ -286,6 +366,8 @@ fn exec<S: CommandStore>(s: &mut S, u: &UserInfo, a: &Call<'_>) -> Result<(Value
         "invoke" => crate::invoke::invoke(s, u, &a.invoke),
         "invocations" => crate::invoke::invocations(s, u, a.target, a.invoke.owner_namespace),
         "caller" => crate::invoke::caller(s, u, a.target),
+        "repeat" => crate::repeat::repeat(s, u, &a.repeat),
+        "rounds" => crate::repeat::rounds(s, u, a.target, a.repeat.owner_namespace, a.repeat.hook),
         _ => unreachable!("checked by the caller"),
     }
 }

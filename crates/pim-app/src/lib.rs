@@ -40,6 +40,7 @@ pub mod node;
 pub mod prime;
 pub mod process;
 pub mod ref_cmd;
+pub mod repeat;
 pub mod store;
 
 pub use args::{ArgDef, collect_args, from_value};

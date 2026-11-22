@@ -343,6 +343,54 @@ class Pim:
             args["reason"] = reason
         return self.run("run", args, by=by)
 
+    def repeat(
+        self,
+        process: str,
+        *,
+        owner: str,
+        hook: str,
+        subject: str,
+        owner_namespace: str | None = None,
+        plan: str | None = None,
+        max_rounds: int | None = None,
+        independent: bool = False,
+        params: Mapping[str, Any] | None = None,
+        by: str | None = None,
+    ) -> dict[str, Any]:
+        """`run repeat PROCESS --owner OWNER --hook HOOK --subject REV`: report the latest
+        subject revision and advance the bounded review series (ADR 0018). Returns the
+        series: `status` ("open", "accepted", "exhausted"), `action` ("started",
+        "resumed", "continue", "accept", "exhaust", "decided"), `current` (the latest
+        round's run), `max_rounds` and `rounds` (iteration, run, subject, revised_by,
+        reviewers, outcome, verdict, decision). A `revise` verdict on the same subject
+        raises `PimError("conflict")` prefixed `revision_required`."""
+        args: dict[str, str] = {
+            "op": "repeat",
+            "target": process,
+            "owner": owner,
+            "hook": hook,
+            "subject": subject,
+        }
+        if owner_namespace is not None:
+            args["owner-namespace"] = owner_namespace
+        if plan is not None:
+            args["plan"] = plan
+        if max_rounds is not None:
+            args["max-rounds"] = str(max_rounds)
+        if independent:
+            args["independent"] = "true"
+        if params is not None:
+            args["params"] = json.dumps(dict(params))
+        return self.run("run", args, by=by)
+
+    def rounds(self, owner: str, *, hook: str, owner_namespace: str | None = None) -> dict[str, Any]:
+        """`run rounds OWNER --hook HOOK`: the review series of the owner's current
+        generation, with every round and its decision."""
+        args: dict[str, str] = {"op": "rounds", "target": owner, "hook": hook}
+        if owner_namespace is not None:
+            args["owner-namespace"] = owner_namespace
+        return self.run("run", args)
+
     def invocations(self, owner: str, *, owner_namespace: str | None = None) -> dict[str, Any]:
         """`run invocations OWNER`: the owner's invocations (run, binding, run state)."""
         args: dict[str, str] = {"op": "invocations", "target": owner}
