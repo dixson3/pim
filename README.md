@@ -4,7 +4,7 @@ PIM stores work and its supporting evidence in a graph. Each namespace runs one 
 
 ## Start an issue tracker
 
-Install from the repository root with the pinned Rust toolchain. The build selects the LadybugDB native library for macOS arm64 or Linux x86_64.
+Install from the repository root with the pinned Rust toolchain. The build selects the LadybugDB native library for macOS arm64 or Linux x86_64. On Linux, install the system OpenSSL 3 libraries (`libssl.so.3` and `libcrypto.so.3`) before building and running PIM.
 
 ```sh
 cargo install --locked --path crates/pim-cli

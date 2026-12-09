@@ -9,7 +9,7 @@
 //! selects a different library. The runtime check in `src/native.rs` then
 //! verifies what was actually linked (library source and storage version).
 
-use std::env;
+use std::{env, fs, path::PathBuf};
 
 fn main() {
     let lock_path = "native/ladybug-native.lock.json";
@@ -82,6 +82,21 @@ fn main() {
             "pim-ladybug refuses an unpinned LadybugDB native engine:\n  - {}",
             problems.join("\n  - ")
         );
+    }
+    if target == "x86_64-unknown-linux-gnu" {
+        // Cargo searches this crate's native path before lbug's. Its build
+        // script can still find Homebrew OpenSSL 4 through pkg-config, so map
+        // the unversioned link names to the supported ABI here. The linker
+        // locates the versioned libraries using the target's search paths.
+        let lib_dir = PathBuf::from(env::var_os("OUT_DIR").expect("cargo sets OUT_DIR"));
+        for library in ["libssl", "libcrypto"] {
+            fs::write(
+                lib_dir.join(format!("{library}.so")),
+                format!("INPUT ( {library}.so.3 )\n"),
+            )
+            .expect("write OpenSSL linker script");
+        }
+        println!("cargo:rustc-link-search=native={}", lib_dir.display());
     }
     println!("cargo:rustc-env=PIM_LADYBUG_TARGET={target}");
 }

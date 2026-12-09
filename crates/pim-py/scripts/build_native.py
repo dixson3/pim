@@ -60,6 +60,10 @@ def build(release: bool = False) -> Path:
         "--out",
         str(wheels),
     ]
+    if sys.platform == "linux":
+        # Match package.py: the extension and owner both use system OpenSSL 3.
+        # A local Linux wheel needs no auditwheel repair or bundled OpenSSL.
+        cmd.extend(["--compatibility", "linux"])
     if release:
         cmd.append("--release")
     env = dict(os.environ)
@@ -95,7 +99,7 @@ def bundle_owner(pkg: Path, target: Path, release: bool) -> None:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap = argparse.ArgumentParser(description=(__doc__ or "").partition("\n")[0])
     ap.add_argument("--release", action="store_true", help="optimized build")
     print(build(release=ap.parse_args().release))
 
