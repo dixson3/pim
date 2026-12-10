@@ -1,0 +1,141 @@
+{
+ "notes": [
+  {
+   "id": "g1-r3-red-team-1",
+   "role": "red-team",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "sidecar",
+   "text": "The --sidecar-log option can pass every acceptance test and still be ignored on bound-app verbs (issue `create`, `claim`, `close`, process `run ...`), which are the usual write verbs. Evidence: app verbs do not use clap's parsed globals. crates/pim-cli/src/main.rs:342 takes the globals from appcli::prescan, and main.rs:411 opens the store for an app verb with that prescanned value. prescan (crates/pim-cli/src/appcli.rs:24-66) recognises only store, namespace, app, replica and raw, and builds the rest from GlobalArgs::default(). A new `#[arg(long, global = true)]` field on GlobalArgs is therefore accepted by clap on an app verb and has no effect, with no compile error and no test failure, and on a non-edn backend it is accepted instead of refused with unsupported. The acceptance tests can all be written with generic verbs (init, node create), which take the other path (Cli::from_arg_matches). Minimum fix: add to the acceptance that --sidecar-log given on a bound-app verb (for example the issue app's create) creates the sidecar on an edn: store and is refused with unsupported on a ladybug-memory store; name appcli::prescan in the description."
+  },
+  {
+   "id": "g1-r3-red-team-2",
+   "role": "red-team",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "compress",
+   "text": "The same prescan gap applies to --compress-on-close (crates/pim-cli/src/appcli.rs:35-66, crates/pim-cli/src/main.rs:342 and 411): on a bound-app verb the flag is parsed and silently ignored, so the store is not compressed and no warning is printed. The acceptance clause '--compress-on-close leaves a state-only file after each command' is satisfiable with generic verbs only. The CLI also has two exit paths (the app-verb branch at main.rs:405-415 and the generic branch after run()), and both must trigger the compression. Minimum fix: require in the acceptance that an app verb (for example issue create) run with --compress-on-close leaves a state-only file, and that it is refused with unsupported on a ladybug-memory store."
+  },
+  {
+   "id": "g1-r3-red-team-3",
+   "role": "red-team",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "compress",
+   "text": "A handle that outlives a compression can lose acknowledged writes if it keeps an open descriptor on the store file or sidecar: compression renames a new file over NAME.edn and removes NAME-log.edn, so a later append through the old descriptor goes to an unlinked inode and is acknowledged but never read again. The CLI reaches this when one process appends several commands: `pim init` is not wrapped in Context::transact on the CLI path (crates/pim-app/src/init.rs:158-170 calls init_with directly), so each config step is its own Journal::append_batch; if --compress-on-close is implemented per appended command, steps after the first compression are at risk. The acceptance tests only single-command processes. Minimum fix: state that after a compression the handle must write to the new file (reopen, or compress only when the handle closes), and add an acceptance check that `pim --compress-on-close init --store edn:PATH` followed by a read shows the complete init result (namespace, binding, default namespace) in a state-only file."
+  },
+  {
+   "id": "g1-r3-red-team-4",
+   "role": "red-team",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "base-state",
+   "text": "Point (2) says the per-namespace Lamport map is 'advanced on every commit', and the task ends with 'Do not change how existing stores open'. Taken literally the map is not advanced by replay. Store::rebuild (crates/pim-core/src/store.rs:333-357) today advances only the store-wide clock from replayed events, and Clock (store.rs:19-22) has no per-namespace part. The CLI opens a fresh handle per command, so with commit-only advancement every snapshot written by `pim compress` records an empty or partial per-namespace map, contrary to ADR 0021 (':clock is the Lamport high-water mark, store-wide and per namespace'), and the ADR's equivalence of 'the clock' holds only because both sides are equally incomplete. No acceptance test detects this: the base-state test compares a store with its own export, and the compress task compares read-verb JSON. If the worker derives the base's namespaces from that map, prime's `namespaces` (crates/pim-app/src/prime.rs:197) changes after compress and the compress task has to repair pim-core. Minimum fix: state that replay (Store::rebuild and the new constructor's replay) advances the per-namespace map as well, and add to the acceptance that Store::open over the journal of a store built by commits reports the same ClockState as that store."
+  },
+  {
+   "id": "g1-r3-red-team-5",
+   "role": "red-team",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "base-state",
+   "text": "Point (1) asks for a record serde form that is 'closed (unknown fields refused)' and leaves the owner wire format unchanged. WireRecord has deny_unknown_fields only at its top level (crates/pim-owner/src/wire.rs:497-508); the nested Node, Comment and Stamp types do not (crates/pim-core/src/model.rs:408, 86, 18), and Node has defaulted fields. crates/pim-app/src/graph.rs:104-108 already notes that nested wire types accept unknown fields and enforces closedness by re-serialising and comparing. A worker who instead adds deny_unknown_fields to Node changes a public model type and the schemars schema that pim-py's models are generated from (crates/pim-py/scripts/gen_models.py, test_schema_is_current). The acceptance does not test nested closedness. Minimum fix: say closedness is enforced by a re-serialise-and-compare check without changing the serde attributes of Node, Comment or Stamp, and add an acceptance check that a record with an unknown field inside `node` is refused."
+  },
+  {
+   "id": "g1-r3-red-team-6",
+   "role": "red-team",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "store",
+   "text": "The description says 'A writer truncates a torn tail' but omits the other half of the ADR's torn-tail rule: a final line that is a complete, valid, chained command without its newline is committed, and the writer must add the newline before appending. If a writer appends directly after such a line, two forms share one line; the format reader refuses that as a defect, so the store stops opening until it is repaired by hand. The format task tests that the reader reports the line as committed; no store acceptance test writes after it. Minimum fix: add the rule to the description and add an acceptance check that, after the trailing newline of the last command is removed, the next write succeeds, the earlier command is still present and the file validates."
+  },
+  {
+   "id": "g1-r3-red-team-7",
+   "role": "red-team",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "store",
+   "text": "Two side effects of taking the lock on every open are not covered. (a) The acceptance requires that `pim node list` on a missing edn: file 'creates nothing', but the existing lock helper creates the lock file before anything else (crates/pim-app/src/document/file.rs:152-158, `.create(true)`); a worker who reuses it at open leaves NAME.edn.lock behind for a store that does not exist. The existence check must come before the lock in existing mode, and the acceptance should name the lock file explicitly. (b) Because readers also take the exclusive lock, a store in a directory that does not allow new files cannot be read at all unless the lock file already exists. ADR 0021's section 'What this backend does not offer' does not list this. Minimum fix: add (a) to the acceptance wording and record (b) as a stated limitation in the ADR through the docs task's 'Differences from the proposal' or an ADR sentence."
+  },
+  {
+   "id": "g1-r3-red-team-8",
+   "role": "red-team",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "store",
+   "text": "The task has crates/pim-app read the environment variable PIM_EDN_LOCK_TIMEOUT_MS where the store is opened. crates/pim-app/src today contains no environment read, and crates/pim-app/src/store.rs:64-67 documents that as a rule ('pim-app never reads the environment'): front ends inject such values (actor, owner). Reading the variable inside pim-app also makes the Node and Python bindings depend on the process environment, which the plan does not mention or test. Minimum fix: either inject the timeout from the front end as actor and owner are injected, or keep the read in pim-app and have this task amend the comment at store.rs:67 and state that bindings honour the variable."
+  },
+  {
+   "id": "g1-r3-red-team-9",
+   "role": "red-team",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "import",
+   "text": "The import builds the whole store in a temporary file beside the destination, while the store task has every writer remove stale temporary files of that store under the lock. The import description does not say the import holds the destination's lock. Without it, a concurrent create-mode open of the same path (for example `pim init --store edn:NEW.edn`) can delete the import's temporary file while it is being written. The existing code documents this hazard and avoids it with a separate temp prefix for its lock-free writer (crates/pim-app/src/document/file.rs:126-135 and the comment at 249-259). The result is a failed import, not corruption, but the acceptance does not cover it. Minimum fix: state that the import takes the destination's lock before creating the temporary file, or uses a temp-file prefix that the store's cleanup does not match."
+  },
+  {
+   "id": "g1-r3-red-team-10",
+   "role": "red-team",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "docs",
+   "text": "Item (5) lists crates/pim-node/index.d.ts as a file to edit. Its first line is '/* auto-generated by NAPI-RS */': the text comes from Rust doc comments in crates/pim-node/src, so a hand edit is overwritten by the next binding build and the Rust doc comments stay stale. The task is described as documentation only, which leaves it unclear whether the worker may touch the Rust doc comments. Minimum fix: tell the worker to change the Rust doc comments that generate index.d.ts and update index.d.ts to match, and say that doc-comment edits in crates/pim-node/src are in scope."
+  },
+  {
+   "id": "g1-r3-red-team-11",
+   "role": "red-team",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "plan",
+   "text": "Three criteria contradict themselves when read literally; a worker can resolve each from the ADR, but the wording should be fixed. (1) format: 'truncated at every byte offset inside its final command line ... reports a torn tail' includes the offset that removes only the trailing newline, which the next sentence classifies as committed; exclude that offset. (2) sidecar: 'every read verb returns the same data as the same sequence against an inline store' has no exclusion for the store path or wall-clock fields (created_at, updated_at, closed_at, comment times), which necessarily differ between two separately run sequences; the store and compress tasks carry that exclusion. (3) store: the description lists 'capabilities' among the places to add the locator and then says the capabilities manifest is handled by task contract; remove the first mention or say what it refers to."
+  },
+  {
+   "id": "g1-r3-review-1",
+   "role": "review",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "compress",
+   "text": "Adding `compress` to the reserved generic verb names (crates/pim-app/src/builtins/mod.rs:185 GENERIC_VERBS) fails the existing unit test `argnames_match_clap`: crates/pim-app/src/args.rs:467-477 requires every generic verb outside the CLI-only list `status | help | graph | doc | owner | batch` to have a clap tree in `verbs()` (args.rs:431-443). The task does not say which side to change. ADR 0021 (Contract) keeps compress CLI-only in this slice and task contract adds no binding API, so the minimum fix is one sentence in the description: compress is CLI-only, add it to the exclusion filter at args.rs:476 and say so in the commit message. The worker will meet this through `cargo test -p pim-app`, so it does not stop execution."
+  },
+  {
+   "id": "g1-r3-review-2",
+   "role": "review",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "store",
+   "text": "The description contradicts itself on the manifest: it says to add the locator to crates/pim-app \"(parser, display, .pim/pim.json, capabilities)\" and later \"The capabilities manifest and the bindings are handled by task contract, not here\". The only capabilities surface in pim-app is the manifest (crates/pim-app/src/capabilities.rs:107-111). Either reading leaves task contract executable, because contract adds or completes backends.edn. Minimum fix: delete \"capabilities\" from the parenthetical."
+  },
+  {
+   "id": "g1-r3-review-3",
+   "role": "review",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "store",
+   "text": "ADR 0021 (Torn tail) says that when the final line is a complete, valid, chained command without its newline, \"it is committed and a writer adds the newline\". The description only says \"A writer truncates a torn tail\", and no acceptance criterion exercises a write after such a file (task format tests only that the reader reports it committed). A writer that appends without first adding the newline puts two commands on one line, which the next open refuses as a defect. Minimum fix: add to the acceptance \"after removing the final newline of a valid store file, the next write succeeds and the file then validates with one more command, each on its own line\"."
+  },
+  {
+   "id": "g1-r3-review-4",
+   "role": "review",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "plan",
+   "text": "No task adds the new global options to the `pim prime` output. Its option list is hand-maintained (crates/pim-app/src/prime.rs:81-102, GLOBAL_OPTIONS) and no test ties it to the clap globals (crates/pim-cli/tests/prime.rs:99-105 only checks that a `--store` entry exists). Task contract changes only the --store entry and, in alias order, runs before sidecar and compress. After the plan, `pim prime` will list neither --sidecar-log nor --compress-on-close, while task docs adds them to skills/pim/SKILL.md. Minimum fix: add to tasks sidecar and compress \"add the option to the global options list of pim prime\" and to each acceptance \"pim --json prime lists the option\"."
+  },
+  {
+   "id": "g1-r3-review-5",
+   "role": "review",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "store",
+   "text": "The description has pim-app read PIM_EDN_LOCK_TIMEOUT_MS, which matches ADR 0021 (Locking), but crates/pim-app/src/store.rs:67 documents \"`pim-app` never reads the environment\" and crates/pim-app/src holds no `env::var` call today. The task text is explicit, so it is executable; the stale comment is left contradicting the code. Minimum fix: add \"update the comment at crates/pim-app/src/store.rs:67 to name this one exception\"."
+  },
+  {
+   "id": "g1-r3-review-6",
+   "role": "review",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "store",
+   "text": "The first acceptance criterion compares a multi-command CLI flow against \"a ladybug-memory or ladybug store\". `ladybug-memory:` is process-local (crates/pim-app/src/store.rs:217-219), so separate CLI processes share no state on it and the comparison through the CLI can only use a persistent, owner-backed `ladybug:` store. The \"or\" leaves that choice open, so the criterion is satisfiable. Minimum fix: name `ladybug:` as the comparison store for the CLI flow and remind the worker that this test is owner-backed (--test-threads=2)."
+  }
+ ],
+ "subject": "d8aee7d4c00ad8fe9af9b25bf1170946f119233881dd19f7dc7c0aaa879c8f10"
+}
