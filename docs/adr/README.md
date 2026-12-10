@@ -13,5 +13,6 @@
 | [Review rounds](0018-review-rounds.md) | Bounded, independent review and rework as a series of preserved child rounds |
 | [Completion guards](0019-completion-guards.md) | Opt-in close requirements: sealed hooks, successful current-generation runs and closed children |
 | [Consumer contract](0020-consumer-contract.md) | Capability manifest and version policy, attempt identity, app revisions, offline inspection and same-host recovery |
+| [EDN file stores](0021-edn-file-stores.md) | **Proposed.** `edn:` stores journaled into EDN files, sidecar logs, compression, and deprecation of the Git command journal |
 
 [Architecture overview](../architecture.md) · [Application tutorials](../tutorial.md) · [Plan history](../plan-history.md)

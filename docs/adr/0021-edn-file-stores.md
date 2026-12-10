@@ -1,0 +1,52 @@
+# 0021 — EDN file stores
+
+**Status: proposed (2026-12-10).** Not implemented. Plan `edn-file-journal` implements it after operator acceptance. [Plan](../../.momotron/plans/edn-file-journal/plan.edn)
+
+A new store backend, `edn:PATH`, keeps a store in EDN files beside the user's work. The files hold the journal. There is no owner process and no native graph: a client folds the files into the in-memory reference store that `offline:` and instance documents already use. The Git command journal inside `ladybug:` stores is deprecated by this decision and is not removed by it.
+
+**Files.** `NAME.edn` is the store file. `NAME-log.edn` is an optional sidecar log. `NAME.edn.lock` is the advisory lock file and is never deleted. A store file may not itself be named `*-log.edn`.
+
+**Format.** Both files are a sequence of top-level forms, one per line group, so a command can be appended without rewriting the file. This differs from version 1 documents, which hold exactly one `(pim ...)` form (ADR 0014).
+
+```text
+NAME.edn
+(pim {:format :pim/store :version 1 :id STORE-ID :log :inline|:sidecar})
+(record RECORD) ...                                  ; snapshot records, zero or more
+(snapshot {:head HASH :records COUNT :clock CLOCK :digest HASH})   ; present iff the file was compressed
+(command {:seq N :parent HASH :digest HASH} (event PAYLOAD {:digest HASH}) ...) ...
+
+NAME-log.edn
+(pim {:format :pim/store-log :version 1 :store STORE-ID :base HASH})
+(command ...) ...
+```
+
+- A `command` is one committed application command: every event it wrote, in every namespace, all or nothing. `event` is the existing instance-journal form (exact wire event with string keys, digest excluding `at`).
+- A `record` is one node's complete reducer record: the visible node and its merge state (creation stamp, per-field stamps, status stamp, label, edge and reference stamps with liveness, comment stamps, gate stamps). Tombstoned nodes and records that have no create yet are included.
+- `:clock` is the Lamport high-water mark, store-wide and per namespace.
+- Each form is subject to the existing reader limits (16 MiB, 128 levels). The file as a whole has no size limit.
+
+**Chain.** Commands form a hash chain. The genesis head is the sha256 of the canonical header. A command's `:digest` is the sha256 of the canonical JSON of its parent head, its sequence number and its events including `at`; it becomes the head. A snapshot records the head it covers, so the chain continues across compression. A sidecar names its store and the head it continues from.
+
+**Loading.** Open reads the store file, then the sidecar when one exists, and folds snapshot records and then commands in order. A sidecar that exists is always loaded, whatever the header's `:log` says.
+
+**Writing.** A committed command is appended as one `command` form followed by a newline, then synced, before the command is acknowledged. It goes to the sidecar when one exists or the header says `:sidecar` (the sidecar is created on first write); otherwise to the store file. A write or sync failure is reported as an error whose outcome is unknown; the next open decides it by the rule below.
+
+**Torn tail.** Bytes after the last complete form that do not make a complete form were never acknowledged. A writer holding the lock truncates them; a reader ignores them. Every other defect is refused and nothing is dropped or repaired: a complete form with a bad digest, a broken chain, a sequence gap, an unknown form, a sidecar for another store or another head.
+
+**Locking.** A handle takes the exclusive advisory lock on `NAME.edn.lock` when it opens the store and holds it until it closes. The CLI opens and closes per command, so concurrent CLI processes serialize. Waiting is bounded and ends in `db_busy`. A long-lived binding handle excludes other clients for its lifetime.
+
+**Compress.** `pim compress [PATH]` rewrites the store file as header, records and snapshot, with no commands, and removes the sidecar. `--compress-on-close` does the same after a successful command. The new file is written beside the old one, synced and renamed over it, and the directory is synced before the sidecar is removed. If a crash leaves a sidecar whose last command equals the snapshot's head, the sidecar was already folded: a writer removes it and a reader ignores it.
+
+**Equivalence.** Compression does not change the effective graph. The reducer state loaded from the compressed file equals the state loaded from the uncompressed files: every record, the incoming-edge index and the clock. Applying the same further commands to both yields equal states and equal new identifiers. Identifiers are carried as recorded and never re-derived.
+
+**What compression discards.** It keeps the result of history and drops the history: individual events and which actor wrote each one, command boundaries, and timestamps other than those a node carries (`created_at`, `updated_at`, `closed_at`, comment times). Compression is never implicit. A consumer that needs an audit trail keeps the uncompressed files or a copy of them.
+
+**What this backend does not offer.** There is no command receipt and no request-identity replay; idempotency recorded in graph state (attempt identity, invocation keys) is unaffected. There is no `graph export` in the `pim-authority-backup` format, because a compressed store has no chain from genesis; the files are their own backup. The files are digest-protected, so a hand edit is refused as a defect. Every open reads and folds the whole store, so cost grows with file size until it is compressed. Advisory locks are unreliable on network filesystems.
+
+**Entering and leaving.** `pim init --store edn:PATH` creates a store (`--sidecar-log` selects the sidecar). `pim --store edn:NEW.edn graph import file:backup.edn` creates one from a `pim graph export` of a `ladybug:` store, preserving events, command boundaries and identifiers under a new store id. A graph definition is loaded with `pim graph mount` (ADR 0015); a definition or instance document is not a store file.
+
+**Contract.** The capabilities manifest gains `backends.edn` (`uri: edn:PATH`, writable, no owner, runs). Adding a backend keeps contract version 2 (ADR 0020). In this slice the option `--compress-on-close` is CLI-only.
+
+**Deprecation of the Git command journal.** `ladybug:` stores keep their Git journal, owner and native graph, and existing stores keep working. No new capability will be built on the Git journal. Its removal is a separate decision with three preconditions: the `ladybug:` authority moves to the command log above through the existing `CommandJournal` trait; the crash and unknown-outcome contract is restated for an append (today the data is durable before the commit point, and an append makes the write itself the commit point); and consumers move to a new contract version, because head identifiers stop being Git commit ids. Until then `ladybug:` remains the backend for concurrent long-lived clients such as Momotron.
+
+[Store selection](0006-store-selection-and-ownership.md) · [Journal and identity](0001-journal-and-identity.md) · [EDN documents](0014-edn-documents.md) · [Consumer contract](0020-consumer-contract.md)
