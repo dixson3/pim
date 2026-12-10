@@ -164,6 +164,8 @@ pub fn reduce(record: &mut NodeRecord, iota: &Iota, policy: &MergeTable) -> Redu
     let stamp = iota.stamp();
     let NodeRecord { node, state: meta } = record;
     let mut out = Reduction::default();
+    // Last-modified time: a maximum, so it is the same in any fold order.
+    node.updated_at = node.updated_at.max(iota.at);
     match &iota.op {
         Op::Create { kind, props } => {
             if !wins(meta.created.as_ref(), &stamp) {
@@ -187,7 +189,14 @@ pub fn reduce(record: &mut NodeRecord, iota: &Iota, policy: &MergeTable) -> Redu
             match merge {
                 Merge::Lww => {
                     if wins(cur, &stamp) {
-                        node.props.insert(field.clone(), value.clone());
+                        // A null write unsets the prop: the key is removed
+                        // and the stamp kept, so the unset wins or loses
+                        // like any other write (#65).
+                        if value.is_null() {
+                            node.props.remove(field);
+                        } else {
+                            node.props.insert(field.clone(), value.clone());
+                        }
                         meta.field_stamps.insert(field.clone(), stamp);
                     }
                 }
@@ -736,6 +745,74 @@ mod tests {
         let n = p.get(&c.target).unwrap();
         assert_eq!(n.kind, "issue");
         assert!(n.labels.contains("x"));
+    }
+
+    /// #65: a null write removes the key and keeps its stamp, so the unset
+    /// wins or loses by stamp like any other write, in either fold order.
+    #[test]
+    fn null_set_unsets_the_prop_by_stamp() {
+        let policy = MergeTable::new();
+        let c = create(1, "a");
+        let id = c.target;
+        let set = |l: u64, v: serde_json::Value| {
+            iota(
+                l,
+                "a",
+                id,
+                Op::Set {
+                    field: "assignee".into(),
+                    value: v,
+                },
+            )
+        };
+        let events = [set(2, json!("alice")), set(3, json!(null))];
+        for order in [[0, 1], [1, 0]] {
+            let mut p = Projection::new();
+            p.fold(&c, &policy);
+            for i in order {
+                p.fold(&events[i], &policy);
+            }
+            assert!(!p.get(&id).unwrap().props.contains_key("assignee"));
+        }
+        // A later write restores it.
+        let mut p = Projection::new();
+        p.fold(&c, &policy);
+        p.fold(&events[1], &policy);
+        p.fold(&set(4, json!("bob")), &policy);
+        assert_eq!(p.get(&id).unwrap().props["assignee"], json!("bob"));
+    }
+
+    /// #63: `updated_at` is the greatest event time folded into the node,
+    /// whatever the op and whatever the fold order.
+    #[test]
+    fn updated_at_is_the_latest_event_time_in_any_order() {
+        let policy = MergeTable::new();
+        let c = create(1, "a");
+        let id = c.target;
+        let events = [
+            iota(2, "a", id, Op::LabelAdd { label: "x".into() }),
+            iota(
+                4,
+                "a",
+                id,
+                Op::Comment {
+                    body: "note".into(),
+                },
+            ),
+            iota(3, "a", id, Op::Close { reason: None }),
+        ];
+        let latest = events.iter().map(|e| e.at).max().unwrap();
+        for order in [[0, 1, 2], [2, 1, 0], [1, 0, 2]] {
+            let mut p = Projection::new();
+            p.fold(&c, &policy);
+            assert_eq!(p.get(&id).unwrap().updated_at, c.at);
+            for i in order {
+                p.fold(&events[i], &policy);
+            }
+            let n = p.get(&id).unwrap();
+            assert_eq!(n.updated_at, latest);
+            assert!(n.updated_at > n.created_at);
+        }
     }
 
     #[test]

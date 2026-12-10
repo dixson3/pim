@@ -7,4 +7,5 @@
 /.archify/
 .obsidian/
 **/.clj-kondo/.cache/
+.lsp/
 /.pi/subagent-schedules/

@@ -198,6 +198,12 @@
           "default": false,
           "description": "True once a `Tombstone` has been folded.",
           "type": "boolean"
+        },
+        "updated_at": {
+          "default": 0,
+          "description": "Wall-clock time of the latest iota folded into the node (unix ms):\nthe greatest `at` over its create, prop, label, edge, ref, comment,\ngate, close, reopen and tombstone iotas (#63).",
+          "format": "int64",
+          "type": "integer"
         }
       },
       "required": [

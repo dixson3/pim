@@ -54,6 +54,11 @@ pub struct InitArgs {
     #[arg(long)]
     #[serde(default)]
     pub force: bool,
+    /// Make the namespace the store default even if another default is set
+    /// (without this, `init` sets the default only when the store has none).
+    #[arg(long = "default")]
+    #[serde(default, rename = "default")]
+    pub set_default: bool,
     /// Acting actor.
     #[arg(long)]
     #[serde(default)]
@@ -228,7 +233,7 @@ fn init_with(
     let by = ctx.actor_of(args.by.as_deref());
     let current = ctx.view.binding(&ns).cloned();
     let store_uri = ctx.store_uri.clone();
-    let (imported, bound) = with_store!(&mut ctx.handle.opened, s => -> Result<_> {
+    let (imported, bound, default_ns, default_changed) = with_store!(&mut ctx.handle.opened, s => -> Result<_> {
         let imported = match &text {
             Some(t) => Some(config::import_spec_with(s, &t.text, None, edn_extra(t), Some(&by))?),
             None => None,
@@ -257,15 +262,27 @@ fn init_with(
             }
         }
         let view = config::fold(s)?;
-        if view.settings.as_ref().and_then(|x| x.default_namespace.as_deref()) != Some(&ns) {
+        let current_default = view.settings.as_ref().and_then(|x| x.default_namespace.clone());
+        let default_changed = match current_default.as_deref() {
+            None => true,
+            Some(d) => args.set_default && d != ns,
+        };
+        if default_changed {
             config::set_default_namespace(s, &ns, Some(&by))?;
         }
-        Ok((imported, bound))
+        let default_ns = if default_changed { ns.clone() } else { current_default.unwrap_or_default() };
+        Ok((imported, bound, default_ns, default_changed))
     })?;
     ctx.refresh()?;
 
     let app = imported.as_ref().map(|i| i.name.clone());
-    let mut human = format!("store {store_uri}\nnamespace {ns} (default)");
+    let mut human = if default_ns == ns {
+        format!("store {store_uri}\nnamespace {ns} (default)")
+    } else {
+        format!(
+            "store {store_uri}\nnamespace {ns} (default stays {default_ns}; pass --default to change it)"
+        )
+    };
     if let Some(imp) = &imported {
         human.push_str(&format!(
             "\napp {}@{} {}",
@@ -285,6 +302,8 @@ fn init_with(
             "hash": imported.as_ref().map(|i| i.hash.clone()),
             "imported": imported.as_ref().map(|i| i.created),
             "bound": bound,
+            "default_namespace": default_ns,
+            "default_changed": default_changed,
             "local_config": local_written.as_ref().map(|(p, _)| p.display().to_string()),
         }),
         human,

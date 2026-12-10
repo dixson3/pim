@@ -33,9 +33,11 @@ fn bundled_cases() -> Vec<(&'static str, Vec<u8>, &'static str)> {
     .map(|(n, t)| {
         // ADR 0020: the process app's revision 1 (kept in apps/compat/) is
         // the one equal to the pre-EDN TOML; revision 2 is checked by
-        // `process_revision_two_only_changes_version_and_help`.
-        let p = if n == "process" {
-            format!("{root}/compat/process.v1.app.edn")
+        // `process_revision_two_only_changes_version_and_help`. Likewise
+        // the issue app's revision 1; revision 2 is checked by
+        // `issue_revision_two_changes_claim_reopen_and_adds_unclaim`.
+        let p = if n == "process" || n == "issue" {
+            format!("{root}/compat/{n}.v1.app.edn")
         } else {
             format!("{root}/{n}.app.edn")
         };
@@ -181,8 +183,11 @@ fn bundled_edn_defaults_equal_the_previous_toml() {
     let cases = bundled_cases();
     assert_eq!(cases.len(), pim_document::bundled_apps().len());
     for (name, edn, toml_text) in cases {
-        let b = if name == "process" {
-            &pim_document::bundled::historical_apps()[0]
+        let b = if name == "process" || name == "issue" {
+            pim_document::bundled::historical_apps()
+                .iter()
+                .find(|h| h.name == name)
+                .unwrap()
         } else {
             pim_document::bundled_app(name).unwrap()
         };
@@ -263,6 +268,45 @@ fn embedded_catalog_is_the_public_bundled_apps() {
 /// ADR 0020: process revision 2 differs from revision 1 only in its
 /// version and the `run` command's help; revision 1 keeps its hash and
 /// stays resolvable by an explicit pin, never by name.
+/// Issue revision 2 (#65, #66): `claim` refuses a blocked node, `unclaim`
+/// is new, `reopen` clears the assignee; nothing else changed. Revision 1
+/// stays a pin-only historical entry under its published hash.
+#[test]
+fn issue_revision_two_changes_claim_reopen_and_adds_unclaim() {
+    let v1 = pim_document::bundled::historical_apps()
+        .iter()
+        .find(|h| h.name == "issue")
+        .unwrap();
+    let v2 = pim_document::shipped_app("issue").unwrap();
+    assert_eq!(
+        v1.hash,
+        "bc4ad21526ca8df47c28bde93bf5d0d48f04f1d654d5e2d0d69c344d40dab505"
+    );
+    assert_ne!(v1.hash, v2.hash);
+    assert_eq!((v1.spec.app.version, v2.spec.app.version), (1, 2));
+    let cmd = |name: &str| {
+        v2.spec
+            .commands
+            .iter()
+            .find(|c| c.name == name)
+            .unwrap()
+            .update
+            .clone()
+            .unwrap()
+    };
+    assert!(cmd("claim").refuse_if.blocked);
+    let un = cmd("unclaim");
+    assert_eq!(un.unset, ["assignee"]);
+    assert!(un.refuse_if.assignee_set_to_other);
+    assert_eq!(un.refuse_if.status_not_in, ["in_progress"]);
+    assert_eq!(cmd("reopen").unset, ["assignee"]);
+    // Everything except the commands and the version is revision 1.
+    let mut s = v2.spec.clone();
+    s.app.version = 1;
+    s.commands = v1.spec.commands.clone();
+    assert_eq!(s, v1.spec);
+}
+
 #[test]
 fn process_revision_two_only_changes_version_and_help() {
     let v1 = &pim_document::bundled::historical_apps()[0];

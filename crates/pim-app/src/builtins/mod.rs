@@ -189,6 +189,7 @@ pub const GENERIC_VERBS: &[&str] = &[
     "edge",
     "label",
     "comment",
+    "batch",
     "app",
     "namespace",
     "prime",

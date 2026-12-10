@@ -316,6 +316,7 @@ fn list_filter(spec_cmd: &CommandSpec, values: &Values) -> Result<ListArgs> {
             .transpose()?
             .flatten(),
         labels: labels_of(values, &t.filter.labels)?,
+        prop_eq: props_of(values, &t.filter.props)?.into_iter().collect(),
         open: t.filter.open,
         ..ListArgs::default()
     })
@@ -481,11 +482,44 @@ pub(crate) fn run_in_command(
                     NodeIds::new(s)?.display(&id)
                 )));
             }
+            if !t.refuse_if.status_not_in.is_empty() {
+                let st = AppSpec::effective_status(&node);
+                if !t.refuse_if.status_not_in.iter().any(|x| x == st) {
+                    return Err(Error::Conflict(format!(
+                        "{} is {st}; {} needs status {}",
+                        NodeIds::new(s)?.display(&id),
+                        spec_cmd.name,
+                        t.refuse_if.status_not_in.join(" or ")
+                    )));
+                }
+            }
+            if t.refuse_if.blocked
+                && let Some(spec) = u.resolved.spec.as_ref()
+            {
+                let report = pim_core::appspec::readiness::readiness_view_of(spec, &*s, &ns)?;
+                if let Some(r) = report.nodes.get(&id).filter(|r| r.blocked) {
+                    let ids = NodeIds::new(s)?;
+                    let by: Vec<String> = r
+                        .blockers
+                        .iter()
+                        .map(|b| format!("{} via {}", ids.display(&b.node), b.edge_type))
+                        .collect();
+                    return Err(Error::Conflict(format!(
+                        "not_ready: {} is blocked by {}",
+                        ids.display(&id),
+                        by.join(", ")
+                    )));
+                }
+            }
             let reason = t.reason.as_deref().map(|r| values.subst(r)).transpose()?.flatten();
             let mut muts: Vec<Mutation> = set_ops(&node, &t.set, &values, reason)?
                 .into_iter()
                 .map(|op| on(id, op, &by))
                 .collect();
+            // Unset only what is set: no journal entry for an absent prop.
+            for k in t.unset.iter().filter(|k| node.props.get(*k).is_some_and(|v| !v.is_null())) {
+                muts.push(on(id, Op::Set { field: k.clone(), value: Value::Null }, &by));
+            }
             for l in labels_of(&values, &t.add_labels)? {
                 muts.push(on(id, Op::LabelAdd { label: l }, &by));
             }

@@ -633,7 +633,9 @@ fn freeze_restore_lifecycle() {
     );
     env.stop(&db);
     assert_eq!(serde_json::to_value(events(&db)).unwrap(), before);
-    env.ok(&d, &["doc", "--frozen", "claim", s(&db), "decide"]);
+    // `decide` is blocked by the unfinished `research`, which issue
+    // revision 2 refuses to claim (#66); claim ready work instead.
+    env.ok(&d, &["doc", "--frozen", "claim", s(&db), "choose-engine"]);
     // The instance file was never written after the freeze.
     assert_eq!(std::fs::read_to_string(&inst).unwrap(), text);
 }

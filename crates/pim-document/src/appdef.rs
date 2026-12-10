@@ -189,10 +189,15 @@ const CREATE: &[Field] = &[
     f("labels", TEXTS, Dflt),
     f("edges", EDGES, Dflt),
 ];
-const REFUSE_IF: &[Field] = &[f("assignee_set_to_other", Ty::Bool, Dflt)];
+const REFUSE_IF: &[Field] = &[
+    f("assignee_set_to_other", Ty::Bool, Dflt),
+    f("blocked", Ty::Bool, Dflt),
+    f("status_not_in", TEXTS, Dflt),
+];
 const UPDATE: &[Field] = &[
     f("target", Ty::Text, Req),
     f("set", Ty::TextMap, Dflt),
+    f("unset", TEXTS, Dflt),
     f("add_labels", TEXTS, Dflt),
     f("remove_labels", TEXTS, Dflt),
     f("reason", Ty::Text, Opt),
@@ -204,6 +209,7 @@ const FILTER: &[Field] = &[
     f("kind", Ty::Text, Opt),
     f("status", Ty::Text, Opt),
     f("labels", TEXTS, Dflt),
+    f("props", Ty::TextMap, Dflt),
     f("open", Ty::Bool, Dflt),
 ];
 const LIST: &[Field] = &[

@@ -38,7 +38,7 @@
 //!
 //! | table | primary key | contents |
 //! |---|---|---|
-//! | `PimNode` | `id` (hex) | `has_record` (false = adjacency anchor only), `ns`, `kind`, `status`, `created_*` (winning create stamp; NULL = skeleton, not visible), `created_at`, `closed_at`, `close_reason`, `tombstoned` (node tombstone), `status_*` (status winning stamp) |
+//! | `PimNode` | `id` (hex) | `has_record` (false = adjacency anchor only), `ns`, `kind`, `status`, `created_*` (winning create stamp; NULL = skeleton, not visible), `created_at`, `closed_at`, `updated_at` (greatest event time folded into the node), `close_reason`, `tombstoned` (node tombstone), `status_*` (status winning stamp) |
 //! | `PimProp` | `[node, field]` | `value` (canonical JSON text of the exact `serde_json::Value`; NULL = no value) and the per-field winning stamp |
 //! | `PimLabel` | `[node, label]` | label membership: winning stamp and `live` (false = removed / membership tombstone) |
 //! | `PimEdge` | `[owner, edge id]` | explicit PIM edge id, `from`/`to`/`type`/`props` (JSON), winning stamp, `live` (false = edge tombstone; kept as merge state). Distinct parallel assertions with identical endpoints and type are distinct rows |
@@ -76,7 +76,7 @@ pub const SCAFFOLD_SCHEMA_VERSION: u32 = 0;
 /// Current product store schema version. Admission accepts exactly this
 /// version; older and newer versions are refused unchanged (no automatic
 /// migration).
-pub const STORE_SCHEMA_VERSION: u32 = 1;
+pub const STORE_SCHEMA_VERSION: u32 = 2;
 
 /// Metadata table name.
 pub const META_TABLE: &str = "PimStoreMeta";
@@ -97,7 +97,7 @@ pub const STORE_DDL: &[&str] = &[
      PRIMARY KEY(id))",
     "CREATE NODE TABLE PimNode(id STRING, has_record BOOL, ns STRING, kind STRING, status STRING, \
      created_lamport UINT64, created_replica STRING, created_at INT64, closed_at INT64, \
-     close_reason STRING, tombstoned BOOL, status_lamport UINT64, status_replica STRING, \
+     updated_at INT64, close_reason STRING, tombstoned BOOL, status_lamport UINT64, status_replica STRING, \
      PRIMARY KEY(id))",
     "CREATE NODE TABLE PimProp(key STRING, field STRING, value STRING, lamport UINT64, \
      replica STRING, PRIMARY KEY(key))",

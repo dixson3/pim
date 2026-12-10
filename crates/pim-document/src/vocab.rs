@@ -796,6 +796,6 @@ mod tests {
             .filter(|e| e.pinned_only)
             .map(|e| (e.name.as_str(), e.version))
             .collect();
-        assert_eq!(pinned, [("process", 1)]);
+        assert_eq!(pinned, [("process", 1), ("issue", 1)]);
     }
 }

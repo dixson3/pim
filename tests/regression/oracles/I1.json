@@ -41,8 +41,8 @@
       "source": [
         "apps/issue.toml claim"
       ],
-      "description": "claim recorded the acting actor",
-      "at": "final",
+      "description": "claim recorded the acting actor (read before the reopen: issue revision 2 reopen clears the assignee)",
+      "at": "closed",
       "check": {
         "op": "eq",
         "path": "nodes.t1.props.assignee",

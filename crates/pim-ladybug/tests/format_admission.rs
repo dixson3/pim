@@ -150,7 +150,10 @@ fn created_store_is_published_admitted_and_reopens() {
     let store = LadybugStore::open_detached(&path, &cfg()).unwrap();
     assert_eq!(store.store_uuid(), uuid);
     assert_eq!(store.metadata().unwrap()["store_uuid"], uuid);
-    assert_eq!(store.metadata().unwrap()["schema_version"], "1");
+    assert_eq!(
+        store.metadata().unwrap()["schema_version"],
+        pim_ladybug::schema::STORE_SCHEMA_VERSION.to_string()
+    );
     let s = store.session(ReplicaId::new("r")).unwrap();
     assert_eq!(s.all_nodes().unwrap().len(), 1);
 }
@@ -323,9 +326,11 @@ fn newer_or_incompatible_formats_are_refused_unchanged() {
         ("envelope_version", 2.into(), |e| {
             matches!(e, Error::NewerFormat { .. })
         }),
-        ("schema_version", 2.into(), |e| {
-            matches!(e, Error::NewerFormat { .. })
-        }),
+        (
+            "schema_version",
+            (pim_ladybug::schema::STORE_SCHEMA_VERSION + 1).into(),
+            |e| matches!(e, Error::NewerFormat { .. }),
+        ),
         ("future_field", "x".into(), |e| {
             matches!(e, Error::NewerFormat { .. })
         }),

@@ -57,6 +57,8 @@ enum Command {
     Label(dag::LabelArgs),
     /// Append a comment to a node.
     Comment(dag::CommentArgs),
+    /// Apply a JSON array of write operations from stdin (or --file) as one atomic command.
+    Batch(pim_app::batch::BatchArgs),
     /// AppSpec documents in the store: import, export, list, show, bind, unbind.
     App(app::AppArgs),
     /// Namespaces: list, create, default.
@@ -192,6 +194,14 @@ fn run(command: &Command, global: &store::GlobalArgs) -> pim_core::Result<Outcom
         }
         Command::Comment(args) => {
             let (data, human) = dag::run_comment(args, global, &cwd()?)?;
+            Ok(Outcome {
+                note: None,
+                human,
+                envelope: Envelope::success(data),
+            })
+        }
+        Command::Batch(args) => {
+            let (data, human) = pim_app::batch::run(args, global, &cwd()?)?;
             Ok(Outcome {
                 note: None,
                 human,

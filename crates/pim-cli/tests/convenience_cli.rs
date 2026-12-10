@@ -337,3 +337,95 @@ fn convenience_builtin_guidance_exposes_none() {
         assert_eq!(v["error"]["code"], "invalid_args", "{verb}: {v}");
     }
 }
+
+fn err(cwd: &Path, actor: &str, args: &[&str]) -> (String, String) {
+    let (code, v) = json(cwd, actor, args);
+    assert_ne!(code, 0, "pim {args:?} should fail: {v}");
+    (
+        v["error"]["code"].as_str().unwrap().to_string(),
+        v["error"]["message"].as_str().unwrap().to_string(),
+    )
+}
+
+/// Issue revision 2 (#65, #66, #67): `claim` refuses a blocked task and
+/// names the blocker; `unclaim` releases a claim (assignee only, only from
+/// `in_progress`); `close` writes `props.status`; `reopen` clears the
+/// assignee; `--set KEY=null` removes the prop.
+#[test]
+fn convenience_issue_claim_unclaim_close_semantics() {
+    let dir = init("issue");
+    let p = dir.path();
+    let a = id(&ok(p, &["create", "prereq"]));
+    let b = id(&ok(p, &["create", "dependent", "--needs", &a]));
+
+    // #66: blocked work cannot be claimed; the generic verb still can.
+    let (code, msg) = err(p, "alice", &["claim", &b]);
+    assert_eq!(code, "conflict");
+    assert!(msg.contains("not_ready") && msg.contains(&a[..12]), "{msg}");
+    let n = &ok(p, &["node", "show", &b])["node"];
+    assert_eq!(n["effective_status"], "open");
+    assert!(n["props"].get("assignee").is_none(), "{n}");
+
+    // #65: claim, then release. Only the assignee may unclaim.
+    let (_, v) = json(p, "alice", &["claim", &a]);
+    assert_eq!(v["data"]["node"]["props"]["assignee"], "alice", "{v}");
+    let (code, _) = err(p, "bob", &["unclaim", &a]);
+    assert_eq!(code, "conflict");
+    let (_, v) = json(p, "alice", &["unclaim", &a]);
+    let n = &v["data"]["node"];
+    assert_eq!(n["effective_status"], "open", "{v}");
+    assert!(n["props"].get("assignee").is_none(), "{n}");
+    // Not in_progress any more: a second unclaim is refused.
+    let (code, _) = err(p, "alice", &["unclaim", &a]);
+    assert_eq!(code, "conflict");
+    // Released work is claimable by someone else.
+    let (c, v) = json(p, "bob", &["claim", &a]);
+    assert_eq!(c, 0, "{v}");
+    // A sweeper releases another actor's claim with the generic verb.
+    let n = ok(
+        p,
+        &[
+            "node",
+            "update",
+            &a,
+            "--status",
+            "open",
+            "--set",
+            "assignee=null",
+        ],
+    );
+    assert!(n["node"]["props"].get("assignee").is_none(), "{n}");
+    let (c, v) = json(p, "carol", &["claim", &a]);
+    assert_eq!(c, 0, "{v}");
+
+    // #63: every write moves `updated_at`; reads do not.
+    let before = ok(p, &["node", "show", &a])["node"].clone();
+    assert!(before["updated_at"].as_i64().unwrap() >= before["created_at"].as_i64().unwrap());
+    std::thread::sleep(std::time::Duration::from_millis(5));
+    let after = ok(p, &["label", "add", &a, "touched"])["node"].clone();
+    assert!(after["updated_at"].as_i64().unwrap() > before["updated_at"].as_i64().unwrap());
+    assert_eq!(after["created_at"], before["created_at"]);
+    assert_eq!(
+        ok(p, &["node", "show", &a])["node"]["updated_at"],
+        after["updated_at"]
+    );
+
+    // #67: close keeps props.status in step with the effective status.
+    let (_, v) = json(p, "carol", &["close", &a, "--reason", "done"]);
+    let n = &v["data"]["node"];
+    assert_eq!(n["status"], "closed");
+    assert_eq!(n["effective_status"], "closed");
+    assert_eq!(n["props"]["status"], "closed", "{n}");
+    assert_eq!(n["close_reason"], "done");
+    // The generic close does the same.
+    let n = ok(p, &["node", "close", &b]);
+    assert_eq!(n["node"]["props"]["status"], "closed", "{n}");
+
+    // reopen: open again, assignee cleared, claimable by anyone.
+    let n = ok(p, &["reopen", &a]);
+    assert_eq!(n["node"]["effective_status"], "open");
+    assert_eq!(n["node"]["props"]["status"], "open");
+    assert!(n["node"]["props"].get("assignee").is_none(), "{n}");
+    let (c, v) = json(p, "dave", &["claim", &a]);
+    assert_eq!(c, 0, "{v}");
+}

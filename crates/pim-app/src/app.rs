@@ -118,7 +118,7 @@ pub enum NamespaceCommand {
     List,
     /// Record a namespace in `_config`.
     Create(NamespaceCreateArgs),
-    /// Set the store's default namespace.
+    /// Show the store's default namespace, or set it to NS.
     Default(NamespaceDefaultArgs),
 }
 
@@ -138,8 +138,9 @@ pub struct NamespaceCreateArgs {
 #[derive(Debug, Args, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct NamespaceDefaultArgs {
-    /// Namespace.
-    pub ns: String,
+    /// Namespace to make the default; omit to show the current default.
+    #[serde(default)]
+    pub ns: Option<String>,
     /// Acting actor.
     #[arg(long)]
     #[serde(default)]
@@ -453,7 +454,22 @@ fn run_namespace_in_command(
                 ),
             ))
         }
-        NamespaceCommand::Default(NamespaceDefaultArgs { ns, by }) => {
+        NamespaceCommand::Default(NamespaceDefaultArgs { ns: None, .. }) => {
+            let current = ctx
+                .view
+                .settings
+                .as_ref()
+                .and_then(|s| s.default_namespace.clone());
+            let human = match &current {
+                Some(ns) => format!("default namespace is {ns}"),
+                None => "no default namespace is set".to_string(),
+            };
+            Ok((
+                json!({"store": store_uri, "default_namespace": current}),
+                human,
+            ))
+        }
+        NamespaceCommand::Default(NamespaceDefaultArgs { ns: Some(ns), by }) => {
             let by = ctx.actor_of(by.as_deref());
             with_store!(&mut ctx.handle.opened, s => -> Result<_> {
                 config::create_namespace(s, ns, Some(&by))?;

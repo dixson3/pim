@@ -431,6 +431,11 @@ pub struct Node {
     pub comments: Vec<Comment>,
     /// Wall-clock time of the create iota (unix ms).
     pub created_at: i64,
+    /// Wall-clock time of the latest iota folded into the node (unix ms):
+    /// the greatest `at` over its create, prop, label, edge, ref, comment,
+    /// gate, close, reopen and tombstone iotas (#63).
+    #[serde(default)]
+    pub updated_at: i64,
     /// Wall-clock time of the winning close iota, if closed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub closed_at: Option<i64>,
@@ -460,6 +465,7 @@ impl Node {
             refs: Vec::new(),
             comments: Vec::new(),
             created_at: 0,
+            updated_at: 0,
             closed_at: None,
             close_reason: None,
             tombstoned: false,

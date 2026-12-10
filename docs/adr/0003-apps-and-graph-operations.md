@@ -12,6 +12,16 @@ A namespace binds to at most one AppSpec at a time. The reserved `_config` names
 
 The process built-in has its own records: [process profile and runs](0014-edn-documents.md), [run outcomes](0017-run-outcomes.md) and [review rounds](0018-review-rounds.md).
 
+## Amendment (2026-12-09): command checks, unset and issue revision 2
+
+Update templates gain two named checks under `:refuse_if`. `:blocked` refuses a target that the app's readiness rules report as blocked; the error is `conflict` with a `not_ready:` message listing the blockers. `:status_not_in` refuses unless the target's effective status is one of the listed statuses. The closed set of named checks is now `same_kind`, `assignee_set_to_other`, `blocked` and `status_not_in`. Update templates also gain `:unset`, a list of props to remove, and list templates gain a `:props` equality filter, matching `pim node list --prop KEY=VALUE`.
+
+Writing `null` to a prop removes the key from the node. The write keeps its stamp, so an unset merges like any other last-writer-wins write. Closing a node that carries a `status` prop also writes `status = "closed"` in the same batch, so `props.status` equals the effective status of a closed node.
+
+The issue app is at revision 2. `claim` uses `:blocked`, the new `unclaim` returns an `in_progress` task to `open` and removes the assignee (assignee only), and `reopen` removes the assignee. Revision 1 is kept in `apps/compat/issue.v1.app.edn` as a pin-only catalog entry. A store bound to revision 1 keeps its stored spec until it is re-imported and rebound. [Issue app](../../apps/issue.app.edn) · [GitHub issues #62, #65, #66, #67](https://github.com/dixson3/pim/issues/62)
+
+`pim init` sets the store's default namespace only when the store has none, or when `--default` is given, and reports `default_namespace` and `default_changed`. `pim namespace default` with no argument reports the current default ([issue #68](https://github.com/dixson3/pim/issues/68)).
+
 ## Amendment (2026-11-22): formulas retired
 
 Formulas and `pim formula pour` have been removed, along with the `pim-formula` crate. A formula was a TOML template that created issue-app nodes and links from parameters. Reusable graphs of work are now EDN definitions loaded with `pim graph mount`. [Definition mounts](0015-definition-mounts.md)

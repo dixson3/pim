@@ -371,3 +371,37 @@ fn init_refused_for_foreign_stamps_writes_nothing() {
     assert_eq!(forced["bound"], true);
     assert_eq!(ok(p, &["app", "list"])["apps"].as_array().unwrap().len(), 2);
 }
+
+/// #68: a second `init` adds a namespace without repointing the store
+/// default; `--default` moves it; `namespace default` reads it.
+#[test]
+fn init_keeps_the_default_namespace_unless_asked() {
+    let dir = tempfile::tempdir().unwrap();
+    let d = ok(dir.path(), &["init", "--app", "issue", "--namespace", "a"]);
+    assert_eq!(d["default_changed"], true, "{d}");
+    assert_eq!(d["default_namespace"], "a");
+
+    let d = ok(
+        dir.path(),
+        &["init", "--app", "guidance", "--namespace", "g"],
+    );
+    assert_eq!(d["bound"], true);
+    assert_eq!(d["default_changed"], false, "{d}");
+    assert_eq!(d["default_namespace"], "a");
+    assert_eq!(ok(dir.path(), &["node", "list"])["ns"], "a");
+    assert_eq!(
+        ok(dir.path(), &["namespace", "default"])["default_namespace"],
+        "a"
+    );
+
+    let d = ok(dir.path(), &["init", "--namespace", "g", "--default"]);
+    assert_eq!(d["default_changed"], true, "{d}");
+    assert_eq!(
+        ok(dir.path(), &["namespace", "default"])["default_namespace"],
+        "g"
+    );
+    // Setting it explicitly still works and is reported the same way.
+    let d = ok(dir.path(), &["namespace", "default", "a"]);
+    assert_eq!(d["default_namespace"], "a");
+    assert_eq!(ok(dir.path(), &["node", "list"])["ns"], "a");
+}

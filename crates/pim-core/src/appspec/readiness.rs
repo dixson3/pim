@@ -211,6 +211,26 @@ pub fn readiness<R: GraphRead + ?Sized>(
     Ok(read.readiness_view(&q)?.report)
 }
 
+/// [`readiness`] with gates judged as the `readiness` builtin judges them
+/// (a folded `GateResolve`, or the gate's conditions satisfied now), so a
+/// command check agrees with what `ready --explain` reports.
+pub fn readiness_view_of<R: GraphRead + ?Sized>(
+    spec: &AppSpec,
+    read: &R,
+    ns: &Namespace,
+) -> Result<ReadinessReport> {
+    let q = ReadinessQuery {
+        spec: spec.clone(),
+        ns: ns.clone(),
+        gate: GateRule::ResolvedOrSatisfiedAt {
+            now_ms: crate::gate::now_ms(),
+        },
+        display: false,
+        title_props: Vec::new(),
+    };
+    Ok(read.readiness_view(&q)?.report)
+}
+
 /// Readiness of every node in `ns`; `gate_satisfied` decides whether a
 /// gate node (per the spec's `gate_kinds` / `gate_labels`) that is not yet
 /// done has been satisfied. Runs inside [`GraphRead::read_snapshot`]. An

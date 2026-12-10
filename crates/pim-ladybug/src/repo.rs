@@ -151,7 +151,8 @@ pub struct CommitRow {
 }
 
 const NODE_COLS: &str = "n.id, n.ns, n.kind, n.status, n.created_lamport, n.created_replica, \
-    n.created_at, n.closed_at, n.close_reason, n.tombstoned, n.status_lamport, n.status_replica";
+    n.created_at, n.closed_at, n.close_reason, n.tombstoned, n.status_lamport, n.status_replica, \
+    n.updated_at";
 const EDGE_COLS: &str = "e.id, e.from_id, e.to_id, e.type, e.props, e.lamport, e.replica, e.live";
 
 fn node_id(s: &str) -> Result<NodeId> {
@@ -728,6 +729,7 @@ impl<'c, 'd> Repo<'c, 'd> {
                 refs: Vec::new(),
                 comments: Vec::new(),
                 created_at: get_i(&row, 6, "node created_at")?,
+                updated_at: get_i(&row, 12, "node updated_at")?,
                 closed_at: get_opt_i(&row, 7, "node closed_at")?,
                 close_reason: get_opt_s(&row, 8, "node close_reason")?,
                 tombstoned: get_b(&row, 9, "node tombstoned")?,
@@ -978,6 +980,7 @@ impl<'c, 'd> Repo<'c, 'd> {
                 || b.state.created != st.created
                 || b.node.created_at != n.created_at
                 || b.node.closed_at != n.closed_at
+                || b.node.updated_at != n.updated_at
                 || b.node.close_reason != n.close_reason
                 || b.node.tombstoned != n.tombstoned
                 || b.state.status_stamp != st.status_stamp
@@ -988,7 +991,7 @@ impl<'c, 'd> Repo<'c, 'd> {
             self.run(
                 "MERGE (n:PimNode {id: $id}) SET n.has_record = true, n.ns = $ns, \
                  n.kind = $kind, n.status = $status, n.created_lamport = $cl, \
-                 n.created_replica = $cr, n.created_at = $ca, n.closed_at = $xa, \
+                 n.created_replica = $cr, n.created_at = $ca, n.closed_at = $xa, n.updated_at = $ua, \
                  n.close_reason = $xr, n.tombstoned = $tb, n.status_lamport = $sl, \
                  n.status_replica = $sr",
                 vec![
@@ -1000,6 +1003,7 @@ impl<'c, 'd> Repo<'c, 'd> {
                     ("cr", cr),
                     ("ca", i(n.created_at)),
                     ("xa", opt_i(n.closed_at)),
+                    ("ua", i(n.updated_at)),
                     ("xr", opt_s(n.close_reason.clone())),
                     ("tb", b(n.tombstoned)),
                     ("sl", sl),

@@ -173,6 +173,19 @@ pub struct ListArgs {
     #[arg(long = "label")]
     #[serde(rename = "label")]
     pub labels: Vec<String>,
+    /// Only nodes whose top-level prop equals the value (JSON, else string;
+    /// repeatable, all must match). `KEY=null` matches an unset prop.
+    #[arg(long = "prop", value_name = "KEY=VALUE")]
+    #[serde(rename = "prop")]
+    pub props: Vec<String>,
+    /// As `--prop`, with the value always a string.
+    #[arg(long = "prop-str", value_name = "KEY=VALUE")]
+    #[serde(rename = "prop-str")]
+    pub prop_strs: Vec<String>,
+    /// Prop equalities already parsed (list templates); not a CLI flag.
+    #[arg(skip)]
+    #[serde(skip)]
+    pub prop_eq: Vec<(String, Value)>,
     /// Only nodes stamped with this app.
     #[arg(long = "stamp", value_name = "APP")]
     pub stamp: Option<String>,
@@ -275,7 +288,7 @@ pub fn create_node<S: CommandStore>(
     Ok(id)
 }
 
-/// Ops that move `node` to `status`: `closed` → Close; from closed, a
+/// Ops that move `node` to `status`: `closed` → [`AppSpec::close_ops`]; from closed, a
 /// status prop update followed by Reopen; otherwise a status prop update.
 pub fn status_ops(node: &Node, status: &str, reason: Option<String>) -> Vec<Op> {
     let set = |s: &str| Op::Set {
@@ -283,7 +296,7 @@ pub fn status_ops(node: &Node, status: &str, reason: Option<String>) -> Vec<Op> 
         value: json!(s),
     };
     if status == STATUS_CLOSED {
-        return vec![Op::Close { reason }];
+        return AppSpec::close_ops(node, reason);
     }
     if node.status == STATUS_CLOSED {
         return vec![set(status), Op::Reopen];
@@ -380,8 +393,11 @@ pub fn show_read<R: GraphRead + ?Sized>(
 }
 
 /// Whether `n` passes the `args` filter (tombstoned excluded).
-fn selected(n: &Node, args: &ListArgs) -> bool {
+fn selected(n: &Node, args: &ListArgs, props: &[(String, Value)]) -> bool {
     !n.tombstoned
+        && props
+            .iter()
+            .all(|(k, v)| n.props.get(k).unwrap_or(&Value::Null) == v)
         && args.kind.as_ref().is_none_or(|k| &n.kind == k)
         && args.status.as_ref().is_none_or(|s| status_of(n) == s)
         && args.labels.iter().all(|l| n.labels.contains(l))
@@ -413,10 +429,11 @@ pub fn select_read<R: GraphRead + ?Sized>(
     ns: &Namespace,
     args: &ListArgs,
 ) -> Result<Vec<Node>> {
+    let props = args.prop_filters()?;
     let mut nodes: Vec<Node> = store
         .nodes_in(ns)?
         .into_iter()
-        .filter(|n| selected(n, args))
+        .filter(|n| selected(n, args, &props))
         .collect();
     order_selected(&mut nodes, args);
     Ok(nodes)
@@ -486,6 +503,19 @@ pub fn run(args: &NodeArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, S
 }
 
 impl ListArgs {
+    /// Every prop equality of the filter: `--prop`, `--prop-str` and the
+    /// pre-parsed template entries.
+    pub fn prop_filters(&self) -> Result<Vec<(String, Value)>> {
+        let mut out = self.prop_eq.clone();
+        for kv in &self.props {
+            out.push(parse_kv(kv, true, "--prop")?);
+        }
+        for kv in &self.prop_strs {
+            out.push(parse_kv(kv, false, "--prop-str")?);
+        }
+        Ok(out)
+    }
+
     /// Re-check the clap constraints the derive path cannot see
     /// (`--open` conflicts with `--closed`).
     pub fn check(&self) -> Result<()> {
@@ -570,8 +600,13 @@ fn run_in_command(command: &NodeCommand, cx: &mut Context) -> Result<(Value, Str
             }
             NodeCommand::Close(CloseArgs { id, reason, by }) => {
                 let id = find_node(s, &ns, id)?;
+                let node = get(s, &id)?;
                 let by = by_of(u, by.as_deref());
-                crate::process::guarded_apply(s, &ns,vec![with_by(Mutation::on(id, Op::Close { reason: reason.clone() }), &by)])?;
+                let muts = AppSpec::close_ops(&node, reason.clone())
+                    .into_iter()
+                    .map(|op| with_by(Mutation::on(id, op), &by))
+                    .collect();
+                crate::process::guarded_apply(s, &ns, muts)?;
                 done(s, u, &get(s, &id)?, "closed")
             }
             NodeCommand::Reopen(ReopenArgs { id, by }) => {

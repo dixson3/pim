@@ -392,3 +392,43 @@ fn node_ladybug_bind_refuses_foreign_stamps_without_force() {
     );
     ok(dir.path(), &["app", "bind", "local", "guidance", "--force"]);
 }
+
+/// #62: `node list --prop KEY=VALUE` / `--prop-str` filter on a top-level
+/// prop (repeatable, AND; `KEY=null` matches an unset prop).
+#[test]
+fn node_ladybug_list_filters_by_prop() {
+    let dir = store(Backend::Ladybug, None);
+    let p = dir.path();
+    let mk = |props: &[&str]| {
+        let mut args = vec!["node", "create", "--kind", "t"];
+        for kv in props {
+            args.extend(["--prop", kv]);
+        }
+        id(&ok(p, &args))
+    };
+    let a = mk(&["epic=E1", "n=7"]);
+    let b = mk(&["epic=E1", "n=8"]);
+    let c = mk(&["epic=E2"]);
+    let ids = |args: &[&str]| -> Vec<String> {
+        let mut full = vec!["node", "list"];
+        full.extend(args);
+        ok(p, &full)["nodes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|n| n["id"].as_str().unwrap().to_string())
+            .collect()
+    };
+    assert_eq!(ids(&["--prop", "epic=E1"]), [a.clone(), b.clone()]);
+    assert_eq!(
+        ids(&["--prop", "epic=E1", "--prop", "n=8"]),
+        std::slice::from_ref(&b)
+    );
+    // `--prop` parses JSON (7 is a number); `--prop-str` compares a string.
+    assert_eq!(ids(&["--prop", "n=7"]), std::slice::from_ref(&a));
+    assert!(ids(&["--prop-str", "n=7"]).is_empty());
+    assert_eq!(ids(&["--prop", "n=null"]), [c]);
+    assert!(ids(&["--prop", "epic=nope"]).is_empty());
+    let (_, code) = fail(p, &["node", "list", "--prop", "novalue"]);
+    assert_eq!(code, "invalid_args");
+}

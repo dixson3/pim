@@ -1,5 +1,5 @@
 (pim {:format :pim/document :version 1 :role :app-definition}
-  (app issue {:version 1}
+  (app issue {:version 2}
     (kind task {:required_props ["title"] :statuses [:open :in_progress :blocked :deferred :closed] :initial_status :open})
     (kind epic {:required_props ["title"] :statuses [:open :in_progress :blocked :deferred :closed] :initial_status :open})
     (kind gate {:required_props ["title"] :statuses [:open :closed] :initial_status :open})
@@ -26,15 +26,18 @@
     (command create {:description "create a task (or epic)"
                      :args [{:name "title" :positional true :required true} {:name "kind" :flag true :default "task" :enum ["task" "epic"]} {:name "priority" :flag true :enum ["p0" "p1" "p2" "p3" "p4"]} {:name "parent" :flag true :node true :help "parent epic or task (parent-child edge)"} {:name "needs" :flag true :node true :help "a node this one depends on (blocks edge)"}]
                      :create {:kind "{kind}" :props {:title "{title}"} :labels ["priority:{priority}"] :edges [{:when "parent" :to "{parent}" :type "parent-child"} {:when "needs" :to "{needs}" :type "blocks"}]}})
-    (command claim {:description "claim a task: in_progress and assigned to you"
+    (command claim {:description "claim a ready task: in_progress and assigned to you"
                     :args [{:name "id" :positional true :required true :node true}]
-                    :update {:target "{id}" :set {:assignee "{actor}" :status "in_progress"} :refuse_if {:assignee_set_to_other true}}})
+                    :update {:target "{id}" :set {:assignee "{actor}" :status "in_progress"} :refuse_if {:assignee_set_to_other true :blocked true}}})
+    (command unclaim {:description "release your claim: back to open, assignee removed"
+                      :args [{:name "id" :positional true :required true :node true}]
+                      :update {:target "{id}" :set {:status "open"} :unset ["assignee"] :refuse_if {:assignee_set_to_other true :status_not_in ["in_progress"]}}})
     (command close {:description "close a task"
                     :args [{:name "id" :positional true :required true :node true} {:name "reason" :flag true}]
                     :update {:target "{id}" :set {:status "closed"} :reason "{reason}"}})
-    (command reopen {:description "reopen a closed task"
+    (command reopen {:description "reopen a closed task (clears the assignee)"
                      :args [{:name "id" :positional true :required true :node true}]
-                     :update {:target "{id}" :set {:status "open"}}})
+                     :update {:target "{id}" :set {:status "open"} :unset ["assignee"]}})
     (command ready {:description "tasks with nothing blocking them (--explain: and what blocks the rest)"
                     :builtin "readiness"})
     (command resolve {:description "resolve (or --run) a gate's conditions; closes it when satisfied"

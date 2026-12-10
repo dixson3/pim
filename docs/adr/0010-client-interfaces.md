@@ -11,3 +11,11 @@ A binding starts only the store owner executable bundled with it, after checking
 An external executor claims work, performs its side effect and reports the outcome through the app: `claim` and `close` in the issue app, and `run claim`, `run complete` and `run fail` in the process app. There is one exception. `resolve --run` on a gate with a command condition runs that command itself.
 
 **Coverage.** The bindings cover a subset of the CLI, and the two bindings differ. Python has helpers for mounts, invocations, review rounds, outcomes and result digests that Node lacks. Neither binding exposes `prime`, app import and export, namespace management, graph export and import, or owner operations. The parity scenario runs against the CLI and Python only. Closing these gaps is tracked in [issue #55](https://github.com/dixson3/pim/issues/55), with the raw tier's envelope handling in [issue #47](https://github.com/dixson3/pim/issues/47).
+
+## Amendment (2026-12-09): batch, prop filter and last-modified time
+
+`pim batch` reads a JSON array of write operations from standard input or `--file` and applies them as one journal command. Each operation is `{verb, args, by}`. A verb is a generic write verb (`node create`, `node update`, `node close`, `node reopen`, `node rm`, `edge add`, `edge rm`, `label add`, `label rm`, `comment`, `ref add`, `ref rm`) or a template command of the app bound to the namespace. Operations run in order in one namespace, each seeing the writes before it. The first refusal rolls back the whole batch; the error keeps its code and its message names the operation. A success returns `count` and per-operation `results`. The bindings do not expose batch yet ([issue #55](https://github.com/dixson3/pim/issues/55)). [Batch](../../crates/pim-app/src/batch.rs) · [issue #64](https://github.com/dixson3/pim/issues/64)
+
+`pim node list` accepts `--prop KEY=VALUE` and `--prop-str KEY=VALUE` (repeatable, all must match; `KEY=null` matches an unset prop). The low-level `Store.query` accepts the same filter as `props: {key: value}` ([issue #62](https://github.com/dixson3/pim/issues/62)).
+
+Node JSON carries `updated_at`: the wall-clock time, in unix milliseconds, of the latest event folded into the node ([issue #63](https://github.com/dixson3/pim/issues/63)).

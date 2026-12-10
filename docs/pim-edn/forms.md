@@ -120,9 +120,9 @@ These keys belong inside the corresponding `command` field. Text templates are s
 | --- | --- |
 | One `:args` entry | Required `:name` string. `:positional`, `:flag`, `:required`, `:node` are booleans. `:default` and `:help` are strings. `:enum` lists string choices. |
 | `:create` | Required `:kind` string, `:props` text map, `:labels` string vector, `:edges` vector of edge actions. |
-| `:update` | Required `:target` string, `:set` text map, `:add_labels` and `:remove_labels` string vectors, `:reason` and `:comment` strings, `:edges` vector, `:refuse_if` map. Its only field is `:assignee_set_to_other` (boolean). |
+| `:update` | Required `:target` string, `:set` text map, `:unset` string vector (props removed from the node; not `status`), `:add_labels` and `:remove_labels` string vectors, `:reason` and `:comment` strings, `:edges` vector, `:refuse_if` map. Its fields are `:assignee_set_to_other` (boolean), `:blocked` (boolean: refuse a target the app's readiness rules report as blocked) and `:status_not_in` (string vector: refuse unless the target's effective status is listed). |
 | One `:edges` entry | Required `:to` and `:type` strings. `:when` condition string, `:props` text map, `:same_kind` boolean, `:then_set_target` text map. |
-| `:list` | `:filter` map and `:show` string vector. Filter fields are `:kind` and `:status` strings, `:labels` string vector and `:open` boolean. |
+| `:list` | `:filter` map and `:show` string vector. Filter fields are `:kind` and `:status` strings, `:labels` string vector, `:props` text map (top-level props that must equal the string value) and `:open` boolean. |
 
 The app compiler checks declarations and references and the CLI checks the builtin registry. A user-defined `(form ...)` declaration is unsupported. The shipped app files are complete working examples. [Issue app](../../apps/issue.app.edn) · [AppSpec](appspec.md)
 

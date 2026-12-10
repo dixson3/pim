@@ -470,8 +470,10 @@ mod verb_args {
             // `doc` (PIM EDN documents, plan edn-native-pim P3) is CLI-only:
             // it has no JSON-args binding surface yet (P8 gap). `owner`
             // (per-store owner lifecycle, plan ladybugdb-option-b) is
-            // CLI-only administration with no binding surface.
-            .filter(|v| !matches!(*v, "status" | "help" | "graph" | "doc" | "owner"))
+            // CLI-only administration with no binding surface. `batch`
+            // (#64) reads its operations from stdin or a file, not from
+            // an argument object.
+            .filter(|v| !matches!(*v, "status" | "help" | "graph" | "doc" | "owner" | "batch"))
             .collect();
         assert_eq!(names, expected);
         for (path, cmd) in &leaves {

@@ -564,7 +564,8 @@ fn p4_freeze_restore_and_frozen_operations() {
     let out = dir.path().join("re.edn");
     ok(&["--frozen", "export", s(&db), "--out", s(&out)]);
     let v = ok(&["validate", s(&out)]);
-    assert_eq!(v["events"], 18);
+    // One more than before #67: the close also writes `status = "closed"`.
+    assert_eq!(v["events"], 19);
     assert_eq!(ready(&out), ["choose-engine", "decide", "e1"]);
     let text = ok(&["--frozen", "export", s(&db), "--definition"])["text"]
         .as_str()
@@ -780,14 +781,18 @@ fn p5_app_definitions() {
         ("unsupported", "unsupported_construct")
     );
 
-    // Instantiate F-01 with the EDN-defined app. S-01 compiles to the same
-    // canonical TOML as the bundled default (apps/issue.app.edn), so the
-    // explicit `--app-file` adds no second `issue` entry: no ambiguity.
+    // Instantiate F-01 with the EDN-defined app. S-01 is issue revision 1,
+    // byte-equal in canonical TOML to the pin-only historical entry
+    // (apps/compat/issue.v1.app.edn), so the explicit `--app-file` adds no
+    // second `issue` entry: no ambiguity, and the unpinned definition
+    // resolves to the bundled default (revision 2, apps/issue.app.edn).
     let def = dir.path().join("issue-plan.edn");
     std::fs::write(&def, f01()).unwrap();
     let inst = dir.path().join("plan.edn");
+    let default_hash = ok(&["app-compile", &here("../../apps/issue.app.edn")])["app_hash"].clone();
+    assert_ne!(default_hash, EDN_ISSUE_HASH);
     let v = ok(&["--app-file", &s01, "instantiate", s(&def), s(&inst)]);
-    assert_eq!(v["instance"]["app"]["hash"], EDN_ISSUE_HASH);
+    assert_eq!(v["instance"]["app"]["hash"], default_hash);
     std::fs::remove_file(&inst).unwrap();
     // The pre-EDN TOML (apps/compat/issue.toml) next to the default is a
     // second `issue` document: unpinned is ambiguous.

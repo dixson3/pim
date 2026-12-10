@@ -262,3 +262,9 @@ class Node(BaseModel):
     """
     True once a `Tombstone` has been folded.
     """
+    updated_at: int | None = 0
+    """
+    Wall-clock time of the latest iota folded into the node (unix ms):
+    the greatest `at` over its create, prop, label, edge, ref, comment,
+    gate, close, reopen and tombstone iotas (#63).
+    """

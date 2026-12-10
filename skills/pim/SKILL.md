@@ -22,7 +22,7 @@ Select a persistent store with `--store ladybug:DIR`. Persistent clients share t
 | Namespace binding | Examples |
 | --- | --- |
 | Any | `node list`, `node show ID`, `edge list ID`, `ref list ID` |
-| `issue` | `create TITLE`, `claim ID`, `ready --explain`, `gate ID`, `resolve ID --run` |
+| `issue` | `create TITLE`, `claim ID`, `unclaim ID`, `ready --explain`, `gate ID`, `resolve ID --run` |
 | `guidance` | `remember TEXT --scope S`, `recall --scope S`, `retire ID` |
 | `provenance` | `claim-fact STATEMENT`, `support CLAIM SUMMARY`, `pending` |
 | `process` | `run start PROCESS`, `run ready RUN`, `run claim OCC`, `run complete OCC`, `run show RUN`, `run cancel RUN`, `run invoke PROCESS --owner ID --hook H`, `run invocations OWNER`, `run caller RUN`, `run repeat PROCESS --owner ID --hook H --subject REV`, `run rounds OWNER --hook H [--plan P]` |
@@ -34,5 +34,7 @@ Guard an issue's completion with `pim node guard enable ID`, then seal its requi
 Run `pim --json capabilities --require-contract 2 --require attempt_identity` before relying on a feature. A guarded issue accepts invocations only under its sealed plan. Retry a failed hook with `run invoke ... --retry --expect-attempt N`, never with a new plan. Submit results with `run complete OCC --attempt ID`. Replaying the same result returns the same `ack` with `replayed: true`. A different result fails with `result_conflict`, and a superseded attempt fails with `stale_attempt`. Use `--store offline:EXPORT.edn` to read an export without an owner. Use `graph import FILE --fork` to make a same-host copy with a fresh identity.
 
 ## Work with graph files
+
+To apply several writes as one atomic command, pipe a JSON array to `pim --json batch` (or pass `--file PATH`): `[{"verb": "close", "args": {"id": "ID", "reason": "done"}}, {"verb": "node update", "args": {"id": "ID", "status": "open", "set": ["assignee=null"]}}]`. A verb is a generic write verb (`node create|update|close|reopen|rm`, `edge add|rm`, `label add|rm`, `comment`, `ref add|rm`) or a command of the bound app. Either every operation is applied or none is; `data.results` lists each operation's result. Filter lists by prop with `node list --prop KEY=VALUE`.
 
 Use `pim --json doc validate FILE` before instantiating a definition. `pim --json doc instantiate DEF OUT` creates an instance file. `pim --json doc show OUT` reports its state. To add a definition to a live store, run `pim --json graph mount FILE --as NAME`. Its aliases become `NAME#ALIAS`, and `data.sha256` is its content digest. Repeating the request returns `status: existing`, and a conflicting binding fails with `conflict` without writing. For read-dependent writes, pass the `frontier` from the last read to `--expected-frontier` on operations that accept it.

@@ -569,6 +569,26 @@ impl AppSpec {
         }
     }
 
+    /// Ops that close `node`: a `status` prop write to `"closed"` when the
+    /// node carries a status prop that says otherwise, then the lifecycle
+    /// `Close`. Keeps `props.status` equal to the effective status of a
+    /// closed node (#67).
+    pub fn close_ops(node: &Node, reason: Option<String>) -> Vec<Op> {
+        let mut ops = Vec::new();
+        if node
+            .props
+            .get(STATUS_PROP)
+            .is_some_and(|v| v.as_str() != Some(STATUS_CLOSED))
+        {
+            ops.push(Op::Set {
+                field: STATUS_PROP.to_string(),
+                value: Value::String(STATUS_CLOSED.to_string()),
+            });
+        }
+        ops.push(Op::Close { reason });
+        ops
+    }
+
     /// Split a label into `(set, value)` if its prefix names a declared
     /// label set.
     fn split_label<'a>(&self, label: &'a str) -> Option<(&LabelSet, &'a str)> {

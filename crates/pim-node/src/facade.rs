@@ -26,7 +26,7 @@
 //!   store fills them in.
 //! * an **apply report** is `{"created": ["<hex>", ...], "iotas": n}`.
 //! * a **node** is pim-core's [`Node`] JSON.
-//! * a **query** is `{"kind"?, "status"?, "label"?, "ids"?: [..], "limit"?}`;
+//! * a **query** is `{"kind"?, "status"?, "label"?, "ids"?: [..], "props"?: {..}, "limit"?}`;
 //!   every present key must match. The result is an array of nodes in id order.
 
 use std::path::{Path, PathBuf};
@@ -224,6 +224,11 @@ impl Facade {
             ),
             Some(_) => return Err(Error::InvalidArgs("ids must be an array".into())),
         };
+        let props: Vec<(&String, &Value)> = match q.get("props") {
+            None | Some(Value::Null) => Vec::new(),
+            Some(Value::Object(m)) => m.iter().collect(),
+            Some(_) => return Err(Error::InvalidArgs("props must be an object".into())),
+        };
         let limit = q
             .get("limit")
             .and_then(Value::as_u64)
@@ -237,6 +242,11 @@ impl Facade {
             .filter(|n| status.is_none_or(|s| n.status == s))
             .filter(|n| label.is_none_or(|l| n.labels.contains(l)))
             .filter(|n| ids.as_ref().is_none_or(|ids| ids.contains(&n.id)))
+            .filter(|n| {
+                props
+                    .iter()
+                    .all(|(k, v)| n.props.get(*k).unwrap_or(&Value::Null) == *v)
+            })
             .take(limit)
             .map(node_json)
             .collect::<Result<Vec<_>>>()?;

@@ -699,14 +699,11 @@ fn record_and_maybe_close<S: CommandStore>(
             state.passed,
             state.conditions.len()
         );
-        let close = Mutation::on(
-            gate,
-            Op::Close {
-                reason: Some(reason),
-            },
-        )
-        .by(by.clone());
-        closed_now = match store.apply(ns, vec![close]) {
+        let close: Vec<Mutation> = crate::AppSpec::close_ops(&node, Some(reason))
+            .into_iter()
+            .map(|op| Mutation::on(gate, op).by(by.clone()))
+            .collect();
+        closed_now = match store.apply(ns, close) {
             Ok(_) => true,
             Err(Error::AppSpecViolation { .. }) => {
                 let set = Mutation::on(

@@ -55,6 +55,8 @@
 //! |-------|-------|---------|
 //! | `same_kind` | edge template | the edge's target has the same kind as the source (guidance G3) |
 //! | `assignee_set_to_other` | `update.refuse_if` | refuse when the target's `assignee` is set to someone other than the actor |
+//! | `blocked` | `update.refuse_if` | refuse (`conflict`, `not_ready`) when the app's readiness rules report the target as blocked |
+//! | `status_not_in` | `update.refuse_if` | refuse when the target's effective status is not one of the listed statuses |
 //!
 //! Adding a third check is an ADR amendment. An unknown check name is a
 //! parse error (`invalid_args`) at import time.
@@ -84,7 +86,12 @@ pub const RESERVED_ARG_NAMES: &[&str] = &[
     "version",
 ];
 /// The closed set of named checks.
-pub const NAMED_CHECKS: &[&str] = &["same_kind", "assignee_set_to_other"];
+pub const NAMED_CHECKS: &[&str] = &[
+    "same_kind",
+    "assignee_set_to_other",
+    "blocked",
+    "status_not_in",
+];
 
 /// One `[[commands]]` row.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -201,6 +208,9 @@ pub struct UpdateTemplate {
     /// Props to set; `status = "closed"` closes the node.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub set: BTreeMap<String, String>,
+    /// Props to unset (the key is removed); not `status`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unset: Vec<String>,
     /// Labels to add.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub add_labels: Vec<String>,
@@ -229,6 +239,13 @@ pub struct RefuseIf {
     /// actor.
     #[serde(default)]
     pub assignee_set_to_other: bool,
+    /// Refuse when the app's readiness rules report the target as blocked.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub blocked: bool,
+    /// Refuse unless the target's effective status is one of these
+    /// (empty: no check).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub status_not_in: Vec<String>,
 }
 
 /// `[commands.list]`.
@@ -256,6 +273,9 @@ pub struct ListFilter {
     /// Labels that must all be present.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub labels: Vec<String>,
+    /// Top-level props that must equal the (string) value.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub props: BTreeMap<String, String>,
     /// Only open nodes.
     #[serde(default)]
     pub open: bool,
@@ -500,6 +520,13 @@ impl Checker<'_> {
         }
         if let Some(t) = &c.update {
             self.node_ref("update `target`", &t.target)?;
+            if let Some(k) = t.unset.iter().find(|k| {
+                k.is_empty() || k.as_str() == super::STATUS_PROP || t.set.contains_key(*k)
+            }) {
+                return Err(self.bad(format!(
+                    "`unset` {k:?} must be a prop name other than `status` that `set` does not write"
+                )));
+            }
             for v in t
                 .set
                 .values()
@@ -519,6 +546,7 @@ impl Checker<'_> {
                 .iter()
                 .chain(&t.filter.status)
                 .chain(&t.filter.labels)
+                .chain(t.filter.props.values())
             {
                 self.template(v)?;
             }

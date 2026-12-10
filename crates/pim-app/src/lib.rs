@@ -23,6 +23,7 @@
 pub mod app;
 pub mod appcmd;
 pub mod args;
+pub mod batch;
 pub mod builtins;
 pub mod capabilities;
 pub mod closeguard;

@@ -35,7 +35,7 @@ i close "$publish"
 i close "$epic"
 ```
 
-`ready` can include epics. Filter `.data.ready[] | select(.kind == "task")` when choosing tasks. `claim` is a separate write. Check readiness first. Closing both children leaves the epic open until you close it explicitly.
+`ready` can include epics. Filter `.data.ready[] | select(.kind == "task")` when choosing tasks. `claim` is a separate write and refuses a blocked task with `conflict` and a `not_ready:` message that names the blockers. `unclaim ID` returns your `in_progress` task to `open` and removes the assignee. `reopen` also removes the assignee. `close` sets `props.status` to `closed`, so it equals `effective_status`. To take a blocked task deliberately, or to release someone else's claim, use the generic verb: `node update ID --status open --set assignee=null` (`KEY=null` removes the prop). Closing both children leaves the epic open until you close it explicitly.
 
 Restore the exported EDN graph in a separate owner environment. The backup preserves the store identity, so the restoration uses its own owner registry and runtime. Read the same ID from the restored store and confirm the closed state.
 

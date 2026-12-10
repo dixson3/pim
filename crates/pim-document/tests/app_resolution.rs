@@ -90,15 +90,18 @@ fn pinned_hash_ok_ambiguous_and_invalid() {
 fn identical_bytes_are_one_entry_and_embedded_matches() {
     let cat = issue_catalog().with(ISSUE_TOML.as_bytes()).unwrap();
     assert_eq!(cat.entries().len(), 1);
-    // The embedded `issue` is the TOML compiled from apps/issue.app.edn:
-    // the same AppSpec as the pre-EDN TOML, under a new hash.
+    // The embedded `issue` is the TOML compiled from apps/issue.app.edn
+    // (revision 2). Revision 1, the same AppSpec as the pre-EDN TOML under
+    // the EDN hash, stays in the catalog as a pin-only entry.
     let emb = AppCatalog::embedded();
     let bundled = pim_document::shipped_app("issue").unwrap();
     assert_eq!(emb.entries()[0].text, bundled.toml);
-    assert_eq!(
-        emb.entries()[0].spec,
-        pim_core::AppSpec::from_toml(ISSUE_TOML).unwrap()
-    );
+    let v1 = emb
+        .entries()
+        .iter()
+        .find(|e| e.name == "issue" && e.pinned_only)
+        .unwrap();
+    assert_eq!(v1.spec, pim_core::AppSpec::from_toml(ISSUE_TOML).unwrap());
     assert_ne!(emb.entries()[0].hash, ISSUE_HASH);
     assert!(compile_definition(&fixture("valid/issue-plan.edn"), &emb).is_ok());
     // A definition pinned to the historical hash is refused by the new

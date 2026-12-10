@@ -40,11 +40,18 @@ pub const BUNDLED_APP_DEFINITIONS: &[(&str, &str)] = &[
 /// `(name, EDN source)` of historical revisions of bundled apps (ADR 0020),
 /// kept so documents pinned to their hashes keep resolving. They are in
 /// the embedded catalog as pin-only entries; `pim init` never imports them.
-pub const HISTORICAL_APP_DEFINITIONS: &[(&str, &str, &str)] = &[(
-    "process",
-    "apps/compat/process.v1.app.edn",
-    include_str!("../../../apps/compat/process.v1.app.edn"),
-)];
+pub const HISTORICAL_APP_DEFINITIONS: &[(&str, &str, &str)] = &[
+    (
+        "process",
+        "apps/compat/process.v1.app.edn",
+        include_str!("../../../apps/compat/process.v1.app.edn"),
+    ),
+    (
+        "issue",
+        "apps/compat/issue.v1.app.edn",
+        include_str!("../../../apps/compat/issue.v1.app.edn"),
+    ),
+];
 
 /// The public shipped apps (`pim init --app NAME`, the embedded catalog).
 /// `_config` is internal and not among them.
