@@ -1,0 +1,20 @@
+# What can an agent rely on today?
+
+**Implemented.** An agent can query ready work, claim a task or process occurrence, report a result, and follow references from a rule to a claim and its evidence. The calculator example exercises the handoff across all four shipped apps. The broader issue plans were closed with narrower outcomes, including the existing edge identity, app-owned readiness, the bounded process profile and the calculator demonstration. [Calculator release](../../examples/calculator/README.md) · [#28](https://github.com/dixson3/pim/issues/28) · [#39](https://github.com/dixson3/pim/issues/39) · [#40](https://github.com/dixson3/pim/issues/40) · [#41](https://github.com/dixson3/pim/issues/41)
+
+**Accepted, awaiting implementation in one client.** The CLI and Python can mount a definition in an existing store. The public Node helper for that operation remains a coverage gap. A client author should check the binding as well as the shared runtime. [Client interfaces](../adr/0010-client-interfaces.md) · [#55](https://github.com/dixson3/pim/issues/55)
+
+**Proposed.** One planning proposal would fork calculator testing into unit and browser checks, join both results and then send the release for review. That would let agents take different branches of the same named plan. The shipped process profile supports exclusive decisions. The parallel example belongs to the proposal. [Planning proposal #52](https://github.com/dixson3/pim/issues/52) · [Process contract](../adr/0014-edn-documents.md)
+
+**Known defects.** Replaying a change of destination under an existing edge ID can leave a stale incoming relationship. Cycles introduced by combining independently recorded changes can also be missing or incomplete in a readiness report. Both matter if a caller uses that report to explain why a task is blocked. [Edge replay #14](https://github.com/dixson3/pim/issues/14) · [Cycle reporting #15](https://github.com/dixson3/pim/issues/15) · [Dependency cycles #16](https://github.com/dixson3/pim/issues/16)
+
+**Unsupported.** General BPMN or UML model execution, automated ontology reasoning and a built-in GraphRAG retrieval pipeline go beyond the shipped apps. A client can supply external knowledge and record where it came from. Likewise, PIM can record what a worker reports about an external action. The worker must arrange safe retries of the action itself. [EDN process profile](../adr/0014-edn-documents.md) · [Graph and app operations](../adr/0003-apps-and-graph-operations.md) · [Consumer contract](../adr/0020-consumer-contract.md)
+
+## Terms used in the walkthrough
+
+- **Node, edge and reference.** A node names a record. An edge names a relationship between records. A reference points to something a reader or client can look up, such as a URL, file or record ID.
+- **App and namespace.** An app supplies a vocabulary and rules. A namespace identifies the part of a store where those rules apply.
+- **View and participation.** A view selects records to display. The app decides which records count when it evaluates a task. A gate can be absent from the ready list and still prevent publication.
+- **Definition, run, occurrence and attempt.** The definition describes reusable steps. A run follows those steps for one job. An occurrence represents one step in that run. An attempt records a particular try at doing its work.
+- **Gate and completion.** A gate checks a condition such as approval. Completion records the outcome that the app accepts for that step. A failed check can be useful evidence even when it leaves the next task blocked.
+- **Existence and retention.** Removing a task records a tombstone and takes the task out of normal listings. That can release a dependent even though the removed task never finished. Retention concerns which history remains available later. Compressing an EDN store keeps the current graph while discarding the preceding command log. [Readiness rules](../../crates/pim-core/src/appspec/readiness.rs) · [EDN file stores](../adr/0021-edn-file-stores.md)

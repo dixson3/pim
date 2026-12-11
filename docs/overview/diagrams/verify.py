@@ -2,7 +2,10 @@
 # requires-python = ">=3.11"
 # dependencies = ["playwright==1.66.0"]
 # ///
-"""Rebuild native diagrams in isolation and verify the offline embedding contract."""
+"""Rebuild native diagrams in isolation and verify the offline embedding contract.
+
+Author: James Dixson (dixson3). MIT.
+"""
 
 import argparse
 import hashlib
@@ -79,6 +82,12 @@ def main():
             gates = json.loads(result.stdout)["gates"]
             assert all(gates[key] == "pass" for key in ("validate", "deliver", "check", "browser-check")), gates
             html = output.read_text()
+            # Archify 3.3.5 labels its interactive canvas as one image. Expose
+            # the focusable node buttons as children of a named group instead.
+            image_role = 'role="img" lang="en" aria-labelledby="archify-diagram-title archify-diagram-description"'
+            assert html.count(image_role) == 1, 'Review the Archify canvas accessibility contract'
+            html = html.replace(image_role, image_role.replace('role="img"', 'role="group"'))
+            output.write_text(html, encoding="utf-8")
             forbidden_prefixes = (str(ROOT), str(Path.home()), str(scratch), "/Users/", "/var/folders/", "/private/var/", "file:///")
             for prefix in forbidden_prefixes:
                 assert prefix not in html, f'{output.name} contains a local path'

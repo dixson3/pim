@@ -5,8 +5,8 @@
       "candidate": "issue-graph.json",
       "candidate_sha256": "7a9eeea73813838aad60b123d5f39b69b3fe330b8f3bf25e60b9f9a3e01b4dfd",
       "file": "issue-graph.html",
-      "file_sha256": "77e5a1923715c7ff82bfe7487c2dd25749d95214f1193626c07738fc6a08a05b",
-      "bytes": 939386,
+      "file_sha256": "424abfb05725487dd2d34d39d2b206f92036e23db629d953f10a90a99c5c0415",
+      "bytes": 939388,
       "checks": {
         "validate": "pass",
         "deliver": "pass",
@@ -20,8 +20,8 @@
       "candidate": "publication-run.json",
       "candidate_sha256": "10ebe778e38faa8ce6e57a9a81571d965dfc445811050e3484f35a4e6deaad64",
       "file": "publication-run.html",
-      "file_sha256": "b6b062cdda8905be965d4caa6f00de62765eb36c2b4e14766598b3f43268e666",
-      "bytes": 936672,
+      "file_sha256": "ff4dc09bdcbc8266f4c1d3554a9df32b65063aad3fdd7d8f19b3793b36649fa3",
+      "bytes": 936674,
       "checks": {
         "validate": "pass",
         "deliver": "pass",

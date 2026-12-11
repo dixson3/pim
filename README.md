@@ -1,6 +1,8 @@
 # pim
 
-PIM stores work and its supporting evidence in a graph. Each namespace runs one app. A single store can hold an issue tracker, guidance rules, provenance records and process runs, with links between their nodes.
+PIM is a graph-biased memory system for agents carrying out plans. It connects the work an agent can claim to the steps it depends on, the checks that allow it to proceed and the evidence behind those decisions. One store can hold an issue tracker, reusable processes, guidance rules and claims with sources.
+
+Follow a calculator release through the [walkthrough](docs/overview/walkthrough.md) and the [architecture guide](docs/architecture.md), or open the [illustrated overview](docs/overview/index.html) for both guides and their interactive diagrams in one offline file.
 
 ## Start an issue tracker
 

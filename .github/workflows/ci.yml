@@ -8,6 +8,29 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  overview:
+    name: Published overview
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # Verify citations against their reviewed Git revision.
+      - uses: astral-sh/setup-uv@v6
+      - name: Check source and issue pins and reproduce the HTML
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: uv run scripts/build-overview.py --check --check-issues
+      - name: Install browser and accessibility checks
+        run: |
+          uv run --with playwright==1.66.0 playwright install \
+            --with-deps chromium --only-shell
+          npm install --prefix "$RUNNER_TEMP/overview-audit" \
+            --no-save --ignore-scripts axe-core@4.10.3
+      - name: Read the standalone file offline on desktop and mobile
+        run: |
+          axe="$RUNNER_TEMP/overview-audit/node_modules/axe-core/axe.min.js"
+          uv run scripts/test-overview.py --axe "$axe"
+
   check:
     name: fmt / clippy / test
     runs-on: ubuntu-latest

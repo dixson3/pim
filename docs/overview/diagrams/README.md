@@ -17,6 +17,8 @@ uv run docs/overview/diagrams/verify.py
 
 `--build` refreshes the HTML files and `receipt.json` after both candidates pass. The second command rebuilds in a temporary directory, compares the output byte for byte, checks that each cited file still matches the pinned Git revision, and compares the receipt. Both commands run Archify's showcase validation, delivery, strict artifact check and browser check. They also scan the generated HTML for local paths and exercise each viewer inside a sandboxed offline `srcdoc` frame, checking node visibility, keyboard selection, theme switching, runtime errors and external resource requests.
 
+After Archify finalizes each viewer, the build changes the interactive SVG's accessible role from `img` to `group` so screen readers can reach its named node buttons. The portable receipt hashes the delivered bytes after that adjustment. The overview browser test audits those bytes with axe-core.
+
 ## Portable receipt
 
 Validate `archify_version` against the renderer version. Match `diagrams[].candidate` and `file` to the manifest filenames. Recompute `candidate_sha256` and `file_sha256` over the exact file bytes and compare `bytes` to the HTML file length. Require `pass` for `checks.validate`, `deliver`, `check`, `browser-check`, `offline_srcdoc` and `portable_paths`. The build keeps Archify's machine-specific receipts in its temporary directory.

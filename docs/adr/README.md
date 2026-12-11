@@ -1,18 +1,21 @@
 # Architecture decisions
 
-| Decision | Contract |
-| --- | --- |
-| [Journal and identity](0001-journal-and-identity.md) | Command publication, graph materialization, offline rebuild, replay and identities; retired native-authoritative stores |
-| [Apps and graph operations](0003-apps-and-graph-operations.md) | Namespace bindings, open kinds, typed edges, rules, built-in operations and rebinding |
-| [Store selection and ownership](0006-store-selection-and-ownership.md) | Store locators, selection precedence, per-store owners, store layout and the retired `git:` backend |
-| [Client interfaces](0010-client-interfaces.md) | Shared Rust runtime, CLI, the two binding tiers and their coverage gaps |
-| [EDN documents](0014-edn-documents.md) | Graph input, instance history and the process profile |
-| [Definition mounts](0015-definition-mounts.md) | Loading a definition into a populated store by content digest and mount name |
-| [Invocation bindings](0016-invocation-bindings.md) | One run per plan, owner, hook and generation, with pinned inputs, retries and reverse lookup |
-| [Run outcomes](0017-run-outcomes.md) | Terminal outcomes, success and exception ends, output contracts, exhaustion and cancel |
-| [Review rounds](0018-review-rounds.md) | Bounded, independent review and rework as a series of preserved child rounds |
-| [Completion guards](0019-completion-guards.md) | Opt-in close requirements: sealed hooks, successful current-generation runs and closed children |
-| [Consumer contract](0020-consumer-contract.md) | Capability manifest and version policy, attempt identity, app revisions, offline inspection and same-host recovery |
-| [EDN file stores](0021-edn-file-stores.md) | `edn:` stores journaled into EDN files, sidecar logs, compression, EDN archive export and restore, import from a `ladybug:` export, and deprecation of the Git command journal |
+Start with the question an agent is trying to answer. These decisions define the contracts behind the [walkthrough](../overview/walkthrough.md) and the [architecture guide](../architecture.md).
 
-[Architecture overview](../architecture.md) · [Application tutorials](../tutorial.md) · [Plan history](../plan-history.md)
+## What connects this task to the work it needs?
+
+[ADR 0001](0001-journal-and-identity.md) explains how nodes, edges and events keep their identities as the graph changes. [ADR 0003](0003-apps-and-graph-operations.md) explains how the app bound to a namespace gives those records meaning. Together they explain how a release can keep referring to the same prerequisite after someone edits its title.
+
+## How does a caller pick up the right step?
+
+[ADR 0010](0010-client-interfaces.md) describes the CLI, the high-level Python and Node clients, the raw interfaces and their coverage gaps. [ADR 0014](0014-edn-documents.md) defines the EDN process vocabulary, including which BPMN constructs a caller can use. [ADR 0015](0015-definition-mounts.md) explains how one store can hold revisions of a reusable definition. [ADR 0016](0016-invocation-bindings.md) explains how an owner can call that definition through a hook and find the same invocation after an interruption.
+
+## Which result lets the plan advance?
+
+[ADR 0017](0017-run-outcomes.md) defines successful and exceptional ends, output contracts, cancellation and retry exhaustion. [ADR 0018](0018-review-rounds.md) preserves successive reviews of a changing draft. [ADR 0019](0019-completion-guards.md) explains how a guarded owner checks its current generation's required hooks and children before closing. These decisions let a reader distinguish an attempted check, a successful check and an accepted revision.
+
+## What will another agent see tomorrow?
+
+[ADR 0006](0006-store-selection-and-ownership.md) specifies how a client selects a store and when a store needs an owner. [ADR 0021](0021-edn-file-stores.md) describes the EDN command log, export, restore and what compression discards. [ADR 0020](0020-consumer-contract.md) states what a caller can rely on when it reconnects, retries a report, inspects an export offline or takes over a Ladybug store.
+
+For an executable example, follow the [application tutorials](../tutorial.md). The [plan history](../plan-history.md) records earlier proposals and their dispositions.
