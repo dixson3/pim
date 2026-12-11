@@ -150,7 +150,9 @@ pub struct Pim {
 impl Pim {
     /// Open the store `store` (as `--store`: `ladybug:DIR` = a persistent
     /// LadybugDB store served by its per-store owner, `ladybug-memory:` =
-    /// a store owned by this handle, `offline:PATH` = read-only inspection,
+    /// a store owned by this handle, `edn:PATH` = a store kept in the EDN
+    /// file PATH and locked by this handle until it is dropped,
+    /// `offline:PATH` = read-only inspection,
     /// empty = discover from `cwd` like the CLI; the retired `git:` scheme
     /// is refused as `unsupported`) on `namespace` (default: the
     /// store's default namespace).

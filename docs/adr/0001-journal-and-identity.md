@@ -15,3 +15,15 @@ Known open defects in this area: [#14](https://github.com/dixson3/pim/issues/14)
 ## Amendment (2026-11-22): native-authoritative stores retired
 
 Stores in the native-authoritative format are no longer created or served. `pim owner init --legacy-native` has been removed. Opening such a store through the CLI, the owner, `offline:`, the frozen-document path or a binding is refused with `unsupported`, naming the retired format. Detection is read-only: the store's files are never modified, renamed or deleted, and there is no migration. The in-place rebuild that only that format supported is gone; `--action rebuild` now means the journal rebuild described above. This removal is part of consumer contract version 2 (ADR 0020).
+
+## Amendment (2026-12-10): the Git command journal is deprecated
+
+ADR 0021 deprecates the Git command journal inside `ladybug:` stores. It is not removed. `ladybug:` stores are still created with a Git journal, an owner and a native graph, existing stores keep working, and everything above still describes them. No new capability will be built on the Git journal.
+
+Removing it is a separate decision with three preconditions, set out in [ADR 0021](0021-edn-file-stores.md):
+
+1. The `ladybug:` authority moves to the command log of ADR 0021 through the existing `CommandJournal` trait.
+2. The crash and unknown-outcome contract is restated for an append. Today the data is durable before the commit point; an append makes the write itself the commit point.
+3. Consumers move to a new contract version, because head identifiers stop being Git commit ids.
+
+Until then `ladybug:` remains the backend for concurrent long-lived clients. The new `edn:` backend has a journal of its own, a hash-chained command log in EDN files, with no owner, no native graph and no command receipts.

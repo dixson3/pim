@@ -4,7 +4,8 @@
 //!
 //! * [`Pim`] (in `verbs`) — the envelope mirror over `pim-app`: generic
 //!   verbs, app commands and builtins against LadybugDB stores (`ladybug:`,
-//!   `ladybug-memory:`) or read-only `offline:` inspection,
+//!   `ladybug-memory:`), an `edn:` file store or read-only `offline:`
+//!   inspection,
 //!   each returning the CLI's `--json` `data` value.
 //! * [`doc`] (in `doc`) — PIM EDN document operations, the mirror of
 //!   `pim --json doc ...`: strict JSON arguments, the CLI's `data`, and the

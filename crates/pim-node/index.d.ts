@@ -19,7 +19,9 @@ export declare const __napiBindingTarget: 'native' | 'wasm32-wasi' | 'wasm32-was
 export declare class Pim {
   /**
    * Open `store` (`ladybug:DIR` = persistent, owner-served;
-   * `ladybug-memory:` = owned by this handle; `offline:PATH` = read-only;
+   * `ladybug-memory:` = owned by this handle; `edn:PATH` = a store kept
+   * in the EDN file PATH, locked by this handle until it is dropped;
+   * `offline:PATH` = read-only;
    * `""` = discover from `cwd`) on `namespace` (default: the store's
    * default namespace). A persistent store auto-starts the package's
    * bundled, verified owner when none is live.

@@ -8,7 +8,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 env = {**os.environ, 'PIM': os.environ.get('PIM', str(ROOT / 'target/debug/pim'))}
-for name in ('issues', 'provenance', 'guidance', 'process', 'contract', '../pim-edn/appspec', '../pim-edn/composition'):
+for name in ('issues', 'provenance', 'guidance', 'process', 'contract', 'edn-store', '../pim-edn/appspec', '../pim-edn/composition'):
     text = (HERE / f'{name}.md').read_text()
     blocks = re.findall(r'^```bash\n(.*?)^```$', text, re.MULTILINE | re.DOTALL)
     if not blocks:

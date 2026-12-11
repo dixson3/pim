@@ -163,9 +163,38 @@ The reader verifies payload shape and canonical encoding, count, order, event an
 
 To change state, use the supported mutation operations and let the writer compute the resulting journal. [Operation schemas](../../crates/pim-core/src/model.rs) · [Mutations](mutations.md)
 
+## Store files and sidecar logs
+
+An `edn:` store (ADR 0021) is written by PIM and is not meant to be edited: every form is digest-protected, and a hand edit is refused as a defect. Unlike a version 1 document, a store file is a sequence of top-level forms. Each form occupies exactly one line and ends with a newline, so a command is appended without rewriting the file.
+
+```clojure
+;; NAME.edn
+(pim {:format :pim/store :version 1 :id "STORE-ID" :log :inline})
+(record {...})                        ; only after pim compress: one per node
+(snapshot {:head "HASH" :seq 10 :records 6 :clock {"lamport" 15 "namespaces" {"local" 15}} :digest "HASH"})
+(command {:seq 11 :parent "HASH" :digest "HASH"} (event {...} {:digest "HASH"}) ...)
+
+;; NAME-log.edn
+(pim {:format :pim/store-log :version 1 :store "STORE-ID" :base "HASH" :seq 10})
+(command {:seq 11 :parent "HASH" :digest "HASH"} (event {...} {:digest "HASH"}) ...)
+```
+
+| Form | Meaning |
+| --- | --- |
+| `pim` in `NAME.edn` | The header, always the first line. `:id` is the store id. `:log` is `:inline` or `:sidecar` and says where commands go when no sidecar exists yet. It is a setting, not part of the store's identity. |
+| `record` | One node's complete reducer record with string keys: the visible `"node"` and its merge state (`"created"`, `"field_stamps"`, `"status_stamp"`, `"labels"`, `"edges"`, `"refs"`, `"comments"`, `"gates"`). Tombstoned nodes are included. Records appear only before a `snapshot`, in node id order. |
+| `snapshot` | Present only in a compressed file, after its records. `:head` and `:seq` are the head and number of the last command the records cover. `:records` is their count. `:clock` is the Lamport high-water mark, store-wide and per namespace. `:digest` covers the records, the clock, the head and the number. |
+| `command` | One committed application command: every event it wrote, all or nothing. `:seq` numbers commands from 1 over the life of the store. `:parent` is the head before it. `:digest` is the sha256 of the canonical JSON of the parent, the number and the events including `at`, and becomes the head. |
+| `event` | The instance-journal event form above: the exact wire event and its digest, which excludes `at`. |
+| `pim` in `NAME-log.edn` | The sidecar header. `:store` is the id of the store it belongs to. `:base` and `:seq` are the head and number it continues from. |
+
+The first command's parent is the genesis head, the sha256 of the canonical JSON of the header's format, version and store id. Each form is subject to the reader limits (16 MiB, 128 levels); the file as a whole has no size limit. A sidecar that exists is read after the store file, whatever `:log` says.
+
+Only the final line can be torn, and only when it has no newline. A complete, valid command that chains from the head is committed, and the next writer adds the newline. Anything else on that line was never acknowledged: a reader ignores it and the next writer truncates it. Every other defect is refused with `wal_error` and nothing is changed: a line that is not a valid form, a bad digest, a broken chain, a gap in the numbering, an unknown form, or a sidecar for another store or another head. [Format reader and printer](../../crates/pim-document/src/store_file.rs) · [Store backend](../../crates/pim-app/src/edn.rs) · [Record form](../../crates/pim-core/src/record.rs)
+
 ## Full-store graph backup
 
-`pim graph export file:graph.edn` writes one top-level EDN map with string keys. `graph import` and the read-only `offline:` store reader consume this format. The map's `"format"` is `"pim-authority-backup"` and `"version"` is integer `1`. `"store_id"` and `"journal_id"` identify the source. `"head"` contains `"sequence"` and `"id"` for the captured journal head. `"commands"` is an ordered vector of records, each holding `"head"` and the exact `"envelope"` with command identity, events, clocks and receipt information. The chain starts at genesis, advances without gaps and ends at the captured head. Unknown backup fields are rejected. Document-reader size and representation limits apply to export as well as import. [Graph commands](../../crates/pim-app/src/graph.rs) · [Backup schema](../../crates/pim-ladybug/src/store/authority.rs) · [Envelope fields](../../crates/pim-core/src/authority.rs) · [Import and fork examples](README.md#file-dsns-and-graph-interchange)
+`pim graph export file:graph.edn` writes one top-level EDN map with string keys. `graph import` and the read-only `offline:` store reader consume this format. An `edn:` destination of `graph import` turns it into a store file of the format above. The map's `"format"` is `"pim-authority-backup"` and `"version"` is integer `1`. `"store_id"` and `"journal_id"` identify the source. `"head"` contains `"sequence"` and `"id"` for the captured journal head. `"commands"` is an ordered vector of records, each holding `"head"` and the exact `"envelope"` with command identity, events, clocks and receipt information. The chain starts at genesis, advances without gaps and ends at the captured head. Unknown backup fields are rejected. Document-reader size and representation limits apply to export as well as import. [Graph commands](../../crates/pim-app/src/graph.rs) · [Backup schema](../../crates/pim-ladybug/src/store/authority.rs) · [Envelope fields](../../crates/pim-core/src/authority.rs) · [Import and fork examples](README.md#file-dsns-and-graph-interchange)
 
 ## Validate a file
 

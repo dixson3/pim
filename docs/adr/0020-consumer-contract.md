@@ -51,3 +51,21 @@ These refusals are envelope `conflict`, except `result_digest_mismatch`, which i
 - provenance queries.
 
 The CLI driver uses separate processes and the Python driver uses the `Pim` API. Both must reproduce `parity.expected.json`. CI runs the CLI driver. The Python driver is run locally and skips when no debug `pim` binary has been built. There is no Node driver ([issue #55](https://github.com/dixson3/pim/issues/55)). The CLI test also checks that offline inspection of the export and of the stopped store, a restore under fresh owner directories, a fork and a takeover all answer the provenance queries identically to the live store.
+
+## Amendment (2026-12-10): the `edn` backend and two backend fields
+
+ADR 0021 adds a backend and two fields to the manifest. The contract name, version 2 and the `compatible` list are unchanged, as the version policy allows for additions.
+
+- `backends` gains `edn` (`uri: edn:PATH`, `writable: true`, `owner: false`, `runs: true`).
+- Every backend entry gains two booleans. `receipts` says whether a committed write returns a command receipt. `graph_export` says whether `graph export` is served. A CLI test observes each value on the backend itself.
+
+| Backend | `receipts` | `graph_export` |
+| --- | --- | --- |
+| `ladybug` | true | true |
+| `ladybug-memory` | true | false |
+| `offline` | false | false |
+| `edn` | false | false |
+
+An `edn:` store has no command receipt and no request-identity replay. Idempotency recorded in graph state is unaffected: attempt identity and invocation keys work as on other backends. `graph import` accepts an `edn:` destination and creates a new store from a `ladybug:` export; `--fork` does not apply there, because that import always creates a new identity.
+
+`compress` joins `batch` as a reserved generic verb name: an app that defines a command with either name is refused when it is imported or bound. No shipped or historical app defines one. `compress`, `--sidecar-log` and `--compress-on-close` are CLI surface only; the bindings do not expose them. [Capabilities](../../crates/pim-app/src/capabilities.rs) · [Backend test](../../crates/pim-cli/tests/capabilities_cli.rs)

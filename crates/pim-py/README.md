@@ -10,6 +10,7 @@ provides low-level access. The Pydantic v2 models are generated from pim-core’
 | `ladybug:DIR` (high-level `Pim`), or a directory path / `ladybug:DIR` (low-level store) | persistent LadybugDB store, always reached through its **per-store owner** process (private Unix socket, protocol v3). Several handles, processes and the CLI share one owner per store; each handle has its own writer replica and actor; reads are current (owner-coherent). |
 | `ladybug-memory:` (`Pim`), `":memory:"` (low-level) | memory-only LadybugDB store owned by the handle; no owner, no durability. |
 | `offline:PATH` (`Pim`) | read-only inspection of a graph export file or a stopped store directory; every write is refused. |
+| `edn:PATH` (`Pim`) | store kept in the EDN file `PATH` (ADR 0021); no owner, no command receipt (`last_command` stays empty), no `graph export`. The handle holds the store's exclusive lock until it is dropped, so other clients get `db_busy` meanwhile. `--sidecar-log`, `--compress-on-close` and `pim compress` are CLI only. |
 
 The retired `git:` scheme is refused with `unsupported` before anything is opened or created; there is no fallback store.
 
@@ -51,7 +52,7 @@ store.query(kind="issue", label="mem")             # list[Node]
 
 ```python
 from pim import Pim, PimError
-pim = Pim("ladybug:/tmp/pim-store", "work", actor="me", create=True)  # or "ladybug-memory:"; "" = discover
+pim = Pim("ladybug:/tmp/pim-store", "work", actor="me", create=True)  # or "ladybug-memory:", "edn:PATH"; "" = discover
 pim.init("/tmp", "issue")                                          # writes /tmp/.pim/pim.json
 # For a local EDN app definition, use pim.init("/tmp", "file:apps/my%20issue.edn").
 node = pim.node_create({"kind": "task", "prop-str": ["title=hi"]})["node"]

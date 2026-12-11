@@ -15,6 +15,7 @@ export PIM="$PWD/target/debug/pim"
 | [Process and BPMN](tutorial/process.md) | A process run with an exclusive gateway, one selected path and one skipped path |
 | [Build an AppSpec](pim-edn/appspec.md) | Construct issue and process apps from vocabulary, command templates and builtins |
 | [Mount and link a subgraph](pim-edn/composition.md) | Attach a mounted test plan to an existing issue and trace an edge into a provenance namespace |
+| [EDN file stores](tutorial/edn-store.md) | A store in one EDN file, a sidecar log, compression to the current state and import from a `ladybug:` export |
 | [Consumer contract](tutorial/contract.md) | A capability check, an acknowledged replay, a refused conflicting reply, offline inspection of an export and a forked copy |
 
 The [calculator web app](../examples/calculator/README.md) combines all four apps in one persistent Ladybug store. Its release issue stays blocked across a missing test suite, a failing test and a passing suite awaiting review.

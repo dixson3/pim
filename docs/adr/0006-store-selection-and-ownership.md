@@ -23,3 +23,15 @@ Namespace names match `[A-Za-z0-9._-]+`, without a leading `.` or a trailing `.l
 **`.pim/pim.db`.** Discovery refuses when `<cwd>/.pim/pim.db` exists, the file of an earlier embedded store.
 
 Both removals are part of consumer contract version 2 (ADR 0020).
+
+## Amendment (2026-12-10): the `edn:` locator
+
+`edn:PATH` selects a store kept in the EDN file `PATH` (ADR 0021). It is accepted by `--store` and by the `store` field of `.pim/pim.json`, with the same relative-path rules as `ladybug:`. Discovery never selects it: without `--store` or a `store` setting the default is still a `ladybug:` store. `pim init --store edn:PATH` writes `.pim/pim.json` as for any explicit store.
+
+**Files.** `NAME.edn` is the store file and holds the journal. `NAME-log.edn` is an optional sidecar log. `NAME.edn.lock` is the advisory lock file; it is created on first use and never deleted. A store file may not be named `*-log.edn`. The sidecar and lock paths come from the canonical path of the store file, so a symlink to a store shares its lock.
+
+**No owner.** Each handle takes the exclusive lock on `NAME.edn.lock` when it opens the store and holds it until it closes. The CLI opens and closes per command, so concurrent CLI processes take turns. The wait is bounded at 10 seconds and ends in `db_busy`; `PIM_EDN_LOCK_TIMEOUT_MS` overrides it. This is the one environment variable `pim-app` reads itself, so the CLI and the bindings honour it alike. A long-lived binding handle excludes every other client until it is dropped. Because the lock file is created on first use, even a read needs a directory that allows new files.
+
+**Creation.** A missing store file is created by the same commands that create a `ladybug:` store: `pim init`, `pim app import`, `pim namespace create` and a binding handle opened with `create`. Any other command on a missing file is `not_found` and creates nothing, not even the lock file. `graph import` with an `edn:` destination creates a store from a `ladybug:` export.
+
+**Options.** `--sidecar-log` and `--compress-on-close` apply to `edn:` stores only and are refused with `unsupported` on any other backend. `pim compress` is likewise `edn:` only. [EDN store backend](../../crates/pim-app/src/edn.rs) · [Locator parser](../../crates/pim-app/src/store.rs)

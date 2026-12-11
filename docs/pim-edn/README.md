@@ -4,7 +4,7 @@ PIM uses EDN for document contents. A DSN such as `file:checks.edn` tells the CL
 
 | Guide | What it covers |
 | --- | --- |
-| [EDN forms](forms.md) | Reader syntax, document roles, declarations and generated journal forms |
+| [EDN forms](forms.md) | Reader syntax, document roles, declarations, generated journal forms and the `edn:` store file format |
 | [Build an AppSpec](appspec.md) | Define vocabulary and commands from primitives using issue and process examples |
 | [Builtin commands](builtins.md) | Registry IDs, arguments, defaults and the commands each shipped app exposes |
 | [Node and edge mutations](mutations.md) | Declare, update and remove graph data, and inspect how changes are persisted |
@@ -31,6 +31,7 @@ A version 1 document starts with `(pim {:format :pim/document :version 1 :role R
 | `ladybug:DIR` | Persistent store directory shared through its owner | `pim --store ladybug:./data graph mounts` |
 | `ladybug-memory:` | In-memory LadybugDB for the lifetime of the client process | A binding can perform multiple calls on one handle. |
 | `offline:PATH` | Read-only inspection of a graph export or stopped store directory | `pim --store offline:backup.edn namespace list` |
+| `edn:PATH` | Store kept in the EDN file `PATH`, with no owner. `PATH` may not end in `-log.edn`. | `pim --store edn:notes.edn init --app issue` |
 
 Use `/` for path separators in file DSNs. Letters, digits, `-`, `.`, `_` and `~` pass through literally. A literal `#` in a filename becomes `%23`, and `%` becomes `%25`. The retired `git:` locator is refused with `unsupported`. Store locators take ordinary filesystem paths after the scheme, so quote the entire argument when it contains spaces (for example, `--store 'ladybug:my data'`). A relative `--store` path starts at the working directory. A relative `store` setting in `.pim/pim.json` starts at the project directory containing `.pim/`. [File DSN parser](../../crates/pim-document/src/file_dsn.rs) · [Store locator parser](../../crates/pim-app/src/store.rs)
 
@@ -49,7 +50,17 @@ pim --store ladybug:/tmp/source-pim graph export file:graph.edn
 pim --store ladybug:/tmp/destination-pim graph import file:graph.edn
 ```
 
+With an `edn:` destination, `graph import` creates a new `edn:` store from the same file instead: the same events and command boundaries under a new store id. The destination must not exist, and `--fork` does not apply. `graph export` is not offered for an `edn:` store.
+
+```sh
+pim --store edn:notes.edn graph import file:graph.edn
+```
+
 A verbatim import keeps the store identity. On the host where the original is still registered, the copy is refused with `duplicate_identity`. `graph import file:graph.edn --fork` creates a new store from the same events under a fresh identity. `--store offline:graph.edn` answers read-only queries from the file without an owner. See ADR 0020.
+
+## Store files
+
+An `edn:` store is a file of one-line forms, not a version 1 document: a header, then either commands or, after `pim compress`, records and a snapshot followed by later commands. `NAME-log.edn` beside it is an optional sidecar log, and `NAME.edn.lock` is its lock file. `pim doc` commands refuse a store file. See [store files and sidecar logs](forms.md#store-files-and-sidecar-logs), the [tutorial](../tutorial/edn-store.md) and ADR 0021.
 
 ## Graph definitions
 
