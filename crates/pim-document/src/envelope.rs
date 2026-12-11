@@ -210,6 +210,37 @@ pub fn check_shape(scan: &Scan) -> Result<(), Diagnostic> {
     Ok(())
 }
 
+/// Refuse an EDN store file or sidecar log (ADR 0021) by its format. Those
+/// files are a sequence of top-level forms that begins with a `(pim ...)`
+/// header, so without this check a store file would be reported as a
+/// document with an extra top-level form, or as too large. The diagnostic
+/// is the envelope's own `unknown_format`, anchored at the `:format` value.
+/// Anything else passes through unchanged.
+pub fn refuse_store_file(bytes: &[u8]) -> Result<(), Diagnostic> {
+    let Some(format) = crate::store_file::sniff_format(bytes) else {
+        return Ok(());
+    };
+    let kind = if format == crate::store_file::STORE_FORMAT {
+        "an EDN store file"
+    } else {
+        "an EDN store sidecar log"
+    };
+    let message = format!("unknown format `:{format}`: this is {kind}, not a PIM document");
+    // The header line was just read by `sniff_format`; find the value span.
+    let end = bytes
+        .iter()
+        .position(|b| *b == b'\n')
+        .unwrap_or(bytes.len());
+    let span = crate::syntax::parse(&bytes[..end]).ok().and_then(|cst| {
+        let header = *cst.children(*cst.roots().first()?).get(1)?;
+        cst.map_entries(header)
+            .into_iter()
+            .find(|(k, _)| cst.keyword(*k) == Some("format"))
+            .map(|(_, v)| cst.node(v).span)
+    });
+    Err(Diagnostic::error(Code::UnknownFormat, span, message))
+}
+
 /// Require a role (C5.3): anything else is `role_mismatch` at the `:role`
 /// value.
 pub fn require_role(cst: &Cst, env: &Envelope, role: Role) -> Result<(), Diagnostic> {

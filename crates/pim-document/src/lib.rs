@@ -13,6 +13,10 @@
 //! 4. [`lower`]: the canonical mutation plan ([`lower::Plan`]) plus the
 //!    semantic form and hash. Runtime ids appear only at apply time (P2).
 //!
+//! [`store_file`] is a separate format, not a document: the files of an
+//! `edn:PATH` store (ADR 0021), one form per line. A document reader given
+//! such a file refuses it by its format.
+//!
 //! [`format`] prints a resolved definition back as canonical declarations
 //! (C8.6, explicit `pim doc format` only).
 //!
@@ -45,6 +49,7 @@ pub mod lower;
 pub mod process;
 pub mod profile;
 pub mod resolve;
+pub mod store_file;
 pub mod syntax;
 pub mod vocab;
 
@@ -96,8 +101,11 @@ impl Compiled {
 
 /// Syntax check without a tree, then the top-level shape, then the full
 /// CST. Input whose top level is not a single `(pim ...)` form is refused
-/// with the same first diagnostic as before, without building a tree.
+/// with the same first diagnostic as before, without building a tree. An
+/// EDN store file or sidecar log (ADR 0021) is refused first, by its
+/// format (`unknown_format`).
 fn read_document(bytes: &[u8]) -> Result<(Cst, Envelope), Diagnostic> {
+    envelope::refuse_store_file(bytes)?;
     let shape = syntax::scan(bytes)?;
     envelope::check_shape(&shape)?;
     let cst = parse(bytes)?;

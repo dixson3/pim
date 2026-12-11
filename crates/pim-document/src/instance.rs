@@ -387,11 +387,8 @@ pub fn render_instance(
     for s in &sections {
         out.push_str(&format!("\n  ({JOURNAL_FORM} {}", print_string(&s.ns)));
         for iota in &s.iotas {
-            let payload = print_payload(&iota_value(iota))?;
-            out.push_str(&format!(
-                "\n    ({EVENT_FORM} {payload} {{:digest {}}})",
-                print_string(&event_digest(iota))
-            ));
+            out.push_str("\n    ");
+            out.push_str(&print_event(iota)?);
             count += 1;
         }
         out.push(')');
@@ -570,6 +567,64 @@ fn misplaced(cst: &Cst, form: CstId, where_: &str) -> Diagnostic {
     }
 }
 
+/// Shape of one `(event PAYLOAD META)` form: two map arguments, both
+/// admitted data (C1 profile codes).
+fn event_shape(cst: &Cst, ev: CstId) -> Result<Ev, Diagnostic> {
+    let ek = cst.children(ev);
+    if ek.len() != 3 {
+        return Err(Diagnostic::at(
+            Code::BadArity,
+            open(cst, ev),
+            format!("`event` expects 2 arguments, got {}", ek.len() - 1),
+        )
+        .with_form(EVENT_FORM));
+    }
+    for &m in &ek[1..] {
+        if cst.kind(m) != NodeKind::Map {
+            return Err(Diagnostic::at(
+                Code::BadArgument,
+                span(cst, m),
+                "`event` expects a payload map and a digest map",
+            )
+            .with_form(EVENT_FORM));
+        }
+        // Profile check (C1 codes) of the whole data subtree.
+        value_to_json(cst, m).map_err(|mut ds| ds.remove(0))?;
+    }
+    Ok(Ev {
+        form: ev,
+        payload: ek[1],
+        meta: ek[2],
+    })
+}
+
+/// Read one `(event PAYLOAD {:digest D})` form outside an instance
+/// document (the store file's `command` form, ADR 0021): the same shape,
+/// strict decode and per-event digest check as [`read_instance`] steps 1,
+/// 3 and 6. `form` must be a list whose head is `event`.
+pub(crate) fn read_event_form(cst: &Cst, form: CstId) -> Result<Iota, Diagnostic> {
+    let ev = event_shape(cst, form)?;
+    let (iota, digest) = decode(cst, &ev)?;
+    if event_digest(&iota) != digest {
+        return Err(Diagnostic::at(
+            Code::DigestMismatch,
+            open(cst, form),
+            "event digest does not match its content",
+        ));
+    }
+    Ok(iota)
+}
+
+/// Print one event form on a single line: `(event PAYLOAD {:digest D})`,
+/// exactly as an instance document carries it.
+pub fn print_event(iota: &Iota) -> Result<String, Diagnostic> {
+    let payload = print_payload(&iota_value(iota))?;
+    Ok(format!(
+        "({EVENT_FORM} {payload} {{:digest {}}})",
+        print_string(&event_digest(iota))
+    ))
+}
+
 fn read_section(cst: &Cst, form: CstId) -> Result<Sec, Diagnostic> {
     let kids = cst.children(form);
     let Some(&ns_node) = kids.get(1) else {
@@ -596,32 +651,7 @@ fn read_section(cst: &Cst, form: CstId) -> Result<Sec, Diagnostic> {
         if cst.head_symbol(ev) != Some(EVENT_FORM) {
             return Err(misplaced(cst, ev, "in a `journal` section"));
         }
-        let ek = cst.children(ev);
-        if ek.len() != 3 {
-            return Err(Diagnostic::at(
-                Code::BadArity,
-                open(cst, ev),
-                format!("`event` expects 2 arguments, got {}", ek.len() - 1),
-            )
-            .with_form(EVENT_FORM));
-        }
-        for &m in &ek[1..] {
-            if cst.kind(m) != NodeKind::Map {
-                return Err(Diagnostic::at(
-                    Code::BadArgument,
-                    span(cst, m),
-                    "`event` expects a payload map and a digest map",
-                )
-                .with_form(EVENT_FORM));
-            }
-            // Profile check (C1 codes) of the whole data subtree.
-            value_to_json(cst, m).map_err(|mut ds| ds.remove(0))?;
-        }
-        events.push(Ev {
-            form: ev,
-            payload: ek[1],
-            meta: ek[2],
-        });
+        events.push(event_shape(cst, ev)?);
     }
     Ok(Sec { ns, events })
 }
@@ -710,6 +740,7 @@ fn decode(cst: &Cst, ev: &Ev) -> Result<(Iota, String), Diagnostic> {
 /// step 1).
 pub fn read_instance(bytes: &[u8]) -> Result<InstanceDoc, Diagnostic> {
     // (1) Syntax, envelope, role.
+    crate::envelope::refuse_store_file(bytes)?;
     let shape = crate::syntax::scan(bytes)?;
     crate::envelope::check_shape(&shape)?;
     let cst = crate::syntax::parse(bytes)?;

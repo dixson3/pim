@@ -761,6 +761,7 @@ fn misplaced(cst: &Cst, id: CstId, head: Option<&str>, place: &str) -> Diagnosti
 /// TOML (Option A). Syntax and envelope stop at the first error; the body
 /// returns every diagnostic, sorted. Reads no file and no network.
 pub fn compile_app_definition(bytes: &[u8]) -> Result<CompiledApp, Vec<Diagnostic>> {
+    envelope::refuse_store_file(bytes).map_err(|d| vec![d])?;
     let shape = crate::syntax::scan(bytes).map_err(|d| vec![d])?;
     envelope::check_shape(&shape).map_err(|d| vec![d])?;
     let cst = crate::syntax::parse(bytes).map_err(|d| vec![d])?;
