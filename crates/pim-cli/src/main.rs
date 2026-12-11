@@ -63,6 +63,9 @@ enum Command {
     App(app::AppArgs),
     /// Namespaces: list, create, default.
     Namespace(app::NamespaceArgs),
+    /// Rewrite an edn: store file as its current state and remove its sidecar log
+    /// (history is dropped). --log inline|sidecar also sets where later commands go.
+    Compress(pim_app::compress::CompressArgs),
     /// Context primer for agents: contract, global options, resolution order, verbs, store summary.
     Prime(prime::PrimeArgs),
     /// External references on a node: add, list, rm.
@@ -224,6 +227,14 @@ fn run(command: &Command, global: &store::GlobalArgs) -> pim_core::Result<Outcom
                 envelope: Envelope::success(data),
             })
         }
+        Command::Compress(args) => {
+            let (data, human) = pim_app::compress::run(args, global, &cwd()?)?;
+            Ok(Outcome {
+                note: None,
+                human,
+                envelope: Envelope::success(data),
+            })
+        }
         Command::Prime(args) => {
             let (data, human) = prime::run(args, global, &cwd()?, VERSION)?;
             Ok(Outcome {
@@ -299,7 +310,29 @@ fn clap_failure(err: clap::Error, wants_json: bool) -> ExitCode {
     exit(env.exit_code())
 }
 
+/// The global options of an invocation given `--compress-on-close`, for
+/// [`emit`]: every exit path of a command goes through it.
+static COMPRESS_ON_CLOSE: std::sync::OnceLock<store::GlobalArgs> = std::sync::OnceLock::new();
+
+/// `--compress-on-close`: compress the `edn:` store after a successful
+/// command. Every store handle of the command is closed by now. A failure
+/// is a warning on standard error; the command's result and exit status
+/// stand.
+fn compress_on_close(ok: bool) {
+    let Some(global) = COMPRESS_ON_CLOSE.get() else {
+        return;
+    };
+    if !ok {
+        return;
+    }
+    let result = cwd().and_then(|cwd| pim_app::compress::on_close(global, &cwd));
+    if let Err(e) = result {
+        eprintln!("warning: --compress-on-close: the store was not compressed: {e}");
+    }
+}
+
 fn emit(mut outcome: Outcome, json: bool) -> ExitCode {
+    compress_on_close(outcome.envelope.is_ok());
     // The durable receipt of the command this invocation committed on a
     // journal-authority store (one command per process).
     outcome.envelope = outcome.envelope.with_receipt(pim_app::take_last_receipt());
@@ -342,6 +375,9 @@ fn main() -> ExitCode {
     let (mut global, sub) = appcli::prescan(&raw[1..]);
     global.actor = appcli::env_actor();
     global.owner = owner_command();
+    if global.compress_on_close {
+        let _ = COMPRESS_ON_CLOSE.set(global.clone());
+    }
     let generic = generic_verb_names();
     let mut tree = Cli::command();
     let mut app_cmds = Vec::new();

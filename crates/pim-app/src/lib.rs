@@ -28,6 +28,7 @@ pub mod batch;
 pub mod builtins;
 pub mod capabilities;
 pub mod closeguard;
+pub mod compress;
 pub mod config;
 pub mod context;
 pub mod dag;

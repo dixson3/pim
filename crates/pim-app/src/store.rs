@@ -69,6 +69,11 @@ pub struct GlobalArgs {
     /// absent); on `pim init` of a new store, record `:log :sidecar` in it.
     #[arg(long = "sidecar-log", global = true)]
     pub sidecar_log: bool,
+    /// `edn:` stores only: after the command succeeds, compress the store
+    /// to its current state (as `pim compress`). A failed compression is a
+    /// warning; the command's result stands.
+    #[arg(long = "compress-on-close", global = true)]
+    pub compress_on_close: bool,
     /// Default actor when a verb gets no `--by`. Not a flag: the front end
     /// injects it (the CLI from `$PIM_ACTOR`/`$USER`/`$USERNAME`, a binding
     /// from its `actor` option). `pim-app` reads the environment in one
@@ -416,16 +421,24 @@ pub fn resolve_uri(
     if global.sidecar_log {
         check_sidecar_log(&resolved.0)?;
     }
+    if global.compress_on_close {
+        check_edn_only("--compress-on-close", &resolved.0)?;
+    }
     Ok(resolved)
 }
 
 /// `--sidecar-log` applies to `edn:` stores only (ADR 0021): on any other
 /// backend it is refused with `unsupported`, for reads as well as writes.
 pub fn check_sidecar_log(uri: &StoreUri) -> Result<()> {
+    check_edn_only("--sidecar-log", uri)
+}
+
+/// Refuse `option` with `unsupported` unless `uri` is an `edn:` store.
+pub fn check_edn_only(option: &str, uri: &StoreUri) -> Result<()> {
     match uri {
         StoreUri::Edn(_) => Ok(()),
         other => Err(Error::Unsupported(format!(
-            "--sidecar-log applies to edn: stores only, got {other}"
+            "{option} applies to edn: stores only, got {other}"
         ))),
     }
 }

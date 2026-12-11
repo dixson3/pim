@@ -106,6 +106,10 @@ const GLOBAL_OPTIONS: &[(&str, &str)] = &[
         "edn: stores only: journal this and every later command to NAME-log.edn beside the \
          store file; on init of a new store, record :log :sidecar",
     ),
+    (
+        "--compress-on-close",
+        "edn: stores only: after the command succeeds, compress the store to its current state",
+    ),
 ];
 
 const RESOLUTION_STORE: &[&str] = &[
@@ -144,6 +148,11 @@ const COMMANDS: &[(&str, &str)] = &[
     (
         "namespace list|create|default",
         "namespaces and the default",
+    ),
+    (
+        "compress [PATH] [--log inline|sidecar]",
+        "edn: stores only: rewrite the store file as its current state and remove the sidecar \
+         log; history (events, actors, command boundaries) is dropped",
     ),
     (
         "node create --kind K [--prop k=v] [--label L]",

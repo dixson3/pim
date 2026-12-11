@@ -418,6 +418,7 @@ pub fn doc(op: &str, args: Value, opts: DocOpts) -> Result<Value, DocError> {
         actor: opts.actor,
         owner: None,
         sidecar_log: false,
+        compress_on_close: false,
     };
     let cwd = base.unwrap_or(here);
     match doccmd::run(&parsed, &global, &cwd) {

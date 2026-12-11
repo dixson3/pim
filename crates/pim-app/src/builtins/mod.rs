@@ -190,6 +190,7 @@ pub const GENERIC_VERBS: &[&str] = &[
     "label",
     "comment",
     "batch",
+    "compress",
     "app",
     "namespace",
     "prime",
@@ -226,6 +227,32 @@ mod tests {
             .iter()
             .map(|(k, v)| (k.to_string(), v.clone()))
             .collect()
+    }
+
+    /// `compress` and `batch` are reserved generic verb names (ADR 0021):
+    /// an app that defines a command with one is refused, and no bundled
+    /// or historical app definition does.
+    #[test]
+    fn reserved_names_refuse_app_commands_and_no_shipped_app_uses_them() {
+        assert!(GENERIC_VERBS.contains(&"compress"));
+        let apps = pim_document::bundled::bundled_apps()
+            .iter()
+            .chain(pim_document::bundled::historical_apps());
+        let mut checked = 0;
+        for app in apps {
+            check_spec(&app.spec, GENERIC_VERBS)
+                .unwrap_or_else(|e| panic!("{} ({}): {e}", app.name, app.path));
+            checked += 1;
+        }
+        assert!(checked > 5, "{checked}");
+        for name in ["compress", "batch"] {
+            let toml = format!(
+                "[app]\nname = \"x\"\nversion = 1\n\n[[commands]]\nname = \"{name}\"\nbuiltin = \"ready.list\"\n"
+            );
+            let spec = AppSpec::from_toml(&toml).unwrap();
+            let e = check_spec(&spec, GENERIC_VERBS).unwrap_err();
+            assert!(e.to_string().contains(name), "{e}");
+        }
     }
 
     #[test]

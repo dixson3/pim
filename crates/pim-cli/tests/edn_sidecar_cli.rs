@@ -99,7 +99,16 @@ fn scrub(v: &Value) -> Value {
                 .map(|(k, v)| (k.clone(), scrub(v)))
                 .collect(),
         ),
-        Value::Array(a) => Value::Array(a.iter().map(scrub).collect()),
+        // `node list` orders by creation time, then id: nodes that one
+        // command creates may share a millisecond in one store and not in
+        // the other, so listed nodes are compared in id order.
+        Value::Array(a) => {
+            let mut items: Vec<Value> = a.iter().map(scrub).collect();
+            if !items.is_empty() && items.iter().all(|i| i["id"].is_string()) {
+                items.sort_by(|x, y| x["id"].as_str().cmp(&y["id"].as_str()));
+            }
+            Value::Array(items)
+        }
         Value::Number(n) if n.as_u64().is_some_and(|n| n >= 1_000_000_000_000) => json!(0),
         other => other.clone(),
     }

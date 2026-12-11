@@ -38,6 +38,11 @@
 //!   `--sidecar-log` records `:log :sidecar` in its header. A write that
 //!   goes to the sidecar leaves the store file as it is, except for the
 //!   tail repair above.
+//! * **Compress.** [`compress`] rewrites the store file as its current
+//!   state (header, records, snapshot) and removes the sidecar. A sidecar
+//!   whose last command is the snapshot's head was already folded by a
+//!   compression that crashed before removing it: a reader ignores it and
+//!   a writer removes it before its first write.
 //! * **Failed write.** A write or sync failure is reported as an error
 //!   whose outcome is unknown; the handle then refuses every further write
 //!   until the store is reopened, and the next open decides the outcome by
@@ -53,8 +58,9 @@ use std::time::{Duration, Instant};
 
 use pim_core::{Error, Iota, Journal, MemoryJournal, Namespace, ReplicaId, Result, Store};
 use pim_document::store_file::{
-    self, Command, Defect, LogHeader, LogMode, Sidecar, StoreHeader, Tail, print_command_checked,
-    print_log_header_checked, print_store_header_checked,
+    self, Command, Defect, LogHeader, LogMode, Sidecar, Snapshot, StoreHeader, Tail,
+    print_command_checked, print_log_header_checked, print_record_checked, print_snapshot,
+    print_store_header_checked,
 };
 
 use crate::store::OpenMode;
@@ -246,6 +252,8 @@ pub struct EdnJournal {
     seq: u64,
     /// Events after the snapshot, for replay.
     events: MemoryJournal,
+    /// Commands after the snapshot that this handle loaded.
+    loaded_commands: usize,
     /// Set by a failed write: why this handle refuses further writes.
     failed: Option<String>,
     /// Fault injection: write only this many bytes of the next command,
@@ -504,7 +512,9 @@ pub fn open(
     })?;
 
     let mut events = MemoryJournal::new();
+    let mut loaded_commands = 0;
     for command in content.commands() {
+        loaded_commands += 1;
         for e in &command.events {
             events.append(&e.ns, std::slice::from_ref(e))?;
         }
@@ -530,12 +540,158 @@ pub fn open(
         head: content.head(),
         seq: content.seq(),
         events,
+        loaded_commands,
         failed: None,
         fault: AtomicUsize::new(NO_FAULT),
         _lock: guard,
         path,
     };
     Store::open_with_base(journal, replica, content.base())
+}
+
+/// What [`compress`] did.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Compressed {
+    /// Canonical path of the store file.
+    pub path: PathBuf,
+    /// The header's `:log` setting after the compression.
+    pub log: LogMode,
+    /// Commands folded into the snapshot (store file and sidecar).
+    pub commands: usize,
+    /// Events of those commands.
+    pub events: usize,
+    /// Records written.
+    pub records: usize,
+    /// Size of the store file plus its sidecar before.
+    pub bytes_before: u64,
+    /// Size of the store file after.
+    pub bytes_after: u64,
+    /// Whether a sidecar was removed.
+    pub sidecar_removed: bool,
+    /// False when the store file was already exactly its compressed form
+    /// and had no sidecar: nothing was written.
+    pub rewritten: bool,
+}
+
+/// Rewrite the `edn:` store at `path` as its current state (ADR 0021,
+/// Compress): header, one record per node and a snapshot, with no
+/// commands; then remove the sidecar. `log` changes the header's `:log`
+/// setting; `None` keeps it. The store id is kept, and the snapshot
+/// records the head and number of the last command it covers, so the next
+/// command chains from it.
+///
+/// The whole operation holds the store's lock. The new file is written
+/// beside the store file (the canonical path, so a symlink is followed and
+/// stays), every record form is read back and compared as it is printed,
+/// the file is synced, read back whole and checked to load to the same
+/// records and clock as the store it replaces, renamed over the store
+/// file, and the directory synced; only then is the sidecar removed and
+/// the directory synced again. A store that fails validation is refused
+/// and nothing is changed.
+pub fn compress(path: &Path, timeout: Duration, log: Option<LogMode>) -> Result<Compressed> {
+    let replica = ReplicaId::new("compress");
+    let store = open(path, replica.clone(), OpenMode::Existing, timeout, false)?;
+    let journal = store.journal();
+    let path = journal.path.clone();
+    let sidecar_path = journal.sidecar_path.clone();
+    let base = store.base_state();
+    let header = StoreHeader {
+        id: journal.header.id.clone(),
+        log: log.unwrap_or(journal.header.log),
+    };
+    let snapshot = Snapshot {
+        head: journal.head.clone(),
+        seq: journal.seq,
+        base: base.clone(),
+    };
+    let form = |e: store_file::FormError| {
+        Error::Internal(format!(
+            "{}: the store's state cannot be written as a compressed file: {}",
+            path.display(),
+            e.message
+        ))
+    };
+    let mut text = print_store_header_checked(&header).map_err(form)?;
+    for record in &base.records {
+        text.push_str(&print_record_checked(record).map_err(form)?);
+    }
+    text.push_str(&print_snapshot(&snapshot).map_err(form)?);
+
+    let before = std::fs::read(&path)?;
+    let sidecar_len = match std::fs::metadata(&sidecar_path) {
+        Ok(m) => Some(m.len()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(e) => return Err(e.into()),
+    };
+    let mut report = Compressed {
+        path: path.clone(),
+        log: header.log,
+        commands: journal.loaded_commands,
+        events: journal.events.len(),
+        records: base.records.len(),
+        bytes_before: before.len() as u64 + sidecar_len.unwrap_or(0),
+        bytes_after: text.len() as u64,
+        sidecar_removed: sidecar_len.is_some(),
+        rewritten: true,
+    };
+    if before == text.as_bytes() && sidecar_len.is_none() {
+        report.rewritten = false;
+        return Ok(report);
+    }
+
+    // The new file must load to the state it replaces before it replaces it.
+    let check = |bytes: &[u8]| -> Result<()> {
+        let wrong = |why: &str| {
+            Error::Internal(format!(
+                "{}: the compressed file does not load to the same state ({why}); \
+                 the store was not changed",
+                path.display()
+            ))
+        };
+        let read = store_file::read_store_file(bytes).map_err(|e| wrong(&e.to_string()))?;
+        if read.header != header || !read.commands.is_empty() || read.tail != Tail::Clean {
+            return Err(wrong("header, commands or tail"));
+        }
+        if read.snapshot.as_ref() != Some(&snapshot) {
+            return Err(wrong("snapshot"));
+        }
+        let loaded = Store::open_with_base(MemoryJournal::new(), replica.clone(), base.clone())?;
+        if loaded.base_state() != base {
+            return Err(wrong("records or clock"));
+        }
+        Ok(())
+    };
+
+    let dir = parent(&path);
+    clean_temps(&path);
+    let mut rnd = [0u8; 8];
+    getrandom::fill(&mut rnd).map_err(|e| Error::Internal(format!("temp name: {e}")))?;
+    let hex: String = rnd.iter().map(|b| format!("{b:02x}")).collect();
+    let tmp = dir.join(format!(
+        "{}{}-{hex}",
+        temp_prefix(&path)?,
+        std::process::id()
+    ));
+    let written = (|| -> Result<()> {
+        let mut f = OpenOptions::new().write(true).create_new(true).open(&tmp)?;
+        f.write_all(text.as_bytes())?;
+        f.sync_all()?;
+        drop(f);
+        check(&std::fs::read(&tmp)?)?;
+        std::fs::rename(&tmp, &path)?;
+        Ok(())
+    })();
+    if let Err(e) = written {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(e);
+    }
+    sync_dir(&dir)?;
+    if sidecar_len.is_some() {
+        std::fs::remove_file(&sidecar_path)?;
+        sync_dir(&dir)?;
+    }
+    drop(store);
+    Ok(report)
 }
 
 #[cfg(test)]

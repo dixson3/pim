@@ -185,6 +185,7 @@ impl Pim {
             actor: opts.actor,
             owner,
             sidecar_log: false,
+            compress_on_close: false,
         };
         let mode = if opts.create {
             OpenMode::Create

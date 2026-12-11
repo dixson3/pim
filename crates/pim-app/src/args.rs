@@ -472,8 +472,14 @@ mod verb_args {
             // (per-store owner lifecycle, plan ladybugdb-option-b) is
             // CLI-only administration with no binding surface. `batch`
             // (#64) reads its operations from stdin or a file, not from
-            // an argument object.
-            .filter(|v| !matches!(*v, "status" | "help" | "graph" | "doc" | "owner" | "batch"))
+            // an argument object. `compress` (ADR 0021) is CLI-only
+            // maintenance of an `edn:` store file in this slice.
+            .filter(|v| {
+                !matches!(
+                    *v,
+                    "status" | "help" | "graph" | "doc" | "owner" | "batch" | "compress"
+                )
+            })
             .collect();
         assert_eq!(names, expected);
         for (path, cmd) in &leaves {
