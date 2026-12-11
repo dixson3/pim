@@ -357,6 +357,8 @@ impl Builtin for Process {
             // A caller-supplied reference journal (regression oracles):
             // the command's own reference transaction.
             Opened::Reference(s) => exec(s, u, &a),
+            // An `edn:` store: the reference store under the file's lock.
+            Opened::Edn(s) => exec(s, u, &a),
         }
     }
 }

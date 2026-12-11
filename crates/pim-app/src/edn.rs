@@ -1,0 +1,862 @@
+//! The `edn:PATH` store (ADR 0021): a store kept in an EDN file beside the
+//! user's work. The file holds the journal. There is no owner process and
+//! no native graph: opening folds the file into the in-memory reference
+//! store ([`pim_core::Store`]), and every committed command is appended to
+//! the file as one `command` form.
+//!
+//! * **Open.** [`open`] takes the exclusive advisory lock on
+//!   `NAME.edn.lock` (derived from the canonical path of the store file, so
+//!   a symlink to the store contends for the same lock) and holds it until
+//!   the handle is dropped. Waiting is bounded ([`DEFAULT_LOCK_TIMEOUT`],
+//!   [`LOCK_TIMEOUT_ENV`]) and ends in `db_busy`. An open of an existing
+//!   store that is missing is `not_found` and creates nothing, not even
+//!   the lock file.
+//! * **Create.** An open in create mode writes a missing store file whole:
+//!   a header-only file in a temporary file in the same directory, synced,
+//!   linked into place without replacing anything, and the directory
+//!   synced. A failed creation leaves no file.
+//! * **Load.** The store file, then the sidecar log when one exists, are
+//!   read and validated by [`pim_document::store_file`]; snapshot records
+//!   become the store's base ([`pim_core::Store::open_with_base`]) and the
+//!   commands' events are replayed on top. A defect is refused (`wal_error`)
+//!   and the files are left byte for byte as they were. A torn tail is
+//!   ignored by a handle that only reads.
+//! * **Write.** [`EdnJournal`] receives each committed command as one
+//!   [`Journal::append_batch`] call. It prints the command, reads the
+//!   printed form back and compares it (a command the reader would refuse
+//!   is `invalid_args` with nothing written), then appends the line and
+//!   syncs before returning. The first write of a handle first removes
+//!   stale temporary files, truncates a torn tail and ends a committed
+//!   final line that lacks its newline. A command with no events appends
+//!   nothing.
+//! * **Failed write.** A write or sync failure is reported as an error
+//!   whose outcome is unknown; the handle then refuses every further write
+//!   until the store is reopened, and the next open decides the outcome by
+//!   the torn-tail rule.
+//!
+//! Author: James Dixson (`dixson3`). License: MIT.
+
+use std::fs::{File, OpenOptions, TryLockError};
+use std::io::{Seek, SeekFrom, Write};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::{Duration, Instant};
+
+use pim_core::{Error, Iota, Journal, MemoryJournal, Namespace, ReplicaId, Result, Store};
+use pim_document::store_file::{
+    self, Command, Defect, LogMode, Sidecar, StoreHeader, Tail, print_command_checked,
+    print_store_header_checked,
+};
+
+use crate::store::OpenMode;
+
+/// Default wait for the store lock.
+pub const DEFAULT_LOCK_TIMEOUT: Duration = Duration::from_secs(10);
+
+/// Environment variable overriding the lock wait, in milliseconds. This is
+/// the one environment read in `pim-app`: it is read where an `edn:` store
+/// is opened, so every front end (CLI and bindings) honours it.
+pub const LOCK_TIMEOUT_ENV: &str = "PIM_EDN_LOCK_TIMEOUT_MS";
+
+const NO_FAULT: usize = usize::MAX;
+
+/// The lock wait: [`LOCK_TIMEOUT_ENV`] if set, else
+/// [`DEFAULT_LOCK_TIMEOUT`]. A value that is not a whole number of
+/// milliseconds is `invalid_args`.
+pub fn lock_timeout_from_env() -> Result<Duration> {
+    match std::env::var(LOCK_TIMEOUT_ENV) {
+        Ok(raw) => raw
+            .trim()
+            .parse::<u64>()
+            .map(Duration::from_millis)
+            .map_err(|_| {
+                Error::InvalidArgs(format!(
+                    "{LOCK_TIMEOUT_ENV}={raw:?}: expected a whole number of milliseconds"
+                ))
+            }),
+        Err(std::env::VarError::NotPresent) => Ok(DEFAULT_LOCK_TIMEOUT),
+        Err(e) => Err(Error::InvalidArgs(format!("{LOCK_TIMEOUT_ENV}: {e}"))),
+    }
+}
+
+fn parent(path: &Path) -> PathBuf {
+    match path.parent() {
+        Some(p) if !p.as_os_str().is_empty() => p.to_path_buf(),
+        _ => PathBuf::from("."),
+    }
+}
+
+fn file_name(path: &Path) -> Result<String> {
+    path.file_name()
+        .and_then(|n| n.to_str())
+        .map(str::to_string)
+        .ok_or_else(|| Error::InvalidArgs(format!("{}: not a file path", path.display())))
+}
+
+/// Refuse a path that cannot name a store file (`*-log.edn`, or not
+/// `NAME.edn`). No file is touched.
+pub fn check_path(path: &Path) -> Result<()> {
+    store_file::check_store_name(path)
+        .map_err(|e| Error::InvalidArgs(format!("edn store {}: {}", path.display(), e.message)))
+}
+
+fn sync_dir(dir: &Path) -> std::io::Result<()> {
+    #[cfg(unix)]
+    File::open(dir).and_then(|d| d.sync_all())?;
+    #[cfg(not(unix))]
+    let _ = dir;
+    Ok(())
+}
+
+fn temp_prefix(path: &Path) -> Result<String> {
+    Ok(format!(".{}.tmp-", file_name(path)?))
+}
+
+/// Remove temporary files an interrupted creation or compression left next
+/// to `path`. Only a lock holder writes them, so under the lock every one
+/// is stale.
+fn clean_temps(path: &Path) {
+    let Ok(prefix) = temp_prefix(path) else {
+        return;
+    };
+    let Ok(entries) = std::fs::read_dir(parent(path)) else {
+        return;
+    };
+    for e in entries.flatten() {
+        if e.file_name()
+            .to_str()
+            .is_some_and(|n| n.starts_with(&prefix))
+        {
+            let _ = std::fs::remove_file(e.path());
+        }
+    }
+}
+
+/// Create `path` with `bytes`, whole or not at all: a temporary file in the
+/// same directory is written and synced, linked to `path` (which fails if
+/// anything is there), removed, and the directory synced. Call only while
+/// holding the lock.
+fn create_whole(path: &Path, bytes: &[u8]) -> Result<()> {
+    let dir = parent(path);
+    let mut rnd = [0u8; 8];
+    getrandom::fill(&mut rnd).map_err(|e| Error::Internal(format!("temp name: {e}")))?;
+    let hex: String = rnd.iter().map(|b| format!("{b:02x}")).collect();
+    let tmp = dir.join(format!(
+        "{}{}-{hex}",
+        temp_prefix(path)?,
+        std::process::id()
+    ));
+    let mut f = OpenOptions::new().write(true).create_new(true).open(&tmp)?;
+    let written = f.write_all(bytes).and_then(|_| f.sync_all());
+    drop(f);
+    let linked = written.and_then(|_| std::fs::hard_link(&tmp, path));
+    let _ = std::fs::remove_file(&tmp);
+    linked?;
+    sync_dir(&dir)?;
+    Ok(())
+}
+
+/// The exclusive advisory lock on `NAME.edn.lock`, released on drop. The
+/// lock file is never deleted.
+#[derive(Debug)]
+struct Lock {
+    file: File,
+}
+
+impl Drop for Lock {
+    fn drop(&mut self) {
+        let _ = self.file.unlock();
+    }
+}
+
+fn lock(store: &Path, timeout: Duration) -> Result<Lock> {
+    let path = store_file::lock_path(store);
+    let file = OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .read(true)
+        .write(true)
+        .open(&path)?;
+    let start = Instant::now();
+    loop {
+        match file.try_lock() {
+            Ok(()) => return Ok(Lock { file }),
+            Err(TryLockError::WouldBlock) if start.elapsed() < timeout => {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            Err(TryLockError::WouldBlock) => {
+                return Err(Error::DbBusy(format!(
+                    "{} is in use by another process (waited {} ms for {})",
+                    store.display(),
+                    timeout.as_millis(),
+                    path.display()
+                )));
+            }
+            Err(TryLockError::Error(e)) => return Err(e.into()),
+        }
+    }
+}
+
+/// A refused store file or sidecar, as a core error. The message names the
+/// file and the byte offset.
+fn defect(path: &Path, e: &store_file::StoreFileError) -> Error {
+    Error::Wal(format!(
+        "{}: {e}; the store was refused and nothing was changed",
+        path.display()
+    ))
+}
+
+/// The journal of an open `edn:` store: the events after the snapshot,
+/// in memory, and the file they are appended to.
+///
+/// It holds the store's lock for as long as it lives.
+#[derive(Debug)]
+pub struct EdnJournal {
+    /// Canonical path of the store file.
+    path: PathBuf,
+    /// The store file's header.
+    header: StoreHeader,
+    /// The file commands are appended to: the sidecar when one is live,
+    /// else the store file.
+    target: PathBuf,
+    /// Tails to repair before the first write: `(file, tail)`.
+    repairs: Vec<(PathBuf, Tail)>,
+    /// A sidecar that was already folded into the snapshot; removed before
+    /// the first write.
+    folded: Option<PathBuf>,
+    /// True until the first write has done its housekeeping.
+    first_write: bool,
+    /// Head after the last committed command.
+    head: String,
+    /// Number of the last committed command.
+    seq: u64,
+    /// Events after the snapshot, for replay.
+    events: MemoryJournal,
+    /// Set by a failed write: why this handle refuses further writes.
+    failed: Option<String>,
+    /// Fault injection: write only this many bytes of the next command,
+    /// then fail ([`NO_FAULT`] for none).
+    fault: AtomicUsize,
+    _lock: Lock,
+}
+
+impl EdnJournal {
+    /// Canonical path of the store file.
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
+    /// The store file's header.
+    pub fn header(&self) -> &StoreHeader {
+        &self.header
+    }
+
+    /// Head after the last committed command.
+    pub fn head(&self) -> &str {
+        &self.head
+    }
+
+    /// Number of the last committed command (0 for a store with none).
+    pub fn seq(&self) -> u64 {
+        self.seq
+    }
+
+    /// True once a write has failed: the handle refuses further writes.
+    pub fn is_failed(&self) -> bool {
+        self.failed.is_some()
+    }
+
+    /// Fault injection for crash tests: the next append writes only the
+    /// first `bytes` bytes of its command line and then fails.
+    #[doc(hidden)]
+    pub fn inject_append_failure(&self, bytes: usize) {
+        self.fault.store(bytes, Ordering::SeqCst);
+    }
+
+    /// Housekeeping before a handle's first write, under the lock: remove
+    /// stale temporary files and a folded sidecar, truncate a torn tail,
+    /// and end a committed final line that lacks its newline.
+    fn prepare(&mut self) -> std::io::Result<()> {
+        clean_temps(&self.path);
+        if let Some(folded) = self.folded.take() {
+            std::fs::remove_file(&folded)?;
+            sync_dir(&parent(&folded))?;
+        }
+        for (file, tail) in std::mem::take(&mut self.repairs) {
+            match tail {
+                Tail::Clean => {}
+                Tail::Torn { offset } => {
+                    let f = OpenOptions::new().write(true).open(&file)?;
+                    f.set_len(offset as u64)?;
+                    f.sync_all()?;
+                }
+                Tail::Unterminated { .. } => {
+                    let mut f = OpenOptions::new().append(true).open(&file)?;
+                    f.write_all(b"\n")?;
+                    f.sync_all()?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Append one printed command line and sync it.
+    fn write(&mut self, line: &str) -> std::io::Result<()> {
+        if self.first_write {
+            self.prepare()?;
+            self.first_write = false;
+        }
+        let mut f = OpenOptions::new().write(true).open(&self.target)?;
+        f.seek(SeekFrom::End(0))?;
+        let fault = self.fault.swap(NO_FAULT, Ordering::SeqCst);
+        if fault != NO_FAULT {
+            let part = &line.as_bytes()[..fault.min(line.len())];
+            f.write_all(part)?;
+            f.sync_all()?;
+            return Err(std::io::Error::other("injected append failure"));
+        }
+        f.write_all(line.as_bytes())?;
+        f.sync_all()
+    }
+}
+
+impl Journal for EdnJournal {
+    fn append(&mut self, ns: &Namespace, iotas: &[Iota]) -> Result<()> {
+        self.append_batch(&[(ns.clone(), iotas.to_vec())])
+    }
+
+    /// One committed command: appended as one `command` form, or not at
+    /// all.
+    fn append_batch(&mut self, sections: &[(Namespace, Vec<Iota>)]) -> Result<()> {
+        for (ns, iotas) in sections {
+            if let Some(stray) = iotas.iter().find(|i| &i.ns != ns) {
+                return Err(Error::InvalidArgs(format!(
+                    "iota namespace {} does not match journal namespace {ns}",
+                    stray.ns
+                )));
+            }
+        }
+        let events: Vec<Iota> = sections.iter().flat_map(|(_, v)| v.clone()).collect();
+        if events.is_empty() {
+            return Ok(());
+        }
+        if let Some(why) = &self.failed {
+            return Err(Error::Wal(format!(
+                "{}: this handle saw a failed write ({why}) and refuses further writes; \
+                 reopen the store",
+                self.path.display()
+            )));
+        }
+        if self.header.log == LogMode::Sidecar && self.target == self.path {
+            return Err(Error::Unsupported(format!(
+                "{}: the store is set to `:log :sidecar` but has no sidecar log",
+                self.path.display()
+            )));
+        }
+        let command = Command {
+            seq: self.seq + 1,
+            parent: self.head.clone(),
+            events,
+        };
+        // Read back and compare before anything is written.
+        let line = print_command_checked(&command).map_err(|e| {
+            Error::InvalidArgs(format!(
+                "the command cannot be written to an EDN store: {}",
+                e.message
+            ))
+        })?;
+        if let Err(e) = self.write(&line) {
+            let why = format!("writing {}: {e}", self.target.display());
+            self.failed = Some(why.clone());
+            return Err(Error::Io(std::io::Error::new(
+                e.kind(),
+                format!(
+                    "{why}; the outcome of this command is unknown and is decided when the \
+                     store is next opened"
+                ),
+            )));
+        }
+        self.events.append_batch(sections)?;
+        self.head = command.digest();
+        self.seq = command.seq;
+        Ok(())
+    }
+
+    fn replay(&self, ns: &Namespace) -> Result<Vec<Iota>> {
+        self.events.replay(ns)
+    }
+
+    fn namespaces(&self) -> Result<Vec<Namespace>> {
+        self.events.namespaces()
+    }
+}
+
+/// The canonical path of the store file and whether it exists. In create
+/// mode a missing parent directory is created, as for a `ladybug:` store.
+fn locate(path: &Path, mode: OpenMode) -> Result<(PathBuf, bool)> {
+    if path.exists() {
+        return Ok((std::fs::canonicalize(path)?, true));
+    }
+    if mode == OpenMode::Existing {
+        return Err(Error::NotFound(format!("store edn:{}", path.display())));
+    }
+    if std::fs::symlink_metadata(path).is_ok() {
+        return Err(Error::InvalidArgs(format!(
+            "edn store {}: a symlink to a file that does not exist",
+            path.display()
+        )));
+    }
+    let dir = parent(path);
+    std::fs::create_dir_all(&dir)?;
+    Ok((std::fs::canonicalize(dir)?.join(file_name(path)?), false))
+}
+
+/// Open the `edn:` store at `path` for `replica`, waiting up to `timeout`
+/// for its lock (see the module docs).
+pub fn open(
+    path: &Path,
+    replica: ReplicaId,
+    mode: OpenMode,
+    timeout: Duration,
+) -> Result<Store<EdnJournal>> {
+    check_path(path)?;
+    let (path, _) = locate(path, mode)?;
+    // The canonical name decides: a symlink may point at anything.
+    check_path(&path)?;
+    let guard = lock(&path, timeout)?;
+    if !path.exists() {
+        if mode == OpenMode::Existing {
+            // Removed while this open waited for the lock.
+            return Err(Error::NotFound(format!("store edn:{}", path.display())));
+        }
+        clean_temps(&path);
+        let id = crate::document::new_uuid_v4().map_err(|e| Error::Internal(e.to_string()))?;
+        let header = print_store_header_checked(&StoreHeader {
+            id,
+            log: LogMode::Inline,
+        })
+        .map_err(|e| Error::Internal(e.to_string()))?;
+        create_whole(&path, header.as_bytes())?;
+    }
+
+    let sidecar_path = store_file::sidecar_path(&path);
+    let bytes = std::fs::read(&path)?;
+    let sidecar_bytes = match std::fs::read(&sidecar_path) {
+        Ok(b) => Some(b),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(e) => return Err(e.into()),
+    };
+    let content = store_file::read_store(&bytes, sidecar_bytes.as_deref()).map_err(|e| {
+        let file = match e.file {
+            store_file::FileKind::Store => &path,
+            store_file::FileKind::Sidecar => &sidecar_path,
+        };
+        if e.defect == Defect::BadName {
+            Error::InvalidArgs(e.to_string())
+        } else {
+            defect(file, &e)
+        }
+    })?;
+
+    let mut events = MemoryJournal::new();
+    for command in content.commands() {
+        for e in &command.events {
+            events.append(&e.ns, std::slice::from_ref(e))?;
+        }
+    }
+    let mut repairs = vec![(path.clone(), content.file.tail)];
+    let (target, folded) = match &content.sidecar {
+        Sidecar::Absent => (path.clone(), None),
+        Sidecar::Live(log) => {
+            repairs.push((sidecar_path.clone(), log.tail));
+            (sidecar_path.clone(), None)
+        }
+        Sidecar::Folded(_) => (path.clone(), Some(sidecar_path.clone())),
+    };
+    let journal = EdnJournal {
+        header: content.file.header.clone(),
+        target,
+        repairs,
+        folded,
+        first_write: true,
+        head: content.head(),
+        seq: content.seq(),
+        events,
+        failed: None,
+        fault: AtomicUsize::new(NO_FAULT),
+        _lock: guard,
+        path,
+    };
+    Store::open_with_base(journal, replica, content.base())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use pim_core::{Mutation, Op, Props, Transactional};
+    use serde_json::json;
+
+    fn replica() -> ReplicaId {
+        ReplicaId::new("r1")
+    }
+
+    fn quick() -> Duration {
+        Duration::from_millis(200)
+    }
+
+    fn open_at(path: &Path, mode: OpenMode) -> Result<Store<EdnJournal>> {
+        open(path, replica(), mode, quick())
+    }
+
+    fn create(s: &mut Store<EdnJournal>, title: &str) -> pim_core::NodeId {
+        s.apply(
+            &Namespace::new("work"),
+            vec![Mutation::create(
+                "issue",
+                Props::from([("title".into(), json!(title))]),
+            )],
+        )
+        .unwrap()
+        .created[0]
+    }
+
+    fn validate(path: &Path) -> store_file::StoreFile {
+        store_file::read_store_file(&std::fs::read(path).unwrap()).unwrap()
+    }
+
+    fn names(dir: &Path) -> Vec<String> {
+        let mut v: Vec<String> = std::fs::read_dir(dir)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().into_string().unwrap())
+            .collect();
+        v.sort();
+        v
+    }
+
+    #[test]
+    fn create_writes_a_header_only_file_and_existing_creates_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("notes.edn");
+        let e = open_at(&path, OpenMode::Existing).err().unwrap();
+        assert_eq!(e.code(), "not_found");
+        assert!(names(dir.path()).is_empty(), "nothing is created");
+
+        let s = open_at(&path, OpenMode::Create).unwrap();
+        assert_eq!(s.journal().seq(), 0);
+        assert_eq!(s.journal().header().log, LogMode::Inline);
+        let id = s.journal().header().id.clone();
+        drop(s);
+        assert_eq!(names(dir.path()), ["notes.edn", "notes.edn.lock"]);
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert_eq!(text.lines().count(), 1);
+        assert!(text.starts_with("(pim {:format :pim/store :version 1 :id "));
+        assert!(text.ends_with(":log :inline})\n"));
+        // Opening again keeps the store and its identity.
+        let s = open_at(&path, OpenMode::Create).unwrap();
+        assert_eq!(s.journal().header().id, id);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), text);
+
+        // A missing parent directory is created in create mode only.
+        let nested = dir.path().join("a/b/c.edn");
+        assert_eq!(
+            open_at(&nested, OpenMode::Existing).err().unwrap().code(),
+            "not_found"
+        );
+        assert!(!dir.path().join("a").exists());
+        open_at(&nested, OpenMode::Create).unwrap();
+        assert!(nested.is_file());
+
+        // A sidecar name is not a store.
+        for bad in ["x-log.edn", "x.txt"] {
+            let e = open_at(&dir.path().join(bad), OpenMode::Create)
+                .err()
+                .unwrap();
+            assert_eq!(e.code(), "invalid_args", "{bad}");
+            assert!(!dir.path().join(bad).exists());
+        }
+    }
+
+    #[test]
+    fn each_command_appends_one_form_and_reopens_to_the_same_state() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("s.edn");
+        let mut s = open_at(&path, OpenMode::Create).unwrap();
+        let a = create(&mut s, "a");
+        // One transaction across two namespaces, several applies.
+        s.begin().unwrap();
+        let b = create(&mut s, "b");
+        s.apply(
+            &Namespace::new("_config"),
+            vec![Mutation::create("binding", Props::new())],
+        )
+        .unwrap();
+        s.apply(
+            &Namespace::new("work"),
+            vec![
+                Mutation::edge_add(a, b, "blocks", Props::new()),
+                Mutation::on(a, Op::LabelAdd { label: "p1".into() }),
+            ],
+        )
+        .unwrap();
+        s.commit().unwrap();
+        // A transaction that writes nothing appends nothing.
+        s.begin().unwrap();
+        s.commit().unwrap();
+        // A rolled-back transaction appends nothing.
+        s.begin().unwrap();
+        create(&mut s, "gone");
+        s.rollback().unwrap();
+
+        let file = validate(&path);
+        assert_eq!(file.commands.len(), 2);
+        assert_eq!(file.commands[1].events.len(), 4);
+        assert_eq!(file.tail, Tail::Clean);
+        assert_eq!(s.journal().seq(), 2);
+        assert_eq!(s.journal().head(), file.head());
+
+        let expected = s.projection().clone();
+        let clock = s.clock().state();
+        drop(s);
+        let mut again = open_at(&path, OpenMode::Existing).unwrap();
+        assert_eq!(again.projection(), &expected);
+        assert_eq!(again.clock().state(), clock);
+        again.rebuild().unwrap();
+        assert_eq!(again.projection(), &expected);
+        // The next command continues the chain.
+        create(&mut again, "c");
+        drop(again);
+        let file = validate(&path);
+        assert_eq!(file.commands.len(), 3);
+        assert_eq!(file.commands[2].seq, 3);
+    }
+
+    #[test]
+    fn a_second_handle_is_refused_with_db_busy_also_through_a_symlink() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("s.edn");
+        let held = open_at(&path, OpenMode::Create).unwrap();
+        let e = open_at(&path, OpenMode::Existing).err().unwrap();
+        assert_eq!(e.code(), "db_busy");
+        #[cfg(unix)]
+        {
+            let link = dir.path().join("alias.edn");
+            std::os::unix::fs::symlink(&path, &link).unwrap();
+            let e = open_at(&link, OpenMode::Existing).err().unwrap();
+            assert_eq!(e.code(), "db_busy");
+            drop(held);
+            let s = open_at(&link, OpenMode::Existing).unwrap();
+            assert_eq!(s.journal().path(), path.canonicalize().unwrap());
+            assert!(!dir.path().join("alias.edn.lock").exists());
+        }
+        #[cfg(not(unix))]
+        drop(held);
+    }
+
+    #[test]
+    fn a_torn_tail_is_ignored_by_a_reader_and_truncated_by_a_writer() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("s.edn");
+        let mut s = open_at(&path, OpenMode::Create).unwrap();
+        create(&mut s, "a");
+        let before = std::fs::read(&path).unwrap();
+        create(&mut s, "b");
+        let one = s.projection().clone();
+        drop(s);
+        let full = std::fs::read(&path).unwrap();
+        let torn = &full[..full.len() - 7];
+        std::fs::write(&path, torn).unwrap();
+
+        // A read shows the state before the torn command and changes nothing.
+        let s = open_at(&path, OpenMode::Existing).unwrap();
+        assert_eq!(s.projection().records().count(), 1);
+        assert_eq!(s.journal().seq(), 1);
+        assert_ne!(s.projection(), &one);
+        drop(s);
+        assert_eq!(std::fs::read(&path).unwrap(), torn);
+
+        // A write truncates the tail and commits.
+        let mut s = open_at(&path, OpenMode::Existing).unwrap();
+        create(&mut s, "c");
+        drop(s);
+        let file = validate(&path);
+        assert_eq!(file.tail, Tail::Clean);
+        assert_eq!(file.commands.len(), 2);
+        assert!(std::fs::read(&path).unwrap().starts_with(&before));
+
+        // A committed final line without its newline: the writer adds the
+        // newline, so each command stays on its own line.
+        let full = std::fs::read(&path).unwrap();
+        std::fs::write(&path, &full[..full.len() - 1]).unwrap();
+        let mut s = open_at(&path, OpenMode::Existing).unwrap();
+        assert_eq!(s.journal().seq(), 2);
+        create(&mut s, "d");
+        drop(s);
+        let file = validate(&path);
+        assert_eq!(file.commands.len(), 3);
+        assert!(std::fs::read(&path).unwrap().starts_with(&full));
+    }
+
+    #[test]
+    fn defects_are_refused_and_the_file_is_unchanged() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("s.edn");
+        let mut s = open_at(&path, OpenMode::Create).unwrap();
+        create(&mut s, "a");
+        create(&mut s, "b");
+        drop(s);
+        let good = std::fs::read(&path).unwrap();
+        let header_len = good.iter().position(|b| *b == b'\n').unwrap();
+
+        // A flipped byte in an earlier command.
+        let mut flipped = good.clone();
+        flipped[header_len + 60] ^= 0x01;
+        // Truncated inside the header.
+        let short = good[..header_len / 2].to_vec();
+        for bad in [flipped, short, Vec::new()] {
+            std::fs::write(&path, &bad).unwrap();
+            for mode in [OpenMode::Existing, OpenMode::Create] {
+                let e = open_at(&path, mode).err().unwrap();
+                assert_eq!(e.code(), "wal_error", "{e}");
+                assert!(e.to_string().contains("byte "), "{e}");
+                assert_eq!(std::fs::read(&path).unwrap(), bad);
+            }
+        }
+        assert_eq!(names(dir.path()), ["s.edn", "s.edn.lock"]);
+    }
+
+    #[test]
+    fn a_command_the_reader_would_refuse_is_refused_with_nothing_written() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("s.edn");
+        let mut s = open_at(&path, OpenMode::Create).unwrap();
+        let a = create(&mut s, "a");
+        let before = std::fs::read(&path).unwrap();
+        let e = s
+            .apply(
+                &Namespace::new("work"),
+                vec![Mutation::on(
+                    a,
+                    Op::Set {
+                        field: "n".into(),
+                        value: json!(u64::MAX),
+                    },
+                )],
+            )
+            .unwrap_err();
+        assert_eq!(e.code(), "invalid_args", "{e}");
+        assert_eq!(std::fs::read(&path).unwrap(), before);
+        assert!(!s.get(&a).unwrap().props.contains_key("n"));
+        // The handle is not failed: the next command commits.
+        assert!(!s.journal().is_failed());
+        create(&mut s, "b");
+        drop(s);
+        assert_eq!(validate(&path).commands.len(), 2);
+        open_at(&path, OpenMode::Existing).unwrap();
+    }
+
+    #[test]
+    fn a_failed_append_stops_the_handle_and_the_file_still_validates() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("s.edn");
+        let mut s = open_at(&path, OpenMode::Create).unwrap();
+        create(&mut s, "a");
+        let committed = s.projection().clone();
+        s.journal().inject_append_failure(40);
+        let e = s
+            .apply(
+                &Namespace::new("work"),
+                vec![Mutation::create("issue", Props::new())],
+            )
+            .unwrap_err();
+        assert_eq!(e.code(), "io_error");
+        assert!(e.to_string().contains("outcome of this command is unknown"));
+        // Nothing of the failed command is visible, and the handle refuses
+        // every further write.
+        assert_eq!(s.projection(), &committed);
+        assert!(s.journal().is_failed());
+        for _ in 0..2 {
+            let e = s
+                .apply(
+                    &Namespace::new("work"),
+                    vec![Mutation::create("issue", Props::new())],
+                )
+                .unwrap_err();
+            assert_eq!(e.code(), "wal_error");
+            assert!(e.to_string().contains("reopen the store"), "{e}");
+        }
+        let torn = std::fs::read(&path).unwrap();
+        drop(s);
+        // Reads still work; the partial command is a torn tail.
+        let file = validate(&path);
+        assert_eq!(file.commands.len(), 1);
+        assert!(matches!(file.tail, Tail::Torn { .. }));
+        let mut s = open_at(&path, OpenMode::Existing).unwrap();
+        assert_eq!(s.projection(), &committed);
+        assert_eq!(std::fs::read(&path).unwrap(), torn);
+        // A reopened handle writes again.
+        create(&mut s, "b");
+        drop(s);
+        let file = validate(&path);
+        assert_eq!((file.commands.len(), file.tail), (2, Tail::Clean));
+
+        // A failure after the whole line reached the file: the command is
+        // committed for the next open, unknown for this handle.
+        let mut s = open_at(&path, OpenMode::Existing).unwrap();
+        s.journal().inject_append_failure(usize::MAX - 1);
+        s.apply(
+            &Namespace::new("work"),
+            vec![Mutation::create("issue", Props::new())],
+        )
+        .unwrap_err();
+        assert_eq!(s.projection().records().count(), 2);
+        drop(s);
+        let s = open_at(&path, OpenMode::Existing).unwrap();
+        assert_eq!(s.projection().records().count(), 3);
+        assert_eq!(validate(&path).commands.len(), 3);
+    }
+
+    #[test]
+    fn a_writer_removes_stale_temporary_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("s.edn");
+        let mut s = open_at(&path, OpenMode::Create).unwrap();
+        let stale = dir.path().join(".s.edn.tmp-123-abcd");
+        let other = dir.path().join(".t.edn.tmp-123-abcd");
+        std::fs::write(&stale, b"x").unwrap();
+        std::fs::write(&other, b"x").unwrap();
+        drop(s);
+        // A handle that only reads leaves them alone.
+        drop(open_at(&path, OpenMode::Existing).unwrap());
+        assert!(stale.exists());
+        s = open_at(&path, OpenMode::Existing).unwrap();
+        create(&mut s, "a");
+        assert!(!stale.exists());
+        assert!(other.exists(), "another store's temporary file is not ours");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn creation_in_a_directory_that_allows_no_new_files_leaves_nothing() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let ro = dir.path().join("ro");
+        std::fs::create_dir(&ro).unwrap();
+        std::fs::set_permissions(&ro, std::fs::Permissions::from_mode(0o555)).unwrap();
+        // Root ignores directory permissions; nothing to test then.
+        if File::create(ro.join("probe")).is_ok() {
+            return;
+        }
+        let e = open_at(&ro.join("s.edn"), OpenMode::Create).err().unwrap();
+        assert_eq!(e.code(), "io_error");
+        assert!(names(&ro).is_empty());
+        // With the lock file already there, the temporary file cannot be
+        // created either, and nothing else appears.
+        std::fs::set_permissions(&ro, std::fs::Permissions::from_mode(0o755)).unwrap();
+        std::fs::write(ro.join("s.edn.lock"), b"").unwrap();
+        std::fs::set_permissions(&ro, std::fs::Permissions::from_mode(0o555)).unwrap();
+        let e = open_at(&ro.join("s.edn"), OpenMode::Create).err().unwrap();
+        assert_eq!(e.code(), "io_error");
+        assert_eq!(names(&ro), ["s.edn.lock"]);
+        std::fs::set_permissions(&ro, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+}

@@ -4,7 +4,8 @@
 //! global options (`--store`, `--namespace`, `--app`, plus `--replica` and
 //! `--raw`). Resolution of the physical journal:
 //!
-//! 1. `--store <uri>` (`ladybug:DIR`, `ladybug-memory:` or `offline:PATH`);
+//! 1. `--store <uri>` (`ladybug:DIR`, `ladybug-memory:`, `edn:PATH` or
+//!    `offline:PATH`);
 //! 2. the `store` key of the nearest `.pim/pim.json` (local-only overrides);
 //! 3. ADR 0006 discovery (as amended by plan `ladybugdb-option-b`): a Git
 //!    repository enclosing `cwd` → the LadybugDB store shared by all of its
@@ -45,7 +46,8 @@ pub const DEFAULT_REPLICA: &str = "local";
 #[derive(Debug, Clone, Default, Args)]
 pub struct GlobalArgs {
     /// Store URI: `ladybug:DIR` (persistent LadybugDB store served by its
-    /// per-store owner), `ladybug-memory:` (process-local) or `offline:PATH`
+    /// per-store owner), `ladybug-memory:` (process-local), `edn:PATH` (a
+    /// store kept in the EDN file PATH, no owner) or `offline:PATH`
     /// (read-only inspection) (default: `.pim/pim.json`, else the LadybugDB store shared by the
     /// worktrees of the enclosing git repository, else `.pim/store`).
     #[arg(long, global = true, value_name = "URI")]
@@ -64,7 +66,10 @@ pub struct GlobalArgs {
     pub raw: bool,
     /// Default actor when a verb gets no `--by`. Not a flag: the front end
     /// injects it (the CLI from `$PIM_ACTOR`/`$USER`/`$USERNAME`, a binding
-    /// from its `actor` option); `pim-app` never reads the environment.
+    /// from its `actor` option). `pim-app` reads the environment in one
+    /// place only: the lock wait of an `edn:` store
+    /// ([`crate::edn::LOCK_TIMEOUT_ENV`]), read where that store is opened,
+    /// so the CLI and the bindings honour the variable alike.
     #[arg(skip)]
     pub actor: Option<String>,
     /// The deliberately located owner executable that `ladybug:PATH` may
@@ -227,18 +232,23 @@ pub enum StoreUri {
     /// memory store. No owner is started or registered; every write is
     /// refused (`read_only`).
     Offline(PathBuf),
+    /// A store kept in an EDN file (`edn:PATH`, ADR 0021): the file holds
+    /// the journal and is folded into the in-memory reference store. No
+    /// owner; the handle holds the file's lock while it is open.
+    Edn(PathBuf),
 }
 
 impl StoreUri {
-    /// Parse `ladybug:PATH`, `ladybug-memory:` or `offline:PATH` relative to
-    /// `base`. The retired `git:` scheme is refused ([`retired_git_scheme`]).
+    /// Parse `ladybug:PATH`, `ladybug-memory:`, `edn:PATH` or `offline:PATH`
+    /// relative to `base`. An `edn:` path must name a store file
+    /// (`NAME.edn`, not `*-log.edn`). The retired `git:` scheme is refused ([`retired_git_scheme`]).
     pub fn parse(raw: &str, base: &Path) -> Result<StoreUri> {
         if raw == "ladybug-memory:" {
             return Ok(StoreUri::LadybugMemory);
         }
         let (scheme, path) = raw.split_once(':').ok_or_else(|| {
             Error::InvalidArgs(format!(
-                "store URI {raw:?} must be ladybug:PATH, ladybug-memory: or offline:PATH"
+                "store URI {raw:?} must be ladybug:PATH, ladybug-memory:, edn:PATH or offline:PATH"
             ))
         })?;
         if scheme == "git" {
@@ -251,11 +261,15 @@ impl StoreUri {
         match scheme {
             "ladybug" => Ok(StoreUri::Ladybug(path)),
             "offline" => Ok(StoreUri::Offline(path)),
+            "edn" => {
+                crate::edn::check_path(&path)?;
+                Ok(StoreUri::Edn(path))
+            }
             "ladybug-memory" => Err(Error::InvalidArgs(format!(
                 "store URI {raw:?}: a memory store takes no path (use `ladybug-memory:`)"
             ))),
             other => Err(Error::InvalidArgs(format!(
-                "unknown store scheme {other:?} (expected ladybug, ladybug-memory or offline)"
+                "unknown store scheme {other:?} (expected ladybug, ladybug-memory, edn or offline)"
             ))),
         }
     }
@@ -267,13 +281,14 @@ impl StoreUri {
             StoreUri::LadybugMemory => "ladybug-memory",
             StoreUri::Memory => "memory",
             StoreUri::Offline(_) => "offline",
+            StoreUri::Edn(_) => "edn",
         }
     }
 
     /// The path part (empty for [`StoreUri::Memory`], which has none).
     pub fn path(&self) -> &Path {
         match self {
-            StoreUri::Ladybug(p) | StoreUri::Offline(p) => p,
+            StoreUri::Ladybug(p) | StoreUri::Offline(p) | StoreUri::Edn(p) => p,
             StoreUri::Memory | StoreUri::LadybugMemory => Path::new(""),
         }
     }
@@ -477,6 +492,9 @@ pub enum Opened {
     Ladybug(crate::ladybug::LadybugLocal),
     /// A session served by a persistent LadybugDB store's owner.
     Owner(crate::ladybug::OwnerSession),
+    /// An `edn:PATH` store (ADR 0021): the reference store folded from the
+    /// file, journaling to it under the file's lock.
+    Edn(Store<crate::edn::EdnJournal>),
 }
 
 /// Run `$body` with `$s` bound to the `&mut Store<_>` inside an [`Opened`].
@@ -488,6 +506,7 @@ macro_rules! with_store {
             $crate::store::Opened::Memory($s) => (|| -> $ret { $body })(),
             $crate::store::Opened::Ladybug($s) => (|| -> $ret { $body })(),
             $crate::store::Opened::Owner($s) => (|| -> $ret { $body })(),
+            $crate::store::Opened::Edn($s) => (|| -> $ret { $body })(),
         }
     };
     ($opened:expr, $s:ident => $body:expr) => {
@@ -496,6 +515,7 @@ macro_rules! with_store {
             $crate::store::Opened::Memory($s) => $body,
             $crate::store::Opened::Ladybug($s) => $body,
             $crate::store::Opened::Owner($s) => $body,
+            $crate::store::Opened::Edn($s) => $body,
         }
     };
 }
@@ -579,6 +599,7 @@ impl Opened {
             Opened::Memory(_) => "memory",
             Opened::Ladybug(_) => "ladybug",
             Opened::Owner(_) => "ladybug",
+            Opened::Edn(_) => "edn",
         }
     }
 }
@@ -602,7 +623,8 @@ pub struct StoreHandle {
 pub enum OpenMode {
     /// A missing store is `not_found`.
     Existing,
-    /// Create the store if it does not exist (`pim init`).
+    /// Create the store if it does not exist (`pim init`, `pim app import`,
+    /// `pim namespace create`, a binding handle opened with create).
     Create,
 }
 
@@ -710,6 +732,14 @@ pub fn open_uri_with(
             replica_id,
         )?)),
         StoreUri::Offline(path) => Ok(Opened::Memory(crate::graph::offline_store(path)?)),
+        // The lock wait is the one value `pim-app` reads from the
+        // environment (ADR 0021, Locking).
+        StoreUri::Edn(path) => Ok(Opened::Edn(crate::edn::open(
+            path,
+            replica_id,
+            mode,
+            crate::edn::lock_timeout_from_env()?,
+        )?)),
         StoreUri::Memory => Err(Error::Unsupported(
             "a memory store has no location to open; instantiate a document instead".into(),
         )),
@@ -752,6 +782,21 @@ mod tests {
             StoreUri::parse("offline:/srv/export.json", base).unwrap(),
             StoreUri::Offline(PathBuf::from("/srv/export.json"))
         );
+        assert_eq!(
+            StoreUri::parse("edn:notes/work.edn", base).unwrap(),
+            StoreUri::Edn(PathBuf::from("/base/notes/work.edn"))
+        );
+        assert_eq!(
+            StoreUri::parse("edn:/srv/work.edn", base)
+                .unwrap()
+                .to_string(),
+            "edn:/srv/work.edn"
+        );
+        // A sidecar name, or a name that is not `NAME.edn`, is not a store.
+        for bad in ["edn:work-log.edn", "edn:work", "edn:", "edn:.edn"] {
+            let err = StoreUri::parse(bad, base).unwrap_err();
+            assert_eq!(err.code(), "invalid_args", "{bad}");
+        }
         for bad in ["nocolon", "ladybug:", "s3:bucket"] {
             let err = StoreUri::parse(bad, base).unwrap_err();
             assert_eq!(err.code(), "invalid_args", "{bad}");

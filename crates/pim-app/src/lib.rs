@@ -1,7 +1,8 @@
 //! `pim-app`: the application layer behind the `pim` command line and the
 //! language bindings.
 //!
-//! Store/namespace/app resolution ([`store`], [`config`]), the generic verbs
+//! Store/namespace/app resolution ([`store`], [`config`]), the `edn:PATH`
+//! file store ([`edn`]), the generic verbs
 //! ([`node`], [`dag`], [`app`], [`ref_cmd`], [`init`],
 //! [`prime`]), the `[[commands]]` runner ([`appcmd`]), the builtin registry
 //! ([`builtins`]) and the JSON envelope ([`envelope`]). Every verb returns
@@ -32,6 +33,7 @@ pub mod context;
 pub mod dag;
 pub mod doccmd;
 pub mod document;
+pub mod edn;
 pub mod envelope;
 pub mod graph;
 pub mod init;
