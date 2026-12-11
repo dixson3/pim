@@ -103,6 +103,7 @@ pub fn locator(uri: &str, fx: &Fixture) -> StoreLocator {
         raw: false,
         actor: Some(fx.actor.clone()),
         owner: None,
+        sidecar_log: false,
     }
 }
 

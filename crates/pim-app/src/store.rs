@@ -64,6 +64,11 @@ pub struct GlobalArgs {
     /// Bypass AppSpec validation; the actor is recorded as `raw:<actor>`.
     #[arg(long, global = true)]
     pub raw: bool,
+    /// `edn:` stores only: journal this command, and every later one, to
+    /// the sidecar log `NAME-log.edn` beside the store file (created if
+    /// absent); on `pim init` of a new store, record `:log :sidecar` in it.
+    #[arg(long = "sidecar-log", global = true)]
+    pub sidecar_log: bool,
     /// Default actor when a verb gets no `--by`. Not a flag: the front end
     /// injects it (the CLI from `$PIM_ACTOR`/`$USER`/`$USERNAME`, a binding
     /// from its `actor` option). `pim-app` reads the environment in one
@@ -399,17 +404,30 @@ pub fn resolve_uri(
     cwd: &Path,
     local: Option<&FoundConfig>,
 ) -> Result<(StoreUri, StoreSource)> {
-    if let Some(raw) = &global.store {
-        let uri = StoreUri::parse(raw, cwd)?;
-        return Ok((uri, StoreSource::Flag));
-    }
-    if let Some(found) = local
+    let resolved = if let Some(raw) = &global.store {
+        (StoreUri::parse(raw, cwd)?, StoreSource::Flag)
+    } else if let Some(found) = local
         && let Some(raw) = &found.config.store
     {
-        let uri = StoreUri::parse(raw, &found.root)?;
-        return Ok((uri, StoreSource::LocalConfig));
+        (StoreUri::parse(raw, &found.root)?, StoreSource::LocalConfig)
+    } else {
+        discover_ladybug(cwd)?
+    };
+    if global.sidecar_log {
+        check_sidecar_log(&resolved.0)?;
     }
-    discover_ladybug(cwd)
+    Ok(resolved)
+}
+
+/// `--sidecar-log` applies to `edn:` stores only (ADR 0021): on any other
+/// backend it is refused with `unsupported`, for reads as well as writes.
+pub fn check_sidecar_log(uri: &StoreUri) -> Result<()> {
+    match uri {
+        StoreUri::Edn(_) => Ok(()),
+        other => Err(Error::Unsupported(format!(
+            "--sidecar-log applies to edn: stores only, got {other}"
+        ))),
+    }
 }
 
 /// Implicit LadybugDB resolution (see the module docs).
@@ -644,6 +662,7 @@ pub fn open(global: &GlobalArgs, cwd: &Path, mode: OpenMode) -> Result<StoreHand
         &OpenOptions {
             owner: global.owner.clone(),
             actor: global.actor.clone(),
+            sidecar_log: global.sidecar_log,
         },
     )?;
     Ok(StoreHandle {
@@ -662,6 +681,9 @@ pub struct OpenOptions {
     pub owner: Option<pim_owner::client::OwnerCommand>,
     /// Default actor of the owner session.
     pub actor: Option<String>,
+    /// `--sidecar-log`: journal to the sidecar log of an `edn:` store.
+    /// Refused with `unsupported` on any other backend.
+    pub sidecar_log: bool,
 }
 
 /// Open the store at `uri` ([`open_uri_with`] without an
@@ -711,6 +733,9 @@ pub fn open_uri_with(
     opts: &OpenOptions,
 ) -> Result<Opened> {
     let replica_id = ReplicaId::new(replica);
+    if opts.sidecar_log {
+        check_sidecar_log(uri)?;
+    }
     match uri {
         StoreUri::Ladybug(path) => {
             if std::fs::symlink_metadata(path).is_err() {
@@ -739,6 +764,7 @@ pub fn open_uri_with(
             replica_id,
             mode,
             crate::edn::lock_timeout_from_env()?,
+            opts.sidecar_log,
         )?)),
         StoreUri::Memory => Err(Error::Unsupported(
             "a memory store has no location to open; instantiate a document instead".into(),

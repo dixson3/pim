@@ -101,6 +101,11 @@ const GLOBAL_OPTIONS: &[(&str, &str)] = &[
         "--raw",
         "bypass AppSpec validation; actor recorded as raw:<actor>",
     ),
+    (
+        "--sidecar-log",
+        "edn: stores only: journal this and every later command to NAME-log.edn beside the \
+         store file; on init of a new store, record :log :sidecar",
+    ),
 ];
 
 const RESOLUTION_STORE: &[&str] = &[

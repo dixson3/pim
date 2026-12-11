@@ -29,6 +29,15 @@
 //!   stale temporary files, truncates a torn tail and ends a committed
 //!   final line that lacks its newline. A command with no events appends
 //!   nothing.
+//! * **Sidecar.** A command goes to the sidecar log `NAME-log.edn` when
+//!   one exists, when the header says `:log :sidecar`, or when the handle
+//!   was opened with `--sidecar-log`; otherwise to the store file. A
+//!   sidecar that does not exist is created whole by the first such
+//!   command, holding its header (the store id and the head and number it
+//!   continues from) and that command. A store created with
+//!   `--sidecar-log` records `:log :sidecar` in its header. A write that
+//!   goes to the sidecar leaves the store file as it is, except for the
+//!   tail repair above.
 //! * **Failed write.** A write or sync failure is reported as an error
 //!   whose outcome is unknown; the handle then refuses every further write
 //!   until the store is reopened, and the next open decides the outcome by
@@ -44,8 +53,8 @@ use std::time::{Duration, Instant};
 
 use pim_core::{Error, Iota, Journal, MemoryJournal, Namespace, ReplicaId, Result, Store};
 use pim_document::store_file::{
-    self, Command, Defect, LogMode, Sidecar, StoreHeader, Tail, print_command_checked,
-    print_store_header_checked,
+    self, Command, Defect, LogHeader, LogMode, Sidecar, StoreHeader, Tail, print_command_checked,
+    print_log_header_checked, print_store_header_checked,
 };
 
 use crate::store::OpenMode;
@@ -216,9 +225,14 @@ pub struct EdnJournal {
     path: PathBuf,
     /// The store file's header.
     header: StoreHeader,
-    /// The file commands are appended to: the sidecar when one is live,
-    /// else the store file.
-    target: PathBuf,
+    /// Canonical path of the sidecar log, whether or not it exists.
+    sidecar_path: PathBuf,
+    /// Whether a live sidecar exists. Commands are then appended to it.
+    sidecar_live: bool,
+    /// Whether commands go to the sidecar: one is live, the header says
+    /// `:log :sidecar`, or the handle was opened with `--sidecar-log`. A
+    /// sidecar that does not exist is created by the first command.
+    to_sidecar: bool,
     /// Tails to repair before the first write: `(file, tail)`.
     repairs: Vec<(PathBuf, Tail)>,
     /// A sidecar that was already folded into the snapshot; removed before
@@ -278,6 +292,7 @@ impl EdnJournal {
     /// and end a committed final line that lacks its newline.
     fn prepare(&mut self) -> std::io::Result<()> {
         clean_temps(&self.path);
+        clean_temps(&self.sidecar_path);
         if let Some(folded) = self.folded.take() {
             std::fs::remove_file(&folded)?;
             sync_dir(&parent(&folded))?;
@@ -300,13 +315,44 @@ impl EdnJournal {
         Ok(())
     }
 
-    /// Append one printed command line and sync it.
+    /// The file the next command goes to.
+    fn target(&self) -> &Path {
+        if self.to_sidecar {
+            &self.sidecar_path
+        } else {
+            &self.path
+        }
+    }
+
+    /// Append one printed command line and sync it. When the command goes
+    /// to a sidecar that does not exist, the sidecar is created whole with
+    /// its header (this store, the head and number it continues from) and
+    /// the command; the store file is not touched.
     fn write(&mut self, line: &str) -> std::io::Result<()> {
         if self.first_write {
             self.prepare()?;
             self.first_write = false;
         }
-        let mut f = OpenOptions::new().write(true).open(&self.target)?;
+        if self.to_sidecar && !self.sidecar_live {
+            if self.fault.swap(NO_FAULT, Ordering::SeqCst) != NO_FAULT {
+                return Err(std::io::Error::other("injected append failure"));
+            }
+            let header = print_log_header_checked(&LogHeader {
+                store: self.header.id.clone(),
+                base: self.head.clone(),
+                seq: self.seq,
+            })
+            .map_err(|e| std::io::Error::other(e.message))?;
+            create_whole(&self.sidecar_path, format!("{header}{line}").as_bytes()).map_err(
+                |e| match e {
+                    Error::Io(e) => e,
+                    other => std::io::Error::other(other.to_string()),
+                },
+            )?;
+            self.sidecar_live = true;
+            return Ok(());
+        }
+        let mut f = OpenOptions::new().write(true).open(self.target())?;
         f.seek(SeekFrom::End(0))?;
         let fault = self.fault.swap(NO_FAULT, Ordering::SeqCst);
         if fault != NO_FAULT {
@@ -347,12 +393,6 @@ impl Journal for EdnJournal {
                 self.path.display()
             )));
         }
-        if self.header.log == LogMode::Sidecar && self.target == self.path {
-            return Err(Error::Unsupported(format!(
-                "{}: the store is set to `:log :sidecar` but has no sidecar log",
-                self.path.display()
-            )));
-        }
         let command = Command {
             seq: self.seq + 1,
             parent: self.head.clone(),
@@ -366,7 +406,7 @@ impl Journal for EdnJournal {
             ))
         })?;
         if let Err(e) = self.write(&line) {
-            let why = format!("writing {}: {e}", self.target.display());
+            let why = format!("writing {}: {e}", self.target().display());
             self.failed = Some(why.clone());
             return Err(Error::Io(std::io::Error::new(
                 e.kind(),
@@ -418,6 +458,7 @@ pub fn open(
     replica: ReplicaId,
     mode: OpenMode,
     timeout: Duration,
+    sidecar_log: bool,
 ) -> Result<Store<EdnJournal>> {
     check_path(path)?;
     let (path, _) = locate(path, mode)?;
@@ -433,7 +474,11 @@ pub fn open(
         let id = crate::document::new_uuid_v4().map_err(|e| Error::Internal(e.to_string()))?;
         let header = print_store_header_checked(&StoreHeader {
             id,
-            log: LogMode::Inline,
+            log: if sidecar_log {
+                LogMode::Sidecar
+            } else {
+                LogMode::Inline
+            },
         })
         .map_err(|e| Error::Internal(e.to_string()))?;
         create_whole(&path, header.as_bytes())?;
@@ -465,17 +510,20 @@ pub fn open(
         }
     }
     let mut repairs = vec![(path.clone(), content.file.tail)];
-    let (target, folded) = match &content.sidecar {
-        Sidecar::Absent => (path.clone(), None),
+    let (sidecar_live, folded) = match &content.sidecar {
+        Sidecar::Absent => (false, None),
         Sidecar::Live(log) => {
             repairs.push((sidecar_path.clone(), log.tail));
-            (sidecar_path.clone(), None)
+            (true, None)
         }
-        Sidecar::Folded(_) => (path.clone(), Some(sidecar_path.clone())),
+        Sidecar::Folded(_) => (false, Some(sidecar_path.clone())),
     };
+    let to_sidecar = sidecar_live || sidecar_log || content.file.header.log == LogMode::Sidecar;
     let journal = EdnJournal {
         header: content.file.header.clone(),
-        target,
+        sidecar_path,
+        sidecar_live,
+        to_sidecar,
         repairs,
         folded,
         first_write: true,
@@ -505,7 +553,7 @@ mod tests {
     }
 
     fn open_at(path: &Path, mode: OpenMode) -> Result<Store<EdnJournal>> {
-        open(path, replica(), mode, quick())
+        open(path, replica(), mode, quick(), false)
     }
 
     fn create(s: &mut Store<EdnJournal>, title: &str) -> pim_core::NodeId {
@@ -531,6 +579,58 @@ mod tests {
             .collect();
         v.sort();
         v
+    }
+
+    #[test]
+    fn a_sidecar_is_created_whole_and_then_appended_to() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("notes.edn");
+        let log = store_file::sidecar_path(&path);
+        let mut s = open_at(&path, OpenMode::Create).unwrap();
+        create(&mut s, "inline");
+        let (head, seq) = (s.journal().head().to_string(), s.journal().seq());
+        drop(s);
+        let store_bytes = std::fs::read(&path).unwrap();
+
+        // A read with the option creates nothing.
+        drop(open(&path, replica(), OpenMode::Existing, quick(), true).unwrap());
+        assert!(!log.exists());
+
+        let mut s = open(&path, replica(), OpenMode::Existing, quick(), true).unwrap();
+        create(&mut s, "first");
+        create(&mut s, "second");
+        drop(s);
+        assert_eq!(std::fs::read(&path).unwrap(), store_bytes);
+        let sidecar = store_file::read_sidecar(&std::fs::read(&log).unwrap()).unwrap();
+        assert_eq!(sidecar.header.base, head);
+        assert_eq!(sidecar.header.seq, seq);
+        assert_eq!(sidecar.commands.len(), 2);
+        assert_eq!(
+            names(dir.path()),
+            ["notes-log.edn", "notes.edn", "notes.edn.lock"]
+        );
+
+        // Without the option the sidecar is loaded and written to.
+        let mut s = open_at(&path, OpenMode::Existing).unwrap();
+        assert_eq!(s.journal().seq(), seq + 2);
+        create(&mut s, "third");
+        drop(s);
+        assert_eq!(std::fs::read(&path).unwrap(), store_bytes);
+        let s = open_at(&path, OpenMode::Existing).unwrap();
+        assert_eq!(s.journal().seq(), seq + 3);
+        drop(s);
+
+        // A failed creation of the sidecar leaves no file and stops the handle.
+        std::fs::remove_file(&log).unwrap();
+        let mut s = open(&path, replica(), OpenMode::Existing, quick(), true).unwrap();
+        s.journal().inject_append_failure(10);
+        let ns = Namespace::new("work");
+        let m = || vec![Mutation::create("issue", Props::new())];
+        assert_eq!(s.apply(&ns, m()).unwrap_err().code(), "io_error");
+        assert_eq!(s.apply(&ns, m()).unwrap_err().code(), "wal_error");
+        drop(s);
+        assert_eq!(names(dir.path()), ["notes.edn", "notes.edn.lock"]);
+        assert_eq!(std::fs::read(&path).unwrap(), store_bytes);
     }
 
     #[test]

@@ -62,6 +62,8 @@ pub fn prescan(argv: &[String]) -> (GlobalArgs, Option<String>) {
                 }
             } else if key == "raw" {
                 g.raw = true;
+            } else if key == "sidecar-log" {
+                g.sidecar_log = true;
             }
         } else if sub.is_none() && !a.starts_with('-') {
             sub = Some(a.clone());

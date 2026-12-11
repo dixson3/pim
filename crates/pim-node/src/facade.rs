@@ -129,7 +129,11 @@ impl Facade {
             &uri,
             replica.unwrap_or("local"),
             OpenMode::Create,
-            &OpenOptions { owner, actor: None },
+            &OpenOptions {
+                owner,
+                actor: None,
+                sidecar_log: false,
+            },
         )?;
         Ok(Facade {
             store,
