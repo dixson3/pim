@@ -35,6 +35,13 @@ fn store_path(global: &GlobalArgs, cwd: &Path) -> Result<PathBuf> {
 /// boundaries and receipts of the original journal are not carried over.
 /// An existing destination is refused.
 pub fn fork(global: &GlobalArgs, cwd: &Path, file: &Path) -> Result<(Value, String)> {
+    if let Some(dst) = edn_destination(global, cwd)? {
+        return Err(Error::InvalidArgs(format!(
+            "--fork does not apply to the edn: destination {}: a graph import into an edn: \
+             store always creates a new store identity",
+            dst.display()
+        )));
+    }
     let path = cwd.join(file);
     pim_document::check_extension(&path).map_err(invalid)?;
     let backup = decode(&std::fs::read(&path)?)?;
@@ -94,6 +101,78 @@ pub fn offline_store(path: &Path) -> Result<pim_core::Store<pim_core::MemoryJour
     pim_core::Store::open(journal, pim_core::ReplicaId::new("offline"))
 }
 
+/// The store file of an `edn:` destination, if the resolved store is one.
+fn edn_destination(global: &GlobalArgs, cwd: &Path) -> Result<Option<PathBuf>> {
+    let local = store::find_local_config(cwd)?;
+    Ok(match store::resolve_uri(global, cwd, local.as_ref())?.0 {
+        StoreUri::Edn(path) => Some(path),
+        _ => None,
+    })
+}
+
+/// Create a new `edn:` store at `dst` from the graph export at `path`
+/// (ADR 0021, Entering and leaving): the same events with the same command
+/// boundaries, identifiers, actors, replicas and timestamps, under a new
+/// store id. The genesis command and commands without events are not
+/// written. The store file is created whole or not at all, and an existing
+/// destination is `conflict`. The export file is only read.
+/// The export is first checked to reproduce its own recorded heads
+/// ([`verify_roots`]).
+fn import_edn(global: &GlobalArgs, dst: &Path, path: &Path) -> Result<(Value, String)> {
+    // Refuse an existing destination before reading the export.
+    if std::fs::symlink_metadata(dst).is_ok() {
+        return Err(Error::Conflict(format!(
+            "{} exists; a graph import into an edn: store creates a new store",
+            dst.display()
+        )));
+    }
+    let backup = decode(&std::fs::read(path)?)?;
+    verify_roots(&backup)?;
+    let commands: Vec<Vec<pim_core::Iota>> = backup
+        .commands
+        .iter()
+        .map(|c| c.envelope.events.iter().map(|e| e.iota.clone()).collect())
+        .collect();
+    let made = crate::edn::import(
+        dst,
+        crate::edn::lock_timeout_from_env()?,
+        global.sidecar_log,
+        &commands,
+    )?;
+    Ok((
+        json!({"file": path, "store": StoreUri::Edn(made.path.clone()).to_string(),
+               "source_store_id": backup.store_id, "store_id": made.id,
+               "commands": made.commands, "events": made.events,
+               "head": made.head, "log": made.log.as_str()}),
+        format!(
+            "Imported {} commands ({} events) into {} (new store identity {})",
+            made.commands,
+            made.events,
+            made.path.display(),
+            made.id
+        ),
+    ))
+}
+
+/// Check that the export's commands reproduce its recorded heads. The
+/// heads of a `ladybug:` journal are Git commit ids, so the only check of
+/// an export's content is to republish it: the export is restored into a
+/// private scratch directory, which is removed again. A changed event,
+/// actor or timestamp anywhere in the export is refused here.
+fn verify_roots(backup: &AuthorityBackup) -> Result<()> {
+    let id = crate::document::new_uuid_v4().map_err(|e| Error::Internal(e.to_string()))?;
+    let scratch = std::env::temp_dir().join(format!("pim-import-{id}"));
+    let mut builder = std::fs::DirBuilder::new();
+    #[cfg(unix)]
+    std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
+    builder.create(&scratch)?;
+    let restored =
+        LadybugStore::restore_authority(backup, scratch.join("store"), &EngineConfig::default());
+    let _ = std::fs::remove_dir_all(&scratch);
+    restored?;
+    Ok(())
+}
+
 fn decode(bytes: &[u8]) -> Result<AuthorityBackup> {
     let cst = pim_document::parse(bytes).map_err(invalid)?;
     let [root] = *cst.roots() else {
@@ -151,9 +230,15 @@ pub fn export(global: &GlobalArgs, cwd: &Path, file: &Path) -> Result<(Value, St
 
 /// Restore in private staging, or accept an exact retry against an existing
 /// journal. Never append a partial chain or replace a directory entry.
+///
+/// With an `edn:` destination the import instead creates a new store file
+/// from the export ([`import_edn`]).
 pub fn import(global: &GlobalArgs, cwd: &Path, file: &Path) -> Result<(Value, String)> {
     let path = cwd.join(file);
     pim_document::check_extension(&path).map_err(invalid)?;
+    if let Some(dst) = edn_destination(global, cwd)? {
+        return import_edn(global, &dst, &path);
+    }
     let backup = decode(&std::fs::read(&path)?)?;
     let dst = store_path(global, cwd)?;
     match std::fs::symlink_metadata(&dst) {

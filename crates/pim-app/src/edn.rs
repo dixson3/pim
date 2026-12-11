@@ -549,6 +549,119 @@ pub fn open(
     Store::open_with_base(journal, replica, content.base())
 }
 
+/// What [`import`] created.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Imported {
+    /// Canonical path of the new store file.
+    pub path: PathBuf,
+    /// The new store's id.
+    pub id: String,
+    /// The header's `:log` setting.
+    pub log: LogMode,
+    /// Command forms written.
+    pub commands: usize,
+    /// Events in them.
+    pub events: usize,
+    /// Head after the last command.
+    pub head: String,
+}
+
+/// Create a new `edn:` store at `path` holding `commands` (ADR 0021,
+/// Entering and leaving): each inner vector is one command's events, in
+/// order, written as one `command` form chained from the genesis of a new
+/// store id. Events are carried as they are (identifiers, actors, replicas
+/// and timestamps); a command without events is not written.
+///
+/// The whole file is printed and checked first (every command read back,
+/// the file validated, its events replayed), so a source that cannot be
+/// represented is refused before anything is touched. The file is then
+/// created whole under the store's lock: a temporary file in the same
+/// directory, synced, linked into place without replacing anything, and
+/// the directory synced. An existing destination is `conflict` and is left
+/// as it is. All commands go to the store file; `sidecar_log` only records
+/// `:log :sidecar` in the header.
+pub fn import(
+    path: &Path,
+    timeout: Duration,
+    sidecar_log: bool,
+    commands: &[Vec<Iota>],
+) -> Result<Imported> {
+    check_path(path)?;
+    let exists = |p: &Path| {
+        Error::Conflict(format!(
+            "{} exists; a graph import into an edn: store creates a new store",
+            p.display()
+        ))
+    };
+    if std::fs::symlink_metadata(path).is_ok() {
+        return Err(exists(path));
+    }
+    let unfit = |e: store_file::FormError| {
+        Error::InvalidArgs(format!(
+            "the export cannot be written to an EDN store: {}",
+            e.message
+        ))
+    };
+    let header = StoreHeader {
+        id: crate::document::new_uuid_v4().map_err(|e| Error::Internal(e.to_string()))?,
+        log: if sidecar_log {
+            LogMode::Sidecar
+        } else {
+            LogMode::Inline
+        },
+    };
+    let mut text = print_store_header_checked(&header).map_err(unfit)?;
+    let mut head = store_file::genesis_head(&header.id);
+    let mut journal = MemoryJournal::new();
+    let (mut seq, mut events) = (0u64, 0usize);
+    for command in commands.iter().filter(|c| !c.is_empty()) {
+        seq += 1;
+        let form = Command {
+            seq,
+            parent: head,
+            events: command.clone(),
+        };
+        text.push_str(&print_command_checked(&form).map_err(unfit)?);
+        head = form.digest();
+        events += command.len();
+        for e in command {
+            journal.append(&e.ns, std::slice::from_ref(e))?;
+        }
+    }
+    // The file must validate and its events must replay before it exists.
+    let read = store_file::read_store_file(text.as_bytes())
+        .map_err(|e| Error::Internal(format!("the imported store does not validate: {e}")))?;
+    if read.head() != head || read.seq() != seq || read.tail != Tail::Clean {
+        return Err(Error::Internal(
+            "the imported store does not read back as written".into(),
+        ));
+    }
+    Store::open(journal, ReplicaId::new("import"))?;
+
+    let (path, present) = locate(path, OpenMode::Create)?;
+    check_path(&path)?;
+    if present {
+        return Err(exists(&path));
+    }
+    let _guard = lock(&path, timeout)?;
+    if std::fs::symlink_metadata(&path).is_ok() {
+        return Err(exists(&path));
+    }
+    clean_temps(&path);
+    create_whole(&path, text.as_bytes()).map_err(|e| match e {
+        Error::Io(io) if io.kind() == std::io::ErrorKind::AlreadyExists => exists(&path),
+        other => other,
+    })?;
+    Ok(Imported {
+        path,
+        id: header.id,
+        log: header.log,
+        commands: seq as usize,
+        events,
+        head,
+    })
+}
+
 /// What [`compress`] did.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Compressed {

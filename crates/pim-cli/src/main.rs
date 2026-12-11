@@ -86,6 +86,8 @@ enum GraphCommand {
     Export { file_dsn: String },
     /// Load a graph from an EDN file. With --fork, create a new store with a fresh
     /// identity from its events (a same-host copy that can run next to the original).
+    /// With an edn: destination, create a new edn: store from the export (same events and
+    /// command boundaries, new store id); --fork does not apply there.
     Import {
         file_dsn: String,
         /// Create a new store with a fresh physical identity (ADR 0020).
