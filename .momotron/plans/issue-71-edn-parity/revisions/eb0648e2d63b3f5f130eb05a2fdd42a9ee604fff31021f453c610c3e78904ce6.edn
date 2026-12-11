@@ -1,0 +1,12 @@
+(pim {:format :pim/document :version 1 :role :definition :id "issue-71-edn-parity"}
+  (namespace work {:app issue}
+    (epic delivery {:title "Support Momotron run stores on edn: (PIM #71)" :description "Keep ladybug: as the default. Preserve existing EDN stores, graph identities, provenance, command ordering and recovery."})
+    (issue archive {:title "Export, inspect and restore EDN graphs" :acceptance "Export produces a standalone inline EDN archive with a stable head, store_id and journal_id. A fresh EDN destination restores compressed and uncompressed graphs. offline: reads the archive and live inline or sidecar stores without mutations. Validate before creating the destination and preserve authority backup support."})
+    (issue concurrency {:title "Share readers and serialize commits" :acceptance "An idle binding handle permits another client to operate. Readers can observe a consistent committed graph during a command condition. Concurrent writers serialize or fail explicitly without losing committed changes. Preserve torn-tail and atomic compression behavior."})
+    (issue bindings {:title "Expose EDN operations in Python and Node" :acceptance "Bindings accept sidecar and compression options, batch and compress through shared application behavior. Temporary-store tests cover long-lived clients, reopen, success and failure."})
+    (issue contract {:title "Preserve typed defects and describe the backend contract" :acceptance "Generic and application verbs report wal_error for a defective store. Document which receipts Momotron consumes. Capabilities distinguish archive inspection and restore from owner reconciliation and command receipts."})
+    (issue parity {:title "Run the consumer scenario against EDN" :acceptance "CLI and Python exercise mounts, invocations, outcomes, rounds, guarded close and attempt replay. Scope owner kill and takeover to Ladybug. Verify archive/restore, locking and binding checks and publish the agreed limitations in the documentation."})
+    (contains a delivery archive) (contains b delivery concurrency)
+    (contains c delivery bindings) (contains d delivery contract) (contains e delivery parity)
+    (depends-on f parity archive) (depends-on g parity concurrency)
+    (depends-on h parity bindings) (depends-on i parity contract)))
