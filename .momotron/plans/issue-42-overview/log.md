@@ -12,3 +12,9 @@ The published reader contains 34 entries across seven text chapters and a separa
 - `uv run scripts/test-overview.py --axe <axe-core-4.10.3>/axe.min.js` passed at 1280 × 900 and 375 × 812. Chromium opened a single copied file offline. The test exercised tab selection and focus, links, both embedded viewers and mobile touch. The WCAG 2/2.1 A and AA axe scan initially flagged the SVG image roles around interactive children. The diagram build now exposes each SVG as a named group. The final scans passed at both sizes.
 - `uv run docs/overview/diagrams/verify.py` independently reproduced the corrected viewers with Archify 3.3.5. The hashes and gate results are in `docs/overview/diagrams/receipt.json`.
 - `uv run docs/tutorial/verify.py` passed the eight executable tutorials and the calculator example, including the failed-test, pending-review and approved-release cases. `git diff --check` passed.
+
+## Reader revision after author review
+
+The author requested a walkthrough of PIM's purpose, including its Beads inspiration, agent handoff, mechanical and human gates, and relation to ontologies and GraphRAG. The new reader follows a publication decision. The architecture Markdown and ADR index follow the same example and are embedded directly. Both verified diagrams appear in the walkthrough. The fourth chapter covers capability status and terminology.
+
+The revised HTML reproduced at SHA-256 `49b75c989f7563f58772bd119137ccb148981a3419694e4dfc7e907581463381`. `uv run scripts/build-overview.py --check --check-issues` verified the product pins and nine cited issues. The offline desktop and mobile checks passed with axe-core, including following the in-text links from walkthrough to architecture to decisions and back. The diagrams reproduced with `uv run docs/overview/diagrams/verify.py`.
