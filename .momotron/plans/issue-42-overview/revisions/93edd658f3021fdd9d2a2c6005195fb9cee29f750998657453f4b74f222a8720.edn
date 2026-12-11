@@ -1,0 +1,10 @@
+(pim {:format :pim/document :version 1 :role :definition :id "issue-42-overview"}
+  (namespace work {:app issue}
+    (epic delivery {:title "Maintain the PIM reader’s overview (#42)" :description "Publish a verified baseline and establish the impact check for future milestones. Keep #42 open."})
+    (issue content {:title "Explain the current graph and its limits" :acceptance "Topics, examples, glossary and status distinctions trace to applicable ADRs, implementation and proposals, including #28, #39, #40 and #41."})
+    (issue diagrams {:title "Illustrate records and process runs" :acceptance "Version two interactive Archify diagrams, their inputs and evidence, with readable text equivalents."})
+    (issue publish {:title "Build a portable reader and maintain source pins" :acceptance "A deterministic build publishes one tabbed HTML file, detects stale evidence and documents the required impact check and no-change path."})
+    (issue verify {:title "Verify the baseline" :acceptance "Check links and pins, offline use, tab keyboard behavior, accessibility and small screens. Record reproducible commands and results."})
+    (contains c1 delivery content) (contains c2 delivery diagrams)
+    (contains c3 delivery publish) (contains c4 delivery verify)
+    (depends-on d1 verify content) (depends-on d2 verify diagrams) (depends-on d3 verify publish)))
