@@ -104,10 +104,18 @@ fn body() -> Value {
             "source_dirty": env!("PIM_SOURCE_DIRTY") == "true",
             "native": owner,
         },
+        // `receipts`: a committed write returns a command receipt.
+        // `graph_export`: `graph export` is served. Each value is what the
+        // backend is observed to do (crates/pim-cli/tests/capabilities_cli.rs).
         "backends": {
-            "ladybug": {"uri": "ladybug:PATH", "writable": true, "owner": true, "runs": true},
-            "ladybug-memory": {"uri": "ladybug-memory:", "writable": true, "owner": false, "runs": true},
-            "offline": {"uri": "offline:PATH", "writable": false, "owner": false, "runs": false},
+            "ladybug": {"uri": "ladybug:PATH", "writable": true, "owner": true, "runs": true,
+                "receipts": true, "graph_export": true},
+            "ladybug-memory": {"uri": "ladybug-memory:", "writable": true, "owner": false, "runs": true,
+                "receipts": true, "graph_export": false},
+            "offline": {"uri": "offline:PATH", "writable": false, "owner": false, "runs": false,
+                "receipts": false, "graph_export": false},
+            "edn": {"uri": "edn:PATH", "writable": true, "owner": false, "runs": true,
+                "receipts": false, "graph_export": false},
         },
         "apps": {
             "issue": app("issue"),
