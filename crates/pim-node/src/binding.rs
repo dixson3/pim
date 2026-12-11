@@ -48,6 +48,11 @@ impl PimStore {
         Ok(PimStore { inner })
     }
 
+    #[napi]
+    pub fn close(&mut self) {
+        self.inner.close();
+    }
+
     /// The default namespace of this handle.
     #[napi(getter)]
     pub fn namespace(&self) -> String {
@@ -110,6 +115,8 @@ pub struct OpenOptions {
     pub replica: Option<String>,
     /// Create the store if it is missing (else a missing store is `not_found`).
     pub create: Option<bool>,
+    pub sidecar_log: Option<bool>,
+    pub compress_on_close: Option<bool>,
 }
 
 impl From<OpenOptions> for OpenOpts {
@@ -120,6 +127,8 @@ impl From<OpenOptions> for OpenOpts {
             cwd: o.cwd.map(Into::into),
             replica: o.replica,
             create: o.create.unwrap_or(false),
+            sidecar_log: o.sidecar_log.unwrap_or(false),
+            compress_on_close: o.compress_on_close.unwrap_or(false),
             owner_dir: None,
         }
     }
@@ -137,16 +146,8 @@ pub struct Pim {
     last_error: Option<Value>,
 }
 
-#[napi]
 impl Pim {
-    /// Open `store` (`ladybug:DIR` = persistent, owner-served;
-    /// `ladybug-memory:` = owned by this handle; `edn:PATH` = a store kept
-    /// in the EDN file PATH, locked by this handle until it is dropped;
-    /// `offline:PATH` = read-only;
-    /// `""` = discover from `cwd`) on `namespace` (default: the store's
-    /// default namespace). A persistent store auto-starts the package's
-    /// bundled, verified owner when none is live.
-    #[napi(factory)]
+    /// Rust entry point. An empty store string requests CLI discovery.
     pub fn open(
         store: String,
         namespace: Option<String>,
@@ -158,6 +159,25 @@ impl Pim {
             inner,
             last_error: None,
         })
+    }
+}
+
+#[napi]
+impl Pim {
+    /// Open `store` (`ladybug:DIR` = persistent, owner-served;
+    /// `ladybug-memory:` = owned by this handle; `edn:PATH` = a store kept
+    /// in the EDN file PATH, opened per call;
+    /// `offline:PATH` = read-only;
+    /// omitted or `""` = discover from `cwd`) on `namespace` (default: the store's
+    /// default namespace). A persistent store auto-starts the package's
+    /// bundled, verified owner when none is live.
+    #[napi(factory, js_name = "open")]
+    pub fn open_js(
+        store: Option<String>,
+        namespace: Option<String>,
+        opts: Option<OpenOptions>,
+    ) -> Result<Self> {
+        Self::open(store.unwrap_or_default(), namespace, opts)
     }
 
     /// The durable receipt of the last mutating command this handle
@@ -188,6 +208,20 @@ impl Pim {
     #[napi(getter)]
     pub fn store_uri(&self) -> String {
         self.inner.store_uri().to_owned()
+    }
+
+    #[napi(
+        ts_args_type = "ops: Array<{ verb: string, args?: Record<string, unknown>, by?: string }>"
+    )]
+    pub fn batch(&mut self, ops: Value) -> Result<Value> {
+        let r = self.inner.batch(ops);
+        self.done(r)
+    }
+
+    #[napi(ts_args_type = "args?: { path?: string, log?: 'inline' | 'sidecar' }")]
+    pub fn compress(&mut self, args: Option<Value>) -> Result<Value> {
+        let r = self.inner.compress(args.unwrap_or(Value::Null));
+        self.done(r)
     }
 
     /// `pim init --app <app>` in `dir`: import the app, bind the handle's

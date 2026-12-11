@@ -143,7 +143,7 @@ def _merge(args: VerbArgs | None, kwargs: dict[str, Any]) -> dict[str, Any]:
 
 
 #: The consumer contract version this package's API speaks (ADR 0020).
-CONTRACT_VERSION = 2
+CONTRACT_VERSION = 3
 
 
 def capabilities(*, require_contract: int | None = None, require: list[str] | None = None) -> dict[str, Any]:
@@ -199,8 +199,8 @@ class Pim:
     """An open pim store over pim-app: `ladybug:DIR` (persistent, served by
     its per-store owner — the wheel's bundled, verified `pim-owner`),
     `ladybug-memory:` (owned by this handle), `edn:PATH` (a store kept in the
-    EDN file PATH, with no owner; this handle holds its lock until it is
-    dropped), or `offline:PATH` (read-only).
+    EDN file PATH, opened per call), or `offline:PATH` (read-only).
+    Omit `store` or pass `""` to discover the store from `cwd` as the CLI does.
     The retired `git:` scheme is refused with `PimError("unsupported", ...)`.
 
     Mirrors the CLI: each method returns the `data` dict of the `--json`
@@ -209,7 +209,7 @@ class Pim:
 
     def __init__(
         self,
-        store: str,
+        store: str = "",
         namespace: str | None = None,
         *,
         actor: str | None = None,
@@ -217,8 +217,12 @@ class Pim:
         cwd: str | os.PathLike[str] | None = None,
         replica: str | None = None,
         create: bool = False,
+        sidecar_log: bool = False,
+        compress_on_close: bool = False,
     ) -> None:
-        opts: dict[str, Any] = {"raw": raw, "create": create}
+        opts: dict[str, Any] = {
+            "raw": raw, "create": create, "sidecar_log": sidecar_log, "compress_on_close": compress_on_close,
+        }
         if actor is not None:
             opts["actor"] = actor
         if cwd is not None:
@@ -251,6 +255,15 @@ class Pim:
     def verb(self, name: str, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
         """Run generic verb `name` (one of `VERBS`)."""
         return json.loads(self._inner.verb(name, json.dumps(_merge(args, kwargs))))
+
+    def batch(self, ops: list[dict[str, Any]]) -> dict[str, Any]:
+        """Apply a CLI batch atomically and return its ordered results."""
+        return json.loads(self._inner.batch(json.dumps(ops)))
+
+    def compress(self, path: str | os.PathLike[str] | None = None, *, log: str | None = None) -> dict[str, Any]:
+        """Compress an EDN store, optionally selecting inline or sidecar logging."""
+        args = {"path": None if path is None else os.fspath(path), "log": log}
+        return json.loads(self._inner.compress(json.dumps(args)))
 
     def init(
         self,
@@ -773,6 +786,9 @@ class Store:
         self, path: str | os.PathLike[str] = ":memory:", replica: str | None = None, namespace: str | None = None
     ) -> None:
         self._inner = _native.Store(os.fspath(path), replica, namespace)
+
+    def close(self) -> None:
+        self._inner.close()
 
     @property
     def namespace(self) -> str:

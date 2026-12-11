@@ -160,6 +160,13 @@ impl Store {
         })
     }
 
+    fn close(&self) -> PyResult<()> {
+        self.with(|f| {
+            f.close();
+            Ok(())
+        })
+    }
+
     /// The default namespace.
     #[getter]
     fn namespace(&self) -> PyResult<String> {
@@ -237,23 +244,23 @@ impl Pim {
 impl Pim {
     /// Open `store` (`ladybug:DIR` = persistent, owner-served;
     /// `ladybug-memory:` = owned by this handle; `edn:PATH` = a store kept
-    /// in the EDN file PATH, locked by this handle until it is dropped;
+    /// in the EDN file PATH, opened per call;
     /// `offline:PATH` = read-only;
-    /// `""` = discover from `cwd`) on `namespace`. A persistent store
+    /// omitted or `""` = discover from `cwd`) on `namespace`. A persistent store
     /// auto-starts the wheel's bundled, verified owner when none is live. `opts_json` is the `OpenOpts` object
     /// (`actor`, `raw`, `cwd`, `replica`, `create`).
     #[new]
-    #[pyo3(signature = (store, namespace=None, opts_json=None))]
+    #[pyo3(signature = (store="", namespace=None, opts_json=None))]
     fn new(
         py: Python<'_>,
-        store: String,
+        store: &str,
         namespace: Option<String>,
         opts_json: Option<&str>,
     ) -> PyResult<Self> {
         let opts =
             OpenOpts::from_value(parse_arg(opts_json, "open options")?).map_err(to_pim_err)?;
         let inner = py
-            .detach(|| FacadePim::open(&store, namespace.as_deref(), opts))
+            .detach(|| FacadePim::open(store, namespace.as_deref(), opts))
             .map_err(to_pim_err)?;
         Ok(Pim {
             inner: Mutex::new(inner),
@@ -293,6 +300,16 @@ impl Pim {
         let args = parse_arg(args_json, "init arguments")?;
         self.with(py, |p| p.init(&dir, &app, args))
             .map(|v| v.to_string())
+    }
+
+    fn batch(&self, py: Python<'_>, ops_json: &str) -> PyResult<String> {
+        let ops = parse_arg(Some(ops_json), "batch operations")?;
+        self.with(py, |p| p.batch(ops)).map(|v| v.to_string())
+    }
+
+    fn compress(&self, py: Python<'_>, args_json: &str) -> PyResult<String> {
+        let args = parse_arg(Some(args_json), "compress arguments")?;
+        self.with(py, |p| p.compress(args)).map(|v| v.to_string())
     }
 
     /// Generic verb `name` (one of `VERBS`) with its JSON argument object.

@@ -266,12 +266,13 @@ fn convenience_builtin_issue_ready_resolve_gate() {
     use pim_core::gate::{Condition, GateSpec, create_gate};
     use pim_core::{Mutation, Namespace, Props};
 
-    let dir = init("issue");
+    let dir = tempfile::tempdir().unwrap();
     let p = dir.path();
+    ok(p, &["init", "--app", "issue", "--store", "ladybug:store"]);
     let task = id(&ok(p, &["create", "Release"]));
     // A human gate the task waits on (seeded: the app has no gate template).
     let gate = {
-        support::with_session(&support::project_store(p), "seed", |s| {
+        support::with_session(&p.join("store"), "seed", |s| {
             let props = Props::from([("title".to_string(), serde_json::json!("sign-off"))]);
             let g = create_gate(&GateSpec::single(Condition::approver("alice")), props).unwrap();
             let ns = Namespace::new("local");

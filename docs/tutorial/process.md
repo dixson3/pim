@@ -5,7 +5,7 @@ The process app supports a BPMN subset with start and end events, tasks, sequenc
 Start at the checkout root. Instantiate the EDN process definition and freeze that instance into a fresh Ladybug store. `doc` commands take document paths. Subsequent `run` commands use the live store.
 
 ```bash
-source docs/tutorial/setup.sh
+source docs/tutorial/setup.sh ladybug
 "$PIM" --json doc instantiate "$ROOT/docs/tutorial/publication.edn" instance.edn
 "$PIM" --json doc freeze instance.edn "$WORK/store"
 r() { p --namespace reviews run "$@"; }

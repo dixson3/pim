@@ -2,11 +2,11 @@
 
 A consumer checks the contract before it uses a store. Submit every result with its attempt. Recover an export without disturbing the original store. ADR 0020 describes the contract version policy.
 
-Start at the checkout root in a fresh shell. Require contract version 2 and the capabilities this tutorial uses, then mount the review round from [review-rounds.edn](review-rounds.edn) into a new store.
+Start at the checkout root in a fresh shell. Require contract version 3 and the capabilities this tutorial uses, then mount the review round from [review-rounds.edn](review-rounds.edn) into a new store.
 
 ```bash
 source docs/tutorial/setup.sh
-"$PIM" --json capabilities --require-contract 2 --require attempt_identity --require offline_inspection --require invoke@2 | jq -e '.data.contract.version == 2'
+"$PIM" --json capabilities --require-contract 3 --require attempt_identity --require offline_inspection --require invoke@2 | jq -e '.data.contract | .version == 3 and .compatible == [3]'
 p init --app issue > /dev/null
 p graph mount "$ROOT/docs/tutorial/review-rounds.edn" --as rv | jq -e '.data.status == "mounted"'
 r() { p --namespace reviews run "$@"; }
@@ -31,7 +31,6 @@ p graph export file:contract.graph.edn | jq -e '.ok'
 "$PIM" --json --store offline:contract.graph.edn --namespace reviews run show "$run" | jq -e '.data.outcome.outcome == "succeeded" and .data.outcome.outputs.verdict.value == "accept"'
 ! "$PIM" --json --store offline:contract.graph.edn --namespace reviews run start 'rv#round' > readonly.json
 jq -e '.error.message | contains("read_only")' readonly.json
-"$PIM" --json --store "ladybug:$WORK/fork" graph import file:contract.graph.edn --fork | jq -e '.data.forked'
-"$PIM" --json --store "ladybug:$WORK/fork" --namespace reviews run show "$run" | jq -e '.data.outcome.outcome == "succeeded"'
-"$PIM" --json owner stop --store-dir "$WORK/fork" --wait-ms 5000 > /dev/null
+"$PIM" --json --store "edn:$WORK/fork.edn" graph import file:contract.graph.edn --fork | jq -e '.data.forked'
+"$PIM" --json --store "edn:$WORK/fork.edn" --namespace reviews run show "$run" | jq -e '.data.outcome.outcome == "succeeded"'
 ```

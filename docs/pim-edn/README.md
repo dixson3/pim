@@ -24,13 +24,15 @@ A version 1 document starts with `(pim {:format :pim/document :version 1 :role R
 
 ### Selecting a file or store
 
+A new project uses an inline EDN journal at `<git-common-dir>/pim/store.edn` in Git or `<cwd>/.pim/store.edn` outside Git. Discovery continues to open the old Ladybug path named `store` beside `store.edn` when present. Override discovery with a project `store` setting or the higher-priority `--store` flag. [Store selection](../adr/0006-store-selection-and-ownership.md)
+
 | Spelling | Meaning | Example use |
 | --- | --- | --- |
 | `file:dir/name.edn` | Local file relative to the command's working directory | `pim graph mount file:plans/release.edn --as release` |
 | `file:///dir/name.edn` | Absolute local file with an empty authority. The parser also accepts `file:/dir/name.edn`. | `pim app import file:///tmp/issue.app.edn` |
 | `ladybug:DIR` | Persistent store directory shared through its owner | `pim --store ladybug:./data graph mounts` |
 | `ladybug-memory:` | In-memory LadybugDB for the lifetime of the client process | A binding can perform multiple calls on one handle. |
-| `offline:PATH` | Read-only inspection of a graph export or stopped store directory | `pim --store offline:backup.edn namespace list` |
+| `offline:PATH` | Read-only inspection of a graph export, an EDN store file or a Ladybug store directory | `pim --store offline:backup.edn namespace list` |
 | `edn:PATH` | Store kept in the EDN file `PATH`, with no owner. `PATH` may not end in `-log.edn`. | `pim --store edn:notes.edn init --app issue` |
 
 Use `/` for path separators in file DSNs. Letters, digits, `-`, `.`, `_` and `~` pass through literally. A literal `#` in a filename becomes `%23`, and `%` becomes `%25`. The retired `git:` locator is refused with `unsupported`. Store locators take ordinary filesystem paths after the scheme, so quote the entire argument when it contains spaces (for example, `--store 'ladybug:my data'`). A relative `--store` path starts at the working directory. A relative `store` setting in `.pim/pim.json` starts at the project directory containing `.pim/`. [File DSN parser](../../crates/pim-document/src/file_dsn.rs) · [Store locator parser](../../crates/pim-app/src/store.rs)
@@ -43,20 +45,22 @@ pim app import file:apps/issue.app.edn
 pim app export issue -o file:out.app.edn
 ```
 
-`pim graph export` captures the complete persistent Ladybug journal in a version 1 `pim-authority-backup` EDN map. It includes every namespace, app definition, binding, event identity and command receipt through the captured head. Run the following commands in the same working directory. Export creates a new file. Import creates the destination store or verifies that an existing store already matches the backup. A different destination is refused.
+For a `ladybug:` source, `pim graph export` captures the complete journal in a version 1 `pim-authority-backup` EDN map. It includes every namespace, app definition, binding, event identity and command receipt through the captured head. Run the following commands in the same working directory. Export creates a new file. Import creates the destination store or verifies that an existing store already matches the backup. A different destination is refused.
 
 ```sh
 pim --store ladybug:/tmp/source-pim graph export file:graph.edn
 pim --store ladybug:/tmp/destination-pim graph import file:graph.edn
 ```
 
-With an `edn:` destination, `graph import` creates a new `edn:` store from the same file instead: the same events and command boundaries under a new store id. The destination must not exist, and `--fork` does not apply. `graph export` is not offered for an `edn:` store.
+With an `edn:` destination, `graph import` creates a new `edn:` store from the same file instead: the same events and command boundaries under a new store id. This conversion from a Ladybug backup requires a fresh destination and assigns a new identity automatically.
 
 ```sh
 pim --store edn:notes.edn graph import file:graph.edn
 ```
 
-A verbatim import keeps the store identity. On the host where the original is still registered, the copy is refused with `duplicate_identity`. `graph import file:graph.edn --fork` creates a new store from the same events under a fresh identity. `--store offline:graph.edn` answers read-only queries from the file without an owner. See ADR 0020.
+An EDN source produces a `:pim/store-archive` containing the snapshot and retained commands. Use `edn:NEW` as the import destination. Normal import preserves the source identity. `--fork` creates a new identity. Both operations restore graph IDs and provenance.
+
+For a Ladybug backup and Ladybug destination, a verbatim import keeps the store identity. On the host where the original is still registered, the copy is refused with `duplicate_identity`. `graph import file:graph.edn --fork` creates a new store from the same events under a fresh identity. `--store offline:graph.edn` answers read-only queries from the file without an owner. See ADR 0020.
 
 ## Store files
 

@@ -157,35 +157,60 @@ fn node_ids(data: &Value) -> BTreeSet<String> {
 }
 
 #[test]
-fn implicit_store_outside_git_is_project_local_ladybug() {
+fn implicit_store_outside_git_is_project_local_edn() {
     let sb = Sandbox::new();
     let p = sb.dir("proj");
-    let store = p.join(".pim/store");
-    sb.track(store.clone());
+    let store = p.join(".pim/store.edn");
     let d = sb.ok(&p, &["init", "--app", "issue"]);
-    assert_eq!(d["store"], format!("ladybug:{}", store.display()), "{d}");
-    assert!(store.is_dir(), "a LadybugDB store directory");
+    assert_eq!(d["store"], format!("edn:{}", store.display()), "{d}");
+    assert!(
+        std::fs::read_to_string(&store)
+            .unwrap()
+            .contains(":log :inline")
+    );
+    assert!(!p.join(".pim/store-log.edn").exists());
     let cfg = std::fs::read_to_string(p.join(".pim/pim.json")).unwrap();
     assert_eq!(
         serde_json::from_str::<serde_json::Value>(&cfg).unwrap()["store"],
-        "ladybug:.pim/store"
+        "edn:.pim/store.edn"
     );
     let id = sb.ok(&p, &["create", "default store"])["node"]["id"]
         .as_str()
         .unwrap()
         .to_string();
-    // A fresh process (reopen through the owner) from a subdirectory.
+    // A fresh process resolves the project config from a subdirectory.
     let sub = p.join("a/b");
     std::fs::create_dir_all(&sub).unwrap();
     assert!(node_ids(&sb.ok(&sub, &["node", "list"])).contains(&id));
-    let st = sb.ok(
-        &p,
-        &["owner", "status", "--store-dir", store.to_str().unwrap()],
-    );
-    assert!(
-        st["owner"]["pid"].as_u64().is_some(),
-        "served by its owner: {st}"
-    );
+    assert!(!p.join(".pim/store").exists());
+}
+
+#[test]
+fn existing_local_ladybug_wins_with_or_without_a_sibling_edn_store() {
+    let sb = Sandbox::new();
+    let project = sb.dir("project");
+    let seed = sb.dir("seed");
+    let legacy = project.join(".pim/store");
+    let uri = format!("ladybug:{}", legacy.display());
+    sb.track(legacy);
+    // Initialize from elsewhere so the project itself has no config override.
+    sb.ok(&seed, &["--store", &uri, "init", "--app", "issue"]);
+    let id = sb.ok(&project, &["create", "existing project"])["node"]["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let edn = project.join(".pim/store.edn");
+    assert!(!edn.exists());
+    let edn_uri = format!("edn:{}", edn.display());
+    sb.ok(&seed, &["--store", &edn_uri, "init", "--app", "issue"]);
+    let before = std::fs::read(&edn).unwrap();
+    let init = sb.ok(&project, &["init"]);
+    assert_eq!(init["store"], uri);
+    assert!(node_ids(&sb.ok(&project, &["node", "list"])).contains(&id));
+    let cfg: Value =
+        serde_json::from_slice(&std::fs::read(project.join(".pim/pim.json")).unwrap()).unwrap();
+    assert_eq!(cfg["store"], "ladybug:.pim/store");
+    assert_eq!(std::fs::read(edn).unwrap(), before);
 }
 
 #[test]
@@ -196,11 +221,10 @@ fn implicit_store_in_git_is_shared_by_linked_worktrees() {
     sb.git(&main, &["commit", "-q", "--allow-empty", "-m", "root"]);
     sb.git(&main, &["worktree", "add", "-q", "../wt", "-b", "side"]);
     let wt = sb.root.join("wt");
-    let shared = main.join(".git/pim/store");
-    sb.track(shared.clone());
+    let shared = main.join(".git/pim/store.edn");
 
     let d = sb.ok(&main, &["init", "--app", "issue"]);
-    assert_eq!(d["store"], format!("ladybug:{}", shared.display()), "{d}");
+    assert_eq!(d["store"], format!("edn:{}", shared.display()), "{d}");
     let id = sb.ok(&wt, &["create", "from the worktree"])["node"]["id"]
         .as_str()
         .unwrap()
@@ -211,6 +235,6 @@ fn implicit_store_in_git_is_shared_by_linked_worktrees() {
     );
     // Neither worktree has a separate store.
     for w in [&main, &wt] {
-        assert!(!w.join(".pim/store").exists());
+        assert!(!w.join(".pim").exists());
     }
 }

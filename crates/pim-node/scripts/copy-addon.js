@@ -17,4 +17,13 @@ if (built.length === 0) {
 	console.error("copy-addon: no pim.<platform>.node found; did `napi build --platform` run?");
 	process.exit(1);
 }
-fs.copyFileSync(path.join(dir, built[0].n), path.join(dir, "pim.node"));
+// Replace the inode. On macOS, overwriting a previously loaded addon in
+// place can leave the kernel using its prior code signature on the next load.
+const staging = fs.mkdtempSync(path.join(dir, ".pim-addon-"));
+try {
+	const next = path.join(staging, "pim.node");
+	fs.copyFileSync(path.join(dir, built[0].n), next);
+	fs.renameSync(next, path.join(dir, "pim.node"));
+} finally {
+	fs.rmSync(staging, { recursive: true, force: true });
+}

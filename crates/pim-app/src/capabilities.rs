@@ -17,10 +17,10 @@ pub const FORMAT: &str = "pim-capabilities";
 /// Name of the consumer contract.
 pub const CONTRACT: &str = "pim-plan-contract";
 /// The contract version this build implements.
-pub const CONTRACT_VERSION: u64 = 2;
+pub const CONTRACT_VERSION: u64 = 3;
 /// Contract versions this build serves (a consumer pinned to any of them
 /// is compatible).
-pub const COMPATIBLE: &[u64] = &[2];
+pub const COMPATIBLE: &[u64] = &[3];
 /// Message prefix of a refused requirement.
 pub const CONTRACT_UNSUPPORTED: &str = "contract_unsupported";
 
@@ -78,9 +78,11 @@ fn capabilities() -> Value {
                 crate::process::RESULT_DIGEST_MISMATCH,
             ]},
         "export_restore": {"version": 1, "adr": "0020",
+            "backends": ["ladybug", "edn"], "owner_reconcile_backends": ["ladybug"],
             "operations": ["graph export", "graph import", "graph import --fork", "owner reconcile"]},
         "offline_inspection": {"version": 1, "adr": "0020", "store": "offline:PATH",
-            "sources": ["graph export file", "stopped store directory"], "read_only": true},
+            "backends": ["ladybug", "edn"],
+            "sources": ["graph export file", "stopped store directory", "edn store file"], "read_only": true},
     })
 }
 
@@ -115,7 +117,7 @@ fn body() -> Value {
             "offline": {"uri": "offline:PATH", "writable": false, "owner": false, "runs": false,
                 "receipts": false, "graph_export": false},
             "edn": {"uri": "edn:PATH", "writable": true, "owner": false, "runs": true,
-                "receipts": false, "graph_export": false},
+                "receipts": false, "graph_export": true},
         },
         "apps": {
             "issue": app("issue"),

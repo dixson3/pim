@@ -9,8 +9,14 @@ provides low-level access. The Pydantic v2 models are generated from pim-core’
 |---|---|
 | `ladybug:DIR` (high-level `Pim`), or a directory path / `ladybug:DIR` (low-level store) | persistent LadybugDB store, always reached through its **per-store owner** process (private Unix socket, protocol v3). Several handles, processes and the CLI share one owner per store; each handle has its own writer replica and actor; reads are current (owner-coherent). |
 | `ladybug-memory:` (`Pim`), `":memory:"` (low-level) | memory-only LadybugDB store owned by the handle; no owner, no durability. |
-| `offline:PATH` (`Pim`) | read-only inspection of a graph export file or a stopped store directory; every write is refused. |
-| `edn:PATH` (`Pim`) | store kept in the EDN file `PATH` (ADR 0021); no owner, no command receipt (`last_command` stays empty), no `graph export`. The handle holds the store's exclusive lock until it is dropped, so other clients get `db_busy` meanwhile. `--sidecar-log`, `--compress-on-close` and `pim compress` are CLI only. |
+| `offline:PATH` (`Pim`) | read-only inspection of a graph export, live EDN store file or Ladybug store directory. |
+| `edn:PATH` (`Pim`) | Each call opens the file for the duration of the operation. `Pim(...)` accepts `sidecar_log` and `compress_on_close`. Use `client.batch(ops)` for an atomic write and `client.compress(log="inline")` to compact the store. `last_command` stays empty. |
+
+`Pim()` discovers the store from the process working directory. To create a missing store in a particular directory, use `Pim(cwd=project, create=True)`. An empty store string also requests discovery.
+
+An explicit URI takes precedence over the nearest `.pim/pim.json` store setting. Without either, new projects use `.pim/store.edn` outside Git or `<git-common-dir>/pim/store.edn` inside Git, shared by linked worktrees. An existing Ladybug `store` at the same location takes precedence even when `store.edn` also exists.
+
+`pim.require_contract()` checks consumer contract version 3. The manifest reports `compatible: [3]`.
 
 The retired `git:` scheme is refused with `unsupported` before anything is opened or created; there is no fallback store.
 

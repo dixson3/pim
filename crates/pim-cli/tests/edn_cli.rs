@@ -89,6 +89,109 @@ fn issue_store() -> (tempfile::TempDir, PathBuf) {
     (dir, file)
 }
 
+#[test]
+fn shared_reader_admits_cli_readers_and_excludes_writers() {
+    let (dir, path) = issue_store();
+    let reader = pim_app::edn::open(
+        &path,
+        pim_core::ReplicaId::new("reader"),
+        pim_app::OpenMode::ReadOnly,
+        std::time::Duration::ZERO,
+        false,
+    )
+    .unwrap();
+    let run = |args: &[&str]| pim_env(dir.path(), args, None, &[("PIM_EDN_LOCK_TIMEOUT_MS", "0")]);
+    let before = fs::read(&path).unwrap();
+    let (code, value) = run(&["node", "list", "--store", EDN]);
+    assert_eq!(code, 0, "{value}");
+    let (code, value) = run(&["ready", "--store", EDN]);
+    assert_eq!(code, 0, "{value}");
+    let writer = ["node", "create", "--kind", "task", "--raw", "--store", EDN];
+    assert_eq!(run(&writer).1["error"]["code"], "db_busy");
+    assert_eq!(fs::read(&path).unwrap(), before);
+    drop(reader);
+    let (code, value) = run(&writer);
+    assert_eq!(code, 0, "{value}");
+}
+
+#[test]
+fn gate_child_opens_committed_edn_and_a_competing_commit_invalidates_the_parent() {
+    use pim_core::gate::{Condition, GateSpec, create_gate};
+    let (dir, path) = issue_store();
+    for write in [false, true] {
+        let command = if write {
+            "node create --raw --kind task"
+        } else {
+            "node list"
+        };
+        let binary = if cfg!(windows) {
+            "%PIM_TEST_BINARY%"
+        } else {
+            "$PIM_TEST_BINARY"
+        };
+        let target = if cfg!(windows) {
+            "%PIM_TEST_TARGET%"
+        } else {
+            "$PIM_TEST_TARGET"
+        };
+        let script = format!(
+            "\"{binary}\" --json --store edn:notes.edn node show \"{target}\" > observed.json && \"{binary}\" --store edn:notes.edn {command}"
+        );
+        let spec = GateSpec::single(Condition::command("child", script));
+        let id = {
+            let mut store = pim_app::edn::open(
+                &path,
+                pim_core::ReplicaId::new("seed"),
+                pim_app::OpenMode::Existing,
+                std::time::Duration::ZERO,
+                false,
+            )
+            .unwrap();
+            let gate = create_gate(&spec, pim_core::Props::new()).unwrap();
+            store
+                .apply(&pim_core::Namespace::new("local"), vec![gate])
+                .unwrap()
+                .created[0]
+                .to_hex()
+        };
+        let before = commands(&path);
+        let batch = json!([
+            {"verb": "label_add", "args": {"id": id, "label": "staged"}},
+            {"verb": "resolve", "args": {"gate": id}}
+        ])
+        .to_string();
+        let (code, value) = pim_env(
+            dir.path(),
+            &["batch", "--store", EDN],
+            Some(&batch),
+            &[
+                ("PIM_TEST_TARGET", &id),
+                ("PIM_TEST_BINARY", env!("CARGO_BIN_EXE_pim")),
+                ("PIM_EDN_LOCK_TIMEOUT_MS", "0"),
+            ],
+        );
+        let observed: Value =
+            serde_json::from_slice(&fs::read(dir.path().join("observed.json")).unwrap()).unwrap();
+        assert_eq!(observed["data"]["node"]["id"], id);
+        assert!(observed["data"]["node"].get("labels").is_none());
+        let final_state = ok(dir.path(), &["node", "show", &id, "--store", EDN]);
+        if write {
+            assert!(final_state["data"]["node"].get("labels").is_none());
+            assert_eq!(value["error"]["code"], "conflict", "{value}");
+            let gate = ok(dir.path(), &["gate", &id, "--store", EDN]);
+            assert_eq!(gate["data"]["closed"], false);
+        } else {
+            assert_eq!(code, 0, "{value}");
+            assert_eq!(
+                value["data"]["results"][1]["data"]["closed_now"], true,
+                "{value}"
+            );
+            assert_eq!(final_state["data"]["node"]["labels"], json!(["staged"]));
+        }
+        assert_eq!(commands(&path), before + 1);
+    }
+}
+
 /// Drop what legitimately differs between backends: the store locator,
 /// the owner's command receipt and wall-clock timestamps.
 fn scrub(v: &Value, top: bool) -> Value {
@@ -208,6 +311,7 @@ fn issue_flow_and_process_run_match_a_ladybug_store() {
         serde_json::from_slice(&fs::read(configured.path().join(".pim/pim.json")).unwrap())
             .unwrap();
     assert_eq!(config["store"], json!(EDN));
+    assert!(!configured.path().join(".pim/store.edn").exists());
     assert!(!configured.path().join(".pim/store").exists());
 
     // Both files validate and hold the same number of commands.
@@ -353,6 +457,7 @@ fn any_other_defect_is_refused_and_the_file_is_unchanged() {
     fs::write(&file, &flipped).unwrap();
     assert_eq!(refused(p, &["node", "list"]), "wal_error");
     assert_eq!(refused(p, &["node", "close", &id]), "wal_error");
+    assert_eq!(refused(p, &["create", "refused"]), "wal_error");
     assert_eq!(fs::read(&file).unwrap(), flipped);
 
     // A file truncated inside its header.
@@ -360,6 +465,7 @@ fn any_other_defect_is_refused_and_the_file_is_unchanged() {
     fs::write(&file, short).unwrap();
     assert_eq!(refused(p, &["node", "list"]), "wal_error");
     assert_eq!(refused(p, &["node", "close", &id]), "wal_error");
+    assert_eq!(refused(p, &["create", "refused"]), "wal_error");
     assert_eq!(fs::read(&file).unwrap(), short);
 
     // Restored, the store opens again.
@@ -473,6 +579,7 @@ fn a_held_lock_ends_in_db_busy_also_through_a_symlink() {
         &["node", "list"][..],
         &["node", "close", &id][..],
         &["--store", "edn:link.edn", "node", "list"][..],
+        &["graph", "export", "file:busy.edn"][..],
     ] {
         let (code, v) = pim_env(p, args, None, &short);
         assert_ne!(code, 0, "{args:?}: {v}");
@@ -488,6 +595,11 @@ fn a_held_lock_ends_in_db_busy_also_through_a_symlink() {
     assert_ne!(code, 0, "{v}");
     assert_eq!(v["error"]["code"], json!("invalid_args"), "{v}");
 
+    assert!(!p.join("busy.edn").exists());
+    assert_eq!(
+        ok(p, &["--store", "offline:notes.edn", "node", "list"])["data"]["count"],
+        1
+    );
     holder.unlock().unwrap();
     ok(p, &["--store", "edn:link.edn", "node", "close", &id]);
     assert_eq!(
@@ -526,17 +638,47 @@ fn an_integer_above_i64_is_refused_with_nothing_written() {
 }
 
 #[test]
-fn graph_export_and_a_log_named_base_path_are_refused() {
+fn graph_export_keeps_identity_and_rejects_a_log_named_base_path() {
     let (dir, file) = issue_store();
     let p = dir.path();
     let before = fs::read(&file).unwrap();
-    assert_eq!(
-        refused(p, &["graph", "export", "file:out.edn"]),
-        "unsupported"
-    );
+    let captured = &ok(p, &["graph", "export", "file:out.edn"])["data"];
+    let store = store_file(&file);
+    assert_eq!(captured["head"], store.head());
+    assert_eq!(captured["store_id"], store.header.id);
+    assert_eq!(captured["journal_id"], store.genesis());
     assert_eq!(fs::read(&file).unwrap(), before);
-    assert!(!p.join("out.edn").exists());
+    assert_eq!(refused(p, &["graph", "export", "file:out.edn"]), "conflict");
+    let retry = ok(p, &["graph", "export", "file:retry.edn"]);
+    assert_eq!(retry["data"]["head"], captured["head"]);
+    assert_eq!(
+        fs::read(p.join("out.edn")).unwrap(),
+        fs::read(p.join("retry.edn")).unwrap()
+    );
 
+    ok(
+        p,
+        &[
+            "--store",
+            "edn:exact.edn",
+            "graph",
+            "import",
+            "file:out.edn",
+        ],
+    );
+    assert_eq!(fs::read(p.join("exact.edn")).unwrap(), before);
+    assert_eq!(
+        refused(p, &["graph", "export", "file:notes-log.edn"]),
+        "conflict"
+    );
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(p, p.join("alias")).unwrap();
+        assert_eq!(
+            refused(p, &["graph", "export", "file:alias/notes-log.edn"]),
+            "conflict"
+        );
+    }
     assert_eq!(
         refused(p, &["--store", "edn:notes-log.edn", "node", "list"]),
         "invalid_args"
@@ -555,4 +697,119 @@ fn graph_export_and_a_log_named_base_path_are_refused() {
         "invalid_args"
     );
     assert!(!p.join("notes-log.edn").exists());
+}
+
+#[test]
+fn archived_snapshot_and_sidecar_restore_exactly_and_fork() {
+    let (dir, file) = issue_store();
+    let p = dir.path();
+    ok(p, &["create", "before snapshot"]);
+    ok(p, &["compress", "--log", "sidecar"]);
+    ok(p, &["create", "after snapshot"]);
+    let source = ok(p, &["node", "list"]);
+    let snapshot = store_file(&file).snapshot.unwrap();
+    let log_path = p.join("notes-log.edn");
+    let log = fs::read(&log_path).unwrap();
+    let commands = pim_document::store_file::read_sidecar(&log)
+        .unwrap()
+        .commands;
+    let before = fs::read(&file).unwrap();
+    let captured = ok(p, &["graph", "export", "file:archive.edn"]);
+    assert_eq!(captured["data"]["snapshot_seq"], snapshot.seq);
+    assert_eq!(captured["data"]["head"], commands.last().unwrap().digest());
+    fs::write(p.join("archive-log.edn"), b"unrelated sidecar").unwrap();
+    for uri in ["offline:archive.edn", "offline:notes.edn"] {
+        let read = ok(p, &["--store", uri, "node", "list"]);
+        assert_eq!(read["data"]["nodes"], source["data"]["nodes"]);
+        assert_eq!(read["data"]["count"], 2);
+    }
+    assert_eq!(fs::read(&file).unwrap(), before);
+    assert_eq!(fs::read(&log_path).unwrap(), log);
+    fs::remove_file(&file).unwrap();
+    fs::remove_file(&log_path).unwrap();
+    let archive = p.join("archive.edn");
+    let bytes = fs::read(&archive).unwrap();
+    let orphan = p.join("orphan-log.edn");
+    fs::write(&orphan, b"existing log").unwrap();
+    assert_eq!(
+        refused(
+            p,
+            &[
+                "--store",
+                "edn:orphan.edn",
+                "graph",
+                "import",
+                "file:archive.edn"
+            ]
+        ),
+        "conflict"
+    );
+    assert!(!p.join("orphan.edn").exists());
+    assert_eq!(fs::read(&orphan).unwrap(), b"existing log");
+    let restored = ok(p, &["--store", EDN, "graph", "import", "file:archive.edn"]);
+    assert_eq!(restored["data"]["head"], captured["data"]["head"]);
+    let copy = store_file(&file);
+    assert_eq!(copy.header.id, captured["data"]["store_id"]);
+    assert_eq!(copy.snapshot.as_ref(), Some(&snapshot));
+    assert_eq!(copy.commands, commands);
+    assert_eq!(
+        refused(p, &["graph", "import", "file:archive.edn"]),
+        "conflict"
+    );
+    ok(
+        p,
+        &[
+            "--store",
+            "edn:fork.edn",
+            "graph",
+            "import",
+            "file:archive.edn",
+            "--fork",
+        ],
+    );
+    let fork = store_file(&p.join("fork.edn"));
+    assert_ne!(fork.header.id, copy.header.id);
+    assert_ne!(fork.head(), copy.head());
+    let base = fork.snapshot.as_ref().unwrap();
+    assert_eq!(base.seq, 0);
+    assert_eq!(base.head, fork.genesis());
+    assert_eq!(base.base, snapshot.base);
+    assert_eq!(fork.commands.len(), commands.len());
+    for (forked, original) in fork.commands.iter().zip(commands) {
+        assert_eq!(forked.events, original.events);
+    }
+    ok(p, &["--store", "edn:fork.edn", "create", "after fork"]);
+    assert_eq!(
+        refused(
+            p,
+            &[
+                "--store",
+                "ladybug:db",
+                "graph",
+                "import",
+                "file:archive.edn"
+            ]
+        ),
+        "unsupported"
+    );
+    assert!(!p.join("db").exists());
+    let last = bytes[..bytes.len() - 1]
+        .iter()
+        .rposition(|&b| b == b'\n')
+        .unwrap();
+    fs::write(&archive, &bytes[..=last]).unwrap();
+    assert_eq!(
+        refused(
+            p,
+            &[
+                "--store",
+                "edn:bad.edn",
+                "graph",
+                "import",
+                "file:archive.edn"
+            ]
+        ),
+        "invalid_args"
+    );
+    assert!(!p.join("bad.edn").exists());
 }

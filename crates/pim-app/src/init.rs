@@ -222,7 +222,8 @@ fn init_with(
         StoreSource::Flag if ctx.handle.uri == crate::store::StoreUri::LadybugMemory => None,
         // The Git common directory rediscovers the shared store from every
         // linked worktree; recording one worktree's path would not.
-        StoreSource::DiscoveredLadybug => None,
+        StoreSource::DiscoveredLadybug | StoreSource::DiscoveredEdn => None,
+        StoreSource::DefaultEdn => Some(write_local_config(cwd, "edn:.pim/store.edn")?),
         StoreSource::DefaultLadybug => Some(write_local_config(cwd, "ladybug:.pim/store")?),
         StoreSource::Flag => Some(write_local_config(
             cwd,

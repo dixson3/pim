@@ -7,16 +7,15 @@
 //! 1. `--store <uri>` (`ladybug:DIR`, `ladybug-memory:`, `edn:PATH` or
 //!    `offline:PATH`);
 //! 2. the `store` key of the nearest `.pim/pim.json` (local-only overrides);
-//! 3. ADR 0006 discovery (as amended by plan `ladybugdb-option-b`): a Git
-//!    repository enclosing `cwd` → the LadybugDB store shared by all of its
-//!    worktrees, `ladybug:<git-common-dir>/pim/store`; otherwise
-//!    `ladybug:<cwd>/.pim/store`.
+//! 3. In `<git-common-dir>/pim` (shared by worktrees) or `<cwd>/.pim`
+//!    outside Git, select the existing LadybugDB `store` entry first,
+//!    otherwise the EDN file `store.edn`.
 //!
 //! Discovery refuses to start a new store alongside an existing `.pim/pim.db`.
 //! The `git:` journal backend is retired: a `git:` URI (flag or local
 //! config) is refused before any I/O, with no fallback to another store.
 //! An enclosing Git repository that still holds data of that backend
-//! (`refs/pim/*`) and no LadybugDB store yet is detected read-only and
+//! (`refs/pim/*`) and neither current store yet is detected read-only and
 //! refused with guidance instead of being silently abandoned; its refs are
 //! never read as PIM data, rewritten or removed.
 //!
@@ -48,8 +47,9 @@ pub struct GlobalArgs {
     /// Store URI: `ladybug:DIR` (persistent LadybugDB store served by its
     /// per-store owner), `ladybug-memory:` (process-local), `edn:PATH` (a
     /// store kept in the EDN file PATH, no owner) or `offline:PATH`
-    /// (read-only inspection) (default: `.pim/pim.json`, else the LadybugDB store shared by the
-    /// worktrees of the enclosing git repository, else `.pim/store`).
+    /// (read-only inspection). Defaults to the configured store or `store.edn` in
+    /// the Git common directory’s `pim` folder or the local `.pim` folder. An
+    /// existing LadybugDB `store` entry in that folder takes precedence.
     #[arg(long, global = true, value_name = "URI")]
     pub store: Option<String>,
     /// Namespace (sub-store / app instance) to operate on.
@@ -237,10 +237,9 @@ pub enum StoreUri {
     /// refuses it; it is only constructed around an existing
     /// `Store<MemoryJournal>` ([`crate::Context::in_memory`]).
     Memory,
-    /// Read-only offline inspection (`offline:PATH`, ADR 0020): a graph
-    /// export file or a stopped store directory, replayed into a private
-    /// memory store. No owner is started or registered; every write is
-    /// refused (`read_only`).
+    /// Read-only offline inspection of a graph export, live EDN store and
+    /// its sidecar, or stopped Ladybug store directory. Replay happens in a
+    /// private memory store and writes are refused (`read_only`).
     Offline(PathBuf),
     /// A store kept in an EDN file (`edn:PATH`, ADR 0021): the file holds
     /// the journal and is folded into the in-memory reference store. No
@@ -321,7 +320,7 @@ pub fn retired_git_scheme(raw: &str) -> Error {
     Error::Unsupported(format!(
         "store URI {raw:?}: the `git:` journal backend has been retired and is no longer \
          supported (nothing was opened or changed); use `ladybug:PATH`, or omit --store to \
-         use the discovered LadybugDB store"
+         use project store discovery"
     ))
 }
 
@@ -394,6 +393,10 @@ pub enum StoreSource {
     DiscoveredLadybug,
     /// `<cwd>/.pim/store` outside Git.
     DefaultLadybug,
+    /// `<git-common-dir>/pim/store.edn`, shared by worktrees.
+    DiscoveredEdn,
+    /// `<cwd>/.pim/store.edn` outside Git.
+    DefaultEdn,
     /// A private in-memory store handed in by the caller (no discovery).
     Memory,
     /// A reference journal handed in by the caller (regression oracles; no
@@ -402,7 +405,7 @@ pub enum StoreSource {
 }
 
 /// Resolve the store URI (without opening it): `--store`, else the local
-/// config's `store`, else implicit LadybugDB discovery (see the module
+/// config's `store`, else implicit project discovery (see the module
 /// docs).
 pub fn resolve_uri(
     global: &GlobalArgs,
@@ -416,7 +419,7 @@ pub fn resolve_uri(
     {
         (StoreUri::parse(raw, &found.root)?, StoreSource::LocalConfig)
     } else {
-        discover_ladybug(cwd)?
+        discover_store(cwd)?
     };
     if global.sidecar_log {
         check_sidecar_log(&resolved.0)?;
@@ -443,45 +446,55 @@ pub fn check_edn_only(option: &str, uri: &StoreUri) -> Result<()> {
     }
 }
 
-/// Implicit LadybugDB resolution (see the module docs).
-fn discover_ladybug(cwd: &Path) -> Result<(StoreUri, StoreSource)> {
-    let existing = cwd.join(PIM_DIR).join("pim.db");
-    match std::fs::symlink_metadata(&existing) {
-        Ok(_) => {
-            return Err(Error::Unsupported(format!(
-                "{} already exists. Select a store explicitly with --store or .pim/pim.json",
-                existing.display()
-            )));
-        }
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-        Err(e) => return Err(e.into()),
+/// Implicit project store resolution (see the module docs).
+fn discover_store(cwd: &Path) -> Result<(StoreUri, StoreSource)> {
+    let db = cwd.join(PIM_DIR).join("pim.db");
+    if entry_exists(&db)? {
+        return Err(Error::Unsupported(format!(
+            "{} already exists. Select a store explicitly with --store or .pim/pim.json",
+            db.display()
+        )));
     }
     let located = pim_owner::locate::resolve(&pim_owner::Locator::Project {
         cwd: cwd.to_path_buf(),
         isolated: false,
     });
-    match located {
-        Ok(r) => {
-            // Data of the retired Git journal backend is not silently
-            // abandoned for a new empty LadybugDB store (read-only check).
-            if std::fs::symlink_metadata(&r.store).is_err()
-                && let Some(root) = legacy_git_journal(cwd)
-            {
-                return Err(Error::Unsupported(format!(
-                    "the Git repository at {} holds data of the retired `git:` journal backend \
-                     (refs/pim/*), which this version no longer reads, and no LadybugDB store \
-                     exists yet; pass `--store ladybug:PATH` (or set `store` in .pim/pim.json) to \
-                     start a separate LadybugDB store. The refs/pim/* data is left untouched \
-                     (nothing was changed)",
-                    root.display()
-                )));
-            }
-            Ok((StoreUri::Ladybug(r.store), StoreSource::DiscoveredLadybug))
-        }
-        Err(pim_owner::OwnerError::Locator(_)) => Ok((
-            StoreUri::Ladybug(cwd.join(PIM_DIR).join("store")),
+    let (legacy, ladybug_source, edn_source) = match located {
+        Ok(r) => (
+            r.store,
+            StoreSource::DiscoveredLadybug,
+            StoreSource::DiscoveredEdn,
+        ),
+        Err(pim_owner::OwnerError::Locator(_)) => (
+            cwd.join(PIM_DIR).join("store"),
             StoreSource::DefaultLadybug,
-        )),
+            StoreSource::DefaultEdn,
+        ),
+        Err(e) => return Err(e.into()),
+    };
+    if entry_exists(&legacy)? {
+        return Ok((StoreUri::Ladybug(legacy), ladybug_source));
+    }
+    let edn = legacy.with_file_name("store.edn");
+    if edn_source == StoreSource::DiscoveredEdn
+        && !entry_exists(&edn)?
+        && let Some(root) = legacy_git_journal(cwd)
+    {
+        return Err(Error::Unsupported(format!(
+            "the Git repository at {} holds data of the retired `git:` journal backend (refs/pim/*). \
+             Pass --store ladybug:PATH or --store edn:PATH to start a separate store. The refs/pim/* data is left untouched",
+            root.display()
+        )));
+    }
+    Ok((StoreUri::Edn(edn), edn_source))
+}
+
+/// Count any directory entry, including a dangling symlink. An unreadable
+/// or damaged store must surface its error rather than redirecting writes.
+fn entry_exists(path: &Path) -> Result<bool> {
+    match std::fs::symlink_metadata(path) {
+        Ok(_) => Ok(true),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(false),
         Err(e) => Err(e.into()),
     }
 }
@@ -652,6 +665,8 @@ pub struct StoreHandle {
 /// Whether [`open`] may create a missing store.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OpenMode {
+    /// Open an existing store for inspection. EDN holds a shared lock.
+    ReadOnly,
     /// A missing store is `not_found`.
     Existing,
     /// Create the store if it does not exist (`pim init`, `pim app import`,
@@ -662,7 +677,18 @@ pub enum OpenMode {
 /// Resolve and open the store for this invocation.
 pub fn open(global: &GlobalArgs, cwd: &Path, mode: OpenMode) -> Result<StoreHandle> {
     let local = find_local_config(cwd)?;
-    let (uri, source) = resolve_uri(global, cwd, local.as_ref())?;
+    let resolved = resolve_uri(global, cwd, local.as_ref())?;
+    open_resolved(global, mode, local, resolved)
+}
+
+/// Open a location previously selected by [`resolve_uri`]. A binding can
+/// retain the resolved path and origin while releasing its EDN lock between calls.
+pub fn open_resolved(
+    global: &GlobalArgs,
+    mode: OpenMode,
+    local: Option<FoundConfig>,
+    (uri, source): (StoreUri, StoreSource),
+) -> Result<StoreHandle> {
     let replica = global
         .replica
         .clone()
@@ -752,7 +778,7 @@ pub fn open_uri_with(
     match uri {
         StoreUri::Ladybug(path) => {
             if std::fs::symlink_metadata(path).is_err() {
-                if mode == OpenMode::Existing {
+                if mode != OpenMode::Create {
                     return Err(Error::NotFound(format!("store {uri}")));
                 }
                 create_ladybug(path)?;
@@ -875,6 +901,7 @@ mod tests {
         assert!(!dir.path().join("central.git").exists());
         assert!(!dir.path().join(".pim/other.git").exists());
         assert!(!dir.path().join(".pim/store").exists());
+        assert!(!dir.path().join(".pim/store.edn").exists());
     }
 
     #[test]
@@ -916,11 +943,11 @@ mod tests {
     }
 
     #[test]
-    fn discovery_outside_git_selects_project_local_ladybug() {
+    fn discovery_outside_git_selects_project_local_edn() {
         let dir = tempfile::tempdir().unwrap();
         let (uri, src) = resolve_uri(&args(), dir.path(), None).unwrap();
-        assert_eq!(src, StoreSource::DefaultLadybug);
-        assert_eq!(uri, StoreUri::Ladybug(dir.path().join(".pim/store")));
+        assert_eq!(src, StoreSource::DefaultEdn);
+        assert_eq!(uri, StoreUri::Edn(dir.path().join(".pim/store.edn")));
     }
 
     #[test]
@@ -941,7 +968,7 @@ mod tests {
         assert_eq!(h.opened.backend(), "ladybug");
     }
 
-    fn lady(cwd: &Path, g: &GlobalArgs) -> Result<(StoreUri, StoreSource)> {
+    fn resolve_from(cwd: &Path, g: &GlobalArgs) -> Result<(StoreUri, StoreSource)> {
         let local = find_local_config(cwd)?;
         resolve_uri(g, cwd, local.as_ref())
     }
@@ -949,17 +976,20 @@ mod tests {
     #[test]
     fn discovery_respects_explicit_settings_and_existing_data() {
         let dir = tempfile::tempdir().unwrap();
-        let (uri, src) = lady(dir.path(), &args()).unwrap();
-        assert_eq!(src, StoreSource::DefaultLadybug);
-        assert_eq!(uri, StoreUri::Ladybug(dir.path().join(".pim/store")));
+        let (uri, src) = resolve_from(dir.path(), &args()).unwrap();
+        assert_eq!(src, StoreSource::DefaultEdn);
+        assert_eq!(uri, StoreUri::Edn(dir.path().join(".pim/store.edn")));
         let mut g = args();
         // Explicit retired Git is refused (no fallback); explicit LadybugDB
         // wins.
         g.store = Some("git:central.git".into());
-        assert_eq!(lady(dir.path(), &g).unwrap_err().code(), "unsupported");
+        assert_eq!(
+            resolve_from(dir.path(), &g).unwrap_err().code(),
+            "unsupported"
+        );
         g.store = Some("ladybug:s".into());
         assert_eq!(
-            lady(dir.path(), &g).unwrap().0,
+            resolve_from(dir.path(), &g).unwrap().0,
             StoreUri::Ladybug(dir.path().join("s"))
         );
         // An unknown configured scheme fails before falling back to discovery.
@@ -967,7 +997,7 @@ mod tests {
         let cfg = dir.path().join(PIM_DIR).join(LOCAL_CONFIG);
         let config = r#"{"store":"unknown:store"}"#;
         std::fs::write(&cfg, config).unwrap();
-        let e = lady(dir.path(), &args()).unwrap_err();
+        let e = resolve_from(dir.path(), &args()).unwrap_err();
         assert_eq!(e.code(), "invalid_args");
         assert_eq!(std::fs::read_to_string(&cfg).unwrap(), config);
         // An existing implicit store is left untouched.
@@ -984,10 +1014,11 @@ mod tests {
         }
         assert_eq!(std::fs::read(&db).unwrap(), bytes);
         assert!(!dir.path().join(PIM_DIR).join("store").exists());
+        assert!(!dir.path().join(PIM_DIR).join("store.edn").exists());
     }
 
     #[test]
-    fn ladybug_discovery_uses_the_git_common_dir_for_linked_worktrees() {
+    fn discovery_uses_the_git_common_dir_for_linked_worktrees() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path().canonicalize().unwrap();
         let main = root.join("main");
@@ -1011,12 +1042,12 @@ mod tests {
         let wt = root.join("wt");
         let sub = main.join("deep");
         std::fs::create_dir_all(&sub).unwrap();
-        let (a, sa) = lady(&sub, &args()).unwrap();
-        let (b, sb) = lady(&wt, &args()).unwrap();
-        assert_eq!(sa, StoreSource::DiscoveredLadybug);
-        assert_eq!(sb, StoreSource::DiscoveredLadybug);
+        let (a, sa) = resolve_from(&sub, &args()).unwrap();
+        let (b, sb) = resolve_from(&wt, &args()).unwrap();
+        assert_eq!(sa, StoreSource::DiscoveredEdn);
+        assert_eq!(sb, StoreSource::DiscoveredEdn);
         assert_eq!(a, b, "linked worktrees share one store");
-        assert_eq!(a, StoreUri::Ladybug(main.join(".git/pim/store")));
+        assert_eq!(a, StoreUri::Edn(main.join(".git/pim/store.edn")));
         assert!(legacy_git_journal(&wt).is_none());
         // Data of the retired Git journal backend is detected read-only and
         // refused, from every worktree, without creating a store.
@@ -1025,20 +1056,36 @@ mod tests {
         let packed = std::fs::read(main.join(".git/packed-refs")).ok();
         assert_eq!(legacy_git_journal(&sub), Some(main.clone()));
         for cwd in [&sub, &wt] {
-            let e = lady(cwd, &args()).unwrap_err();
+            let e = resolve_from(cwd, &args()).unwrap_err();
             assert_eq!(e.code(), "unsupported");
             assert!(e.to_string().contains("--store ladybug:"), "{e}");
             assert!(e.to_string().contains("retired"), "{e}");
         }
         assert!(!main.join(".git/pim/store").exists());
+        assert!(!main.join(".git/pim/store.edn").exists());
         assert_eq!(git_out(&["rev-parse", "refs/pim/n/wal"], &main), head);
         assert_eq!(std::fs::read(main.join(".git/packed-refs")).ok(), packed);
         // An explicit LadybugDB store is still usable alongside it.
         let mut g = args();
         g.store = Some("ladybug:elsewhere".into());
         assert_eq!(
-            lady(&wt, &g).unwrap().0,
+            resolve_from(&wt, &g).unwrap().0,
             StoreUri::Ladybug(wt.join("elsewhere"))
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn dangling_ladybug_path_keeps_precedence_over_edn() {
+        let dir = tempfile::tempdir().unwrap();
+        let project = dir.path().join(PIM_DIR);
+        std::fs::create_dir(&project).unwrap();
+        let legacy = project.join("store");
+        std::os::unix::fs::symlink("unavailable", &legacy).unwrap();
+        std::fs::write(project.join("store.edn"), "existing data").unwrap();
+        assert_eq!(
+            resolve_from(dir.path(), &args()).unwrap(),
+            (StoreUri::Ladybug(legacy), StoreSource::DefaultLadybug)
         );
     }
 

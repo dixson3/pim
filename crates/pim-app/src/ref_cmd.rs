@@ -97,7 +97,12 @@ struct RefData {
 /// Run a `pim ref` subcommand: returns the JSON `data` payload and its
 /// human rendering.
 pub fn run(args: &RefArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, String)> {
-    let mut cx = Context::open(global, cwd, OpenMode::Existing)?;
+    let mode = if matches!(args.command, RefCommand::List(_)) {
+        OpenMode::ReadOnly
+    } else {
+        OpenMode::Existing
+    };
+    let mut cx = Context::open(global, cwd, mode)?;
     run_in(&args.command, &mut cx)
 }
 

@@ -26,4 +26,4 @@ Removing it is a separate decision with three preconditions, set out in [ADR 002
 2. The crash and unknown-outcome contract is restated for an append. Today the data is durable before the commit point; an append makes the write itself the commit point.
 3. Consumers move to a new contract version, because head identifiers stop being Git commit ids.
 
-Until then `ladybug:` remains the backend for concurrent long-lived clients. The new `edn:` backend has a journal of its own, a hash-chained command log in EDN files, with no owner, no native graph and no command receipts.
+The default `edn:` backend uses its own hash-chained command log. Local clients can share an EDN store through advisory locks. Clients that need durable command receipts can select `ladybug:`.

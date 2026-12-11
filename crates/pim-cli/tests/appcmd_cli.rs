@@ -93,12 +93,16 @@ fn help(cwd: &Path, args: &[&str]) -> String {
 fn dynamic_help_lists_app_commands_only_when_bound() {
     let dir = store();
     let bound = help(dir.path(), &["--namespace", "work", "--help"]);
+    let has_take_command = |help: &str| {
+        help.lines()
+            .any(|line| line.split_whitespace().next() == Some("take"))
+    };
     assert!(
-        bound.contains("take") && bound.contains("[issue] add a task"),
+        has_take_command(&bound) && bound.contains("[issue] add a task"),
         "{bound}"
     );
     let unbound = help(dir.path(), &["--help"]);
-    assert!(!unbound.contains("take"), "{unbound}");
+    assert!(!has_take_command(&unbound), "{unbound}");
     assert!(unbound.contains("node"));
     // Per-command help is generated from the declared args.
     let take = help(dir.path(), &["--namespace=work", "add", "--help"]);

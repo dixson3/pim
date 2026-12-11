@@ -1,0 +1,33 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { Pim, PimStore } = require('../pim.node');
+
+test('EDN operations use one lock per call', (t) => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'pim-node-edn-'));
+  t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
+  const uri = 'edn:work.edn';
+  const writer = Pim.open(uri, 'work', { cwd, create: true, sidecarLog: true });
+  const reader = Pim.open(uri, 'work', { cwd });
+  const op = { verb: 'node create', args: { kind: 'task' } };
+  const result = writer.batch([op, op]);
+  assert.equal(result.count, 2);
+  assert.deepEqual(result.results.map(r => r.index), [0, 1]);
+  assert.throws(() => writer.batch([op, { verb: 'node create', args: { unknown: true } }]), /batch operation 1/);
+  assert.equal(reader.nodeList().count, 2);
+  assert.ok(fs.existsSync(path.join(cwd, 'work-log.edn')));
+  assert.throws(() => reader.compress({ log: 'unknown' }), /invalid_args/);
+  assert.equal(reader.lastError().code, 'invalid_args');
+  assert.equal(reader.compress({ log: 'inline' }).sidecar_removed, true);
+  const auto = Pim.open(uri, 'work', { cwd, sidecarLog: true, compressOnClose: true });
+  auto.nodeCreate({ kind: 'task' });
+  assert.equal(fs.existsSync(path.join(cwd, 'work-log.edn')), false);
+  assert.equal(writer.compress().commands, 0);
+  const raw = PimStore.open(reader.storeUri);
+  raw.close();
+  raw.close();
+  assert.throws(() => raw.query(), /store is closed/);
+  assert.equal(reader.nodeList().count, 3);
+});

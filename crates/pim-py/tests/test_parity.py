@@ -3,8 +3,8 @@
 Author: James Dixson (dixson3). License: MIT.
 
 `docs/contract/parity.scenario.json` is driven with the `pim.Pim` API that
-Momotron uses (crashes SIGKILL the store's owner, after which the handles
-are reopened). The recorded answers must equal
+Momotron uses on Ladybug and EDN. At each disconnect the handles are released
+and a Ladybug owner is killed. The recorded answers must equal
 `docs/contract/parity.expected.json`, the transcript the CLI driver
 (`crates/pim-cli/tests/parity_cli.rs`) produces from separate processes.
 """
@@ -56,22 +56,32 @@ def subst(s: str, vars: dict[str, str]) -> str:
 
 
 class Driver:
-    def __init__(self, tmp: Path) -> None:
+    def __init__(self, tmp: Path, backend: str, store_path: Path) -> None:
         self.tmp = tmp
-        self.store_dir = tmp / "store"
-        self.store = f"ladybug:{self.store_dir}"
+        self.backend = backend
+        self.store_dir = store_path
+        self.store = f"{backend}:{store_path}"
         self.handles: dict[str, Pim] = {}
 
     def handle(self, ns: str) -> Pim:
         if ns not in self.handles:
-            self.handles[ns] = Pim(self.store, ns, actor="lead", create=True, cwd=self.tmp)
+            if self.backend == "edn":
+                # Namespace handles share one file lock. Release it before switching.
+                self.close()
+            self.handles[ns] = Pim(self.store, ns, actor="lead", create=self.backend != "offline", cwd=self.tmp)
         return self.handles[ns]
 
-    def crash(self) -> None:
+    def close(self) -> None:
+        # The driver owns all references to its native handles.
+        self.handles.clear()
+
+    def disconnect(self) -> None:
+        self.close()
+        if self.backend == "edn":
+            return
         owner = Path(pim.__file__).parent / "pim-owner"
         out = subprocess.run([str(owner), "status", "--store-dir", str(self.store_dir)], capture_output=True, text=True)
         pid = json.loads(out.stdout)["data"]["endpoint"]["pid"]
-        self.handles.clear()
         os.kill(pid, signal.SIGKILL)
         for _ in range(200):
             try:
@@ -111,8 +121,8 @@ class Driver:
         transcript = []
         for step in steps:
             name = step["name"]
-            if step["op"] == "crash":
-                self.crash()
+            if step["op"] == "disconnect":
+                self.disconnect()
                 transcript.append({"name": name, "ok": True})
                 continue
             ok, v = self.call(step, vars)
@@ -132,33 +142,42 @@ class Driver:
         return transcript
 
 
-def test_parity_scenario_matches_the_cli_transcript(tmp_path: Path) -> None:
+@pytest.mark.parametrize("backend", ["ladybug", "edn"])
+def test_parity_scenario_matches_the_cli_transcript(tmp_path: Path, backend: str) -> None:
     shutil.copy(ROOT / SCENARIO["definition"], tmp_path / "rounds.edn")
-    d = Driver(tmp_path)
+    source = tmp_path / ("store.edn" if backend == "edn" else "store")
+    d = Driver(tmp_path, backend, source)
     vars: dict[str, str] = {}
-    transcript = d.drive(SCENARIO["steps"], vars) + d.drive(SCENARIO["queries"], vars)
-    # Same JSON values in the same order as the CLI driver's transcript.
-    assert json.loads(json.dumps(transcript)) == EXPECTED
+    steps = d.drive(SCENARIO["steps"], vars)
+    queries = d.drive(SCENARIO["queries"], vars)
+    assert steps + queries == EXPECTED
+    d.close()
+    if backend == "edn":
+        offline = Driver(tmp_path, "offline", source)
+        assert offline.drive(SCENARIO["queries"], vars.copy()) == queries
+        offline.close()
 
 
 def test_capability_manifest_is_identical_to_the_cli() -> None:
     py = pim.capabilities()
-    assert py["contract"] == {"name": "pim-plan-contract", "version": 2, "compatible": [2]}
+    assert py["contract"] == {"name": "pim-plan-contract", "version": 3, "compatible": [3]}
     assert pim.CONTRACT_VERSION == py["contract"]["version"]
+    for refused in (1, 2, 4):
+        with pytest.raises(PimError) as ei:
+            pim.require_contract(refused, ["guarded_close"])
+        assert ei.value.code == "unsupported" and "contract_unsupported" in ei.value.message
+    assert pim.require_contract(capabilities_=["guarded_close", "attempt_identity@1"])["sha256"] == py["sha256"]
     if not CLI.is_file():
         pytest.skip(f"{CLI} is not built (cargo build -p pim-cli)")
     out = subprocess.run([str(CLI), "--json", "capabilities"], capture_output=True, text=True, check=True)
     assert json.loads(out.stdout)["data"] == py
-    for refused in (1, 3):
-        with pytest.raises(PimError) as ei:
-            pim.require_contract(refused, ["guarded_close"])
-        assert ei.value.code == "unsupported" and "contract_unsupported" in ei.value.message
-    assert pim.require_contract(2, ["guarded_close", "attempt_identity@1"])["sha256"] == py["sha256"]
 
 
-def test_result_digest_matches_the_recorded_ack(tmp_path: Path) -> None:
+@pytest.mark.parametrize("backend", ["ladybug", "edn"])
+def test_result_digest_matches_the_recorded_ack(tmp_path: Path, backend: str) -> None:
     shutil.copy(ROOT / SCENARIO["definition"], tmp_path / "rounds.edn")
-    p = Pim(f"ladybug:{tmp_path / 'store'}", "reviews", actor="w", create=True, cwd=tmp_path)
+    store_path = tmp_path / ("store.edn" if backend == "edn" else "store")
+    p = Pim(f"{backend}:{store_path}", "reviews", actor="w", create=True, cwd=tmp_path)
     p.graph_mount({"file": "rounds.edn", "as": "rv"})
     run = p.run("run", {"op": "start", "target": "rv#round"})["run"]
     occ = f"{run}:rv#round/review"

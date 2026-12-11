@@ -470,10 +470,8 @@ mod verb_args {
             // `doc` (PIM EDN documents, plan edn-native-pim P3) is CLI-only:
             // it has no JSON-args binding surface yet (P8 gap). `owner`
             // (per-store owner lifecycle, plan ladybugdb-option-b) is
-            // CLI-only administration with no binding surface. `batch`
-            // (#64) reads its operations from stdin or a file, not from
-            // an argument object. `compress` (ADR 0021) is CLI-only
-            // maintenance of an `edn:` store file in this slice.
+            // CLI-only administration with no binding surface. Bindings take
+            // batch operations and compression options as method arguments.
             .filter(|v| {
                 !matches!(
                     *v,

@@ -4,8 +4,8 @@
 //!
 //! Author: James Dixson (`dixson3`). License: MIT.
 //!
-//! `docs/contract/parity.scenario.json` is driven step by step (crashes
-//! are a SIGKILL of the store's owner). The recorded answers must equal
+//! `docs/contract/parity.scenario.json` is driven step by step on Ladybug
+//! and EDN (disconnects SIGKILL the Ladybug owner). The recorded answers must equal
 //! `docs/contract/parity.expected.json`, which the Python driver
 //! (`crates/pim-py/tests/test_parity.py`) must also produce. Set
 //! `PIM_PARITY_BLESS=1` to rewrite the expected transcript.
@@ -214,8 +214,10 @@ impl Cli {
         let mut answers = BTreeMap::new();
         for step in steps {
             let name = step["name"].as_str().unwrap().to_string();
-            if step["op"] == "crash" {
-                self.crash(dir);
+            if step["op"] == "disconnect" {
+                if store.starts_with("ladybug:") {
+                    self.crash(dir);
+                } // Each EDN CLI process already released its handle.
                 transcript.push(json!({"name": name, "ok": true}));
                 continue;
             }
@@ -276,7 +278,22 @@ fn strip_store(mut v: Value) -> Value {
 }
 
 #[test]
-fn parity_scenario_export_restore_offline_and_same_host_recovery() {
+fn ladybug_parity_scenario_and_same_host_recovery() {
+    parity("ladybug", "store");
+}
+
+#[test]
+fn edn_parity_scenario_export_offline_and_restore() {
+    parity("edn", "store.edn");
+}
+
+fn parity(backend: &str, source: &str) {
+    let store = format!("{backend}:{source}");
+    let restored = if backend == "edn" {
+        "edn:restored.edn"
+    } else {
+        "ladybug:restored"
+    };
     let dir = tempfile::tempdir().unwrap();
     let cwd = dir.path().to_path_buf();
     std::fs::copy(
@@ -284,28 +301,26 @@ fn parity_scenario_export_restore_offline_and_same_host_recovery() {
         cwd.join("rounds.edn"),
     )
     .unwrap();
-    let owner_root = PathBuf::from(format!("/tmp/pimpar-{}", std::process::id()));
-    std::fs::create_dir_all(&owner_root).unwrap();
+    let owner_dir = tempfile::Builder::new()
+        .prefix("pimpar-")
+        .tempdir_in("/tmp")
+        .unwrap();
+    let owner_root = owner_dir.path().to_path_buf();
     let cli = Cli {
         cwd: cwd.clone(),
         owner_root: owner_root.clone(),
     };
     let sc = scenario();
     let mut vars = BTreeMap::new();
-    let (mut transcript, _) = cli.drive(
-        "ladybug:store",
-        "store",
-        sc["steps"].as_array().unwrap(),
-        &mut vars,
-    );
+    let (mut transcript, _) = cli.drive(&store, source, sc["steps"].as_array().unwrap(), &mut vars);
     let queries = sc["queries"].as_array().unwrap();
-    let (qt, live) = cli.drive("ladybug:store", "store", queries, &mut vars);
+    let (qt, live) = cli.drive(&store, source, queries, &mut vars);
     transcript.extend(qt);
 
     // The transcript is the contract both drivers must produce.
     let expected_path = root().join("docs/contract/parity.expected.json");
     let got = serde_json::to_string_pretty(&transcript).unwrap() + "\n";
-    if std::env::var("PIM_PARITY_BLESS").as_deref() == Ok("1") {
+    if backend == "ladybug" && std::env::var("PIM_PARITY_BLESS").as_deref() == Ok("1") {
         std::fs::write(&expected_path, &got).unwrap();
     }
     let expected = std::fs::read_to_string(&expected_path).unwrap();
@@ -326,7 +341,7 @@ fn parity_scenario_export_restore_offline_and_same_host_recovery() {
     // Export, then offline inspection of the export and of the stopped
     // store: the same answers, no owner registered.
     let (ok, v) = cli.call(
-        "ladybug:store",
+        &store,
         &[
             "graph".into(),
             "export".into(),
@@ -334,8 +349,10 @@ fn parity_scenario_export_restore_offline_and_same_host_recovery() {
         ],
     );
     assert!(ok, "{v}");
-    cli.stop("store");
-    for offline in ["offline:plan.graph.edn", "offline:store"] {
+    if backend == "ladybug" {
+        cli.stop(source);
+    }
+    for offline in ["offline:plan.graph.edn", &format!("offline:{source}")] {
         assert_eq!(
             answers(offline, "", &mut vars.clone(), &cli),
             live,
@@ -363,7 +380,7 @@ fn parity_scenario_export_restore_offline_and_same_host_recovery() {
     };
     std::fs::create_dir_all(&fresh.owner_root).unwrap();
     let (ok, v) = fresh.call(
-        "ladybug:restored",
+        restored,
         &[
             "graph".into(),
             "import".into(),
@@ -372,10 +389,13 @@ fn parity_scenario_export_restore_offline_and_same_host_recovery() {
     );
     assert!(ok, "{v}");
     assert_eq!(
-        answers("ladybug:restored", "restored", &mut vars.clone(), &fresh),
+        answers(restored, "restored", &mut vars.clone(), &fresh),
         live,
         "restored"
     );
+    if backend == "edn" {
+        return;
+    }
     fresh.stop("restored");
 
     // Same host, original identity registered: a verbatim copy is refused
@@ -457,5 +477,4 @@ fn parity_scenario_export_restore_offline_and_same_host_recovery() {
     for d in ["copy", "fork"] {
         cli.stop(d);
     }
-    let _ = std::fs::remove_dir_all(&owner_root);
 }

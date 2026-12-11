@@ -4,7 +4,7 @@ A release team already has a task in its `work` namespace. Add a two-task test p
 
 ## Create the existing work and evidence
 
-Start from the checkout root in Bash. The tutorial helper creates a temporary workspace, selects one Ladybug store for every command, and stops its owner at exit.
+Start from the checkout root in Bash. The tutorial helper creates a temporary workspace. Both namespaces below use its default EDN store.
 
 ```bash
 source docs/tutorial/setup.sh

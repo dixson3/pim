@@ -6,7 +6,7 @@ Each binding has two tiers. The high-level `Pim` handle mirrors the CLI: it take
 
 The low-level store (`PimStore` in Node, `Store` in Python) is a raw path. It does not resolve a namespace binding or validate against an app, it accepts locator forms the CLI does not, and it always creates the store. Use it only where `--raw` would be acceptable on the CLI.
 
-A binding starts only the store owner executable bundled with it, after checking its manifest, digest and identity. The CLI starts its own `pim owner serve`. `pim owner` subcommands call the owner crate directly and do not pass through the application runtime. [Store ownership](0006-store-selection-and-ownership.md)
+For an EDN store, high-level handles open the file per call so idle clients leave it available to other readers and writers. Low-level EDN handles release their lock on `close()`. For a persistent Ladybug store, a binding starts the store owner executable bundled with it, after checking its manifest, digest and identity. The CLI starts its own `pim owner serve`. `pim owner` subcommands call the owner crate directly and do not pass through the application runtime. [Store ownership](0006-store-selection-and-ownership.md)
 
 An external executor claims work, performs its side effect and reports the outcome through the app: `claim` and `close` in the issue app, and `run claim`, `run complete` and `run fail` in the process app. There is one exception. `resolve --run` on a gate with a command condition runs that command itself.
 
@@ -14,7 +14,7 @@ An external executor claims work, performs its side effect and reports the outco
 
 ## Amendment (2026-12-09): batch, prop filter and last-modified time
 
-`pim batch` reads a JSON array of write operations from standard input or `--file` and applies them as one journal command. Each operation is `{verb, args, by}`. A verb is a generic write verb (`node create`, `node update`, `node close`, `node reopen`, `node rm`, `edge add`, `edge rm`, `label add`, `label rm`, `comment`, `ref add`, `ref rm`) or a template command of the app bound to the namespace. Operations run in order in one namespace, each seeing the writes before it. The first refusal rolls back the whole batch; the error keeps its code and its message names the operation. A success returns `count` and per-operation `results`. The bindings do not expose batch yet ([issue #55](https://github.com/dixson3/pim/issues/55)). [Batch](../../crates/pim-app/src/batch.rs) · [issue #64](https://github.com/dixson3/pim/issues/64)
+`pim batch` reads a JSON array of write operations from standard input or `--file` and applies them as one journal command. Each operation is `{verb, args, by}`. A verb is a generic write verb (`node create`, `node update`, `node close`, `node reopen`, `node rm`, `edge add`, `edge rm`, `label add`, `label rm`, `comment`, `ref add`, `ref rm`) or a template command of the app bound to the namespace. Operations run in order in one namespace, each seeing the writes before it. The first refusal rolls back the whole batch; the error keeps its code and its message names the operation. A success returns `count` and per-operation `results`. Both high-level bindings expose `batch`. [Batch](../../crates/pim-app/src/batch.rs) · [issue #64](https://github.com/dixson3/pim/issues/64)
 
 `pim node list` accepts `--prop KEY=VALUE` and `--prop-str KEY=VALUE` (repeatable, all must match; `KEY=null` matches an unset prop). The low-level `Store.query` accepts the same filter as `props: {key: value}` ([issue #62](https://github.com/dixson3/pim/issues/62)).
 

@@ -25,6 +25,7 @@ use pim_app::dag::{EdgeCommand, LabelCommand};
 use pim_app::init::InitArgs;
 use pim_app::node::NodeCommand;
 use pim_app::ref_cmd::RefCommand;
+use pim_app::store::{self, StoreUri};
 use pim_app::{Context, OpenMode, StoreLocator, from_value};
 use pim_core::{Error, Result};
 use serde::Deserialize;
@@ -74,6 +75,8 @@ pub struct OpenOpts {
     /// Create the store if it is missing (`OpenMode::Create`); otherwise a
     /// missing store is `not_found`.
     pub create: bool,
+    pub sidecar_log: bool,
+    pub compress_on_close: bool,
     /// Rust callers only (never deserialized from a binding's options):
     /// the directory holding the bundled `pim-owner` and its manifest.
     /// Default: the loaded native library's directory (see
@@ -141,7 +144,13 @@ fn absolutize(path: &Path, base: &Path) -> PathBuf {
 
 /// An open pim store handle over `pim-app`: the envelope mirror.
 pub struct Pim {
-    cx: Context,
+    // EDN commands open their own context so idle clients hold no lock.
+    retained: Option<Context>,
+    locator: StoreLocator,
+    uri: StoreUri,
+    source: store::StoreSource,
+    cwd: PathBuf,
+    store_uri: String,
     /// Durable receipt of the last command this handle committed on a
     /// journal-authority store ([`Pim::last_command`]).
     last_command: Option<Value>,
@@ -151,7 +160,7 @@ impl Pim {
     /// Open the store `store` (as `--store`: `ladybug:DIR` = a persistent
     /// LadybugDB store served by its per-store owner, `ladybug-memory:` =
     /// a store owned by this handle, `edn:PATH` = a store kept in the EDN
-    /// file PATH and locked by this handle until it is dropped,
+    /// file PATH and opened per call,
     /// `offline:PATH` = read-only inspection,
     /// empty = discover from `cwd` like the CLI; the retired `git:` scheme
     /// is refused as `unsupported`) on `namespace` (default: the
@@ -167,37 +176,58 @@ impl Pim {
             Some(c) => absolutize(&c, &here),
             None => here,
         };
-        // Persistent LadybugDB requires the verified bundled owner; implicit
-        // discovery may resolve to one, so it gets the owner when it
-        // verifies (else a discovered LadybugDB store needs a live owner and
-        // fails with owner_unavailable).
-        let owner = if super::bundle::is_persistent_ladybug(store) {
-            Some(super::bundle::owner_command(opts.owner_dir.as_deref())?)
-        } else if store.is_empty() {
-            super::bundle::owner_command(opts.owner_dir.as_deref()).ok()
-        } else {
-            None
-        };
-        let locator = StoreLocator {
+        let mut locator = StoreLocator {
             store: (!store.is_empty()).then(|| store.to_string()),
             namespace: namespace.map(str::to_string),
             app: None,
             replica: opts.replica,
             raw: opts.raw,
             actor: opts.actor,
-            owner,
-            sidecar_log: false,
-            compress_on_close: false,
+            owner: None,
+            sidecar_log: opts.sidecar_log,
+            compress_on_close: opts.compress_on_close,
         };
         let mode = if opts.create {
             OpenMode::Create
         } else {
-            OpenMode::Existing
+            OpenMode::ReadOnly
         };
-        Ok(Pim {
-            cx: pim_app::open(&locator, &cwd, mode)?,
+        // Resolve before probing the bundled owner. Pin the selected store so a
+        // concurrent config or directory change cannot switch backends at open.
+        let local = store::find_local_config(&cwd)?;
+        let (uri, source) = store::resolve_uri(&locator, &cwd, local.as_ref())?;
+        if matches!(uri, StoreUri::Ladybug(_)) {
+            let owner = super::bundle::owner_command(opts.owner_dir.as_deref());
+            // An implicit Ladybug store can also use an already-running owner
+            // when a development binding has no verified bundle to launch.
+            locator.owner = if store.is_empty() {
+                owner.ok()
+            } else {
+                Some(owner?)
+            };
+        }
+        let mut pim = Pim {
+            retained: None,
+            locator,
+            store_uri: uri.to_string(),
+            uri,
+            source,
+            cwd,
             last_command: None,
-        })
+        };
+        let cx = pim.open_context(mode, local)?;
+        if !matches!(pim.uri, StoreUri::Edn(_)) {
+            pim.retained = Some(cx);
+        }
+        Ok(pim)
+    }
+
+    // Bind the resolved PathBuf to this handle. Its display string is for
+    // client output only: on Unix, formatting a path may replace bytes.
+    fn open_context(&self, mode: OpenMode, local: Option<store::FoundConfig>) -> Result<Context> {
+        let handle =
+            store::open_resolved(&self.locator, mode, local, (self.uri.clone(), self.source))?;
+        Context::from_handle(&self.locator, &self.cwd, handle)
     }
 
     /// The durable receipt of the last mutating command this handle
@@ -213,30 +243,82 @@ impl Pim {
     }
 
     /// Run `f` as one front-end call, recording its receipt.
-    fn call<T>(&mut self, f: impl FnOnce(&mut Context) -> Result<T>) -> Result<T> {
+    pub fn call<T>(&mut self, f: impl FnOnce(&mut Context) -> Result<T>) -> Result<T> {
+        self.call_with(OpenMode::Existing, |_| false, f)
+    }
+
+    // App commands are resolved under the reader lock. If the selected row
+    // writes, release that lock and resolve/execute again under the writer lock.
+    fn call_with<T>(
+        &mut self,
+        mode: OpenMode,
+        needs_writer: impl FnOnce(&Context) -> bool,
+        f: impl FnOnce(&mut Context) -> Result<T>,
+    ) -> Result<T> {
         pim_app::clear_last_receipt();
         self.last_command = None;
-        let out = f(&mut self.cx);
+        let out = match &mut self.retained {
+            Some(cx) => f(cx),
+            None => {
+                let local = store::find_local_config(&self.cwd)?;
+                let mut cx = self.open_context(mode, local)?;
+                if needs_writer(&cx) {
+                    drop(cx);
+                    cx = self
+                        .open_context(OpenMode::Existing, store::find_local_config(&self.cwd)?)?;
+                }
+                f(&mut cx)
+            }
+        };
         let receipt = pim_app::take_last_receipt();
         if out.is_ok() {
             self.last_command = receipt.as_ref().map(pim_app::envelope::receipt_json);
+            self.compress_after_success();
         }
         out
     }
 
     /// The store URI (the envelope `store` field).
     pub fn store_uri(&self) -> &str {
-        &self.cx.store_uri
+        &self.store_uri
     }
 
     /// The namespace this handle was opened on, if one was given.
     pub fn namespace(&self) -> Option<&str> {
-        self.cx.locator.namespace.as_deref()
+        self.retained
+            .as_ref()
+            .map_or(&self.locator, |cx| &cx.locator)
+            .namespace
+            .as_deref()
     }
 
-    /// The underlying context (for front ends and tests).
-    pub fn context(&mut self) -> &mut Context {
-        &mut self.cx
+    fn compress_after_success(&self) {
+        if self.locator.compress_on_close
+            && let StoreUri::Edn(path) = &self.uri
+            && path.exists()
+            && let Err(e) = pim_app::edn::lock_timeout_from_env()
+                .and_then(|timeout| pim_app::edn::compress(path, timeout, None))
+        {
+            eprintln!("warning: --compress-on-close: the store was not compressed: {e}");
+        }
+    }
+
+    pub fn compress(&mut self, args: Value) -> Result<Value> {
+        self.last_command = None;
+        let mut args: pim_app::compress::CompressArgs = from_value(args)?;
+        if args.path.is_none() {
+            store::check_edn_only("pim compress", &self.uri)?;
+            args.path = Some(self.uri.path().to_path_buf());
+        }
+        let (data, _) = pim_app::compress::run(&args, &self.locator, &self.cwd)?;
+        self.compress_after_success();
+        Ok(data)
+    }
+
+    pub fn batch(&mut self, ops: Value) -> Result<Value> {
+        self.last_command = None;
+        let ops = pim_app::batch::parse_ops_value(ops)?;
+        self.call(|cx| pim_app::batch::run_in(&ops, cx).map(|r| r.0))
     }
 
     /// `pim init --app <app>` in `dir` (relative to the handle's `cwd`):
@@ -246,7 +328,7 @@ impl Pim {
     /// repository using the discovered shared store). `args` = `{force?: bool, by?: string}`.
     pub fn init(&mut self, dir: &str, app: &str, args: Value) -> Result<Value> {
         let args: InitArgs = from_value(args)?;
-        let dir = absolutize(Path::new(dir), &self.cx.cwd);
+        let dir = absolutize(Path::new(dir), &self.cwd);
         let (data, _human) = self.call(|cx| pim_app::init::run_in(cx, &dir, Some(app), &args))?;
         Ok(data)
     }
@@ -255,48 +337,80 @@ impl Pim {
     /// object.
     pub fn verb(&mut self, name: &str, args: Value) -> Result<Value> {
         use pim_app::{app, dag, node, ref_cmd};
-        let (data, _human) = self.call(|cx| match name {
-            "node_create" => node::run_in(&NodeCommand::Create(from_value(args)?), cx),
-            "node_show" => node::run_in(&NodeCommand::Show(from_value(args)?), cx),
-            "node_update" => node::run_in(&NodeCommand::Update(from_value(args)?), cx),
-            "node_close" => node::run_in(&NodeCommand::Close(from_value(args)?), cx),
-            "node_reopen" => node::run_in(&NodeCommand::Reopen(from_value(args)?), cx),
-            "node_rm" => node::run_in(&NodeCommand::Rm(from_value(args)?), cx),
-            "node_list" => node::run_in(&NodeCommand::List(from_value(args)?), cx),
-            "edge_add" => dag::run_edge_in(&EdgeCommand::Add(from_value(args)?), cx),
-            "edge_rm" => dag::run_edge_in(&EdgeCommand::Rm(from_value(args)?), cx),
-            "edge_list" => dag::run_edge_in(&EdgeCommand::List(from_value(args)?), cx),
-            "label_add" => dag::run_label_in(&LabelCommand::Add(from_value(args)?), cx),
-            "label_rm" => dag::run_label_in(&LabelCommand::Rm(from_value(args)?), cx),
-            "comment" => dag::run_comment_in(&from_value(args)?, cx),
-            "ref_add" => ref_cmd::run_in(&RefCommand::Add(from_value(args)?), cx),
-            "ref_list" => ref_cmd::run_in(&RefCommand::List(from_value(args)?), cx),
-            "app_bind" => app::run_in(&AppCommand::Bind(from_value::<BindArgs>(args)?), cx),
-            "app_show" => app::run_in(&AppCommand::Show(from_value::<AppShowArgs>(args)?), cx),
-            "guard_enable" => pim_app::closeguard::run_in(
-                &pim_app::closeguard::GuardCommand::Enable(from_value(args)?),
-                cx,
-            ),
-            "guard_seal" => pim_app::closeguard::run_in(
-                &pim_app::closeguard::GuardCommand::Seal(from_value(args)?),
-                cx,
-            ),
-            "guard_show" => pim_app::closeguard::run_in(
-                &pim_app::closeguard::GuardCommand::Show(from_value(args)?),
-                cx,
-            ),
-            "graph_mount" => pim_app::mount::run_in(&from_value(args)?, cx),
-            "graph_mounts" => pim_app::mount::run_list_in(&from_value(args)?, cx),
-            "namespace_list" => {
-                no_args(args)?;
-                app::run_namespace_in(&NamespaceCommand::List, cx)
-            }
-            other => Err(Error::InvalidArgs(format!(
-                "unknown verb {other:?} (verbs: {})",
-                VERBS.join(", ")
-            ))),
-        })?;
+        let mode = match name {
+            "node_show" | "node_list" | "edge_list" | "ref_list" | "app_show"
+            | "namespace_list" | "graph_mounts" | "guard_show" => OpenMode::ReadOnly,
+            _ => OpenMode::Existing,
+        };
+        let (data, _human) = self.call_with(
+            mode,
+            |_| false,
+            |cx| match name {
+                "node_create" => node::run_in(&NodeCommand::Create(from_value(args)?), cx),
+                "node_show" => node::run_in(&NodeCommand::Show(from_value(args)?), cx),
+                "node_update" => node::run_in(&NodeCommand::Update(from_value(args)?), cx),
+                "node_close" => node::run_in(&NodeCommand::Close(from_value(args)?), cx),
+                "node_reopen" => node::run_in(&NodeCommand::Reopen(from_value(args)?), cx),
+                "node_rm" => node::run_in(&NodeCommand::Rm(from_value(args)?), cx),
+                "node_list" => node::run_in(&NodeCommand::List(from_value(args)?), cx),
+                "edge_add" => dag::run_edge_in(&EdgeCommand::Add(from_value(args)?), cx),
+                "edge_rm" => dag::run_edge_in(&EdgeCommand::Rm(from_value(args)?), cx),
+                "edge_list" => dag::run_edge_in(&EdgeCommand::List(from_value(args)?), cx),
+                "label_add" => dag::run_label_in(&LabelCommand::Add(from_value(args)?), cx),
+                "label_rm" => dag::run_label_in(&LabelCommand::Rm(from_value(args)?), cx),
+                "comment" => dag::run_comment_in(&from_value(args)?, cx),
+                "ref_add" => ref_cmd::run_in(&RefCommand::Add(from_value(args)?), cx),
+                "ref_list" => ref_cmd::run_in(&RefCommand::List(from_value(args)?), cx),
+                "app_bind" => app::run_in(&AppCommand::Bind(from_value::<BindArgs>(args)?), cx),
+                "app_show" => app::run_in(&AppCommand::Show(from_value::<AppShowArgs>(args)?), cx),
+                "guard_enable" => pim_app::closeguard::run_in(
+                    &pim_app::closeguard::GuardCommand::Enable(from_value(args)?),
+                    cx,
+                ),
+                "guard_seal" => pim_app::closeguard::run_in(
+                    &pim_app::closeguard::GuardCommand::Seal(from_value(args)?),
+                    cx,
+                ),
+                "guard_show" => pim_app::closeguard::run_in(
+                    &pim_app::closeguard::GuardCommand::Show(from_value(args)?),
+                    cx,
+                ),
+                "graph_mount" => pim_app::mount::run_in(&from_value(args)?, cx),
+                "graph_mounts" => pim_app::mount::run_list_in(&from_value(args)?, cx),
+                "namespace_list" => {
+                    no_args(args)?;
+                    app::run_namespace_in(&NamespaceCommand::List, cx)
+                }
+                other => Err(Error::InvalidArgs(format!(
+                    "unknown verb {other:?} (verbs: {})",
+                    VERBS.join(", ")
+                ))),
+            },
+        )?;
         Ok(data)
+    }
+
+    fn app_call(
+        &mut self,
+        name: &str,
+        builtin: bool,
+        args: &BTreeMap<String, String>,
+        run: impl FnOnce(&mut Context) -> Result<(Value, String)>,
+    ) -> Result<Value> {
+        let needs_writer = |cx: &Context| {
+            cx.resolve().ok().and_then(|r| r.spec).and_then(|spec| {
+                let row = spec.commands.iter().find(|row| {
+                    if builtin {
+                        row.builtin.as_deref() == Some(name)
+                    } else {
+                        row.name == name
+                    }
+                })?;
+                Some(pim_app::appcmd::open_mode(row, args))
+            }) == Some(OpenMode::Existing)
+        };
+        self.call_with(OpenMode::ReadOnly, needs_writer, run)
+            .map(|r| r.0)
     }
 
     /// Run the bound app's `[[commands]]` row `command` (a template or a
@@ -307,16 +421,18 @@ impl Pim {
         args: &BTreeMap<String, String>,
         by: Option<&str>,
     ) -> Result<Value> {
-        let (data, _human) = self.call(|cx| pim_app::appcmd::run_command(cx, command, args, by))?;
-        Ok(data)
+        self.app_call(command, false, args, |cx| {
+            pim_app::appcmd::run_command(cx, command, args, by)
+        })
     }
 
     /// Run registry builtin `id` (`readiness`, `gate.resolve`, `gate.show`)
     /// as the bound app enables it: the spec row's `defaults` apply, and a
     /// builtin the bound app does not enable is the CLI's `invalid_args`.
     pub fn builtin(&mut self, id: &str, args: &BTreeMap<String, String>) -> Result<Value> {
-        let (data, _human) = self.call(|cx| pim_app::builtins::run_builtin(cx, id, args))?;
-        Ok(data)
+        self.app_call(id, true, args, |cx| {
+            pim_app::builtins::run_builtin(cx, id, args)
+        })
     }
 }
 

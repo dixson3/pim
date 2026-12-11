@@ -216,7 +216,12 @@ fn node_out(
 
 /// Run `pim edge`.
 pub fn run_edge(args: &EdgeArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, String)> {
-    let mut cx = Context::open(global, cwd, OpenMode::Existing)?;
+    let mode = if matches!(args.command, EdgeCommand::List(_)) {
+        OpenMode::ReadOnly
+    } else {
+        OpenMode::Existing
+    };
+    let mut cx = Context::open(global, cwd, mode)?;
     run_edge_in(&args.command, &mut cx)
 }
 

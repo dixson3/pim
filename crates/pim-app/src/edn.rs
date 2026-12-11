@@ -4,10 +4,10 @@
 //! store ([`pim_core::Store`]), and every committed command is appended to
 //! the file as one `command` form.
 //!
-//! * **Open.** [`open`] takes the exclusive advisory lock on
+//! * **Open.** [`open`] takes a shared reader or exclusive writer advisory lock on
 //!   `NAME.edn.lock` (derived from the canonical path of the store file, so
-//!   a symlink to the store contends for the same lock) and holds it until
-//!   the handle is dropped. Waiting is bounded ([`DEFAULT_LOCK_TIMEOUT`],
+//!   a symlink to the store contends for the same lock). A gate command can
+//!   release it temporarily via [`with_child_access`]. Waiting is bounded ([`DEFAULT_LOCK_TIMEOUT`],
 //!   [`LOCK_TIMEOUT_ENV`]) and ends in `db_busy`. An open of an existing
 //!   store that is missing is `not_found` and creates nothing, not even
 //!   the lock file.
@@ -171,7 +171,7 @@ fn create_whole(path: &Path, bytes: &[u8]) -> Result<()> {
     Ok(())
 }
 
-/// The exclusive advisory lock on `NAME.edn.lock`, released on drop. The
+/// An advisory lock on `NAME.edn.lock`, released on drop. The
 /// lock file is never deleted.
 #[derive(Debug)]
 struct Lock {
@@ -184,7 +184,7 @@ impl Drop for Lock {
     }
 }
 
-fn lock(store: &Path, timeout: Duration) -> Result<Lock> {
+fn lock(store: &Path, timeout: Duration, shared: bool) -> Result<Lock> {
     let path = store_file::lock_path(store);
     let file = OpenOptions::new()
         .create(true)
@@ -194,7 +194,12 @@ fn lock(store: &Path, timeout: Duration) -> Result<Lock> {
         .open(&path)?;
     let start = Instant::now();
     loop {
-        match file.try_lock() {
+        let attempt = if shared {
+            file.try_lock_shared()
+        } else {
+            file.try_lock()
+        };
+        match attempt {
             Ok(()) => return Ok(Lock { file }),
             Err(TryLockError::WouldBlock) if start.elapsed() < timeout => {
                 std::thread::sleep(Duration::from_millis(5));
@@ -259,7 +264,9 @@ pub struct EdnJournal {
     /// Fault injection: write only this many bytes of the next command,
     /// then fail ([`NO_FAULT`] for none).
     fault: AtomicUsize,
-    _lock: Lock,
+    lock: std::sync::Mutex<Option<Lock>>,
+    read_only: bool,
+    timeout: Duration,
 }
 
 impl EdnJournal {
@@ -374,6 +381,59 @@ impl EdnJournal {
     }
 }
 
+/// Run a gate against the staged transaction while children can open the committed store.
+/// A competing append, compression or tail repair invalidates the parent's journal offsets.
+/// Discard the staged command in that case and leave the handle unable to append.
+pub(crate) fn with_child_access<T>(
+    store: &mut Store<EdnJournal>,
+    run: impl FnOnce(&mut Store<EdnJournal>) -> Result<T>,
+) -> Result<T> {
+    use pim_core::Transactional;
+    let journal = store.journal();
+    if !store.in_transaction() || journal.read_only || journal.is_failed() {
+        return Err(Error::Conflict(
+            "gate execution needs an active EDN writer transaction".into(),
+        ));
+    }
+    let mut held = journal.lock.lock().expect("EDN lock state");
+    if held.is_none() {
+        return Err(Error::Conflict(
+            "EDN snapshot is stale; reopen the store".into(),
+        ));
+    }
+    let before = journal.file_digests()?;
+    drop(held.take());
+    drop(held);
+    let result = run(store);
+    let journal = store.journal();
+    let guard = lock(&journal.path, journal.timeout, false)?;
+    if journal.file_digests()? != before {
+        return Err(Error::Conflict(
+            "EDN store changed during gate execution; gate result discarded".into(),
+        ));
+    }
+    *journal.lock.lock().expect("EDN lock state") = Some(guard);
+    result
+}
+
+impl EdnJournal {
+    fn file_digests(&self) -> Result<([u8; 64], Option<[u8; 64]>)> {
+        use blake2::{Blake2b512, Digest};
+        fn digest(mut file: File) -> Result<[u8; 64]> {
+            let mut hash = Blake2b512::new();
+            std::io::copy(&mut file, &mut hash)?;
+            Ok(hash.finalize().into())
+        }
+        let store = digest(File::open(&self.path)?)?;
+        let log = match File::open(&self.sidecar_path) {
+            Ok(file) => Some(digest(file)?),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+            Err(e) => return Err(e.into()),
+        };
+        Ok((store, log))
+    }
+}
+
 impl Journal for EdnJournal {
     fn append(&mut self, ns: &Namespace, iotas: &[Iota]) -> Result<()> {
         self.append_batch(&[(ns.clone(), iotas.to_vec())])
@@ -393,6 +453,16 @@ impl Journal for EdnJournal {
         let events: Vec<Iota> = sections.iter().flat_map(|(_, v)| v.clone()).collect();
         if events.is_empty() {
             return Ok(());
+        }
+        if self.read_only {
+            return Err(Error::Unsupported(
+                "cannot write through a read-only EDN handle".into(),
+            ));
+        }
+        if self.lock.get_mut().expect("EDN lock state").is_none() {
+            return Err(Error::Conflict(
+                "EDN snapshot no longer owns its writer lock; reopen the store".into(),
+            ));
         }
         if let Some(why) = &self.failed {
             return Err(Error::Wal(format!(
@@ -445,7 +515,7 @@ fn locate(path: &Path, mode: OpenMode) -> Result<(PathBuf, bool)> {
     if path.exists() {
         return Ok((std::fs::canonicalize(path)?, true));
     }
-    if mode == OpenMode::Existing {
+    if mode != OpenMode::Create {
         return Err(Error::NotFound(format!("store edn:{}", path.display())));
     }
     if std::fs::symlink_metadata(path).is_ok() {
@@ -472,9 +542,10 @@ pub fn open(
     let (path, _) = locate(path, mode)?;
     // The canonical name decides: a symlink may point at anything.
     check_path(&path)?;
-    let guard = lock(&path, timeout)?;
+    let read_only = mode == OpenMode::ReadOnly;
+    let guard = lock(&path, timeout, read_only)?;
     if !path.exists() {
-        if mode == OpenMode::Existing {
+        if mode != OpenMode::Create {
             // Removed while this open waited for the lock.
             return Err(Error::NotFound(format!("store edn:{}", path.display())));
         }
@@ -494,22 +565,8 @@ pub fn open(
 
     let sidecar_path = store_file::sidecar_path(&path);
     let bytes = std::fs::read(&path)?;
-    let sidecar_bytes = match std::fs::read(&sidecar_path) {
-        Ok(b) => Some(b),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
-        Err(e) => return Err(e.into()),
-    };
-    let content = store_file::read_store(&bytes, sidecar_bytes.as_deref()).map_err(|e| {
-        let file = match e.file {
-            store_file::FileKind::Store => &path,
-            store_file::FileKind::Sidecar => &sidecar_path,
-        };
-        if e.defect == Defect::BadName {
-            Error::InvalidArgs(e.to_string())
-        } else {
-            defect(file, &e)
-        }
-    })?;
+    let sidecar_bytes = read_sidecar(&sidecar_path)?;
+    let content = parse_store(&path, &bytes, &sidecar_path, sidecar_bytes.as_deref())?;
 
     let mut events = MemoryJournal::new();
     let mut loaded_commands = 0;
@@ -543,10 +600,152 @@ pub fn open(
         loaded_commands,
         failed: None,
         fault: AtomicUsize::new(NO_FAULT),
-        _lock: guard,
+        lock: std::sync::Mutex::new(Some(guard)),
+        read_only,
+        timeout,
         path,
     };
     Store::open_with_base(journal, replica, content.base())
+}
+
+fn read_sidecar(path: &Path) -> Result<Option<Vec<u8>>> {
+    match std::fs::read(path) {
+        Ok(bytes) => Ok(Some(bytes)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e.into()),
+    }
+}
+
+fn parse_store(
+    path: &Path,
+    bytes: &[u8],
+    sidecar: &Path,
+    log: Option<&[u8]>,
+) -> Result<store_file::StoreContent> {
+    store_file::read_store(bytes, log).map_err(|e| {
+        let file = match e.file {
+            store_file::FileKind::Store => path,
+            store_file::FileKind::Sidecar => sidecar,
+        };
+        if e.defect == Defect::BadName {
+            Error::InvalidArgs(e.to_string())
+        } else {
+            defect(file, &e)
+        }
+    })
+}
+
+fn captured_file(content: store_file::StoreContent) -> store_file::StoreFile {
+    let mut file = content.file;
+    if let Sidecar::Live(log) = content.sidecar {
+        file.commands.extend(log.commands);
+    }
+    file.tail = Tail::Clean;
+    file
+}
+
+/// Wait for any active writer to finish syncing before publishing a journal head.
+pub(crate) fn capture_for_export(path: &Path) -> Result<store_file::StoreFile> {
+    check_path(path)?;
+    let _guard = lock(path, lock_timeout_from_env()?, true)?;
+    let sidecar = store_file::sidecar_path(path);
+    let bytes = std::fs::read(path)?;
+    let log = read_sidecar(&sidecar)?;
+    Ok(captured_file(parse_store(
+        path,
+        &bytes,
+        &sidecar,
+        log.as_deref(),
+    )?))
+}
+
+/// Capture a live store and its sidecar without opening a writer or repairing
+/// either file. Compression atomically replaces the main file before removing
+/// the folded sidecar. Bracket the sidecar read with matching main-file reads
+/// so a capture cannot miss commands during that transition.
+pub(crate) fn capture(path: &Path, mut bytes: Vec<u8>) -> Result<store_file::StoreFile> {
+    check_path(path)?;
+    let sidecar = store_file::sidecar_path(path);
+    for _ in 0..4 {
+        let log = read_sidecar(&sidecar)?;
+        let after = std::fs::read(path)?;
+        if after != bytes {
+            bytes = after;
+            continue;
+        }
+        return Ok(captured_file(parse_store(
+            path,
+            &bytes,
+            &sidecar,
+            log.as_deref(),
+        )?));
+    }
+    Err(Error::DbBusy(format!(
+        "{} changed during capture",
+        path.display()
+    )))
+}
+
+/// Replay the retained command suffix on top of the snapshot's records and
+/// clock. This is also the semantic validation used before an archive restore.
+pub(crate) fn replay_file(
+    file: &store_file::StoreFile,
+    replica: ReplicaId,
+) -> Result<Store<MemoryJournal>> {
+    let mut journal = MemoryJournal::new();
+    for event in file.commands.iter().flat_map(|command| &command.events) {
+        journal.append(&event.ns, std::slice::from_ref(event))?;
+    }
+    let base = file
+        .snapshot
+        .as_ref()
+        .map(|s| s.base.clone())
+        .unwrap_or_default();
+    Store::open_with_base(journal, replica, base)
+}
+
+/// Exact EDN restore keeps the identity and chain. A fork starts a new chain
+/// at its own genesis, using the captured snapshot as the initial state at
+/// sequence zero, then renumbering and rechaining the retained commands.
+pub(crate) fn import_archive(
+    path: &Path,
+    timeout: Duration,
+    sidecar_log: bool,
+    mut file: store_file::StoreFile,
+    fork: bool,
+) -> Result<Imported> {
+    if fork {
+        file.header.id =
+            crate::document::new_uuid_v4().map_err(|e| Error::Internal(e.to_string()))?;
+        let mut head = file.genesis();
+        if let Some(snapshot) = &mut file.snapshot {
+            snapshot.seq = 0;
+            snapshot.head = head.clone();
+        }
+        for (index, command) in file.commands.iter_mut().enumerate() {
+            command.seq = index as u64 + 1;
+            command.parent = head;
+            head = command.digest();
+        }
+    }
+    if sidecar_log {
+        file.header.log = LogMode::Sidecar;
+    }
+    let text = file.print().map_err(|e| Error::InvalidArgs(e.message))?;
+    if store_file::read_store_file(text.as_bytes()).map_err(|e| defect(path, &e))? != file {
+        return Err(Error::Internal(
+            "archive did not round-trip through EDN".into(),
+        ));
+    }
+    replay_file(&file, ReplicaId::new("import"))?;
+    Ok(Imported {
+        path: publish_import(path, timeout, text.as_bytes())?,
+        head: file.head(),
+        id: file.header.id,
+        log: file.header.log,
+        commands: file.commands.len(),
+        events: file.commands.iter().map(|c| c.events.len()).sum(),
+    })
 }
 
 /// What [`import`] created.
@@ -587,14 +786,8 @@ pub fn import(
     commands: &[Vec<Iota>],
 ) -> Result<Imported> {
     check_path(path)?;
-    let exists = |p: &Path| {
-        Error::Conflict(format!(
-            "{} exists; a graph import into an edn: store creates a new store",
-            p.display()
-        ))
-    };
     if std::fs::symlink_metadata(path).is_ok() {
-        return Err(exists(path));
+        return Err(import_conflict(path));
     }
     let unfit = |e: store_file::FormError| {
         Error::InvalidArgs(format!(
@@ -638,28 +831,44 @@ pub fn import(
     }
     Store::open(journal, ReplicaId::new("import"))?;
 
-    let (path, present) = locate(path, OpenMode::Create)?;
-    check_path(&path)?;
-    if present {
-        return Err(exists(&path));
-    }
-    let _guard = lock(&path, timeout)?;
-    if std::fs::symlink_metadata(&path).is_ok() {
-        return Err(exists(&path));
-    }
-    clean_temps(&path);
-    create_whole(&path, text.as_bytes()).map_err(|e| match e {
-        Error::Io(io) if io.kind() == std::io::ErrorKind::AlreadyExists => exists(&path),
-        other => other,
-    })?;
     Ok(Imported {
-        path,
+        path: publish_import(path, timeout, text.as_bytes())?,
         id: header.id,
         log: header.log,
         commands: seq as usize,
         events,
         head,
     })
+}
+
+fn import_conflict(path: &Path) -> Error {
+    Error::Conflict(format!(
+        "{} exists; graph import needs a fresh edn: destination",
+        path.display()
+    ))
+}
+
+fn publish_import(path: &Path, timeout: Duration, bytes: &[u8]) -> Result<PathBuf> {
+    check_path(path)?;
+    let (path, present) = locate(path, OpenMode::Create)?;
+    check_path(&path)?;
+    if present {
+        return Err(import_conflict(&path));
+    }
+    let _guard = lock(&path, timeout, false)?;
+    for dest in [&path, &store_file::sidecar_path(&path)] {
+        match std::fs::symlink_metadata(dest) {
+            Ok(_) => return Err(import_conflict(dest)),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => (),
+            Err(e) => return Err(e.into()),
+        }
+    }
+    clean_temps(&path);
+    create_whole(&path, bytes).map_err(|e| match e {
+        Error::Io(io) if io.kind() == std::io::ErrorKind::AlreadyExists => import_conflict(&path),
+        other => other,
+    })?;
+    Ok(path)
 }
 
 /// What [`compress`] did.

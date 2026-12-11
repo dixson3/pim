@@ -4,7 +4,7 @@ Build a ticket tracker with four verbs, then mount and run a proofreading proces
 
 ## Compile and bind your first app
 
-Start in a fresh Bash shell at the checkout root with Rust, `jq` and the repository build prerequisites installed. Run the Bash blocks in order. The setup helper changes into a temporary directory, points `p` at a private Ladybug store, sets the actor to `author`, and stops its owner when the shell exits. `id` extracts `.data.node.id` from a successful write. [Setup helper](../tutorial/setup.sh)
+Start in a fresh Bash shell at the checkout root with Rust, `jq` and the repository build prerequisites installed. Run the Bash blocks in order. The setup helper changes into a temporary directory, sets the actor to `author` and runs `p` against the directory’s default EDN store. `id` extracts `.data.node.id` from a successful write. [Setup helper](../tutorial/setup.sh)
 
 ```bash
 cargo build -p pim-cli -p pim-owner --bins

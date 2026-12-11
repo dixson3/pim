@@ -255,6 +255,7 @@ fn write_app_export(output: &Path, cwd: &Path, toml: &str) -> Result<()> {
 pub fn run(args: &AppArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, String)> {
     let mode = match args.command {
         AppCommand::Import(_) => OpenMode::Create,
+        AppCommand::Export(_) | AppCommand::List | AppCommand::Show(_) => OpenMode::ReadOnly,
         _ => OpenMode::Existing,
     };
     let mut cx = Context::open(global, cwd, mode)?;
@@ -414,7 +415,7 @@ pub fn run_namespace(
     cwd: &Path,
 ) -> Result<(Value, String)> {
     let mode = match args.command {
-        NamespaceCommand::List => OpenMode::Existing,
+        NamespaceCommand::List => OpenMode::ReadOnly,
         _ => OpenMode::Create,
     };
     let mut cx = Context::open(global, cwd, mode)?;

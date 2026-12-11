@@ -1,13 +1,12 @@
 //! Shared CLI test sandbox (plan `ladybugdb-option-b`, step
 //! `defaults-retirement`).
 //!
-//! An implicit or `ladybug:` store is served by a per-store owner that the
+//! A `ladybug:` store is served by a per-store owner that the
 //! `pim` under test auto-starts from its own executable. Every `pim`
 //! process built here therefore gets private owner runtime/state
 //! directories (never the user's `~/.local/state` or `/tmp/pim-owner-<uid>`)
 //! and a short owner idle timeout, so auto-started owners exit on their own
-//! shortly after a test's last command. Tests that inspect a store's
-//! original events stop its owner first ([`events`]).
+//! shortly after a test's last command.
 #![allow(dead_code)]
 
 use std::path::{Path, PathBuf};
@@ -44,7 +43,7 @@ pub fn pim_command() -> Command {
 
 /// The implicit store of a project directory outside Git.
 pub fn project_store(dir: &Path) -> PathBuf {
-    dir.join(".pim").join("store")
+    dir.join(".pim/store.edn")
 }
 
 /// Stop the owner serving `store` (if any) and wait until it is gone.
@@ -57,16 +56,17 @@ pub fn stop_owner(store: &Path) {
     let _ = out;
 }
 
-/// Every original event of the store at `store` after its owner has been
-/// stopped, read from its Git command journal (the native graph is not
-/// opened).
+/// Events from an inline EDN fixture or a LadybugDB journal.
 pub fn events(store: &Path) -> Vec<pim_core::Iota> {
+    if store.is_file() {
+        return pim_document::store_file::read_store_file(&std::fs::read(store).unwrap())
+            .unwrap()
+            .commands
+            .into_iter()
+            .flat_map(|command| command.events)
+            .collect();
+    }
     stop_owner(store);
-    store_events(store)
-}
-
-/// Original events of a store with no live owner.
-pub fn store_events(store: &Path) -> Vec<pim_core::Iota> {
     pim_ladybug::LadybugStore::read_journal_export(store)
         .unwrap()
         .0

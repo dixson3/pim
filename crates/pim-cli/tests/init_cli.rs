@@ -38,12 +38,12 @@ fn init_creates_and_binds() {
     assert_eq!(d["namespace"], "local");
     assert_eq!(d["app"], "issue");
     assert_eq!(d["bound"], true);
-    assert!(d["store"].as_str().unwrap().starts_with("ladybug:"), "{d}");
-    assert!(dir.path().join(".pim/store").is_dir());
+    assert!(d["store"].as_str().unwrap().starts_with("edn:"), "{d}");
+    assert!(support::project_store(dir.path()).is_file());
     let cfg = std::fs::read_to_string(dir.path().join(".pim/pim.json")).unwrap();
     assert_eq!(
         serde_json::from_str::<serde_json::Value>(&cfg).unwrap()["store"],
-        "ladybug:.pim/store"
+        "edn:.pim/store.edn"
     );
 
     // No flags needed afterwards: pim.json + settings.default_namespace.
@@ -57,6 +57,21 @@ fn init_creates_and_binds() {
     let sub = dir.path().join("deep/er");
     std::fs::create_dir_all(&sub).unwrap();
     assert_eq!(ok(&sub, &["app", "list"])["apps"][0]["name"], "issue");
+}
+
+#[test]
+fn reading_a_missing_default_store_leaves_the_project_untouched() {
+    for in_git in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        if in_git {
+            support::git_init(dir.path());
+        }
+        let (code, v) = pim(dir.path(), &["node", "list"]);
+        assert_eq!(code, 3, "{v}");
+        assert_eq!(v["error"]["code"], "not_found");
+        assert!(!dir.path().join(".pim").exists());
+        assert!(!dir.path().join(".git/pim").exists());
+    }
 }
 
 #[test]
@@ -80,7 +95,7 @@ fn init_is_idempotent_and_force_rebinds() {
 }
 
 #[test]
-fn init_in_git_repo_uses_the_shared_ladybug_store() {
+fn init_in_git_repo_uses_the_shared_edn_store() {
     let dir = tempfile::tempdir().unwrap();
     support::git_init(dir.path());
     let d = ok(
@@ -89,13 +104,13 @@ fn init_in_git_repo_uses_the_shared_ladybug_store() {
     );
     let store = d["store"].as_str().unwrap();
     assert!(
-        store.starts_with("ladybug:") && store.ends_with(".git/pim/store"),
+        store.starts_with("edn:") && store.ends_with(".git/pim/store.edn"),
         "the Git common directory's shared store: {d}"
     );
     assert_eq!(d["namespace"], "rules");
     // Rediscovered from every worktree: no per-worktree pim.json is written.
     assert!(!dir.path().join(".pim/pim.json").exists());
-    assert!(dir.path().join(".git/pim/store").is_dir());
+    assert!(dir.path().join(".git/pim/store.edn").is_file());
     let list = ok(dir.path(), &["namespace", "list"]);
     assert_eq!(list["namespaces"][0]["app"], "guidance");
     // Nothing was written to the project repository's refs.
@@ -124,10 +139,9 @@ fn init_with_retired_git_store_is_refused_without_fallback() {
         v["error"]["message"].as_str().unwrap().contains("retired"),
         "{v}"
     );
-    // Nothing was created anywhere: no pim.json, no LadybugDB store, no
-    // refs.
+    // The refused locator creates neither a store nor a config.
     assert!(!dir.path().join(".pim").exists());
-    assert!(!dir.path().join(".git/pim/store").exists());
+    assert!(!dir.path().join(".git/pim").exists());
     assert!(support::git_refs(dir.path(), "refs/pim/").is_empty());
 }
 
@@ -153,7 +167,7 @@ fn init_refuses_a_repository_holding_retired_git_journal_data() {
         support::git(dir.path(), &["rev-parse", "refs/pim/local/wal"]),
         head
     );
-    assert!(!dir.path().join(".git/pim/store").exists());
+    assert!(!dir.path().join(".git/pim").exists());
     // An explicit LadybugDB store still works alongside it.
     let d = ok(
         dir.path(),
@@ -190,7 +204,7 @@ fn init_without_app_and_with_spec_file() {
 /// store initialized before the EDN defaults pinned for `issue`.
 const OLD_ISSUE_HASH: &str = "6756aa8d567d2049980ecea6f36a0fbf49f063c389c4d65b9be31804c86664c5";
 
-/// Every original event of the `.pim/store` LadybugDB store, as JSON.
+/// Every original event of the default EDN store, as JSON.
 fn journal(dir: &Path) -> Vec<String> {
     support::events(&support::project_store(dir))
         .iter()

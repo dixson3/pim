@@ -498,7 +498,14 @@ pub fn list_output(
 
 /// Run `pim node`.
 pub fn run(args: &NodeArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, String)> {
-    let mut cx = Context::open(global, cwd, OpenMode::Existing)?;
+    let mode = match &args.command {
+        NodeCommand::List(_) | NodeCommand::Show(_) => OpenMode::ReadOnly,
+        NodeCommand::Guard(g) if matches!(g.command, crate::closeguard::GuardCommand::Show(_)) => {
+            OpenMode::ReadOnly
+        }
+        _ => OpenMode::Existing,
+    };
+    let mut cx = Context::open(global, cwd, mode)?;
     run_in(&args.command, &mut cx)
 }
 

@@ -39,5 +39,6 @@ fn unknown_scheme_preserves_explicit_and_configured_files() {
         assert_eq!(std::fs::read(&config).unwrap(), bytes);
         assert_eq!(std::fs::read(&data).unwrap(), b"user data");
         assert!(!root.join(".pim/store").exists());
+        assert!(!root.join(".pim/store.edn").exists());
     }
 }

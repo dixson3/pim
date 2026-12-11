@@ -19,7 +19,8 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
     version,
     about = "pim: agent memory system",
     after_help = "Global options may appear anywhere. The store resolves --store -> .pim/pim.json -> \
-ladybug:<git-common-dir>/pim/store inside Git or ladybug:<cwd>/.pim/store outside Git. \
+edn:<git-common-dir>/pim/store.edn inside Git or edn:<cwd>/.pim/store.edn outside Git. \
+An existing LadybugDB store at the sibling path named store takes precedence during discovery. \
 The namespace resolves --namespace -> .pim/pim.json -> \
 the store's default. A namespace bound to an app (pim init / pim app bind) validates writes \
 and adds that app's verbs to this list. Run `pim prime` for the full primer."
@@ -84,10 +85,9 @@ enum Command {
 enum GraphCommand {
     /// Write the store's graph to a new EDN file.
     Export { file_dsn: String },
-    /// Load a graph from an EDN file. With --fork, create a new store with a fresh
-    /// identity from its events (a same-host copy that can run next to the original).
-    /// With an edn: destination, create a new edn: store from the export (same events and
-    /// command boundaries, new store id); --fork does not apply there.
+    /// Restore an EDN archive to a fresh edn: path, preserving its identity and
+    /// command chain. Use --fork for a new identity with the same graph state.
+    /// A Ladybug backup restores to ladybug: or imports its events into a new edn: identity.
     Import {
         file_dsn: String,
         /// Create a new store with a fresh physical identity (ADR 0020).
@@ -446,7 +446,7 @@ fn main() -> ExitCode {
     {
         let (args, by) = appcli::flatten(cmd, sub_m);
         let result = cwd().and_then(|cwd| {
-            let mut cx = pim_app::open(&global, &cwd, store::OpenMode::Existing)?;
+            let mut cx = pim_app::open(&global, &cwd, appcmd::open_mode(cmd, &args))?;
             appcmd::run(cmd, &args, by.as_deref(), &mut cx)
         });
         return emit(outcome_of(result), wants_json);

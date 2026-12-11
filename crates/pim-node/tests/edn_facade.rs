@@ -7,6 +7,37 @@
 use pim_node::facade::{OpenOpts, Pim};
 use serde_json::json;
 
+#[cfg(unix)]
+#[test]
+fn opening_an_edn_path_never_uses_its_lossy_display_name() {
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt;
+
+    let project = tempfile::tempdir().unwrap();
+    let exact = project.path().join(OsStr::from_bytes(b"project-\xff"));
+    let replacement = project.path().join("project-\u{fffd}");
+    std::fs::create_dir(&replacement).unwrap();
+    let open = |cwd, create| {
+        Pim::open(
+            "edn:work.edn",
+            None,
+            OpenOpts {
+                cwd: Some(cwd),
+                create,
+                ..Default::default()
+            },
+        )
+    };
+    open(replacement, true).unwrap();
+    // The store under the display name exists. The requested store does not.
+    assert!(open(exact.clone(), false).is_err());
+    if std::fs::create_dir(&exact).is_ok() {
+        open(exact.clone(), true).unwrap();
+        assert!(exact.join("work.edn").is_file());
+        assert!(open(exact, false).is_ok());
+    }
+}
+
 #[test]
 fn an_edn_store_is_created_written_dropped_and_reopened() {
     let d = tempfile::tempdir().unwrap();
@@ -43,8 +74,7 @@ fn an_edn_store_is_created_written_dropped_and_reopened() {
 
     let written = std::fs::read_to_string(&file).unwrap().lines().count();
 
-    // The handle held the lock; after the drop the store opens again and
-    // shows what was written.
+    // A fresh client sees the earlier client's write.
     let mut pim = open(false).unwrap();
     let listed = pim.verb("node_list", json!({})).unwrap();
     assert_eq!(listed["count"], 1);
@@ -52,6 +82,14 @@ fn an_edn_store_is_created_written_dropped_and_reopened() {
     assert_eq!(listed["nodes"][0]["props"]["title"], "kept");
     pim.verb("node_close", json!({"id": id})).unwrap();
     drop(pim);
+
+    let uri = format!("offline:{}", file.display());
+    let mut raw = pim_node::facade::Facade::open(&uri, None, Some("work")).unwrap();
+    assert_eq!(raw.get(&id).unwrap().unwrap()["id"], id);
+    assert_eq!(
+        raw.create("task", None, None).unwrap_err().code(),
+        "unsupported"
+    );
 
     let text = std::fs::read_to_string(&file).unwrap();
     assert!(text.starts_with("(pim {:format :pim/store"), "{text}");

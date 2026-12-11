@@ -533,7 +533,7 @@ fn outcome(
 
 /// Run `pim graph mounts`.
 pub fn run_list(args: &MountsArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Value, String)> {
-    let mut cx = Context::open(global, cwd, OpenMode::Existing)?;
+    let mut cx = Context::open(global, cwd, OpenMode::ReadOnly)?;
     run_list_in(args, &mut cx)
 }
 

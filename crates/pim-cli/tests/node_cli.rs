@@ -1,5 +1,5 @@
 //! plan-002 Issues 2.1–2.3: generic node verbs on both store locations
-//! (project-local LadybugDB outside Git, and the LadybugDB store shared by
+//! (explicit LadybugDB outside Git, and the default EDN store shared by
 //! a Git project's worktrees), in bound, unbound and raw modes. Stores are tempfile stores; cwd is explicit.
 
 mod support;
@@ -40,9 +40,9 @@ fn fail(cwd: &Path, args: &[&str]) -> (i32, String) {
 
 #[derive(Clone, Copy)]
 enum Backend {
-    /// The implicit default outside Git: a project-local LadybugDB store.
+    /// An explicitly selected LadybugDB store.
     Ladybug,
-    /// The implicit default inside a Git project: the LadybugDB store
+    /// The implicit default inside a Git project: the EDN store
     /// under the Git common directory, shared by every worktree.
     GitProject,
 }
@@ -50,8 +50,8 @@ enum Backend {
 impl Backend {
     fn store_path(self, dir: &Path) -> std::path::PathBuf {
         match self {
-            Backend::Ladybug => support::project_store(dir),
-            Backend::GitProject => dir.join(".git").join("pim").join("store"),
+            Backend::Ladybug => dir.join("store"),
+            Backend::GitProject => dir.join(".git/pim/store.edn"),
         }
     }
 }
@@ -63,14 +63,22 @@ fn store(backend: Backend, app: Option<&str>) -> tempfile::TempDir {
         support::git_init(dir.path());
     }
     let mut args = vec!["init"];
+    if let Backend::Ladybug = backend {
+        args.extend(["--store", "ladybug:store"]);
+    }
     if let Some(a) = app {
         args.extend(["--app", a]);
     }
     let d = ok(dir.path(), &args);
     let store = d["store"].as_str().unwrap();
-    assert!(store.starts_with("ladybug:"), "{d}");
-    if let Backend::GitProject = backend {
-        assert!(store.ends_with(".git/pim/store"), "{d}");
+    match backend {
+        Backend::Ladybug => assert!(store.starts_with("ladybug:"), "{d}"),
+        Backend::GitProject => {
+            assert!(
+                store.starts_with("edn:") && store.ends_with(".git/pim/store.edn"),
+                "{d}"
+            );
+        }
     }
     dir
 }

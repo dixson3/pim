@@ -69,7 +69,9 @@ pub fn result_digest(
 
 /// A pim store handle (LadybugDB by default) plus a default namespace.
 pub struct Facade {
-    store: Opened,
+    store: Option<Opened>,
+    backend: &'static str,
+    read_only: bool,
     ns: Namespace,
 }
 
@@ -137,14 +139,25 @@ impl Facade {
             },
         )?;
         Ok(Facade {
-            store,
+            backend: store.backend(),
+            read_only: matches!(uri, StoreUri::Offline(_)),
+            store: Some(store),
             ns: Namespace::new(ns.unwrap_or("local")),
         })
     }
 
     /// Backend name (`ladybug`).
     pub fn backend(&self) -> &'static str {
-        self.store.backend()
+        self.backend
+    }
+
+    /// Release the store and any file lock. Repeated calls are harmless.
+    pub fn close(&mut self) {
+        self.store.take();
+    }
+
+    fn closed() -> Error {
+        Error::InvalidArgs("store is closed".into())
     }
 
     /// The default namespace.
@@ -170,7 +183,13 @@ impl Facade {
             .map(parse_mutation)
             .collect::<Result<Vec<_>>>()?;
         let ns = self.ns_or_default(ns);
-        let report = with_store!(&mut self.store, s => CommandStore::apply(s, &ns, muts))?;
+        let store = self.store.as_mut().ok_or_else(Self::closed)?;
+        if self.read_only && !muts.is_empty() {
+            return Err(Error::Unsupported(
+                "read_only: writes need a live store".into(),
+            ));
+        }
+        let report = with_store!(store, s => CommandStore::apply(s, &ns, muts))?;
         Ok(json!({
             "created": report.created.iter().map(NodeId::to_hex).collect::<Vec<_>>(),
             "iotas": report.iotas,
@@ -200,7 +219,7 @@ impl Facade {
     /// Fetch one node by full hex id.
     pub fn get(&self, id: &str) -> Result<Option<Value>> {
         let id = NodeId::parse(id)?;
-        let node = with_store!(&self.store, s => s.node(&id))?;
+        let node = with_store!(self.store.as_ref().ok_or_else(Self::closed)?, s => s.node(&id))?;
         node.as_ref().map(node_json).transpose()
     }
 
@@ -239,7 +258,8 @@ impl Facade {
             .and_then(Value::as_u64)
             .map_or(usize::MAX, |n| usize::try_from(n).unwrap_or(usize::MAX));
         let ns = self.ns_or_default(ns);
-        let nodes = with_store!(&self.store, s => s.nodes_in(&ns))?;
+        let nodes =
+            with_store!(self.store.as_ref().ok_or_else(Self::closed)?, s => s.nodes_in(&ns))?;
         let out = nodes
             .iter()
             .filter(|n| !n.tombstoned)

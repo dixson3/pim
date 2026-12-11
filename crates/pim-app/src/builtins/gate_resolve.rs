@@ -114,45 +114,73 @@ impl Builtin for GateResolve {
     }
 }
 
+#[derive(Clone, Copy)]
+enum Action {
+    Run,
+    Report,
+    Check,
+}
+
 /// Resolve a gate in the resolved namespace.
 pub fn run(cx: &mut Context, a: &ResolveOpts) -> Result<(Value, String)> {
     let ns = cx.enter_user()?.ns.clone();
     let (raw, actor) = (cx.raw, cx.actor.clone());
-    with_store!(&mut cx.handle.opened, s => resolve(a, s, &ns, raw, actor.as_deref()))
+    let id = with_store!(&cx.handle.opened, s => find_node(s, &ns, &a.gate))?;
+    let by = ActorId::new(actor_for(a.by.as_deref(), actor.as_deref(), raw));
+    let action = if a.run {
+        Action::Run
+    } else if a.condition.is_some()
+        || a.reject
+        || with_store!(&cx.handle.opened, s => has_reportable(s, &id, &by))?
+    {
+        Action::Report
+    } else if with_store!(&cx.handle.opened, s => has_open_commands(s, &id))? {
+        Action::Run
+    } else {
+        Action::Check
+    };
+    if matches!(action, Action::Run)
+        && let crate::store::Opened::Edn(store) = &mut cx.handle.opened
+    {
+        return crate::edn::with_child_access(store, |s| resolve(a, s, &ns, id, by, action));
+    }
+    with_store!(&mut cx.handle.opened, s => resolve(a, s, &ns, id, by, action))
 }
 
 fn resolve<S: CommandStore>(
     a: &ResolveOpts,
     store: &mut S,
     ns: &Namespace,
-    raw: bool,
-    actor: Option<&str>,
+    id: NodeId,
+    by: ActorId,
+    action: Action,
 ) -> Result<(Value, String)> {
-    let id = find_node(store, ns, &a.gate)?;
-    let by = ActorId::new(actor_for(a.by.as_deref(), actor, raw));
-    let runner = ShellRunner { cwd: a.cwd.clone() };
-
-    let report = if a.run {
-        gate::run_commands(store, ns, id, a.condition.as_deref(), &runner, by)?
-    } else if a.condition.is_some() || a.reject || has_reportable(store, &id, &by)? {
-        let outcome = if a.reject {
-            Outcome::Fail
-        } else {
-            Outcome::Pass
-        };
-        gate::resolve(
+    let report = match action {
+        Action::Run => gate::run_commands(
             store,
             ns,
             id,
             a.condition.as_deref(),
-            outcome,
+            &ShellRunner { cwd: a.cwd.clone() },
             by,
-            a.reason.clone(),
-        )?
-    } else if has_open_commands(store, &id)? {
-        gate::run_commands(store, ns, id, None, &runner, by)?
-    } else {
-        gate::check(store, ns, id, by, gate::now_ms())?
+        )?,
+        Action::Report => {
+            let outcome = if a.reject {
+                Outcome::Fail
+            } else {
+                Outcome::Pass
+            };
+            gate::resolve(
+                store,
+                ns,
+                id,
+                a.condition.as_deref(),
+                outcome,
+                by,
+                a.reason.clone(),
+            )?
+        }
+        Action::Check => gate::check(store, ns, id, by, gate::now_ms())?,
     };
     let human = render_report(&report, &NodeIds::new(store)?);
     Ok((report_json(&report), human))

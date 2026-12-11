@@ -1,13 +1,12 @@
-//! Whole-graph EDN interchange for persistent journal-authority stores.
-//!
-//! The document is one string-keyed EDN map in the `AuthorityBackup` wire
-//! schema (`pim-authority-backup`, version 1). Its `commands` vector starts
-//! at genesis and ends at the captured head, across every namespace.
+//! Whole-graph EDN interchange for Ladybug authority backups and EDN store
+//! archives. An EDN archive carries one captured store ID, its optional
+//! snapshot, and every retained command, including a live sidecar's suffix.
+//! Its `journal_id` is the genesis hash derived from that store ID.
 
 use std::path::{Path, PathBuf};
 
 use pim_core::{Error, Result};
-use pim_document::{instance::print_payload, profile::value_to_json};
+use pim_document::{instance::print_payload, profile::value_to_json, store_file};
 use pim_ladybug::{AuthorityBackup, EngineConfig, LadybugStore};
 use serde_json::{Value, json};
 
@@ -28,23 +27,16 @@ fn store_path(global: &GlobalArgs, cwd: &Path) -> Result<PathBuf> {
     }
 }
 
-/// Same-host fork (ADR 0020): create a **new** store at the destination
-/// from the export's original events (node and edge ids, actors,
-/// replicas and timestamps unchanged) under a fresh physical store and
-/// journal identity, so it can be served next to the original. Command
-/// boundaries and receipts of the original journal are not carried over.
-/// An existing destination is refused.
+/// Fork into a fresh physical store. Ladybug forks replay the original events
+/// under a new journal identity. EDN forks keep the snapshot base, command
+/// boundaries and event identities and build a chain under a new store ID.
 pub fn fork(global: &GlobalArgs, cwd: &Path, file: &Path) -> Result<(Value, String)> {
-    if let Some(dst) = edn_destination(global, cwd)? {
-        return Err(Error::InvalidArgs(format!(
-            "--fork does not apply to the edn: destination {}: a graph import into an edn: \
-             store always creates a new store identity",
-            dst.display()
-        )));
-    }
     let path = cwd.join(file);
     pim_document::check_extension(&path).map_err(invalid)?;
-    let backup = decode(&std::fs::read(&path)?)?;
+    if let Some(dst) = edn_destination(global, cwd)? {
+        return import_edn(global, &dst, &path, true);
+    }
+    let backup = decode_for_ladybug(&std::fs::read(&path)?)?;
     let dst = store_path(global, cwd)?;
     if std::fs::symlink_metadata(&dst).is_ok() {
         return Err(Error::Conflict(format!(
@@ -72,33 +64,74 @@ pub fn fork(global: &GlobalArgs, cwd: &Path, file: &Path) -> Result<(Value, Stri
     ))
 }
 
-/// The original events of a graph export file (`.edn`) or a store
-/// directory, in journal order, read without an owner (ADR 0020).
-pub fn offline_events(path: &Path) -> Result<Vec<pim_core::Iota>> {
-    if path.is_dir() {
-        // Read-only: one captured head of the command journal. A retired
-        // native-authoritative store is refused with `unsupported`.
-        return Ok(LadybugStore::read_journal_export(path)?.0.events());
-    }
-    pim_document::check_extension(path).map_err(invalid)?;
-    let backup = decode(&std::fs::read(path)?)?;
-    Ok(backup
-        .commands
-        .iter()
-        .flat_map(|c| c.envelope.events.iter().map(|e| e.iota.clone()))
-        .collect())
+enum OfflineSource {
+    Events(Vec<pim_core::Iota>),
+    Edn(store_file::StoreFile),
 }
 
-/// A private memory store replayed from [`offline_events`] (the
-/// `offline:PATH` store).
+fn offline_source(path: &Path) -> Result<OfflineSource> {
+    if path.is_dir() {
+        return Ok(OfflineSource::Events(
+            LadybugStore::read_journal_export(path)?.0.events(),
+        ));
+    }
+    pim_document::check_extension(path).map_err(invalid)?;
+    let path = std::fs::canonicalize(path)?;
+    let bytes = std::fs::read(&path)?;
+    if store_file::is_archive(&bytes) {
+        return Ok(OfflineSource::Edn(
+            store_file::read_archive(&bytes).map_err(invalid)?,
+        ));
+    }
+    // A live store starts with a list, an authority backup with a map. EDN
+    // permits whitespace and commas between tokens, including before a list.
+    if bytes
+        .iter()
+        .find(|b| !b.is_ascii_whitespace() && **b != b',')
+        == Some(&b'(')
+    {
+        return Ok(OfflineSource::Edn(crate::edn::capture(&path, bytes)?));
+    }
+    let backup = decode(&bytes)?;
+    Ok(OfflineSource::Events(
+        backup
+            .commands
+            .into_iter()
+            .flat_map(|c| c.envelope.events.into_iter().map(|e| e.iota))
+            .collect(),
+    ))
+}
+
+/// All original events, in journal order. A snapshot has no recoverable
+/// event prefix. Use [`offline_store`] for inspecting a compressed store.
+pub fn offline_events(path: &Path) -> Result<Vec<pim_core::Iota>> {
+    match offline_source(path)? {
+        OfflineSource::Events(events) => Ok(events),
+        OfflineSource::Edn(file) if file.snapshot.is_none() => Ok(file
+            .commands
+            .into_iter()
+            .flat_map(|command| command.events)
+            .collect()),
+        OfflineSource::Edn(_) => Err(Error::Unsupported(
+            "a snapshot does not carry the original event prefix".into(),
+        )),
+    }
+}
+
+/// Load one offline capture into memory, including snapshot records and clock.
 pub fn offline_store(path: &Path) -> Result<pim_core::Store<pim_core::MemoryJournal>> {
     use pim_core::Journal;
-    let mut journal = pim_core::MemoryJournal::new();
-    for iota in offline_events(path)? {
-        let ns = iota.ns.clone();
-        journal.append(&ns, std::slice::from_ref(&iota))?;
+    let replica = pim_core::ReplicaId::new("offline");
+    match offline_source(path)? {
+        OfflineSource::Edn(file) => crate::edn::replay_file(&file, replica),
+        OfflineSource::Events(events) => {
+            let mut journal = pim_core::MemoryJournal::new();
+            for event in &events {
+                journal.append(&event.ns, std::slice::from_ref(event))?;
+            }
+            pim_core::Store::open(journal, replica)
+        }
     }
-    pim_core::Store::open(journal, pim_core::ReplicaId::new("offline"))
 }
 
 /// The store file of an `edn:` destination, if the resolved store is one.
@@ -110,15 +143,10 @@ fn edn_destination(global: &GlobalArgs, cwd: &Path) -> Result<Option<PathBuf>> {
     })
 }
 
-/// Create a new `edn:` store at `dst` from the graph export at `path`
-/// (ADR 0021, Entering and leaving): the same events with the same command
-/// boundaries, identifiers, actors, replicas and timestamps, under a new
-/// store id. The genesis command and commands without events are not
-/// written. The store file is created whole or not at all, and an existing
-/// destination is `conflict`. The export file is only read.
-/// The export is first checked to reproduce its own recorded heads
-/// ([`verify_roots`]).
-fn import_edn(global: &GlobalArgs, dst: &Path, path: &Path) -> Result<(Value, String)> {
+/// Restore an EDN archive exactly or fork it with a fresh identity. A Ladybug
+/// authority backup always creates a fresh EDN identity after [`verify_roots`]
+/// checks its recorded Git heads.
+fn import_edn(global: &GlobalArgs, dst: &Path, path: &Path, fork: bool) -> Result<(Value, String)> {
     // Refuse an existing destination before reading the export.
     if std::fs::symlink_metadata(dst).is_ok() {
         return Err(Error::Conflict(format!(
@@ -126,7 +154,34 @@ fn import_edn(global: &GlobalArgs, dst: &Path, path: &Path) -> Result<(Value, St
             dst.display()
         )));
     }
-    let backup = decode(&std::fs::read(path)?)?;
+    let bytes = std::fs::read(path)?;
+    if store_file::is_archive(&bytes) {
+        let file = store_file::read_archive(&bytes).map_err(invalid)?;
+        let source_id = file.header.id.clone();
+        let made = crate::edn::import_archive(
+            dst,
+            crate::edn::lock_timeout_from_env()?,
+            global.sidecar_log,
+            file,
+            fork,
+        )?;
+        let action = if fork { "Forked" } else { "Imported" };
+        return Ok((
+            json!({"file": path, "store": StoreUri::Edn(made.path.clone()).to_string(),
+            "source_store_id": source_id, "store_id": made.id, "journal_id": store_file::genesis_head(&made.id),
+            "head": made.head, "commands": made.commands, "events": made.events, "log": made.log.as_str(), "forked": fork}),
+            format!(
+                "{action} {} retained commands ({} events) into {}",
+                made.commands,
+                made.events,
+                made.path.display()
+            ),
+        ));
+    }
+    if fork {
+        return Err(Error::InvalidArgs("--fork does not apply when importing a Ladybug backup into edn:; this import already assigns a new store ID".into()));
+    }
+    let backup = decode(&bytes)?;
     verify_roots(&backup)?;
     let commands: Vec<Vec<pim_core::Iota>> = backup
         .commands
@@ -173,6 +228,13 @@ fn verify_roots(backup: &AuthorityBackup) -> Result<()> {
     Ok(())
 }
 
+fn decode_for_ladybug(bytes: &[u8]) -> Result<AuthorityBackup> {
+    if store_file::is_archive(bytes) {
+        return Err(Error::Unsupported("an EDN store archive can only be imported into edn:; it has no Ladybug command envelopes or Git heads".into()));
+    }
+    decode(bytes)
+}
+
 fn decode(bytes: &[u8]) -> Result<AuthorityBackup> {
     let cst = pim_document::parse(bytes).map_err(invalid)?;
     let [root] = *cst.roots() else {
@@ -210,6 +272,47 @@ fn report(action: &str, backup: &AuthorityBackup, path: &Path) -> (Value, String
 pub fn export(global: &GlobalArgs, cwd: &Path, file: &Path) -> Result<(Value, String)> {
     let path = cwd.join(file);
     pim_document::check_extension(&path).map_err(invalid)?;
+    if let Some(src) = edn_destination(global, cwd)? {
+        crate::edn::check_path(&src)?;
+        let src = std::fs::canonicalize(&src).map_err(|e| {
+            if e.kind() == std::io::ErrorKind::NotFound {
+                Error::NotFound(format!("store edn:{}", src.display()))
+            } else {
+                e.into()
+            }
+        })?;
+        let sidecar = store_file::sidecar_path(&src);
+        // Resolve the output directory as publication does, including symlinks.
+        // Case-insensitive names also alias on common macOS filesystems.
+        if path
+            .file_name()
+            .zip(sidecar.file_name())
+            .is_some_and(|(a, b)| a.eq_ignore_ascii_case(b))
+            && Some(std::fs::canonicalize(path.parent().unwrap_or(cwd))?.as_path()) == src.parent()
+        {
+            return Err(Error::Conflict(format!(
+                "{} is the source store's reserved sidecar",
+                path.display()
+            )));
+        }
+        let file = crate::edn::capture_for_export(&src)?;
+        crate::edn::replay_file(&file, pim_core::ReplicaId::new("export"))?;
+        let text = store_file::print_archive(&file).map_err(|e| invalid(e.message))?;
+        if store_file::read_archive(text.as_bytes()).map_err(invalid)? != file {
+            return Err(invalid("EDN did not preserve the captured store"));
+        }
+        publish(&path, text.as_bytes())?;
+        let commands = file.commands.len();
+        let events: usize = file.commands.iter().map(|c| c.events.len()).sum();
+        return Ok((
+            json!({"file": path, "head": file.head(), "store_id": file.header.id, "journal_id": file.genesis(),
+            "commands": commands, "events": events, "snapshot_seq": file.snapshot.as_ref().map(|s| s.seq)}),
+            format!(
+                "Exported {commands} retained commands ({events} events) at {}",
+                path.display()
+            ),
+        ));
+    }
     let backup = LadybugStore::backup_authority_at(store_path(global, cwd)?)?;
     let mut text =
         print_payload(&serde_json::to_value(&backup).map_err(invalid)?).map_err(invalid)?;
@@ -218,14 +321,18 @@ pub fn export(global: &GlobalArgs, cwd: &Path, file: &Path) -> Result<(Value, St
     if decode(text.as_bytes())? != backup {
         return Err(invalid("EDN did not preserve the authority backup"));
     }
-    write_new_atomic(&path, text.as_bytes()).map_err(|e| match e {
+    publish(&path, text.as_bytes())?;
+    Ok(report("Exported", &backup, &path))
+}
+
+fn publish(path: &Path, bytes: &[u8]) -> Result<()> {
+    write_new_atomic(path, bytes).map_err(|e| match e {
         DocumentError::Core(e) => e,
         DocumentError::Diagnostics(_) if e.code() == "destination_not_empty" => {
             Error::Conflict(e.to_string())
         }
         _ => invalid(e),
-    })?;
-    Ok(report("Exported", &backup, &path))
+    })
 }
 
 /// Restore in private staging, or accept an exact retry against an existing
@@ -237,9 +344,9 @@ pub fn import(global: &GlobalArgs, cwd: &Path, file: &Path) -> Result<(Value, St
     let path = cwd.join(file);
     pim_document::check_extension(&path).map_err(invalid)?;
     if let Some(dst) = edn_destination(global, cwd)? {
-        return import_edn(global, &dst, &path);
+        return import_edn(global, &dst, &path, false);
     }
-    let backup = decode(&std::fs::read(&path)?)?;
+    let backup = decode_for_ladybug(&std::fs::read(&path)?)?;
     let dst = store_path(global, cwd)?;
     match std::fs::symlink_metadata(&dst) {
         Ok(meta) if meta.is_dir() && LadybugStore::backup_authority_at(&dst)? == backup => {}

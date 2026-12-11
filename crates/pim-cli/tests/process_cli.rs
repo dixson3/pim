@@ -351,7 +351,10 @@ fn generic_store_run_with_runtime_validation() {
 fn generic_run() -> (tempfile::TempDir, String, String, String) {
     let dir = tempfile::tempdir().unwrap();
     let d = dir.path();
-    let (v, code) = run_json(Some(d), &["init", "--app", "process"]);
+    let (v, code) = run_json(
+        Some(d),
+        &["--store", "ladybug:store", "init", "--app", "process"],
+    );
     assert_eq!(code, 0, "{v}");
     let q = node(d, "process", &["title=\"Q\""], &["pim-alias:q"]);
     let s0 = node(d, "start-event", &[], &[]);
@@ -644,8 +647,8 @@ fn generic_invalid_rework_and_duplicate_keys() {
     );
 }
 
-/// Two real `pim run claim` processes on one generic (implicit, owner-served
-/// LadybugDB) store: the owner's write transaction serializes them; exactly
+/// Two real `pim run claim` processes share an owner-served LadybugDB
+/// store. The owner's write transaction serializes them. Exactly
 /// one wins, the other gets `conflict`.
 #[test]
 fn generic_ladybug_concurrent_claims_exactly_one_wins() {

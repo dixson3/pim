@@ -72,7 +72,11 @@ pub fn open(locator: &StoreLocator, cwd: &Path, mode: OpenMode) -> Result<Contex
 impl Context {
     /// Resolve and open the store, fold `_config` (codec checked first).
     pub fn open(locator: &StoreLocator, cwd: &Path, mode: OpenMode) -> Result<Context> {
-        let handle = store::open(locator, cwd, mode)?;
+        Self::from_handle(locator, cwd, store::open(locator, cwd, mode)?)
+    }
+
+    /// Fold the configuration and build a context for an already opened store.
+    pub fn from_handle(locator: &StoreLocator, cwd: &Path, handle: StoreHandle) -> Result<Context> {
         let view = with_store!(&handle.opened, s => config::fold(s))?;
         Ok(Context {
             locator: locator.clone(),

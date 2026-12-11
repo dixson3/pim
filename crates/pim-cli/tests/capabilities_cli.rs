@@ -69,13 +69,15 @@ fn backend_entries_state_what_each_backend_does() {
     let m = &v["data"];
     assert_eq!(m, &pim_app::capabilities::manifest());
 
-    // The contract itself is unchanged by the added backend and fields.
     assert_eq!(
         m["contract"],
-        json!({"name": "pim-plan-contract", "version": 2, "compatible": [2]})
+        json!({"name": "pim-plan-contract", "version": 3, "compatible": [3]})
     );
-    let (ok, v) = pim(p, &["capabilities", "--require-contract", "2"]);
+    let (ok, v) = pim(p, &["capabilities", "--require-contract", "3"]);
     assert!(ok, "{v}");
+    let (ok, v) = pim(p, &["capabilities", "--require-contract", "2"]);
+    assert!(!ok, "{v}");
+    assert_eq!(v["error"]["code"], "unsupported");
 
     let backends = m["backends"].as_object().unwrap();
     let names: Vec<&str> = backends.keys().map(String::as_str).collect();
@@ -103,7 +105,17 @@ fn backend_entries_state_what_each_backend_does() {
     assert_eq!(
         backends["edn"],
         json!({"uri": "edn:PATH", "writable": true, "owner": false, "runs": true,
-               "receipts": false, "graph_export": false})
+               "receipts": false, "graph_export": true})
+    );
+    for feature in ["export_restore", "offline_inspection"] {
+        assert_eq!(
+            m["capabilities"][feature]["backends"],
+            json!(["ladybug", "edn"])
+        );
+    }
+    assert_eq!(
+        m["capabilities"]["export_restore"]["owner_reconcile_backends"],
+        json!(["ladybug"])
     );
     // The fields that predate this task keep their values.
     for (name, uri, writable, owner, runs) in [

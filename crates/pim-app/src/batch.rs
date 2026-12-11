@@ -78,7 +78,16 @@ pub struct BatchOp {
 
 /// Parse the JSON array of operations.
 pub fn parse_ops(text: &str) -> Result<Vec<BatchOp>> {
-    let ops: Vec<BatchOp> = serde_json::from_str(text).map_err(|e| {
+    validate_ops(serde_json::from_str(text))
+}
+
+/// Decode operations supplied as plain data by a binding.
+pub fn parse_ops_value(value: Value) -> Result<Vec<BatchOp>> {
+    validate_ops(serde_json::from_value(value))
+}
+
+fn validate_ops(decoded: serde_json::Result<Vec<BatchOp>>) -> Result<Vec<BatchOp>> {
+    let ops = decoded.map_err(|e| {
         Error::InvalidArgs(format!(
             "batch input must be a JSON array of {{verb, args?, by?}}: {e}"
         ))

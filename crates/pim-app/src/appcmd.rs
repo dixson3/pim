@@ -55,7 +55,7 @@ impl Unresolved {
     /// report as itself: a freshness/outcome result (`not_current`,
     /// `command_rejected`, `authority_outcome_unknown`,
     /// `committed_pending`) or a refusal of the store (`unsupported`,
-    /// `duplicate_identity`, `rebuild_required`).
+    /// `duplicate_identity`, `rebuild_required`, `wal_error`, `db_busy`).
     pub fn typed(self) -> Option<Error> {
         match self {
             Unresolved::Store(e)
@@ -65,6 +65,8 @@ impl Unresolved {
                         | Error::CommandOutcome(_)
                         | Error::Unsupported(_)
                         | Error::StoreRefused { .. }
+                        | Error::Wal(_)
+                        | Error::DbBusy(_)
                 ) =>
             {
                 Some(e)
@@ -79,11 +81,29 @@ pub fn resolve_commands_typed(
     global: &GlobalArgs,
     cwd: &Path,
 ) -> std::result::Result<AppSpec, Unresolved> {
-    let ctx = Ctx::open(global, cwd, OpenMode::Existing).map_err(Unresolved::Store)?;
+    let ctx = Ctx::open(global, cwd, OpenMode::ReadOnly).map_err(Unresolved::Store)?;
     let resolved = ctx.resolve(global).map_err(Unresolved::Store)?;
     resolved.spec.ok_or_else(|| {
         Unresolved::Unbound(format!("namespace {} is not bound to an app", resolved.ns))
     })
+}
+
+/// EDN lock mode for a resolved app command. Unknown operations take the writer lock.
+pub fn open_mode(cmd: &CommandSpec, args: &BTreeMap<String, String>) -> OpenMode {
+    let read = cmd.list.is_some()
+        || match cmd.builtin.as_deref() {
+            Some("readiness" | "gate.show") => true,
+            Some("process") => matches!(
+                args.get("op").map(String::as_str),
+                Some("ready" | "show" | "invocations" | "caller" | "rounds")
+            ),
+            _ => false,
+        };
+    if read {
+        OpenMode::ReadOnly
+    } else {
+        OpenMode::Existing
+    }
 }
 
 /// The bound spec of the context's namespace, re-resolved now; the reason

@@ -74,7 +74,12 @@ fn app_verbs_bind_then_run_on_same_handle() {
     let mut pim = open(&store, "work", true);
     pim.init(dir.path().display().to_string(), "issue".into(), None)
         .unwrap();
-    pim.facade().context().locator.namespace = Some("other".into());
+    pim.facade()
+        .call(|cx| {
+            cx.locator.namespace = Some("other".into());
+            Ok(())
+        })
+        .unwrap();
     let e = pim
         .run("create".into(), Some(json!({"title": "t"})), None)
         .unwrap_err();

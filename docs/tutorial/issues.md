@@ -1,9 +1,9 @@
 # Issues: release a draft after approval
 
-Start at the checkout root. Create an isolated store and bind its `work` namespace to the issue app. The setup script enters a new temporary directory and stops its owners on shell exit.
+Start at the checkout root. Create an explicit Ladybug store and bind its `work` namespace to the issue app. The setup script enters a new temporary directory and stops its owners on shell exit.
 
 ```bash
-source docs/tutorial/setup.sh
+source docs/tutorial/setup.sh ladybug
 i() { p --namespace work "$@"; }
 i init --app "$(app_file issue)"
 i prime | jq '.data | keys'

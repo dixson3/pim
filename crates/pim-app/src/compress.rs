@@ -14,7 +14,8 @@ use crate::edn::{self, Compressed};
 use crate::store::{self, GlobalArgs, StoreUri};
 
 /// `pim compress` arguments.
-#[derive(Debug, Clone, Default, clap::Args)]
+#[derive(Debug, Clone, Default, clap::Args, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct CompressArgs {
     /// Store file to compress (default: the resolved store, which must be
     /// an `edn:` store).

@@ -85,7 +85,7 @@ const GLOBAL_OPTIONS: &[(&str, &str)] = &[
     ),
     (
         "--store <ladybug:DIR|ladybug-memory:|edn:PATH|offline:PATH>",
-        "the physical store (default: persistent LadybugDB); edn:PATH keeps the store in one \
+        "the physical store (new projects default to EDN); edn:PATH keeps the store in one \
          EDN file, with no owner",
     ),
     (
@@ -115,8 +115,8 @@ const GLOBAL_OPTIONS: &[(&str, &str)] = &[
 const RESOLUTION_STORE: &[&str] = &[
     "--store",
     ".pim/pim.json `store` (nearest, searching upward)",
-    "the git repository enclosing the cwd -> ladybug:<git-common-dir>/pim/store (shared by its worktrees)",
-    "ladybug:<cwd>/.pim/store",
+    "inside Git: <git-common-dir>/pim (shared by worktrees); outside Git: <cwd>/.pim",
+    "in that directory: an existing LadybugDB store named store, otherwise edn:store.edn",
 ];
 const RESOLUTION_NS: &[&str] = &[
     "--namespace",
@@ -201,7 +201,7 @@ fn summarize(global: &GlobalArgs, cwd: &Path) -> Result<(StoreSummary, Vec<Comma
         open: 0,
         by_kind: BTreeMap::new(),
     };
-    let ctx = match Ctx::open(global, cwd, OpenMode::Existing) {
+    let ctx = match Ctx::open(global, cwd, OpenMode::ReadOnly) {
         Ok(ctx) => ctx,
         Err(Error::NotFound(_)) => return Ok((summary, Vec::new())),
         Err(e) => return Err(e),

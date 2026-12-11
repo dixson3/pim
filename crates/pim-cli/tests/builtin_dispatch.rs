@@ -80,11 +80,11 @@ fn store() -> Seeded {
     let dir = tempfile::tempdir().unwrap();
     let spec = dir.path().join("tasks.toml");
     std::fs::write(&spec, std::fs::read_to_string(ISSUE).unwrap() + COMMANDS).unwrap();
-    ok(dir.path(), &["init"]);
+    ok(dir.path(), &["init", "--store", "ladybug:store"]);
     ok(dir.path(), &["app", "import", spec.to_str().unwrap()]);
     ok(dir.path(), &["app", "bind", "work", "issue"]);
 
-    let ids = support::with_session(&support::project_store(dir.path()), "seed", |s| {
+    let ids = support::with_session(&dir.path().join("store"), "seed", |s| {
         let ns = Namespace::new("work");
         let t = |x: &str| Props::from([("title".to_string(), json!(x))]);
         let g = GateSpec::single(Condition::approver("release-bot"));

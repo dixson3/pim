@@ -44,7 +44,6 @@ fn app_dsn_roundtrips_and_never_overwrites() {
             "invalid_args"
         );
     }
-    support::stop_owner(&cwd.join(".pim/store"));
 }
 
 #[test]

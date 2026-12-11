@@ -67,18 +67,7 @@ check_envelope "$status_json" true
 echo "smoke: status ok ($((t1 - t0)) ms): $status_json"
 
 tmp="$(mktemp -d)"
-# The issue loop's implicit LadybugDB store is served by an auto-started
-# per-store owner: give it private (short-path) runtime/state directories,
-# a short idle timeout, and stop it at exit.
-ort="$(mktemp -d /tmp/pimsm.XXXXXX)"
-export PIM_OWNER_RUNTIME_DIR="$ort/rt" PIM_OWNER_STATE_DIR="$ort/st" PIM_OWNER_IDLE_TIMEOUT_MS=5000
-cleanup() {
-  if [ -d "$tmp/loop/.pim/store" ]; then
-    "$pim" --json owner stop --store-dir "$tmp/loop/.pim/store" >/dev/null 2>&1 || true
-  fi
-  rm -rf "$tmp" "$ort"
-}
-trap cleanup EXIT
+trap 'rm -rf "$tmp"' EXIT
 prime_json="$(cd "$tmp" && "$pim" --json prime)" || fail "pim --json prime exited $?"
 check_envelope "$prime_json" true
 echo "smoke: prime ok"
@@ -100,8 +89,7 @@ field() {
   fi
 }
 
-# The issue loop, in a store nothing else touches (no git repo: the implicit
-# project-local LadybugDB store `.pim/store`).
+# The issue loop uses a private, project-local EDN store outside Git.
 store="$tmp/loop"
 mkdir -p "$store"
 run() { (cd "$store" && "$pim" --json "$@") || fail "pim $* exited $?"; }

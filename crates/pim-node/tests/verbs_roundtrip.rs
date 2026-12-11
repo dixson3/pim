@@ -88,8 +88,7 @@ fn verbs_roundtrip_on(store: &str) {
         assert!(v["namespaces"].is_array(), "{v}");
         let fresh = pim
             .facade()
-            .context()
-            .new_session("fresh", Some("tester".into()))
+            .call(|cx| cx.new_session("fresh", Some("tester".into())))
             .unwrap();
         (fresh, a)
     };

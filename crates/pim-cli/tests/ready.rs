@@ -23,10 +23,20 @@ fn pim(cwd: &Path, args: &[&str]) -> (Option<i32>, String) {
 /// `pim init --app issue` in `dir`, then seed: blocker, blocked (blocks
 /// blocker) and an `await:human` gate. Returns the three ids.
 fn seeded(dir: &Path) -> [String; 3] {
-    let (code, out) = pim(dir, &["--json", "init", "--app", "issue"]);
+    let (code, out) = pim(
+        dir,
+        &[
+            "--json",
+            "init",
+            "--app",
+            "issue",
+            "--store",
+            "ladybug:store",
+        ],
+    );
     assert_eq!(code, Some(0), "{out}");
     let spec = AppSpec::load(APP).unwrap();
-    support::with_session(&support::project_store(dir), "seed", |s| {
+    support::with_session(&dir.join("store"), "seed", |s| {
         s.set_appspec(Some(spec));
         let ns = Namespace::new("local");
         let t = |x: &str| Props::from([("title".to_string(), json!(x))]);

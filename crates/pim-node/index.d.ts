@@ -20,13 +20,13 @@ export declare class Pim {
   /**
    * Open `store` (`ladybug:DIR` = persistent, owner-served;
    * `ladybug-memory:` = owned by this handle; `edn:PATH` = a store kept
-   * in the EDN file PATH, locked by this handle until it is dropped;
+   * in the EDN file PATH, opened per call;
    * `offline:PATH` = read-only;
-   * `""` = discover from `cwd`) on `namespace` (default: the store's
+   * omitted or `""` = discover from `cwd`) on `namespace` (default: the store's
    * default namespace). A persistent store auto-starts the package's
    * bundled, verified owner when none is live.
    */
-  static open(store: string, namespace?: string | undefined | null, opts?: OpenOptions | undefined | null): Pim
+  static open(store?: string | undefined | null, namespace?: string | undefined | null, opts?: OpenOptions | undefined | null): Pim
   /**
    * The durable receipt of the last mutating command this handle
    * committed on a journal-authority store: `{status:
@@ -49,6 +49,8 @@ export declare class Pim {
   lastError(): any | null
   /** The store URI (the envelope `store` field). */
   get storeUri(): string
+  batch(ops: Array<{ verb: string, args?: Record<string, unknown>, by?: string }>): any
+  compress(args?: { path?: string, log?: 'inline' | 'sidecar' }): any
   /**
    * `pim init --app <app>` in `dir`: import the app, bind the handle's
    * namespace and make it the default. Writes `dir/.pim/pim.json` only when
@@ -126,6 +128,7 @@ export declare class PimStore {
    * `"local"`.
    */
   static open(path: string, replica?: string | undefined | null, namespace?: string | undefined | null): PimStore
+  close(): void
   /** The default namespace of this handle. */
   get namespace(): string
   /** Backend name (`ladybug`). */
@@ -182,4 +185,6 @@ export interface OpenOptions {
   replica?: string
   /** Create the store if it is missing (else a missing store is `not_found`). */
   create?: boolean
+  sidecarLog?: boolean
+  compressOnClose?: boolean
 }

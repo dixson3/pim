@@ -8,8 +8,14 @@ The Node.js binding uses napi-rs. `Pim` exposes app commands and `PimStore` prov
 |---|---|
 | `ladybug:DIR` (high-level `Pim`), or a directory path / `ladybug:DIR` (low-level store) | persistent LadybugDB store, always reached through its **per-store owner** process (private Unix socket, protocol v3). Several handles, processes and the CLI share one owner per store; each handle has its own writer replica and actor; reads are current (owner-coherent). |
 | `ladybug-memory:` (`Pim`), `":memory:"` (low-level) | memory-only LadybugDB store owned by the handle; no owner, no durability. |
-| `offline:PATH` (`Pim`) | read-only inspection of a graph export file or a stopped store directory; every write is refused. |
-| `edn:PATH` (`Pim`) | store kept in the EDN file `PATH` (ADR 0021); no owner, no command receipt (`lastCommand` stays empty), no `graph export`. The handle holds the store's exclusive lock until it is dropped, so other clients get `db_busy` meanwhile. `--sidecar-log`, `--compress-on-close` and `pim compress` are CLI only. |
+| `offline:PATH` (`Pim`) | read-only inspection of a graph export, live EDN store file or Ladybug store directory. |
+| `edn:PATH` (`Pim`) | Each call opens the file for the duration of the operation. `Pim.open` accepts `sidecarLog` and `compressOnClose`. Use `pim.batch(ops)` for an atomic write and `pim.compress({log: 'inline'})` to compact the store. `lastCommand` stays empty. |
+
+`Pim.open()` discovers the store from the process working directory. To create a missing store in a particular directory, use `Pim.open(undefined, undefined, { cwd, create: true })`. An empty store string also requests discovery.
+
+An explicit URI takes precedence over the nearest `.pim/pim.json` store setting. Without either, new projects use `.pim/store.edn` outside Git or `<git-common-dir>/pim/store.edn` inside Git, shared by linked worktrees. An existing Ladybug `store` at the same location takes precedence even when `store.edn` also exists.
+
+The capability manifest reports consumer contract version 3 and `compatible: [3]`.
 
 The retired `git:` scheme is refused with `unsupported` before anything is opened or created; there is no fallback store.
 

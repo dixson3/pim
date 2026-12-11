@@ -632,6 +632,60 @@ pub fn print_store_file(
     Ok(out)
 }
 
+/// Prefix of the canonical EDN archive preamble. Its digest covers the exact
+/// bytes of the self-contained store file following the first newline.
+const ARCHIVE_PREFIX: &str = "(pim {:format :pim/store-archive ";
+
+fn archive_header(body: &[u8]) -> String {
+    format!(
+        "{ARCHIVE_PREFIX}:version 1 :sha256 \"{:x}\"}})",
+        Sha256::digest(body)
+    )
+}
+
+/// Does the file declare an EDN store archive?
+pub fn is_archive(bytes: &[u8]) -> bool {
+    bytes.starts_with(ARCHIVE_PREFIX.as_bytes())
+}
+
+/// Print an archive from the captured store and its retained commands.
+pub fn print_archive(file: &StoreFile) -> Result<String, FormError> {
+    let body = file.print()?;
+    Ok(format!("{}\n{body}", archive_header(body.as_bytes())))
+}
+
+/// Read an immutable export. A missing or partial last command is an error,
+/// even when the remaining bytes would constitute a valid live store.
+pub fn read_archive(bytes: &[u8]) -> Result<StoreFile, StoreFileError> {
+    let end = bytes.iter().position(|&b| b == b'\n').ok_or_else(|| {
+        file_error(
+            Defect::MissingHeader,
+            FileKind::Store,
+            0,
+            "missing archive header",
+        )
+    })?;
+    let body = &bytes[end + 1..];
+    if archive_header(body).as_bytes() != &bytes[..end] {
+        return Err(file_error(
+            Defect::BadDigest,
+            FileKind::Store,
+            0,
+            "invalid archive header, version or content checksum",
+        ));
+    }
+    let file = read_store_file(body)?;
+    if file.tail != Tail::Clean {
+        return Err(file_error(
+            Defect::InvalidForm,
+            FileKind::Store,
+            bytes.len(),
+            "an archive must end with a complete newline-terminated form",
+        ));
+    }
+    Ok(file)
+}
+
 /// A whole sidecar log. Not validated; read it back with [`read_sidecar`].
 pub fn print_sidecar(header: &LogHeader, commands: &[Command]) -> Result<String, FormError> {
     let mut out = print_log_header(header);

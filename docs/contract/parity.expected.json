@@ -9,7 +9,7 @@
     "ok": true,
     "values": {
       "contract.name": "pim-plan-contract",
-      "contract.version": 2,
+      "contract.version": 3,
       "format": "pim-capabilities"
     }
   },
@@ -201,11 +201,11 @@
     "values": {}
   },
   {
-    "name": "crash during round 2",
+    "name": "disconnect during round 2",
     "ok": true
   },
   {
-    "name": "resume round 2 after the crash",
+    "name": "resume round 2 after reconnect",
     "ok": true,
     "values": {
       "action": "resumed"
@@ -220,7 +220,7 @@
     }
   },
   {
-    "name": "crash after the acknowledgement was lost",
+    "name": "disconnect after the acknowledgement was lost",
     "ok": true
   },
   {

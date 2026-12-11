@@ -194,7 +194,13 @@ Only the final line can be torn, and only when it has no newline. A complete, va
 
 ## Full-store graph backup
 
-`pim graph export file:graph.edn` writes one top-level EDN map with string keys. `graph import` and the read-only `offline:` store reader consume this format. An `edn:` destination of `graph import` turns it into a store file of the format above. The map's `"format"` is `"pim-authority-backup"` and `"version"` is integer `1`. `"store_id"` and `"journal_id"` identify the source. `"head"` contains `"sequence"` and `"id"` for the captured journal head. `"commands"` is an ordered vector of records, each holding `"head"` and the exact `"envelope"` with command identity, events, clocks and receipt information. The chain starts at genesis, advances without gaps and ends at the captured head. Unknown backup fields are rejected. Document-reader size and representation limits apply to export as well as import. [Graph commands](../../crates/pim-app/src/graph.rs) · [Backup schema](../../crates/pim-ladybug/src/store/authority.rs) · [Envelope fields](../../crates/pim-core/src/authority.rs) · [Import and fork examples](README.md#file-dsns-and-graph-interchange)
+For an EDN store, `pim graph export file:graph.edn` writes this first line followed by the complete inline store representation. `HASH` is the lowercase hexadecimal SHA-256 of every byte after the first newline, including the final newline. The body preserves the store UUID, any snapshot, and the retained command chain from both the store file and its sidecar. `offline:` verifies the archive independently of neighboring files. `graph import` restores the verified body to a fresh EDN destination.
+
+```text
+(pim {:format :pim/store-archive :version 1 :sha256 HASH})
+```
+
+For a Ladybug store, the same command writes one top-level EDN map with string keys. `graph import` and the read-only `offline:` store reader consume this format. An `edn:` destination of `graph import` turns it into a store file of the format above. The map's `"format"` is `"pim-authority-backup"` and `"version"` is integer `1`. `"store_id"` and `"journal_id"` identify the source. `"head"` contains `"sequence"` and `"id"` for the captured journal head. `"commands"` is an ordered vector of records, each holding `"head"` and the exact `"envelope"` with command identity, events, clocks and receipt information. The chain starts at genesis, advances without gaps and ends at the captured head. Unknown backup fields are rejected. Document-reader size and representation limits apply to export as well as import. [Graph commands](../../crates/pim-app/src/graph.rs) · [Backup schema](../../crates/pim-ladybug/src/store/authority.rs) · [Envelope fields](../../crates/pim-core/src/authority.rs) · [Import and fork examples](README.md#file-dsns-and-graph-interchange)
 
 ## Validate a file
 

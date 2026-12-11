@@ -8,7 +8,7 @@
 //! (`LadybugStore::journal_head_at` / `journal_history_at`), never the
 //! CLI's own report or the derived native graph:
 //!
-//! * the default `ladybug:` store is a journal-authority store; each
+//! * a new `ladybug:` store uses journal authority; each
 //!   mutating command's success envelope carries its durable receipt
 //!   (`command`) naming exactly the authority head it published; reads
 //!   carry none; concurrent CLI processes get distinct, gap-free heads;
@@ -245,12 +245,12 @@ fn project(env: &Env, name: &str) -> (PathBuf, PathBuf) {
 
 // ---- default format and receipts -----------------------------------------------
 
-/// The default store is a journal-authority store. Every mutating command
+/// A new LadybugDB store uses journal authority. Every mutating command
 /// reports a receipt naming exactly the head it published (one sequence
 /// step, envelope with the same command id in the independently read
 /// history); reads report none and publish nothing.
 #[test]
-fn default_store_commands_report_their_authority_head() {
+fn ladybug_commands_report_their_authority_head() {
     let env = Env::new();
     let (proj, st) = project(&env, "s1");
     assert!(LadybugStore::is_journal_store(&st));

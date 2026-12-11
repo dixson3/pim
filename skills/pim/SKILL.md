@@ -15,7 +15,11 @@ Use `--json` on every invocation. Check `ok` before reading `data`. On failure, 
 
 ## Stores and namespaces
 
-Select a persistent store with `--store ladybug:DIR`. Persistent clients share the store's owner process. Select a store kept in one EDN file with `--store edn:PATH`; it has no owner, each command locks the file, and a busy file fails with `db_busy`. On an `edn:` store, `--sidecar-log` journals a command and every later one to `NAME-log.edn`, `pim compress [PATH]` rewrites the file as its current state and drops its history, and `--compress-on-close` does that after each successful command. An `edn:` store returns no command receipt and refuses `graph export`. Use `--namespace NS` to select an app instance within the same store. `pim --json namespace list` shows available namespaces. `pim --json app list` shows installed apps. `pim --json app bind NS NAME` binds an installed app to a namespace.
+`--store` takes precedence over the nearest `.pim/pim.json` `store` setting. With neither, discovery uses `edn:<git-common-dir>/pim/store.edn` in Git or `edn:<cwd>/.pim/store.edn` elsewhere. An existing Ladybug directory named `store` beside `store.edn` wins even when both exist. Outside Git, `init` records `edn:.pim/store.edn` for the new default. Inside Git, worktrees share the discovered store.
+
+EDN journals inline by default. Local readers share an advisory lock and concurrent writers serialize their commits. High-level bindings acquire access per call. `--sidecar-log` sends this and later commands to `NAME-log.edn`. `pim compress` replaces retained history with the current state and `--compress-on-close` does this after each successful command. `graph export` captures the snapshot and all retained commands, including the sidecar. Select `--store ladybug:DIR` when you need an owner or durable command receipts.
+
+Use `--namespace NS` to select an app instance within the same store. `pim --json namespace list` shows available namespaces. `pim --json app list` shows installed apps. `pim --json app bind NS NAME` binds an installed app to a namespace.
 
 ## Common operations
 
@@ -31,7 +35,7 @@ Guard an issue's completion with `pim node guard enable ID`, then seal its requi
 
 ## Check the contract
 
-Run `pim --json capabilities --require-contract 2 --require attempt_identity` before relying on a feature. A guarded issue accepts invocations only under its sealed plan. Retry a failed hook with `run invoke ... --retry --expect-attempt N`, never with a new plan. Submit results with `run complete OCC --attempt ID`. Replaying the same result returns the same `ack` with `replayed: true`. A different result fails with `result_conflict`, and a superseded attempt fails with `stale_attempt`. Use `--store offline:EXPORT.edn` to read an export without an owner. Use `graph import FILE --fork` to make a same-host copy with a fresh identity. Use `pim --store edn:NEW.edn graph import FILE` to turn an export into a new `edn:` store.
+Run `pim --json capabilities --require-contract 3 --require attempt_identity` before relying on a feature. A guarded issue accepts invocations only under its sealed plan. Retry a failed hook with `run invoke ... --retry --expect-attempt N`, never with a new plan. Submit results with `run complete OCC --attempt ID`. Replaying the same result returns the same `ack` with `replayed: true`. A different result fails with `result_conflict`, and a superseded attempt fails with `stale_attempt`. Use `--store offline:EXPORT.edn` to read an export without an owner. Use `graph import FILE --fork` to make a same-host copy with a fresh identity. Use `pim --store edn:NEW.edn graph import FILE` to turn an export into a new `edn:` store.
 
 ## Work with graph files
 
