@@ -1,0 +1,10 @@
+(pim {:format :pim/document :version 1 :role :definition :id "issue-70-default-edn"}
+  (namespace work {:app issue}
+    (epic delivery {:title "Make EDN the default store (PIM #70)" :description "Build on the EDN export and locking support in #71 while preserving access to existing stores."})
+    (issue discovery {:title "Select and initialize the project store" :acceptance "Explicit and configured URIs retain precedence. At the Git common directory or local .pim directory, an existing store entry selects Ladybug even when store.edn exists. Otherwise select store.edn and initialize inline. Preserve legacy data guards and read-only discovery. Record a portable local URI outside Git."})
+    (issue clients {:title "Use the shared rule from all clients" :acceptance "CLI, Node and Python open the same default, preserve explicit locators and reopen persisted data. Worktrees share their default. Owner-specific operations retain explicit Ladybug coverage."})
+    (issue contract {:title "Publish contract v3 and update guidance" :acceptance "Manifest and parity checks serve v3. ADRs, help, skill and tutorials describe precedence, inline logging, locking and EDN capabilities."})
+    (issue verify {:title "Verify discovery and compatibility" :acceptance "Run discovery, CLI, binding, tutorial and workspace checks against temporary stores. Record results and any outstanding failures."})
+    (contains c1 delivery discovery) (contains c2 delivery clients)
+    (contains c3 delivery contract) (contains c4 delivery verify)
+    (depends-on d1 clients discovery) (depends-on d2 verify clients) (depends-on d3 verify contract)))
