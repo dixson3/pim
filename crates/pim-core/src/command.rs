@@ -65,6 +65,8 @@ impl<J: crate::Journal> CommandStore for crate::Store<J> {
     }
 
     fn journal_namespaces(&self) -> Result<Vec<Namespace>> {
-        self.journal().namespaces()
+        // A store opened from recorded state reports the namespaces of
+        // that state too: their events are no longer in the journal.
+        crate::Store::namespaces(self)
     }
 }

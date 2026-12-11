@@ -24,6 +24,10 @@
 //!   a [`NodeRecord`] (visible [`Node`] + complete hidden
 //!   [`NodeMergeState`]); [`Projection`] is the in-memory reference built on
 //!   it.
+//! * **Recorded state can stand in for history.** A store exports its
+//!   complete reducer state ([`BaseState`]: every [`NodeRecord`] and the
+//!   clock) and [`Store::open_with_base`] opens from it, replaying only
+//!   the events written since.
 //! * **Refs are pointers.** An [`ExternalRef`] is an opaque pointer; core
 //!   never resolves it.
 //!
@@ -34,7 +38,8 @@
 //! Module layout: [`ids`] (identifier newtypes), [`model`] (iotas, ops and
 //! the materialized types), [`merge`] (merge policies and the in-memory
 //! materializer), [`journal`] (the append-only log trait), [`read`] (the
-//! fallible graph-read boundary), [`txn`] (complete-command transactions),
+//! fallible graph-read boundary), [`record`] (the serialized reducer
+//! state), [`txn`] (complete-command transactions),
 //! [`store`] (the journal + projection + clock facade), [`appspec`]
 //! (declarative memory-app specs enforced at apply time), [`error`].
 
@@ -48,6 +53,7 @@ pub mod journal;
 pub mod merge;
 pub mod model;
 pub mod read;
+pub mod record;
 pub mod store;
 pub mod trigger;
 pub mod txn;
@@ -69,6 +75,7 @@ pub use merge::{
 };
 pub use model::{Comment, Edge, ExternalRef, Iota, Node, Op, Props, RefKind, Stamp};
 pub use read::GraphRead;
+pub use record::{BaseState, RecordForm};
 pub use store::{ApplyReport, Clock, Mutation, Store, admit, build_iota};
 pub use trigger::{Event, EventKind, TriggerFailure, TriggerId, TriggerLimits};
 pub use txn::{CommitReport, SavepointId, Transactional};

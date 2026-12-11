@@ -2,23 +2,29 @@
 //! with transactional [`Store::apply`] and complete-command transactions
 //! ([`Transactional`]).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::appspec::AppSpec;
+use crate::authority::ClockState;
 use crate::ids::{ActorId, EdgeId, Namespace, NodeId, RefId, ReplicaId};
 use crate::journal::Journal;
 use crate::merge::{Materializer, MergeTable, NodeRecord, Projection};
 use crate::model::{Edge, ExternalRef, Iota, Node, Op, Props, RefKind};
 use crate::read::GraphRead;
+use crate::record::BaseState;
 use crate::txn::{CommitReport, SavepointId, Transactional};
 use crate::{Error, Result};
 
-/// Lamport clock bound to one replica.
+/// Lamport clock bound to one replica: the store-wide high-water mark and,
+/// beside it, the high-water mark of each namespace that has been written.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Clock {
     replica: ReplicaId,
     lamport: u64,
+    /// Highest lamport of any event in each namespace. Not derivable from
+    /// reducer records, which keep only the stamps that won.
+    namespaces: BTreeMap<Namespace, u64>,
 }
 
 impl Clock {
@@ -27,6 +33,7 @@ impl Clock {
         Clock {
             replica,
             lamport: 0,
+            namespaces: BTreeMap::new(),
         }
     }
 
@@ -49,6 +56,39 @@ impl Clock {
     /// Advance past an observed lamport value.
     pub fn observe(&mut self, lamport: u64) {
         self.lamport = self.lamport.max(lamport);
+    }
+
+    /// Advance past the lamport value of an event in `ns`: the namespace's
+    /// high-water mark and the store-wide one.
+    pub fn observe_in(&mut self, ns: &Namespace, lamport: u64) {
+        self.observe(lamport);
+        match self.namespaces.get_mut(ns) {
+            Some(cur) => *cur = (*cur).max(lamport),
+            None => {
+                self.namespaces.insert(ns.clone(), lamport);
+            }
+        }
+    }
+
+    /// High-water mark of `ns`, if any event has been written in it.
+    pub fn namespace_lamport(&self, ns: &Namespace) -> Option<u64> {
+        self.namespaces.get(ns).copied()
+    }
+
+    /// The exportable clock: store-wide and per-namespace high-water marks.
+    pub fn state(&self) -> ClockState {
+        ClockState {
+            lamport: self.lamport,
+            namespaces: self.namespaces.clone(),
+        }
+    }
+
+    /// Advance past every value of an exported clock.
+    pub fn observe_state(&mut self, state: &ClockState) {
+        self.observe(state.lamport);
+        for (ns, lamport) in &state.namespaces {
+            self.observe_in(ns, *lamport);
+        }
     }
 }
 
@@ -161,6 +201,17 @@ pub struct Store<J: Journal> {
     pub(crate) triggers: crate::trigger::Triggers<J>,
     /// The active transaction, if any.
     txn: Option<TxnState>,
+    /// Recorded state the store was opened from, if any (see
+    /// [`Store::open_with_base`]). The journal holds only later events.
+    base: Option<Base>,
+}
+
+/// The state a store was opened from: what [`Store::rebuild`] starts from
+/// instead of nothing.
+struct Base {
+    projection: Projection,
+    clock: ClockState,
+    namespaces: BTreeSet<Namespace>,
 }
 
 /// Snapshot of the working state at `begin` or a savepoint.
@@ -223,6 +274,7 @@ impl<J: Journal> Store<J> {
             blocking_edge_types: BTreeSet::from(["blocks".to_string()]),
             triggers: crate::trigger::Triggers::default(),
             txn: None,
+            base: None,
         }
     }
 
@@ -231,6 +283,74 @@ impl<J: Journal> Store<J> {
         let mut store = Self::new(journal, replica);
         store.rebuild()?;
         Ok(store)
+    }
+
+    /// Open a store from recorded state and then replay `journal` on top
+    /// of it (ADR 0021). `base` stands for the history that produced it:
+    /// `journal` holds only the events written after it.
+    ///
+    /// The store keeps the base. [`Store::rebuild`] starts from the base
+    /// records and clock instead of nothing, and
+    /// [`CommandStore::journal_namespaces`](crate::CommandStore::journal_namespaces)
+    /// reports the base's namespaces along with the journal's. With the
+    /// same `replica`, such a store issues the same stamps and identifiers
+    /// as the store the base was exported from.
+    ///
+    /// `invalid_args` if `base` fails [`BaseState::check`].
+    pub fn open_with_base(journal: J, replica: ReplicaId, base: BaseState) -> Result<Self> {
+        let mut store = Self::new(journal, replica).with_base(base)?;
+        store.rebuild()?;
+        Ok(store)
+    }
+
+    /// Install recorded state as this store's base without reading the
+    /// journal: the working state becomes exactly `base`. Call
+    /// [`Store::rebuild`] to fold the journal on top (as
+    /// [`Store::open_with_base`] does). Only for a store that has not been
+    /// written or rebuilt.
+    pub fn with_base(mut self, base: BaseState) -> Result<Self> {
+        base.check()?;
+        if self.txn.is_some() || self.base.is_some() || self.projection.records().next().is_some() {
+            return Err(Error::Conflict(
+                "a base can only be installed on a store with no state".into(),
+            ));
+        }
+        let namespaces = base.namespaces();
+        let BaseState { records, clock } = base;
+        let projection = Projection::from_records(records);
+        self.projection = projection.clone();
+        self.clock.observe_state(&clock);
+        self.base = Some(Base {
+            projection,
+            clock,
+            namespaces,
+        });
+        Ok(self)
+    }
+
+    /// Every reducer record and the clock of the committed state: what
+    /// [`Store::open_with_base`] takes. Records are in node id order and
+    /// include tombstoned nodes and records that have no create yet.
+    /// Writes of an active transaction are not included.
+    pub fn base_state(&self) -> BaseState {
+        let (projection, clock) = match &self.txn {
+            Some(t) => (&t.base.projection, &t.base.clock),
+            None => (&self.projection, &self.clock),
+        };
+        BaseState {
+            records: projection.records().cloned().collect(),
+            clock: clock.state(),
+        }
+    }
+
+    /// Namespaces that hold state: those of the journal and, for a store
+    /// opened from recorded state, those of its base. Sorted.
+    pub fn namespaces(&self) -> Result<Vec<Namespace>> {
+        let mut all: BTreeSet<Namespace> = self.journal.namespaces()?.into_iter().collect();
+        if let Some(base) = &self.base {
+            all.extend(base.namespaces.iter().cloned());
+        }
+        Ok(all.into_iter().collect())
     }
 
     /// Replace the merge table (takes effect for future folds / rebuilds).
@@ -325,7 +445,12 @@ impl<J: Journal> Store<J> {
     }
 
     /// Clear the projection and re-fold every namespace from the journal.
-    /// The clock is advanced past every replayed lamport.
+    /// The clock is advanced past every replayed lamport, store-wide and
+    /// in the event's namespace.
+    ///
+    /// A store opened from recorded state ([`Store::open_with_base`])
+    /// starts from its base records and clock instead of nothing, so a
+    /// rebuild never loses them.
     ///
     /// Inside a transaction this is a catch-up of the committed journal and
     /// is only allowed before the transaction has written anything (it
@@ -338,16 +463,22 @@ impl<J: Journal> Store<J> {
                 "cannot rebuild inside a transaction that has pending writes".into(),
             ));
         }
-        let mut fresh = Projection::new();
-        let mut max_lamport = 0;
+        let mut clock = self.clock.clone();
+        let mut fresh = match &self.base {
+            Some(base) => {
+                clock.observe_state(&base.clock);
+                base.projection.clone()
+            }
+            None => Projection::new(),
+        };
         for ns in self.journal.namespaces()? {
             for iota in self.journal.replay(&ns)? {
-                max_lamport = max_lamport.max(iota.lamport);
+                clock.observe_in(&iota.ns, iota.lamport);
                 fresh.fold(&iota, &self.policy);
             }
         }
         self.projection = fresh;
-        self.clock.observe(max_lamport);
+        self.clock = clock;
         if let Some(t) = &mut self.txn {
             t.base.projection = self.projection.clone();
             t.base.clock = self.clock.clone();
@@ -417,6 +548,7 @@ impl<J: Journal> Store<J> {
                 spec.prepare_op(&mut m.op);
             }
             let iota = self.build_iota(ns, &mut clock, m)?;
+            clock.observe_in(ns, iota.lamport);
             admit(
                 &scratch,
                 &self.blocking_edge_types,

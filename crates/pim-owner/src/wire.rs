@@ -6,14 +6,11 @@
 //! must be [`Request::Hello`]; the owner answers with [`Welcome`] or an
 //! error and closes.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::io::{ErrorKind, Read, Write};
 use std::time::{Duration, Instant};
 
-use pim_core::merge::NodeMergeState;
-use pim_core::{
-    ActorId, AppSpec, EdgeId, Mutation, Namespace, Node, NodeId, NodeRecord, Op, RefId, Stamp,
-};
+use pim_core::{ActorId, AppSpec, Mutation, Namespace, NodeId, Op};
 use serde::{Deserialize, Serialize};
 
 use crate::error::{OwnerError, Result};
@@ -492,55 +489,8 @@ impl Reply {
 }
 
 /// A complete reducer record on the wire (maps keyed by non-string types
-/// become lists).
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct WireRecord {
-    pub node: Node,
-    pub created: Option<Stamp>,
-    pub field_stamps: BTreeMap<String, Stamp>,
-    pub status_stamp: Option<Stamp>,
-    pub labels: BTreeMap<String, (Stamp, bool)>,
-    pub edges: Vec<(EdgeId, Stamp, bool)>,
-    pub refs: Vec<(RefId, Stamp, bool)>,
-    pub comments: Vec<Stamp>,
-    pub gates: Vec<(Stamp, ActorId)>,
-}
-
-impl From<NodeRecord> for WireRecord {
-    fn from(r: NodeRecord) -> Self {
-        let s = r.state;
-        WireRecord {
-            node: r.node,
-            created: s.created,
-            field_stamps: s.field_stamps,
-            status_stamp: s.status_stamp,
-            labels: s.labels,
-            edges: s.edges.into_iter().map(|(k, (st, l))| (k, st, l)).collect(),
-            refs: s.refs.into_iter().map(|(k, (st, l))| (k, st, l)).collect(),
-            comments: s.comments.into_iter().collect(),
-            gates: s.gates.into_iter().collect(),
-        }
-    }
-}
-
-impl From<WireRecord> for NodeRecord {
-    fn from(w: WireRecord) -> Self {
-        NodeRecord {
-            node: w.node,
-            state: NodeMergeState {
-                created: w.created,
-                field_stamps: w.field_stamps,
-                status_stamp: w.status_stamp,
-                labels: w.labels,
-                edges: w.edges.into_iter().map(|(k, st, l)| (k, (st, l))).collect(),
-                refs: w.refs.into_iter().map(|(k, st, l)| (k, (st, l))).collect(),
-                comments: w.comments.into_iter().collect(),
-                gates: w.gates.into_iter().collect(),
-            },
-        }
-    }
-}
+/// become lists): the record form `pim-core` defines.
+pub use pim_core::RecordForm as WireRecord;
 
 /// A commit report on the wire.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
