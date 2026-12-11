@@ -13,8 +13,8 @@ Author: James Dixson (dixson3). MIT.
 Install the matching Chromium once with
     uv run --with playwright==1.66.0 playwright install chromium --only-shell
 
-Only the input HTML is copied into the offline browser's directory. Relative
-citations are checked against the source tree. Remote citations are not fetched.
+Only the input HTML is copied into the offline browser's directory. The library,
+its links and chapter history must work from that copy. Remote citations are not fetched.
 """
 
 import argparse
@@ -41,6 +41,16 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_GUIDE = ROOT / "docs/overview/index.html"
 NONEMPTY = re.compile(r"\S")
 TIMEOUT = 5_000
+CHAPTER_SOURCES = {
+    'docs/overview/walkthrough.md': 'walkthrough',
+    'docs/architecture.md': 'architecture',
+    'docs/adr/README.md': 'decisions',
+    'docs/overview/scope.md': 'scope',
+}
+
+
+def library_id(path: str) -> str:
+    return 'doc-' + path.removesuffix('.md').replace('/', '-').lower()
 
 
 def require(condition: bool, message: str) -> None:
@@ -65,6 +75,13 @@ def check_links(document: Page | Frame, source: Path) -> None:
         require(bool(href and link["url"]), f"Empty or malformed link {href!r}")
         url = urlsplit(link["url"])
         if url.scheme in {"http", "https", "mailto", "tel"}:
+            if url.hostname == 'github.com':
+                match = re.fullmatch(r'/dixson3/pim/(?:blob|tree)/[^/]+/(.+\.md)', unquote(url.path))
+                if match:
+                    path = match[1]
+                    require(not (path.startswith(('docs/', 'skills/pim/')) or path == 'README.md'
+                                 or path.endswith('/README.md')),
+                            f'Documentation link leaves the offline reader: {href!r}')
             continue
         require(url.scheme == "file", f"Unsupported link {href!r}")
         require(not urlsplit(href).scheme and not href.startswith("/"),
@@ -73,6 +90,7 @@ def check_links(document: Page | Frame, source: Path) -> None:
         if path == source:
             require(link["found"], f"Missing fragment target for {href!r}")
         else:
+            require(path.suffix.lower() != '.md', f'Markdown link leaves the offline reader: {href!r}')
             require(path.is_file(), f"Broken local link {href!r} ({path})")
 
 
@@ -188,7 +206,7 @@ def check_tablist(page: Page, tablist: Locator, source: Path,
         expect(tabs[i]).to_be_focused()
         check_layout(page, panel, width)
         audit(page, axe, f'Panel {panel.get_attribute("id")}', issues)
-        for embed in panel.locator('iframe[srcdoc]').all():
+        for embed in panel.locator('iframe[srcdoc]:visible').all():
             check_diagram(embed, source, axe, issues)
             diagrams += 1
         # A diagram interaction can move focus into its browsing context.
@@ -198,6 +216,104 @@ def check_tablist(page: Page, tablist: Locator, source: Path,
             tab.tap()
             state(i)
     return diagrams
+
+
+def check_reading_width(article: Locator) -> None:
+    """Wide examples must fit, wrap, or scroll within the article on a phone."""
+    problems = article.locator('table, pre').evaluate_all('''elements => elements.flatMap(el => {
+        const page = document.documentElement;
+        for (let box = el; box && box !== page; box = box.parentElement) {
+            const overflow = getComputedStyle(box).overflowX;
+            if (box.scrollWidth <= box.clientWidth + 1) continue;
+            if (['auto', 'scroll'].includes(overflow)) return [];
+            if (['hidden', 'clip'].includes(overflow)) return [el.textContent.trim().slice(0, 70)];
+        }
+        const rect = el.getBoundingClientRect();
+        return rect.left >= -1 && rect.right <= page.clientWidth + 1 ? [] : [el.textContent.trim().slice(0, 70)];
+    })''')
+    require(not problems, f'Unreachable table or code in {article.get_attribute("id")}: {problems}')
+
+
+def check_calculator(article: Locator, axe: Path | None, issues: set[str]) -> None:
+    embed = article.locator('iframe[srcdoc][sandbox]')
+    expect(embed).to_be_visible()
+    expect(embed).to_have_accessible_name(NONEMPTY)
+    handle = embed.element_handle()
+    frame = handle.content_frame() if handle else None
+    if frame is None:
+        raise AssertionError('Calculator has no browsing context')
+    frame.get_by_label('First number').fill('18')
+    frame.get_by_label('Operation').select_option(label='Divide')
+    frame.get_by_label('Second number').fill('3')
+    frame.get_by_role('button', name='Calculate').click()
+    expect(frame.locator('output')).to_have_text('6')
+    audit(frame, axe, 'Calculator demo', issues)
+
+
+def check_library(page: Page, width: int, axe: Path | None, issues: set[str]) -> int:
+    library = page.locator('#library[role="tabpanel"]')
+    index = library.locator('nav#library-index')
+    articles = library.locator('article.library-page')
+    tab = page.locator('[role="tab"][aria-controls="library"]')
+    tab.click()
+    expect(index).to_be_visible()
+    listed = index.locator('a[href^="#doc-"]').evaluate_all('(links) => links.map(a => a.hash.slice(1))')
+    embedded = articles.evaluate_all('(items) => items.map(el => el.id)')
+    require(len(set(embedded)) == len(embedded), 'Multiple library pages have the same id')
+    require(set(listed) == set(embedded), f'Library index differs from its pages: {set(listed) ^ set(embedded)}')
+    docs = {p.relative_to(ROOT).as_posix() for p in (ROOT / 'docs').rglob('*.md')}
+    docs.update(p.relative_to(ROOT).as_posix() for pattern in (
+        'README.md', 'apps/*.md', 'crates/*/README.md', 'examples/*/README.md', 'skills/pim/*.md',
+    ) for p in ROOT.glob(pattern))
+    expected = {library_id(path) for path in docs - CHAPTER_SOURCES.keys()}
+    require(expected <= set(listed), f'Missing offline documentation: {sorted(expected - set(listed))}')
+
+    def active(route: str) -> Locator:
+        expect(page).to_have_url(re.compile('#' + re.escape(route) + '$'))
+        page_id = route.partition('--')[0]
+        article = library.locator(f'article[id={json.dumps(page_id)}]')
+        expect(article).to_be_visible()
+        expect(articles.filter(visible=True)).to_have_count(1)
+        expect(index).to_be_hidden()
+        expect(tab).to_have_attribute('aria-selected', 'true')
+        return article
+
+    for page_id in dict.fromkeys(listed):
+        index.locator(f'a[href={json.dumps("#" + page_id)}]').first.click()
+        article = active(page_id)
+        require(article.evaluate('el => el.contains(document.activeElement)'),
+                f'Opening #{page_id} left focus outside the document')
+        check_layout(page, library, width)
+        if width == 375:
+            check_reading_width(article)
+        audit(page, axe, page_id, issues)
+        if page_id == library_id('examples/calculator/README.md'):
+            check_calculator(article, axe, issues)
+        # Follow a real link to a heading on a different page in the EDN reference.
+        if page_id == library_id('docs/pim-edn/README.md'):
+            link = article.locator('a[href^="#doc-"][href*="--"]').evaluate_all('''(links, id) =>
+                links.map(a => a.hash).find(hash => !hash.startsWith('#' + id + '--'))''', page_id)
+            require(bool(link), 'EDN reference has no cross-document heading link')
+            anchor = article.locator(f'a[href={json.dumps(link)}]').first
+            anchor.focus()
+            anchor.press('Enter')
+            active(link[1:])
+            target = page.locator(f'[id={json.dumps(unquote(link[1:]))}]')
+            expect(target).to_be_focused()
+            page.reload()
+            active(link[1:])
+            expect(target).to_be_focused()
+            page.go_back()
+            active(page_id)
+            require(article.evaluate('el => el.contains(document.activeElement)'),
+                    'Back from a cross-document heading left focus outside the previous document')
+        page.go_back()
+        expect(page).to_have_url(re.compile(r'#library$'))
+        expect(index).to_be_visible()
+        expect(articles.filter(visible=True)).to_have_count(0)
+        require(library.evaluate('el => el.contains(document.activeElement)'),
+                'Back to the library left focus outside the catalog')
+    return len(embedded)
 
 
 def verify(page: Page, source: Path, copy: Path, width: int, axe: Path | None,
@@ -214,13 +330,29 @@ def verify(page: Page, source: Path, copy: Path, width: int, axe: Path | None,
         raise AssertionError('Missing visible [role=tablist]')
     count = sum(check_tablist(page, item, source, width, axe, issues) for item in lists)
     require(count == 2, 'Expected both interactive diagrams in the walkthrough')
-    page.get_by_role('tab', name='Walkthrough', exact=True).click()
+    for chapter in (*CHAPTER_SOURCES.values(), 'library'):
+        expect(page.locator(f'[role="tab"][aria-controls="{chapter}"]')).to_have_count(1)
+    page.locator('[role="tab"][aria-controls="walkthrough"]').click()
     expect(page.locator('#walkthrough iframe[srcdoc]')).to_have_count(2)
-    for destination in ('architecture', 'decisions', 'walkthrough'):
-        page.locator(f'[role="tabpanel"]:visible a[href="#{destination}"]').last.click()
-        expect(page.locator(f'#{destination}')).to_be_focused()
-        expect(page.locator(f'#tab-{destination}')).to_have_attribute('aria-selected', 'true')
-    return f'{len(lists)} tablist(s), {count} interactive diagram(s)'
+    # Exercise the in-text chapter links the published reader actually offers.
+    tested = 0
+    for chapter in CHAPTER_SOURCES.values():
+        panel = page.locator(f'[role="tabpanel"][id="{chapter}"]')
+        tab = page.locator(f'[role="tab"][aria-controls="{chapter}"]')
+        tab.click()
+        links = panel.locator('a[href^="#"]:visible')
+        destinations = links.evaluate_all('(links) => [...new Set(links.map(link => link.hash.slice(1)))]')
+        for destination in destinations:
+            if destination == chapter or destination not in CHAPTER_SOURCES.values():
+                continue
+            panel.locator(f'a[href="#{destination}"]:visible').first.click()
+            expect(page.locator(f'#{destination}')).to_be_focused()
+            expect(page.locator(f'[role="tab"][aria-controls="{destination}"]')).to_have_attribute('aria-selected', 'true')
+            tab.click()
+            tested += 1
+    require(tested > 0, 'No links between chapters')
+    pages = check_library(page, width, axe, issues)
+    return f'{len(lists)} tablist(s), {count} interactive diagram(s), {pages} offline library pages'
 
 
 def run_viewport(browser: Browser, source: Path, copy: Path, width: int, height: int,

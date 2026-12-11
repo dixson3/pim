@@ -1,6 +1,6 @@
 # pim-node
 
-The Node.js binding uses napi-rs. `Pim` exposes app commands and `PimStore` provides low-level access.
+A Node.js orchestrator can use `Pim` to read eligible work, claim a task and report its result through the same Rust application runtime as the CLI. `PimStore` gives a caller low-level graph access outside the bound app’s rules. The binding uses napi-rs. [Client interfaces and command coverage](../../docs/adr/0010-client-interfaces.md) · [Offline documentation](../../docs/overview/index.html)
 
 ## Stores and the bundled owner
 

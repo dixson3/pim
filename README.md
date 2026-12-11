@@ -1,8 +1,15 @@
 # pim
 
-PIM is a graph-biased memory system for agents carrying out plans. It connects the work an agent can claim to the steps it depends on, the checks that allow it to proceed and the evidence behind those decisions. One store can hold an issue tracker, reusable processes, guidance rules and claims with sources.
+PIM is graph-based memory for an orchestrator agent. Suppose an implementation plan says to change a function, run its tests, and ask a reviewer whether to release it. Running the tests is mechanical. Deciding whether the change meets the intent takes judgment. PIM gives both steps a place in the same plan. It records which work is eligible, who claimed it, what they returned, and which step those results allow next. The orchestrator dispatches the work.
 
-Follow a calculator release through the [walkthrough](docs/overview/walkthrough.md) and the [architecture guide](docs/architecture.md), or open the [illustrated overview](docs/overview/index.html) for both guides and their interactive diagrams in one offline file.
+**Open the [PIM documentation](docs/overview/index.html) locally in a browser.** Start with the illustrated walkthrough, then follow the architecture, tutorials and reference in the same offline reader.
+
+PIM grew out of using Beads to work through issues grouped into epics. Its design keeps that way of working and makes the rules for it an application on a general graph. An orchestrator can embed PIM through Python or Node and use two execution models in one store. [Beads](https://github.com/gastownhall/beads)
+
+- **Execute a plan.** An epic groups issues. Dependencies and gates determine which tasks are eligible. The orchestrator reads `pim ready`, claims a task, then sends it to a worker. Agents can claim independent tasks while a gated task waits for a check or approval. [Issue tutorial](docs/tutorial/issues.md)
+- **Execute a process.** A reusable definition describes steps and routes. Each run has its own occurrences and attempts. `pim run ready RUN` shows which occurrences a worker can claim. A worker reports an outcome, and an exclusive gateway can use it to select the next step. Today's process profile supports acyclic flows, bounded retries and repeated child review runs. [Process tutorial](docs/tutorial/process.md)
+
+The two models compose. An issue can require a successful run of a test process before it closes. A claim in the provenance app can link a release decision to the test evidence a reviewer used. Later, another agent can follow those links and see why the release proceeded. [Completion guards](docs/adr/0019-completion-guards.md) · [Calculator release example](examples/calculator/README.md)
 
 ## Start an issue tracker
 
@@ -16,9 +23,11 @@ pim --json create 'Implement addition' --priority p1
 pim --json ready
 ```
 
-Copy `data.node.id` from the response to `create`, then run `pim --json claim <id>`. Use `pim --json prime` to see the namespace binding and the commands it supports.
+Copy `data.node.id` from the response to `create`, then run `pim --json claim <id>`. `ready` lists candidates and `claim` records the assignment. `pim --json prime` shows the namespace binding and the commands it supports.
 
-## Apps and stores
+## Apps
+
+A node can carry properties, labels and comments. An edge connects two nodes. Binding a namespace to an AppSpec gives this general graph a vocabulary and rules, such as which kinds of node an edge may join or which status change a claim permits. Edges can cross namespaces, so an agent reading a task can follow a link to its source or supporting evidence. [AppSpec reference](docs/pim-edn/appspec.md) · [Composition tutorial](docs/pim-edn/composition.md)
 
 | App | Work it records |
 | --- | --- |
@@ -27,13 +36,15 @@ Copy `data.node.id` from the response to `create`, then run `pim --json claim <i
 | `provenance` | Claims, sources, evidence and confidence |
 | `process` | Acyclic process definitions, exclusive gateways, task occurrences and run outcomes |
 
-New projects use an EDN file with an inline command journal. Local readers share an advisory lock and writers take turns committing. High-level Python and Node handles open the store per call.
+## Stores and history
 
-A persistent LadybugDB store has one owner process shared by CLI, Node and Python clients. The owner publishes each accepted command to the journal first and then applies it to the queryable graph in a separate native transaction. A failure between the two leaves the command committed and pending; the next owner applies it. Use `--store ladybug:DIR` for an explicit store directory. `ladybug-memory:` provides process-local storage, and `offline:PATH` reads an export or a store directory read-only, without an owner; it also reads a store whose owner is running. The `git:` journal backend and the native-authoritative store format have been retired: both are refused with `unsupported`. If a store reports `rebuild_required`, stop its owner and run `pim owner maintenance --action rebuild`, which rebuilds the graph from the journal.
+The default EDN store journals graph mutations as commands. Opening the store reconstructs its graph from any snapshot and the subsequent commands. Comments, reported outputs and links to evidence supply the reasons that an agent chose to record. Local readers share an advisory lock and writers take turns committing. High-level Python and Node handles open the store per call.
+
+A persistent LadybugDB store has one owner process shared by CLI, Node and Python clients. The owner publishes each accepted command to the journal first and then applies it to the queryable graph in a separate native transaction. If it stops between the two, the next owner applies the committed command. Use `--store ladybug:DIR` for an explicit store directory. `ladybug-memory:` provides process-local storage, and `offline:PATH` gives read-only access to an export or a store, including one with a running owner. The `git:` journal backend and the native-authoritative store format have been retired. Opening either returns `unsupported`. If a store reports `rebuild_required`, stop its owner and run `pim owner maintenance --action rebuild`, which rebuilds the graph from the journal.
 
 Use `--store edn:PATH` to choose another journal file. Use `--sidecar-log` to append commands to `NAME-log.edn`, or `pim compress` to replace the history with a snapshot. `graph export` packages the snapshot and available commands from both files into one archive. Open it with `offline:PATH` or use `graph import` to restore it to a fresh EDN store. The backend supports attempt and invocation retries through graph state. Consumers that require durable command receipts can select `ladybug:`, which still uses its deprecated Git command journal. See the [EDN store tutorial](docs/tutorial/edn-store.md) and [ADR 0021](docs/adr/0021-edn-file-stores.md).
 
-The shipped apps are EDN definitions in [apps/](apps/). Use a `file:` DSN to load or export an app or graph. For example, `pim --json app export issue -o file:issue.app.edn` exports the installed app. `pim --json graph export file:calculator.graph.edn` captures every namespace and app binding, together with the history retained by the selected persistent store. See the [file DSN reference](docs/pim-edn/README.md), [tutorials](docs/tutorial.md) and [architecture decisions](docs/adr/README.md).
+The shipped apps are EDN definitions in [bundled apps](apps/README.md). Use a `file:` DSN to load or export an app or graph. For example, `pim --json app export issue -o file:issue.app.edn` exports the installed app. `pim --json graph export file:calculator.graph.edn` captures every namespace and app binding, together with the history retained by the selected persistent store. See the [file DSN reference](docs/pim-edn/README.md), [tutorials](docs/tutorial.md) and [architecture decisions](docs/adr/README.md).
 
 ## Consumer contract
 

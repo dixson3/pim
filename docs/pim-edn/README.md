@@ -1,6 +1,6 @@
 # PIM EDN reference
 
-PIM uses EDN for document contents. A DSN such as `file:checks.edn` tells the CLI where to read or write those contents. Start with the reference for syntax, or follow a tutorial to build and connect a working graph.
+An EDN definition can describe the plan an orchestrator will work through or the reusable review process it will invoke. It can also define the app that gives those nodes, edges and commands their meaning. A generated instance or store file serves a different purpose. It preserves the identities and mutations of work already created. [Offline documentation](../overview/index.html)
 
 | Guide | What it covers |
 | --- | --- |
@@ -64,7 +64,7 @@ For a Ladybug backup and Ladybug destination, a verbatim import keeps the store 
 
 ## Store files
 
-An `edn:` store is a file of one-line forms, not a version 1 document: a header, then either commands or, after `pim compress`, records and a snapshot followed by later commands. `NAME-log.edn` beside it is an optional sidecar log, and `NAME.edn.lock` is its lock file. `pim doc` commands refuse a store file. See [store files and sidecar logs](forms.md#store-files-and-sidecar-logs), the [tutorial](../tutorial/edn-store.md) and ADR 0021.
+An `edn:` store holds one form per line. The store header precedes the commands. After `pim compress`, the file holds records and a snapshot followed by later commands. `NAME-log.edn` beside it is the one optional sidecar log, and `NAME.edn.lock` is its lock file. Opening the store folds the snapshot and commands in order, including the sidecar when present. Keep an uncompressed archive to retain the original events, actors and command boundaries. `pim doc` commands accept document files and refuse store files. [Store files and sidecar logs](forms.md#store-files-and-sidecar-logs) · [EDN store tutorial](../tutorial/edn-store.md) · [Store decision](../adr/0021-edn-file-stores.md)
 
 ## Graph definitions
 
@@ -78,8 +78,16 @@ An `edn:` store is a file of one-line forms, not a version 1 document: a header,
 
 Here `verify` depends on `build`. The dependency has its own alias, `verify-needs-build`. The compiler resolves aliases within scope and rejects duplicated names or missing targets. Generic node and edge forms and app-specific forms describe the same graph. Properties accept nil, booleans, integers, finite floats, strings, keywords, vectors and maps. PIM treats declarations as data. [Document compiler](../../crates/pim-document/src/lib.rs)
 
-`pim doc validate` checks a definition. `pim doc instantiate` creates a separate instance. `pim graph mount file:release.edn --as release-v1` loads it into the definition's namespace in the current store instead. Aliases become `release-v1#build`, and every mounted node records the content digest. Repeating the mount returns the existing nodes. A conflicting name, digest or namespace binding writes nothing. `pim graph mounts` lists mounted definitions. See the mount decision (ADR 0015). A caller binds to one run of a mounted process with `pim run invoke`. See the invocation decision (ADR 0016). The source hash identifies exact file bytes, the semantic hash identifies the normalized definition, and the app hash identifies the stored AppSpec. Instance operations use journal identities for nodes and edges. Freeze and restore preserve the original events. [Document runtime](../../crates/pim-app/src/document.rs) · [Application tutorials](../tutorial.md)
+`pim doc validate` checks a definition. `pim doc instantiate` creates a separate instance document. To add the release definition to a store that already has work in it, use `pim graph mount file:release.edn --as release-v1`. The definition chooses the namespace. The mount qualifies local aliases such as `build` as `release-v1#build` and stamps the nodes with the mount digest. Repeating that mount returns the same nodes. `pim graph mounts` lists the mounted definitions. [Definition mounts](../adr/0015-definition-mounts.md)
+
+To connect this release to a task declared in another EDN file, mount both definitions and add an edge using their returned node IDs. A bare alias resolves inside its own definition. A general import/reference form for cross-file edges is proposed in issue #72. [Mount and link a subgraph](composition.md) · [Issue #72](https://github.com/dixson3/pim/issues/72)
+
+The source hash identifies exact file bytes, the semantic hash identifies the normalized definition, and the app hash identifies the stored AppSpec. Instance operations use journal identities for nodes and edges. Freeze and restore preserve the original events. [Document runtime](../../crates/pim-app/src/document.rs)
 
 ## Process definitions
 
-The process app supports a start event, tasks, exclusive gateways, end events and sequence flows. An end event is a success end by default. `{:result :exception}` marks an exception end. A success end can declare an output contract, such as `{:outputs {:url {:type :string :from :distribute}}}`. A run succeeds only by reaching a success end with that contract met. See the outcome decision (ADR 0017). Repeated review stays acyclic. Each round is a child run of a round process, bounded by `:repeat {:max_rounds N}` on the owning task. See the review rounds decision (ADR 0018). Tasks declare executors. Gateway flows use declared outcomes. The validator checks reachability, rejects ambiguous joins and requires an acyclic sequence-flow graph. Bounded rework records another attempt at an occurrence. The external executor claims work and reports the result. [Process validator](../../crates/pim-document/src/process.rs) · [Process app](../../apps/process.app.edn)
+A plan can have two document tasks that each need the same review. Mount the review process once. For each task, `pim run invoke` binds a distinct run of that process to the task's review hook. Each run records its own occurrences, claims, attempts and outputs. Repeating the same invocation request returns the run already bound to it. [Invocation bindings](../adr/0016-invocation-bindings.md) · [Process tutorial](../tutorial/process.md)
+
+The supported BPMN profile has one start, tasks, exclusive gateways, one or more ends, and directed sequence flows. A task declares its executor. An external worker does the work and reports the result. An outcome can direct a gateway. An end signals success by default, and `{:result :exception}` marks an exception. A success end can require outputs, such as `{:outputs {:url {:type :string :from :distribute}}}`. The run must reach that end with its contract met to succeed. [Process validator](../../crates/pim-document/src/process.rs) · [Run outcomes](../adr/0017-run-outcomes.md)
+
+The validator rejects cycles and ambiguous joins. To repeat a failed task, bounded rework records a new attempt on its occurrence. To review successive revisions, declare `:repeat {:max_rounds N}` on the owning task and run each round as a child process. Both forms keep the definition acyclic and preserve the earlier results. [Review rounds](../adr/0018-review-rounds.md) · [Process app](../../apps/process.app.edn)

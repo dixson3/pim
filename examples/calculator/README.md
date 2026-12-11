@@ -1,5 +1,7 @@
 # Calculator release review
 
+A worker has fixed division in a calculator. Can another worker publish it? In this example the release needs both passing tests and approval of the exact attempt that passed. A small orchestrator runs the workers and uses PIM to keep the issue, test attempts, review decision and evidence in one graph. [Offline documentation](../../docs/overview/index.html)
+
 The web page adds and divides two numbers. Serve it from this checkout and open `http://127.0.0.1:8000`.
 
 ```bash

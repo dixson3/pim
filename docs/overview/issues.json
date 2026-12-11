@@ -14,25 +14,10 @@
     "state": "open",
     "body_sha256": "dcf407a7e989ddee218410e7813ce667c8d2a659bc1f3d47a46c60cd22cd1dbf"
   },
-  "https://github.com/dixson3/pim/issues/28": {
-    "title": "H1: Hydrate the accepted stable edge-instance identity direction with regression gates",
-    "state": "closed",
-    "body_sha256": "80b2a4591097085ebc063d6b5e86112292ca76f0560f480666e1b0aebe33901b"
-  },
-  "https://github.com/dixson3/pim/issues/39": {
-    "title": "H2: Hydrate accepted lifecycle and app-owned state behavior in real pim",
-    "state": "closed",
-    "body_sha256": "233d1fd2ee5e30b0634286ef6ff744fd2514e388cf49c8b81c7bb8853c2b0e33"
-  },
-  "https://github.com/dixson3/pim/issues/40": {
-    "title": "H3: Hydrate an accepted BPMN profile through real definition loading and process advancement",
-    "state": "closed",
-    "body_sha256": "fcc0b235e4a35bb6e7f2bd79b4019b46a7db7416888cbd93d12c9db2e03eed45"
-  },
-  "https://github.com/dixson3/pim/issues/41": {
-    "title": "H4: Demonstrate a planning-process app with issue work and linked provenance facts",
-    "state": "closed",
-    "body_sha256": "a591c594101e96b9ee9b964084bd3e24d1493279b853ad6d4623a3710ee3e65e"
+  "https://github.com/dixson3/pim/issues/51": {
+    "title": "Investigate live graph queries, change notifications and heartbeat leases for observers",
+    "state": "open",
+    "body_sha256": "0d724e8f021dbb8745ec1b47554d67109a138c6c850be0cc837cf1b2c7225fe2"
   },
   "https://github.com/dixson3/pim/issues/52": {
     "title": "Plan-oriented issue app and executable BPMN processes: delivery program",
@@ -43,5 +28,25 @@
     "title": "Bring Node and Python bindings to parity with the CLI contract (ADR 0010 gaps)",
     "state": "open",
     "body_sha256": "c12d80de0321ca1a9e937b6a92c10a416f8efc7957b252aea9379324bcb8740f"
+  },
+  "https://github.com/dixson3/pim/issues/58": {
+    "title": "Investigate decision models (System One classifiers) in PIM workflows",
+    "state": "open",
+    "body_sha256": "a407f7e9ea4753fd8cabbe73eb2a8c88574bb9cbf3a175ac06cc0585a35a8c0c"
+  },
+  "https://github.com/dixson3/pim/issues/59": {
+    "title": "Decision-model executor for process exclusive gateways, with recorded confidence",
+    "state": "open",
+    "body_sha256": "851c1e3c23a96beb3275cd49932f9d8bfd7e7f6febe5211cf28dfeb044c05816"
+  },
+  "https://github.com/dixson3/pim/issues/60": {
+    "title": "Rank guidance rules by relevance to a task with a decision model",
+    "state": "open",
+    "body_sha256": "20c3344f1fcc7e973be180a726d817b10660e81163df3d2b4cc6e485de43d76b"
+  },
+  "https://github.com/dixson3/pim/issues/72": {
+    "title": "Support declarative cross-document imports and references in PIM EDN definitions",
+    "state": "open",
+    "body_sha256": "5175a0841a5f82c8238c47ee3d669a814efedf2330a4e6ca8f827e602f98af8c"
   }
 }

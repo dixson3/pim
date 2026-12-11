@@ -1,7 +1,6 @@
 # pim-py
 
-Python binding for pim, built with PyO3 and maturin. `Pim` exposes app commands and `Store`
-provides low-level access. The Pydantic v2 models are generated from pim-core’s JSON schema.
+A Python orchestrator can use `Pim` to mount a reusable process, invoke it for an issue and report a worker’s result through the same Rust application runtime as the CLI. `Store` gives a caller low-level graph access outside the bound app’s rules. The binding uses PyO3 and maturin, with Pydantic v2 models generated from pim-core’s JSON schema. [Client interfaces and command coverage](../../docs/adr/0010-client-interfaces.md) · [Offline documentation](../../docs/overview/index.html)
 
 ## Stores and the bundled owner
 

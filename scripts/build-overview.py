@@ -16,7 +16,7 @@ import subprocess
 from html import escape
 from pathlib import Path
 from string import Template
-from urllib.parse import quote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
 from markdown_it import MarkdownIt  # pyright: ignore[reportMissingImports]
 
@@ -29,8 +29,42 @@ CHAPTERS = {
     GUIDE / "walkthrough.md": ("walkthrough", "Walkthrough"),
     ROOT / "docs/architecture.md": ("architecture", "Architecture"),
     ROOT / "docs/adr/README.md": ("decisions", "Decision guide"),
-    GUIDE / "scope.md": ("scope", "Status & terms"),
+    GUIDE / "scope.md": ("scope", "Capabilities & gaps"),
 }
+
+# Keep all product and maintainer guides browsable without a server. Repository
+# policy files and the planning archive are outside the product documentation.
+LIBRARY = {
+    "Getting started": ["README.md", "docs/tutorial.md", "docs/tutorial/**/*.md"],
+    "App and document reference": ["apps/*.md", "docs/pim-edn/**/*.md"],
+    "EDN definitions and example graphs": ["apps/**/*.edn", "docs/tutorial/**/*.edn", "examples/calculator/*.edn",
+                                           "crates/pim-app/tests/fixtures/s02-instance-issue-plan.edn"],
+    "Clients and examples": ["crates/*/README.md", "examples/*/README.md", "skills/pim/*.md"],
+    "Architecture decisions": ["docs/adr/*.md"],
+    "History and documentation maintenance": ["docs/**/*.md"],
+}
+
+
+def page_slug(text):
+    return re.sub(r"[^\w -]", "", text.lower()).strip().replace(" ", "-")
+
+
+def library_pages():
+    groups = {}
+    seen = set(CHAPTERS)
+    for group, patterns in LIBRARY.items():
+        pages = []
+        for pattern in patterns:
+            for path in sorted(ROOT.glob(pattern), key=lambda p: (p.name != "README.md", p)):
+                if path not in seen:
+                    pages.append(path)
+                    seen.add(path)
+        groups[group] = pages
+    return groups
+
+
+def doc_id(path):
+    return 'doc-' + '-'.join(path.relative_to(ROOT).with_suffix('').parts).lower()
 
 
 def read_json(path):
@@ -58,6 +92,9 @@ def verify_sources(revision, paths, no_change):
     if missing:
         raise ValueError(f"ADRs without reader evidence: {sorted(missing)}")
     for path in sorted(paths | numbered):
+        if (ROOT / path).is_dir():
+            command("git", "cat-file", "-e", f"{revision}:{path}")
+            continue
         pinned_bytes = command("git", "show", f"{revision}:{path}")
         if (ROOT / path).read_bytes() != pinned_bytes:
             raise ValueError(f"Stale source pin: {path} differs from {revision[:12]}. Review its impact.")
@@ -110,39 +147,93 @@ def diagram_viewers(diagrams):
         yield diagram, viewer.decode()
 
 
-def chapter_html(path, revision, viewers, paths, urls):
-    md = MarkdownIt("commonmark", {"html": False})
-    tokens = md.parse(path.read_text(encoding="utf-8"))
+def document_link(href, path, pages, revision, paths, urls):
+    target = urlsplit(href)
+    if target.scheme in {"https", "http", "mailto"}:
+        if ISSUE.fullmatch(href) and path in CHAPTERS:
+            urls.add(href)
+        return href
+    if target.scheme or target.netloc:
+        raise ValueError(f"Unsupported link in {path.name}: {href}")
+    local = (path.parent / unquote(target.path)).resolve() if target.path else path
+    if local.is_dir() and local / 'README.md' in pages:
+        local /= 'README.md'
+    if local == GUIDE / 'index.html':
+        return '#' + (target.fragment or 'walkthrough')
+    fragment = unquote(target.fragment)
+    if local in pages:
+        if local.parent == ROOT / 'docs/adr' and local.name[:4].isdigit():
+            paths.add(local.relative_to(ROOT).as_posix())
+        return '#' + pages[local] + ('--' + fragment if fragment else '')
+    if not local.exists() or local.suffix == '.md':
+        raise ValueError(f"Missing documentation target in {path.relative_to(ROOT)}: {href}")
+    relative = local.relative_to(ROOT).as_posix()
+    paths.add(relative)
+    kind = 'tree' if local.is_dir() else 'blob'
+    return f"{REPO}/{kind}/{revision}/{quote(relative)}" + ('#' + target.fragment if fragment else '')
+
+
+def chapter_html(path, pages, revision, viewers, paths, urls):
+    md = MarkdownIt("commonmark", {"html": False}).enable('table')
+    source = path.read_text(encoding="utf-8")
+    if path.suffix == '.edn':
+        paths.add(path.relative_to(ROOT).as_posix())
+        return path.name, f'<h2>{escape(path.name)}</h2><pre tabindex="0"><code>{escape(source)}</code></pre>'
+    if source.startswith('---\n'):
+        source = source.split('\n---\n', 1)[1]
+    tokens = md.parse(source)
+    title = None
+    anchors = set()
     for i, token in enumerate(tokens):
         if token.type in {"heading_open", "heading_close"}:
-            token.tag = f"h{int(token.tag[1:]) + 1}"
+            if token.type == 'heading_open':
+                heading = tokens[i + 1].content
+                if title is None:
+                    title = heading
+                base = page_slug(heading)
+                slug = base
+                n = 1
+                while slug in anchors:
+                    slug = f'{base}-{n}'
+                    n += 1
+                anchors.add(slug)
+                token.attrSet('id', pages[path] + '--' + slug)
+                token.attrSet('tabindex', '-1')
+            token.tag = f"h{min(int(token.tag[1:]) + 1, 6)}"
         children = token.children or []
         for link in children:
             if link.type != "link_open":
                 continue
             href = str(link.attrGet("href"))
-            target = urlsplit(href)
-            if target.scheme == "https":
-                if ISSUE.fullmatch(href):
-                    urls.add(href)
-                continue
-            if target.scheme or target.netloc or not target.path:
-                raise ValueError(f"Unsupported link in {path.name}: {href}")
-            local = (path.parent / target.path).resolve()
-            if local in CHAPTERS:
-                link.attrSet("href", f"#{CHAPTERS[local][0]}")
-            elif local in viewers:
+            local = (path.parent / href).resolve() if href.startswith('diagrams/') else None
+            if path == GUIDE / 'walkthrough.md' and local is not None and local in viewers:
                 if len(children) != 3 or tokens[i - 1].type != "paragraph_open":
                     raise ValueError(f"Diagram must be a standalone Markdown link: {href}")
                 tokens[i - 1].hidden = tokens[i + 1].hidden = True
                 token.type, token.content = "html_block", viewers.pop(local)
                 token.children = None
             else:
-                relative = local.relative_to(ROOT).as_posix()
-                paths.add(relative)
-                fragment = f"#{target.fragment}" if target.fragment else ""
-                link.attrSet("href", f"{REPO}/blob/{revision}/{quote(relative)}{fragment}")
-    return md.renderer.render(tokens, md.options, {})
+                link.attrSet('href', document_link(href, path, pages, revision, paths, urls))
+    body = md.renderer.render(tokens, md.options, {}).replace('<pre>', '<pre tabindex="0">')
+    if not title:
+        raise ValueError(f'Missing title in {path}')
+    return title, body
+
+
+def calculator_demo(paths):
+    directory = ROOT / 'examples/calculator'
+    html_file = directory / 'index.html'
+    module = directory / 'calculator.mjs'
+    paths.update(p.relative_to(ROOT).as_posix() for p in (html_file, module))
+    html = html_file.read_text(encoding='utf-8')
+    # srcdoc cannot resolve a sibling module in a standalone copy. Import the
+    # exact example source as a data URL so the demo and its tests share code.
+    specifier = "from './calculator.mjs'"
+    if html.count(specifier) != 1:
+        raise ValueError('Review the embedded calculator module import')
+    uri = 'data:text/javascript,' + quote(module.read_text(encoding='utf-8'), safe='')
+    html = html.replace(specifier, 'from "' + uri + '"')
+    return f'<iframe class="calculator" title="Try the calculator" sandbox="allow-scripts allow-forms" srcdoc="{escape(html)}"></iframe>'
 
 
 def render(args):
@@ -160,11 +251,34 @@ def render(args):
         viewers[DIAGRAMS / diagram["file"]] = (
             f'<figure><figcaption><strong>{title}</strong><p>{escape(diagram["summary"])}</p></figcaption>'
             f'<iframe sandbox="allow-scripts" title="{title}" srcdoc="{viewer}"></iframe></figure>')
+    groups = library_pages()
+    pages = {p: chapter[0] for p, chapter in CHAPTERS.items()}
+    pages.update({p: doc_id(p) for group in groups.values() for p in group})
+    if len(set(pages.values())) != len(pages):
+        raise ValueError('Duplicate chapter or document ID')
     tabs, panels = [], []
-    for path, (key, label) in CHAPTERS.items():
-        body = chapter_html(path, revision, viewers, paths, urls)
+
+    def panel(key, label, body):
         tabs.append(f'<a id="tab-{key}" role="tab" aria-controls="{key}" href="#{key}">{escape(label)}</a>')
         panels.append(f'<section role="tabpanel" id="{key}" aria-labelledby="tab-{key}" tabindex="0">{body}</section>')
+
+    for path, (key, label) in CHAPTERS.items():
+        _, body = chapter_html(path, pages, revision, viewers, paths, urls)
+        panel(key, label, body)
+    index, articles = [], []
+    for group, documents in groups.items():
+        items = []
+        for path in documents:
+            title, body = chapter_html(path, pages, revision, viewers, paths, urls)
+            key = pages[path]
+            if path == ROOT / 'examples/calculator/README.md':
+                body += calculator_demo(paths)
+            items.append(f'<li><a href="#{key}">{escape(title)}</a></li>')
+            articles.append(f'<article class="library-page" id="{key}" tabindex="-1">'
+                            f'<a href="#library">All documentation</a>{body}</article>')
+        index.append(f'<section><h3>{escape(group)}</h3><ul>{"".join(items)}</ul></section>')
+    catalog = '<nav id="library-index" aria-label="Documentation index"><h2>Documentation library</h2>'
+    panel('library', 'Documentation library', catalog + ''.join(index) + '</nav>' + ''.join(articles))
     if viewers:
         raise ValueError(f"Missing diagram embeds: {list(viewers)}")
     verify_sources(revision, paths, baseline.get("adr_no_change", {}))

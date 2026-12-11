@@ -1,4 +1,4 @@
 {
-  "revision": "db97350dcbc66420cb319a14f4dfdc1a48cc277f",
-  "impact": "A calculator release connects Beads-style issue readiness, the bounded process runtime, checks, review and provenance. The architecture and decision guides follow the same handoff through the runtime and both persistent stores. The walkthrough distinguishes the shipped graph operations from the wider UML, ontology and GraphRAG integration goals."
+  "revision": "acdfbbdca29bc3a9a2ce8e3bb86a54b98b845bd9",
+  "impact": "Reframed the reader around the orchestrator, issue plans and repeatable processes. Reviewed dispatch, independent claims, bounded review rounds, owner hooks, cross-file references, external inference, provenance and store replay. The documentation library embeds the product guides and ADRs for local reading."
 }
