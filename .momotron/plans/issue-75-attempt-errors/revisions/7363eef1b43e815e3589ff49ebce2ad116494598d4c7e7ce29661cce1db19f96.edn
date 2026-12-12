@@ -1,0 +1,11 @@
+(pim {:format :pim/document :version 1 :role :definition :id "issue-75-attempt-errors"}
+  (namespace work {:app issue}
+    (epic delivery {:title "Expose stable attempt refusal details (#75)" :description "Implement the additive PIM consumer contract for Momotron settlement without changing existing envelope categories or acknowledgement and replay semantics."})
+    (issue runtime {:title "Carry typed attempt refusals through the shared runtime" :acceptance "Trace identified complete and fail for live and document runs. Emit details.contract_code for stale_attempt, unknown_attempt, result_conflict, result_digest_mismatch, output_contract_violation and an explicit not-running classification where applicable. Preserve generic error codes, messages and empty details on unrelated errors. Preserve other structured details and binding propagation."})
+    (issue parity {:title "Verify refusal classification on both stores" :acceptance "Extend docs/contract/parity.scenario.json and its executable drivers to assert structured fields for all applicable refusal paths on EDN and Ladybug via CLI and Python. Cover Node propagation where applicable, successful/replayed submissions and unchanged state on refusal. Run focused tests and repository checks for changed clients."})
+    (issue guide {:title "Document how a controller settles a submission" :acceptance "Amend ADR 0020 and relevant consumer/API references with each code, permanence for this submission or attempt, and permitted recovery. Update offline guide inputs, record affected claims and diagrams per docs/overview/README.md, rebuild and check the offline reader. Include a brief example reading PimError.details."})
+    (contains c1 delivery runtime)
+    (contains c2 delivery parity)
+    (contains c3 delivery guide)
+    (depends-on d1 parity runtime)
+    (depends-on d2 guide parity)))
