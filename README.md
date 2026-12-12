@@ -67,7 +67,7 @@ The CLI searches upward for `.pim/pim.json`. `store` selects the database, `defa
 
 ## Develop
 
-Before merging a pull request, run these checks from a clean checkout of its head commit on macOS arm64 or Linux x86_64. Use the Rust toolchain selected by `rust-toolchain.toml` and the platform dependencies listed above.
+Before merging a pull request, run these checks from a clean checkout of its head commit on macOS arm64 or Linux x86_64 with glibc. Use the Rust toolchain selected by `rust-toolchain.toml` and the platform dependencies listed above.
 
 ```sh
 cargo fmt --all --check

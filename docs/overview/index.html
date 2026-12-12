@@ -2517,7 +2517,7 @@ pim --json ready
 }
 </code></pre>
 <h3 id="doc-readme--develop" tabindex="-1">Develop</h3>
-<p>Before merging a pull request, run these checks from a clean checkout of its head commit on macOS arm64 or Linux x86_64. Use the Rust toolchain selected by <code>rust-toolchain.toml</code> and the platform dependencies listed above.</p>
+<p>Before merging a pull request, run these checks from a clean checkout of its head commit on macOS arm64 or Linux x86_64 with glibc. Use the Rust toolchain selected by <code>rust-toolchain.toml</code> and the platform dependencies listed above.</p>
 <pre tabindex="0"><code class="language-sh">cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
@@ -14845,7 +14845,7 @@ NAME-log.edn
 <li>Rebuild and commit <code>index.html</code> with the reviewed inputs. Record the commands and results in the change or implementation log. Keep planning records and renderer design out of the product chapters and ADRs. Put instructions for rebuilding the reader in the library’s maintenance section.</li>
 </ol>
 <h3 id="doc-docs-overview-readme--build-and-verify" tabindex="-1">Build and verify</h3>
-<p>Run from the repository root. The reader build uses the Markdown parser pinned in the script and the local Git object database. uv installs the parser on first use. A shallow clone must fetch the source commit named by <code>revision</code> in <code>docs/overview/baseline.json</code>. After that setup, the normal build and <code>--check</code> work offline. For merge verification, run the checks from a clean checkout of the pull request head. The live issue check uses the authenticated GitHub CLI with read access to this repository. If authentication or authorization fails, record the live failure and the separate offline result, and get maintainer approval before deferring the live check. If a live lookup finds a pin mismatch, review the issue, update the recorded snapshot as described above, and rerun the checks.</p>
+<p>Run from the repository root. The reader build uses the Markdown parser pinned in the script and the local Git object database. uv installs the parser on first use. A shallow clone must fetch the source commit named by <code>revision</code> in <code>docs/overview/baseline.json</code>. After that setup, the normal build and <code>--check</code> work offline. For merge verification, run the checks from a clean checkout of the pull request head. The live issue check uses the authenticated GitHub CLI with read access to this repository. If GitHub access prevents the lookup, record the live failure and the separate offline result, and get maintainer approval before deferring the live check. If a live lookup finds a pin mismatch, review the issue, update the recorded snapshot as described above, and rerun the checks.</p>
 <pre tabindex="0"><code class="language-sh">uv run scripts/build-overview.py --check
 uv run scripts/build-overview.py --check --check-issues
 </code></pre>
@@ -14856,7 +14856,7 @@ uv run scripts/build-overview.py --check --check-issues
 uv run --with playwright==1.66.0 playwright install chromium --only-shell
 PIM=&quot;$PWD/target/debug/pim&quot; uv run examples/calculator/plan_demo.py
 </code></pre>
-<p>Verify the reader in offline Chromium at desktop and mobile widths. The browser check needs <code>uv</code>, Node.js and npm. Use a scratch directory for the pinned axe-core bundle. On Linux, add <code>--with-deps</code> to the Playwright install command if the host needs Chromium’s system packages.</p>
+<p>Verify the reader in offline Chromium at desktop and mobile widths. The browser check needs <code>uv</code>, Node.js and npm. Use a scratch directory for the pinned axe-core bundle. On supported Debian and Ubuntu hosts, add <code>--with-deps</code> to the Playwright install command if the host needs Chromium’s system packages. On other Linux distributions, install the required system libraries through the host package manager.</p>
 <pre tabindex="0"><code class="language-sh">uv run --with playwright==1.66.0 playwright install chromium --only-shell
 overview_audit=$(mktemp -d)
 npm install --prefix &quot;$overview_audit&quot; --no-save --ignore-scripts axe-core@4.10.3

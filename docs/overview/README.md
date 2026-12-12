@@ -16,7 +16,7 @@ The author of an ADR acceptance, amendment or code-hydration milestone reviews t
 
 ## Build and verify
 
-Run from the repository root. The reader build uses the Markdown parser pinned in the script and the local Git object database. uv installs the parser on first use. A shallow clone must fetch the source commit named by `revision` in `docs/overview/baseline.json`. After that setup, the normal build and `--check` work offline. For merge verification, run the checks from a clean checkout of the pull request head. The live issue check uses the authenticated GitHub CLI with read access to this repository. If authentication or authorization fails, record the live failure and the separate offline result, and get maintainer approval before deferring the live check. If a live lookup finds a pin mismatch, review the issue, update the recorded snapshot as described above, and rerun the checks.
+Run from the repository root. The reader build uses the Markdown parser pinned in the script and the local Git object database. uv installs the parser on first use. A shallow clone must fetch the source commit named by `revision` in `docs/overview/baseline.json`. After that setup, the normal build and `--check` work offline. For merge verification, run the checks from a clean checkout of the pull request head. The live issue check uses the authenticated GitHub CLI with read access to this repository. If GitHub access prevents the lookup, record the live failure and the separate offline result, and get maintainer approval before deferring the live check. If a live lookup finds a pin mismatch, review the issue, update the recorded snapshot as described above, and rerun the checks.
 
 ```sh
 uv run scripts/build-overview.py --check
@@ -35,7 +35,7 @@ uv run --with playwright==1.66.0 playwright install chromium --only-shell
 PIM="$PWD/target/debug/pim" uv run examples/calculator/plan_demo.py
 ```
 
-Verify the reader in offline Chromium at desktop and mobile widths. The browser check needs `uv`, Node.js and npm. Use a scratch directory for the pinned axe-core bundle. On Linux, add `--with-deps` to the Playwright install command if the host needs Chromium’s system packages.
+Verify the reader in offline Chromium at desktop and mobile widths. The browser check needs `uv`, Node.js and npm. Use a scratch directory for the pinned axe-core bundle. On supported Debian and Ubuntu hosts, add `--with-deps` to the Playwright install command if the host needs Chromium’s system packages. On other Linux distributions, install the required system libraries through the host package manager.
 
 ```sh
 uv run --with playwright==1.66.0 playwright install chromium --only-shell
