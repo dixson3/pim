@@ -221,7 +221,23 @@ impl Cli {
                 transcript.push(json!({"name": name, "ok": true}));
                 continue;
             }
+            let snapshot = || {
+                step["unchanged_run"].as_str().map(|run| {
+                    let args = vec![
+                        "--namespace".into(),
+                        step["ns"].as_str().unwrap().into(),
+                        "run".into(),
+                        "show".into(),
+                        subst(run, vars),
+                    ];
+                    let (ok, state) = self.call(store, &args);
+                    assert!(ok, "{name}: {state}");
+                    state
+                })
+            };
+            let before = snapshot();
             let (ok, v) = self.call(store, &Self::argv(step, vars));
+            assert_eq!(before, snapshot(), "{name}: run state changed");
             let entry = record(&name, step, ok, &v, vars);
             answers.insert(name, v);
             transcript.push(entry);
@@ -238,6 +254,12 @@ fn record(
     v: &Value,
     vars: &mut BTreeMap<String, String>,
 ) -> Value {
+    if step["error"].is_object() {
+        assert!(!ok, "{name}: expected refusal, got {v}");
+        let error = json!({"code": v["code"], "details": v["details"]});
+        assert_eq!(error, step["error"], "{name}");
+        return json!({"name": name, "ok": false, "error": error});
+    }
     if let Some(want) = step["error"].as_str() {
         assert!(!ok, "{name}: expected {want}, got {v}");
         let msg = v["message"].as_str().unwrap_or_default();

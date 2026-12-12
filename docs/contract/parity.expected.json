@@ -129,9 +129,77 @@
     }
   },
   {
+    "error": {
+      "code": "conflict",
+      "details": {
+        "contract_code": "not_running"
+      }
+    },
+    "name": "unclaimed complete",
+    "ok": false
+  },
+  {
+    "error": {
+      "code": "conflict",
+      "details": {
+        "contract_code": "not_running"
+      }
+    },
+    "name": "unclaimed fail",
+    "ok": false
+  },
+  {
     "name": "R1B claim 1",
     "ok": true,
     "values": {}
+  },
+  {
+    "error": {
+      "code": "conflict",
+      "details": {
+        "contract_code": "unknown_attempt"
+      }
+    },
+    "name": "unknown attempt on complete",
+    "ok": false
+  },
+  {
+    "error": {
+      "code": "invalid_args",
+      "details": {
+        "contract_code": "result_digest_mismatch"
+      }
+    },
+    "name": "wrong digest on complete",
+    "ok": false
+  },
+  {
+    "error": {
+      "code": "conflict",
+      "details": {
+        "contract_code": "unknown_attempt"
+      }
+    },
+    "name": "unknown attempt on fail",
+    "ok": false
+  },
+  {
+    "error": {
+      "code": "invalid_args",
+      "details": {
+        "contract_code": "result_digest_mismatch"
+      }
+    },
+    "name": "wrong digest on fail",
+    "ok": false
+  },
+  {
+    "error": {
+      "code": "conflict",
+      "details": {}
+    },
+    "name": "duplicate claim refused",
+    "ok": false
   },
   {
     "name": "R1B fail (retry)",
@@ -143,6 +211,14 @@
     }
   },
   {
+    "name": "R1B failure replayed",
+    "ok": true,
+    "values": {
+      "ack.kind": "fail",
+      "replayed": true
+    }
+  },
+  {
     "name": "R1B claim 2",
     "ok": true,
     "values": {
@@ -150,9 +226,33 @@
     }
   },
   {
-    "code": "conflict",
-    "error": "stale_attempt",
+    "error": {
+      "code": "conflict",
+      "details": {
+        "contract_code": "stale_attempt"
+      }
+    },
     "name": "stale attempt refused",
+    "ok": false
+  },
+  {
+    "error": {
+      "code": "conflict",
+      "details": {
+        "contract_code": "stale_attempt"
+      }
+    },
+    "name": "stale failure refused",
+    "ok": false
+  },
+  {
+    "error": {
+      "code": "invalid_args",
+      "details": {
+        "contract_code": "output_contract_violation"
+      }
+    },
+    "name": "invalid verdict type refused",
     "ok": false
   },
   {
@@ -232,9 +332,23 @@
     }
   },
   {
-    "code": "conflict",
-    "error": "result_conflict",
+    "error": {
+      "code": "conflict",
+      "details": {
+        "contract_code": "result_conflict"
+      }
+    },
     "name": "conflicting reply refused",
+    "ok": false
+  },
+  {
+    "error": {
+      "code": "conflict",
+      "details": {
+        "contract_code": "result_conflict"
+      }
+    },
+    "name": "conflicting failure refused",
     "ok": false
   },
   {
