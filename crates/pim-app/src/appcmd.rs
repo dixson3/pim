@@ -125,32 +125,30 @@ pub fn run_command(
     args: &BTreeMap<String, String>,
     by: Option<&str>,
 ) -> Result<(Value, String)> {
-    cx.transact(|cx| run_command_command(cx, name, args, by))
+    cx.transact(|cx| {
+        let row = resolve_command(cx, name)?;
+        run_in_command(&row, args, by, cx)
+    })
 }
 
-fn run_command_command(
-    cx: &mut Context,
-    name: &str,
-    args: &BTreeMap<String, String>,
-    by: Option<&str>,
-) -> Result<(Value, String)> {
+/// Resolve a command by name in the context's currently bound app.
+/// Live callers execute the returned row within the same transaction.
+pub fn resolve_command(cx: &mut Context, name: &str) -> Result<CommandSpec> {
     let retired = crate::builtins::retired_verb(name);
     let spec = bound_spec(cx).map_err(|reason| {
         Error::InvalidArgs(
             crate::builtins::no_such_verb(name, retired, Some(&reason)).unwrap_or_default(),
         )
     })?;
-    let row = spec
-        .commands
-        .iter()
+    spec.commands
+        .into_iter()
         .find(|c| c.name == name && !crate::builtins::GENERIC_VERBS.contains(&c.name.as_str()))
         .ok_or_else(|| {
             Error::InvalidArgs(
                 crate::builtins::no_such_verb(name, retired, None)
                     .unwrap_or_else(|| format!("unrecognized subcommand '{name}'")),
             )
-        })?;
-    run_in_command(row, args, by, cx)
+        })
 }
 
 /// Values of one invocation: argument name → value (given or default).
