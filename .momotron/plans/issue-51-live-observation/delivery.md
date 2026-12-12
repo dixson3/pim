@@ -15,3 +15,7 @@ The controller accepted and closed `prototype`. Commit `f0d81acd9bdd6f0642fd1b02
 Commit `c66fe6791e3fa8cc25cfe66c4f1e580911dec6bf` records the capability matrix, notification and lease tradeoffs, and the decision for PIM to provide an identifiable committed EDN read session in #73. The offline reader includes the decision. [Architecture](../../../docs/architecture.md#observe-a-running-plan)
 
 The controller closed all three leaf tasks and the epic. `graph publish` reported `completed`, 99 artifacts and zero redactions. Offline `graph inspect` found 50 commands from genesis through head `2e13c7c45c812aaac7fb6d3af48d6a4168cd22e1db8f57ab74254c60089ffa24`. `graph verify` returned zero problems. The local publication is under `.momotron/plans/issue-51-live-observation/runs/20261212-01/` in the primary checkout.
+
+## Independent review
+
+The review reproduced the 46 benchmark summaries and both percentile bounds from the poll traces. It identified a missing second invocation on the same hook and an opportunity to validate the reconnect cursor independently. Commit `80159fdce4903e618cba263024c92d64f7c95e3f` addresses both findings after graph publication. The updated fixture records `design` invocation 1 cancelled and invocation 2 deciding and satisfied. It checks the final cursor against a separately framed digest of the expected bytes. The reader at `bc290d10fe9e4b88112fb1edf4e5eb17586faf79` pins that evidence. The original publication still verifies with zero problems.
