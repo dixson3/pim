@@ -23,3 +23,9 @@ The controller closed all tasks and the delivery epic. `graph publish` reported 
 ## Independent review
 
 The review found that a session could select an earlier process alias with different defaults, a failed session open could leave a previous write receipt visible, and removal of the store while capture waited for a lock could change the error code. Commit `d8b919d` resolves the named `run` command, checks its builtin and fixed operation, and clears the stale receipt. Commit `7bb802d` maps a missing main file under the lock to `not_found`. Targeted regressions passed for each case. Commit `3a03ec7` documents in-memory transaction copies separately from physical store loads. The corrections were integrated after graph publication in `39b301b`, with the reader pinned to that revision in `36236fc`.
+
+## Maintainer checks
+
+Clean feature head `36236fcd866f88a637e9ac78a46f68721ec4ad2c` passed `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, and `RUST_TEST_THREADS=2 cargo test --workspace` (904 passed, zero failed or ignored, 112 suites). The host was macOS arm64 with Rust 1.100.1, rustfmt 1.11.0-stable and Clippy 0.1.100. Both release bindings were rebuilt. All 60 Python package tests and all 12 Node package tests passed. An independent benchmark rerun on the corrected bindings reproduced identical results for the ten queries at both sizes and one capture per session with zero loads during queries.
+
+`build-overview.py --check` reproduced the reader and source baseline. The live `--check --check-issues` passed at 23:42:47 UTC on 2026-12-12. Offline Chromium and axe-core passed at 1280px and 375px with 136 library pages.
