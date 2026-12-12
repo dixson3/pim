@@ -74,6 +74,33 @@ Every method returns the `data` object `pim --json` prints for the same call, an
 - CLI-only, no method: `prime`, `status`, `app import` / `export` /
   `list` / `unbind`, `namespace create` / `default`, `ref rm`.
 
+## Repeatable reads from an EDN store
+
+Use `pim.readSession()` when several queries must describe the same committed graph. PIM captures the main file and any sidecar under a shared lock, releases the lock, then serves the session’s queries from memory. The cursor identifies the captured store (`store_id`), journal head (`head`) and sequence (`seq`). Writers can commit and compact the store while the session is open. To refresh, open another session on the live handle.
+
+```js
+const { Pim } = require('@dixson3/pim-node');
+const pim = Pim.open('edn:work.edn', 'work', { create: true });
+const { node } = pim.nodeCreate({ kind: 'task', 'prop-str': ['title=Draft'] });
+const before = pim.readSession();
+pim.nodeUpdate({ id: node.id, 'set-str': ['title=Reviewed'] });
+const after = pim.readSession();
+console.log(before.nodeShow({ id: node.id }).node.props.title); // Draft
+console.log(after.nodeShow({ id: node.id }).node.props.title);  // Reviewed
+console.log(before.cursor.seq < after.cursor.seq);              // true
+```
+
+| Session method | Arguments |
+|---|---|
+| `nodeList`, `nodeShow` | Live node filters for `nodeList`, `{ id }` for `nodeShow` |
+| `refList`, `refShow` | `{ node }` to list references, `{ node, reference }` to return one reference by ID |
+| `graphMounts`, `guardShow` | Optional `{ in }` namespace filter for mounts, `{ id }` for the guard |
+| `rounds`, `invocations` | `{ target, hook, plan? }` for rounds, `{ target }` for invocations. Both accept `"owner-namespace"`. |
+| `runShow`, `runReady` | `{ target }` with a run ID |
+| `readiness` | The bound app’s readiness options, such as `{ explain: true }` |
+
+Every query accepts `namespace` in its argument object. For example, `before.nodeList({ namespace: 'reviews' })` reads another namespace at `before.cursor`.
+
 ## PIM EDN documents
 
 ```js

@@ -87,6 +87,27 @@ call; errors raise `pim.PimError(code, message)`.
 - CLI-only, no method: `prime`, `status`, `app import` / `export` /
   `list` / `unbind`, `namespace create` / `default`, `ref rm`.
 
+## Reading one committed EDN view
+
+Call `read_session()` when several decisions depend on the same store state. Opening the session loads the store once and releases the file lock before returning. Its `cursor` records `store_id`, `head`, and `seq`. Another handle can write while the session is open. To see the write, open a fresh session.
+
+```python
+from pim import Pim
+
+writer = Pim("edn:work.edn", "work", create=True)
+writer.node_create(kind="task")
+view = writer.read_session()
+count = view.node_list()["count"]
+writer.node_create(kind="task")
+assert view.node_list()["count"] == count
+
+latest = writer.read_session()
+assert latest.cursor["seq"] > view.cursor["seq"]
+assert latest.node_list()["count"] == count + 1
+```
+
+The session provides `node_list`, `node_show`, `ref_list`, `ref_show`, `graph_mounts`, `guard_show`, `rounds`, `invocations`, `run_show`, `run_ready`, and `readiness`. Use `namespace=` on any of these methods to read another namespace at the same cursor.
+
 ## Settling a worker attempt
 
 Keep the occurrence, the attempt ID returned by the claim, and the submitted payload together. After a lost acknowledgement, the controller can replay the same submission. A controller that uses structured refusal reasons can require the capability before dispatch. This example surfaces a superseded assignment to the caller and preserves other errors for their handlers. [Recovery for every refusal code](../../docs/adr/0020-consumer-contract.md)

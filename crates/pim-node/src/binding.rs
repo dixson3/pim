@@ -1,7 +1,8 @@
-//! The napi-rs classes exported to JavaScript: [`Pim`] (the envelope
-//! mirror over `pim-app`) and [`PimStore`] (the original low-level API).
+//! The napi-rs classes exported to JavaScript: [`Pim`] (the envelope mirror
+//! over `pim-app`), [`ReadSession`] (a captured EDN view) and [`PimStore`]
+//! (the original low-level API).
 //!
-//! Both are thin: every method forwards to [`crate::facade`] and maps a
+//! The methods forward to [`crate::facade`] and map a
 //! `pim_core::Error` to a JS `Error` whose message is `[code] message`.
 //!
 //! [`doc`] (a module function, no store) runs a PIM EDN document operation
@@ -178,6 +179,13 @@ impl Pim {
         opts: Option<OpenOptions>,
     ) -> Result<Self> {
         Self::open(store.unwrap_or_default(), namespace, opts)
+    }
+
+    /// Capture the current committed EDN view. Call again after a write to refresh.
+    #[napi]
+    pub fn read_session(&mut self) -> Result<ReadSession> {
+        let r = self.inner.read_session();
+        self.done(r).map(|inner| ReadSession { inner })
     }
 
     /// The durable receipt of the last mutating command this handle
@@ -388,6 +396,94 @@ impl Pim {
     }
 }
 
+/// A read-only EDN view. Obtain it from `Pim.readSession()`. Each query accepts
+/// a `namespace` option to select another namespace in the same captured graph.
+#[napi]
+pub struct ReadSession {
+    inner: facade::ReadSession,
+}
+
+#[napi]
+impl ReadSession {
+    /// The store identity, journal head and sequence captured together with the graph.
+    #[napi(
+        getter,
+        ts_return_type = "{ store_id: string, head: string, seq: number }"
+    )]
+    pub fn cursor(&self) -> Value {
+        self.inner.cursor()
+    }
+
+    #[napi(
+        ts_args_type = "args?: { kind?: string, status?: string, label?: string[], prop?: string[], 'prop-str'?: string[], stamp?: string, open?: boolean, closed?: boolean, limit?: number, namespace?: string }"
+    )]
+    pub fn node_list(&self, args: Option<Value>) -> Result<Value> {
+        self.execute("node_list", args)
+    }
+
+    #[napi(ts_args_type = "args: { id: string, namespace?: string }")]
+    pub fn node_show(&self, args: Value) -> Result<Value> {
+        self.execute("node_show", Some(args))
+    }
+
+    #[napi(ts_args_type = "args: { node: string, namespace?: string }")]
+    pub fn ref_list(&self, args: Value) -> Result<Value> {
+        self.execute("ref_list", Some(args))
+    }
+
+    #[napi(ts_args_type = "args: { node: string, reference: string, namespace?: string }")]
+    pub fn ref_show(&self, args: Value) -> Result<Value> {
+        self.execute("ref_show", Some(args))
+    }
+
+    #[napi(ts_args_type = "args?: { in?: string, namespace?: string }")]
+    pub fn graph_mounts(&self, args: Option<Value>) -> Result<Value> {
+        self.execute("graph_mounts", args)
+    }
+
+    #[napi(ts_args_type = "args: { id: string, namespace?: string }")]
+    pub fn guard_show(&self, args: Value) -> Result<Value> {
+        self.execute("guard_show", Some(args))
+    }
+
+    #[napi(
+        ts_args_type = "args: { target: string, hook: string, plan?: string, 'owner-namespace'?: string, namespace?: string }"
+    )]
+    pub fn rounds(&self, args: Value) -> Result<Value> {
+        self.execute("rounds", Some(args))
+    }
+
+    #[napi(
+        ts_args_type = "args: { target: string, 'owner-namespace'?: string, namespace?: string }"
+    )]
+    pub fn invocations(&self, args: Value) -> Result<Value> {
+        self.execute("invocations", Some(args))
+    }
+
+    #[napi(ts_args_type = "args: { target: string, namespace?: string }")]
+    pub fn run_show(&self, args: Value) -> Result<Value> {
+        self.execute("run_show", Some(args))
+    }
+
+    #[napi(ts_args_type = "args: { target: string, namespace?: string }")]
+    pub fn run_ready(&self, args: Value) -> Result<Value> {
+        self.execute("run_ready", Some(args))
+    }
+
+    #[napi(ts_args_type = "args?: { explain?: boolean | string, namespace?: string }")]
+    pub fn readiness(&self, args: Option<Value>) -> Result<Value> {
+        self.execute("readiness", args)
+    }
+}
+
+impl ReadSession {
+    fn execute(&self, verb: &str, args: Option<Value>) -> Result<Value> {
+        self.inner
+            .execute(verb, args.unwrap_or(Value::Null))
+            .map_err(to_napi)
+    }
+}
+
 impl Pim {
     fn verb(&mut self, name: &str, args: Value) -> Result<Value> {
         let r = self.inner.verb(name, args);
@@ -396,7 +492,7 @@ impl Pim {
 
     /// Record the outcome of a call: a failure keeps its structured
     /// envelope error ([`Pim::last_error`]) and throws `[code] message`.
-    fn done(&mut self, r: pim_core::Result<Value>) -> Result<Value> {
+    fn done<T>(&mut self, r: pim_core::Result<T>) -> Result<T> {
         match r {
             Ok(v) => {
                 self.last_error = None;

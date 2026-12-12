@@ -682,6 +682,10 @@ impl ReadSession {
         })
     }
 
+    pub fn into_store(self) -> Store<MemoryJournal> {
+        self.store
+    }
+
     pub fn store(&self) -> &Store<MemoryJournal> {
         &self.store
     }

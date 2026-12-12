@@ -7,12 +7,13 @@
 //! pyo3 type is shared with pydantic-core (plan risk R6: pydantic-core pins
 //! a different pyo3), so the two never need to agree on a pyo3 version.
 //!
-//! Two classes:
+//! Native handles:
 //!
 //! * [`Pim`] — the envelope mirror over `pim_node::facade::Pim` (plan-005
 //!   Epic 3): generic verbs, app commands and builtins against `ladybug:`
 //!   `ladybug-memory:` and `edn:` stores (and read-only `offline:` inspection), each
 //!   returning the CLI's `--json` `data` as JSON text.
+//! * [`ReadSession`] — a committed EDN view shared across read operations.
 //! * [`Store`] — the original low-level API over `pim_node::Facade`.
 //!
 //! Plus the module function [`doc`]: PIM EDN document operations over
@@ -267,6 +268,10 @@ impl Pim {
         })
     }
 
+    fn read_session(&self, py: Python<'_>) -> PyResult<ReadSession> {
+        self.with(py, |p| p.read_session()).map(ReadSession)
+    }
+
     /// The durable receipt of the last mutating command this handle
     /// committed on a journal-authority store, as JSON text (`{"status":
     /// "committed_applied", "journal_id", "command_id", "head": {"sequence",
@@ -341,6 +346,23 @@ impl Pim {
         let args = coerce_args(parse_arg(args_json, "builtin arguments")?).map_err(to_pim_err)?;
         self.with(py, |p| p.builtin(&id, &args))
             .map(|v| v.to_string())
+    }
+}
+
+#[pyclass(module = "pim._native")]
+struct ReadSession(pim_node::facade::ReadSession);
+
+#[pymethods]
+impl ReadSession {
+    fn cursor(&self) -> String {
+        self.0.cursor().to_string()
+    }
+
+    fn read(&self, py: Python<'_>, verb: &str, args_json: &str) -> PyResult<String> {
+        let args = parse_arg(Some(args_json), "read arguments")?;
+        py.detach(|| self.0.execute(verb, args))
+            .map(|v| v.to_string())
+            .map_err(to_pim_err)
     }
 }
 
@@ -434,6 +456,7 @@ fn model_json_schema() -> PyResult<String> {
 fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<Store>()?;
     m.add_class::<Pim>()?;
+    m.add_class::<ReadSession>()?;
     m.add_function(wrap_pyfunction!(model_json_schema, m)?)?;
     m.add_function(wrap_pyfunction!(_set_error_type, m)?)?;
     m.add_function(wrap_pyfunction!(doc, m)?)?;

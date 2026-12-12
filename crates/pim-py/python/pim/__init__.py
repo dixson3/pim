@@ -57,6 +57,7 @@ __all__ = [
     "Node",
     "Pim",
     "PimError",
+    "ReadSession",
     "Store",
     "capabilities",
     "doc",
@@ -196,6 +197,69 @@ def native_identity() -> dict[str, Any]:
     return json.loads(_native.native_identity())
 
 
+class ReadSession:
+    """A read-only view of one EDN commit. Pass namespace= to query a different namespace."""
+
+    def __init__(self, inner: _native.ReadSession) -> None:
+        self._inner = inner
+
+    @property
+    def cursor(self) -> dict[str, Any]:
+        """Return the captured journal position (store_id, head, seq)."""
+        return json.loads(self._inner.cursor())
+
+    def _query(self, name: str, args: dict[str, Any], namespace: str | None = None) -> dict[str, Any]:
+        if namespace is not None:
+            args["namespace"] = namespace
+        return json.loads(self._inner.read(name, json.dumps(args)))
+
+    def node_show(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
+        return self._query("node_show", _merge(args, kwargs))
+
+    def node_list(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
+        return self._query("node_list", _merge(args, kwargs))
+
+    def ref_list(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
+        return self._query("ref_list", _merge(args, kwargs))
+
+    def ref_show(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
+        return self._query("ref_show", _merge(args, kwargs))
+
+    def graph_mounts(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
+        return self._query("graph_mounts", _merge(args, kwargs))
+
+    def readiness(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
+        return self._query("readiness", _merge(args, kwargs))
+
+    def guard_show(self, id: str, *, namespace: str | None = None) -> dict[str, Any]:
+        return self._query("guard_show", {"id": id}, namespace)
+
+    def rounds(
+        self, owner: str, *, hook: str, owner_namespace: str | None = None,
+        plan: str | None = None, namespace: str | None = None,
+    ) -> dict[str, Any]:
+        args = {"target": owner, "hook": hook}
+        if plan is not None:
+            args["plan"] = plan
+        if owner_namespace is not None:
+            args["owner-namespace"] = owner_namespace
+        return self._query("rounds", args, namespace)
+
+    def invocations(
+        self, owner: str, *, owner_namespace: str | None = None, namespace: str | None = None,
+    ) -> dict[str, Any]:
+        args = {"target": owner}
+        if owner_namespace is not None:
+            args["owner-namespace"] = owner_namespace
+        return self._query("invocations", args, namespace)
+
+    def run_show(self, run: str, *, namespace: str | None = None) -> dict[str, Any]:
+        return self._query("run_show", {"target": run}, namespace)
+
+    def run_ready(self, run: str, *, namespace: str | None = None) -> dict[str, Any]:
+        return self._query("run_ready", {"target": run}, namespace)
+
+
 class Pim:
     """An open pim store over pim-app: `ladybug:DIR` (persistent, served by
     its per-store owner — the wheel's bundled, verified `pim-owner`),
@@ -241,6 +305,10 @@ class Pim:
     def namespace(self) -> str | None:
         """The namespace this handle was opened on, if one was given."""
         return self._inner.namespace
+
+    def read_session(self) -> ReadSession:
+        """Capture the current EDN view. Open a new session to observe later commits."""
+        return ReadSession(self._inner.read_session())
 
     def last_command(self) -> dict[str, Any] | None:
         """Durable receipt of the last mutating command this handle committed on a
