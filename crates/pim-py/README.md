@@ -87,6 +87,24 @@ call; errors raise `pim.PimError(code, message)`.
 - CLI-only, no method: `prime`, `status`, `app import` / `export` /
   `list` / `unbind`, `namespace create` / `default`, `ref rm`.
 
+## Settling a worker attempt
+
+Keep the occurrence, the attempt ID returned by the claim, and the submitted payload together. After a lost acknowledgement, the controller can replay the same submission. A controller that uses structured refusal reasons can require the capability before dispatch. This example surfaces a superseded assignment to the caller and preserves other errors for their handlers. [Recovery for every refusal code](../../docs/adr/0020-consumer-contract.md)
+
+```python
+import pim
+
+pim.require_contract(3, ["attempt_identity@2"])
+
+def submit_review(client, occurrence, attempt, outputs):
+    try:
+        return client.run_complete(occurrence, attempt=attempt, outputs=outputs)
+    except pim.PimError as exc:
+        if exc.details.get("contract_code") == "stale_attempt":
+            raise RuntimeError(f"Review attempt {attempt} has closed") from exc
+        raise
+```
+
 ## PIM EDN documents
 
 ```python
@@ -111,8 +129,7 @@ Each returns the `data` dict that `pim --json doc <op>` prints, as a plain dict;
 model is generated for document shapes. Keyword arguments are merged into the arguments with `_` changed to `-` (a key given both ways is
 `invalid_args`),
 and `os.PathLike` values become strings. A failure raises `PimError(code, message, details, exit_code)`,
-where `details` is the CLI envelope's `details` (`document_code`, `rule`, `diagnostics`). For
-other errors `details` is `{}`.
+where `details` is the CLI envelope's `details` and can include `document_code`, `rule`, `diagnostics` and the attempt settlement reason `contract_code`.
 
 | Operation | Positionals (keys) | Options (keys) |
 | :-- | :-- | :-- |
@@ -134,8 +151,8 @@ other errors `details` is `{}`.
 | `run-start` | `file`, `process` | `by`, `expected-frontier`, `lock-timeout-ms`, `frozen` |
 | `run-ready`, `run-show` | `file`, `run` | `frozen` |
 | `run-claim` | `file`, `occurrence` | `by`, `expected-frontier`, `lock-timeout-ms`, `frozen` |
-| `run-complete` | `file`, `occurrence` | `outputs`, `result`, `attempt`, `by`, `expected-frontier`, `lock-timeout-ms`, `frozen` |
-| `run-fail` | `file`, `occurrence` | `reason`, `attempt`, `by`, `expected-frontier`, `lock-timeout-ms`, `frozen` |
+| `run-complete` | `file`, `occurrence` | `outputs`, `result`, `attempt`, `result-sha256`, `by`, `expected-frontier`, `lock-timeout-ms`, `frozen` |
+| `run-fail` | `file`, `occurrence` | `reason`, `attempt`, `result-sha256`, `by`, `expected-frontier`, `lock-timeout-ms`, `frozen` |
 
 Every operation also takes `app-file[]` (the CLI's global `--app-file`). `[]` marks a repeatable
 option (a list); `frozen` and `definition` on `export` are bools; `lock-timeout-ms` is
@@ -162,7 +179,7 @@ reports; nothing runs an agent, command or check.
 
 ## Errors
 
-Errors: `pim.PimError` has `.code` / `.message` / `.details` (document errors; else `{}`) / `.exit_code` (the CLI's exit code) and `str()` = `[<code>] message` (codes =
+Errors: `pim.PimError` has `.code` / `.message` / `.details` (structured fields when available, otherwise `{}`) / `.exit_code` (the CLI's exit code) and `str()` = `[<code>] message` (codes =
 pim-core `Error::code`); the low-level `Store` raises `ValueError("[invalid_args] ...")` for bad
 input / app-spec violations, `pim.PimError` otherwise.
 
