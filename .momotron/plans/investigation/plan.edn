@@ -1,10 +1,21 @@
-; title: PIM investigation
-; objective: Define the investigation question and completion criteria once the topic is provided.
+; title: PIM embeddability in a rig harness
+; objective: Determine whether PIM can be embedded in a rig agent harness as a durable ready/claim tool, and ship a repository example that demonstrates it.
 ; An issue-app plan for the Momotron graph runtime. `momotron graph new <plan>` copies this file
 ; to .momotron/plans/<plan>/plan.edn and sets the header :id. Edit it freely while planning;
 ; `momotron graph validate` snapshots each valid revision and `graph start` pins one to a run.
 (pim {:format :pim/document :version 1 :role :definition :id "investigation"}
   (namespace work {:app issue}
-    (epic investigation {:title "PIM investigation" :description "Record the scope, evidence, and findings for the investigation."})
-    (issue scope {:title "Define the investigation scope" :acceptance "Record the question to answer and the evidence needed to consider it answered."})
-    (contains c1 investigation scope)))
+    (epic investigation {:title "PIM embeddability in a rig harness" :description "Assess PIM as an embedded durable task tool for a rig agent harness, then demonstrate it with a repository example. Evidence and recommendations are in findings.md beside this plan."})
+    (issue scope {:title "Define the investigation scope" :acceptance "findings.md states the question: can a rig agent work PIM's ready/claim loop as a tool, run parallel workers on independent tasks and resume after a restart, and what should an example show."})
+    (issue readiness {:title "Assess PIM and rig for embedding" :acceptance "findings.md records the PIM embedding surface, the gaps found, rig's tool, durability, model and bridge surfaces, and whether rig has a task tracker PIM would replace. Each claim about behavior is backed by a spike under spikes/ or a cited source."})
+    (issue decide {:title "Operator decides the example and the embedding surface" :acceptance "The operator has chosen the example use case, whether to add an embedding crate with an optional native engine, the model route, and how the example handles claim-next, close ownership and abandoned claims."})
+    (issue embed-surface {:title "Provide a Rust embedding surface" :acceptance "A Rust crate outside pim-node exposes the Pim handle and document API. An EDN-only consumer builds without the Ladybug native engine. The Node and Python bindings pass their existing tests."})
+    (issue example {:title "Build the rig example" :acceptance "examples/ contains a rig agent that works the issue app's ready/claim loop through a PIM tool, runs parallel workers on a fan-out of tasks and resumes after a restart. Its test runs without a model key against a scripted endpoint and pins the rig version."})
+    (issue process-run {:title "Add one process run to the example" :acceptance "The example binds a shipped review process to a task, works its occurrences through role agents and stops at the human decision."})
+    (issue docs {:title "Document the embedding" :acceptance "The example README, the client-interface record and the overview state what the harness does, what PIM records and where a human decides. Statements match the example's observed behavior."})
+    (contains c1 investigation scope) (contains c2 investigation readiness) (contains c3 investigation decide)
+    (contains c4 investigation embed-surface) (contains c5 investigation example)
+    (contains c6 investigation process-run) (contains c7 investigation docs)
+    (depends-on d1 readiness scope) (depends-on d2 decide readiness)
+    (depends-on d3 embed-surface decide) (depends-on d4 example embed-surface)
+    (depends-on d5 process-run example) (depends-on d6 docs process-run)))
