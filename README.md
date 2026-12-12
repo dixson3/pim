@@ -67,11 +67,15 @@ The CLI searches upward for `.pim/pim.json`. `store` selects the database, `defa
 
 ## Develop
 
+Before merging a pull request, run these checks from a clean checkout of its head commit on macOS arm64 or Linux x86_64. Use the Rust toolchain selected by `rust-toolchain.toml` and the platform dependencies listed above.
+
 ```sh
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
+
+Run the [published overview checks](docs/overview/README.md#build-and-verify) for source pins, live issue citations, and desktop and mobile browser accessibility. In the pull request, record the commit SHA and the result of each check. Include the host OS and architecture, the resolved Rust, rustfmt and Clippy versions, and the time of the live issue check. The maintainer verifies that the results cover the current head before merging. Refresh the results if the head changes.
 
 The workspace contains the graph model in `crates/pim-core`, document handling in `crates/pim-document`, the LadybugDB store and command journal in `crates/pim-ladybug`, the per-store owner process in `crates/pim-owner`, shared application operations in `crates/pim-app`, the `pim` binary in `crates/pim-cli`, the Node and Python bindings in `crates/pim-node` and `crates/pim-py`, and cross-backend regression tests in `crates/pim-regression`. Agents can install the [CLI skill](skills/pim/README.md).
 
