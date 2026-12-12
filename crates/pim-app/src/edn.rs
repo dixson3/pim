@@ -605,7 +605,14 @@ pub fn open(
         timeout,
         path,
     };
-    Store::open_with_base(journal, replica, content.base())
+    Store::open_with_base(journal, replica, content.base()).inspect(|_| trace_load("live"))
+}
+
+/// Opt-in benchmark probe at physical load boundaries, independent of query dispatch.
+fn trace_load(kind: &str) {
+    if std::env::var_os("PIM_EDN_LOAD_TRACE").as_deref() == Some(std::ffi::OsStr::new("1")) {
+        let _ = writeln!(std::io::stderr().lock(), "pim-edn-load {kind}");
+    }
 }
 
 fn read_sidecar(path: &Path) -> Result<Option<Vec<u8>>> {
@@ -655,12 +662,9 @@ pub(crate) fn capture_committed(path: &Path, timeout: Duration) -> Result<store_
         let _guard = lock(&path, timeout, true)?;
         (std::fs::read(&path)?, read_sidecar(&sidecar)?)
     };
-    Ok(captured_file(parse_store(
-        &path,
-        &bytes,
-        &sidecar,
-        log.as_deref(),
-    )?))
+    let content = parse_store(&path, &bytes, &sidecar, log.as_deref())?;
+    trace_load("capture");
+    Ok(captured_file(content))
 }
 
 /// A detached, read-only graph and the EDN chain position that produced it.

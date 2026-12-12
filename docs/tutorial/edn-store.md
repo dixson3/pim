@@ -80,15 +80,27 @@ test "$(forms command "$log")" -eq 1
 
 ## Export, inspect and restore
 
-Export the compressed store above, including the close command in its sidecar. The archive contains the snapshot and all subsequent committed commands. Use `offline:` on either the live store file or the portable archive.
+Export the compressed store above, including the close command in its sidecar. `graph export` copies both files together under a shared lock. The portable archive contains the snapshot and all retained commands through the reported `head`. Read the archive offline and restore it into a fresh EDN store.
 
 ```bash
 p graph export file:notes.graph.edn | jq -e '.data.head and .data.store_id and .data.journal_id'
 "$PIM" --json --store "offline:$WORK/notes.graph.edn" node show "$first" | jq -e '.data.node.status == "closed"'
-"$PIM" --json --store "offline:$WORK/$journal" node show "$first" | jq -e '.data.node.status == "closed"'
 "$PIM" --json --store "edn:$WORK/restored.edn" graph import file:notes.graph.edn | jq -e '.ok'
 "$PIM" --json --store "edn:$WORK/restored.edn" node show "$second" | jq -e --arg id "$second" '.data.node.id == $id'
 ```
+
+Reopen the notes task in the live store. Both `edn:` and `offline:` can read the edit from the live file. Opening the archive again still shows the task closed at the exported head.
+
+```bash
+p reopen "$first" | jq -e '.data.node.status == "open"'
+p node show "$first" | jq -e '.data.node.status == "open"'
+"$PIM" --json --store "offline:$WORK/$journal" node show "$first" | jq -e '.data.node.status == "open"'
+"$PIM" --json --store "offline:$WORK/notes.graph.edn" node show "$first" | jq -e '.data.node.status == "closed"'
+```
+
+Each `offline:` CLI invocation reads the files again. A Python or Node `Pim` handle opened on `offline:` keeps its in-memory view until you open another handle. When the source is a live EDN file, offline inspection reads it and any sidecar without taking a lock. A complete command can already be readable while its writer is still syncing it to disk.
+
+If your orchestrator needs several answers from one committed head, open a read session on `edn:` in Python or Node. It holds the shared lock only while copying the files. A writer can commit or compact while you query the captured graph. [Python example](../../crates/pim-py/README.md#reading-one-committed-edn-view) · [Node example](../../crates/pim-node/README.md#repeatable-reads-from-an-edn-store)
 
 ## Import a Ladybug export
 

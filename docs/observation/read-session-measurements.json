@@ -1,0 +1,710 @@
+{
+  "platform": "macOS-26.7.1-arm64-arm-64bit-Mach-O",
+  "python": "3.14.10",
+  "fixtures": {
+    "small": {
+      "cursor": {
+        "head": "d9c8a72bec8927618e06a02b5c94d947adce054d10de83969ca899ffcf674e6a",
+        "seq": 10,
+        "store_id": "8d972b5e-bea9-4e6d-8fee-7a4192fb8ea2"
+      },
+      "samples": [
+        {
+          "mode": "live",
+          "loads": {
+            "handles": {
+              "live": 2,
+              "capture": 0
+            },
+            "session": {
+              "live": 0,
+              "capture": 0
+            },
+            "queries": {
+              "live": 10,
+              "capture": 0
+            }
+          },
+          "handle_open_ms": 6.750458,
+          "session_open_ms": null,
+          "total_ms": 38.203875,
+          "binding_queries": [
+            "node_list",
+            "node_show",
+            "ref_list",
+            "graph_mounts",
+            "guard_show",
+            "invocations",
+            "rounds",
+            "run_show",
+            "run_ready",
+            "readiness"
+          ],
+          "result_sha256": "dbd80b3fdd5a579cdc2dc448d792746eb4351b785f88135cb00e81cdc88af7bf"
+        },
+        {
+          "mode": "session",
+          "loads": {
+            "handles": {
+              "live": 1,
+              "capture": 0
+            },
+            "session": {
+              "live": 0,
+              "capture": 1
+            },
+            "queries": {
+              "live": 0,
+              "capture": 0
+            }
+          },
+          "handle_open_ms": 4.048875,
+          "session_open_ms": 3.627916,
+          "total_ms": 10.0175,
+          "binding_queries": [
+            "node_list",
+            "node_show",
+            "ref_list",
+            "graph_mounts",
+            "guard_show",
+            "invocations",
+            "rounds",
+            "run_show",
+            "run_ready",
+            "readiness"
+          ],
+          "result_sha256": "dbd80b3fdd5a579cdc2dc448d792746eb4351b785f88135cb00e81cdc88af7bf"
+        },
+        {
+          "mode": "session",
+          "loads": {
+            "handles": {
+              "live": 1,
+              "capture": 0
+            },
+            "session": {
+              "live": 0,
+              "capture": 1
+            },
+            "queries": {
+              "live": 0,
+              "capture": 0
+            }
+          },
+          "handle_open_ms": 8.541375,
+          "session_open_ms": 5.933958,
+          "total_ms": 16.477417,
+          "binding_queries": [
+            "node_list",
+            "node_show",
+            "ref_list",
+            "graph_mounts",
+            "guard_show",
+            "invocations",
+            "rounds",
+            "run_show",
+            "run_ready",
+            "readiness"
+          ],
+          "result_sha256": "dbd80b3fdd5a579cdc2dc448d792746eb4351b785f88135cb00e81cdc88af7bf"
+        },
+        {
+          "mode": "live",
+          "loads": {
+            "handles": {
+              "live": 2,
+              "capture": 0
+            },
+            "session": {
+              "live": 0,
+              "capture": 0
+            },
+            "queries": {
+              "live": 10,
+              "capture": 0
+            }
+          },
+          "handle_open_ms": 14.154458,
+          "session_open_ms": null,
+          "total_ms": 84.670458,
+          "binding_queries": [
+            "node_list",
+            "node_show",
+            "ref_list",
+            "graph_mounts",
+            "guard_show",
+            "invocations",
+            "rounds",
+            "run_show",
+            "run_ready",
+            "readiness"
+          ],
+          "result_sha256": "dbd80b3fdd5a579cdc2dc448d792746eb4351b785f88135cb00e81cdc88af7bf"
+        },
+        {
+          "mode": "live",
+          "loads": {
+            "handles": {
+              "live": 2,
+              "capture": 0
+            },
+            "session": {
+              "live": 0,
+              "capture": 0
+            },
+            "queries": {
+              "live": 10,
+              "capture": 0
+            }
+          },
+          "handle_open_ms": 21.358875,
+          "session_open_ms": null,
+          "total_ms": 217.716541,
+          "binding_queries": [
+            "node_list",
+            "node_show",
+            "ref_list",
+            "graph_mounts",
+            "guard_show",
+            "invocations",
+            "rounds",
+            "run_show",
+            "run_ready",
+            "readiness"
+          ],
+          "result_sha256": "dbd80b3fdd5a579cdc2dc448d792746eb4351b785f88135cb00e81cdc88af7bf"
+        },
+        {
+          "mode": "session",
+          "loads": {
+            "handles": {
+              "live": 1,
+              "capture": 0
+            },
+            "session": {
+              "live": 0,
+              "capture": 1
+            },
+            "queries": {
+              "live": 0,
+              "capture": 0
+            }
+          },
+          "handle_open_ms": 3.852333,
+          "session_open_ms": 3.749042,
+          "total_ms": 9.613125,
+          "binding_queries": [
+            "node_list",
+            "node_show",
+            "ref_list",
+            "graph_mounts",
+            "guard_show",
+            "invocations",
+            "rounds",
+            "run_show",
+            "run_ready",
+            "readiness"
+          ],
+          "result_sha256": "dbd80b3fdd5a579cdc2dc448d792746eb4351b785f88135cb00e81cdc88af7bf"
+        },
+        {
+          "mode": "session",
+          "loads": {
+            "handles": {
+              "live": 1,
+              "capture": 0
+            },
+            "session": {
+              "live": 0,
+              "capture": 1
+            },
+            "queries": {
+              "live": 0,
+              "capture": 0
+            }
+          },
+          "handle_open_ms": 9.35025,
+          "session_open_ms": 8.400166,
+          "total_ms": 20.538666,
+          "binding_queries": [
+            "node_list",
+            "node_show",
+            "ref_list",
+            "graph_mounts",
+            "guard_show",
+            "invocations",
+            "rounds",
+            "run_show",
+            "run_ready",
+            "readiness"
+          ],
+          "result_sha256": "dbd80b3fdd5a579cdc2dc448d792746eb4351b785f88135cb00e81cdc88af7bf"
+        },
+        {
+          "mode": "live",
+          "loads": {
+            "handles": {
+              "live": 2,
+              "capture": 0
+            },
+            "session": {
+              "live": 0,
+              "capture": 0
+            },
+            "queries": {
+              "live": 10,
+              "capture": 0
+            }
+          },
+          "handle_open_ms": 46.58825,
+          "session_open_ms": null,
+          "total_ms": 182.44125,
+          "binding_queries": [
+            "node_list",
+            "node_show",
+            "ref_list",
+            "graph_mounts",
+            "guard_show",
+            "invocations",
+            "rounds",
+            "run_show",
+            "run_ready",
+            "readiness"
+          ],
+          "result_sha256": "dbd80b3fdd5a579cdc2dc448d792746eb4351b785f88135cb00e81cdc88af7bf"
+        },
+        {
+          "mode": "live",
+          "loads": {
+            "handles": {
+              "live": 2,
+              "capture": 0
+            },
+            "session": {
+              "live": 0,
+              "capture": 0
+            },
+            "queries": {
+              "live": 10,
+              "capture": 0
+            }
+          },
+          "handle_open_ms": 6.216833,
+          "session_open_ms": null,
+          "total_ms": 37.4745,
+          "binding_queries": [
+            "node_list",
+            "node_show",
+            "ref_list",
+            "graph_mounts",
+            "guard_show",
+            "invocations",
+            "rounds",
+            "run_show",
+            "run_ready",
+            "readiness"
+          ],
+          "result_sha256": "dbd80b3fdd5a579cdc2dc448d792746eb4351b785f88135cb00e81cdc88af7bf"
+        },
+        {
+          "mode": "session",
+          "loads": {
+            "handles": {
+              "live": 1,
+              "capture": 0
+            },
+            "session": {
+              "live": 0,
+              "capture": 1
+            },
+            "queries": {
+              "live": 0,
+              "capture": 0
+            }
+          },
+          "handle_open_ms": 26.486875,
+          "session_open_ms": 15.919042,
+          "total_ms": 45.997292,
+          "binding_queries": [
+            "node_list",
+            "node_show",
+            "ref_list",
+            "graph_mounts",
+            "guard_show",
+            "invocations",
+            "rounds",
+            "run_show",
+            "run_ready",
+            "readiness"
+          ],
+          "result_sha256": "dbd80b3fdd5a579cdc2dc448d792746eb4351b785f88135cb00e81cdc88af7bf"
+        }
+      ],
+      "medians_ms": {
+        "live": {
+          "handle_open_ms": 14.154458,
+          "session_open_ms": null,
+          "total_ms": 84.670458
+        },
+        "session": {
+          "handle_open_ms": 8.541375,
+          "session_open_ms": 5.933958,
+          "total_ms": 16.477417
+        }
+      },
+      "store_bytes": 45689
+    },
+    "large": {
+      "cursor": {
+        "head": "ef6238689a610566f6453c33b083ba74ee4b3ee8a97c7f2cc323103bce2a9501",
+        "seq": 1024,
+        "store_id": "8d972b5e-bea9-4e6d-8fee-7a4192fb8ea2"
+      },
+      "samples": [
+        {
+          "mode": "live",
+          "loads": {
+            "handles": {
+              "live": 2,
+              "capture": 0
+            },
+            "session": {
+              "live": 0,
+              "capture": 0
+            },
+            "queries": {
+              "live": 10,
+              "capture": 0
+            }
+          },
+          "handle_open_ms": 59.3605,
+          "session_open_ms": null,
+          "total_ms": 357.8455,
+          "binding_queries": [
+            "node_list",
+            "node_show",
+            "ref_list",
+            "graph_mounts",
+            "guard_show",
+            "invocations",
+            "rounds",
+            "run_show",
+            "run_ready",
+            "readiness"
+          ],
+          "result_sha256": "c541657309b1769e76ded478d89026501a58ca3d5c5926395fa96bf7ea95ed2d"
+        },
+        {
+          "mode": "session",
+          "loads": {
+            "handles": {
+              "live": 1,
+              "capture": 0
+            },
+            "session": {
+              "live": 0,
+              "capture": 1
+            },
+            "queries": {
+              "live": 0,
+              "capture": 0
+            }
+          },
+          "handle_open_ms": 27.976709,
+          "session_open_ms": 26.327167,
+          "total_ms": 56.31675,
+          "binding_queries": [
+            "node_list",
+            "node_show",
+            "ref_list",
+            "graph_mounts",
+            "guard_show",
+            "invocations",
+            "rounds",
+            "run_show",
+            "run_ready",
+            "readiness"
+          ],
+          "result_sha256": "c541657309b1769e76ded478d89026501a58ca3d5c5926395fa96bf7ea95ed2d"
+        },
+        {
+          "mode": "session",
+          "loads": {
+            "handles": {
+              "live": 1,
+              "capture": 0
+            },
+            "session": {
+              "live": 0,
+              "capture": 1
+            },
+            "queries": {
+              "live": 0,
+              "capture": 0
+            }
+          },
+          "handle_open_ms": 31.150917,
+          "session_open_ms": 29.173042,
+          "total_ms": 61.979167,
+          "binding_queries": [
+            "node_list",
+            "node_show",
+            "ref_list",
+            "graph_mounts",
+            "guard_show",
+            "invocations",
+            "rounds",
+            "run_show",
+            "run_ready",
+            "readiness"
+          ],
+          "result_sha256": "c541657309b1769e76ded478d89026501a58ca3d5c5926395fa96bf7ea95ed2d"
+        },
+        {
+          "mode": "live",
+          "loads": {
+            "handles": {
+              "live": 2,
+              "capture": 0
+            },
+            "session": {
+              "live": 0,
+              "capture": 0
+            },
+            "queries": {
+              "live": 10,
+              "capture": 0
+            }
+          },
+          "handle_open_ms": 72.664166,
+          "session_open_ms": null,
+          "total_ms": 371.148625,
+          "binding_queries": [
+            "node_list",
+            "node_show",
+            "ref_list",
+            "graph_mounts",
+            "guard_show",
+            "invocations",
+            "rounds",
+            "run_show",
+            "run_ready",
+            "readiness"
+          ],
+          "result_sha256": "c541657309b1769e76ded478d89026501a58ca3d5c5926395fa96bf7ea95ed2d"
+        },
+        {
+          "mode": "live",
+          "loads": {
+            "handles": {
+              "live": 2,
+              "capture": 0
+            },
+            "session": {
+              "live": 0,
+              "capture": 0
+            },
+            "queries": {
+              "live": 10,
+              "capture": 0
+            }
+          },
+          "handle_open_ms": 60.231833,
+          "session_open_ms": null,
+          "total_ms": 351.160292,
+          "binding_queries": [
+            "node_list",
+            "node_show",
+            "ref_list",
+            "graph_mounts",
+            "guard_show",
+            "invocations",
+            "rounds",
+            "run_show",
+            "run_ready",
+            "readiness"
+          ],
+          "result_sha256": "c541657309b1769e76ded478d89026501a58ca3d5c5926395fa96bf7ea95ed2d"
+        },
+        {
+          "mode": "session",
+          "loads": {
+            "handles": {
+              "live": 1,
+              "capture": 0
+            },
+            "session": {
+              "live": 0,
+              "capture": 1
+            },
+            "queries": {
+              "live": 0,
+              "capture": 0
+            }
+          },
+          "handle_open_ms": 26.913792,
+          "session_open_ms": 26.170125,
+          "total_ms": 54.503042,
+          "binding_queries": [
+            "node_list",
+            "node_show",
+            "ref_list",
+            "graph_mounts",
+            "guard_show",
+            "invocations",
+            "rounds",
+            "run_show",
+            "run_ready",
+            "readiness"
+          ],
+          "result_sha256": "c541657309b1769e76ded478d89026501a58ca3d5c5926395fa96bf7ea95ed2d"
+        },
+        {
+          "mode": "session",
+          "loads": {
+            "handles": {
+              "live": 1,
+              "capture": 0
+            },
+            "session": {
+              "live": 0,
+              "capture": 1
+            },
+            "queries": {
+              "live": 0,
+              "capture": 0
+            }
+          },
+          "handle_open_ms": 28.040583,
+          "session_open_ms": 27.013458,
+          "total_ms": 56.469416,
+          "binding_queries": [
+            "node_list",
+            "node_show",
+            "ref_list",
+            "graph_mounts",
+            "guard_show",
+            "invocations",
+            "rounds",
+            "run_show",
+            "run_ready",
+            "readiness"
+          ],
+          "result_sha256": "c541657309b1769e76ded478d89026501a58ca3d5c5926395fa96bf7ea95ed2d"
+        },
+        {
+          "mode": "live",
+          "loads": {
+            "handles": {
+              "live": 2,
+              "capture": 0
+            },
+            "session": {
+              "live": 0,
+              "capture": 0
+            },
+            "queries": {
+              "live": 10,
+              "capture": 0
+            }
+          },
+          "handle_open_ms": 53.118958,
+          "session_open_ms": null,
+          "total_ms": 321.734791,
+          "binding_queries": [
+            "node_list",
+            "node_show",
+            "ref_list",
+            "graph_mounts",
+            "guard_show",
+            "invocations",
+            "rounds",
+            "run_show",
+            "run_ready",
+            "readiness"
+          ],
+          "result_sha256": "c541657309b1769e76ded478d89026501a58ca3d5c5926395fa96bf7ea95ed2d"
+        },
+        {
+          "mode": "live",
+          "loads": {
+            "handles": {
+              "live": 2,
+              "capture": 0
+            },
+            "session": {
+              "live": 0,
+              "capture": 0
+            },
+            "queries": {
+              "live": 10,
+              "capture": 0
+            }
+          },
+          "handle_open_ms": 61.205292,
+          "session_open_ms": null,
+          "total_ms": 347.170917,
+          "binding_queries": [
+            "node_list",
+            "node_show",
+            "ref_list",
+            "graph_mounts",
+            "guard_show",
+            "invocations",
+            "rounds",
+            "run_show",
+            "run_ready",
+            "readiness"
+          ],
+          "result_sha256": "c541657309b1769e76ded478d89026501a58ca3d5c5926395fa96bf7ea95ed2d"
+        },
+        {
+          "mode": "session",
+          "loads": {
+            "handles": {
+              "live": 1,
+              "capture": 0
+            },
+            "session": {
+              "live": 0,
+              "capture": 1
+            },
+            "queries": {
+              "live": 0,
+              "capture": 0
+            }
+          },
+          "handle_open_ms": 28.583375,
+          "session_open_ms": 26.792084,
+          "total_ms": 56.774958,
+          "binding_queries": [
+            "node_list",
+            "node_show",
+            "ref_list",
+            "graph_mounts",
+            "guard_show",
+            "invocations",
+            "rounds",
+            "run_show",
+            "run_ready",
+            "readiness"
+          ],
+          "result_sha256": "c541657309b1769e76ded478d89026501a58ca3d5c5926395fa96bf7ea95ed2d"
+        }
+      ],
+      "medians_ms": {
+        "live": {
+          "handle_open_ms": 60.231833,
+          "session_open_ms": null,
+          "total_ms": 351.160292
+        },
+        "session": {
+          "handle_open_ms": 28.040583,
+          "session_open_ms": 26.792084,
+          "total_ms": 56.469416
+        }
+      },
+      "store_bytes": 517147
+    }
+  }
+}

@@ -89,7 +89,9 @@ call; errors raise `pim.PimError(code, message)`.
 
 ## Reading one committed EDN view
 
-Call `read_session()` when several decisions depend on the same store state. Opening the session loads the store once and releases the file lock before returning. Its `cursor` records `store_id`, `head`, and `seq`. Another handle can write while the session is open. To see the write, open a fresh session.
+Use `read_session()` on a live `edn:` handle when several decisions depend on the same store state. PIM holds a shared lock only while copying the main file and any sidecar. It releases the lock before replay and answers every session query from that one graph. The `cursor` gives the store UUID (`store_id`), journal digest (`head`) and command sequence number (`seq`).
+
+Run this example in an empty directory. The live handle can write while `view` is open. Open another session to read the new task.
 
 ```python
 from pim import Pim
@@ -106,7 +108,7 @@ assert latest.cursor["seq"] > view.cursor["seq"]
 assert latest.node_list()["count"] == count + 1
 ```
 
-The session provides `node_list`, `node_show`, `ref_list`, `ref_show`, `graph_mounts`, `guard_show`, `rounds`, `invocations`, `run_show`, `run_ready`, and `readiness`. Use `namespace=` on any of these methods to read another namespace at the same cursor.
+The session provides `node_list`, `node_show`, `ref_list`, `ref_show`, `graph_mounts`, `guard_show`, `rounds`, `invocations`, `run_show`, `run_ready`, and `readiness`. Use `namespace=` on any of these methods to read another namespace at the same cursor. Use the live `Pim` handle for writes, gate execution and compression. `Pim("offline:PATH")` also supports inspection, but reading a live EDN file that way can see a command before its writer finishes syncing. [EDN capture semantics](../../docs/adr/0021-edn-file-stores.md#amendment-for-committed-read-sessions-issue-73)
 
 ## Settling a worker attempt
 

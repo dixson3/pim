@@ -76,7 +76,9 @@ Every method returns the `data` object `pim --json` prints for the same call, an
 
 ## Repeatable reads from an EDN store
 
-Use `pim.readSession()` when several queries must describe the same committed graph. PIM captures the main file and any sidecar under a shared lock, releases the lock, then serves the session’s queries from memory. The cursor identifies the captured store (`store_id`), journal head (`head`) and sequence (`seq`). Writers can commit and compact the store while the session is open. To refresh, open another session on the live handle.
+Use `pim.readSession()` on a live `edn:` handle when several queries must describe the same committed graph. PIM holds a shared lock while copying the main file and any sidecar, then releases it before replay. It answers every session query from that one graph. The cursor identifies the captured store (`store_id`), journal digest (`head`) and command sequence number (`seq`).
+
+Run this example in an empty directory with the package installed. The live handle can write while `before` is open. Open another session to read the revised title.
 
 ```js
 const { Pim } = require('@dixson3/pim-node');
@@ -99,7 +101,7 @@ console.log(before.cursor.seq < after.cursor.seq);              // true
 | `runShow`, `runReady` | `{ target }` with a run ID |
 | `readiness` | The bound app’s readiness options, such as `{ explain: true }` |
 
-Every query accepts `namespace` in its argument object. For example, `before.nodeList({ namespace: 'reviews' })` reads another namespace at `before.cursor`.
+Every query accepts `namespace` in its argument object. For example, `before.nodeList({ namespace: 'reviews' })` reads another namespace at `before.cursor`. Use the live `Pim` handle for writes, gate execution and compression. Opening `offline:PATH` for inspection of a live EDN file can expose a command before its writer finishes syncing. [EDN capture semantics](../../docs/adr/0021-edn-file-stores.md#amendment-for-committed-read-sessions-issue-73)
 
 ## PIM EDN documents
 
