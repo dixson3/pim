@@ -1,4 +1,4 @@
 {
-  "revision": "80159fdce4903e618cba263024c92d64f7c95e3f",
-  "impact": "Issue #51 adds the observer capability matrix, measurements, reconnect experiment and change/lease recommendations to architecture and scope. The reader includes both invocation attempts on the same hook and the independent reconnect cursor check. Production EDN read sessions belong to #73. Reviewing the process, issue and activity diagrams found no changes to executable definitions, routes, prerequisites, actors or human approval gates."
+  "revision": "d3c9c5f2170549541ebe17680ae204bd29921153",
+  "impact": "Issue #73 amends ADRs 0010 and 0021. Architecture, client coverage and the EDN tutorial describe committed Python and Node read sessions, their cursor and lock duration, lock-free offline inspection, and the measured cost of ten cross-namespace queries. The eight verified figures still depict the same agent roles, human gates, execution routes, issue prerequisites and hook invocations. Capture affects how an observer reads those relationships."
 }
