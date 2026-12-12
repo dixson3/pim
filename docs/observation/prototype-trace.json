@@ -1,0 +1,2388 @@
+{
+  "schema": 1,
+  "split_bytes": 472,
+  "command_bytes": 1021,
+  "artifact_sha256": "45c0dc9e4ba07167d7112d6d8d340b5968aafd45b9fc67d8e1d37650bdb1327b",
+  "fresh_authority_matched": true,
+  "rust_read_during_pause": "db_busy",
+  "frames": {
+    "claimed_with_two_invocations": {
+      "read": "current",
+      "observer_age_s": 0,
+      "acpx_status": "unknown",
+      "acpx_sample_age_s": null,
+      "heartbeat": "unknown",
+      "cursor": "a0ead0cc309b23e50fa1d4aa8499f7d3734781f7ac410d5341e02784df172184",
+      "accepted": {
+        "issue": {
+          "created_at": 1797114601303,
+          "effective_status": "in_progress",
+          "id": "c7d4fba630bd7ab28267c3f74b6a38d6c87f97afde8045221f0270a306f2ea3a",
+          "kind": "epic",
+          "ns": "work",
+          "props": {
+            "app": "issue",
+            "app_hash": "0dfed535ea3a0f2f5c26a42a9a3d94e09bd7473b0ae0ef75c20834eedd3d9f53",
+            "assignee": "lead",
+            "completion_guard": true,
+            "hook_seals": [
+              {
+                "by": "lead",
+                "generation": 1,
+                "hooks": [
+                  "design",
+                  "release"
+                ],
+                "plan": "p"
+              }
+            ],
+            "status": "in_progress",
+            "title": "Check publication"
+          },
+          "status": "open",
+          "tombstoned": false,
+          "updated_at": 1797114601321
+        },
+        "guard": {
+          "children": [],
+          "closable": false,
+          "generation": 1,
+          "guarded": true,
+          "hooks": [
+            {
+              "hook": "design",
+              "plan": "p",
+              "runs": [
+                {
+                  "attempt": 1,
+                  "deciding": true,
+                  "generation": 1,
+                  "outcome": "created",
+                  "plan": "p",
+                  "recorded": false,
+                  "round": null,
+                  "round_decision": null,
+                  "run": "868783cc21440f381cab1985a3c7b49b850e48582561d631350dc857d84caa33",
+                  "satisfies": false
+                }
+              ],
+              "status": "pending"
+            },
+            {
+              "hook": "release",
+              "plan": "p",
+              "runs": [
+                {
+                  "attempt": 1,
+                  "deciding": true,
+                  "generation": 1,
+                  "outcome": "created",
+                  "plan": "p",
+                  "recorded": false,
+                  "round": null,
+                  "round_decision": null,
+                  "run": "f486e34b86153f6d832a570c9775e1783671141baa4f04bcc04340cc40a1e1ca",
+                  "satisfies": false
+                }
+              ],
+              "status": "pending"
+            }
+          ],
+          "hooks_sealed": [
+            "design",
+            "release"
+          ],
+          "node": "c7d4fba630bd7ab28267c3f74b6a38d6c87f97afde8045221f0270a306f2ea3a",
+          "plan": "p",
+          "problems": [
+            "hook `design` is pending for generation 1",
+            "hook `release` is pending for generation 1"
+          ],
+          "sealed": true,
+          "seals": [
+            {
+              "by": "lead",
+              "generation": 1,
+              "hooks": [
+                "design",
+                "release"
+              ],
+              "plan": "p"
+            }
+          ],
+          "status": "in_progress"
+        },
+        "runs": [
+          {
+            "run": "868783cc21440f381cab1985a3c7b49b850e48582561d631350dc857d84caa33",
+            "hook": "design",
+            "state": "running",
+            "occurrences": [
+              {
+                "attempts": [],
+                "element": "rv#round/begin",
+                "kind": "start-event",
+                "occurrence": "f209d17a4bf2aaac63a210f2c3f44ad1932b3a048cdd716a205a84063e5559ae",
+                "status": "succeeded"
+              },
+              {
+                "activation": "waiting",
+                "attempts": [],
+                "element": "rv#round/done",
+                "kind": "end-event",
+                "occurrence": "bd286b92fedae7abd6d6bfaefe6a78feb3648efe1550f3f29e1ba86d519d40fd",
+                "status": "pending"
+              },
+              {
+                "activation": "ready",
+                "attempts": [],
+                "cycles": 0,
+                "element": "rv#round/review",
+                "kind": "task",
+                "max_cycles": 2,
+                "occurrence": "2f3a795145f4c9825c65982f5d3ea877f98e168aeaa5dc15ffaf56ca9fa69afb",
+                "status": "pending"
+              }
+            ]
+          },
+          {
+            "run": "f486e34b86153f6d832a570c9775e1783671141baa4f04bcc04340cc40a1e1ca",
+            "hook": "release",
+            "state": "running",
+            "occurrences": [
+              {
+                "attempts": [],
+                "element": "rv#round/begin",
+                "kind": "start-event",
+                "occurrence": "a5d3fc8ad844934938851b4ee5814005f3c506589782ccb96b5de2fd43c4a15d",
+                "status": "succeeded"
+              },
+              {
+                "activation": "waiting",
+                "attempts": [],
+                "element": "rv#round/done",
+                "kind": "end-event",
+                "occurrence": "804ee4e51301cb4b69a13f26acc478c964fc4111be674ac4844a6c916272d6bb",
+                "status": "pending"
+              },
+              {
+                "activation": "ready",
+                "attempts": [],
+                "cycles": 0,
+                "element": "rv#round/review",
+                "kind": "task",
+                "max_cycles": 2,
+                "occurrence": "db937ee9f71faa917c96e34618a3d1d2b6e98e949cc5562518e14fba956f490f",
+                "status": "pending"
+              }
+            ]
+          }
+        ],
+        "evidence": []
+      }
+    },
+    "first_design_cancelled": {
+      "read": "current",
+      "observer_age_s": 0,
+      "acpx_status": "unknown",
+      "acpx_sample_age_s": null,
+      "heartbeat": "unknown",
+      "cursor": "bd9a3c962f8be0716575b868c6550107ad846631322030aae65ed50ef6272c97",
+      "accepted": {
+        "issue": {
+          "created_at": 1797114601303,
+          "effective_status": "in_progress",
+          "id": "c7d4fba630bd7ab28267c3f74b6a38d6c87f97afde8045221f0270a306f2ea3a",
+          "kind": "epic",
+          "ns": "work",
+          "props": {
+            "app": "issue",
+            "app_hash": "0dfed535ea3a0f2f5c26a42a9a3d94e09bd7473b0ae0ef75c20834eedd3d9f53",
+            "assignee": "lead",
+            "completion_guard": true,
+            "hook_seals": [
+              {
+                "by": "lead",
+                "generation": 1,
+                "hooks": [
+                  "design",
+                  "release"
+                ],
+                "plan": "p"
+              }
+            ],
+            "status": "in_progress",
+            "title": "Check publication"
+          },
+          "status": "open",
+          "tombstoned": false,
+          "updated_at": 1797114601321
+        },
+        "guard": {
+          "children": [],
+          "closable": false,
+          "generation": 1,
+          "guarded": true,
+          "hooks": [
+            {
+              "hook": "design",
+              "plan": "p",
+              "runs": [
+                {
+                  "attempt": 1,
+                  "deciding": true,
+                  "generation": 1,
+                  "outcome": "cancelled",
+                  "plan": "p",
+                  "recorded": true,
+                  "round": null,
+                  "round_decision": null,
+                  "run": "868783cc21440f381cab1985a3c7b49b850e48582561d631350dc857d84caa33",
+                  "satisfies": false
+                }
+              ],
+              "status": "failed"
+            },
+            {
+              "hook": "release",
+              "plan": "p",
+              "runs": [
+                {
+                  "attempt": 1,
+                  "deciding": true,
+                  "generation": 1,
+                  "outcome": "created",
+                  "plan": "p",
+                  "recorded": false,
+                  "round": null,
+                  "round_decision": null,
+                  "run": "f486e34b86153f6d832a570c9775e1783671141baa4f04bcc04340cc40a1e1ca",
+                  "satisfies": false
+                }
+              ],
+              "status": "pending"
+            }
+          ],
+          "hooks_sealed": [
+            "design",
+            "release"
+          ],
+          "node": "c7d4fba630bd7ab28267c3f74b6a38d6c87f97afde8045221f0270a306f2ea3a",
+          "plan": "p",
+          "problems": [
+            "hook `design` is failed for generation 1",
+            "hook `release` is pending for generation 1"
+          ],
+          "sealed": true,
+          "seals": [
+            {
+              "by": "lead",
+              "generation": 1,
+              "hooks": [
+                "design",
+                "release"
+              ],
+              "plan": "p"
+            }
+          ],
+          "status": "in_progress"
+        },
+        "runs": [
+          {
+            "run": "868783cc21440f381cab1985a3c7b49b850e48582561d631350dc857d84caa33",
+            "hook": "design",
+            "state": "completed",
+            "occurrences": [
+              {
+                "attempts": [],
+                "element": "rv#round/begin",
+                "kind": "start-event",
+                "occurrence": "f209d17a4bf2aaac63a210f2c3f44ad1932b3a048cdd716a205a84063e5559ae",
+                "status": "succeeded"
+              },
+              {
+                "attempts": [],
+                "element": "rv#round/done",
+                "kind": "end-event",
+                "occurrence": "bd286b92fedae7abd6d6bfaefe6a78feb3648efe1550f3f29e1ba86d519d40fd",
+                "status": "skipped"
+              },
+              {
+                "attempts": [],
+                "cycles": 0,
+                "element": "rv#round/review",
+                "kind": "task",
+                "max_cycles": 2,
+                "occurrence": "2f3a795145f4c9825c65982f5d3ea877f98e168aeaa5dc15ffaf56ca9fa69afb",
+                "status": "skipped"
+              }
+            ]
+          },
+          {
+            "run": "f486e34b86153f6d832a570c9775e1783671141baa4f04bcc04340cc40a1e1ca",
+            "hook": "release",
+            "state": "running",
+            "occurrences": [
+              {
+                "attempts": [],
+                "element": "rv#round/begin",
+                "kind": "start-event",
+                "occurrence": "a5d3fc8ad844934938851b4ee5814005f3c506589782ccb96b5de2fd43c4a15d",
+                "status": "succeeded"
+              },
+              {
+                "activation": "waiting",
+                "attempts": [],
+                "element": "rv#round/done",
+                "kind": "end-event",
+                "occurrence": "804ee4e51301cb4b69a13f26acc478c964fc4111be674ac4844a6c916272d6bb",
+                "status": "pending"
+              },
+              {
+                "activation": "ready",
+                "attempts": [],
+                "cycles": 0,
+                "element": "rv#round/review",
+                "kind": "task",
+                "max_cycles": 2,
+                "occurrence": "db937ee9f71faa917c96e34618a3d1d2b6e98e949cc5562518e14fba956f490f",
+                "status": "pending"
+              }
+            ]
+          }
+        ],
+        "evidence": []
+      }
+    },
+    "second_design_invocation": {
+      "read": "current",
+      "observer_age_s": 0,
+      "acpx_status": "unknown",
+      "acpx_sample_age_s": null,
+      "heartbeat": "unknown",
+      "cursor": "573ed6af18ef36f89bf6b3bb4f5ec9c1852c88bf9678c16574861c9daed97bf7",
+      "accepted": {
+        "issue": {
+          "created_at": 1797114601303,
+          "effective_status": "in_progress",
+          "id": "c7d4fba630bd7ab28267c3f74b6a38d6c87f97afde8045221f0270a306f2ea3a",
+          "kind": "epic",
+          "ns": "work",
+          "props": {
+            "app": "issue",
+            "app_hash": "0dfed535ea3a0f2f5c26a42a9a3d94e09bd7473b0ae0ef75c20834eedd3d9f53",
+            "assignee": "lead",
+            "completion_guard": true,
+            "hook_seals": [
+              {
+                "by": "lead",
+                "generation": 1,
+                "hooks": [
+                  "design",
+                  "release"
+                ],
+                "plan": "p"
+              }
+            ],
+            "status": "in_progress",
+            "title": "Check publication"
+          },
+          "status": "open",
+          "tombstoned": false,
+          "updated_at": 1797114601321
+        },
+        "guard": {
+          "children": [],
+          "closable": false,
+          "generation": 1,
+          "guarded": true,
+          "hooks": [
+            {
+              "hook": "design",
+              "plan": "p",
+              "runs": [
+                {
+                  "attempt": 1,
+                  "deciding": false,
+                  "generation": 1,
+                  "outcome": "cancelled",
+                  "plan": "p",
+                  "recorded": true,
+                  "round": null,
+                  "round_decision": null,
+                  "run": "868783cc21440f381cab1985a3c7b49b850e48582561d631350dc857d84caa33",
+                  "satisfies": false
+                },
+                {
+                  "attempt": 2,
+                  "deciding": true,
+                  "generation": 1,
+                  "outcome": "created",
+                  "plan": "p",
+                  "recorded": false,
+                  "round": null,
+                  "round_decision": null,
+                  "run": "1537a72b4606b2fbe6214b480433850808d9f7b694ec50aae42513e43302d327",
+                  "satisfies": false
+                }
+              ],
+              "status": "pending"
+            },
+            {
+              "hook": "release",
+              "plan": "p",
+              "runs": [
+                {
+                  "attempt": 1,
+                  "deciding": true,
+                  "generation": 1,
+                  "outcome": "created",
+                  "plan": "p",
+                  "recorded": false,
+                  "round": null,
+                  "round_decision": null,
+                  "run": "f486e34b86153f6d832a570c9775e1783671141baa4f04bcc04340cc40a1e1ca",
+                  "satisfies": false
+                }
+              ],
+              "status": "pending"
+            }
+          ],
+          "hooks_sealed": [
+            "design",
+            "release"
+          ],
+          "node": "c7d4fba630bd7ab28267c3f74b6a38d6c87f97afde8045221f0270a306f2ea3a",
+          "plan": "p",
+          "problems": [
+            "hook `design` is pending for generation 1",
+            "hook `release` is pending for generation 1"
+          ],
+          "sealed": true,
+          "seals": [
+            {
+              "by": "lead",
+              "generation": 1,
+              "hooks": [
+                "design",
+                "release"
+              ],
+              "plan": "p"
+            }
+          ],
+          "status": "in_progress"
+        },
+        "runs": [
+          {
+            "run": "868783cc21440f381cab1985a3c7b49b850e48582561d631350dc857d84caa33",
+            "hook": "design",
+            "state": "completed",
+            "occurrences": [
+              {
+                "attempts": [],
+                "element": "rv#round/begin",
+                "kind": "start-event",
+                "occurrence": "f209d17a4bf2aaac63a210f2c3f44ad1932b3a048cdd716a205a84063e5559ae",
+                "status": "succeeded"
+              },
+              {
+                "attempts": [],
+                "element": "rv#round/done",
+                "kind": "end-event",
+                "occurrence": "bd286b92fedae7abd6d6bfaefe6a78feb3648efe1550f3f29e1ba86d519d40fd",
+                "status": "skipped"
+              },
+              {
+                "attempts": [],
+                "cycles": 0,
+                "element": "rv#round/review",
+                "kind": "task",
+                "max_cycles": 2,
+                "occurrence": "2f3a795145f4c9825c65982f5d3ea877f98e168aeaa5dc15ffaf56ca9fa69afb",
+                "status": "skipped"
+              }
+            ]
+          },
+          {
+            "run": "1537a72b4606b2fbe6214b480433850808d9f7b694ec50aae42513e43302d327",
+            "hook": "design",
+            "state": "running",
+            "occurrences": [
+              {
+                "attempts": [],
+                "element": "rv#round/begin",
+                "kind": "start-event",
+                "occurrence": "defa0e34884b8c71d0d3f4c088467cb86722baa777b23535733bca4d9806ef09",
+                "status": "succeeded"
+              },
+              {
+                "activation": "waiting",
+                "attempts": [],
+                "element": "rv#round/done",
+                "kind": "end-event",
+                "occurrence": "fdf9e18589ec80e69f8be9691514c0ad8374060e4f22ecfb681bd33d00869705",
+                "status": "pending"
+              },
+              {
+                "activation": "ready",
+                "attempts": [],
+                "cycles": 0,
+                "element": "rv#round/review",
+                "kind": "task",
+                "max_cycles": 2,
+                "occurrence": "5ab903fecc614c27270cc65f3b2fd16432e6b61faa4bf5d58427a9d85a1b9f9e",
+                "status": "pending"
+              }
+            ]
+          },
+          {
+            "run": "f486e34b86153f6d832a570c9775e1783671141baa4f04bcc04340cc40a1e1ca",
+            "hook": "release",
+            "state": "running",
+            "occurrences": [
+              {
+                "attempts": [],
+                "element": "rv#round/begin",
+                "kind": "start-event",
+                "occurrence": "a5d3fc8ad844934938851b4ee5814005f3c506589782ccb96b5de2fd43c4a15d",
+                "status": "succeeded"
+              },
+              {
+                "activation": "waiting",
+                "attempts": [],
+                "element": "rv#round/done",
+                "kind": "end-event",
+                "occurrence": "804ee4e51301cb4b69a13f26acc478c964fc4111be674ac4844a6c916272d6bb",
+                "status": "pending"
+              },
+              {
+                "activation": "ready",
+                "attempts": [],
+                "cycles": 0,
+                "element": "rv#round/review",
+                "kind": "task",
+                "max_cycles": 2,
+                "occurrence": "db937ee9f71faa917c96e34618a3d1d2b6e98e949cc5562518e14fba956f490f",
+                "status": "pending"
+              }
+            ]
+          }
+        ],
+        "evidence": []
+      }
+    },
+    "retry_claimed": {
+      "read": "current",
+      "observer_age_s": 0,
+      "acpx_status": "unknown",
+      "acpx_sample_age_s": null,
+      "heartbeat": "unknown",
+      "cursor": "7f8b1f409bdcb95bb362282e699aaccc22152d72797583a2810976330b3e153d",
+      "accepted": {
+        "issue": {
+          "created_at": 1797114601303,
+          "effective_status": "in_progress",
+          "id": "c7d4fba630bd7ab28267c3f74b6a38d6c87f97afde8045221f0270a306f2ea3a",
+          "kind": "epic",
+          "ns": "work",
+          "props": {
+            "app": "issue",
+            "app_hash": "0dfed535ea3a0f2f5c26a42a9a3d94e09bd7473b0ae0ef75c20834eedd3d9f53",
+            "assignee": "lead",
+            "completion_guard": true,
+            "hook_seals": [
+              {
+                "by": "lead",
+                "generation": 1,
+                "hooks": [
+                  "design",
+                  "release"
+                ],
+                "plan": "p"
+              }
+            ],
+            "status": "in_progress",
+            "title": "Check publication"
+          },
+          "status": "open",
+          "tombstoned": false,
+          "updated_at": 1797114601321
+        },
+        "guard": {
+          "children": [],
+          "closable": false,
+          "generation": 1,
+          "guarded": true,
+          "hooks": [
+            {
+              "hook": "design",
+              "plan": "p",
+              "runs": [
+                {
+                  "attempt": 1,
+                  "deciding": false,
+                  "generation": 1,
+                  "outcome": "cancelled",
+                  "plan": "p",
+                  "recorded": true,
+                  "round": null,
+                  "round_decision": null,
+                  "run": "868783cc21440f381cab1985a3c7b49b850e48582561d631350dc857d84caa33",
+                  "satisfies": false
+                },
+                {
+                  "attempt": 2,
+                  "deciding": true,
+                  "generation": 1,
+                  "outcome": "running",
+                  "plan": "p",
+                  "recorded": false,
+                  "round": null,
+                  "round_decision": null,
+                  "run": "1537a72b4606b2fbe6214b480433850808d9f7b694ec50aae42513e43302d327",
+                  "satisfies": false
+                }
+              ],
+              "status": "pending"
+            },
+            {
+              "hook": "release",
+              "plan": "p",
+              "runs": [
+                {
+                  "attempt": 1,
+                  "deciding": true,
+                  "generation": 1,
+                  "outcome": "created",
+                  "plan": "p",
+                  "recorded": false,
+                  "round": null,
+                  "round_decision": null,
+                  "run": "f486e34b86153f6d832a570c9775e1783671141baa4f04bcc04340cc40a1e1ca",
+                  "satisfies": false
+                }
+              ],
+              "status": "pending"
+            }
+          ],
+          "hooks_sealed": [
+            "design",
+            "release"
+          ],
+          "node": "c7d4fba630bd7ab28267c3f74b6a38d6c87f97afde8045221f0270a306f2ea3a",
+          "plan": "p",
+          "problems": [
+            "hook `design` is pending for generation 1",
+            "hook `release` is pending for generation 1"
+          ],
+          "sealed": true,
+          "seals": [
+            {
+              "by": "lead",
+              "generation": 1,
+              "hooks": [
+                "design",
+                "release"
+              ],
+              "plan": "p"
+            }
+          ],
+          "status": "in_progress"
+        },
+        "runs": [
+          {
+            "run": "868783cc21440f381cab1985a3c7b49b850e48582561d631350dc857d84caa33",
+            "hook": "design",
+            "state": "completed",
+            "occurrences": [
+              {
+                "attempts": [],
+                "element": "rv#round/begin",
+                "kind": "start-event",
+                "occurrence": "f209d17a4bf2aaac63a210f2c3f44ad1932b3a048cdd716a205a84063e5559ae",
+                "status": "succeeded"
+              },
+              {
+                "attempts": [],
+                "element": "rv#round/done",
+                "kind": "end-event",
+                "occurrence": "bd286b92fedae7abd6d6bfaefe6a78feb3648efe1550f3f29e1ba86d519d40fd",
+                "status": "skipped"
+              },
+              {
+                "attempts": [],
+                "cycles": 0,
+                "element": "rv#round/review",
+                "kind": "task",
+                "max_cycles": 2,
+                "occurrence": "2f3a795145f4c9825c65982f5d3ea877f98e168aeaa5dc15ffaf56ca9fa69afb",
+                "status": "skipped"
+              }
+            ]
+          },
+          {
+            "run": "1537a72b4606b2fbe6214b480433850808d9f7b694ec50aae42513e43302d327",
+            "hook": "design",
+            "state": "running",
+            "occurrences": [
+              {
+                "attempts": [],
+                "element": "rv#round/begin",
+                "kind": "start-event",
+                "occurrence": "defa0e34884b8c71d0d3f4c088467cb86722baa777b23535733bca4d9806ef09",
+                "status": "succeeded"
+              },
+              {
+                "activation": "waiting",
+                "attempts": [],
+                "element": "rv#round/done",
+                "kind": "end-event",
+                "occurrence": "fdf9e18589ec80e69f8be9691514c0ad8374060e4f22ecfb681bd33d00869705",
+                "status": "pending"
+              },
+              {
+                "attempts": [
+                  {
+                    "actor": "reviewer",
+                    "attempt": "425819921dc07fccddc38e1c5d7c200c3028ecd6410994146e3981db19ad122c",
+                    "n": 1,
+                    "reason": "missing review evidence",
+                    "status": "failed"
+                  },
+                  {
+                    "actor": "reviewer",
+                    "attempt": "2a122311ff0e4c89c7c6013701ae7911efed7fb79030f1a2aaa566d8f6a696ec",
+                    "n": 2,
+                    "status": "running"
+                  }
+                ],
+                "cycles": 1,
+                "element": "rv#round/review",
+                "kind": "task",
+                "max_cycles": 2,
+                "occurrence": "5ab903fecc614c27270cc65f3b2fd16432e6b61faa4bf5d58427a9d85a1b9f9e",
+                "status": "running"
+              }
+            ]
+          },
+          {
+            "run": "f486e34b86153f6d832a570c9775e1783671141baa4f04bcc04340cc40a1e1ca",
+            "hook": "release",
+            "state": "running",
+            "occurrences": [
+              {
+                "attempts": [],
+                "element": "rv#round/begin",
+                "kind": "start-event",
+                "occurrence": "a5d3fc8ad844934938851b4ee5814005f3c506589782ccb96b5de2fd43c4a15d",
+                "status": "succeeded"
+              },
+              {
+                "activation": "waiting",
+                "attempts": [],
+                "element": "rv#round/done",
+                "kind": "end-event",
+                "occurrence": "804ee4e51301cb4b69a13f26acc478c964fc4111be674ac4844a6c916272d6bb",
+                "status": "pending"
+              },
+              {
+                "activation": "ready",
+                "attempts": [],
+                "cycles": 0,
+                "element": "rv#round/review",
+                "kind": "task",
+                "max_cycles": 2,
+                "occurrence": "db937ee9f71faa917c96e34618a3d1d2b6e98e949cc5562518e14fba956f490f",
+                "status": "pending"
+              }
+            ]
+          }
+        ],
+        "evidence": []
+      }
+    },
+    "before": {
+      "read": "current",
+      "observer_age_s": 0,
+      "acpx_status": "no-session",
+      "acpx_sample_age_s": 0,
+      "heartbeat": "fresh",
+      "cursor": "183712280d133d67ae7e3268084eaafeb480ddd312c05577cf8b89e4851abd9f",
+      "accepted": {
+        "issue": {
+          "created_at": 1797114601303,
+          "effective_status": "in_progress",
+          "id": "c7d4fba630bd7ab28267c3f74b6a38d6c87f97afde8045221f0270a306f2ea3a",
+          "kind": "epic",
+          "ns": "work",
+          "props": {
+            "app": "issue",
+            "app_hash": "0dfed535ea3a0f2f5c26a42a9a3d94e09bd7473b0ae0ef75c20834eedd3d9f53",
+            "assignee": "lead",
+            "completion_guard": true,
+            "hook_seals": [
+              {
+                "by": "lead",
+                "generation": 1,
+                "hooks": [
+                  "design",
+                  "release"
+                ],
+                "plan": "p"
+              }
+            ],
+            "status": "in_progress",
+            "title": "Check publication"
+          },
+          "refs": [
+            {
+              "id": "50448cada89f18b6d85e4db58958c99069e3a43e1bca08f34a28478e15f8b5cd",
+              "kind": {
+                "custom": "artifact"
+              },
+              "target": "verdict.txt#sha256=45c0dc9e4ba07167d7112d6d8d340b5968aafd45b9fc67d8e1d37650bdb1327b"
+            }
+          ],
+          "status": "open",
+          "tombstoned": false,
+          "updated_at": 1797114601451
+        },
+        "guard": {
+          "children": [],
+          "closable": true,
+          "generation": 1,
+          "guarded": true,
+          "hooks": [
+            {
+              "hook": "design",
+              "plan": "p",
+              "runs": [
+                {
+                  "attempt": 1,
+                  "deciding": false,
+                  "generation": 1,
+                  "outcome": "cancelled",
+                  "plan": "p",
+                  "recorded": true,
+                  "round": null,
+                  "round_decision": null,
+                  "run": "868783cc21440f381cab1985a3c7b49b850e48582561d631350dc857d84caa33",
+                  "satisfies": false
+                },
+                {
+                  "attempt": 2,
+                  "deciding": true,
+                  "generation": 1,
+                  "outcome": "succeeded",
+                  "plan": "p",
+                  "recorded": true,
+                  "round": null,
+                  "round_decision": null,
+                  "run": "1537a72b4606b2fbe6214b480433850808d9f7b694ec50aae42513e43302d327",
+                  "satisfies": true
+                }
+              ],
+              "status": "satisfied"
+            },
+            {
+              "hook": "release",
+              "plan": "p",
+              "runs": [
+                {
+                  "attempt": 1,
+                  "deciding": true,
+                  "generation": 1,
+                  "outcome": "succeeded",
+                  "plan": "p",
+                  "recorded": true,
+                  "round": null,
+                  "round_decision": null,
+                  "run": "f486e34b86153f6d832a570c9775e1783671141baa4f04bcc04340cc40a1e1ca",
+                  "satisfies": true
+                }
+              ],
+              "status": "satisfied"
+            }
+          ],
+          "hooks_sealed": [
+            "design",
+            "release"
+          ],
+          "node": "c7d4fba630bd7ab28267c3f74b6a38d6c87f97afde8045221f0270a306f2ea3a",
+          "plan": "p",
+          "problems": [],
+          "sealed": true,
+          "seals": [
+            {
+              "by": "lead",
+              "generation": 1,
+              "hooks": [
+                "design",
+                "release"
+              ],
+              "plan": "p"
+            }
+          ],
+          "status": "in_progress"
+        },
+        "runs": [
+          {
+            "run": "868783cc21440f381cab1985a3c7b49b850e48582561d631350dc857d84caa33",
+            "hook": "design",
+            "state": "completed",
+            "occurrences": [
+              {
+                "attempts": [],
+                "element": "rv#round/begin",
+                "kind": "start-event",
+                "occurrence": "f209d17a4bf2aaac63a210f2c3f44ad1932b3a048cdd716a205a84063e5559ae",
+                "status": "succeeded"
+              },
+              {
+                "attempts": [],
+                "element": "rv#round/done",
+                "kind": "end-event",
+                "occurrence": "bd286b92fedae7abd6d6bfaefe6a78feb3648efe1550f3f29e1ba86d519d40fd",
+                "status": "skipped"
+              },
+              {
+                "attempts": [],
+                "cycles": 0,
+                "element": "rv#round/review",
+                "kind": "task",
+                "max_cycles": 2,
+                "occurrence": "2f3a795145f4c9825c65982f5d3ea877f98e168aeaa5dc15ffaf56ca9fa69afb",
+                "status": "skipped"
+              }
+            ]
+          },
+          {
+            "run": "1537a72b4606b2fbe6214b480433850808d9f7b694ec50aae42513e43302d327",
+            "hook": "design",
+            "state": "completed",
+            "occurrences": [
+              {
+                "attempts": [],
+                "element": "rv#round/begin",
+                "kind": "start-event",
+                "occurrence": "defa0e34884b8c71d0d3f4c088467cb86722baa777b23535733bca4d9806ef09",
+                "status": "succeeded"
+              },
+              {
+                "attempts": [],
+                "element": "rv#round/done",
+                "kind": "end-event",
+                "occurrence": "fdf9e18589ec80e69f8be9691514c0ad8374060e4f22ecfb681bd33d00869705",
+                "status": "succeeded"
+              },
+              {
+                "attempts": [
+                  {
+                    "actor": "reviewer",
+                    "attempt": "425819921dc07fccddc38e1c5d7c200c3028ecd6410994146e3981db19ad122c",
+                    "n": 1,
+                    "reason": "missing review evidence",
+                    "status": "failed"
+                  },
+                  {
+                    "actor": "reviewer",
+                    "attempt": "2a122311ff0e4c89c7c6013701ae7911efed7fb79030f1a2aaa566d8f6a696ec",
+                    "n": 2,
+                    "outputs": {
+                      "artifact": {
+                        "path": "verdict.txt",
+                        "sha256": "45c0dc9e4ba07167d7112d6d8d340b5968aafd45b9fc67d8e1d37650bdb1327b"
+                      },
+                      "verdict": "accept"
+                    },
+                    "status": "succeeded"
+                  }
+                ],
+                "cycles": 1,
+                "element": "rv#round/review",
+                "kind": "task",
+                "max_cycles": 2,
+                "occurrence": "5ab903fecc614c27270cc65f3b2fd16432e6b61faa4bf5d58427a9d85a1b9f9e",
+                "status": "succeeded"
+              }
+            ]
+          },
+          {
+            "run": "f486e34b86153f6d832a570c9775e1783671141baa4f04bcc04340cc40a1e1ca",
+            "hook": "release",
+            "state": "completed",
+            "occurrences": [
+              {
+                "attempts": [],
+                "element": "rv#round/begin",
+                "kind": "start-event",
+                "occurrence": "a5d3fc8ad844934938851b4ee5814005f3c506589782ccb96b5de2fd43c4a15d",
+                "status": "succeeded"
+              },
+              {
+                "attempts": [],
+                "element": "rv#round/done",
+                "kind": "end-event",
+                "occurrence": "804ee4e51301cb4b69a13f26acc478c964fc4111be674ac4844a6c916272d6bb",
+                "status": "succeeded"
+              },
+              {
+                "attempts": [
+                  {
+                    "actor": "reviewer",
+                    "attempt": "2e3ba70c2c7035b2b95435575d6141c36690594f15a616750d1d8d0e46a6400c",
+                    "n": 1,
+                    "outputs": {
+                      "artifact": {
+                        "path": "verdict.txt",
+                        "sha256": "45c0dc9e4ba07167d7112d6d8d340b5968aafd45b9fc67d8e1d37650bdb1327b"
+                      },
+                      "verdict": "accept"
+                    },
+                    "status": "succeeded"
+                  }
+                ],
+                "cycles": 0,
+                "element": "rv#round/review",
+                "kind": "task",
+                "max_cycles": 2,
+                "occurrence": "db937ee9f71faa917c96e34618a3d1d2b6e98e949cc5562518e14fba956f490f",
+                "status": "succeeded"
+              }
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "50448cada89f18b6d85e4db58958c99069e3a43e1bca08f34a28478e15f8b5cd",
+            "kind": {
+              "custom": "artifact"
+            },
+            "target": "verdict.txt#sha256=45c0dc9e4ba07167d7112d6d8d340b5968aafd45b9fc67d8e1d37650bdb1327b"
+          }
+        ]
+      }
+    },
+    "second_viewer": {
+      "read": "current",
+      "observer_age_s": 0,
+      "acpx_status": "no-session",
+      "acpx_sample_age_s": 0,
+      "heartbeat": "fresh",
+      "cursor": "183712280d133d67ae7e3268084eaafeb480ddd312c05577cf8b89e4851abd9f",
+      "accepted": {
+        "issue": {
+          "created_at": 1797114601303,
+          "effective_status": "in_progress",
+          "id": "c7d4fba630bd7ab28267c3f74b6a38d6c87f97afde8045221f0270a306f2ea3a",
+          "kind": "epic",
+          "ns": "work",
+          "props": {
+            "app": "issue",
+            "app_hash": "0dfed535ea3a0f2f5c26a42a9a3d94e09bd7473b0ae0ef75c20834eedd3d9f53",
+            "assignee": "lead",
+            "completion_guard": true,
+            "hook_seals": [
+              {
+                "by": "lead",
+                "generation": 1,
+                "hooks": [
+                  "design",
+                  "release"
+                ],
+                "plan": "p"
+              }
+            ],
+            "status": "in_progress",
+            "title": "Check publication"
+          },
+          "refs": [
+            {
+              "id": "50448cada89f18b6d85e4db58958c99069e3a43e1bca08f34a28478e15f8b5cd",
+              "kind": {
+                "custom": "artifact"
+              },
+              "target": "verdict.txt#sha256=45c0dc9e4ba07167d7112d6d8d340b5968aafd45b9fc67d8e1d37650bdb1327b"
+            }
+          ],
+          "status": "open",
+          "tombstoned": false,
+          "updated_at": 1797114601451
+        },
+        "guard": {
+          "children": [],
+          "closable": true,
+          "generation": 1,
+          "guarded": true,
+          "hooks": [
+            {
+              "hook": "design",
+              "plan": "p",
+              "runs": [
+                {
+                  "attempt": 1,
+                  "deciding": false,
+                  "generation": 1,
+                  "outcome": "cancelled",
+                  "plan": "p",
+                  "recorded": true,
+                  "round": null,
+                  "round_decision": null,
+                  "run": "868783cc21440f381cab1985a3c7b49b850e48582561d631350dc857d84caa33",
+                  "satisfies": false
+                },
+                {
+                  "attempt": 2,
+                  "deciding": true,
+                  "generation": 1,
+                  "outcome": "succeeded",
+                  "plan": "p",
+                  "recorded": true,
+                  "round": null,
+                  "round_decision": null,
+                  "run": "1537a72b4606b2fbe6214b480433850808d9f7b694ec50aae42513e43302d327",
+                  "satisfies": true
+                }
+              ],
+              "status": "satisfied"
+            },
+            {
+              "hook": "release",
+              "plan": "p",
+              "runs": [
+                {
+                  "attempt": 1,
+                  "deciding": true,
+                  "generation": 1,
+                  "outcome": "succeeded",
+                  "plan": "p",
+                  "recorded": true,
+                  "round": null,
+                  "round_decision": null,
+                  "run": "f486e34b86153f6d832a570c9775e1783671141baa4f04bcc04340cc40a1e1ca",
+                  "satisfies": true
+                }
+              ],
+              "status": "satisfied"
+            }
+          ],
+          "hooks_sealed": [
+            "design",
+            "release"
+          ],
+          "node": "c7d4fba630bd7ab28267c3f74b6a38d6c87f97afde8045221f0270a306f2ea3a",
+          "plan": "p",
+          "problems": [],
+          "sealed": true,
+          "seals": [
+            {
+              "by": "lead",
+              "generation": 1,
+              "hooks": [
+                "design",
+                "release"
+              ],
+              "plan": "p"
+            }
+          ],
+          "status": "in_progress"
+        },
+        "runs": [
+          {
+            "run": "868783cc21440f381cab1985a3c7b49b850e48582561d631350dc857d84caa33",
+            "hook": "design",
+            "state": "completed",
+            "occurrences": [
+              {
+                "attempts": [],
+                "element": "rv#round/begin",
+                "kind": "start-event",
+                "occurrence": "f209d17a4bf2aaac63a210f2c3f44ad1932b3a048cdd716a205a84063e5559ae",
+                "status": "succeeded"
+              },
+              {
+                "attempts": [],
+                "element": "rv#round/done",
+                "kind": "end-event",
+                "occurrence": "bd286b92fedae7abd6d6bfaefe6a78feb3648efe1550f3f29e1ba86d519d40fd",
+                "status": "skipped"
+              },
+              {
+                "attempts": [],
+                "cycles": 0,
+                "element": "rv#round/review",
+                "kind": "task",
+                "max_cycles": 2,
+                "occurrence": "2f3a795145f4c9825c65982f5d3ea877f98e168aeaa5dc15ffaf56ca9fa69afb",
+                "status": "skipped"
+              }
+            ]
+          },
+          {
+            "run": "1537a72b4606b2fbe6214b480433850808d9f7b694ec50aae42513e43302d327",
+            "hook": "design",
+            "state": "completed",
+            "occurrences": [
+              {
+                "attempts": [],
+                "element": "rv#round/begin",
+                "kind": "start-event",
+                "occurrence": "defa0e34884b8c71d0d3f4c088467cb86722baa777b23535733bca4d9806ef09",
+                "status": "succeeded"
+              },
+              {
+                "attempts": [],
+                "element": "rv#round/done",
+                "kind": "end-event",
+                "occurrence": "fdf9e18589ec80e69f8be9691514c0ad8374060e4f22ecfb681bd33d00869705",
+                "status": "succeeded"
+              },
+              {
+                "attempts": [
+                  {
+                    "actor": "reviewer",
+                    "attempt": "425819921dc07fccddc38e1c5d7c200c3028ecd6410994146e3981db19ad122c",
+                    "n": 1,
+                    "reason": "missing review evidence",
+                    "status": "failed"
+                  },
+                  {
+                    "actor": "reviewer",
+                    "attempt": "2a122311ff0e4c89c7c6013701ae7911efed7fb79030f1a2aaa566d8f6a696ec",
+                    "n": 2,
+                    "outputs": {
+                      "artifact": {
+                        "path": "verdict.txt",
+                        "sha256": "45c0dc9e4ba07167d7112d6d8d340b5968aafd45b9fc67d8e1d37650bdb1327b"
+                      },
+                      "verdict": "accept"
+                    },
+                    "status": "succeeded"
+                  }
+                ],
+                "cycles": 1,
+                "element": "rv#round/review",
+                "kind": "task",
+                "max_cycles": 2,
+                "occurrence": "5ab903fecc614c27270cc65f3b2fd16432e6b61faa4bf5d58427a9d85a1b9f9e",
+                "status": "succeeded"
+              }
+            ]
+          },
+          {
+            "run": "f486e34b86153f6d832a570c9775e1783671141baa4f04bcc04340cc40a1e1ca",
+            "hook": "release",
+            "state": "completed",
+            "occurrences": [
+              {
+                "attempts": [],
+                "element": "rv#round/begin",
+                "kind": "start-event",
+                "occurrence": "a5d3fc8ad844934938851b4ee5814005f3c506589782ccb96b5de2fd43c4a15d",
+                "status": "succeeded"
+              },
+              {
+                "attempts": [],
+                "element": "rv#round/done",
+                "kind": "end-event",
+                "occurrence": "804ee4e51301cb4b69a13f26acc478c964fc4111be674ac4844a6c916272d6bb",
+                "status": "succeeded"
+              },
+              {
+                "attempts": [
+                  {
+                    "actor": "reviewer",
+                    "attempt": "2e3ba70c2c7035b2b95435575d6141c36690594f15a616750d1d8d0e46a6400c",
+                    "n": 1,
+                    "outputs": {
+                      "artifact": {
+                        "path": "verdict.txt",
+                        "sha256": "45c0dc9e4ba07167d7112d6d8d340b5968aafd45b9fc67d8e1d37650bdb1327b"
+                      },
+                      "verdict": "accept"
+                    },
+                    "status": "succeeded"
+                  }
+                ],
+                "cycles": 0,
+                "element": "rv#round/review",
+                "kind": "task",
+                "max_cycles": 2,
+                "occurrence": "db937ee9f71faa917c96e34618a3d1d2b6e98e949cc5562518e14fba956f490f",
+                "status": "succeeded"
+              }
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "50448cada89f18b6d85e4db58958c99069e3a43e1bca08f34a28478e15f8b5cd",
+            "kind": {
+              "custom": "artifact"
+            },
+            "target": "verdict.txt#sha256=45c0dc9e4ba07167d7112d6d8d340b5968aafd45b9fc67d8e1d37650bdb1327b"
+          }
+        ]
+      }
+    },
+    "during_partial_append": {
+      "read": "writer_busy",
+      "observer_age_s": 2,
+      "acpx_status": "no-session",
+      "acpx_sample_age_s": 2,
+      "heartbeat": "fresh",
+      "cursor": "183712280d133d67ae7e3268084eaafeb480ddd312c05577cf8b89e4851abd9f",
+      "accepted": {
+        "issue": {
+          "created_at": 1797114601303,
+          "effective_status": "in_progress",
+          "id": "c7d4fba630bd7ab28267c3f74b6a38d6c87f97afde8045221f0270a306f2ea3a",
+          "kind": "epic",
+          "ns": "work",
+          "props": {
+            "app": "issue",
+            "app_hash": "0dfed535ea3a0f2f5c26a42a9a3d94e09bd7473b0ae0ef75c20834eedd3d9f53",
+            "assignee": "lead",
+            "completion_guard": true,
+            "hook_seals": [
+              {
+                "by": "lead",
+                "generation": 1,
+                "hooks": [
+                  "design",
+                  "release"
+                ],
+                "plan": "p"
+              }
+            ],
+            "status": "in_progress",
+            "title": "Check publication"
+          },
+          "refs": [
+            {
+              "id": "50448cada89f18b6d85e4db58958c99069e3a43e1bca08f34a28478e15f8b5cd",
+              "kind": {
+                "custom": "artifact"
+              },
+              "target": "verdict.txt#sha256=45c0dc9e4ba07167d7112d6d8d340b5968aafd45b9fc67d8e1d37650bdb1327b"
+            }
+          ],
+          "status": "open",
+          "tombstoned": false,
+          "updated_at": 1797114601451
+        },
+        "guard": {
+          "children": [],
+          "closable": true,
+          "generation": 1,
+          "guarded": true,
+          "hooks": [
+            {
+              "hook": "design",
+              "plan": "p",
+              "runs": [
+                {
+                  "attempt": 1,
+                  "deciding": false,
+                  "generation": 1,
+                  "outcome": "cancelled",
+                  "plan": "p",
+                  "recorded": true,
+                  "round": null,
+                  "round_decision": null,
+                  "run": "868783cc21440f381cab1985a3c7b49b850e48582561d631350dc857d84caa33",
+                  "satisfies": false
+                },
+                {
+                  "attempt": 2,
+                  "deciding": true,
+                  "generation": 1,
+                  "outcome": "succeeded",
+                  "plan": "p",
+                  "recorded": true,
+                  "round": null,
+                  "round_decision": null,
+                  "run": "1537a72b4606b2fbe6214b480433850808d9f7b694ec50aae42513e43302d327",
+                  "satisfies": true
+                }
+              ],
+              "status": "satisfied"
+            },
+            {
+              "hook": "release",
+              "plan": "p",
+              "runs": [
+                {
+                  "attempt": 1,
+                  "deciding": true,
+                  "generation": 1,
+                  "outcome": "succeeded",
+                  "plan": "p",
+                  "recorded": true,
+                  "round": null,
+                  "round_decision": null,
+                  "run": "f486e34b86153f6d832a570c9775e1783671141baa4f04bcc04340cc40a1e1ca",
+                  "satisfies": true
+                }
+              ],
+              "status": "satisfied"
+            }
+          ],
+          "hooks_sealed": [
+            "design",
+            "release"
+          ],
+          "node": "c7d4fba630bd7ab28267c3f74b6a38d6c87f97afde8045221f0270a306f2ea3a",
+          "plan": "p",
+          "problems": [],
+          "sealed": true,
+          "seals": [
+            {
+              "by": "lead",
+              "generation": 1,
+              "hooks": [
+                "design",
+                "release"
+              ],
+              "plan": "p"
+            }
+          ],
+          "status": "in_progress"
+        },
+        "runs": [
+          {
+            "run": "868783cc21440f381cab1985a3c7b49b850e48582561d631350dc857d84caa33",
+            "hook": "design",
+            "state": "completed",
+            "occurrences": [
+              {
+                "attempts": [],
+                "element": "rv#round/begin",
+                "kind": "start-event",
+                "occurrence": "f209d17a4bf2aaac63a210f2c3f44ad1932b3a048cdd716a205a84063e5559ae",
+                "status": "succeeded"
+              },
+              {
+                "attempts": [],
+                "element": "rv#round/done",
+                "kind": "end-event",
+                "occurrence": "bd286b92fedae7abd6d6bfaefe6a78feb3648efe1550f3f29e1ba86d519d40fd",
+                "status": "skipped"
+              },
+              {
+                "attempts": [],
+                "cycles": 0,
+                "element": "rv#round/review",
+                "kind": "task",
+                "max_cycles": 2,
+                "occurrence": "2f3a795145f4c9825c65982f5d3ea877f98e168aeaa5dc15ffaf56ca9fa69afb",
+                "status": "skipped"
+              }
+            ]
+          },
+          {
+            "run": "1537a72b4606b2fbe6214b480433850808d9f7b694ec50aae42513e43302d327",
+            "hook": "design",
+            "state": "completed",
+            "occurrences": [
+              {
+                "attempts": [],
+                "element": "rv#round/begin",
+                "kind": "start-event",
+                "occurrence": "defa0e34884b8c71d0d3f4c088467cb86722baa777b23535733bca4d9806ef09",
+                "status": "succeeded"
+              },
+              {
+                "attempts": [],
+                "element": "rv#round/done",
+                "kind": "end-event",
+                "occurrence": "fdf9e18589ec80e69f8be9691514c0ad8374060e4f22ecfb681bd33d00869705",
+                "status": "succeeded"
+              },
+              {
+                "attempts": [
+                  {
+                    "actor": "reviewer",
+                    "attempt": "425819921dc07fccddc38e1c5d7c200c3028ecd6410994146e3981db19ad122c",
+                    "n": 1,
+                    "reason": "missing review evidence",
+                    "status": "failed"
+                  },
+                  {
+                    "actor": "reviewer",
+                    "attempt": "2a122311ff0e4c89c7c6013701ae7911efed7fb79030f1a2aaa566d8f6a696ec",
+                    "n": 2,
+                    "outputs": {
+                      "artifact": {
+                        "path": "verdict.txt",
+                        "sha256": "45c0dc9e4ba07167d7112d6d8d340b5968aafd45b9fc67d8e1d37650bdb1327b"
+                      },
+                      "verdict": "accept"
+                    },
+                    "status": "succeeded"
+                  }
+                ],
+                "cycles": 1,
+                "element": "rv#round/review",
+                "kind": "task",
+                "max_cycles": 2,
+                "occurrence": "5ab903fecc614c27270cc65f3b2fd16432e6b61faa4bf5d58427a9d85a1b9f9e",
+                "status": "succeeded"
+              }
+            ]
+          },
+          {
+            "run": "f486e34b86153f6d832a570c9775e1783671141baa4f04bcc04340cc40a1e1ca",
+            "hook": "release",
+            "state": "completed",
+            "occurrences": [
+              {
+                "attempts": [],
+                "element": "rv#round/begin",
+                "kind": "start-event",
+                "occurrence": "a5d3fc8ad844934938851b4ee5814005f3c506589782ccb96b5de2fd43c4a15d",
+                "status": "succeeded"
+              },
+              {
+                "attempts": [],
+                "element": "rv#round/done",
+                "kind": "end-event",
+                "occurrence": "804ee4e51301cb4b69a13f26acc478c964fc4111be674ac4844a6c916272d6bb",
+                "status": "succeeded"
+              },
+              {
+                "attempts": [
+                  {
+                    "actor": "reviewer",
+                    "attempt": "2e3ba70c2c7035b2b95435575d6141c36690594f15a616750d1d8d0e46a6400c",
+                    "n": 1,
+                    "outputs": {
+                      "artifact": {
+                        "path": "verdict.txt",
+                        "sha256": "45c0dc9e4ba07167d7112d6d8d340b5968aafd45b9fc67d8e1d37650bdb1327b"
+                      },
+                      "verdict": "accept"
+                    },
+                    "status": "succeeded"
+                  }
+                ],
+                "cycles": 0,
+                "element": "rv#round/review",
+                "kind": "task",
+                "max_cycles": 2,
+                "occurrence": "db937ee9f71faa917c96e34618a3d1d2b6e98e949cc5562518e14fba956f490f",
+                "status": "succeeded"
+              }
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "50448cada89f18b6d85e4db58958c99069e3a43e1bca08f34a28478e15f8b5cd",
+            "kind": {
+              "custom": "artifact"
+            },
+            "target": "verdict.txt#sha256=45c0dc9e4ba07167d7112d6d8d340b5968aafd45b9fc67d8e1d37650bdb1327b"
+          }
+        ]
+      }
+    },
+    "cold_during_pause": {
+      "read": "writer_busy",
+      "observer_age_s": null,
+      "acpx_status": "no-session",
+      "acpx_sample_age_s": 2,
+      "heartbeat": "fresh",
+      "cursor": null,
+      "accepted": null
+    },
+    "suspended_at_expiry": {
+      "read": "suspended",
+      "observer_age_s": 5,
+      "acpx_status": "no-session",
+      "acpx_sample_age_s": 5,
+      "heartbeat": "expired",
+      "cursor": "183712280d133d67ae7e3268084eaafeb480ddd312c05577cf8b89e4851abd9f",
+      "accepted": {
+        "issue": {
+          "created_at": 1797114601303,
+          "effective_status": "in_progress",
+          "id": "c7d4fba630bd7ab28267c3f74b6a38d6c87f97afde8045221f0270a306f2ea3a",
+          "kind": "epic",
+          "ns": "work",
+          "props": {
+            "app": "issue",
+            "app_hash": "0dfed535ea3a0f2f5c26a42a9a3d94e09bd7473b0ae0ef75c20834eedd3d9f53",
+            "assignee": "lead",
+            "completion_guard": true,
+            "hook_seals": [
+              {
+                "by": "lead",
+                "generation": 1,
+                "hooks": [
+                  "design",
+                  "release"
+                ],
+                "plan": "p"
+              }
+            ],
+            "status": "in_progress",
+            "title": "Check publication"
+          },
+          "refs": [
+            {
+              "id": "50448cada89f18b6d85e4db58958c99069e3a43e1bca08f34a28478e15f8b5cd",
+              "kind": {
+                "custom": "artifact"
+              },
+              "target": "verdict.txt#sha256=45c0dc9e4ba07167d7112d6d8d340b5968aafd45b9fc67d8e1d37650bdb1327b"
+            }
+          ],
+          "status": "open",
+          "tombstoned": false,
+          "updated_at": 1797114601451
+        },
+        "guard": {
+          "children": [],
+          "closable": true,
+          "generation": 1,
+          "guarded": true,
+          "hooks": [
+            {
+              "hook": "design",
+              "plan": "p",
+              "runs": [
+                {
+                  "attempt": 1,
+                  "deciding": false,
+                  "generation": 1,
+                  "outcome": "cancelled",
+                  "plan": "p",
+                  "recorded": true,
+                  "round": null,
+                  "round_decision": null,
+                  "run": "868783cc21440f381cab1985a3c7b49b850e48582561d631350dc857d84caa33",
+                  "satisfies": false
+                },
+                {
+                  "attempt": 2,
+                  "deciding": true,
+                  "generation": 1,
+                  "outcome": "succeeded",
+                  "plan": "p",
+                  "recorded": true,
+                  "round": null,
+                  "round_decision": null,
+                  "run": "1537a72b4606b2fbe6214b480433850808d9f7b694ec50aae42513e43302d327",
+                  "satisfies": true
+                }
+              ],
+              "status": "satisfied"
+            },
+            {
+              "hook": "release",
+              "plan": "p",
+              "runs": [
+                {
+                  "attempt": 1,
+                  "deciding": true,
+                  "generation": 1,
+                  "outcome": "succeeded",
+                  "plan": "p",
+                  "recorded": true,
+                  "round": null,
+                  "round_decision": null,
+                  "run": "f486e34b86153f6d832a570c9775e1783671141baa4f04bcc04340cc40a1e1ca",
+                  "satisfies": true
+                }
+              ],
+              "status": "satisfied"
+            }
+          ],
+          "hooks_sealed": [
+            "design",
+            "release"
+          ],
+          "node": "c7d4fba630bd7ab28267c3f74b6a38d6c87f97afde8045221f0270a306f2ea3a",
+          "plan": "p",
+          "problems": [],
+          "sealed": true,
+          "seals": [
+            {
+              "by": "lead",
+              "generation": 1,
+              "hooks": [
+                "design",
+                "release"
+              ],
+              "plan": "p"
+            }
+          ],
+          "status": "in_progress"
+        },
+        "runs": [
+          {
+            "run": "868783cc21440f381cab1985a3c7b49b850e48582561d631350dc857d84caa33",
+            "hook": "design",
+            "state": "completed",
+            "occurrences": [
+              {
+                "attempts": [],
+                "element": "rv#round/begin",
+                "kind": "start-event",
+                "occurrence": "f209d17a4bf2aaac63a210f2c3f44ad1932b3a048cdd716a205a84063e5559ae",
+                "status": "succeeded"
+              },
+              {
+                "attempts": [],
+                "element": "rv#round/done",
+                "kind": "end-event",
+                "occurrence": "bd286b92fedae7abd6d6bfaefe6a78feb3648efe1550f3f29e1ba86d519d40fd",
+                "status": "skipped"
+              },
+              {
+                "attempts": [],
+                "cycles": 0,
+                "element": "rv#round/review",
+                "kind": "task",
+                "max_cycles": 2,
+                "occurrence": "2f3a795145f4c9825c65982f5d3ea877f98e168aeaa5dc15ffaf56ca9fa69afb",
+                "status": "skipped"
+              }
+            ]
+          },
+          {
+            "run": "1537a72b4606b2fbe6214b480433850808d9f7b694ec50aae42513e43302d327",
+            "hook": "design",
+            "state": "completed",
+            "occurrences": [
+              {
+                "attempts": [],
+                "element": "rv#round/begin",
+                "kind": "start-event",
+                "occurrence": "defa0e34884b8c71d0d3f4c088467cb86722baa777b23535733bca4d9806ef09",
+                "status": "succeeded"
+              },
+              {
+                "attempts": [],
+                "element": "rv#round/done",
+                "kind": "end-event",
+                "occurrence": "fdf9e18589ec80e69f8be9691514c0ad8374060e4f22ecfb681bd33d00869705",
+                "status": "succeeded"
+              },
+              {
+                "attempts": [
+                  {
+                    "actor": "reviewer",
+                    "attempt": "425819921dc07fccddc38e1c5d7c200c3028ecd6410994146e3981db19ad122c",
+                    "n": 1,
+                    "reason": "missing review evidence",
+                    "status": "failed"
+                  },
+                  {
+                    "actor": "reviewer",
+                    "attempt": "2a122311ff0e4c89c7c6013701ae7911efed7fb79030f1a2aaa566d8f6a696ec",
+                    "n": 2,
+                    "outputs": {
+                      "artifact": {
+                        "path": "verdict.txt",
+                        "sha256": "45c0dc9e4ba07167d7112d6d8d340b5968aafd45b9fc67d8e1d37650bdb1327b"
+                      },
+                      "verdict": "accept"
+                    },
+                    "status": "succeeded"
+                  }
+                ],
+                "cycles": 1,
+                "element": "rv#round/review",
+                "kind": "task",
+                "max_cycles": 2,
+                "occurrence": "5ab903fecc614c27270cc65f3b2fd16432e6b61faa4bf5d58427a9d85a1b9f9e",
+                "status": "succeeded"
+              }
+            ]
+          },
+          {
+            "run": "f486e34b86153f6d832a570c9775e1783671141baa4f04bcc04340cc40a1e1ca",
+            "hook": "release",
+            "state": "completed",
+            "occurrences": [
+              {
+                "attempts": [],
+                "element": "rv#round/begin",
+                "kind": "start-event",
+                "occurrence": "a5d3fc8ad844934938851b4ee5814005f3c506589782ccb96b5de2fd43c4a15d",
+                "status": "succeeded"
+              },
+              {
+                "attempts": [],
+                "element": "rv#round/done",
+                "kind": "end-event",
+                "occurrence": "804ee4e51301cb4b69a13f26acc478c964fc4111be674ac4844a6c916272d6bb",
+                "status": "succeeded"
+              },
+              {
+                "attempts": [
+                  {
+                    "actor": "reviewer",
+                    "attempt": "2e3ba70c2c7035b2b95435575d6141c36690594f15a616750d1d8d0e46a6400c",
+                    "n": 1,
+                    "outputs": {
+                      "artifact": {
+                        "path": "verdict.txt",
+                        "sha256": "45c0dc9e4ba07167d7112d6d8d340b5968aafd45b9fc67d8e1d37650bdb1327b"
+                      },
+                      "verdict": "accept"
+                    },
+                    "status": "succeeded"
+                  }
+                ],
+                "cycles": 0,
+                "element": "rv#round/review",
+                "kind": "task",
+                "max_cycles": 2,
+                "occurrence": "db937ee9f71faa917c96e34618a3d1d2b6e98e949cc5562518e14fba956f490f",
+                "status": "succeeded"
+              }
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "50448cada89f18b6d85e4db58958c99069e3a43e1bca08f34a28478e15f8b5cd",
+            "kind": {
+              "custom": "artifact"
+            },
+            "target": "verdict.txt#sha256=45c0dc9e4ba07167d7112d6d8d340b5968aafd45b9fc67d8e1d37650bdb1327b"
+          }
+        ]
+      }
+    },
+    "after": {
+      "read": "current",
+      "observer_age_s": 0,
+      "acpx_status": "no-session",
+      "acpx_sample_age_s": 6,
+      "heartbeat": "expired",
+      "cursor": "5a5b1e0c9ed014950ff44bfa22603b48f2c7738d29b93e4072eb87e43ac08d1c",
+      "accepted": {
+        "issue": {
+          "closed_at": 1797114601715,
+          "created_at": 1797114601303,
+          "effective_status": "closed",
+          "id": "c7d4fba630bd7ab28267c3f74b6a38d6c87f97afde8045221f0270a306f2ea3a",
+          "kind": "epic",
+          "ns": "work",
+          "props": {
+            "app": "issue",
+            "app_hash": "0dfed535ea3a0f2f5c26a42a9a3d94e09bd7473b0ae0ef75c20834eedd3d9f53",
+            "assignee": "lead",
+            "completion_guard": true,
+            "hook_seals": [
+              {
+                "by": "lead",
+                "generation": 1,
+                "hooks": [
+                  "design",
+                  "release"
+                ],
+                "plan": "p"
+              }
+            ],
+            "status": "closed",
+            "title": "Approved publication"
+          },
+          "refs": [
+            {
+              "id": "50448cada89f18b6d85e4db58958c99069e3a43e1bca08f34a28478e15f8b5cd",
+              "kind": {
+                "custom": "artifact"
+              },
+              "target": "verdict.txt#sha256=45c0dc9e4ba07167d7112d6d8d340b5968aafd45b9fc67d8e1d37650bdb1327b"
+            }
+          ],
+          "status": "closed",
+          "tombstoned": false,
+          "updated_at": 1797114601715
+        },
+        "guard": {
+          "children": [],
+          "closable": true,
+          "generation": 1,
+          "guarded": true,
+          "hooks": [
+            {
+              "hook": "design",
+              "plan": "p",
+              "runs": [
+                {
+                  "attempt": 1,
+                  "deciding": false,
+                  "generation": 1,
+                  "outcome": "cancelled",
+                  "plan": "p",
+                  "recorded": true,
+                  "round": null,
+                  "round_decision": null,
+                  "run": "868783cc21440f381cab1985a3c7b49b850e48582561d631350dc857d84caa33",
+                  "satisfies": false
+                },
+                {
+                  "attempt": 2,
+                  "deciding": true,
+                  "generation": 1,
+                  "outcome": "succeeded",
+                  "plan": "p",
+                  "recorded": true,
+                  "round": null,
+                  "round_decision": null,
+                  "run": "1537a72b4606b2fbe6214b480433850808d9f7b694ec50aae42513e43302d327",
+                  "satisfies": true
+                }
+              ],
+              "status": "satisfied"
+            },
+            {
+              "hook": "release",
+              "plan": "p",
+              "runs": [
+                {
+                  "attempt": 1,
+                  "deciding": true,
+                  "generation": 1,
+                  "outcome": "succeeded",
+                  "plan": "p",
+                  "recorded": true,
+                  "round": null,
+                  "round_decision": null,
+                  "run": "f486e34b86153f6d832a570c9775e1783671141baa4f04bcc04340cc40a1e1ca",
+                  "satisfies": true
+                }
+              ],
+              "status": "satisfied"
+            }
+          ],
+          "hooks_sealed": [
+            "design",
+            "release"
+          ],
+          "node": "c7d4fba630bd7ab28267c3f74b6a38d6c87f97afde8045221f0270a306f2ea3a",
+          "plan": "p",
+          "problems": [],
+          "sealed": true,
+          "seals": [
+            {
+              "by": "lead",
+              "generation": 1,
+              "hooks": [
+                "design",
+                "release"
+              ],
+              "plan": "p"
+            }
+          ],
+          "status": "closed"
+        },
+        "runs": [
+          {
+            "run": "868783cc21440f381cab1985a3c7b49b850e48582561d631350dc857d84caa33",
+            "hook": "design",
+            "state": "completed",
+            "occurrences": [
+              {
+                "attempts": [],
+                "element": "rv#round/begin",
+                "kind": "start-event",
+                "occurrence": "f209d17a4bf2aaac63a210f2c3f44ad1932b3a048cdd716a205a84063e5559ae",
+                "status": "succeeded"
+              },
+              {
+                "attempts": [],
+                "element": "rv#round/done",
+                "kind": "end-event",
+                "occurrence": "bd286b92fedae7abd6d6bfaefe6a78feb3648efe1550f3f29e1ba86d519d40fd",
+                "status": "skipped"
+              },
+              {
+                "attempts": [],
+                "cycles": 0,
+                "element": "rv#round/review",
+                "kind": "task",
+                "max_cycles": 2,
+                "occurrence": "2f3a795145f4c9825c65982f5d3ea877f98e168aeaa5dc15ffaf56ca9fa69afb",
+                "status": "skipped"
+              }
+            ]
+          },
+          {
+            "run": "1537a72b4606b2fbe6214b480433850808d9f7b694ec50aae42513e43302d327",
+            "hook": "design",
+            "state": "completed",
+            "occurrences": [
+              {
+                "attempts": [],
+                "element": "rv#round/begin",
+                "kind": "start-event",
+                "occurrence": "defa0e34884b8c71d0d3f4c088467cb86722baa777b23535733bca4d9806ef09",
+                "status": "succeeded"
+              },
+              {
+                "attempts": [],
+                "element": "rv#round/done",
+                "kind": "end-event",
+                "occurrence": "fdf9e18589ec80e69f8be9691514c0ad8374060e4f22ecfb681bd33d00869705",
+                "status": "succeeded"
+              },
+              {
+                "attempts": [
+                  {
+                    "actor": "reviewer",
+                    "attempt": "425819921dc07fccddc38e1c5d7c200c3028ecd6410994146e3981db19ad122c",
+                    "n": 1,
+                    "reason": "missing review evidence",
+                    "status": "failed"
+                  },
+                  {
+                    "actor": "reviewer",
+                    "attempt": "2a122311ff0e4c89c7c6013701ae7911efed7fb79030f1a2aaa566d8f6a696ec",
+                    "n": 2,
+                    "outputs": {
+                      "artifact": {
+                        "path": "verdict.txt",
+                        "sha256": "45c0dc9e4ba07167d7112d6d8d340b5968aafd45b9fc67d8e1d37650bdb1327b"
+                      },
+                      "verdict": "accept"
+                    },
+                    "status": "succeeded"
+                  }
+                ],
+                "cycles": 1,
+                "element": "rv#round/review",
+                "kind": "task",
+                "max_cycles": 2,
+                "occurrence": "5ab903fecc614c27270cc65f3b2fd16432e6b61faa4bf5d58427a9d85a1b9f9e",
+                "status": "succeeded"
+              }
+            ]
+          },
+          {
+            "run": "f486e34b86153f6d832a570c9775e1783671141baa4f04bcc04340cc40a1e1ca",
+            "hook": "release",
+            "state": "completed",
+            "occurrences": [
+              {
+                "attempts": [],
+                "element": "rv#round/begin",
+                "kind": "start-event",
+                "occurrence": "a5d3fc8ad844934938851b4ee5814005f3c506589782ccb96b5de2fd43c4a15d",
+                "status": "succeeded"
+              },
+              {
+                "attempts": [],
+                "element": "rv#round/done",
+                "kind": "end-event",
+                "occurrence": "804ee4e51301cb4b69a13f26acc478c964fc4111be674ac4844a6c916272d6bb",
+                "status": "succeeded"
+              },
+              {
+                "attempts": [
+                  {
+                    "actor": "reviewer",
+                    "attempt": "2e3ba70c2c7035b2b95435575d6141c36690594f15a616750d1d8d0e46a6400c",
+                    "n": 1,
+                    "outputs": {
+                      "artifact": {
+                        "path": "verdict.txt",
+                        "sha256": "45c0dc9e4ba07167d7112d6d8d340b5968aafd45b9fc67d8e1d37650bdb1327b"
+                      },
+                      "verdict": "accept"
+                    },
+                    "status": "succeeded"
+                  }
+                ],
+                "cycles": 0,
+                "element": "rv#round/review",
+                "kind": "task",
+                "max_cycles": 2,
+                "occurrence": "db937ee9f71faa917c96e34618a3d1d2b6e98e949cc5562518e14fba956f490f",
+                "status": "succeeded"
+              }
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "50448cada89f18b6d85e4db58958c99069e3a43e1bca08f34a28478e15f8b5cd",
+            "kind": {
+              "custom": "artifact"
+            },
+            "target": "verdict.txt#sha256=45c0dc9e4ba07167d7112d6d8d340b5968aafd45b9fc67d8e1d37650bdb1327b"
+          }
+        ]
+      }
+    },
+    "reconnect": {
+      "read": "current",
+      "observer_age_s": 0,
+      "acpx_status": "no-session",
+      "acpx_sample_age_s": 7,
+      "heartbeat": "expired",
+      "cursor": "5a5b1e0c9ed014950ff44bfa22603b48f2c7738d29b93e4072eb87e43ac08d1c",
+      "accepted": {
+        "issue": {
+          "closed_at": 1797114601715,
+          "created_at": 1797114601303,
+          "effective_status": "closed",
+          "id": "c7d4fba630bd7ab28267c3f74b6a38d6c87f97afde8045221f0270a306f2ea3a",
+          "kind": "epic",
+          "ns": "work",
+          "props": {
+            "app": "issue",
+            "app_hash": "0dfed535ea3a0f2f5c26a42a9a3d94e09bd7473b0ae0ef75c20834eedd3d9f53",
+            "assignee": "lead",
+            "completion_guard": true,
+            "hook_seals": [
+              {
+                "by": "lead",
+                "generation": 1,
+                "hooks": [
+                  "design",
+                  "release"
+                ],
+                "plan": "p"
+              }
+            ],
+            "status": "closed",
+            "title": "Approved publication"
+          },
+          "refs": [
+            {
+              "id": "50448cada89f18b6d85e4db58958c99069e3a43e1bca08f34a28478e15f8b5cd",
+              "kind": {
+                "custom": "artifact"
+              },
+              "target": "verdict.txt#sha256=45c0dc9e4ba07167d7112d6d8d340b5968aafd45b9fc67d8e1d37650bdb1327b"
+            }
+          ],
+          "status": "closed",
+          "tombstoned": false,
+          "updated_at": 1797114601715
+        },
+        "guard": {
+          "children": [],
+          "closable": true,
+          "generation": 1,
+          "guarded": true,
+          "hooks": [
+            {
+              "hook": "design",
+              "plan": "p",
+              "runs": [
+                {
+                  "attempt": 1,
+                  "deciding": false,
+                  "generation": 1,
+                  "outcome": "cancelled",
+                  "plan": "p",
+                  "recorded": true,
+                  "round": null,
+                  "round_decision": null,
+                  "run": "868783cc21440f381cab1985a3c7b49b850e48582561d631350dc857d84caa33",
+                  "satisfies": false
+                },
+                {
+                  "attempt": 2,
+                  "deciding": true,
+                  "generation": 1,
+                  "outcome": "succeeded",
+                  "plan": "p",
+                  "recorded": true,
+                  "round": null,
+                  "round_decision": null,
+                  "run": "1537a72b4606b2fbe6214b480433850808d9f7b694ec50aae42513e43302d327",
+                  "satisfies": true
+                }
+              ],
+              "status": "satisfied"
+            },
+            {
+              "hook": "release",
+              "plan": "p",
+              "runs": [
+                {
+                  "attempt": 1,
+                  "deciding": true,
+                  "generation": 1,
+                  "outcome": "succeeded",
+                  "plan": "p",
+                  "recorded": true,
+                  "round": null,
+                  "round_decision": null,
+                  "run": "f486e34b86153f6d832a570c9775e1783671141baa4f04bcc04340cc40a1e1ca",
+                  "satisfies": true
+                }
+              ],
+              "status": "satisfied"
+            }
+          ],
+          "hooks_sealed": [
+            "design",
+            "release"
+          ],
+          "node": "c7d4fba630bd7ab28267c3f74b6a38d6c87f97afde8045221f0270a306f2ea3a",
+          "plan": "p",
+          "problems": [],
+          "sealed": true,
+          "seals": [
+            {
+              "by": "lead",
+              "generation": 1,
+              "hooks": [
+                "design",
+                "release"
+              ],
+              "plan": "p"
+            }
+          ],
+          "status": "closed"
+        },
+        "runs": [
+          {
+            "run": "868783cc21440f381cab1985a3c7b49b850e48582561d631350dc857d84caa33",
+            "hook": "design",
+            "state": "completed",
+            "occurrences": [
+              {
+                "attempts": [],
+                "element": "rv#round/begin",
+                "kind": "start-event",
+                "occurrence": "f209d17a4bf2aaac63a210f2c3f44ad1932b3a048cdd716a205a84063e5559ae",
+                "status": "succeeded"
+              },
+              {
+                "attempts": [],
+                "element": "rv#round/done",
+                "kind": "end-event",
+                "occurrence": "bd286b92fedae7abd6d6bfaefe6a78feb3648efe1550f3f29e1ba86d519d40fd",
+                "status": "skipped"
+              },
+              {
+                "attempts": [],
+                "cycles": 0,
+                "element": "rv#round/review",
+                "kind": "task",
+                "max_cycles": 2,
+                "occurrence": "2f3a795145f4c9825c65982f5d3ea877f98e168aeaa5dc15ffaf56ca9fa69afb",
+                "status": "skipped"
+              }
+            ]
+          },
+          {
+            "run": "1537a72b4606b2fbe6214b480433850808d9f7b694ec50aae42513e43302d327",
+            "hook": "design",
+            "state": "completed",
+            "occurrences": [
+              {
+                "attempts": [],
+                "element": "rv#round/begin",
+                "kind": "start-event",
+                "occurrence": "defa0e34884b8c71d0d3f4c088467cb86722baa777b23535733bca4d9806ef09",
+                "status": "succeeded"
+              },
+              {
+                "attempts": [],
+                "element": "rv#round/done",
+                "kind": "end-event",
+                "occurrence": "fdf9e18589ec80e69f8be9691514c0ad8374060e4f22ecfb681bd33d00869705",
+                "status": "succeeded"
+              },
+              {
+                "attempts": [
+                  {
+                    "actor": "reviewer",
+                    "attempt": "425819921dc07fccddc38e1c5d7c200c3028ecd6410994146e3981db19ad122c",
+                    "n": 1,
+                    "reason": "missing review evidence",
+                    "status": "failed"
+                  },
+                  {
+                    "actor": "reviewer",
+                    "attempt": "2a122311ff0e4c89c7c6013701ae7911efed7fb79030f1a2aaa566d8f6a696ec",
+                    "n": 2,
+                    "outputs": {
+                      "artifact": {
+                        "path": "verdict.txt",
+                        "sha256": "45c0dc9e4ba07167d7112d6d8d340b5968aafd45b9fc67d8e1d37650bdb1327b"
+                      },
+                      "verdict": "accept"
+                    },
+                    "status": "succeeded"
+                  }
+                ],
+                "cycles": 1,
+                "element": "rv#round/review",
+                "kind": "task",
+                "max_cycles": 2,
+                "occurrence": "5ab903fecc614c27270cc65f3b2fd16432e6b61faa4bf5d58427a9d85a1b9f9e",
+                "status": "succeeded"
+              }
+            ]
+          },
+          {
+            "run": "f486e34b86153f6d832a570c9775e1783671141baa4f04bcc04340cc40a1e1ca",
+            "hook": "release",
+            "state": "completed",
+            "occurrences": [
+              {
+                "attempts": [],
+                "element": "rv#round/begin",
+                "kind": "start-event",
+                "occurrence": "a5d3fc8ad844934938851b4ee5814005f3c506589782ccb96b5de2fd43c4a15d",
+                "status": "succeeded"
+              },
+              {
+                "attempts": [],
+                "element": "rv#round/done",
+                "kind": "end-event",
+                "occurrence": "804ee4e51301cb4b69a13f26acc478c964fc4111be674ac4844a6c916272d6bb",
+                "status": "succeeded"
+              },
+              {
+                "attempts": [
+                  {
+                    "actor": "reviewer",
+                    "attempt": "2e3ba70c2c7035b2b95435575d6141c36690594f15a616750d1d8d0e46a6400c",
+                    "n": 1,
+                    "outputs": {
+                      "artifact": {
+                        "path": "verdict.txt",
+                        "sha256": "45c0dc9e4ba07167d7112d6d8d340b5968aafd45b9fc67d8e1d37650bdb1327b"
+                      },
+                      "verdict": "accept"
+                    },
+                    "status": "succeeded"
+                  }
+                ],
+                "cycles": 0,
+                "element": "rv#round/review",
+                "kind": "task",
+                "max_cycles": 2,
+                "occurrence": "db937ee9f71faa917c96e34618a3d1d2b6e98e949cc5562518e14fba956f490f",
+                "status": "succeeded"
+              }
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "50448cada89f18b6d85e4db58958c99069e3a43e1bca08f34a28478e15f8b5cd",
+            "kind": {
+              "custom": "artifact"
+            },
+            "target": "verdict.txt#sha256=45c0dc9e4ba07167d7112d6d8d340b5968aafd45b9fc67d8e1d37650bdb1327b"
+          }
+        ]
+      }
+    }
+  }
+}
