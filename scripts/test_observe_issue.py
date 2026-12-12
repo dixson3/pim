@@ -46,13 +46,19 @@ def exercise(tmp):
         assert exc.code == "conflict" and "close_guarded" in str(exc)
     else:
         raise AssertionError("guard accepted premature close")
-    runs = [
-        reviews.invoke(
-            "rv#round", owner=issue, owner_namespace="work", hook=hook, plan="p"
+
+    def invoke(hook, *, retry=False):
+        return reviews.invoke(
+            "rv#round",
+            owner=issue,
+            owner_namespace="work",
+            hook=hook,
+            plan="p",
+            retry=retry,
         )["run"]
-        for hook in ("design", "release")
-    ]
-    assert len(set(runs)) == 2
+
+    original_design = invoke("design")
+    release = invoke("release")
     a, b = Viewer(store, issue), Viewer(store, issue)
     trace = {}
 
@@ -65,10 +71,31 @@ def exercise(tmp):
     claimed = record("claimed_with_two_invocations", a, 0)
     assert all(run["state"] == "running" for run in claimed["accepted"]["runs"])
     assert not claimed["accepted"]["guard"]["closable"]
+    reviews.run("run", {"op": "cancel", "target": original_design})
+    cancelled = record("first_design_cancelled", a, 0)
+    design_guard = next(
+        h for h in cancelled["accepted"]["guard"]["hooks"] if h["hook"] == "design"
+    )
+    assert design_guard["status"] == "failed"
+    design = invoke("design", retry=True)
+    assert len({original_design, design, release}) == 3
+    active = record("second_design_invocation", a, 0)
+    design_guard = next(
+        h for h in active["accepted"]["guard"]["hooks"] if h["hook"] == "design"
+    )
+    assert design_guard["status"] == "pending"
+    assert {r["run"] for r in active["accepted"]["runs"] if r["hook"] == "design"} == {
+        original_design,
+        design,
+    }
+    assert [(r["run"], r["attempt"], r["deciding"]) for r in design_guard["runs"]] == [
+        (original_design, 1, False),
+        (design, 2, True),
+    ]
     artifact = tmp / "verdict.txt"
     artifact.write_text("Accept this revision.\n")
     sha = hashlib.sha256(artifact.read_bytes()).hexdigest()
-    for index, run in enumerate(runs):
+    for index, run in enumerate((design, release)):
         target = run + ":rv#round/review"
 
         def step(op, target=target, **args):
@@ -103,10 +130,18 @@ def exercise(tmp):
         before["accepted"]["guard"]["closable"]
         and len(before["accepted"]["evidence"]) == 1
     )
-    assert len(before["accepted"]["runs"]) == 2
+    assert len(before["accepted"]["runs"]) == 3
+    design_guard = next(
+        h for h in before["accepted"]["guard"]["hooks"] if h["hook"] == "design"
+    )
+    assert design_guard["status"] == "satisfied"
+    assert [
+        r["run"] for r in design_guard["runs"] if r["deciding"] and r["satisfies"]
+    ] == [design]
     attempts = [
         o["attempts"]
         for r in before["accepted"]["runs"]
+        if r["run"] in (design, release)
         for o in r["occurrences"]
         if o["kind"] == "task"
     ]
@@ -193,6 +228,11 @@ def exercise(tmp):
         and reconnected["accepted"] == after["accepted"]
     )
     assert after["accepted"] == project(uri, issue, "work", "reviews")
+    # Independently frame the known final inline file and absent sidecar.
+    expected_cursor = hashlib.sha256(
+        b"P" + len(committed).to_bytes(8, "big") + committed + b"A"
+    ).hexdigest()
+    assert reconnected["cursor"] == expected_cursor
     result = subprocess.run(
         [sys.executable, ROOT / "scripts/observe_issue.py", store, issue, "--once"],
         capture_output=True,
