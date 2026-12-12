@@ -564,7 +564,7 @@ pub fn open(
     }
 
     let sidecar_path = store_file::sidecar_path(&path);
-    let bytes = std::fs::read(&path)?;
+    let bytes = read_store_bytes(&path)?;
     let sidecar_bytes = read_sidecar(&sidecar_path)?;
     let content = parse_store(&path, &bytes, &sidecar_path, sidecar_bytes.as_deref())?;
 
@@ -606,6 +606,14 @@ pub fn open(
         path,
     };
     Store::open_with_base(journal, replica, content.base())
+}
+
+/// The main file may disappear between path resolution and lock acquisition.
+fn read_store_bytes(path: &Path) -> Result<Vec<u8>> {
+    std::fs::read(path).map_err(|e| match e.kind() {
+        std::io::ErrorKind::NotFound => Error::NotFound(format!("store edn:{}", path.display())),
+        _ => e.into(),
+    })
 }
 
 fn read_sidecar(path: &Path) -> Result<Option<Vec<u8>>> {
@@ -653,7 +661,7 @@ pub(crate) fn capture_committed(path: &Path, timeout: Duration) -> Result<store_
     let sidecar = store_file::sidecar_path(&path);
     let (bytes, log) = {
         let _guard = lock(&path, timeout, true)?;
-        (std::fs::read(&path)?, read_sidecar(&sidecar)?)
+        (read_store_bytes(&path)?, read_sidecar(&sidecar)?)
     };
     Ok(captured_file(parse_store(
         &path,
@@ -1115,6 +1123,24 @@ mod tests {
         assert!(session.store().get(&base).is_some());
         assert!(session.store().get(&suffix).is_some());
         assert!(session.store().get(&later).is_none());
+    }
+
+    #[test]
+    fn missing_main_file_after_resolution_is_not_found_under_the_capture_lock() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("session.edn");
+        drop(open_at(&path, OpenMode::Create).unwrap());
+        let (resolved, _) = locate(&path, OpenMode::ReadOnly).unwrap();
+        {
+            let _writer = lock(&resolved, quick(), false).unwrap();
+            std::fs::remove_file(&resolved).unwrap();
+        }
+        let _reader = lock(&resolved, quick(), true).unwrap();
+        assert!(matches!(
+            read_store_bytes(&resolved),
+            Err(Error::NotFound(_))
+        ));
+        assert!(!resolved.exists());
     }
 
     #[test]
