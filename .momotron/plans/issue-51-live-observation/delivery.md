@@ -19,3 +19,9 @@ The controller closed all three leaf tasks and the epic. `graph publish` reporte
 ## Independent review
 
 The review reproduced the 46 benchmark summaries and both percentile bounds from the poll traces. It identified a missing second invocation on the same hook and an opportunity to validate the reconnect cursor independently. Commit `80159fdce4903e618cba263024c92d64f7c95e3f` addresses both findings after graph publication. The updated fixture records `design` invocation 1 cancelled and invocation 2 deciding and satisfied. It checks the final cursor against a separately framed digest of the expected bytes. The reader at `bc290d10fe9e4b88112fb1edf4e5eb17586faf79` pins that evidence. The original publication still verifies with zero problems.
+
+## Maintainer checks
+
+Clean feature head `bc290d10fe9e4b88112fb1edf4e5eb17586faf79` passed `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, and `RUST_TEST_THREADS=2 cargo test --workspace` (898 passed, zero failed or ignored, 112 suites). The host was macOS arm64 with Rust 1.100.1, rustfmt 1.11.0-stable and Clippy 0.1.100. An earlier default-parallel run reached ten owner startup/response timeouts. The isolated serial owner run passed all 17 tests. The full bounded-concurrency workspace run passed twice, including the clean reviewed head.
+
+Both offline and live `build-overview.py --check` checks passed, with live issue verification at 22:30:39 UTC on 2026-12-12. Playwright and axe-core verified 135 offline library pages at 1280px and 375px. The prototype test passed again against the final head and the published graph verified offline.
