@@ -1,0 +1,41 @@
+{
+ "accepts": {
+  "findings": {
+   "required": true,
+   "type": "array"
+  },
+  "verdict": {
+   "required": true,
+   "type": "string"
+  }
+ },
+ "actor": "red-team",
+ "attempt": "c42c90a6c0b260a1d7d0e274725c7ff7e8eb4d583a3f6854fac733288f83dae7",
+ "description": null,
+ "element": "plan-validation#round/red-team",
+ "kind": "agent",
+ "occurrence": "9e6f8328b3ed8d3ead2c07d285acc4ce3f9c98fec0e3fdb9554f4e924fa780df",
+ "params": {
+  "run": {},
+  "task": {}
+ },
+ "pid": "plan-validation",
+ "process_run": "bcdb049eca7076712d22b10aa5b33bc42adb4cf1812cccb575a2957af29738fc",
+ "result_path": "/private/tmp/pim-case-calculator.RtHlqN/.momotron/plans/calculator/runs/20261212-01/attempts/c42c90a6c0b260a1d7d0e274725c7ff7e8eb4d583a3f6854fac733288f83dae7/result.json",
+ "result_shape": "{\"status\": \"succeeded\"|\"failed\", \"summary\": str, \"outputs\": {\u2026accepts}}",
+ "role": {
+  "path": "processes/plan-validation/agents/red-team.md",
+  "sha256": "b944c7e91bbf66ff5e577e0f23a7a0d7e74052d51f45ab1649353d986db3f68b",
+  "text": "# Plan red-team\n\nChallenge the plan revision in the packet independently: you do not see the reviewer's findings\nfor this round. Look for contradictory criteria, hidden assumptions, unbounded work and missing\nfailure paths. Return the same shape as the reviewer: `outputs.verdict` and `outputs.findings`\n(each with `subject`, `severity: blocking|nonblocking` and `disposition: open`). Only `blocking`\nfindings send an accepted round back for revision; `nonblocking` ones become notes with the\naccepted revision.\n"
+ },
+ "round": "bcdb049eca7076712d22b10aa5b33bc42adb4cf1812cccb575a2957af29738fc",
+ "run_id": "20261212-01",
+ "schema": "momotron-graph-packet/1",
+ "subject": {
+  "digest": "b7c68ee21660bf6594c2c2a3c6774e24f656db54a2b5ad0741e36a68093ee508",
+  "file": "file:revisions/b7c68ee21660bf6594c2c2a3c6774e24f656db54a2b5ad0741e36a68093ee508.edn",
+  "plan": "(pim {:format :pim/document :version 1 :role :definition\n      :id \"calculator\"}\n  (namespace work {:app issue}\n    (epic delivery\n      {:title \"Deliver an auditable command-line calculator\"\n       :acceptance \"Close delivery only after the reviewed implementation\npasses all arithmetic and refusal probes, the README commands match\nit, and both review reports record no unresolved blocker. A failed\nreview blocks closure. Fix the candidate, then obtain passing reviews\nfor the corrected files before accepting delivery.\"})\n    (issue build\n      {:title \"Implement and document the four-operation calculator\"\n       :description \"Implement calculator.mjs, calculator.test.mjs\nand README.md from BRIEF.md using only Node's standard library.\nExport calculate(op, a, b) and provide node calculator.mjs OP A B.\nSupport add, sub, mul and div for finite signed decimal inputs.\nReject zero divisors, unknown operations, invalid operands and wrong\nargument counts. Return numeric results on stdout. Return useful\nerrors on stderr with a failing exit code.\"\n       :acceptance \"Use node --test calculator.test.mjs. Test all four\noperations, signed decimal inputs and both interfaces. For zero\ndivisors, unknown operations, invalid operands, too few arguments\nand extra arguments, assert a nonzero CLI exit, useful stderr and\nno numeric output. README shows one success and one refusal.\"\n       :params {:deliverables [\"calculator.mjs\" \"calculator.test.mjs\"\n                               \"README.md\"]\n                :brief \"Read BRIEF.md. Create the three deliverables,\nrun tests and return their paths as artifacts.\"}})\n    (issue code-check\n      {:title \"Independently review the calculator implementation\"\n       :process \"code-review\"\n       :params {:implementation \"calculator.mjs\"\n                :tests \"calculator.test.mjs\"\n                :report \"evidence/code-review.md\"}\n       :acceptance \"Require a passing test suite and independent\nprobes of arithmetic and refusals on the same digests. Record evidence.\nIf a probe fails, fail the review and keep delivery open. A corrected\ncandidate needs a passing recheck before closure.\"})\n    (issue readme-check\n      {:title \"Run the explanatory prosevoice review on the README\"\n       :process \"prosevoice\"\n       :params {:document \"README.md\" :report \"evidence/readme-review.md\"}\n       :acceptance \"Review verifies the examples and cites actual\nprosevoice outputs and project guidance.\"})\n    (contains i-build delivery build)\n    (contains i-code delivery code-check)\n    (contains i-prose delivery readme-check)\n    (depends-on code-needs-build code-check build)\n    (depends-on readme-needs-build readme-check build)))\n",
+  "revision": 2
+ },
+ "title": "Challenge the same revision"
+}

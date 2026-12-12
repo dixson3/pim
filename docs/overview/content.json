@@ -1,0 +1,105 @@
+{
+  "diagrams": [
+    {
+      "file": "review-landscape.svg",
+      "title": "What PIM remembers",
+      "summary": "The orchestrator dispatches agents and tools. PIM connects their work, review procedures, rules and evidence across handoffs.",
+      "description": [
+        "The orchestrator uses the CLI, Node or Python client to claim work, dispatch agents and tools, and record results in PIM.",
+        "The issue app tracks tasks, prerequisites and claims. The process app records a definition, its runs and each attempt. A named hook can connect an issue to a review run, and a completion guard can require its success.",
+        "The guidance app records applicable rules. The provenance app connects claims to sources and supporting or refuting evidence. The graph and journal preserve identities, relationships and changes so another agent can identify the revision under review and see which work is ready."
+      ],
+      "sources": ["apps/issue.app.edn", "apps/process.app.edn", "apps/guidance.app.edn", "apps/provenance.app.edn", "docs/adr/0001-journal-and-identity.md", "docs/adr/0010-client-interfaces.md", "docs/adr/0019-completion-guards.md"],
+      "fixtures": ["examples/review-processes/plan-review.edn", "examples/review-processes/code-review.edn", "examples/review-processes/prosevoice.edn"]
+    },
+    {
+      "file": "plan-activity.svg",
+      "title": "Review one plan revision",
+      "summary": "Agents review the plan and challenge its assumptions. A human operator decides whether to accept this revision. Each bull’s-eye ends the run.",
+      "description": [
+        "From the filled circle, the planner agent identifies the plan revision. The review agent assesses the proposal against its objective, and the conformance agent checks scope, dependencies and acceptance criteria.",
+        "At the first diamond, [revise] sends the planner agent to correct the structure and the run ends incomplete. On [pass], an independent agent challenges assumptions and missing failure paths.",
+        "The human operator records a decision. At the second diamond, [approve] ends the review with the revision accepted. On [revise], the planner agent addresses the findings and the run ends with a replacement revision requiring review. Both diamonds default to [revise]."
+      ],
+      "sources": ["docs/adr/0014-edn-documents.md", "docs/adr/0017-run-outcomes.md"],
+      "fixtures": ["examples/review-processes/plan-review.edn"]
+    },
+    {
+      "file": "issue-dag.svg",
+      "title": "The review as issue dependencies",
+      "summary": "Each blocks arrow points from a task to its prerequisite. Solid boxes show the six approval-path tickets. Dashed boxes show corrective tasks the orchestrator can add.",
+      "description": [
+        "In the work namespace, the review agent’s assessment depends on the planner agent’s draft. The conformance agent’s structural check depends on that assessment. Each arrow points upward or left toward the prerequisite.",
+        "After a pass, the orchestrator dispatches an independent agent to challenge the plan. If the check requests changes, the orchestrator can add a correction task for the planner agent. Both tasks depend on the structural check.",
+        "The human operator’s decision depends on the independent challenge. Recording acceptance depends on that decision. When the operator requests changes the orchestrator can add a task for the planner agent to address the findings. A replacement revision gets a fresh review."
+      ],
+      "sources": ["apps/issue.app.edn", "docs/adr/0014-edn-documents.md"],
+      "fixtures": ["examples/review-processes/plan-issues.edn", "examples/review-processes/plan-review.edn"]
+    },
+    {
+      "file": "process-dag.svg",
+      "title": "The review as process routes",
+      "summary": "In the reviews namespace, each sequence-flow arrow points forward. A run follows the gateway outcomes in its pinned plan-review definition.",
+      "description": [
+        "From begin, the planner agent identifies the revision, the review agent assesses it and the conformance agent checks it. At conformance-gate, pass sends the plan to an independent agent for red-team review. Revise opens correct for the planner agent and reaches incomplete, an exception end.",
+        "After red-team review, the human operator records the decision. At decision-gate, approve reaches approved, which returns the revision and decision record. Revise opens rework for the planner agent, then reaches revision-required, an exception end. Both gateways default to revise."
+      ],
+      "sources": ["apps/process.app.edn", "docs/adr/0015-definition-mounts.md", "docs/adr/0017-run-outcomes.md"],
+      "fixtures": ["examples/review-processes/plan-review.edn"]
+    }
+  ],
+  "example_diagrams": [
+    {
+      "file": "examples/review-processes/plan-review.svg",
+      "page": "examples/review-processes/plan-review.md",
+      "title": "Plan review activity",
+      "summary": "A review agent checks whether the plan can meet its objective before the structural check. A passing plan goes to an independent agent and then to the human operator.",
+      "description": [
+        "The filled circle starts a review of one plan revision. The planner agent identifies the objective, dependencies and acceptance criteria. The review agent reports blocking gaps by plan item, and the conformance agent checks scope, dependency order, required gates and testable criteria.",
+        "At the first diamond, [revise] sends the planner agent to correct the structure and identify a replacement revision. This branch ends incomplete. On [pass], an independent agent challenges assumptions and missing failure paths. The human operator records the disposition of the findings.",
+        "At the second diamond, [approve] ends with the revision and decision record accepted. On [revise], the planner agent addresses the findings and identifies the replacement revision. This branch ends with another review required. Both diamonds default to [revise]. Each bull’s-eye ends this run."
+      ],
+      "sources": ["apps/process.app.edn", "docs/adr/0017-run-outcomes.md"],
+      "fixtures": ["examples/review-processes/plan-review.edn"]
+    },
+    {
+      "file": "examples/review-processes/code-review.svg",
+      "page": "examples/review-processes/code-review.md",
+      "title": "Code review activity",
+      "summary": "Project checks gate the substantive review of a candidate diff. An independent agent probes failure cases before the human maintainer records a decision.",
+      "description": [
+        "The filled circle starts a review of one candidate diff. The author agent identifies its base revision, intended behavior and applicable checks. The conformance agent checks conventions and records build, lint and test evidence.",
+        "At the first diamond, [revise] sends the author agent to repair failed or inconclusive checks and record a replacement candidate. The run ends incomplete. On [pass], the review agent traces callers and compatibility, then an independent agent looks for errors, retries and partial writes the diff might mishandle.",
+        "The human maintainer records the decision. At the second diamond, [approve] accepts the revision and decision record. On [revise], the author agent amends the patch and records new test evidence. This run ends with another review required. Both diamonds default to [revise]. Each bull’s-eye ends this run."
+      ],
+      "sources": ["apps/process.app.edn", "docs/adr/0017-run-outcomes.md"],
+      "fixtures": ["examples/review-processes/code-review.edn"]
+    },
+    {
+      "file": "examples/review-processes/prosevoice.svg",
+      "page": "examples/review-processes/prosevoice.md",
+      "title": "Prosevoice review activity",
+      "summary": "Editorial agents resolve guidance, check the draft and challenge its argument. After the final checks, the human author decides whether the essay is ready.",
+      "description": [
+        "The filled circle starts preflight. The editor agent resolves guidance, audience, essay parts and edit authority. The writer agent checks the ordered draft. The conformance agent checks voice, protected language and citations. At the first diamond, [revise] sends the writer agent to correct the draft, and the run ends incomplete.",
+        "On [pass], the review agent checks readability, facts, provenance and copy. An independent agent challenges the argument and obtains a cold read. The argument editor agent checks the premise fingerprints and reuses or collects curmudgeon and steelman responses. The editor agent completes READY source, visual and editorial checks as applicable.",
+        "The human author records a decision. At the second diamond, [approve] accepts the revision and decision record. On [revise], the writer agent records dispositions and makes authorized edits, and the run ends with another review required. Both diamonds default to [revise]. Each bull’s-eye ends this run."
+      ],
+      "sources": ["apps/process.app.edn", "docs/adr/0017-run-outcomes.md"],
+      "fixtures": ["examples/review-processes/prosevoice.edn"]
+    },
+    {
+      "file": "examples/calculator/calculator-plan.svg",
+      "page": "examples/calculator/README.md",
+      "title": "Calculator issue plan",
+      "summary": "Two implementation tasks each invoke test-suite and code-review for the candidate. Their four successful runs become the release evidence.",
+      "description": [
+        "The ship epic contains five blue tasks. Solid arrows point from a task to its prerequisite. Acceptance tests and form construction can start independently. Arithmetic depends on acceptance. Wiring the form depends on both arithmetic and the form. Release depends on wiring.",
+        "Dashed arrows point from each guarded task to two distinct runs. Arithmetic invokes test-suite and code-review, then wire invokes the same named hooks with its own owner and run IDs. Test-suite runs the arithmetic tests and also exercises the browser form for wire. Code-review uses the test run as evidence and records the human maintainer’s decision, scripted in the demo.",
+        "A failed suite blocks the owner. After a passing suite, an approved code review satisfies the second hook and the guarded task can close. The release agent records the candidate and all four run IDs, and the orchestrator closes the epic after all five tasks close."
+      ],
+      "sources": ["apps/issue.app.edn", "apps/process.app.edn", "docs/adr/0019-completion-guards.md"],
+      "fixtures": ["examples/calculator/calculator-plan.edn", "examples/calculator/test-suite.edn", "examples/calculator/plan_demo.py", "examples/review-processes/code-review.edn"]
+    }
+  ]
+}

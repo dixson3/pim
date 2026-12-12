@@ -1,0 +1,14 @@
+{
+  "g1-r2-red-team-1": {
+    "disposition": "fixed",
+    "note": "Direct API contract names thrown errors and tests; independent probes cover both interfaces."
+  },
+  "g1-r2-red-team-2": {
+    "disposition": "fixed",
+    "note": "README review params and acceptance bind example results to both source digests."
+  },
+  "g1-r2-review-1": {
+    "disposition": "fixed",
+    "note": "README review params and acceptance bind example results to both source digests."
+  }
+}

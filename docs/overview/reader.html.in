@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PIM documentation · Memory for an orchestrator</title>
+<title>PIM documentation · Memory for an orchestrator agent</title>
 <style>
 :root { color-scheme:light dark; --paper:#f8f7f2; --ink:#1b302f; --muted:#435b57; --line:#acc1b6; --accent:#175e51; --pale:#e3efe7; --focus:#ad4600; }
 @media(prefers-color-scheme:dark) { :root { --paper:#162120; --ink:#edf4ee; --muted:#b8cabe; --line:#536a61; --accent:#9cddc4; --pale:#273e35; --focus:#ffc181; } }
@@ -16,18 +16,21 @@ h1,h2 { font-family:Georgia,serif; font-weight:500; }
 h1 { font-size:clamp(2.6rem,7vw,5rem); letter-spacing:-.04em; }
 h2 { font-size:clamp(2rem,4vw,3.2rem); }
 h3 { font-size:1.4rem; margin-top:2.2rem; }
-p,li { max-width:72ch; }
-p { margin:.9rem 0; }
+p,li { max-width:66ch; }
+p { margin:1rem 0; }
 [role=tabpanel] > p, [role=tabpanel] li { font-size:1.06rem; line-height:1.68; }
 code { font-size:.92em; background:var(--pale); padding:.05em .2em; border-radius:.2em; overflow-wrap:anywhere; }
 pre { padding:1rem; border:1px solid var(--line); border-radius:.25rem; overflow:auto; background:var(--pale); }
 pre code { padding:0; background:transparent; }
+pre code.language-clojure, pre code.language-edn, pre.long-lines code { white-space:pre-wrap; }
+pre.long-lines { max-height:65vh; }
 table { border-collapse:collapse; width:100%; margin:1rem 0; overflow-wrap:anywhere; }
 th,td { border:1px solid var(--line); text-align:left; vertical-align:top; padding:.45rem .65rem; }
 th { background:var(--pale); }
 #library-index { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr)); gap:0 2rem; }
 #library-index[hidden] { display:none; }
 #library-index h2 { grid-column:1/-1; }
+.library-page h2 { overflow-wrap:anywhere; }
 .library-page > a:first-child { display:inline-block; margin:0 0 1rem; }
 .library-page p { font-size:1.06rem; line-height:1.68; }
 .calculator { max-width:40rem; height:35rem; }
@@ -44,6 +47,10 @@ a { color:var(--accent); text-underline-offset:.15em; overflow-wrap:anywhere; }
 [role=tabpanel] { padding:.25rem 0 2rem; }
 figure { border-block:1px solid var(--line); padding:1.4rem 0; margin:1.75rem 0 2.5rem; }
 figcaption p { color:var(--muted); }
+figure details { margin-top:1rem; }
+.diagram-pair { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr)); gap:0 1.5rem; }
+.diagram-pair figure { min-width:0; }
+@media(min-width:56rem) { .diagram-pair figcaption { min-height:9rem; } }
 li { margin-bottom:.5rem; }
 summary { cursor:pointer; color:var(--accent); font-weight:600; }
 ul { padding-inline-start:1.4rem; }
@@ -55,12 +62,12 @@ footer { border-top:1px solid var(--line); padding-block:1.25rem 2rem; color:var
 <body>
 <a class="skip" href="#chapters">Skip to chapters</a>
 <header><h1>PIM</h1>
-<p>Graph memory for agents executing plans and processes.</p></header>
+<p>Why PIM keeps durable memory, how it works, and how agents use it to review and deliver a calculator.</p></header>
 <main id="chapters" tabindex="-1">
 <nav aria-label="Chapters"><div role="tablist" aria-label="Overview chapters">$tabs</div></nav>
 $panels
 </main>
-<footer><p>Product sources are pinned to <a href="$revision_url">$revision_short</a>.</p>$issue_notes</footer>
+<footer><p>Implementation sources are pinned to <a href="$revision_url">$revision_short</a>. This reader includes the full text of its worked examples.</p>$issue_notes</footer>
 <script>
 const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
 function selectTab(tab) {
@@ -73,11 +80,20 @@ function selectTab(tab) {
 }
 const articles = Array.from(document.querySelectorAll('.library-page'));
 const catalog = document.getElementById('library-index');
+const download = document.getElementById('case-run-download');
+for (const link of document.querySelectorAll('a[data-case-download]')) {
+  link.addEventListener('click', event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    download.click();
+  });
+}
 function showLocation(focus) {
   const id = decodeURIComponent(location.hash.slice(1));
-  if (id === 'chapters') return;
-  const destination = document.getElementById(id);
-  const panel = destination?.closest('[role="tabpanel"]') || document.getElementById('walkthrough');
+  if (id === 'chapters' && tabs.some(tab => tab.getAttribute('aria-selected') === 'true')) return;
+  const [documentId] = id.split('--', 1);
+  const destination = document.getElementById(id) || document.getElementById(documentId);
+  const panel = destination?.closest('[role="tabpanel"]') || document.getElementById(tabs[0].getAttribute('aria-controls'));
   const article = destination?.closest('.library-page');
   selectTab(document.getElementById(panel.getAttribute('aria-labelledby')));
   catalog.hidden = Boolean(article);

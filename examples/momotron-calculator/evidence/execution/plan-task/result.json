@@ -1,0 +1,12 @@
+{
+ "status": "succeeded",
+ "summary": "Created calculator.mjs, calculator.test.mjs and README.md using only Node's standard library. `node --test calculator.test.mjs` on Node v24.21.0: 22 tests, 22 pass, 0 fail.",
+ "outputs": {
+  "summary": "Created calculator.mjs, calculator.test.mjs and README.md using only Node's standard library. `node --test calculator.test.mjs` on Node v24.21.0: 22 tests, 22 pass, 0 fail. calculate(op, a, b) throws an Error for zero and -0 divisors, unknown ops, missing or extra arguments, nonnumeric operands (strings are not coerced), NaN, Infinity and nonfinite results. The CLI parses operands with a strict decimal grammar and then calls calculate; it prints the result on stdout with exit 0, or `error: ...` plus a usage line on stderr with exit 1 and empty stdout. Choices made on the plan notes: `.5` is accepted; `1e2`, `0x10`, `2x`, `1.` and empty operands are refused, each with its own CLI test; successful CLI runs assert exit 0, exact stdout and empty stderr. A -0 result prints as `0`. The README shows one success (`div -7.5 2.5` -> `-3`, exit 0) and one refusal (`div 1 0`, exit 1), and a test checks both README transcripts against real CLI output. sha256 at test time: calculator.mjs 8252cd1122205e44d7cc7e7f2fb3f38796599675603784fc6ae9d4d0fa0d69eb; calculator.test.mjs 2733a40415ab9ac7b7ead259680702f4361a3cba3bc08f59fbce9ca1795703fa; README.md 6d17a83fb1750aaa1f3d3546aec11c1dd57f2d19e8dd0ffa59a6d81bf28dbdae.",
+  "artifacts": [
+   "calculator.mjs",
+   "calculator.test.mjs",
+   "README.md"
+  ]
+ }
+}

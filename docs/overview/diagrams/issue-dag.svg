@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" lang="en" role="img" viewBox="0 0 420 916" width="420" height="916" style="display:block;width:100%;max-width:32rem;height:auto;margin-inline:auto" aria-labelledby="pim-issue-dag-title" aria-describedby="pim-issue-dag-desc" font-family="system-ui, sans-serif">
+  <title id="pim-issue-dag-title">The review as issue dependencies</title>
+  <desc id="pim-issue-dag-desc">In the work namespace, the review agent’s assessment depends on the planner agent’s draft. The conformance agent’s structural check depends on that assessment. Each arrow points upward or left toward the prerequisite. After a pass, the orchestrator dispatches an independent agent to challenge the plan. If the check requests changes, the orchestrator can add a correction task for the planner agent. Both tasks depend on the structural check. The human operator’s decision depends on the independent challenge. Recording acceptance depends on that decision. When the operator requests changes the orchestrator can add a task for the planner agent to address the findings. A replacement revision gets a fresh review.</desc>
+  <defs>
+    <marker id="pim-issue-dag-arrow" refX="8" refY="5" viewBox="0 0 10 10" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 1 1 L 8 5 L 1 9 Z" fill="#506973" stroke="#506973" stroke-width="1.7" />
+    </marker>
+  </defs>
+  <rect width="420" height="916" fill="#fbfaf6" />
+  <text x="16" y="33" fill="#203a40" font-size="23" font-weight="680" text-anchor="start">The review as issue dependencies</text>
+  <text x="16" y="58" fill="#405965" font-size="17" font-weight="500" text-anchor="start">work · issue app</text>
+  <text x="16" y="80" fill="#405965" font-size="17" font-weight="500" text-anchor="start">Each blocks arrow points to a prerequisite.</text>
+  <text x="16" y="123" fill="#405965" font-size="17" font-weight="500" text-anchor="start">Solid tasks form the approval example.</text>
+  <text x="16" y="147" fill="#405965" font-size="17" font-weight="500" text-anchor="start">Dashed tasks are possible correction work.</text>
+  <polyline points="108,267 108,233" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-issue-dag-arrow)" data-from="review" data-to="draft" />
+  <polyline points="108,355 108,321" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-issue-dag-arrow)" data-from="conformance" data-to="review" />
+  <polyline points="108,531 108,409" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-issue-dag-arrow)" data-from="red-team" data-to="conformance" />
+  <text x="116" y="469" fill="#203a40" font-size="16" font-weight="600" text-anchor="start">on pass</text>
+  <polyline points="108,619 108,585" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-issue-dag-arrow)" data-from="decision" data-to="red-team" />
+  <polyline points="108,795 108,673" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-issue-dag-arrow)" data-from="accept" data-to="decision" />
+  <text x="116" y="733" fill="#203a40" font-size="16" font-weight="600" text-anchor="start">on approve</text>
+  <polyline points="312,531 312,381 207,381" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-issue-dag-arrow)" data-from="correct" data-to="conformance" />
+  <text x="320" y="469" fill="#203a40" font-size="16" font-weight="600" text-anchor="start">on revise</text>
+  <polyline points="312,795 312,645 207,645" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-issue-dag-arrow)" data-from="rework" data-to="decision" />
+  <text x="320" y="733" fill="#203a40" font-size="16" font-weight="600" text-anchor="start">on revise</text>
+  <g data-node="review">
+    <rect x="11" y="267" width="194" height="52" rx="4" fill="#e4eff3" stroke="#506973" stroke-width="1.6" />
+    <text x="108" y="290" fill="#203a40" font-size="17" font-weight="670" text-anchor="middle">Review proposal</text>
+    <text x="108" y="311" fill="#405965" font-size="16" font-weight="500" text-anchor="middle">Review agent</text>
+  </g>
+  <g data-node="draft">
+    <rect x="11" y="179" width="194" height="52" rx="4" fill="#e4eff3" stroke="#506973" stroke-width="1.6" />
+    <text x="108" y="202" fill="#203a40" font-size="17" font-weight="670" text-anchor="middle">Draft calculator plan</text>
+    <text x="108" y="223" fill="#405965" font-size="16" font-weight="500" text-anchor="middle">Planner agent</text>
+  </g>
+  <g data-node="conformance">
+    <rect x="11" y="355" width="194" height="52" rx="4" fill="#e4eff3" stroke="#506973" stroke-width="1.6" />
+    <text x="108" y="378" fill="#203a40" font-size="17" font-weight="670" text-anchor="middle">Check requirements</text>
+    <text x="108" y="399" fill="#405965" font-size="16" font-weight="500" text-anchor="middle">Conformance agent</text>
+  </g>
+  <g data-node="red-team">
+    <rect x="11" y="531" width="194" height="52" rx="4" fill="#e4eff3" stroke="#506973" stroke-width="1.6" />
+    <text x="108" y="554" fill="#203a40" font-size="17" font-weight="670" text-anchor="middle">Find a missing case</text>
+    <text x="108" y="575" fill="#405965" font-size="16" font-weight="500" text-anchor="middle">Independent agent</text>
+  </g>
+  <g data-node="decision">
+    <rect x="11" y="619" width="194" height="52" rx="4" fill="#f5eada" stroke="#506973" stroke-width="1.6" />
+    <text x="108" y="642" fill="#203a40" font-size="17" font-weight="670" text-anchor="middle">Record decision</text>
+    <text x="108" y="663" fill="#405965" font-size="16" font-weight="500" text-anchor="middle">Human operator</text>
+  </g>
+  <g data-node="accept">
+    <rect x="11" y="795" width="194" height="52" rx="4" fill="#e4eff3" stroke="#506973" stroke-width="1.6" />
+    <text x="108" y="818" fill="#203a40" font-size="17" font-weight="670" text-anchor="middle">Record acceptance</text>
+    <text x="108" y="839" fill="#405965" font-size="16" font-weight="500" text-anchor="middle">Orchestrator</text>
+  </g>
+  <g data-node="correct">
+    <rect x="215" y="531" width="194" height="52" rx="4" fill="#f5eada" stroke="#506973" stroke-width="1.6" stroke-dasharray="5 3" />
+    <text x="312" y="554" fill="#203a40" font-size="17" font-weight="670" text-anchor="middle">Correct structure</text>
+    <text x="312" y="575" fill="#405965" font-size="16" font-weight="500" text-anchor="middle">Planner agent</text>
+  </g>
+  <g data-node="rework">
+    <rect x="215" y="795" width="194" height="52" rx="4" fill="#f5eada" stroke="#506973" stroke-width="1.6" stroke-dasharray="5 3" />
+    <text x="312" y="818" fill="#203a40" font-size="17" font-weight="670" text-anchor="middle">Address findings</text>
+    <text x="312" y="839" fill="#405965" font-size="16" font-weight="500" text-anchor="middle">Planner agent</text>
+  </g>
+  <text x="16" y="894" fill="#405965" font-size="17" font-weight="500" text-anchor="start">A replacement revision gets a fresh review.</text>
+</svg>

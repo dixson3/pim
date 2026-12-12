@@ -1,0 +1,51 @@
+{
+  "result": "ok",
+  "store": "/private/tmp/pim-case-calculator.RtHlqN-observer/restored/store",
+  "backend": "edn",
+  "import": {
+    "commands": 69,
+    "events": 706,
+    "file": "/private/tmp/pim-case-calculator.RtHlqN-observer/portable/calculator/runs/20261212-01/graph.edn",
+    "forked": true,
+    "head": "4a7832fff14e654d65899ce7dec2d0be42250fb436ee0dc67792f54844ece6b6",
+    "journal_id": "631c0a41eb226820effb8180400066259080b1f65319f5e3d9174869aca7e769",
+    "log": "inline",
+    "source_store_id": "c09c9d1b-d817-4252-a2a4-3310d7dc86d4",
+    "store": "edn:/private/tmp/pim-case-calculator.RtHlqN-observer/restored/store/store.edn",
+    "store_id": "3968a2f7-0cb9-41bd-a349-b40a0f562b40"
+  },
+  "provenance": {
+    "store": "edn:/private/tmp/pim-case-calculator.RtHlqN-observer/restored/store/store.edn",
+    "mount": "plan-r3",
+    "result_nodes": [
+      {
+        "app": "issue",
+        "app_hash": "0dfed535ea3a0f2f5c26a42a9a3d94e09bd7473b0ae0ef75c20834eedd3d9f53",
+        "closed": [
+          "build",
+          "code-check",
+          "delivery",
+          "readme-check"
+        ],
+        "index": "file:runs/20261212-01/artifacts/index.json",
+        "index_sha256": "aa214936204a8b1b8fdf423101bb570a117df9fbacf4ab594e9ddb51179b863c",
+        "mount": "plan-r3",
+        "open": [],
+        "outcome": "completed",
+        "reason": null,
+        "run_id": "20261212-01",
+        "status": "open",
+        "title": "Result of run 20261212-01"
+      }
+    ],
+    "epics": [
+      {
+        "owner": "delivery",
+        "closed": true,
+        "seal": null,
+        "generation": 1,
+        "hooks": []
+      }
+    ]
+  }
+}

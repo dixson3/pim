@@ -414,6 +414,36 @@ struct Collector<'a> {
     scope_index: HashMap<String, Vec<usize>>,
 }
 
+/// Infer the kind without resolving a path or normalizing a URL.
+fn inferred_ref(locator: &str) -> Result<(RefKind, &str), &'static str> {
+    if locator.trim().is_empty() {
+        return Err("an inferred ref locator must not be blank");
+    }
+    let Some((scheme, rest)) = locator.split_once(':') else {
+        return Ok((RefKind::Path, locator));
+    };
+    let mut bytes = scheme.bytes();
+    let valid_scheme = bytes.next().is_some_and(|b| b.is_ascii_alphabetic())
+        && bytes.all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'.' | b'-'));
+    let drive_path = scheme.len() == 1 && rest.starts_with(['/', '\\']) && !rest.starts_with("//");
+    if !valid_scheme || drive_path {
+        return Ok((RefKind::Path, locator));
+    }
+    if scheme.eq_ignore_ascii_case("file") {
+        if rest.trim().is_empty() {
+            return Err("a file: ref must include a locator");
+        }
+        let encoded = rest
+            .as_bytes()
+            .windows(3)
+            .any(|w| w[0] == b'%' && w[1].is_ascii_hexdigit() && w[2].is_ascii_hexdigit());
+        if !rest.starts_with("//") && !rest.contains(['?', '#']) && !encoded {
+            return Ok((RefKind::Path, rest));
+        }
+    }
+    Ok((RefKind::Url, locator))
+}
+
 /// Arity bounds: (min, max); `None` max = unbounded.
 fn arity_message(name: &str, min: usize, max: Option<usize>, got: usize) -> String {
     match max {
@@ -528,6 +558,7 @@ impl<'a> Collector<'a> {
             FormDef::GenericEdge => (4, Some(5)),
             FormDef::Edge { .. } => (3, Some(4)),
             FormDef::Label => (2, Some(2)),
+            FormDef::Ref if args.get(1).is_some_and(|&id| cst.string(id).is_some()) => (2, Some(3)),
             FormDef::Ref => (3, Some(4)),
             FormDef::Scope(_) => (1, None),
             FormDef::Unsupported => {
@@ -941,10 +972,17 @@ impl<'a> Collector<'a> {
     fn reference(&mut self, id: CstId, form: &str, scope: usize, args: &[CstId]) {
         let cst = self.cst;
         let target = self.ref_arg(args[0], form, scope);
-        let kind = self.ref_kind(args[1], form);
-        let locator = match cst.string(args[2]) {
-            Some(s) => Some(s.to_string()),
-            None => {
+        let (reference, options) = if let Some(s) = cst.string(args[1]) {
+            let reference = inferred_ref(s).map_err(|msg| {
+                self.err(
+                    Diagnostic::at(Code::BadArgument, self.span(args[1]), msg).with_form(form),
+                );
+            });
+            (reference.ok(), args.get(2))
+        } else {
+            let kind = self.ref_kind(args[1], form);
+            let locator = cst.string(args[2]);
+            if locator.is_none() {
                 self.err(
                     Diagnostic::at(
                         Code::BadArgument,
@@ -953,18 +991,17 @@ impl<'a> Collector<'a> {
                     )
                     .with_form(form),
                 );
-                None
             }
+            (kind.zip(locator), args.get(3))
         };
-        let role = match args.get(3) {
+        let role = match options {
             None => Some(None),
             Some(&opts) => self.ref_opts(opts, form),
         };
         if let Some(target) = target {
-            let body = match (kind, locator, role) {
-                (Some(k), Some(l), Some(r)) => Some((k, l, r)),
-                _ => None,
-            };
+            let body = reference
+                .zip(role)
+                .map(|((kind, locator), role)| (kind, locator.to_string(), role));
             self.refs.push(RawRef {
                 target,
                 body,

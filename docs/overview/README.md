@@ -1,6 +1,8 @@
 # Maintaining the PIM overview
 
-Open [the PIM documentation](index.html) directly in a browser or copy that single file to another computer. The four introductory chapters, both interactive diagrams and the documentation library work offline. The library embeds the Markdown tutorials, app and EDN references, sample definitions, client and skill guides, examples, numbered ADRs and maintenance notes. Links between guides and their headings stay in the file. Links to implementation sources, upstream projects and issue discussions open on GitHub. The [ADRs](../adr/README.md) define the product contract. [Issue #42](https://github.com/dixson3/pim/issues/42) stays open across contributions.
+Open [the PIM documentation](index.html) directly in a browser or copy that file to another computer. It starts with the [rationale](rationale.md) and [architecture](../architecture.md). The process memory chapter brings the [plan](../../examples/review-processes/plan-review.md), [code](../../examples/review-processes/code-review.md) and [prose](../../examples/review-processes/prosevoice.md) reviews together. Each includes the handoffs between agents, a UML activity diagram and the full runnable EDN. The [Momotron calculator case](../../examples/momotron-calculator/README.md) follows with its brief, definitions and recorded evidence.
+
+The walkthrough, decision guide, capabilities and gaps, and documentation library follow those chapters. The library also contains the [browser calculator example](../../examples/calculator/README.md) with its interactive calculator and issue graph. Chapters, library pages, diagrams and their headings have offline fragment links. Links to implementation sources, upstream projects and issue discussions open on GitHub. The [ADRs](../adr/README.md) define the product contract. [Issue #42](https://github.com/dixson3/pim/issues/42) stays open across contributions.
 
 ## Impact check
 
@@ -8,7 +10,7 @@ The author of an ADR acceptance, amendment or code-hydration milestone reviews t
 
 1. Compare the decision with the shipped app definition, runtime and executable examples or regression tests. Edit the [walkthrough](walkthrough.md), [architecture guide](../architecture.md), [decision guide](../adr/README.md) or [capabilities and gaps](scope.md) where the change affects the handoff. Edit detailed instructions in their own Markdown files. The build renders each guide in the offline library and pins links to implementation files at the reviewed commit. Use the contradicted/known-defect status when observed behavior conflicts with a claim and explain the actual limitation. Preserve rejected choices when a reader could mistake them for a supported guarantee.
 2. In `baseline.json`, set `revision` to the full Git commit that contains the reviewed product sources. Commit product changes first when the guide cites them. Set `impact` to the milestone, affected chapters and what changed, or an explicit no-change rationale. Git retains prior reviews. For a numbered ADR with no reader-facing impact, record its repository-relative path and reason in the optional `adr_no_change` object. The build checks every ADR even when it has a no-change disposition.
-3. If a diagram or its evidence changed, review the native candidate, source line references and text equivalent in `diagrams/`. Advance its own revision after checking those references. Regenerate both the viewer and its verification receipt using the [diagram instructions](diagrams/README.md).
+3. When a review changes, compare the agent roles, explicit human gate, activity diagram, text equivalent and full source listing with the [executable definitions](../../examples/review-processes/README.md). Check the calculator issue graph against its actual issue prerequisites and hook invocation names. Keep issue dependency arrows pointing to prerequisites, process routes pointing to the next step, and hook lines distinguishable from dependencies. Follow the [diagram instructions](diagrams/README.md) to regenerate the drawings.
 4. Check the cited GitHub issues against the saved titles, states and description hashes. After reviewing a substantive change, use `--record-issues` to refresh `issues.json`. Product sources have immutable Git links. Issue links open live discussions, and the reader shows the issue state observed at review.
 5. Rebuild and commit `index.html` with the reviewed inputs. Record the commands and results in the change or implementation log. Keep planning records and renderer design out of the product chapters and ADRs. Put instructions for rebuilding the reader in the library’s maintenance section.
 
@@ -22,9 +24,17 @@ uv run scripts/build-overview.py --check
 uv run scripts/build-overview.py --check --check-issues
 ```
 
-`--check` compares the numbered ADRs, diagram evidence and cited implementation files against the reviewed revision. Markdown guides are editable inputs. Changing a guide changes the published HTML on the next build. It checks the diagram input and output hashes, byte counts and verification receipts, then reproduces the published HTML byte for byte. On a source mismatch, inspect the change before advancing the pin. `--record-issues` fetches and records issue evidence and rebuilds the reader.
+`--check` compares the numbered ADRs and cited implementation files, including those named as diagram evidence, against the reviewed revision. It reproduces the drawings and the published HTML. The Markdown guides and worked review examples are editable inputs. Keep calculator case materials under `examples/momotron-calculator/`. The builder renders its root README as the case chapter. It indexes companion Markdown, EDN, source and text evidence files recursively in both the chapter and the library, using paths relative to the case directory. Git ignore rules apply to untracked text files. The `calculator-run.zip` beside the case README is the complete recorded run. In the case README, use `[Download the recorded run](calculator-run.zip)`. The reader embeds the archive once and offers the original filename, byte count and SHA-256 digest. The browser checks download it offline and compare its digest with the case archive. Readers can also inspect `plan-log.edn` and `result.edn` directly in the library. After an intentional issue citation change, use `--record-issues` to refresh the snapshot.
 
-CI also opens a single copy of the reader in offline Chromium at desktop and mobile widths. To run the same keyboard, diagram interaction, link, layout and accessibility checks locally, use a scratch directory for axe-core.
+Exercise all three review processes and the calculator’s per-issue hooks when changing the example definitions. The calculator driver uses Node and Chromium against a temporary candidate. Its reviewer reports and human decisions are fixtures.
+
+```sh
+bash examples/review-processes/verify.sh
+uv run --with playwright==1.66.0 playwright install chromium --only-shell
+PIM="$PWD/target/debug/pim" uv run examples/calculator/plan_demo.py
+```
+
+CI also opens a single copy of the reader in offline Chromium at desktop and mobile widths. To run the same keyboard, figure, link, layout and accessibility checks locally, use a scratch directory for axe-core.
 
 ```sh
 uv run --with playwright==1.66.0 playwright install chromium --only-shell
@@ -33,4 +43,4 @@ npm install --prefix "$overview_audit" --no-save --ignore-scripts axe-core@4.10.
 uv run scripts/test-overview.py --axe "$overview_audit/node_modules/axe-core/axe.min.js"
 ```
 
-The browser checks verify local navigation and that the reader makes no requests for external resources. Repository citation targets are verified against Git, and `--check-issues` verifies the live issue links. See [diagram verification](diagrams/README.md) to reproduce the native Archify viewers from their JSON sources.
+The browser checks verify local navigation and that the reader makes no requests for external resources. Repository citation targets are verified against Git, and `--check-issues` verifies the live issue links.

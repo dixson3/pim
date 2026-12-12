@@ -1,0 +1,21 @@
+{
+ "outputs": {
+  "findings": [
+   {
+    "disposition": "open",
+    "severity": "nonblocking",
+    "subject": "build \u2014 signed decimal CLI operands",
+    "text": "The plan leaves the status of inputs such as 1e2 and .5 implicit. An implementation and an independent probe could disagree on either while both claim to support signed decimals. Give an accepted or rejected example for each form in the CLI criteria."
+   },
+   {
+    "disposition": "open",
+    "severity": "nonblocking",
+    "subject": "build \u2014 successful CLI exit status",
+    "text": "The CLI refusal tests assert the exit status, but the success criteria only require numeric output. A CLI that prints the correct result and exits 1 could pass an output-only arithmetic probe and break shell callers. Require at least one successful CLI invocation to assert both exit code 0 and the expected number on stdout."
+   }
+  ],
+  "verdict": "accept"
+ },
+ "status": "succeeded",
+ "summary": "Accept revision 3 with two nonblocking clarifications. The plan covers both calculator interfaces, blocks delivery after a failed review, and requires passing reviews of corrected files."
+}

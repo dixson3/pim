@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" lang="en" role="img" viewBox="0 0 420 1232" width="420" height="1232" style="display:block;width:100%;max-width:32rem;height:auto;margin-inline:auto" aria-labelledby="pim-prosevoice-title" aria-describedby="pim-prosevoice-desc" font-family="system-ui, sans-serif">
+  <title id="pim-prosevoice-title">Prosevoice review activity</title>
+  <desc id="pim-prosevoice-desc">The filled circle starts preflight. The editor agent resolves guidance, audience, essay parts and edit authority. The writer agent checks the ordered draft. The conformance agent checks voice, protected language and citations. At the first diamond, [revise] sends the writer agent to correct the draft, and the run ends incomplete. On [pass], the review agent checks readability, facts, provenance and copy. An independent agent challenges the argument and obtains a cold read. The argument editor agent checks the premise fingerprints and reuses or collects curmudgeon and steelman responses. The editor agent completes READY source, visual and editorial checks as applicable. The human author records a decision. At the second diamond, [approve] accepts the revision and decision record. On [revise], the writer agent records dispositions and makes authorized edits, and the run ends with another review required. Both diamonds default to [revise]. Each bull’s-eye ends this run.</desc>
+  <defs>
+    <marker id="pim-prosevoice-arrow" refX="8" refY="5" viewBox="0 0 10 10" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 1 1 L 8 5 L 1 9" fill="none" stroke="#506973" stroke-width="1.7" />
+    </marker>
+  </defs>
+  <rect width="420" height="1232" fill="#fbfaf6" />
+  <text x="16" y="33" fill="#203a40" font-size="23" font-weight="680" text-anchor="start">Prosevoice review activity</text>
+  <text x="16" y="58" fill="#405965" font-size="17" font-weight="500" text-anchor="start">UML activity · follow the arrows from the dot.</text>
+  <text x="16" y="80" fill="#405965" font-size="17" font-weight="500" text-anchor="start">Both decisions default to [revise].</text>
+  <polyline points="108,125 108,177" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-prosevoice-arrow)" data-from="begin" data-to="preflight" />
+  <polyline points="108,231 108,265" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-prosevoice-arrow)" data-from="preflight" data-to="draft" />
+  <polyline points="108,319 108,353" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-prosevoice-arrow)" data-from="draft" data-to="conformance" />
+  <polyline points="108,407 108,441" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-prosevoice-arrow)" data-from="conformance" data-to="conformance-gate" />
+  <polyline points="108,495 108,529" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-prosevoice-arrow)" data-from="conformance-gate" data-to="review" data-outcome="pass" />
+  <text x="120" y="516" fill="#203a40" font-size="16" font-weight="600" text-anchor="start">[pass]</text>
+  <polyline points="169,469 312,469 312,529" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-prosevoice-arrow)" data-from="conformance-gate" data-to="correct" data-outcome="revise" />
+  <text x="240" y="461" fill="#203a40" font-size="16" font-weight="600" text-anchor="middle">[revise]</text>
+  <polyline points="312,583 312,630" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-prosevoice-arrow)" data-from="correct" data-to="incomplete" />
+  <polyline points="108,583 108,617" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-prosevoice-arrow)" data-from="review" data-to="red-team" />
+  <polyline points="108,671 108,705" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-prosevoice-arrow)" data-from="red-team" data-to="premise-pair" />
+  <polyline points="108,759 108,793" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-prosevoice-arrow)" data-from="premise-pair" data-to="ready" />
+  <polyline points="108,847 108,881" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-prosevoice-arrow)" data-from="ready" data-to="decision" />
+  <polyline points="108,935 108,969" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-prosevoice-arrow)" data-from="decision" data-to="decision-gate" />
+  <polyline points="108,1023 108,1070" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-prosevoice-arrow)" data-from="decision-gate" data-to="approved" data-outcome="approve" />
+  <text x="120" y="1044" fill="#203a40" font-size="16" font-weight="600" text-anchor="start">[approve]</text>
+  <polyline points="169,997 312,997 312,1057" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-prosevoice-arrow)" data-from="decision-gate" data-to="rework" data-outcome="revise" />
+  <text x="240" y="989" fill="#203a40" font-size="16" font-weight="600" text-anchor="middle">[revise]</text>
+  <polyline points="312,1111 312,1158" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-prosevoice-arrow)" data-from="rework" data-to="revision-required" />
+  <g data-node="begin" data-kind="start">
+    <circle cx="108" cy="117" r="8" fill="#203a40" />
+  </g>
+  <g data-node="preflight" data-kind="task" data-executor="agent" data-role="editor">
+    <title>Editor agent resolves voice and audience guidance, persuasive
+          intent, essay parts and edit authority</title>
+    <rect x="11" y="179" width="194" height="52" rx="15" fill="#e4eff3" stroke="#506973" stroke-width="1.6" />
+    <text x="108" y="202" fill="#203a40" font-size="17" font-weight="670" text-anchor="middle">Resolve edit authority</text>
+    <text x="108" y="223" fill="#405965" font-size="16" font-weight="500" text-anchor="middle">Editor agent</text>
+  </g>
+  <g data-node="draft" data-kind="task" data-executor="agent" data-role="writer">
+    <title>Writer agent identifies the ordered Markdown parts and
+          applies DRAFT voice, readability, source and grammar checks</title>
+    <rect x="11" y="267" width="194" height="52" rx="15" fill="#e4eff3" stroke="#506973" stroke-width="1.6" />
+    <text x="108" y="290" fill="#203a40" font-size="17" font-weight="670" text-anchor="middle">Check essay draft</text>
+    <text x="108" y="311" fill="#405965" font-size="16" font-weight="500" text-anchor="middle">Writer agent</text>
+  </g>
+  <g data-node="conformance" data-kind="task" data-executor="agent" data-role="conformance-reviewer">
+    <title>Conformance reviewer agent checks the draft against resolved
+          voice, audience, protected language and citation guidance</title>
+    <rect x="11" y="355" width="194" height="52" rx="15" fill="#e4eff3" stroke="#506973" stroke-width="1.6" />
+    <text x="108" y="378" fill="#203a40" font-size="17" font-weight="670" text-anchor="middle">Check editorial fit</text>
+    <text x="108" y="399" fill="#405965" font-size="16" font-weight="500" text-anchor="middle">Conformance agent</text>
+  </g>
+  <g data-node="conformance-gate" data-kind="exclusive-gateway">
+    <polygon points="108,443 169,469 108,495 47,469" fill="#f5eada" stroke="#506973" stroke-width="1.8" />
+    <text x="108" y="474" fill="#203a40" font-size="16" font-weight="650" text-anchor="middle">Pass?</text>
+  </g>
+  <g data-node="correct" data-kind="task" data-executor="agent" data-role="writer">
+    <title>Writer agent resolves the editorial conformance findings
+          within the granted edit authority</title>
+    <rect x="215" y="531" width="194" height="52" rx="15" fill="#e4eff3" stroke="#506973" stroke-width="1.6" />
+    <text x="312" y="554" fill="#203a40" font-size="17" font-weight="670" text-anchor="middle">Correct the draft</text>
+    <text x="312" y="575" fill="#405965" font-size="16" font-weight="500" text-anchor="middle">Writer agent</text>
+  </g>
+  <g data-node="incomplete" data-kind="end">
+    <circle cx="312" cy="645" r="13" stroke="#203a40" stroke-width="2" fill="#fbfaf6" />
+    <text x="312" y="682" fill="#203a40" font-size="17" font-weight="650" text-anchor="middle">Incomplete</text>
+    <circle cx="312" cy="645" r="8" fill="#203a40" />
+  </g>
+  <g data-node="review" data-kind="task" data-executor="agent" data-role="reviewer">
+    <title>Reviewer agent compiles REVIEW findings on readability, fact
+          checking, provenance and copy editing</title>
+    <rect x="11" y="531" width="194" height="52" rx="15" fill="#e4eff3" stroke="#506973" stroke-width="1.6" />
+    <text x="108" y="554" fill="#203a40" font-size="17" font-weight="670" text-anchor="middle">Review text and facts</text>
+    <text x="108" y="575" fill="#405965" font-size="16" font-weight="500" text-anchor="middle">Review agent</text>
+  </g>
+  <g data-node="red-team" data-kind="task" data-executor="agent" data-role="independent-reader">
+    <title>Independent reader agent challenges the argument and collects
+          a separate cold read using only the essay and reader persona</title>
+    <rect x="11" y="619" width="194" height="52" rx="15" fill="#e4eff3" stroke="#506973" stroke-width="1.6" />
+    <text x="108" y="642" fill="#203a40" font-size="17" font-weight="670" text-anchor="middle">Challenge argument</text>
+    <text x="108" y="663" fill="#405965" font-size="16" font-weight="500" text-anchor="middle">Independent agent</text>
+  </g>
+  <g data-node="premise-pair" data-kind="task" data-executor="agent" data-role="argument-editor">
+    <title>Argument editor agent checks the premise fingerprints and
+          reuses or collects the curmudgeon and steelman responses</title>
+    <rect x="11" y="707" width="194" height="52" rx="15" fill="#e4eff3" stroke="#506973" stroke-width="1.6" />
+    <text x="108" y="730" fill="#203a40" font-size="17" font-weight="670" text-anchor="middle">Check premise pair</text>
+    <text x="108" y="751" fill="#405965" font-size="16" font-weight="500" text-anchor="middle">Argument editor agent</text>
+  </g>
+  <g data-node="ready" data-kind="task" data-executor="agent" data-role="editor">
+    <title>Editor agent completes READY source checks, opted-in visual
+          checks and final editorial review</title>
+    <rect x="11" y="795" width="194" height="52" rx="15" fill="#e4eff3" stroke="#506973" stroke-width="1.6" />
+    <text x="108" y="818" fill="#203a40" font-size="17" font-weight="670" text-anchor="middle">Check final essay</text>
+    <text x="108" y="839" fill="#405965" font-size="16" font-weight="500" text-anchor="middle">Editor agent</text>
+  </g>
+  <g data-node="decision" data-kind="task" data-executor="human" data-role="author">
+    <title>Human author decides whether the essay is ready for the
+          requested format and records remaining finding dispositions</title>
+    <rect x="11" y="883" width="194" height="52" rx="15" fill="#f5eada" stroke="#506973" stroke-width="1.6" />
+    <text x="108" y="906" fill="#203a40" font-size="17" font-weight="670" text-anchor="middle">Record decision</text>
+    <text x="108" y="927" fill="#405965" font-size="16" font-weight="500" text-anchor="middle">Human author</text>
+  </g>
+  <g data-node="decision-gate" data-kind="exclusive-gateway">
+    <polygon points="108,971 169,997 108,1023 47,997" fill="#f5eada" stroke="#506973" stroke-width="1.8" />
+    <text x="108" y="1002" fill="#203a40" font-size="16" font-weight="650" text-anchor="middle">Approve?</text>
+  </g>
+  <g data-node="rework" data-kind="task" data-executor="agent" data-role="writer">
+    <title>Writer agent records the author dispositions, makes
+          authorized edits and identifies the revised Markdown parts</title>
+    <rect x="215" y="1059" width="194" height="52" rx="15" fill="#e4eff3" stroke="#506973" stroke-width="1.6" />
+    <text x="312" y="1082" fill="#203a40" font-size="17" font-weight="670" text-anchor="middle">Revise essay parts</text>
+    <text x="312" y="1103" fill="#405965" font-size="16" font-weight="500" text-anchor="middle">Writer agent</text>
+  </g>
+  <g data-node="approved" data-kind="end">
+    <circle cx="108" cy="1085" r="13" stroke="#203a40" stroke-width="2" fill="#fbfaf6" />
+    <text x="108" y="1122" fill="#203a40" font-size="17" font-weight="650" text-anchor="middle">Accepted</text>
+    <circle cx="108" cy="1085" r="8" fill="#203a40" />
+  </g>
+  <g data-node="revision-required" data-kind="end">
+    <circle cx="312" cy="1173" r="13" stroke="#203a40" stroke-width="2" fill="#fbfaf6" />
+    <text x="312" y="1210" fill="#203a40" font-size="17" font-weight="650" text-anchor="middle">Revision required</text>
+    <circle cx="312" cy="1173" r="8" fill="#203a40" />
+  </g>
+</svg>

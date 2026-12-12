@@ -1,0 +1,74 @@
+{
+  "result": "ok",
+  "run_dir": "/private/tmp/pim-case-calculator.RtHlqN-observer/portable/calculator/runs/20261212-01",
+  "outcome": "completed",
+  "graph": {
+    "dsn": "file:graph.edn",
+    "sha256": "19943baa7c4fb8ca4df02afb2bd4bc7541beea482fdccac8778a31c761b2188c",
+    "head": "a7cda04ac9f8ac7d901cd45cdac9823b3deb8ba89d2edb3714dfbee977748769",
+    "store_id": "c09c9d1b-d817-4252-a2a4-3310d7dc86d4",
+    "journal_id": "c23aea2d3fc071db89373d1294937a3dc948c8294059be24ddb55da7ae7422f0",
+    "commands": 69,
+    "snapshot_seq": null,
+    "from_genesis": true
+  },
+  "sessions": {
+    "controller": {
+      "name": "momo-calculator-20261212-01-controller-fe6aa935afe86a52",
+      "acpx_record_id": "ef0e9eb0-d2b0-4d93-a060-c5b58794d9ff",
+      "acp_session_id": "00a44f43-53de-49cd-aeb2-f218fb43543e",
+      "agent_session_id": null,
+      "receipt": "file:sessions/controller.json"
+    },
+    "worker": {
+      "name": "momo-calculator-20261212-01-worker-26bc937ad53776d7",
+      "acpx_record_id": "9ba63e23-271e-4eaa-ac54-5f171c34b84c",
+      "acp_session_id": "55a271c4-6061-4ec9-a38c-d47e405f1b8a",
+      "agent_session_id": null,
+      "receipt": "file:sessions/worker.json"
+    },
+    "prompts": {
+      "dsn": "file:sessions/prompts.jsonl",
+      "count": 7
+    },
+    "controller_prompts": [
+      "file:controller/prompt-001/receipt.json",
+      "file:controller/prompt-002/receipt.json"
+    ]
+  },
+  "problems": [],
+  "provenance": {
+    "store": "offline:/private/tmp/pim-case-calculator.RtHlqN-observer/portable/calculator/runs/20261212-01/graph.edn",
+    "mount": "plan-r3",
+    "result_nodes": [
+      {
+        "app": "issue",
+        "app_hash": "0dfed535ea3a0f2f5c26a42a9a3d94e09bd7473b0ae0ef75c20834eedd3d9f53",
+        "closed": [
+          "build",
+          "code-check",
+          "delivery",
+          "readme-check"
+        ],
+        "index": "file:runs/20261212-01/artifacts/index.json",
+        "index_sha256": "aa214936204a8b1b8fdf423101bb570a117df9fbacf4ab594e9ddb51179b863c",
+        "mount": "plan-r3",
+        "open": [],
+        "outcome": "completed",
+        "reason": null,
+        "run_id": "20261212-01",
+        "status": "open",
+        "title": "Result of run 20261212-01"
+      }
+    ],
+    "epics": [
+      {
+        "owner": "delivery",
+        "closed": true,
+        "seal": null,
+        "generation": 1,
+        "hooks": []
+      }
+    ]
+  }
+}

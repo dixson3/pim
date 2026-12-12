@@ -1,0 +1,9 @@
+{
+ "status": "failed",
+ "summary": "Still blocked by finding F1, because the README has not changed since the previous attempt (18dd37b1): README.md sha256 6d17a83fb1750aaa1f3d3546aec11c1dd57f2d19e8dd0ffa59a6d81bf28dbdae, calculator.mjs sha256 8252cd1122205e44d7cc7e7f2fb3f38796599675603784fc6ae9d4d0fa0d69eb. F1: README.md line 11 lists `add`, `sub`, `mul` and `div` without explaining what each does or the operand order, which the project's .prosevoice/AUDIENCE.md requires (\"Explain operation names and expected results on first use\"). The report gives a minimal fix. This attempt reran everything on those bytes: pv check, lint, premise and ready each exited 0 with stdout and stderr byte-identical to the previous attempt (check ready, guidance resolved to the project's .prosevoice/VOICE.md and AUDIENCE.md; Harper 3.4.0 ran, 9 findings, none fixable; premise fingerprint 5b0f23bd84a8ddbe; ready: true with its stated limitations); the example runner again matched 41 of 41 CLI and API checks, including the signed-decimal success and zero-divisor refusal; the suite passed 22 of 22. Seven nonblocking findings (six minor, one nit) remain in the report. The only workspace file written was evidence/readme-review.md, which gained a note recording this rerun. This review is report-only, so it cannot clear F1: the README must be changed by the build task, then both digests recorded again and the review rerun. Caveat: the review ran in the same agent session that wrote the README.",
+ "outputs": {
+  "artifacts": [
+   "evidence/readme-review.md"
+  ]
+ }
+}

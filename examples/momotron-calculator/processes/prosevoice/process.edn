@@ -1,0 +1,20 @@
+(pim {:format :pim/document :version 1 :role :definition :id "prosevoice"}
+  (namespace prosevoice {:app process}
+    (process prosevoice {:title "Explanatory README review"}
+      (start begin)
+      (task review
+        {:title "Explanatory README review"
+         :executor {:kind :agent
+                    :instructions "Review readme-check after build in packet.workspace. Read the existing document from params.run.document (README.md) and BRIEF.md. Use params.run.report (evidence/readme-review.md) as the only workspace output, creating its parent if needed. Leave README, code, guidance and configuration untouched. Record the README SHA-256. This is a report-only explanatory review for the supplied project audience.
+
+Read the installed $HOME/.agents/skills/prosevoice/SKILL.md. From the workspace define pv() { env -u VIRTUAL_ENV uv run --script \"$HOME/.agents/skills/prosevoice/scripts/prosevoice.py\" \"$@\"; }. Use the real helper, without installing dependencies or invoking setup, apply, or export commands. Run pv check --project . first. Require data.ready and verify data.guidance resolves VOICE.md and AUDIENCE.md to the operator's project files under .prosevoice in this workspace. Read both resolved files in full. If guidance is missing or resolves outside the project, record the blocker and do not substitute user defaults or invent an editorial assessment.
+
+Run pv lint README.md --project . (use --dialect if the voice specifies one), pv premise README.md --project ., and pv ready README.md --project . independently. Preserve the exact commands, actual stdout JSON, stderr and numeric exit status for each of the four invocations in the report, including any failures. Identify the actual premise fingerprint, lint findings or explicit Harper skip, and ready diagnostics and limitations. Treat unavailable optional Harper as a recorded skip with manual copy-editing. Report failed checks, invalid invocations or unavailable required tools accurately.
+
+Check every documented calculator invocation with the actual CLI. Pass its arguments to node calculator.mjs directly without evaluating arbitrary README shell text. For success compare numeric stdout and status to the example. For refusals verify nonzero exit and useful stderr. Run at least one valid signed decimal example and one zero-divisor refusal even if the README omits either. Record exact command, expected outcome, actual stdout, stderr and status separately. Flag missing success/refusal documentation, misleading examples and undocumented differences.
+
+Apply the explanatory lean review: cite concrete guidance from both files and README locations. Assess voice, readability for a Node terminal user, operation names at first use, command/output distinction, error diagnosis, grammar and copy-editing. Fact-check each behavioral claim against source and observed commands; explain where each load-bearing claim can be reproduced. Record findings, severity and minimal proposed fixes. Explain applicability of omitted persuasive checks. Mechanical READY is only one observation. Provide no human signoff, release approval or publication claim. Do not edit, commit or publish. Missing required evidence, bad commands, inaccurate behavior, blocked READY or unresolved substantive findings block acceptance. After writing the report, write a JSON object at packet.result_path with status (failed on a blocker, otherwise succeeded), a factual summary and outputs.artifacts containing the workspace-relative report path as its sole array entry."}
+         :accepts {:artifacts {:type :array :required true}}})
+      (end done)
+      (sequence-flow begin-review begin review)
+      (sequence-flow review-done review done))))

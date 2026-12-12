@@ -1,0 +1,14 @@
+{
+ "ack": {
+  "attempt": "79e5d53687d89f760fa02251e24567879158b3ca7e32bb39c93f66c4eeee0f77",
+  "element": "prosevoice#prosevoice/review",
+  "kind": "complete",
+  "n": 1,
+  "occurrence": "d0daf05d250b0bf057c0017a533a2406183f43f221a0661700bf5344b47d6b95",
+  "result_sha256": "2c8a6f65d556ebdb2e458e15278c29716fc9055e5119f2437734c54640b31517",
+  "run": "c1819ec299732c5aa9af05f0058d8047d988b040dc86ec2c5ddfa209f3a7e6ec"
+ },
+ "acked_at": "2026-12-12T19:35:36+00:00",
+ "kind": "complete",
+ "replayed": false
+}

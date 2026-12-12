@@ -1,0 +1,33 @@
+; Work tickets for the approval path of one plan revision.
+; The coordinator chooses follow-up work based on the recorded verdicts.
+(pim {:format :pim/document :version 1 :role :definition
+      :id "plan-review-tickets"}
+  (namespace work {:app issue}
+    (epic plan
+      {:title "Coordinate agent review of calculator plan revision 1"})
+    (task draft {:title "Planner agent drafts the calculator plan"})
+    (task review {:title "Reviewer agent assesses the proposed steps"})
+    (task conformance
+      {:title
+       "Conformance reviewer checks the plan against calculator specs"})
+    (task red-team
+      {:title
+       "Independent reader agent challenges the plan with a missing case"})
+    (task decision
+      {:title
+       "Human operator decides whether to approve the plan revision"})
+    (task accept
+      {:title "Coordinator agent records the human operator’s approval"})
+
+    (contains step-1 plan draft)
+    (contains step-2 plan review)
+    (contains step-3 plan conformance)
+    (contains step-4 plan red-team)
+    (contains step-5 plan decision)
+    (contains step-6 plan accept)
+
+    (depends-on needs-draft review draft)
+    (depends-on needs-review conformance review)
+    (depends-on needs-conformance red-team conformance)
+    (depends-on needs-challenge decision red-team)
+    (depends-on needs-decision accept decision)))

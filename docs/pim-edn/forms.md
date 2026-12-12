@@ -48,19 +48,35 @@ In the signatures below, uppercase words stand for arguments, `?` means optional
     (node verify :task {:title "Verify the package"})
     (depends-on verification-input verify build)
     (label verify "priority:p1")
-    (ref verify :path "checks/release.md" {:role "instructions"})))
+    (ref verify "file:checks/release.md" {:role "instructions"})))
 ```
 
-`namespace` takes a symbol made of ASCII letters, digits, `.`, `_` and `-`. The name must also be a readable symbol, cannot begin with `.`, cannot end with `.lock`, and cannot be `_config`. The required map accepts only `:app` and optional `:app_hash`. `:app` is a symbol or string naming a catalog app, using the alias grammar. Paths, URLs and filenames ending in `.toml`, `.edn` or `.pim` are rejected. `:app_hash` is a string of 64 hexadecimal digits pinning the app's BLAKE2b-256 identity. Use the catalog hash of the compiled AppSpec text. The SHA-256 of the EDN source identifies a different artifact. An unpinned name must resolve unambiguously. Historical catalog revisions require a pin. [Resolver](../../crates/pim-document/src/resolve.rs) · [Catalog and vocabulary](../../crates/pim-document/src/vocab.rs)
+`namespace` takes a symbol made of ASCII letters, digits, `.`, `_` and `-`. The name must also be a readable symbol, cannot begin with `.`, cannot end with `.lock`, and cannot be `_config`. The required map accepts only `:app` and optional `:app_hash`. `:app` is a symbol or string naming a catalog app, using the alias grammar. Paths, URLs and filenames ending in `.toml`, `.edn` or `.pim` are rejected. `:app_hash` is a string of 64 hexadecimal digits pinning the app's BLAKE2b-256 identity. Use the catalog hash of the compiled AppSpec text. The SHA-256 of the EDN source identifies a different artifact. An unpinned name must resolve unambiguously. Historical catalog revisions require a pin. [App resolution tests](../../crates/pim-document/tests/app_resolution.rs) · [Catalog and vocabulary](../../crates/pim-document/src/vocab.rs)
 
 | Form | Arguments and effect |
 | --- | --- |
 | `(node ALIAS KIND PROPS?)` | Create a node. `KIND` is a nonempty keyword or string. `PROPS` defaults to `{}`. `app` and `app_hash` at the root of the map are loader-owned. |
 | `(edge ALIAS TYPE FROM TO PROPS?)` | Create a directed edge from one node to another. `TYPE` is a nonempty keyword or string. The loader reserves edge property `pim-alias`. |
 | `(label TARGET TEXT)` | Add a nonempty string label to a node. `pim-alias:` is reserved. An identical label on the same node is a duplicate. |
-| `(ref TARGET KIND LOCATOR OPTS?)` | Attach a reference to a node. `KIND` is `:url`, `:path`, `:node`, `:commit`, `:blob` or `{:custom "nonempty-name"}`. `LOCATOR` is a string, even for `:node`. Options are `{}` or `{:role "text"}`. Target, kind, locator and role together identify a duplicate. |
+| `(ref TARGET "locator" OPTS?)` | Attach an artifact to a node. A plain path or simple `file:` locator identifies a file. A URI can identify an artifact in another system. Options are `{}` or `{:role "text"}`. |
+| `(ref TARGET KIND "locator" OPTS?)` | Set the kind explicitly with `:url`, `:path`, `:node`, `:commit`, `:blob` or `{:custom "name"}`. Existing typed refs retain their meaning. |
 
 Nodes and edges share an alias space. An alias is a bare symbol matching `[A-Za-z][A-Za-z0-9_.-]{0,63}`. Endpoints and label/ref targets are node aliases. The compiler collects declarations first, so forward references work. A bare reference searches its scope and then enclosing scopes. `S/A` refers to local alias `A` in scope `S`. Duplicate aliases and shadowing an outer alias are errors. Strings inside properties remain data. The loader records a node's qualified alias in a `pim-alias:` label and an edge's qualified alias in its `pim-alias` property.
+
+### File and URI references
+
+Use `file:helper-script.js` when the script ships beside the definition. If the EDN lives in `reviews/`, the orchestrator opens `reviews/helper-script.js`. For a helper in a subdirectory, use `file:tools/helper-script.js`. An orchestrator that mounts a process for later use should retain the source directory or bundle location so a worker can resolve the path from another working directory. Compilation and mounting record the pointer without opening the file, making a network request or running the helper.
+
+| Authored locator | Kind and target returned by `pim ref list` |
+| --- | --- |
+| `"file:helper-script.js"` or `"helper-script.js"` | `path`, `helper-script.js` |
+| `"https://example.org/review.md#criteria"` | `url`, the full URI including the fragment |
+| `"urn:example:review:v2"` | `url`, `urn:example:review:v2` |
+| `"file://server/share/checks.js"` | `url`, the full file URI including its authority |
+
+A URI scheme begins with an ASCII letter, followed by letters, digits, `+`, `-` or `.` and a colon. PIM preserves the spelling of a general URI. For a simple `file:` locator it removes the prefix and stores the path; a file URI with an authority, percent encoding, query or fragment retains its URI spelling. The orchestrator chooses the resolver for each scheme. For a literal path whose first component looks like a scheme, use `./` or the explicit `:path` form.
+
+`(ref verify "file:helper-script.js")` and `(ref verify :path "helper-script.js")` represent the same reference. Owner, kind, stored target and role determine duplicate detection. Canonical EDN formatting emits the explicit kind, so existing readers can still read the canonical output.
 
 ### App-derived forms and sugar
 
@@ -86,6 +102,8 @@ The selected AppSpec defines required properties, allowed statuses, labels and e
 | `(exclusive-gateway ALIAS PROPS?)` | `:outcomes` is a nonempty vector of distinct nonempty names (keywords become strings). Optional `:default` names one of them. |
 | `(sequence-flow ALIAS FROM TO PROPS?)` | For a gateway source, `:outcome` names a declared outcome and must be unique among its outgoing flows. Other sources cannot label a flow with an outcome. A start or task may have at most one outgoing flow. |
 | `(end ALIAS PROPS?)` | `:result` defaults to `:success` and also accepts `:exception`. At least one success end is required. End events have no outgoing flow. An exception end without inflow serves as an error end (at most one). |
+
+The [review examples](../../examples/review-processes/README.md#read-an-assignment-from-the-mounted-task) use three task properties for agent dispatch. `:instructions` holds the actual assignment. `:inputs` and `:outputs` describe named fields with a type, a required flag and a description. These task properties participate in the process definition digest. A run records that digest. While it is running, PIM refuses an in-place edit to a task’s instructions. Mount a revised definition separately for new runs. The orchestrator can read the start-time assignment from the occurrence’s `definition.props`. It supplies revision-specific values and checks the task contract before reporting a result. `run ready` also names the reusable task’s `element_id` for looking up external references. A `ref` can point to a script or template; pin the artifact separately if its contents must be reproducible. [Definition digest](../../crates/pim-document/src/process.rs)
 
 A success end may declare `:outputs`, a map keyed by nonempty output names. Each value is a type name or `{:type TYPE :required BOOL :from TASK}`. The type is `:string`, `:number`, `:integer`, `:boolean`, `:object`, `:array` or `:any`. In the map form, `:type` defaults to `:any` and `:required` defaults to `true`. Optional `:from` names a task of this process, for example `:distribute`. An exception end cannot declare outputs to publish. Output checks use the end reached by that run. Declaration of `:executor` is checked at compile time, while execution, output delivery and round limits have runtime semantics. [Publication example](../tutorial/publication.edn) · [Review rounds example](../tutorial/review-rounds.edn) · [Composition](composition.md)
 

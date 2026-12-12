@@ -1,0 +1,3 @@
+# Calculator case
+
+A terminal user needs one arithmetic result or a clear explanation of an invalid request. Deliver `node calculator.mjs OP A B`, where OP is `add`, `sub`, `mul` or `div`, and export `calculate(op, a, b)` for numeric inputs. Support signed decimals. Use finite numbers and reject zero divisors, unknown operations, invalid operands and wrong argument counts. Write results to stdout and errors to stderr with a failing exit status. Use Node standard library tests and exercise both interfaces. Write a short explanatory README for someone who has Node installed. Show exact invocations with expected outcomes, including one refused request. Reviewers need reproducible evidence tied to the files they inspected.

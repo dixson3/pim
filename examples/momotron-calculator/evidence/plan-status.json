@@ -1,0 +1,298 @@
+{
+  "result": "ok",
+  "run_id": "20261212-01",
+  "revisions": [
+    {
+      "n": 1,
+      "digest": "f11f1a64bebd39791b7486ddbb9b80bfcd036e9ac8fe2c486ce550b9727ff988",
+      "parent": null,
+      "dispositions": {},
+      "file": "file:revisions/f11f1a64bebd39791b7486ddbb9b80bfcd036e9ac8fe2c486ce550b9727ff988.edn"
+    },
+    {
+      "n": 2,
+      "digest": "b7c68ee21660bf6594c2c2a3c6774e24f656db54a2b5ad0741e36a68093ee508",
+      "parent": "f11f1a64bebd39791b7486ddbb9b80bfcd036e9ac8fe2c486ce550b9727ff988",
+      "dispositions": {
+        "g1-r1-red-team-1": {
+          "disposition": "fixed",
+          "note": "Delivery and code-check require passing independent checks for the corrected digest before closure.",
+          "raised_in": "f11f1a64bebd39791b7486ddbb9b80bfcd036e9ac8fe2c486ce550b9727ff988"
+        },
+        "g1-r1-red-team-2": {
+          "disposition": "fixed",
+          "note": "Build explicitly tests each named refusal for exit status, stderr and lack of numeric output.",
+          "raised_in": "f11f1a64bebd39791b7486ddbb9b80bfcd036e9ac8fe2c486ce550b9727ff988"
+        },
+        "g1-r1-review-1": {
+          "disposition": "fixed",
+          "note": "Build explicitly tests each named refusal for exit status, stderr and lack of numeric output.",
+          "raised_in": "f11f1a64bebd39791b7486ddbb9b80bfcd036e9ac8fe2c486ce550b9727ff988"
+        }
+      },
+      "file": "file:revisions/b7c68ee21660bf6594c2c2a3c6774e24f656db54a2b5ad0741e36a68093ee508.edn"
+    },
+    {
+      "n": 3,
+      "digest": "cc984c4c14e03c14b795c6a5bc906f3f0fa7c859681138a67483683235d70586",
+      "parent": "b7c68ee21660bf6594c2c2a3c6774e24f656db54a2b5ad0741e36a68093ee508",
+      "dispositions": {
+        "g1-r2-red-team-1": {
+          "disposition": "fixed",
+          "note": "Direct API contract names thrown errors and tests; independent probes cover both interfaces.",
+          "raised_in": "b7c68ee21660bf6594c2c2a3c6774e24f656db54a2b5ad0741e36a68093ee508"
+        },
+        "g1-r2-red-team-2": {
+          "disposition": "fixed",
+          "note": "README review params and acceptance bind example results to both source digests.",
+          "raised_in": "b7c68ee21660bf6594c2c2a3c6774e24f656db54a2b5ad0741e36a68093ee508"
+        },
+        "g1-r2-review-1": {
+          "disposition": "fixed",
+          "note": "README review params and acceptance bind example results to both source digests.",
+          "raised_in": "b7c68ee21660bf6594c2c2a3c6774e24f656db54a2b5ad0741e36a68093ee508"
+        }
+      },
+      "file": "file:revisions/cc984c4c14e03c14b795c6a5bc906f3f0fa7c859681138a67483683235d70586.edn"
+    }
+  ],
+  "validation": [
+    {
+      "generation": 1,
+      "hook_generation": 1,
+      "run": "35ddabc1ab866fe45a2498d7bb0405e183a59ac03e3febcdaea5c6989e2eb666",
+      "status": "accepted",
+      "max_rounds": 3,
+      "rounds": [
+        {
+          "iteration": 1,
+          "subject": "f11f1a64bebd39791b7486ddbb9b80bfcd036e9ac8fe2c486ce550b9727ff988",
+          "verdict": "revise",
+          "outcome": "succeeded",
+          "decision": "continue"
+        },
+        {
+          "iteration": 2,
+          "subject": "b7c68ee21660bf6594c2c2a3c6774e24f656db54a2b5ad0741e36a68093ee508",
+          "verdict": "revise",
+          "outcome": "succeeded",
+          "decision": "continue"
+        },
+        {
+          "iteration": 3,
+          "subject": "cc984c4c14e03c14b795c6a5bc906f3f0fa7c859681138a67483683235d70586",
+          "verdict": "accept",
+          "outcome": "succeeded",
+          "decision": "accept"
+        }
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "g1-r1-red-team-1",
+      "role": "red-team",
+      "generation": 1,
+      "round": 1,
+      "round_run": "9d2962f2744eb479358a5282b733e6537e4c8b47449db7fc3a115301b08ccec6",
+      "subject_digest": "f11f1a64bebd39791b7486ddbb9b80bfcd036e9ac8fe2c486ce550b9727ff988",
+      "subject": "delivery and code-check acceptance",
+      "severity": "blocking",
+      "text": null,
+      "disposition": "fixed",
+      "note": "Delivery and code-check require passing independent checks for the corrected digest before closure.",
+      "noted": false,
+      "resolved_in": {
+        "revision": 2,
+        "digest": "b7c68ee21660bf6594c2c2a3c6774e24f656db54a2b5ad0741e36a68093ee508"
+      }
+    },
+    {
+      "id": "g1-r1-red-team-2",
+      "role": "red-team",
+      "generation": 1,
+      "round": 1,
+      "round_run": "9d2962f2744eb479358a5282b733e6537e4c8b47449db7fc3a115301b08ccec6",
+      "subject_digest": "f11f1a64bebd39791b7486ddbb9b80bfcd036e9ac8fe2c486ce550b9727ff988",
+      "subject": "build acceptance for calculator.test.mjs",
+      "severity": "nonblocking",
+      "text": null,
+      "disposition": "fixed",
+      "note": "Build explicitly tests each named refusal for exit status, stderr and lack of numeric output.",
+      "noted": false,
+      "resolved_in": {
+        "revision": 2,
+        "digest": "b7c68ee21660bf6594c2c2a3c6774e24f656db54a2b5ad0741e36a68093ee508"
+      }
+    },
+    {
+      "id": "g1-r1-review-1",
+      "role": "review",
+      "generation": 1,
+      "round": 1,
+      "round_run": "9d2962f2744eb479358a5282b733e6537e4c8b47449db7fc3a115301b08ccec6",
+      "subject_digest": "f11f1a64bebd39791b7486ddbb9b80bfcd036e9ac8fe2c486ce550b9727ff988",
+      "subject": "build",
+      "severity": "nonblocking",
+      "text": "The build acceptance criterion calls for CLI failure coverage in general. Add a test for each refusal named in the description (zero divisor, unknown operation, invalid operand and wrong argument count), checking stderr and a failing exit code for each.",
+      "disposition": "fixed",
+      "note": "Build explicitly tests each named refusal for exit status, stderr and lack of numeric output.",
+      "noted": false,
+      "resolved_in": {
+        "revision": 2,
+        "digest": "b7c68ee21660bf6594c2c2a3c6774e24f656db54a2b5ad0741e36a68093ee508"
+      }
+    },
+    {
+      "id": "g1-r2-red-team-1",
+      "role": "red-team",
+      "generation": 1,
+      "round": 2,
+      "round_run": "bcdb049eca7076712d22b10aa5b33bc42adb4cf1812cccb575a2957af29738fc",
+      "subject_digest": "b7c68ee21660bf6594c2c2a3c6774e24f656db54a2b5ad0741e36a68093ee508",
+      "subject": "work/build and work/code-check \u2014 exported API refusals",
+      "severity": "blocking",
+      "text": "The build criteria require arithmetic tests through both interfaces, but all explicit refusal assertions concern CLI exit status and output. The independent probes also leave the interface unspecified. A CLI wrapper could reject zero divisors while calculate('div', 1, 0) returns Infinity, and the stated probes could all pass. Define how a direct caller observes rejection and require direct API probes for zero divisors, unknown operations and invalid operands.",
+      "disposition": "fixed",
+      "note": "Direct API contract names thrown errors and tests; independent probes cover both interfaces.",
+      "noted": false,
+      "resolved_in": {
+        "revision": 3,
+        "digest": "cc984c4c14e03c14b795c6a5bc906f3f0fa7c859681138a67483683235d70586"
+      }
+    },
+    {
+      "id": "g1-r2-red-team-2",
+      "role": "red-team",
+      "generation": 1,
+      "round": 2,
+      "round_run": "bcdb049eca7076712d22b10aa5b33bc42adb4cf1812cccb575a2957af29738fc",
+      "subject_digest": "b7c68ee21660bf6594c2c2a3c6774e24f656db54a2b5ad0741e36a68093ee508",
+      "subject": "work/readme-check \u2014 example evidence",
+      "severity": "nonblocking",
+      "text": "A README example depends on both README.md and calculator.mjs. If only calculator.mjs changes after the README review, the example output can change while the document stays identical. Record both file digests with the example results so closure can identify when the examples need rerunning.",
+      "disposition": "fixed",
+      "note": "README review params and acceptance bind example results to both source digests.",
+      "noted": false,
+      "resolved_in": {
+        "revision": 3,
+        "digest": "cc984c4c14e03c14b795c6a5bc906f3f0fa7c859681138a67483683235d70586"
+      }
+    },
+    {
+      "id": "g1-r2-review-1",
+      "role": "review",
+      "generation": 1,
+      "round": 2,
+      "round_run": "bcdb049eca7076712d22b10aa5b33bc42adb4cf1812cccb575a2957af29738fc",
+      "subject_digest": "b7c68ee21660bf6594c2c2a3c6774e24f656db54a2b5ad0741e36a68093ee508",
+      "subject": "readme-check",
+      "severity": "nonblocking",
+      "text": "Record the README and calculator digests in the README review report alongside the example results. This would let the closer verify which files produced those results if either file changes after review.",
+      "disposition": "fixed",
+      "note": "README review params and acceptance bind example results to both source digests.",
+      "noted": false,
+      "resolved_in": {
+        "revision": 3,
+        "digest": "cc984c4c14e03c14b795c6a5bc906f3f0fa7c859681138a67483683235d70586"
+      }
+    },
+    {
+      "id": "g1-r3-red-team-1",
+      "role": "red-team",
+      "generation": 1,
+      "round": 3,
+      "round_run": "1fb191a8f0a8ef28d4053a6c288b4b5b827bd0c9d143a529fa92c8422f08c2ce",
+      "subject_digest": "cc984c4c14e03c14b795c6a5bc906f3f0fa7c859681138a67483683235d70586",
+      "subject": "build \u2014 signed decimal CLI operands",
+      "severity": "nonblocking",
+      "text": "The plan leaves the status of inputs such as 1e2 and .5 implicit. An implementation and an independent probe could disagree on either while both claim to support signed decimals. Give an accepted or rejected example for each form in the CLI criteria.",
+      "disposition": "deferred",
+      "note": "nonblocking finding of an accepted round, kept as a note with the accepted revision",
+      "noted": true,
+      "resolved_in": null
+    },
+    {
+      "id": "g1-r3-red-team-2",
+      "role": "red-team",
+      "generation": 1,
+      "round": 3,
+      "round_run": "1fb191a8f0a8ef28d4053a6c288b4b5b827bd0c9d143a529fa92c8422f08c2ce",
+      "subject_digest": "cc984c4c14e03c14b795c6a5bc906f3f0fa7c859681138a67483683235d70586",
+      "subject": "build \u2014 successful CLI exit status",
+      "severity": "nonblocking",
+      "text": "The CLI refusal tests assert the exit status, but the success criteria only require numeric output. A CLI that prints the correct result and exits 1 could pass an output-only arithmetic probe and break shell callers. Require at least one successful CLI invocation to assert both exit code 0 and the expected number on stdout.",
+      "disposition": "deferred",
+      "note": "nonblocking finding of an accepted round, kept as a note with the accepted revision",
+      "noted": true,
+      "resolved_in": null
+    },
+    {
+      "id": "g1-r3-review-1",
+      "role": "review",
+      "generation": 1,
+      "round": 3,
+      "round_run": "1fb191a8f0a8ef28d4053a6c288b4b5b827bd0c9d143a529fa92c8422f08c2ce",
+      "subject_digest": "cc984c4c14e03c14b795c6a5bc906f3f0fa7c859681138a67483683235d70586",
+      "subject": "build",
+      "severity": "nonblocking",
+      "text": "The description requires the CLI to reject empty operands, nondecimal text and trailing junk. The acceptance criterion groups these under \u2018invalid operands\u2019. Include a separate CLI test for each, for example an empty argument, `0x10` and `2x`, so a parser that accepts any one of them fails the suite.",
+      "disposition": "deferred",
+      "note": "nonblocking finding of an accepted round, kept as a note with the accepted revision",
+      "noted": true,
+      "resolved_in": null
+    }
+  ],
+  "notes": {
+    "subject": "cc984c4c14e03c14b795c6a5bc906f3f0fa7c859681138a67483683235d70586",
+    "file": "/private/tmp/pim-case-calculator.RtHlqN/.momotron/plans/calculator/revisions/cc984c4c14e03c14b795c6a5bc906f3f0fa7c859681138a67483683235d70586.notes.json",
+    "notes": [
+      {
+        "id": "g1-r3-red-team-1",
+        "role": "red-team",
+        "round": 3,
+        "subject": "build \u2014 signed decimal CLI operands",
+        "severity": "nonblocking",
+        "text": "The plan leaves the status of inputs such as 1e2 and .5 implicit. An implementation and an independent probe could disagree on either while both claim to support signed decimals. Give an accepted or rejected example for each form in the CLI criteria."
+      },
+      {
+        "id": "g1-r3-red-team-2",
+        "role": "red-team",
+        "round": 3,
+        "subject": "build \u2014 successful CLI exit status",
+        "severity": "nonblocking",
+        "text": "The CLI refusal tests assert the exit status, but the success criteria only require numeric output. A CLI that prints the correct result and exits 1 could pass an output-only arithmetic probe and break shell callers. Require at least one successful CLI invocation to assert both exit code 0 and the expected number on stdout."
+      },
+      {
+        "id": "g1-r3-review-1",
+        "role": "review",
+        "round": 3,
+        "subject": "build",
+        "severity": "nonblocking",
+        "text": "The description requires the CLI to reject empty operands, nondecimal text and trailing junk. The acceptance criterion groups these under \u2018invalid operands\u2019. Include a separate CLI test for each, for example an empty argument, `0x10` and `2x`, so a parser that accepts any one of them fails the suite."
+      }
+    ]
+  },
+  "interventions": [
+    {
+      "id": "05497d37b289c6b1eaffacda0098c0328bc4d439469227c3217343e7ca5b1fc6",
+      "request_id": "0393960db0f597ff",
+      "generation": 1,
+      "hook": "exhausted",
+      "run": "38b3858407921abca9ded2aee209faf2ceff77fc80bdbd90250ec7d5858069df",
+      "reason": "work run ended exhausted: rework budget exhausted at `prosevoice#prosevoice/review`",
+      "subject": "cc984c4c14e03c14b795c6a5bc906f3f0fa7c859681138a67483683235d70586",
+      "status": "answered",
+      "options": [
+        "retry",
+        "stop"
+      ],
+      "owner": "readme-check",
+      "action": "retry",
+      "answered_by": "James Dixson",
+      "note": null
+    }
+  ],
+  "plan": "calculator",
+  "manifest_sha256": "5fa28b0720623ad9595866581c5ee94f5b08b6b1032b09af8112e858e511363e"
+}

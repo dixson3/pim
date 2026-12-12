@@ -1,0 +1,21 @@
+{
+ "outputs": {
+  "findings": [
+   {
+    "disposition": "open",
+    "severity": "blocking",
+    "subject": "work/build and work/code-check \u2014 exported API refusals",
+    "text": "The build criteria require arithmetic tests through both interfaces, but all explicit refusal assertions concern CLI exit status and output. The independent probes also leave the interface unspecified. A CLI wrapper could reject zero divisors while calculate('div', 1, 0) returns Infinity, and the stated probes could all pass. Define how a direct caller observes rejection and require direct API probes for zero divisors, unknown operations and invalid operands."
+   },
+   {
+    "disposition": "open",
+    "severity": "nonblocking",
+    "subject": "work/readme-check \u2014 example evidence",
+    "text": "A README example depends on both README.md and calculator.mjs. If only calculator.mjs changes after the README review, the example output can change while the document stays identical. Record both file digests with the example results so closure can identify when the examples need rerunning."
+   }
+  ],
+  "verdict": "revise"
+ },
+ "status": "succeeded",
+ "summary": "Revision 2 leaves a gap in acceptance for the exported calculate function. The CLI refusal checks can pass even when direct callers get an invalid arithmetic result."
+}

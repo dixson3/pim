@@ -1,6 +1,6 @@
 # Consumer contract: verify, submit, replay and recover
 
-A consumer checks the contract before it uses a store. Submit every result with its attempt. Recover an export without disturbing the original store. ADR 0020 describes the contract version policy.
+An orchestrator agent can lose its connection after a reviewer finishes. To resume, it needs to know whether PIM recorded the verdict for that particular attempt. This exercise checks which operations the client supports, submits a verdict twice and inspects the recorded result in a recovered copy. [Consumer contract and version policy](../adr/0020-consumer-contract.md)
 
 Start at the checkout root in a fresh shell. Require contract version 3 and the capabilities this tutorial uses, then mount the review round from [review-rounds.edn](review-rounds.edn) into a new store.
 
@@ -15,7 +15,7 @@ occ="$run:rv#round/review"
 attempt=$(r claim "$occ" --by alice | jq -er '.data.attempt')
 ```
 
-Submit the review with its attempt. The response carries an acknowledgement with the result's digest. Resending the same result returns the same acknowledgement and writes nothing. A different result for the same attempt is refused.
+Keep the attempt ID returned by the claim. In an integration the orchestrator gives the reviewer agent the revision and criteria, then collects its report. Here you supply a sample `accept` report with that attempt ID. The response carries an acknowledgement with the result's digest. Resending the same result returns the same acknowledgement and writes nothing. A different result for the same attempt is refused.
 
 ```bash
 digest=$(r complete "$occ" --attempt "$attempt" --by alice --outputs '{"verdict":"accept"}' | jq -er '.data.ack.result_sha256')

@@ -1,0 +1,9 @@
+{
+ "status": "succeeded",
+ "summary": "No blocking findings. On calculator.mjs sha256 8252cd1122205e44d7cc7e7f2fb3f38796599675603784fc6ae9d4d0fa0d69eb and calculator.test.mjs sha256 2733a40415ab9ac7b7ead259680702f4361a3cba3bc08f59fbce9ca1795703fa (unchanged before and after): `node --test calculator.test.mjs` exited 0 with 22 of 22 passing, and the independent stdin probe exited 0 with 42 of 42 cases passing (API and CLI arithmetic, zero and -0 divisors, unknown operations, invalid and nonfinite operands, missing and extra arguments, overflow). Six nonblocking findings (2 low, 4 info) are in evidence/code-review.md. Caveat for whoever closes the issue: this review ran in the same agent session that built the code, so the probe expectations are independent of the implementation but the reviewer is not a separate author.",
+ "outputs": {
+  "artifacts": [
+   "evidence/code-review.md"
+  ]
+ }
+}

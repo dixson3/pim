@@ -1,0 +1,14 @@
+{
+  "g1-r1-red-team-1": {
+    "disposition": "fixed",
+    "note": "Delivery and code-check require passing independent checks for the corrected digest before closure."
+  },
+  "g1-r1-red-team-2": {
+    "disposition": "fixed",
+    "note": "Build explicitly tests each named refusal for exit status, stderr and lack of numeric output."
+  },
+  "g1-r1-review-1": {
+    "disposition": "fixed",
+    "note": "Build explicitly tests each named refusal for exit status, stderr and lack of numeric output."
+  }
+}

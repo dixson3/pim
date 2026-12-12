@@ -1,0 +1,12 @@
+{
+  "result": "ok",
+  "outcome": "completed",
+  "result_file": "/private/tmp/pim-case-calculator.RtHlqN/.momotron/plans/calculator/runs/20261212-01/result.edn",
+  "head": "a7cda04ac9f8ac7d901cd45cdac9823b3deb8ba89d2edb3714dfbee977748769",
+  "settled": [],
+  "redactions": 0,
+  "artifacts": 134,
+  "plan": "calculator",
+  "run_id": "20261212-01",
+  "manifest_sha256": "5fa28b0720623ad9595866581c5ee94f5b08b6b1032b09af8112e858e511363e"
+}

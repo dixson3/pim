@@ -1,6 +1,6 @@
 # pim-py
 
-A Python orchestrator can use `Pim` to mount a reusable process, invoke it for an issue and report a worker’s result through the same Rust application runtime as the CLI. `Store` gives a caller low-level graph access outside the bound app’s rules. The binding uses PyO3 and maturin, with Pydantic v2 models generated from pim-core’s JSON schema. [Client interfaces and command coverage](../../docs/adr/0010-client-interfaces.md) · [Offline documentation](../../docs/overview/index.html)
+An orchestrator agent running in Python can use `Pim` to mount a reusable review procedure and invoke it for an issue. It claims a ready step, sends the reviewer agent the exact revision and criteria, and records the report for that attempt through the same Rust application runtime as the CLI. On restart it can look up the issue's bound run and resume. `Store` provides low-level graph access outside the bound app’s rules. The binding uses PyO3 and maturin, with Pydantic v2 models generated from pim-core’s JSON schema. [Client interfaces and command coverage](../../docs/adr/0010-client-interfaces.md) · [Offline documentation](../../docs/overview/index.html)
 
 ## Stores and the bundled owner
 

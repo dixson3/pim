@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" lang="en" role="img" viewBox="0 0 420 869" width="420" height="869" style="display:block;width:100%;max-width:32rem;height:auto;margin-inline:auto" aria-labelledby="pim-calculator-plan-title" aria-describedby="pim-calculator-plan-desc" font-family="system-ui, sans-serif">
+  <title id="pim-calculator-plan-title">Calculator issue plan</title>
+  <desc id="pim-calculator-plan-desc">The ship epic contains five blue tasks. Solid arrows point from a task to its prerequisite. Acceptance tests and form construction can start independently. Arithmetic depends on acceptance. Wiring the form depends on both arithmetic and the form. Release depends on wiring. Dashed arrows point from each guarded task to two distinct runs. Arithmetic invokes test-suite and code-review, then wire invokes the same named hooks with its own owner and run IDs. Test-suite runs the arithmetic tests and also exercises the browser form for wire. Code-review uses the test run as evidence and records the human maintainer’s decision, scripted in the demo. A failed suite blocks the owner. After a passing suite, an approved code review satisfies the second hook and the guarded task can close. The release agent records the candidate and all four run IDs, and the orchestrator closes the epic after all five tasks close.</desc>
+  <defs>
+    <marker id="pim-calculator-plan-arrow" refX="8" refY="5" viewBox="0 0 10 10" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 1 1 L 8 5 L 1 9 Z" fill="#506973" stroke="#506973" stroke-width="1.7" />
+    </marker>
+  </defs>
+  <rect width="420" height="869" fill="#fbfaf6" />
+  <text x="16" y="33" fill="#203a40" font-size="23" font-weight="680" text-anchor="start">Calculator issue plan</text>
+  <text x="16" y="58" fill="#405965" font-size="17" font-weight="500" text-anchor="start">Solid arrows point to prerequisites.</text>
+  <text x="16" y="80" fill="#405965" font-size="17" font-weight="500" text-anchor="start">Dashed arrows invoke named review processes.</text>
+  <g data-node="ship" data-children="acceptance form arithmetic wire release">
+    <rect x="12" y="103" width="396" height="61" rx="6" fill="#ffffff" stroke="#506973" stroke-width="1.6" />
+    <text x="26" y="129" fill="#203a40" font-size="19" font-weight="660" text-anchor="start">Ship the two-number web calculator</text>
+    <text x="26" y="151" fill="#405965" font-size="16" font-weight="500" text-anchor="start">Epic ship contains all five blue tasks.</text>
+  </g>
+  <polyline points="108,329 108,234" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-calculator-plan-arrow)" data-from="arithmetic" data-to="acceptance" data-relation="depends-on" />
+  <polyline points="154,583 154,476 213,476" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-calculator-plan-arrow)" data-from="wire" data-to="form" data-relation="depends-on" />
+  <polyline points="108,583 108,383" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-calculator-plan-arrow)" data-from="wire" data-to="arithmetic" data-relation="depends-on" />
+  <polyline points="108,732 108,637" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-calculator-plan-arrow)" data-from="release" data-to="wire" data-relation="depends-on" />
+  <polyline points="205,346 222,346 222,313 241,313" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-calculator-plan-arrow)" data-from="arithmetic" data-to="arithmetic/test-suite" stroke-dasharray="5 3" data-relation="invoke" data-hook="test-suite" />
+  <g data-node="arithmetic/test-suite" data-process="tests#suite" data-owner="arithmetic">
+    <rect x="243" y="288" width="165" height="50" rx="15" fill="#dfefe6" stroke="#506973" stroke-width="1.6" />
+    <text x="325" y="308" fill="#203a40" font-size="18" font-weight="660" text-anchor="middle">test-suite</text>
+    <text x="325" y="331" fill="#405965" font-size="16" font-weight="500" text-anchor="middle">Test run</text>
+  </g>
+  <polyline points="205,364 222,364 222,397 241,397" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-calculator-plan-arrow)" data-from="arithmetic" data-to="arithmetic/code-review" stroke-dasharray="5 3" data-relation="invoke" data-hook="code-review" />
+  <g data-node="arithmetic/code-review" data-process="review#code-review" data-owner="arithmetic">
+    <rect x="243" y="372" width="165" height="50" rx="15" fill="#f5eada" stroke="#506973" stroke-width="1.6" />
+    <text x="325" y="392" fill="#203a40" font-size="18" font-weight="660" text-anchor="middle">code-review</text>
+    <text x="325" y="415" fill="#405965" font-size="16" font-weight="500" text-anchor="middle">Review run</text>
+  </g>
+  <polyline points="205,600 222,600 222,567 241,567" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-calculator-plan-arrow)" data-from="wire" data-to="wire/test-suite" stroke-dasharray="5 3" data-relation="invoke" data-hook="test-suite" />
+  <g data-node="wire/test-suite" data-process="tests#suite" data-owner="wire">
+    <rect x="243" y="542" width="165" height="50" rx="15" fill="#dfefe6" stroke="#506973" stroke-width="1.6" />
+    <text x="325" y="562" fill="#203a40" font-size="18" font-weight="660" text-anchor="middle">test-suite</text>
+    <text x="325" y="585" fill="#405965" font-size="16" font-weight="500" text-anchor="middle">Test run</text>
+  </g>
+  <polyline points="205,618 222,618 222,651 241,651" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-calculator-plan-arrow)" data-from="wire" data-to="wire/code-review" stroke-dasharray="5 3" data-relation="invoke" data-hook="code-review" />
+  <g data-node="wire/code-review" data-process="review#code-review" data-owner="wire">
+    <rect x="243" y="626" width="165" height="50" rx="15" fill="#f5eada" stroke="#506973" stroke-width="1.6" />
+    <text x="325" y="646" fill="#203a40" font-size="18" font-weight="660" text-anchor="middle">code-review</text>
+    <text x="325" y="669" fill="#405965" font-size="16" font-weight="500" text-anchor="middle">Review run</text>
+  </g>
+  <g data-node="acceptance">
+    <title>Specify the arithmetic acceptance cases</title>
+    <rect x="11" y="180" width="194" height="52" rx="4" fill="#e4eff3" stroke="#506973" stroke-width="1.6" />
+    <text x="108" y="203" fill="#203a40" font-size="17" font-weight="670" text-anchor="middle">Specify test cases</text>
+    <text x="108" y="224" fill="#405965" font-size="16" font-weight="500" text-anchor="middle">Test author agent</text>
+  </g>
+  <g data-node="arithmetic">
+    <title>Implement addition, division and the zero-divisor error</title>
+    <rect x="11" y="329" width="194" height="52" rx="4" fill="#e4eff3" stroke="#506973" stroke-width="1.6" />
+    <text x="108" y="352" fill="#203a40" font-size="17" font-weight="670" text-anchor="middle">Implement arithmetic</text>
+    <text x="108" y="373" fill="#405965" font-size="16" font-weight="500" text-anchor="middle">Arithmetic agent</text>
+  </g>
+  <g data-node="form">
+    <title>Build the calculator form</title>
+    <rect x="215" y="450" width="194" height="52" rx="4" fill="#e4eff3" stroke="#506973" stroke-width="1.6" />
+    <text x="312" y="473" fill="#203a40" font-size="17" font-weight="670" text-anchor="middle">Build calculator form</text>
+    <text x="312" y="494" fill="#405965" font-size="16" font-weight="500" text-anchor="middle">UI author agent</text>
+  </g>
+  <g data-node="wire">
+    <title>Connect Calculate to the result and error display</title>
+    <rect x="11" y="583" width="194" height="52" rx="4" fill="#e4eff3" stroke="#506973" stroke-width="1.6" />
+    <text x="108" y="606" fill="#203a40" font-size="17" font-weight="670" text-anchor="middle">Connect form to code</text>
+    <text x="108" y="627" fill="#405965" font-size="16" font-weight="500" text-anchor="middle">UI author agent</text>
+  </g>
+  <g data-node="release">
+    <title>Verify and hand off the reviewed calculator</title>
+    <rect x="11" y="732" width="194" height="52" rx="4" fill="#e4eff3" stroke="#506973" stroke-width="1.6" />
+    <text x="108" y="755" fill="#203a40" font-size="17" font-weight="670" text-anchor="middle">Hand off calculator</text>
+    <text x="108" y="776" fill="#405965" font-size="16" font-weight="500" text-anchor="middle">Release agent</text>
+  </g>
+  <text x="16" y="818" fill="#203a40" font-size="17" font-weight="500" text-anchor="start">Each guarded task needs two successful runs.</text>
+  <text x="16" y="843" fill="#405965" font-size="17" font-weight="500" text-anchor="start">Release records all four run IDs.</text>
+</svg>

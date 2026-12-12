@@ -1,25 +1,25 @@
 # Architecture decisions
 
-An orchestrator uses the same graph to ask several different questions. Which issues can a worker claim? Which run of the review process belongs to this draft? What evidence allowed the release? The decisions below specify the records and commands behind those answers. [Offline documentation](../overview/index.html) · [Architecture guide](../architecture.md)
+At an explicit review gate a human operator approves revision 2 of a plan. A week later an orchestrator agent resumes the work. It needs to find the accepted draft, the recorded decision and the next eligible task. To try the review in the issue and process apps, start with the examples. The records below explain how PIM preserves those answers. [Plan review examples](../../examples/review-processes/README.md) · [Tutorial](../tutorial.md) · [Architecture guide](../architecture.md)
 
-## What connects this task to the work it needs?
+## Which task is waiting?
 
-[ADR 0001](0001-journal-and-identity.md) explains how nodes, edges and events retain their identities when a title or property changes. [ADR 0003](0003-apps-and-graph-operations.md) explains how a namespace's AppSpec gives those records meaning. The issue app uses a dependency edge to determine readiness. A link from an issue to a provenance claim gives a worker context for its decision.
+*Start implementation* can depend on *Review the plan*. Renaming an issue preserves its ID and dependency. The issue app uses that relationship to decide readiness. A separate link can point to evidence the orchestrator includes with the draft when dispatching a reviewer agent. [ADR 0001 · Journal and identity](0001-journal-and-identity.md) · [ADR 0003 · Apps and graph operations](0003-apps-and-graph-operations.md)
 
-## How does a caller pick up the right step?
+## What does the orchestrator claim?
 
-[ADR 0010](0010-client-interfaces.md) describes how an orchestrator uses the CLI or embeds the Rust runtime through Python and Node. The worker claims an issue with `claim` or a process occurrence with `run claim`. The decision also identifies commands available only through the CLI. [ADR 0014](0014-edn-documents.md) defines the supported process vocabulary and separates a reusable process definition from a run, an occurrence and an attempt.
+For an issue the orchestrator finds and claims an eligible task. For a process it claims one step of a particular run. That step is an **occurrence**, and its claim starts an **attempt**. The orchestrator dispatches the worker or external tool and records its report for the attempt. The client and document decisions describe how the CLI, Python and Node expose these operations and which process forms are supported. [ADR 0010 · Client interfaces](0010-client-interfaces.md) · [ADR 0014 · EDN documents](0014-edn-documents.md)
 
-## How can several issues use the same review process?
+## Which run belongs to this plan?
 
-[ADR 0015](0015-definition-mounts.md) explains how to mount a reusable definition in a store that already holds a plan. [ADR 0016](0016-invocation-bindings.md) explains how each owning issue can invoke a distinct run of that definition through a named hook. When the orchestrator restarts, it can look up the run bound to the issue.
+Mounting a reusable review definition makes it available in a store. A named **hook** on an owning issue can bind that issue to its own run. After a restart the orchestrator looks up the binding to find the review already in progress. [ADR 0015 · Definition mounts](0015-definition-mounts.md) · [ADR 0016 · Invocation bindings](0016-invocation-bindings.md)
 
-## Which result lets the plan advance?
+## Which result permits closure?
 
-[ADR 0017](0017-run-outcomes.md) defines successful and exceptional ends, required outputs, cancellation and retry exhaustion. [ADR 0018](0018-review-rounds.md) describes bounded child runs for reviewing successive drafts. [ADR 0019](0019-completion-guards.md) explains how an issue can require both closed children and a successful review of the current revision before it can close.
+A success end can require the revision and decision record and identify the attempts that supplied them. The orchestrator can also run a bounded series of reviews on successive revisions. When it asks to close a guarded issue, PIM checks the requirements sealed for the issue's current generation. [ADR 0017 · Run outcomes](0017-run-outcomes.md) · [ADR 0018 · Review rounds](0018-review-rounds.md) · [ADR 0019 · Completion guards](0019-completion-guards.md)
 
-## What will another agent see tomorrow?
+## What survives a restart?
 
-[ADR 0006](0006-store-selection-and-ownership.md) specifies how a client selects a store and when a store needs an owner. [ADR 0021](0021-edn-file-stores.md) describes the EDN command log, export, restore and what compression discards. [ADR 0020](0020-consumer-contract.md) states what a caller can rely on when it reconnects, retries a report, inspects an export offline or takes over a Ladybug store.
+The store selection decision describes how a client finds its store and which backend needs an owner. The EDN store decision covers command replay, export, restore and the history that compression discards. The consumer contract specifies backend guarantees for retries, offline inspection and owner takeover. [ADR 0006 · Store selection](0006-store-selection-and-ownership.md) · [ADR 0021 · EDN file stores](0021-edn-file-stores.md) · [ADR 0020 · Consumer contract](0020-consumer-contract.md)
 
-For an executable example, follow the [application tutorials](../tutorial.md). The [plan history](../plan-history.md) records earlier proposals and their dispositions.
+For earlier proposals and their dispositions, see the [plan history](../plan-history.md).

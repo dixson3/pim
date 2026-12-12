@@ -1,0 +1,41 @@
+{
+ "accepts": {
+  "findings": {
+   "required": true,
+   "type": "array"
+  },
+  "verdict": {
+   "required": true,
+   "type": "string"
+  }
+ },
+ "actor": "red-team",
+ "attempt": "9e66ca54fbcab9c7bc70a6452997f2d80d7d0a9967cb970512cfac3fab94e048",
+ "description": null,
+ "element": "plan-validation#round/red-team",
+ "kind": "agent",
+ "occurrence": "989ec020f3fccd3d950d727149874ccbafda6bdc8375d3419fff1ef8513a9ff4",
+ "params": {
+  "run": {},
+  "task": {}
+ },
+ "pid": "plan-validation",
+ "process_run": "9d2962f2744eb479358a5282b733e6537e4c8b47449db7fc3a115301b08ccec6",
+ "result_path": "/private/tmp/pim-case-calculator.RtHlqN/.momotron/plans/calculator/runs/20261212-01/attempts/9e66ca54fbcab9c7bc70a6452997f2d80d7d0a9967cb970512cfac3fab94e048/result.json",
+ "result_shape": "{\"status\": \"succeeded\"|\"failed\", \"summary\": str, \"outputs\": {\u2026accepts}}",
+ "role": {
+  "path": "processes/plan-validation/agents/red-team.md",
+  "sha256": "b944c7e91bbf66ff5e577e0f23a7a0d7e74052d51f45ab1649353d986db3f68b",
+  "text": "# Plan red-team\n\nChallenge the plan revision in the packet independently: you do not see the reviewer's findings\nfor this round. Look for contradictory criteria, hidden assumptions, unbounded work and missing\nfailure paths. Return the same shape as the reviewer: `outputs.verdict` and `outputs.findings`\n(each with `subject`, `severity: blocking|nonblocking` and `disposition: open`). Only `blocking`\nfindings send an accepted round back for revision; `nonblocking` ones become notes with the\naccepted revision.\n"
+ },
+ "round": "9d2962f2744eb479358a5282b733e6537e4c8b47449db7fc3a115301b08ccec6",
+ "run_id": "20261212-01",
+ "schema": "momotron-graph-packet/1",
+ "subject": {
+  "digest": "f11f1a64bebd39791b7486ddbb9b80bfcd036e9ac8fe2c486ce550b9727ff988",
+  "file": "file:revisions/f11f1a64bebd39791b7486ddbb9b80bfcd036e9ac8fe2c486ce550b9727ff988.edn",
+  "plan": "(pim {:format :pim/document :version 1 :role :definition\n      :id \"calculator\"}\n  (namespace work {:app issue}\n    (epic delivery\n      {:title \"Deliver an auditable command-line calculator\"\n       :acceptance \"Implementation, code review and README review close.\"})\n    (issue build\n      {:title \"Implement and document the four-operation calculator\"\n       :description \"Implement calculator.mjs, calculator.test.mjs\nand README.md from BRIEF.md using only Node's standard library.\nExport calculate(op, a, b) and provide node calculator.mjs OP A B.\nSupport add, sub, mul and div for finite signed decimal inputs.\nReject zero divisors, unknown operations, invalid operands and wrong\nargument counts. Return numeric results on stdout. Return useful\nerrors on stderr with a failing exit code.\"\n       :acceptance \"node --test calculator.test.mjs passes for arithmetic\nand CLI success and failure. README explains a successful calculation\nand a refused request with reproducible commands.\"\n       :params {:deliverables [\"calculator.mjs\" \"calculator.test.mjs\"\n                               \"README.md\"]\n                :brief \"Read BRIEF.md. Create the three deliverables,\nrun tests and return their paths as artifacts.\"}})\n    (issue code-check\n      {:title \"Independently review the calculator implementation\"\n       :process \"code-review\"\n       :params {:implementation \"calculator.mjs\"\n                :tests \"calculator.test.mjs\"\n                :report \"evidence/code-review.md\"}\n       :acceptance \"Review records source digests, test results and\nindependent checks.\"})\n    (issue readme-check\n      {:title \"Run the explanatory prosevoice review on the README\"\n       :process \"prosevoice\"\n       :params {:document \"README.md\" :report \"evidence/readme-review.md\"}\n       :acceptance \"Review verifies the examples and cites actual\nprosevoice outputs and project guidance.\"})\n    (contains i-build delivery build)\n    (contains i-code delivery code-check)\n    (contains i-prose delivery readme-check)\n    (depends-on code-needs-build code-check build)\n    (depends-on readme-needs-build readme-check build)))\n",
+  "revision": 1
+ },
+ "title": "Challenge the same revision"
+}

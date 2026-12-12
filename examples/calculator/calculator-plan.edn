@@ -1,0 +1,58 @@
+(pim {:format :pim/document :version 1 :role :definition
+      :id "calculator-plan"}
+  (namespace work {:app issue}
+    (epic ship
+      {:title "Ship the two-number web calculator"
+       :completion_guard true})
+    (task acceptance
+      {:title "Specify the arithmetic acceptance cases"
+       :description
+       "Write Node tests against calculate(a, operation, b)."
+       :acceptance ["6 + 3 returns 9" "6 / 3 returns 2"
+                    "6 / 0 throws RangeError"]})
+    (task form
+      {:title "Build the calculator form"
+       :description
+       "Add labelled inputs, selector, button and output to index.html."
+       :acceptance
+       ["Two required numeric inputs default to 6 and 3"
+        "Add and Divide are selectable"
+        "Calculate submits the form and announces the output politely"]})
+    (task arithmetic
+      {:title "Implement addition, division and the zero-divisor error"
+       :description
+       "Implement calculate for numeric operands in calculator.mjs."
+       :acceptance
+       ["Add returns the sum" "Divide returns the quotient"
+        "For a zero divisor throw RangeError(\"Cannot divide by zero\")"]
+       :completion_guard true})
+    (task wire
+      {:title "Connect Calculate to the result and error display"
+       :description
+       "Call calculate on submit. Show its answer or error in place."
+       :acceptance
+       ["The page shows 9 for 6 + 3 and 2 for 6 / 3"
+        "Changing the divisor to 0 shows Cannot divide by zero"
+        "Correcting the divisor to 3 replaces the error with 2"]
+       :completion_guard true})
+    (task release
+      {:title "Verify and hand off the reviewed calculator"
+       :description "Verify the guarded tasks are closed for handoff."
+       :acceptance
+       ["Identify the tested page and candidate in the release record"
+        "Record both owners' test and review runs"]})
+
+    (contains has-acceptance ship acceptance)
+    (contains has-form ship form)
+    (contains has-arithmetic ship arithmetic)
+    (contains has-wire ship wire)
+    (contains has-release ship release)
+    (depends-on arithmetic-needs-tests arithmetic acceptance)
+    (depends-on wire-needs-form wire form)
+    (depends-on wire-needs-arithmetic wire arithmetic)
+    (depends-on release-needs-wire release wire)
+
+    (ref acceptance "file:calculator.test.mjs" {:role "tests"})
+    (ref form "file:index.html" {:role "implementation"})
+    (ref arithmetic "file:calculator.mjs" {:role "implementation"})
+    (ref wire "file:index.html" {:role "implementation"})))

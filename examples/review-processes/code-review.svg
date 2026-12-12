@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" lang="en" role="img" viewBox="0 0 420 968" width="420" height="968" style="display:block;width:100%;max-width:32rem;height:auto;margin-inline:auto" aria-labelledby="pim-code-review-title" aria-describedby="pim-code-review-desc" font-family="system-ui, sans-serif">
+  <title id="pim-code-review-title">Code review activity</title>
+  <desc id="pim-code-review-desc">The filled circle starts a review of one candidate diff. The author agent identifies its base revision, intended behavior and applicable checks. The conformance agent checks conventions and records build, lint and test evidence. At the first diamond, [revise] sends the author agent to repair failed or inconclusive checks and record a replacement candidate. The run ends incomplete. On [pass], the review agent traces callers and compatibility, then an independent agent looks for errors, retries and partial writes the diff might mishandle. The human maintainer records the decision. At the second diamond, [approve] accepts the revision and decision record. On [revise], the author agent amends the patch and records new test evidence. This run ends with another review required. Both diamonds default to [revise]. Each bull’s-eye ends this run.</desc>
+  <defs>
+    <marker id="pim-code-review-arrow" refX="8" refY="5" viewBox="0 0 10 10" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 1 1 L 8 5 L 1 9" fill="none" stroke="#506973" stroke-width="1.7" />
+    </marker>
+  </defs>
+  <rect width="420" height="968" fill="#fbfaf6" />
+  <text x="16" y="33" fill="#203a40" font-size="23" font-weight="680" text-anchor="start">Code review activity</text>
+  <text x="16" y="58" fill="#405965" font-size="17" font-weight="500" text-anchor="start">UML activity · follow the arrows from the dot.</text>
+  <text x="16" y="80" fill="#405965" font-size="17" font-weight="500" text-anchor="start">Both decisions default to [revise].</text>
+  <polyline points="108,125 108,177" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-code-review-arrow)" data-from="begin" data-to="draft" />
+  <polyline points="108,231 108,265" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-code-review-arrow)" data-from="draft" data-to="conformance" />
+  <polyline points="108,319 108,353" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-code-review-arrow)" data-from="conformance" data-to="conformance-gate" />
+  <polyline points="108,407 108,441" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-code-review-arrow)" data-from="conformance-gate" data-to="review" data-outcome="pass" />
+  <text x="120" y="428" fill="#203a40" font-size="16" font-weight="600" text-anchor="start">[pass]</text>
+  <polyline points="169,381 312,381 312,441" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-code-review-arrow)" data-from="conformance-gate" data-to="correct" data-outcome="revise" />
+  <text x="240" y="373" fill="#203a40" font-size="16" font-weight="600" text-anchor="middle">[revise]</text>
+  <polyline points="312,495 312,542" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-code-review-arrow)" data-from="correct" data-to="incomplete" />
+  <polyline points="108,495 108,529" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-code-review-arrow)" data-from="review" data-to="red-team" />
+  <polyline points="108,583 108,617" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-code-review-arrow)" data-from="red-team" data-to="decision" />
+  <polyline points="108,671 108,705" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-code-review-arrow)" data-from="decision" data-to="decision-gate" />
+  <polyline points="108,759 108,806" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-code-review-arrow)" data-from="decision-gate" data-to="approved" data-outcome="approve" />
+  <text x="120" y="780" fill="#203a40" font-size="16" font-weight="600" text-anchor="start">[approve]</text>
+  <polyline points="169,733 312,733 312,793" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-code-review-arrow)" data-from="decision-gate" data-to="rework" data-outcome="revise" />
+  <text x="240" y="725" fill="#203a40" font-size="16" font-weight="600" text-anchor="middle">[revise]</text>
+  <polyline points="312,847 312,894" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-code-review-arrow)" data-from="rework" data-to="revision-required" />
+  <g data-node="begin" data-kind="start">
+    <circle cx="108" cy="117" r="8" fill="#203a40" />
+  </g>
+  <g data-node="draft" data-kind="task" data-executor="agent" data-role="author">
+    <title>Author agent identifies the candidate diff, base revision,
+          intended behavior and applicable checks</title>
+    <rect x="11" y="179" width="194" height="52" rx="15" fill="#e4eff3" stroke="#506973" stroke-width="1.6" />
+    <text x="108" y="202" fill="#203a40" font-size="17" font-weight="670" text-anchor="middle">Identify candidate diff</text>
+    <text x="108" y="223" fill="#405965" font-size="16" font-weight="500" text-anchor="middle">Author agent</text>
+  </g>
+  <g data-node="conformance" data-kind="task" data-executor="agent" data-role="conformance-reviewer">
+    <title>Conformance reviewer agent inspects repository conventions
+          and records results of the applicable build, lint and test
+          checks</title>
+    <rect x="11" y="267" width="194" height="52" rx="15" fill="#e4eff3" stroke="#506973" stroke-width="1.6" />
+    <text x="108" y="290" fill="#203a40" font-size="17" font-weight="670" text-anchor="middle">Run project checks</text>
+    <text x="108" y="311" fill="#405965" font-size="16" font-weight="500" text-anchor="middle">Conformance agent</text>
+  </g>
+  <g data-node="conformance-gate" data-kind="exclusive-gateway">
+    <polygon points="108,355 169,381 108,407 47,381" fill="#f5eada" stroke="#506973" stroke-width="1.8" />
+    <text x="108" y="386" fill="#203a40" font-size="16" font-weight="650" text-anchor="middle">Pass?</text>
+  </g>
+  <g data-node="correct" data-kind="task" data-executor="agent" data-role="author">
+    <title>Author agent resolves failed or inconclusive checks and
+          records the replacement candidate and evidence</title>
+    <rect x="215" y="443" width="194" height="52" rx="15" fill="#e4eff3" stroke="#506973" stroke-width="1.6" />
+    <text x="312" y="466" fill="#203a40" font-size="17" font-weight="670" text-anchor="middle">Repair failed checks</text>
+    <text x="312" y="487" fill="#405965" font-size="16" font-weight="500" text-anchor="middle">Author agent</text>
+  </g>
+  <g data-node="incomplete" data-kind="end">
+    <circle cx="312" cy="557" r="13" stroke="#203a40" stroke-width="2" fill="#fbfaf6" />
+    <text x="312" y="594" fill="#203a40" font-size="17" font-weight="650" text-anchor="middle">Incomplete</text>
+    <circle cx="312" cy="557" r="8" fill="#203a40" />
+  </g>
+  <g data-node="review" data-kind="task" data-executor="agent" data-role="reviewer">
+    <title>Reviewer agent traces changed behavior through callers,
+          examines compatibility and ties findings to lines and tests</title>
+    <rect x="11" y="443" width="194" height="52" rx="15" fill="#e4eff3" stroke="#506973" stroke-width="1.6" />
+    <text x="108" y="466" fill="#203a40" font-size="17" font-weight="670" text-anchor="middle">Trace changed code</text>
+    <text x="108" y="487" fill="#405965" font-size="16" font-weight="500" text-anchor="middle">Review agent</text>
+  </g>
+  <g data-node="red-team" data-kind="task" data-executor="agent" data-role="independent-reader">
+    <title>Independent reader agent checks the diff for unsupported
+          assumptions about errors, retries and partial writes</title>
+    <rect x="11" y="531" width="194" height="52" rx="15" fill="#e4eff3" stroke="#506973" stroke-width="1.6" />
+    <text x="108" y="554" fill="#203a40" font-size="17" font-weight="670" text-anchor="middle">Probe failure cases</text>
+    <text x="108" y="575" fill="#405965" font-size="16" font-weight="500" text-anchor="middle">Independent agent</text>
+  </g>
+  <g data-node="decision" data-kind="task" data-executor="human" data-role="maintainer">
+    <title>Human maintainer decides whether to approve the candidate
+          diff and records the supporting evidence</title>
+    <rect x="11" y="619" width="194" height="52" rx="15" fill="#f5eada" stroke="#506973" stroke-width="1.6" />
+    <text x="108" y="642" fill="#203a40" font-size="17" font-weight="670" text-anchor="middle">Record decision</text>
+    <text x="108" y="663" fill="#405965" font-size="16" font-weight="500" text-anchor="middle">Human maintainer</text>
+  </g>
+  <g data-node="decision-gate" data-kind="exclusive-gateway">
+    <polygon points="108,707 169,733 108,759 47,733" fill="#f5eada" stroke="#506973" stroke-width="1.8" />
+    <text x="108" y="738" fill="#203a40" font-size="16" font-weight="650" text-anchor="middle">Approve?</text>
+  </g>
+  <g data-node="rework" data-kind="task" data-executor="agent" data-role="author">
+    <title>Author agent prepares the amended patch, addresses findings
+          and records the replacement revision and test evidence</title>
+    <rect x="215" y="795" width="194" height="52" rx="15" fill="#e4eff3" stroke="#506973" stroke-width="1.6" />
+    <text x="312" y="818" fill="#203a40" font-size="17" font-weight="670" text-anchor="middle">Amend the patch</text>
+    <text x="312" y="839" fill="#405965" font-size="16" font-weight="500" text-anchor="middle">Author agent</text>
+  </g>
+  <g data-node="approved" data-kind="end">
+    <circle cx="108" cy="821" r="13" stroke="#203a40" stroke-width="2" fill="#fbfaf6" />
+    <text x="108" y="858" fill="#203a40" font-size="17" font-weight="650" text-anchor="middle">Accepted</text>
+    <circle cx="108" cy="821" r="8" fill="#203a40" />
+  </g>
+  <g data-node="revision-required" data-kind="end">
+    <circle cx="312" cy="909" r="13" stroke="#203a40" stroke-width="2" fill="#fbfaf6" />
+    <text x="312" y="946" fill="#203a40" font-size="17" font-weight="650" text-anchor="middle">Revision required</text>
+    <circle cx="312" cy="909" r="8" fill="#203a40" />
+  </g>
+</svg>

@@ -9,14 +9,17 @@ Author: James Dixson (dixson3). MIT.
 """
 
 import argparse
+import base64
 import hashlib
 import json
 import re
 import subprocess
+import sys
 from html import escape
 from pathlib import Path
 from string import Template
 from urllib.parse import quote, unquote, urlsplit
+from zipfile import is_zipfile
 
 from markdown_it import MarkdownIt  # pyright: ignore[reportMissingImports]
 
@@ -25,23 +28,36 @@ GUIDE = ROOT / "docs/overview"
 DIAGRAMS = GUIDE / "diagrams"
 REPO = "https://github.com/dixson3/pim"
 ISSUE = re.compile(re.escape(REPO) + r"/issues/(\d+)\Z")
+REVIEW_DIR = ROOT / 'examples/review-processes'
+REVIEW_GUIDES = tuple(REVIEW_DIR / f'{name}.md' for name in ('plan-review', 'code-review', 'prosevoice'))
+CASE_DIR = ROOT / 'examples/momotron-calculator'
+CASE_ARCHIVE = CASE_DIR / 'calculator-run.zip'
+CASE_GROUP = 'Calculator case files'
 CHAPTERS = {
-    GUIDE / "walkthrough.md": ("walkthrough", "Walkthrough"),
-    ROOT / "docs/architecture.md": ("architecture", "Architecture"),
-    ROOT / "docs/adr/README.md": ("decisions", "Decision guide"),
-    GUIDE / "scope.md": ("scope", "Capabilities & gaps"),
+    'rationale': ('Rationale', (GUIDE / 'rationale.md',)),
+    'architecture': ('Architecture', (ROOT / 'docs/architecture.md',)),
+    'process-memory': ('Process memory examples', REVIEW_GUIDES),
+    'calculator-case': ('Calculator case', (CASE_DIR / 'README.md',)),
+    'walkthrough': ('Walkthrough', (GUIDE / 'walkthrough.md',)),
+    'decisions': ('Decision guide', (ROOT / 'docs/adr/README.md',)),
+    'scope': ('Capabilities & gaps', (GUIDE / 'scope.md',)),
 }
+CHAPTER_DOCS = {path: key for key, (_, sources) in CHAPTERS.items() for path in sources}
 
 # Keep all product and maintainer guides browsable without a server. Repository
 # policy files and the planning archive are outside the product documentation.
 LIBRARY = {
-    "Getting started": ["README.md", "docs/tutorial.md", "docs/tutorial/**/*.md"],
+    "Getting started": ["README.md", "docs/overview/beads.md", "docs/tutorial.md", "docs/tutorial/**/*.md"],
+    "Worked examples": ["examples/calculator/README.md", "examples/calculator/calculator-plan.edn",
+                        "examples/calculator/test-suite.edn", "examples/calculator/plan_demo.py", "examples/review-processes/*.md",
+                        "examples/review-processes/*.edn", "examples/review-processes/verify.sh", "examples/review-processes/*.jq",
+                        "examples/review-processes/premise_fingerprint.py", "examples/review-processes/premise_fingerprint.LICENSE"],
     "App and document reference": ["apps/*.md", "docs/pim-edn/**/*.md"],
     "EDN definitions and example graphs": ["apps/**/*.edn", "docs/tutorial/**/*.edn", "examples/calculator/*.edn",
                                            "crates/pim-app/tests/fixtures/s02-instance-issue-plan.edn"],
     "Clients and examples": ["crates/*/README.md", "examples/*/README.md", "skills/pim/*.md"],
     "Architecture decisions": ["docs/adr/*.md"],
-    "History and documentation maintenance": ["docs/**/*.md"],
+    "History and documentation maintenance": ["docs/**/*.md", "docs/overview/content.json", "docs/overview/diagrams/*.py"],
 }
 
 
@@ -49,9 +65,21 @@ def page_slug(text):
     return re.sub(r"[^\w -]", "", text.lower()).strip().replace(" ", "-")
 
 
+def case_files():
+    # Case inputs are text, except for the published Momotron run archive.
+    names = command('git', 'ls-files', '-z', '--cached', '--others', '--exclude-standard',
+                    '--', CASE_DIR.relative_to(ROOT).as_posix()).decode().split('\0')
+    files = {ROOT / name for name in names if name}
+    files.add(CASE_ARCHIVE)  # A contributor's global Git excludes may ignore *.zip.
+    files.discard(CASE_DIR / 'README.md')
+    return sorted(path for path in files if path.is_file() and not path.is_symlink()
+                  and not any(part.startswith('.') for part in path.relative_to(CASE_DIR).parts))
+
+
 def library_pages():
     groups = {}
-    seen = set(CHAPTERS)
+    case = case_files()
+    seen = (set(CHAPTER_DOCS) - set(REVIEW_GUIDES)) | set(case)
     for group, patterns in LIBRARY.items():
         pages = []
         for pattern in patterns:
@@ -60,15 +88,30 @@ def library_pages():
                     pages.append(path)
                     seen.add(path)
         groups[group] = pages
+        if group == 'Worked examples':
+            groups[CASE_GROUP] = case
     return groups
 
 
 def doc_id(path):
-    return 'doc-' + '-'.join(path.relative_to(ROOT).with_suffix('').parts).lower()
+    if CASE_DIR in path.parents:
+        name = path.relative_to(ROOT).as_posix().lower()
+        return 'doc-' + re.sub(r'[^a-z0-9._]+', '-', name)
+    key = 'doc-' + '-'.join(path.relative_to(ROOT).with_suffix('').parts).lower()
+    # Preserve the existing deep links to standalone definitions when adding a
+    # worked narrative of the same name.
+    if path.suffix == '.md' and path.with_suffix('.edn').is_file():
+        return key + '-guide'
+    if path.suffix == '.LICENSE':
+        return key + '-license'
+    return key
 
 
 def read_json(path):
-    return json.loads(path.read_text(encoding="utf-8"))
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        raise ValueError(f"Invalid JSON in {path}: {error}") from error
 
 
 def command(*args):
@@ -102,7 +145,10 @@ def verify_sources(revision, paths, no_change):
 
 def issue_snapshot(url):
     number = url.rsplit("/", 1)[1]
-    issue = json.loads(command("gh", "api", f"repos/dixson3/pim/issues/{number}"))
+    try:
+        issue = json.loads(command("gh", "api", f"repos/dixson3/pim/issues/{number}"))
+    except json.JSONDecodeError as error:
+        raise ValueError(f"GitHub returned invalid JSON for {url}: {error}") from error
     return {"title": issue["title"], "state": issue["state"],
             "body_sha256": hashlib.sha256((issue["body"] or "").encode()).hexdigest()}
 
@@ -130,27 +176,24 @@ def issue_notes(snapshots):
     return '<details><summary>Issue status at review</summary><ul>' + ''.join(links) + '</ul></details>'
 
 
-def diagram_viewers(diagrams):
-    receipt = read_json(DIAGRAMS / "receipt.json")
-    records = {r["file"]: r for r in receipt["diagrams"]}
-    if receipt["archify_version"] != "3.3.5" or records.keys() != {d["file"] for d in diagrams}:
-        raise ValueError("Diagram inventory or Archify version differs from the reviewed receipt")
-    checks = dict.fromkeys(("validate", "deliver", "check", "browser-check", "offline_srcdoc", "portable_paths"), "pass")
-    for diagram in diagrams:
-        record = records[diagram["file"]]
-        candidate = (DIAGRAMS / diagram["candidate"]).read_bytes()
-        viewer = (DIAGRAMS / diagram["file"]).read_bytes()
-        if (record["candidate"] != diagram["candidate"] or record["checks"] != checks
-                or record["candidate_sha256"] != hashlib.sha256(candidate).hexdigest()
-                or record["file_sha256"] != hashlib.sha256(viewer).hexdigest() or record["bytes"] != len(viewer)):
-            raise ValueError(f"Diagram changed since verification: {diagram['file']}")
-        yield diagram, viewer.decode()
+def diagram_figures(diagrams):
+    # Check that every SVG can be reproduced from the maintained drawings.
+    command(sys.executable, str(DIAGRAMS / 'verify.py'))
+    figures = {}
+    for path, diagram in diagrams.items():
+        title = escape(diagram['title'])
+        description = ''.join(f'<p>{escape(line)}</p>' for line in diagram['description'])
+        figures[path] = (
+            f'<figcaption><strong>{title}</strong><p>{escape(diagram["summary"])}</p></figcaption>'
+            f'{path.read_text(encoding="utf-8")}<details><summary>Read the diagram in words</summary>'
+            f'{description}</details>')
+    return figures
 
 
 def document_link(href, path, pages, revision, paths, urls):
     target = urlsplit(href)
     if target.scheme in {"https", "http", "mailto"}:
-        if ISSUE.fullmatch(href) and path in CHAPTERS:
+        if ISSUE.fullmatch(href) and path in CHAPTER_DOCS:
             urls.add(href)
         return href
     if target.scheme or target.netloc:
@@ -159,7 +202,7 @@ def document_link(href, path, pages, revision, paths, urls):
     if local.is_dir() and local / 'README.md' in pages:
         local /= 'README.md'
     if local == GUIDE / 'index.html':
-        return '#' + (target.fragment or 'walkthrough')
+        return '#' + (target.fragment or next(iter(CHAPTERS)))
     fragment = unquote(target.fragment)
     if local in pages:
         if local.parent == ROOT / 'docs/adr' and local.name[:4].isdigit():
@@ -173,15 +216,60 @@ def document_link(href, path, pages, revision, paths, urls):
     return f"{REPO}/{kind}/{revision}/{quote(relative)}" + ('#' + target.fragment if fragment else '')
 
 
-def chapter_html(path, pages, revision, viewers, paths, urls):
-    md = MarkdownIt("commonmark", {"html": False}).enable('table')
-    source = path.read_text(encoding="utf-8")
-    if path.suffix == '.edn':
+def diagram_paragraph(children, figures, path, pages):
+    """Keep adjacent diagrams together for comparison at wider reader sizes."""
+    images = [item for item in children if item.type == 'image']
+    if not images:
+        return None
+    if any(item.type not in {'image', 'softbreak'} for item in children):
+        raise ValueError(f'Put each diagram or comparison pair in its own paragraph in {path}')
+    drawings = []
+    for item in images:
+        asset = (path.parent / str(item.attrGet('src'))).resolve()
+        body = figures.pop(asset, None)
+        if body is None:
+            raise ValueError(f'Missing or repeated diagram {asset.name} in {path.relative_to(ROOT)}')
+        drawings.append(f'<figure id="{pages[asset]}" tabindex="-1">{body}</figure>')
+    if len(drawings) == 1:
+        return drawings[0]
+    return '<div class="diagram-pair">' + ''.join(drawings) + '</div>'
+
+
+def source_listing(path, paths):
+    if path == CASE_ARCHIVE:
+        if not is_zipfile(path):
+            raise ValueError(f'Invalid calculator run archive: {path}')
+        data = path.read_bytes()
+        encoded = base64.b64encode(data).decode('ascii')
+        return path.name, (f'<h2>{path.name}</h2><p>{len(data):,} bytes · SHA-256 '
+                           f'<code>{hashlib.sha256(data).hexdigest()}</code></p>'
+                           f'<a id="case-run-download" download="{path.name}" '
+                           f'href="data:application/zip;base64,{encoded}">Download {path.name}</a>')
+    # Shipped EDNs are implementation evidence. Other library listings are
+    # editable reader sources, embedded verbatim alongside the Markdown.
+    if (path.suffix == '.edn' and
+            (ROOT / 'examples' not in path.parents or path == ROOT / 'examples/calculator/review.graph.edn')):
         paths.add(path.relative_to(ROOT).as_posix())
-        return path.name, f'<h2>{escape(path.name)}</h2><pre tabindex="0"><code>{escape(source)}</code></pre>'
+    source = path.read_text(encoding='utf-8')
+    layout = ' class="long-lines"' if any(len(line) > 4096 for line in source.split('\n')) else ''
+    title = path.relative_to(CASE_DIR).as_posix() if CASE_DIR in path.parents else path.name
+    return title, (f'<h2>{escape(title)}</h2><pre{layout} tabindex="0">'
+                   f'<code class="language-{escape(path.suffix[1:])}">{escape(source, quote=False)}</code></pre>')
+
+
+def chapter_html(path, pages, revision, viewers, paths, urls, heading_offset=1):
+    if path.suffix != '.md':
+        return source_listing(path, paths)
+    md = MarkdownIt('commonmark', {'html': False}).enable('table')
+    source = path.read_text(encoding='utf-8')
     if source.startswith('---\n'):
         source = source.split('\n---\n', 1)[1]
     tokens = md.parse(source)
+    definition = CASE_DIR / 'plan.edn' if path == CASE_DIR / 'README.md' else path.with_suffix('.edn')
+    if path == CASE_DIR / 'README.md' or (path.parent == REVIEW_DIR and definition.is_file()):
+        edn = definition.read_text(encoding='utf-8')
+        if not any(token.type == 'fence' and token.content == edn for token in tokens):
+            raise ValueError(f'Update the full EDN listing in {path.name} to match {definition.name}')
     title = None
     anchors = set()
     for i, token in enumerate(tokens):
@@ -199,21 +287,21 @@ def chapter_html(path, pages, revision, viewers, paths, urls):
                 anchors.add(slug)
                 token.attrSet('id', pages[path] + '--' + slug)
                 token.attrSet('tabindex', '-1')
-            token.tag = f"h{min(int(token.tag[1:]) + 1, 6)}"
+            token.tag = f"h{min(int(token.tag[1:]) + heading_offset, 6)}"
         children = token.children or []
-        for link in children:
-            if link.type != "link_open":
-                continue
-            href = str(link.attrGet("href"))
-            local = (path.parent / href).resolve() if href.startswith('diagrams/') else None
-            if path == GUIDE / 'walkthrough.md' and local is not None and local in viewers:
-                if len(children) != 3 or tokens[i - 1].type != "paragraph_open":
-                    raise ValueError(f"Diagram must be a standalone Markdown link: {href}")
+        if token.type == 'inline':
+            drawing = diagram_paragraph(children, viewers, path, pages)
+            if drawing:
                 tokens[i - 1].hidden = tokens[i + 1].hidden = True
-                token.type, token.content = "html_block", viewers.pop(local)
-                token.children = None
-            else:
-                link.attrSet('href', document_link(href, path, pages, revision, paths, urls))
+                token.type, token.content, token.children = 'html_block', drawing, None
+                continue
+        for link in children:
+            if link.type == 'link_open':
+                href = str(link.attrGet('href'))
+                destination = document_link(href, path, pages, revision, paths, urls)
+                link.attrSet('href', destination)
+                if CASE_ARCHIVE in pages and destination == '#' + pages[CASE_ARCHIVE]:
+                    link.attrSet('data-case-download', '')
     body = md.renderer.render(tokens, md.options, {}).replace('<pre>', '<pre tabindex="0">')
     if not title:
         raise ValueError(f'Missing title in {path}')
@@ -236,24 +324,46 @@ def calculator_demo(paths):
     return f'<iframe class="calculator" title="Try the calculator" sandbox="allow-scripts allow-forms" srcdoc="{escape(html)}"></iframe>'
 
 
+def review_chapter(label, sources, documents, pages):
+    links, articles = [], []
+    for path in sources:
+        title, body = documents[path]
+        links.append(f'<li><a href="#{pages[path]}">{escape(title)}</a></li>')
+        articles.append(f'<article id="{pages[path]}" tabindex="-1">{body}</article>')
+    return (f'<h2>{escape(label)}</h2><nav aria-label="Review examples"><ul>{"".join(links)}</ul></nav>'
+            + ''.join(articles))
+
+
+def case_file_navigation(files, pages):
+    items = []
+    for path in files:
+        download = ' data-case-download' if path == CASE_ARCHIVE else ''
+        label = escape(path.relative_to(CASE_DIR).as_posix())
+        items.append(f'<li><a href="#{pages[path]}"{download}>{label}</a></li>')
+    return f'<nav aria-label="Calculator case files"><h3>Case files</h3><ul>{"".join(items)}</ul></nav>'
+
+
 def render(args):
     baseline = read_json(GUIDE / "baseline.json")
     revision = baseline["revision"]
     if not baseline["impact"].strip():
         raise ValueError("Record the overview impact or no-change rationale in baseline.json")
-    diagrams = read_json(DIAGRAMS / "index.json")
-    paths = {p for diagram in diagrams for p in diagram["sources"]}
+    manifest = read_json(GUIDE / 'content.json')
+    diagrams = {DIAGRAMS / item['file']: item for item in manifest['diagrams']}
+    diagrams.update({ROOT / item['file']: item for item in manifest['example_diagrams']})
+    paths = {p for diagram in diagrams.values() for p in diagram['sources']}
     urls = set()
-    viewers = {}
-    for diagram, html in diagram_viewers(diagrams):
-        title = escape(diagram["title"])
-        viewer = re.sub(r"[ \t]+(?=\n)", lambda m: m[0].replace(" ", "&#32;").replace("\t", "&#9;"), escape(html))
-        viewers[DIAGRAMS / diagram["file"]] = (
-            f'<figure><figcaption><strong>{title}</strong><p>{escape(diagram["summary"])}</p></figcaption>'
-            f'<iframe sandbox="allow-scripts" title="{title}" srcdoc="{viewer}"></iframe></figure>')
+    viewers = diagram_figures(diagrams)
     groups = library_pages()
-    pages = {p: chapter[0] for p, chapter in CHAPTERS.items()}
+    pages = dict(CHAPTER_DOCS)
     pages.update({p: doc_id(p) for group in groups.values() for p in group})
+    # A plain Markdown link to an SVG opens the drawing within its narrative.
+    # Existing walkthrough figure URLs stay valid in copied readers.
+    for asset, diagram in diagrams.items():
+        if asset.parent == DIAGRAMS:
+            pages[asset] = 'walkthrough--' + asset.stem
+        else:
+            pages[asset] = pages[ROOT / diagram['page']] + '--figure-' + asset.stem
     if len(set(pages.values())) != len(pages):
         raise ValueError('Duplicate chapter or document ID')
     tabs, panels = [], []
@@ -262,18 +372,30 @@ def render(args):
         tabs.append(f'<a id="tab-{key}" role="tab" aria-controls="{key}" href="#{key}">{escape(label)}</a>')
         panels.append(f'<section role="tabpanel" id="{key}" aria-labelledby="tab-{key}" tabindex="0">{body}</section>')
 
-    for path, (key, label) in CHAPTERS.items():
-        _, body = chapter_html(path, pages, revision, viewers, paths, urls)
+    documents = {path: chapter_html(path, pages, revision, viewers, paths, urls,
+                                    heading_offset=2 if path in REVIEW_GUIDES else 1)
+                 for path in pages if path not in diagrams}
+    for key, (label, sources) in CHAPTERS.items():
+        if key == 'process-memory':
+            body = review_chapter(label, sources, documents, pages)
+        else:
+            _, body = documents[sources[0]]
+        if key == 'calculator-case':
+            body += case_file_navigation(groups[CASE_GROUP], pages)
         panel(key, label, body)
     index, articles = [], []
-    for group, documents in groups.items():
+    for group, members in groups.items():
         items = []
-        for path in documents:
-            title, body = chapter_html(path, pages, revision, viewers, paths, urls)
+        for path in members:
             key = pages[path]
+            title, body = documents[path]
+            if group == CASE_GROUP:
+                title = path.relative_to(CASE_DIR).as_posix()
+            items.append(f'<li><a href="#{key}">{escape(title)}</a></li>')
+            if path in CHAPTER_DOCS:
+                continue
             if path == ROOT / 'examples/calculator/README.md':
                 body += calculator_demo(paths)
-            items.append(f'<li><a href="#{key}">{escape(title)}</a></li>')
             articles.append(f'<article class="library-page" id="{key}" tabindex="-1">'
                             f'<a href="#library">All documentation</a>{body}</article>')
         index.append(f'<section><h3>{escape(group)}</h3><ul>{"".join(items)}</ul></section>')

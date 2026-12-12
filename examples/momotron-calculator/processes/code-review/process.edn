@@ -1,0 +1,18 @@
+(pim {:format :pim/document :version 1 :role :definition :id "code-review"}
+  (namespace code-review {:app process}
+    (process code-review {:title "Independent calculator code review"}
+      (start begin)
+      (task review
+        {:title "Independent calculator code review"
+         :executor {:kind :agent
+                    :instructions "Review code-check independently after build. Work in packet.workspace. Read BRIEF.md, params.run.implementation (calculator.mjs) and params.run.tests (calculator.test.mjs). Use only Node built-ins. Create only the workspace report named by params.run.report (evidence/code-review.md), creating its parent if needed, and the runtime result JSON. Leave implementation, tests and documentation untouched.
+
+Hash the exact bytes of both source files with SHA-256 before review, for example with node:crypto and node:fs. Inspect the exported calculate(op, a, b), CLI parsing, argument counts, stream and exit handling, and whether tests exercise each interface. Run node --test calculator.test.mjs from the workspace and record its output and exit status. Continue independent checks even if the suite fails.
+
+Run a separate, reproducible Node probe from stdin using node --input-type=module, node:assert/strict and node:child_process.spawnSync. Import the real calculate and call the real CLI using process.execPath. Compute expectations independently of the implementation and supplied tests. Exercise both interfaces for add(-2.5, 4) = 1.5, sub(2, 5) = -3, mul(-1.5, -4) = 6, div(7, 2) = 3.5. Check API rejection for +0 and -0 divisors, unknown operations and nonfinite operands. For the CLI verify exit 0, numeric stdout and empty stderr on success. Check div by 0 and -0, unknown operation, invalid text, nonfinite input, missing and extra arguments. For each refusal verify nonzero exit, useful stderr, and no numeric success output. Collect each case even after a mismatch. Do not save a probe in the checkout.
+
+Write the two source digests, exact commands including probe source, expected and observed results, stdout/stderr and exit statuses, suite totals, and source-located review findings to the report. Give each finding a severity and give blocking findings a reproducible case and minimum fix. Missing inputs, failed suite, contract violations or incomplete required verification are blocking. Verify the finished report exists. At packet.result_path write a JSON object with status (succeeded or failed), summary and outputs.artifacts, an array containing the workspace-relative report path. Use failed for any blocker and name it in summary. Never repair the code, install dependencies, commit or publish."}
+         :accepts {:artifacts {:type :array :required true}}})
+      (end done)
+      (sequence-flow begin-review begin review)
+      (sequence-flow review-done review done))))

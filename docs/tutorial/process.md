@@ -1,8 +1,8 @@
 # Process and BPMN: route a reviewed draft
 
-The process app supports a BPMN subset with start and end events, tasks, sequence flows and exclusive gateways. Open [publication.edn](publication.edn) to see the two outgoing routes from `decision`. The reviewer supplies `outputs.route`. The gateway selects the corresponding flow when its occurrence completes.
+An orchestrator agent asks a reviewer agent whether a particular draft is ready to publish. The publication procedure uses a subset of Business Process Model and Notation (BPMN). Start and end events mark the boundaries, tasks describe work, sequence flows connect steps and an exclusive gateway chooses one route. In the definition, `decision` has two outgoing routes. The reviewer agent supplies `outputs.route`. When the orchestrator completes the gateway, PIM selects the corresponding flow. [Publication definition](publication.edn)
 
-Start at the checkout root. Instantiate the EDN process definition and freeze that instance into a fresh Ladybug store. `doc` commands take document paths. Subsequent `run` commands use the live store.
+Start at the checkout root. Instantiate the EDN process definition and freeze that instance into a fresh Ladybug store. `doc` commands take document paths. Subsequent `run` commands use the live store. Here you claim the review step as `reviewer` and supply a sample report that accepts the draft.
 
 ```bash
 source docs/tutorial/setup.sh ladybug
@@ -28,7 +28,7 @@ r complete "$publish"
 r show "$run" | jq -e '.data | .status == "completed" and any(.occurrences[]; .element == "publish/revise" and .status == "skipped")'
 ```
 
-Try the other path in a second run by sending `{"route":"revise"}`. Use `occurrence revise` after completing the gateway. A task's executor describes who should do the work. A worker actually performs it and reports the attempt using `run complete` or `run fail`. See [the calculator worker](../../examples/calculator/demo.py) for an executable example.
+Try the other path in a second run by sending `{"route":"revise"}`. Use `occurrence revise` after completing the gateway. The task's executor names the intended role. In an integration the orchestrator claims the available occurrence, sends the named draft and criteria to the worker agent, and collects the report. The worker can also be an external tool. The orchestrator records success with `run complete` or failure with `run fail`, then consults `run ready` again. [Executable calculator worker](../../examples/calculator/demo.py)
 
 Mount revisions of a process into a store that already holds other work. Each mount name prefixes its aliases, and each mount records the definition's content digest. A run of the first revision keeps its definition when a second revision is mounted. Repeating a mount returns the existing nodes. A different definition under an existing name is refused, and nothing is written.
 
@@ -44,7 +44,7 @@ r show "$first" | jq -e '.data | .status == "running" and .process_key == "publi
 p graph mounts | jq -e '[.data.mounts[].name] == ["publish-v1", "publish-v2"]'
 ```
 
-Bind callers to runs with `run invoke`. Each (plan, owner, hook, generation) gets exactly one run, with its definition digest and parameters pinned. The plan below has two epics, and each gets its own run of the same definition. Repeating a request returns the existing run. Changing its parameters is refused. `run invocations` and `run caller` look the binding up from either side.
+Bind callers to runs with `run invoke`. Each (plan, owner, hook, generation) gets exactly one run, with its definition digest and parameters pinned. The plan below has two epics, and each gets its own run of the same definition. Repeating a request returns the existing run. Changing its parameters is refused. After a restart the orchestrator can use `run invocations` to find the existing review from its owning epic, or `run caller` to trace the review back to the epic.
 
 ```bash
 printf '%s\n' '(pim {:format :pim/document :version 1 :role :definition :id "plan"}' \
@@ -79,7 +79,7 @@ jq -e '.error.code == "invalid_args" and (.error.message | contains("output_cont
 r complete "$o" --outputs '{"url":"https://example.test/post"}' | jq -e '.data.outcome | .outcome == "succeeded" and .outputs.url.value == "https://example.test/post"'
 ```
 
-Review until accepted without a cycle. [review-rounds.edn](review-rounds.edn) declares an article whose `review-loop` task allows three rounds by independent reviewers, and a one-step round process whose success end reports a `verdict`. `run repeat` reports each new revision of the subject. Each round is its own run. Use `run rounds OWNER --hook HOOK [--plan PLAN]` to inspect one plan's series. Pass `--plan` when the owner has no default plan. A reviewer cannot review their own revision. A revise verdict needs a new revision, and only a round on the latest revision can accept.
+Review until accepted without a cycle. [review-rounds.edn](review-rounds.edn) declares an article whose `review-loop` task allows three rounds by independent reviewers, and a one-step round process whose success end reports a `verdict`. `run repeat` reports each new revision of the subject. Each round is its own run. Use `run rounds OWNER --hook HOOK [--plan PLAN]` to inspect one plan's series. Pass `--plan` when the owner has no default plan. With independent review enabled, PIM checks the actor on the review claim against the actor that submitted the revision. In this example `editor` submits drafts and `alice` and `bob` identify reviewer agents. A revise verdict needs a new revision, and only a round on the latest revision can accept.
 
 ```bash
 p graph mount "$ROOT/docs/tutorial/review-rounds.edn" --as rv | jq -e '.data.status == "mounted"'

@@ -1,6 +1,6 @@
 # EDN file stores
 
-An `edn:` store keeps its journal in an EDN file beside your work. Each client reads the committed graph into memory. A write appends a command to the journal. You can export this graph to a single file, inspect it read-only and restore it to a fresh store.
+An orchestrator agent that resumes a release needs to know whether the release notes are finished and publication is ready. An `edn:` store keeps a journal on disk. Each client reads the committed graph into memory, and a write appends a command to the journal. In this exercise you claim and close the notes task, check that publication becomes eligible, then export, inspect and restore the graph.
 
 Start at the checkout root in a fresh Bash shell. The setup enters an empty directory outside Git. Run `init` without a store locator to create the default journal.
 

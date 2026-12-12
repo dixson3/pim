@@ -13,7 +13,7 @@ Save the following as `release.edn` in an empty directory. The examples use the 
     (node ship :task {:title "Publish" :status "open"})
     (edge needs-build :blocks ship build {:reason "Needs artifact"})
     (label ship "release")
-    (ref ship :path "release.md" {:role "checklist"})))
+    (ref ship "file:release.md" {:role "checklist"})))
 ```
 
 | Form | Meaning |
@@ -21,7 +21,7 @@ Save the following as `release.edn` in an empty directory. The examples use the 
 | `(node ALIAS :KIND PROPS?)` | Create a node. The bound app defines valid kinds, required properties and initial status. Set an initial status with `:status` in the property map. |
 | `(edge ALIAS :TYPE FROM TO PROPS?)` | Create a directed edge with its own alias and optional properties. Both endpoints resolve to node aliases. In the issue app, `:blocks ship build` means `ship` depends on `build`. |
 | `(label NODE "text")` | Add one string to the node’s label set. Repeat the form for different labels. |
-| `(ref NODE KIND "locator" OPTS?)` | Attach an external pointer, optionally with `{:role "text"}`. Built-in kinds include `:url`, `:path`, `:node`, `:commit`, `:blob`. Use `{:custom "ticket"}` for a custom kind. Even a `:node` ref stores a locator string. Use an edge when you need graph adjacency. |
+| `(ref NODE "locator" OPTS?)` | Attach a file path or a URI, optionally with `{:role "text"}`. In this example the checklist lives beside `release.edn`. The typed form `(ref NODE KIND "locator" OPTS?)` also accepts `:node`, `:commit`, `:blob` and custom kinds. Use an edge for graph adjacency. [File and URI references](forms.md#file-and-uri-references) |
 
 The issue app also supplies `(issue build {:title "Build"})` and `(depends-on needs-build ship build)` as shorthand for a task and its dependency. The compiler checks alias uniqueness, endpoints and app constraints. Props accept strings, keywords, booleans, integers, finite floats, `nil`, vectors and maps in the PIM EDN profile. Loader-managed node props `app` and `app_hash`, node labels beginning with `pim-alias:`, and the edge prop `pim-alias` carry identity or provenance. Leave them to the loader. [Definition vocabulary](../../crates/pim-document/src/vocab.rs) · [Value profile and reserved names](../../crates/pim-document/src/profile.rs)
 

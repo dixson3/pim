@@ -1,4 +1,4 @@
 {
-  "revision": "acdfbbdca29bc3a9a2ce8e3bb86a54b98b845bd9",
-  "impact": "Reframed the reader around the orchestrator, issue plans and repeatable processes. Reviewed dispatch, independent claims, bounded review rounds, owner hooks, cross-file references, external inference, provenance and store replay. The documentation library embeds the product guides and ADRs for local reading."
+  "revision": "30b6e6cfa219a0e6c59cd4f8fc285244f01003b1",
+  "impact": "Reviewed orchestrator and worker responsibilities, explicit human decisions, versioned Beads claims, and the calculator issue graph with repeated test-suite and code-review invocations. The reader includes the UML activity, narrative and complete EDN for each agent review procedure, including inline task instructions, field declarations, and retrieval of the assignment captured at run start."
 }

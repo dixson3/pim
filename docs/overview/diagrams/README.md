@@ -1,24 +1,26 @@
-# PIM overview diagrams
+# Overview and example diagrams
 
-The release example follows the `work` namespace in the issue tutorial. Select a node to read its role. The arrows show stored edge direction, including the `blocks` edges from Publish draft to its prerequisites. The publication example follows the `accept` branch of `reviews/publish`. Its lanes distinguish the reusable template, PIM operations and the worker that performs each task.
+Open any generated SVG directly in a browser. Each has a visible title, a caption explaining how to read the figure, an accessible image name and a full text description. The walkthrough issue and process figures use corresponding rows. Issue arrows point up to prerequisites. Process arrows follow sequence flows. The UML activities use a filled initial circle, rounded actions, decision diamonds with bracketed guards, open arrowheads and ringed activity finals.
 
-## Embed
+## Reader integration
 
-Read `index.json` in order. Each `file` is a complete offline HTML viewer relative to this directory. Assign its UTF-8 contents to `iframe.srcdoc`, use `sandbox="allow-scripts"`, and set the iframe title from `title`. The `summary` field is the text equivalent for readers who skip the interactive diagram. Each `candidate` is the editable native Archify JSON. Its elements carry line-level `sources` at `meta.repository.revision`. The manifest lists their distinct repository-relative paths for the overview pin check.
+Read both arrays in [content.json](../content.json).
 
-## Rebuild and verify
+- The four `diagrams` records are in walkthrough order. Resolve their `file` basenames against `docs/overview/diagrams/`. Keep the issue and process figures side by side when space permits and stack them on narrow screens.
+- The four `example_diagrams` records carry repository-relative `file` and `page` paths. Resolve each Markdown image against its source page, match the resulting SVG path to `file`, and render the figure in its `page` chapter. Resolve links from other chapters to that figure’s anchor.
+- Each figure uses `title` and `summary` as its visible caption. Inline the SVG and place its `description` paragraphs in a keyboard-operable details element labelled “Read the diagram in words”. Escape metadata as text. The SVG scales to its container with its aspect ratio intact.
+- The eight asset files have disjoint IDs, including the two depictions of plan review. If a page inlines one file more than once, prefix the SVG IDs and all references (`aria-labelledby`, `aria-describedby`, and `url(#…)`) per occurrence. Give each figure wrapper its own anchor.
+- `sources` contains commit-pinned app definitions and ADRs. `fixtures` contains working-tree example definitions and the calculator driver.
 
-From the checkout root, run either command with the Archify 3.3.5 skill and Google Chrome installed. `ARCHIFY_HOME` can point to an alternative installation of the same skill version. The default is `~/.agents/skills/archify`. The verification environment used Node 24.21.0, Chrome 159.0.8154.59, uv 0.13.13, Python 3.14.10 and Playwright 1.66.0. uv resolves the script's pinned Playwright dependency. Readers need only a browser.
+## Rebuild and check
 
 ```sh
 uv run docs/overview/diagrams/verify.py --build
 uv run docs/overview/diagrams/verify.py
 ```
 
-`--build` refreshes the HTML files and `receipt.json` after both candidates pass. The second command rebuilds in a temporary directory, compares the output byte for byte, checks that each cited file still matches the pinned Git revision, and compares the receipt. Both commands run Archify's showcase validation, delivery, strict artifact check and browser check. They also scan the generated HTML for local paths and exercise each viewer inside a sandboxed offline `srcdoc` frame, checking node visibility, keyboard selection, theme switching, runtime errors and external resource requests.
+The generator reads the review nodes, executor roles, guarded flows and layout order from the three review EDNs. The issue view adds two possible correction tickets to the six-ticket approval fixture. The calculator view reads epic membership and prerequisites from `calculator-plan.edn` and checks the two guarded tasks against the mounts, seals and named invocations in `plan_demo.py`.
 
-After Archify finalizes each viewer, the build changes the interactive SVG's accessible role from `img` to `group` so screen readers can reach its named node buttons. The portable receipt hashes the delivered bytes after that adjustment. The overview browser test audits those bytes with axe-core.
+The verifier uses the Python standard library. It compares the reconstructed SVGs and receipt byte for byte, checks the graph topology and UML symbols, and resolves accessibility and marker references across the eight figures. Run the reader’s browser verifier after assembling the chapters.
 
-## Portable receipt
-
-Validate `archify_version` against the renderer version. Match `diagrams[].candidate` and `file` to the manifest filenames. Recompute `candidate_sha256` and `file_sha256` over the exact file bytes and compare `bytes` to the HTML file length. Require `pass` for `checks.validate`, `deliver`, `check`, `browser-check`, `offline_srcdoc` and `portable_paths`. The build keeps Archify's machine-specific receipts in its temporary directory.
+`receipt.json` uses version `2`. `content_sha256` covers the exact manifest bytes. Each `sha256` key matches the corresponding manifest `file`. `fixture_sha256` keys are repository-relative paths, including the calculator driver. Rebuild the receipt after an input changes.

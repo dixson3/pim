@@ -1,6 +1,6 @@
 # Guidance: trace a rule to its evidence
 
-Start at the checkout root. Use two namespaces in the same store. The provenance app records the claim and the guidance app records which rule currently applies to this repository.
+Before dispatching a release check, an orchestrator agent can give the worker the current testing rule and the evidence behind it. Start at the checkout root and use two namespaces in one store. The provenance app records why manual arithmetic checks missed a regression. The guidance app records which release rule now applies to the repository.
 
 ```bash
 source docs/tutorial/setup.sh
@@ -17,7 +17,7 @@ rule=$(g remember 'Run arithmetic tests before release' --scope repo --strength 
 g ref add "$rule" --kind node --target "$claim" --role rationale
 ```
 
-Recall the active rules, check the replaced rule's status and follow the rationale reference to its source namespace. The reference stores the full claim ID.
+Use `recall` to find the rule to give the worker. Check the replaced rule's status and follow the `rationale` reference into the facts namespace to read the supporting claim. The reference stores the full claim ID.
 
 ```bash
 g recall --scope repo

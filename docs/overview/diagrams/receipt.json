@@ -1,35 +1,23 @@
 {
-  "archify_version": "3.3.5",
-  "diagrams": [
-    {
-      "candidate": "issue-graph.json",
-      "candidate_sha256": "7a9eeea73813838aad60b123d5f39b69b3fe330b8f3bf25e60b9f9a3e01b4dfd",
-      "file": "issue-graph.html",
-      "file_sha256": "424abfb05725487dd2d34d39d2b206f92036e23db629d953f10a90a99c5c0415",
-      "bytes": 939388,
-      "checks": {
-        "validate": "pass",
-        "deliver": "pass",
-        "check": "pass",
-        "browser-check": "pass",
-        "offline_srcdoc": "pass",
-        "portable_paths": "pass"
-      }
-    },
-    {
-      "candidate": "publication-run.json",
-      "candidate_sha256": "10ebe778e38faa8ce6e57a9a81571d965dfc445811050e3484f35a4e6deaad64",
-      "file": "publication-run.html",
-      "file_sha256": "ff4dc09bdcbc8266f4c1d3554a9df32b65063aad3fdd7d8f19b3793b36649fa3",
-      "bytes": 936674,
-      "checks": {
-        "validate": "pass",
-        "deliver": "pass",
-        "check": "pass",
-        "browser-check": "pass",
-        "offline_srcdoc": "pass",
-        "portable_paths": "pass"
-      }
-    }
-  ]
+  "version": 2,
+  "content_sha256": "0cb5c5f89232fa8f68a437f26531f362656dc2f261360ede515e9e4ad5e1e0b1",
+  "sha256": {
+    "review-landscape.svg": "c2aa9a1ae4cc9b19edaf7963e5205c5e2dd5f7ac79c73409ade7f15e504d718d",
+    "plan-activity.svg": "47ee436701a5363bdb83730770ffa7538efd83463d986b786250ce0d361fd025",
+    "issue-dag.svg": "81bef0cde6c0fc0c2906d6220daa2a1d00503b8e8eb0a56c5fb2a83f27aeb866",
+    "process-dag.svg": "9e20dd173cffacf53fc4edf3d16741f0c38da59f26f2eb4656979774e0979a74",
+    "examples/review-processes/plan-review.svg": "2e54ee589e3c632f4b75db0be31fe6556ff98723f08a166031412e42949392a9",
+    "examples/review-processes/code-review.svg": "6c7594a89f7121d023f0817dc7f7455beaccc481b0d19f85c5d76b45da442048",
+    "examples/review-processes/prosevoice.svg": "7965c9a928a6ce318fca5b45cf9c3554d0d1de2991c015482d908e3a3d985fab",
+    "examples/calculator/calculator-plan.svg": "cc0fcda9f35d424542cbef0fe5601b0d8735aa6a9b285c06ba1cf5481307f7d4"
+  },
+  "fixture_sha256": {
+    "examples/calculator/calculator-plan.edn": "3196683f2f4a2af31deb8c0f69dd2c6eee9a180d1779f2c52a2f119acaf03165",
+    "examples/calculator/plan_demo.py": "c7affd1318b96ff53b90f55e07eb293134fa99bd01dc634997802098bf44c6a9",
+    "examples/calculator/test-suite.edn": "2d6978c528fc2636c0cfc3332c16f25dff42e1ad0488114c9b763ae6058a5a1b",
+    "examples/review-processes/code-review.edn": "a6d0f0ea7cd6aa4c64b573663813883ffb99058dfde85d6773e9e22bafb36898",
+    "examples/review-processes/plan-issues.edn": "a8bf6bebd7ddd5b0a3dedeb0249de4369bb834ec85ad78a1953fe3b48473e43e",
+    "examples/review-processes/plan-review.edn": "8a45e5bf7732a30b266b87e2e6a8730d11c0d538a652eca94e113cb038987c2c",
+    "examples/review-processes/prosevoice.edn": "0048e0b0ed71228e09b319cbf5b7d0eac30d0f6f3460a180bfc441baeb8d48d7"
+  }
 }

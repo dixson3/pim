@@ -1,0 +1,15 @@
+{
+ "outputs": {
+  "findings": [
+   {
+    "disposition": "open",
+    "severity": "nonblocking",
+    "subject": "readme-check",
+    "text": "Record the README and calculator digests in the README review report alongside the example results. This would let the closer verify which files produced those results if either file changes after review."
+   }
+  ],
+  "verdict": "accept"
+ },
+ "status": "succeeded",
+ "summary": "Accept revision 2. Both reviews depend on the completed build and can run independently. The arithmetic and refusal probes cover the stated calculator behavior, and delivery requires passing reviews of the corrected files after a failure."
+}

@@ -1,0 +1,14 @@
+{
+ "ack": {
+  "attempt": "03f08924a2794b3d5603f6135eaa027c072848c804319b2e73fb8ce1979551fe",
+  "element": "code-review#code-review/review",
+  "kind": "complete",
+  "n": 1,
+  "occurrence": "e029cbe7011bc58d819fa4a5e59d9448d7db9747fc8ed12471fcfe4b4d5d3464",
+  "result_sha256": "4cb8c80e34a69f1be317930ea5671f3a752953f0ac8319103118bc90d9a414e9",
+  "run": "0fd80a2a2cc30d04447d6124654e8d029ab22eb92a730c8716d72ae725789e7a"
+ },
+ "acked_at": "2026-12-12T19:07:15+00:00",
+ "kind": "complete",
+ "replayed": false
+}

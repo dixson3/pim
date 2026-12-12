@@ -1,0 +1,21 @@
+{
+ "outputs": {
+  "findings": [
+   {
+    "detail": "An independent check could show that division by zero exits successfully. A report documenting that failure still satisfies code-check's stated acceptance, and delivery requires only that the issues close. Require a passing review of the delivered files. If a required check fails, keep delivery open, correct the affected files, and rerun the affected checks before closure.",
+    "disposition": "open",
+    "severity": "blocking",
+    "subject": "delivery and code-check acceptance"
+   },
+   {
+    "detail": "A single successful CLI call and a single failed call can satisfy the stated CLI test criterion while leaving several explicit rejection rules unchecked. Require tests for each named rejection, including missing and extra arguments, and assert the exit status and output stream for each case.",
+    "disposition": "open",
+    "severity": "nonblocking",
+    "subject": "build acceptance for calculator.test.mjs"
+   }
+  ],
+  "verdict": "revise"
+ },
+ "status": "succeeded",
+ "summary": "Revision 1, identified by the packet as f11f1a64bebd39791b7486ddbb9b80bfcd036e9ac8fe2c486ce550b9727ff988, needs revision. The delivery criteria allow closure with a known calculator defect. The raw UTF-8 SHA-256 of the embedded plan is dad416cb9511e7629fcd5c255e221af4b111fe73afa4d8aa5b809bb08f248e85. The packet does not specify how it derives the revision digest."
+}

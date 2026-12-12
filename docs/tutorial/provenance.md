@@ -1,6 +1,6 @@
 # Provenance: review a claim against its evidence
 
-Start at the checkout root. Record where an observation came from, then attach it to a claim. `id` extracts the created node's full ID from the CLI JSON envelope.
+When a test worker reports that six plus three returned nine, the orchestrator agent can link the claim about addition to the run that supplied the observation and to the evidence supporting the claim. A reviewer agent can then trace the result back to its source. Start at the checkout root. The helper `id` extracts the new record's full ID from the CLI's JSON response.
 
 ```bash
 source docs/tutorial/setup.sh
@@ -23,4 +23,4 @@ f node update "$claim" --status accepted
 f node show "$claim" | jq -e '.data.node.props.status == "accepted"'
 ```
 
-The [calculator review](../../examples/calculator/README.md) records a real test worker's results as evidence and attaches a reference to the exact successful process attempt.
+In the calculator example the orchestrator records the test worker's results as evidence and attaches a reference to the exact successful process attempt. [Calculator review](../../examples/calculator/README.md)

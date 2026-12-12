@@ -1,0 +1,61 @@
+(pim {:format :pim/document :version 1 :role :definition
+      :id "calculator"}
+  (namespace work {:app issue}
+    (epic delivery
+      {:title "Deliver an auditable command-line calculator"
+       :acceptance "Close delivery only after the reviewed implementation
+passes all arithmetic and refusal probes, the README commands match
+it, and both review reports record no unresolved blocker. A failed
+review blocks closure. Fix the candidate, then obtain passing reviews
+for the corrected files before accepting delivery."})
+    (issue build
+      {:title "Implement and document the four-operation calculator"
+       :description "Implement calculator.mjs, calculator.test.mjs
+and README.md from BRIEF.md using only Node's standard library.
+Export calculate(op, a, b) and provide node calculator.mjs OP A B.
+Support add, sub, mul and div for finite numeric inputs. calculate
+throws an Error for a zero divisor (including -0), unknown op,
+missing, extra, nonnumeric or nonfinite operands, or nonfinite result.
+Parse signed decimal CLI operands, then use the same public function.
+Reject empty input, nondecimal text and trailing junk. Return numeric
+results on stdout. Return useful
+errors on stderr with a failing exit code."
+       :acceptance "Use node --test calculator.test.mjs. Test all four
+operations and signed decimals. Call calculate directly and require
+assert.throws for zero and negative-zero divisors, unknown operations,
+missing and extra arguments, strings, NaN, Infinity and overflow.
+For zero divisors, unknown operations, invalid operands, too few
+arguments, extra arguments and overflow, assert a nonzero CLI exit, useful stderr and
+no numeric output. README shows one success and one refusal."
+       :params {:deliverables ["calculator.mjs" "calculator.test.mjs"
+                               "README.md"]
+                :brief "Read BRIEF.md. Create the three deliverables,
+run tests and return their paths as artifacts. Follow the stricter
+API and CLI acceptance criteria on this issue."}})
+    (issue code-check
+      {:title "Independently review the calculator implementation"
+       :process "code-review"
+       :params {:implementation "calculator.mjs"
+                :tests "calculator.test.mjs"
+                :report "evidence/code-review.md"}
+       :acceptance "Require a passing test suite and independent
+probes of arithmetic and refusals on the same digests. Probe the API
+directly for thrown errors, and the CLI separately for exit and streams.
+Include zero divisors, invalid operands and unknown operations on both.
+Record evidence.
+If a probe fails, fail the review and keep delivery open. A corrected
+candidate needs a passing recheck before closure."})
+    (issue readme-check
+      {:title "Run the explanatory prosevoice review on the README"
+       :process "prosevoice"
+       :params {:document "README.md" :report "evidence/readme-review.md"
+                :evidence "Record SHA-256 of both README.md and
+calculator.mjs beside the executed example results. Rerun the review
+if either digest changes before closure."}
+       :acceptance "Record both file digests, rerun the examples for
+those bytes, and cite actual prosevoice outputs and project guidance."})
+    (contains i-build delivery build)
+    (contains i-code delivery code-check)
+    (contains i-prose delivery readme-check)
+    (depends-on code-needs-build code-check build)
+    (depends-on readme-needs-build readme-check build)))

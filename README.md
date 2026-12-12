@@ -1,17 +1,20 @@
 # pim
 
-PIM is graph-based memory for an orchestrator agent. Suppose an implementation plan says to change a function, run its tests, and ask a reviewer whether to release it. Running the tests is mechanical. Deciding whether the change meets the intent takes judgment. PIM gives both steps a place in the same plan. It records which work is eligible, who claimed it, what they returned, and which step those results allow next. The orchestrator dispatches the work.
+An orchestrator agent assigns a calculator change to a coding agent. A test agent reports three passes. Before the orchestrator can close the job, it needs to know which code revision was tested, whether that same revision passed review, and whether the release still needs a human decision.
 
-**Open the [PIM documentation](docs/overview/index.html) locally in a browser.** Start with the illustrated walkthrough, then follow the architecture, tutorials and reference in the same offline reader.
+PIM keeps those answers between agent sessions. The orchestrator uses PIM to discover eligible work, claim it for a worker and connect the result to the job that requested it. A successor agent can open the store and resume from the last recorded handoff.
 
-PIM grew out of using Beads to work through issues grouped into epics. Its design keeps that way of working and makes the rules for it an application on a general graph. An orchestrator can embed PIM through Python or Node and use two execution models in one store. [Beads](https://github.com/gastownhall/beads)
+**[Open the illustrated guide](docs/overview/index.html)** in a browser. The single file works offline. It follows agents reviewing a calculator plan, then shows how the orchestrator attaches recurring test and review procedures to implementation work.
 
-- **Execute a plan.** An epic groups issues. Dependencies and gates determine which tasks are eligible. The orchestrator reads `pim ready`, claims a task, then sends it to a worker. Agents can claim independent tasks while a gated task waits for a check or approval. [Issue tutorial](docs/tutorial/issues.md)
-- **Execute a process.** A reusable definition describes steps and routes. Each run has its own occurrences and attempts. `pim run ready RUN` shows which occurrences a worker can claim. A worker reports an outcome, and an exclusive gateway can use it to select the next step. Today's process profile supports acyclic flows, bounded retries and repeated child review runs. [Process tutorial](docs/tutorial/process.md)
+## Pick a starting point
 
-The two models compose. An issue can require a successful run of a test process before it closes. A claim in the provenance app can link a release decision to the test evidence a reviewer used. Later, another agent can follow those links and see why the release proceeded. [Completion guards](docs/adr/0019-completion-guards.md) · [Calculator release example](examples/calculator/README.md)
+- **Follow a handoff.** Start with the planner agent’s draft. See what each reviewer agent receives, what it reports and when the orchestrator waits for human approval. [Walkthrough](docs/overview/walkthrough.md)
+- **Build the calculator.** Trace an implementation issue to its test and code-review runs, then try the calculator against its requirements. [Calculator example](examples/calculator/README.md)
+- **Run a review.** Each example pairs an agent workflow with a UML activity diagram, its complete EDN definition and three executable outcomes. [Plan review](examples/review-processes/plan-review.md) · [Code review](examples/review-processes/code-review.md) · [Prosevoice](examples/review-processes/prosevoice.md)
 
-## Start an issue tracker
+Beads inspired PIM’s issue tracking. Today Beads can be embedded in Go and can atomically claim the next ready issue. PIM connects tickets to reusable review procedures and the evidence behind a decision. [Beads comparison](docs/overview/beads.md) · [Architecture](docs/architecture.md)
+
+## Give the orchestrator its first issue
 
 Install from the repository root with the pinned Rust toolchain. The build selects the LadybugDB native library for macOS arm64 or Linux x86_64. On Linux, install the system OpenSSL 3 libraries (`libssl.so.3` and `libcrypto.so.3`) before building and running PIM.
 
@@ -23,7 +26,7 @@ pim --json create 'Implement addition' --priority p1
 pim --json ready
 ```
 
-Copy `data.node.id` from the response to `create`, then run `pim --json claim <id>`. `ready` lists candidates and `claim` records the assignment. `pim --json prime` shows the namespace binding and the commands it supports.
+An orchestrator reads `data.node.id` from the `create` response and uses `pim --json claim <id>` to take the job. `ready` lists candidates and `claim` records the assignment. `pim --json prime` tells an agent which app it is using and which commands it can call.
 
 ## Apps
 

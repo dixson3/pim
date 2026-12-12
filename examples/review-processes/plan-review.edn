@@ -1,0 +1,336 @@
+(pim
+  {:format :pim/document :version 1 :role :definition :id "plan-review"}
+  (namespace reviews {:app process}
+    (process plan-review
+      {:title
+        "Agents review one plan revision for an operator decision"}
+      (start begin)
+
+      (task draft
+        {:title
+          "Planner agent identifies the plan revision, objective,
+          dependencies and measurable acceptance criteria"
+         :executor {:kind :agent :role "planner"}
+         :instructions
+          "Prepare the exact candidate the reviewers will read. Give
+          each work item a stable label, name its prerequisites, and tie
+          its proposed result to an observable acceptance check from the
+          review brief. For a resubmission, open the supplied
+          replacement and check its correspondence to the prior
+          dispositions. Freeze the candidate under a retrievable
+          revision ID before handing it to the reviewer."
+         :inputs
+          {:review_brief
+            {:type :string :required true
+             :description
+              "Host reference to the operator's objective, scope,
+              constraints and required gates."}
+           :candidate_plan
+            {:type :string :required true
+             :description
+              "Host reference to the proposed plan, or the
+              replacement_revision from the previous run."}
+           :prior_disposition
+            {:type :string :required false
+             :description
+              "Previous correction or rework disposition for a
+              resubmission, including finding IDs and changed items."}}
+         :outputs
+          {:revision
+            {:type :string :required true
+             :description
+              "Immutable reference to the exact plan under review,
+              including labeled items, dependencies and acceptance
+              checks."}}})
+
+      (task review
+        {:title
+          "Reviewer agent assesses whether the steps can meet the
+          objective and cites blocking gaps by plan item"
+         :executor {:kind :agent :role "reviewer"}
+         :instructions
+          "Trace the brief from each requested outcome through its
+          proposed work items to the evidence of completion. Follow the
+          dependencies as an implementer would. Where the steps could
+          all succeed while the objective still fails, give the
+          counterexample and the check or change needed. Record findings
+          with distinct IDs, severity, item references and rationale.
+          Record the checks examined even if you find no gaps."
+         :inputs
+          {:review_brief
+            {:type :string :required true
+             :description
+              "Host reference to the operator's objective, scope,
+              constraints and required gates."}
+           :revision
+            {:type :string :required true
+             :description
+              "Immutable plan reference recorded by draft."}}
+         :outputs
+          {:review_findings
+            {:type :string :required true
+             :description
+              "Reference to the substantive review for this
+              revision, with item-level findings and explicit
+              coverage."}}})
+
+      (task conformance
+        {:title
+          "Conformance reviewer agent checks scope coverage, dependency
+          order, required gates and testable acceptance criteria"
+         :executor {:kind :agent :role "conformance-reviewer"}
+         :instructions
+          "Check each scoped requirement against a labeled item, verify
+          prerequisite order and required gates, and confirm that each
+          acceptance criterion specifies observable evidence. Reconcile
+          the substantive review with those checks. Record each check
+          and its evidence, identifying structural gaps by finding ID
+          and item. Select revise when a required check fails or lacks
+          evidence. Select pass when all required checks are supported
+          and carry any outstanding substantive findings forward to the
+          operator."
+         :inputs
+          {:review_brief
+            {:type :string :required true
+             :description
+              "Host reference defining scope, constraints and required
+              gates."}
+           :revision
+            {:type :string :required true
+             :description "Immutable plan reference recorded by draft."}
+           :review_findings
+            {:type :string :required true
+             :description
+              "Reference to the substantive review produced by review
+              for this revision."}}
+         :outputs
+          {:route
+            {:type :string :required true
+             :description "Conformance gate choice, pass or revise."}
+           :conformance_report
+            {:type :string :required true
+             :description
+              "Reference to the revision-specific checks, evidence,
+              open finding IDs and reasons for the route."}}})
+
+      (exclusive-gateway conformance-gate
+        {:title "Is this plan ready for independent challenge?"
+         :outcomes [:pass :revise]
+         :default :revise})
+
+      (task correct
+        {:title
+          "Planner agent corrects the plan structure and records the
+          replacement plan revision"
+         :executor {:kind :agent :role "planner"}
+         :instructions
+          "Read the failed checks alongside the substantive findings.
+          Amend the cited items so that a reviewer can verify each
+          missing prerequisite, gate or acceptance check against the
+          brief. Save the amended plan under a new immutable reference.
+          Record each finding ID, its disposition, the replacement item
+          and evidence for the change, or the reason it remains open.
+          Supply both artifacts for a fresh review."
+         :inputs
+          {:review_brief
+            {:type :string :required true
+             :description
+              "Host reference to the requirements governing the
+              correction."}
+           :revision
+            {:type :string :required true
+             :description
+              "Draft reference for the revision that failed
+              conformance."}
+           :review_findings
+            {:type :string :required true
+             :description
+              "Reference to the substantive review of that plan."}
+           :conformance_report
+            {:type :string :required true
+             :description
+              "Reference to the failed checks and their plan item
+              evidence."}}
+         :outputs
+          {:replacement_revision
+            {:type :string :required true
+             :description
+              "Immutable amended plan reference for the next draft's
+              candidate_plan."}
+           :disposition
+            {:type :string :required true
+             :description
+              "Reference to the change record linking both revisions
+              and reconciling review and conformance findings for
+              the next draft."}}})
+
+      (end incomplete {:result :exception})
+
+      (task red-team
+        {:title
+          "Independent reader agent checks the plan for conflicting
+          criteria, hidden assumptions and missing failure paths"
+         :executor {:kind :agent :role "independent-reader"}
+         :instructions
+          "Read the exact plan and brief in a fresh context. Try to
+          construct a sequence of events in which two items conflict, a
+          prerequisite is unavailable, or a failure prevents recovery.
+          Work through the predicted behavior using the cited items and
+          criteria. Give each finding a distinct ID, severity, concrete
+          counterexample and evidence that would resolve it. If no
+          counterexample holds, record the scenarios examined."
+         :inputs
+          {:review_brief
+            {:type :string :required true
+             :description
+              "Host reference to the same objective, constraints and
+              required gates the plan must satisfy."}
+           :revision
+            {:type :string :required true
+             :description
+              "Draft reference to the exact plan, including its
+              acceptance criteria."}}
+         :outputs
+          {:challenge_report
+            {:type :string :required true
+             :description
+              "Reference to the independent scenarios and findings
+              for this revision, for the operator's decision."}}})
+
+      (task decision
+        {:title
+          "Human operator decides whether to approve this plan revision
+          and records finding dispositions"
+         :executor {:kind :human :role "operator"}
+         :instructions
+          "Decide whether you authorize implementation of the identified
+          revision. Inspect the plan against the brief and consider
+          findings from all three reports. Record a disposition and
+          reason for every finding ID, including any accepted risk or
+          deferred suggestion. Choose approve if you authorize this
+          revision as written. Choose revise if it needs changes and
+          specify what evidence would satisfy each requested change.
+          Record your identity, revision and choice with those
+          dispositions."
+         :inputs
+          {:review_brief
+            {:type :string :required true
+             :description
+              "Host reference to the operator's objective and
+              requirements."}
+           :revision
+            {:type :string :required true
+             :description
+              "Draft reference identifying the candidate for this
+              decision."}
+           :review_findings
+            {:type :string :required true
+             :description
+              "Reference to the substantive review and its item-level
+              findings."}
+           :conformance_report
+            {:type :string :required true
+             :description
+              "Reference to the conformance checks, evidence and
+              outstanding findings."}
+           :challenge_report
+            {:type :string :required true
+             :description
+              "Reference to the independent reader's scenarios and
+              findings."}}
+         :outputs
+          {:route
+            {:type :string :required true
+             :description
+              "Operator's decision gate choice, approve or revise."}
+           :decision_record
+            {:type :string :required true
+             :description
+              "Immutable reference to the operator's decision,
+              revision, finding dispositions and any required
+              changes."}}})
+
+      (exclusive-gateway decision-gate
+        {:title "Is this revision approved?"
+         :outcomes [:approve :revise]
+         :default :revise})
+
+      (task rework
+        {:title
+          "Planner agent revises the plan and records a disposition for
+          each finding against the new revision"
+         :executor {:kind :agent :role "planner"}
+         :instructions
+          "Use the operator's recorded decision to identify the required
+          changes. Compare the cited evidence in the three reports with
+          the affected plan items. Amend the plan to meet the operator's
+          criteria and publish a new immutable revision. Map every
+          finding ID to the operator's disposition and the replacement
+          item or reason for deferral. Identify anything still
+          unresolved so the next reviewers can test it."
+         :inputs
+          {:review_brief
+            {:type :string :required true
+             :description
+              "Host reference to the requirements that still govern the
+              amended plan."}
+           :revision
+            {:type :string :required true
+             :description
+              "Draft reference identifying the plan the operator asked
+              to revise."}
+           :review_findings
+            {:type :string :required true
+             :description
+              "Reference to the substantive findings considered in the
+              decision."}
+           :conformance_report
+            {:type :string :required true
+             :description
+              "Reference to the conformance evidence considered in the
+              decision."}
+           :challenge_report
+            {:type :string :required true
+             :description
+              "Reference to the independent findings considered in the
+              decision."}
+           :decision_record
+            {:type :string :required true
+             :description
+              "Reference to the operator's dispositions, required
+              changes and evidence requested."}}
+         :outputs
+          {:replacement_revision
+            {:type :string :required true
+             :description
+              "Immutable amended plan reference for the next draft's
+              candidate_plan."}
+           :disposition
+            {:type :string :required true
+             :description
+              "Reference to the change record linking the old and
+              replacement revisions, decision and per-finding
+              responses."}}})
+
+      (end approved
+        {:outputs
+          {:revision {:type :string :from :draft}
+           :decision_record {:type :string :from :decision}}})
+
+      (end revision-required {:result :exception})
+      (sequence-flow start-draft begin draft)
+      (sequence-flow review-draft draft review)
+      (sequence-flow check-plan review conformance)
+      (sequence-flow route-check conformance conformance-gate)
+      (sequence-flow open-challenge conformance-gate red-team
+        {:outcome :pass})
+      (sequence-flow correct-gaps conformance-gate correct
+        {:outcome :revise})
+      (sequence-flow repeat-check correct incomplete)
+      (sequence-flow collect-findings red-team decision)
+      (sequence-flow route-decision decision decision-gate)
+      (sequence-flow accept-revision decision-gate approved
+        {:outcome :approve})
+      (sequence-flow address-findings decision-gate rework
+        {:outcome :revise})
+      (sequence-flow request-review rework revision-required))))

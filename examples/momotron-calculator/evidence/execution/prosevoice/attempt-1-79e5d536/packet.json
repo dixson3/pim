@@ -1,0 +1,68 @@
+{
+ "accepts": {
+  "artifacts": {
+   "required": true,
+   "type": "array"
+  }
+ },
+ "actor": "worker",
+ "attempt": "79e5d53687d89f760fa02251e24567879158b3ca7e32bb39c93f66c4eeee0f77",
+ "description": null,
+ "element": "prosevoice#prosevoice/review",
+ "instructions": {
+  "sha256": "552813beaefa0235dbd3b4a519ecab8573e27510b79e03fea6dcabfcc7c67854",
+  "text": "Review readme-check after build in packet.workspace. Read the existing document from params.run.document (README.md) and BRIEF.md. Use params.run.report (evidence/readme-review.md) as the only workspace output, creating its parent if needed. Leave README, code, guidance and configuration untouched. Record the README SHA-256. This is a report-only explanatory review for the supplied project audience.\n\nRead the installed $HOME/.agents/skills/prosevoice/SKILL.md. From the workspace define pv() { env -u VIRTUAL_ENV uv run --script \"$HOME/.agents/skills/prosevoice/scripts/prosevoice.py\" \"$@\"; }. Use the real helper, without installing dependencies or invoking setup, apply, or export commands. Run pv check --project . first. Require data.ready and verify data.guidance resolves VOICE.md and AUDIENCE.md to the operator's project files under .prosevoice in this workspace. Read both resolved files in full. If guidance is missing or resolves outside the project, record the blocker and do not substitute user defaults or invent an editorial assessment.\n\nRun pv lint README.md --project . (use --dialect if the voice specifies one), pv premise README.md --project ., and pv ready README.md --project . independently. Preserve the exact commands, actual stdout JSON, stderr and numeric exit status for each of the four invocations in the report, including any failures. Identify the actual premise fingerprint, lint findings or explicit Harper skip, and ready diagnostics and limitations. Treat unavailable optional Harper as a recorded skip with manual copy-editing. Report failed checks, invalid invocations or unavailable required tools accurately.\n\nCheck every documented calculator invocation with the actual CLI. Pass its arguments to node calculator.mjs directly without evaluating arbitrary README shell text. For success compare numeric stdout and status to the example. For refusals verify nonzero exit and useful stderr. Run at least one valid signed decimal example and one zero-divisor refusal even if the README omits either. Record exact command, expected outcome, actual stdout, stderr and status separately. Flag missing success/refusal documentation, misleading examples and undocumented differences.\n\nApply the explanatory lean review: cite concrete guidance from both files and README locations. Assess voice, readability for a Node terminal user, operation names at first use, command/output distinction, error diagnosis, grammar and copy-editing. Fact-check each behavioral claim against source and observed commands; explain where each load-bearing claim can be reproduced. Record findings, severity and minimal proposed fixes. Explain applicability of omitted persuasive checks. Mechanical READY is only one observation. Provide no human signoff, release approval or publication claim. Do not edit, commit or publish. Missing required evidence, bad commands, inaccurate behavior, blocked READY or unresolved substantive findings block acceptance. After writing the report, write a JSON object at packet.result_path with status (failed on a blocker, otherwise succeeded), a factual summary and outputs.artifacts containing the workspace-relative report path as its sole array entry."
+ },
+ "issue": {
+  "acceptance": "Record both file digests, rerun the examples for\nthose bytes, and cite actual prosevoice outputs and project guidance.",
+  "alias": "readme-check",
+  "title": "Run the explanatory prosevoice review on the README"
+ },
+ "kind": "agent",
+ "namespace": "prosevoice",
+ "occurrence": "d0daf05d250b0bf057c0017a533a2406183f43f221a0661700bf5344b47d6b95",
+ "owner": "readme-check",
+ "params": {
+  "run": {
+   "document": "README.md",
+   "evidence": "Record SHA-256 of both README.md and\ncalculator.mjs beside the executed example results. Rerun the review\nif either digest changes before closure.",
+   "report": "evidence/readme-review.md"
+  },
+  "task": {}
+ },
+ "pid": "prosevoice",
+ "plan_notes": [
+  {
+   "id": "g1-r3-red-team-1",
+   "role": "red-team",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "build \u2014 signed decimal CLI operands",
+   "text": "The plan leaves the status of inputs such as 1e2 and .5 implicit. An implementation and an independent probe could disagree on either while both claim to support signed decimals. Give an accepted or rejected example for each form in the CLI criteria."
+  },
+  {
+   "id": "g1-r3-red-team-2",
+   "role": "red-team",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "build \u2014 successful CLI exit status",
+   "text": "The CLI refusal tests assert the exit status, but the success criteria only require numeric output. A CLI that prints the correct result and exits 1 could pass an output-only arithmetic probe and break shell callers. Require at least one successful CLI invocation to assert both exit code 0 and the expected number on stdout."
+  },
+  {
+   "id": "g1-r3-review-1",
+   "role": "review",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "build",
+   "text": "The description requires the CLI to reject empty operands, nondecimal text and trailing junk. The acceptance criterion groups these under \u2018invalid operands\u2019. Include a separate CLI test for each, for example an empty argument, `0x10` and `2x`, so a parser that accepts any one of them fails the suite."
+  }
+ ],
+ "process_run": "c1819ec299732c5aa9af05f0058d8047d988b040dc86ec2c5ddfa209f3a7e6ec",
+ "result_path": "/private/tmp/pim-case-calculator.RtHlqN/.momotron/plans/calculator/runs/20261212-01/attempts/79e5d53687d89f760fa02251e24567879158b3ca7e32bb39c93f66c4eeee0f77/result.json",
+ "result_shape": "{\"status\": \"succeeded\"|\"failed\", \"summary\": str, \"outputs\": {\u2026accepts}}",
+ "run_id": "20261212-01",
+ "schema": "momotron-graph-packet/1",
+ "title": "Explanatory README review",
+ "upstream": {},
+ "workspace": "/private/tmp/pim-case-calculator.RtHlqN"
+}

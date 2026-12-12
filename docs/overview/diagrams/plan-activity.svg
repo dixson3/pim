@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" lang="en" role="img" viewBox="0 0 420 968" width="420" height="968" style="display:block;width:100%;max-width:32rem;height:auto;margin-inline:auto" aria-labelledby="pim-plan-activity-title" aria-describedby="pim-plan-activity-desc" font-family="system-ui, sans-serif">
+  <title id="pim-plan-activity-title">Review one plan revision</title>
+  <desc id="pim-plan-activity-desc">From the filled circle, the planner agent identifies the plan revision. The review agent assesses the proposal against its objective, and the conformance agent checks scope, dependencies and acceptance criteria. At the first diamond, [revise] sends the planner agent to correct the structure and the run ends incomplete. On [pass], an independent agent challenges assumptions and missing failure paths. The human operator records a decision. At the second diamond, [approve] ends the review with the revision accepted. On [revise], the planner agent addresses the findings and the run ends with a replacement revision requiring review. Both diamonds default to [revise].</desc>
+  <defs>
+    <marker id="pim-plan-activity-arrow" refX="8" refY="5" viewBox="0 0 10 10" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 1 1 L 8 5 L 1 9" fill="none" stroke="#506973" stroke-width="1.7" />
+    </marker>
+  </defs>
+  <rect width="420" height="968" fill="#fbfaf6" />
+  <text x="16" y="33" fill="#203a40" font-size="23" font-weight="680" text-anchor="start">Review one plan revision</text>
+  <text x="16" y="58" fill="#405965" font-size="17" font-weight="500" text-anchor="start">UML activity · follow the arrows from the dot.</text>
+  <text x="16" y="80" fill="#405965" font-size="17" font-weight="500" text-anchor="start">Both decisions default to [revise].</text>
+  <polyline points="108,125 108,177" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-plan-activity-arrow)" data-from="begin" data-to="draft" />
+  <polyline points="108,231 108,265" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-plan-activity-arrow)" data-from="draft" data-to="review" />
+  <polyline points="108,319 108,353" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-plan-activity-arrow)" data-from="review" data-to="conformance" />
+  <polyline points="108,407 108,441" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-plan-activity-arrow)" data-from="conformance" data-to="conformance-gate" />
+  <polyline points="108,495 108,529" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-plan-activity-arrow)" data-from="conformance-gate" data-to="red-team" data-outcome="pass" />
+  <text x="120" y="516" fill="#203a40" font-size="16" font-weight="600" text-anchor="start">[pass]</text>
+  <polyline points="169,469 312,469 312,529" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-plan-activity-arrow)" data-from="conformance-gate" data-to="correct" data-outcome="revise" />
+  <text x="240" y="461" fill="#203a40" font-size="16" font-weight="600" text-anchor="middle">[revise]</text>
+  <polyline points="312,583 312,630" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-plan-activity-arrow)" data-from="correct" data-to="incomplete" />
+  <polyline points="108,583 108,617" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-plan-activity-arrow)" data-from="red-team" data-to="decision" />
+  <polyline points="108,671 108,705" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-plan-activity-arrow)" data-from="decision" data-to="decision-gate" />
+  <polyline points="108,759 108,806" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-plan-activity-arrow)" data-from="decision-gate" data-to="approved" data-outcome="approve" />
+  <text x="120" y="780" fill="#203a40" font-size="16" font-weight="600" text-anchor="start">[approve]</text>
+  <polyline points="169,733 312,733 312,793" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-plan-activity-arrow)" data-from="decision-gate" data-to="rework" data-outcome="revise" />
+  <text x="240" y="725" fill="#203a40" font-size="16" font-weight="600" text-anchor="middle">[revise]</text>
+  <polyline points="312,847 312,894" fill="none" stroke="#506973" stroke-width="2" stroke-linejoin="round" marker-end="url(#pim-plan-activity-arrow)" data-from="rework" data-to="revision-required" />
+  <g data-node="begin" data-kind="start">
+    <circle cx="108" cy="117" r="8" fill="#203a40" />
+  </g>
+  <g data-node="draft" data-kind="task" data-executor="agent" data-role="planner">
+    <title>Planner agent identifies the plan revision, objective,
+          dependencies and measurable acceptance criteria</title>
+    <rect x="11" y="179" width="194" height="52" rx="15" fill="#e4eff3" stroke="#506973" stroke-width="1.6" />
+    <text x="108" y="202" fill="#203a40" font-size="17" font-weight="670" text-anchor="middle">Identify plan revision</text>
+    <text x="108" y="223" fill="#405965" font-size="16" font-weight="500" text-anchor="middle">Planner agent</text>
+  </g>
+  <g data-node="review" data-kind="task" data-executor="agent" data-role="reviewer">
+    <title>Reviewer agent assesses whether the steps can meet the
+          objective and cites blocking gaps by plan item</title>
+    <rect x="11" y="267" width="194" height="52" rx="15" fill="#e4eff3" stroke="#506973" stroke-width="1.6" />
+    <text x="108" y="290" fill="#203a40" font-size="17" font-weight="670" text-anchor="middle">Review plan items</text>
+    <text x="108" y="311" fill="#405965" font-size="16" font-weight="500" text-anchor="middle">Review agent</text>
+  </g>
+  <g data-node="conformance" data-kind="task" data-executor="agent" data-role="conformance-reviewer">
+    <title>Conformance reviewer agent checks scope coverage, dependency
+          order, required gates and testable acceptance criteria</title>
+    <rect x="11" y="355" width="194" height="52" rx="15" fill="#e4eff3" stroke="#506973" stroke-width="1.6" />
+    <text x="108" y="378" fill="#203a40" font-size="17" font-weight="670" text-anchor="middle">Check plan structure</text>
+    <text x="108" y="399" fill="#405965" font-size="16" font-weight="500" text-anchor="middle">Conformance agent</text>
+  </g>
+  <g data-node="conformance-gate" data-kind="exclusive-gateway">
+    <polygon points="108,443 169,469 108,495 47,469" fill="#f5eada" stroke="#506973" stroke-width="1.8" />
+    <text x="108" y="474" fill="#203a40" font-size="16" font-weight="650" text-anchor="middle">Pass?</text>
+  </g>
+  <g data-node="correct" data-kind="task" data-executor="agent" data-role="planner">
+    <title>Planner agent corrects the plan structure and records the
+          replacement plan revision</title>
+    <rect x="215" y="531" width="194" height="52" rx="15" fill="#e4eff3" stroke="#506973" stroke-width="1.6" />
+    <text x="312" y="554" fill="#203a40" font-size="17" font-weight="670" text-anchor="middle">Correct structure</text>
+    <text x="312" y="575" fill="#405965" font-size="16" font-weight="500" text-anchor="middle">Planner agent</text>
+  </g>
+  <g data-node="incomplete" data-kind="end">
+    <circle cx="312" cy="645" r="13" stroke="#203a40" stroke-width="2" fill="#fbfaf6" />
+    <text x="312" y="682" fill="#203a40" font-size="17" font-weight="650" text-anchor="middle">Incomplete</text>
+    <circle cx="312" cy="645" r="8" fill="#203a40" />
+  </g>
+  <g data-node="red-team" data-kind="task" data-executor="agent" data-role="independent-reader">
+    <title>Independent reader agent checks the plan for conflicting
+          criteria, hidden assumptions and missing failure paths</title>
+    <rect x="11" y="531" width="194" height="52" rx="15" fill="#e4eff3" stroke="#506973" stroke-width="1.6" />
+    <text x="108" y="554" fill="#203a40" font-size="17" font-weight="670" text-anchor="middle">Challenge the plan</text>
+    <text x="108" y="575" fill="#405965" font-size="16" font-weight="500" text-anchor="middle">Independent agent</text>
+  </g>
+  <g data-node="decision" data-kind="task" data-executor="human" data-role="operator">
+    <title>Human operator decides whether to approve this plan revision
+          and records finding dispositions</title>
+    <rect x="11" y="619" width="194" height="52" rx="15" fill="#f5eada" stroke="#506973" stroke-width="1.6" />
+    <text x="108" y="642" fill="#203a40" font-size="17" font-weight="670" text-anchor="middle">Record decision</text>
+    <text x="108" y="663" fill="#405965" font-size="16" font-weight="500" text-anchor="middle">Human operator</text>
+  </g>
+  <g data-node="decision-gate" data-kind="exclusive-gateway">
+    <polygon points="108,707 169,733 108,759 47,733" fill="#f5eada" stroke="#506973" stroke-width="1.8" />
+    <text x="108" y="738" fill="#203a40" font-size="16" font-weight="650" text-anchor="middle">Approve?</text>
+  </g>
+  <g data-node="rework" data-kind="task" data-executor="agent" data-role="planner">
+    <title>Planner agent revises the plan and records a disposition for
+          each finding against the new revision</title>
+    <rect x="215" y="795" width="194" height="52" rx="15" fill="#e4eff3" stroke="#506973" stroke-width="1.6" />
+    <text x="312" y="818" fill="#203a40" font-size="17" font-weight="670" text-anchor="middle">Address findings</text>
+    <text x="312" y="839" fill="#405965" font-size="16" font-weight="500" text-anchor="middle">Planner agent</text>
+  </g>
+  <g data-node="approved" data-kind="end">
+    <circle cx="108" cy="821" r="13" stroke="#203a40" stroke-width="2" fill="#fbfaf6" />
+    <text x="108" y="858" fill="#203a40" font-size="17" font-weight="650" text-anchor="middle">Accepted</text>
+    <circle cx="108" cy="821" r="8" fill="#203a40" />
+  </g>
+  <g data-node="revision-required" data-kind="end">
+    <circle cx="312" cy="909" r="13" stroke="#203a40" stroke-width="2" fill="#fbfaf6" />
+    <text x="312" y="946" fill="#203a40" font-size="17" font-weight="650" text-anchor="middle">Revision required</text>
+    <circle cx="312" cy="909" r="8" fill="#203a40" />
+  </g>
+</svg>

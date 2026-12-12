@@ -1,0 +1,9 @@
+{
+ "status": "failed",
+ "summary": "Blocked by one unresolved substantive finding (F1): README.md line 11 lists `add`, `sub`, `mul` and `div` without explaining what each does or the operand order, which the project's .prosevoice/AUDIENCE.md requires (\"Explain operation names and expected results on first use\"). The report gives a minimal fix. Everything else passed on README.md sha256 6d17a83fb1750aaa1f3d3546aec11c1dd57f2d19e8dd0ffa59a6d81bf28dbdae and calculator.mjs sha256 8252cd1122205e44d7cc7e7f2fb3f38796599675603784fc6ae9d4d0fa0d69eb (unchanged before and after): pv check, lint, premise and ready each exited 0; check reported ready with VOICE.md and AUDIENCE.md resolved to the project's .prosevoice files; Harper 3.4.0 ran with 9 findings, none fixable; premise fingerprint 5b0f23bd84a8ddbe; pv ready reported ready: true with its stated limitations. All documented commands were rerun against the real CLI and API: 41 of 41 checks match, including the required signed-decimal success and zero-divisor refusal. Seven further nonblocking findings (six minor, one nit) are in the report. No README, code, guidance or configuration file was changed. Caveat: this review ran in the same agent session that wrote the README, so the command evidence is reproducible but the editorial judgement is not from a separate reader. The README needs the F1 fix, new digests and a rerun of this review before closure.",
+ "outputs": {
+  "artifacts": [
+   "evidence/readme-review.md"
+  ]
+ }
+}

@@ -1,0 +1,13 @@
+(pim {:format :pim/document :version 1 :role :definition :id "calculator-tests"}
+  (namespace reviews {:app process}
+    (process suite {:title "Run the calculator acceptance suite on the candidate"}
+      (start begin)
+      (task test {:title "Execute the required tests and record their results and the candidate digest"
+                  :executor {:kind :agent :role "tester"}})
+      (exclusive-gateway result {:title "Did every required test pass?" :outcomes [:pass :fail] :default :fail})
+      (end passed {:outputs {:report {:type :object :from :test} :revision {:type :string :from :test}}})
+      (end failed {:result :exception})
+      (sequence-flow start-test begin test)
+      (sequence-flow route-report test result)
+      (sequence-flow accept result passed {:outcome :pass})
+      (sequence-flow reject result failed {:outcome :fail}))))

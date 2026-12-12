@@ -1,0 +1,8 @@
+{
+  "result": "ok",
+  "request_id": "0393960db0f597ff",
+  "action": "retry",
+  "plan": "calculator",
+  "run_id": "20261212-01",
+  "manifest_sha256": "5fa28b0720623ad9595866581c5ee94f5b08b6b1032b09af8112e858e511363e"
+}
