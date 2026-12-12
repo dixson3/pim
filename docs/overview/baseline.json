@@ -1,4 +1,4 @@
 {
-  "revision": "0fc6fb90fd0c7ed7eb8aedcef746841f5998947c",
-  "impact": "Issue #75 amends ADR 0020. The walkthrough, contract tutorial and client references cover six structured settlement refusals, acknowledgement replay and corrected submissions on an active attempt. The documentation library retains the maintainer-run validation instructions and the CLI parity command. Settlement uses the existing result handoff, so the review activity diagrams and human gates need no change."
+  "revision": "f0d81acd9bdd6f0642fd1b02c5bf1fe613a640d7",
+  "impact": "Issue #51 adds the observer capability matrix, measurements, reconnect experiment and change/lease recommendations to architecture and scope. Production EDN read sessions belong to #73. Reviewing the process, issue and activity diagrams found no changes to executable definitions, routes, prerequisites, actors or human approval gates."
 }

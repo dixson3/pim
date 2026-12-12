@@ -48,5 +48,10 @@
     "title": "Support declarative cross-document imports and references in PIM EDN definitions",
     "state": "open",
     "body_sha256": "5175a0841a5f82c8238c47ee3d669a814efedf2330a4e6ca8f827e602f98af8c"
+  },
+  "https://github.com/dixson3/pim/issues/73": {
+    "title": "Read session for EDN stores: answer many queries from one load",
+    "state": "open",
+    "body_sha256": "4e7f47e5ef751977690a0f1efb05176a796ae0f305727b7bfca7e1e08e80f42e"
   }
 }
