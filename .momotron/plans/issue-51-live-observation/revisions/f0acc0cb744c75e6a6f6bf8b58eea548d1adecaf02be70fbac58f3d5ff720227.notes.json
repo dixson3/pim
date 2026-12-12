@@ -1,0 +1,21 @@
+{
+ "notes": [
+  {
+   "id": "g1-r2-red-team-1",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "f0acc0cb744c75e6a6f6bf8b58eea548d1adecaf02be70fbac58f3d5ff720227",
+   "text": "The measure issue defines commit-to-first-visible latency and sample count. If two commits change the same field between polls, the first value may never appear. Counting only displayed values can make the latency distribution look better as more updates are missed. When reporting p50/p95, state whether visibility means displaying the exact value or observing a cursor at or beyond its commit, and give the number of eligible commits and the number that met that definition."
+  },
+  {
+   "id": "g1-r2-review-1",
+   "role": "review",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "measure",
+   "text": "For the busy workload, record the cursor or commit identifier each viewer first observes. State how the latency percentiles treat commits overtaken between polls, so a slower reader cannot appear faster simply by skipping intermediate commits."
+  }
+ ],
+ "subject": "f0acc0cb744c75e6a6f6bf8b58eea548d1adecaf02be70fbac58f3d5ff720227"
+}

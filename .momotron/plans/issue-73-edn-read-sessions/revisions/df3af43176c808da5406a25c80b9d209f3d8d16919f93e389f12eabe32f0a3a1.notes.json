@@ -1,0 +1,21 @@
+{
+ "notes": [
+  {
+   "id": "g1-r2-red-team-1",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "df3af43176c808da5406a25c80b9d209f3d8d16919f93e389f12eabe32f0a3a1",
+   "text": "The verify issue tests defective stores and concurrent writer progress, but these cases can pass separately even if a failed capture retains its shared lock. In a temporary store, trigger a capture failure after acquisition, keep the failing client process alive, and check that another handle can acquire the writer lock within a bounded timeout. Checking lock acquisition directly keeps any later store-validation error from masking the result."
+  },
+  {
+   "id": "g1-r2-review-1",
+   "role": "review",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "verify",
+   "text": "In the missing-store and defective-store tests, assert the expected error through each binding and check the store path afterward. A missing store should remain absent, and a failed read-only open should preserve the contents of a defective store."
+  }
+ ],
+ "subject": "df3af43176c808da5406a25c80b9d209f3d8d16919f93e389f12eabe32f0a3a1"
+}
