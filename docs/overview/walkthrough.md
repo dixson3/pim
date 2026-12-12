@@ -55,6 +55,8 @@ Suppose the orchestrator has started a review of revision 2. It asks `pim run re
 
 The orchestrator fills those inputs with this revision’s plan, review brief and earlier findings. When the agent finishes, the orchestrator checks its report against the task’s output fields and submits it against the claimed attempt. A later retry gets its own attempt ID. [Inspect a mounted assignment with the CLI](../../examples/review-processes/README.md#read-an-assignment-from-the-mounted-task)
 
+If the acknowledgement is lost, the orchestrator resubmits the same payload with the original attempt ID. PIM can replay the acknowledgement for the latest attempt. On refusal, the orchestrator reads `details.contract_code` to decide whether to correct the submission, inspect a settled attempt or wait for another claim. [Settlement reasons and recovery](../adr/0020-consumer-contract.md)
+
 This distinction matters on restart. An agent that inherits the work can tell which revision was examined, which attempt produced the result and whether a decision is still pending. It can recover the actual reason only if an agent recorded the finding or linked the evidence. The **journal** preserves recorded changes so PIM can reconstruct the store. [Store and journal tutorial](../tutorial/edn-store.md) · [Recording evidence](../tutorial/provenance.md)
 
 ## Run the same checks for more than one implementation job

@@ -1,4 +1,4 @@
 {
-  "revision": "30b6e6cfa219a0e6c59cd4f8fc285244f01003b1",
-  "impact": "Reviewed orchestrator and worker responsibilities, explicit human decisions, versioned Beads claims, and the calculator issue graph with repeated test-suite and code-review invocations. The reader includes the UML activity, narrative and complete EDN for each agent review procedure, including inline task instructions, field declarations, and retrieval of the assignment captured at run start."
+  "revision": "7c172b05191495f9da5d5a867095183b0fa29817",
+  "impact": "Issue #75 amends ADR 0020. The walkthrough, contract tutorial and client references explain acknowledgement replay, all six structured settlement refusals, and when a controller can correct a submission on the same active attempt. Reviewed the review activity diagrams and their text equivalents. Settlement returns a reason to the orchestrator at the existing result handoff and adds no process route, agent role or human gate, so the diagrams need no change."
 }
