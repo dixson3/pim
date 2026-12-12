@@ -9,3 +9,9 @@ The controller accepted and closed `measure`. Commit `fa4d8c6e0026d6c26978a57ef2
 ## Prototype
 
 The controller accepted and closed `prototype`. Commit `f0d81acd9bdd6f0642fd1b02c5bf1fe613a640d7` records the viewer and deterministic exercise. An independent `uv run scripts/test_observe_issue.py` run observed `db_busy` during the paused append, preserved the old cursor, and confirmed that the reconnected viewer matched a fresh authoritative read. The writer paused 472 bytes into a 1,021-byte validated command in a temporary store. [Prototype and trace](../../../docs/observation/prototype.md)
+
+## Decision and published execution
+
+Commit `c66fe6791e3fa8cc25cfe66c4f1e580911dec6bf` records the capability matrix, notification and lease tradeoffs, and the decision for PIM to provide an identifiable committed EDN read session in #73. The offline reader includes the decision. [Architecture](../../../docs/architecture.md#observe-a-running-plan)
+
+The controller closed all three leaf tasks and the epic. `graph publish` reported `completed`, 99 artifacts and zero redactions. Offline `graph inspect` found 50 commands from genesis through head `2e13c7c45c812aaac7fb6d3af48d6a4168cd22e1db8f57ab74254c60089ffa24`. `graph verify` returned zero problems. The local publication is under `.momotron/plans/issue-51-live-observation/runs/20261212-01/` in the primary checkout.
