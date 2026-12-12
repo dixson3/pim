@@ -27,6 +27,8 @@ export declare class Pim {
    * bundled, verified owner when none is live.
    */
   static open(store?: string | undefined | null, namespace?: string | undefined | null, opts?: OpenOptions | undefined | null): Pim
+  /** Capture the current committed EDN view. Call again after a write to refresh. */
+  readSession(): ReadSession
   /**
    * The durable receipt of the last mutating command this handle
    * committed on a journal-authority store: `{status:
@@ -141,6 +143,26 @@ export declare class PimStore {
   get(id: string): any | null
   /** Query nodes: `{kind?, status?, label?, ids?, limit?}` -> Node[]. */
   query(query?: any | undefined | null, namespace?: string | undefined | null): any
+}
+
+/**
+ * A read-only EDN view. Obtain it from `Pim.readSession()`. Each query accepts
+ * a `namespace` option to select another namespace in the same captured graph.
+ */
+export declare class ReadSession {
+  /** The store identity, journal head and sequence captured together with the graph. */
+  get cursor(): { store_id: string, head: string, seq: number }
+  nodeList(args?: { kind?: string, status?: string, label?: string[], prop?: string[], 'prop-str'?: string[], stamp?: string, open?: boolean, closed?: boolean, limit?: number, namespace?: string }): any
+  nodeShow(args: { id: string, namespace?: string }): any
+  refList(args: { node: string, namespace?: string }): any
+  refShow(args: { node: string, reference: string, namespace?: string }): any
+  graphMounts(args?: { in?: string, namespace?: string }): any
+  guardShow(args: { id: string, namespace?: string }): any
+  rounds(args: { target: string, hook: string, plan?: string, 'owner-namespace'?: string, namespace?: string }): any
+  invocations(args: { target: string, 'owner-namespace'?: string, namespace?: string }): any
+  runShow(args: { target: string, namespace?: string }): any
+  runReady(args: { target: string, namespace?: string }): any
+  readiness(args?: { explain?: boolean | string, namespace?: string }): any
 }
 
 /**

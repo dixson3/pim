@@ -531,6 +531,11 @@ pub enum Opened {
     /// In-memory (a private `Store<MemoryJournal>`, e.g. an instantiated EDN
     /// document, plan P2). Runs the same app dispatch as the durable backends.
     Memory(Store<MemoryJournal>),
+    /// A detached projection of one committed EDN chain position.
+    EdnSnapshot {
+        store: Store<MemoryJournal>,
+        captured_at_ms: i64,
+    },
     /// A session on a LadybugDB store owned by this process (memory-only,
     /// or persistent under the exclusive lifetime lock).
     Ladybug(crate::ladybug::LadybugLocal),
@@ -547,7 +552,8 @@ macro_rules! with_store {
     ($opened:expr, $s:ident => -> $ret:ty $body:block) => {
         match $opened {
             $crate::store::Opened::Reference($s) => (|| -> $ret { $body })(),
-            $crate::store::Opened::Memory($s) => (|| -> $ret { $body })(),
+            $crate::store::Opened::Memory($s)
+            | $crate::store::Opened::EdnSnapshot { store: $s, .. } => (|| -> $ret { $body })(),
             $crate::store::Opened::Ladybug($s) => (|| -> $ret { $body })(),
             $crate::store::Opened::Owner($s) => (|| -> $ret { $body })(),
             $crate::store::Opened::Edn($s) => (|| -> $ret { $body })(),
@@ -556,7 +562,8 @@ macro_rules! with_store {
     ($opened:expr, $s:ident => $body:expr) => {
         match $opened {
             $crate::store::Opened::Reference($s) => $body,
-            $crate::store::Opened::Memory($s) => $body,
+            $crate::store::Opened::Memory($s)
+            | $crate::store::Opened::EdnSnapshot { store: $s, .. } => $body,
             $crate::store::Opened::Ladybug($s) => $body,
             $crate::store::Opened::Owner($s) => $body,
             $crate::store::Opened::Edn($s) => $body,
@@ -643,7 +650,7 @@ impl Opened {
             Opened::Memory(_) => "memory",
             Opened::Ladybug(_) => "ladybug",
             Opened::Owner(_) => "ladybug",
-            Opened::Edn(_) => "edn",
+            Opened::Edn(_) | Opened::EdnSnapshot { .. } => "edn",
         }
     }
 }
@@ -689,11 +696,7 @@ pub fn open_resolved(
     local: Option<FoundConfig>,
     (uri, source): (StoreUri, StoreSource),
 ) -> Result<StoreHandle> {
-    let replica = global
-        .replica
-        .clone()
-        .or_else(|| local.as_ref().and_then(|f| f.config.replica.clone()))
-        .unwrap_or_else(|| DEFAULT_REPLICA.to_string());
+    let replica = resolved_replica(global, local.as_ref());
     let opened = open_uri_with(
         &uri,
         &replica,
@@ -711,6 +714,15 @@ pub fn open_resolved(
         local,
         opened,
     })
+}
+
+/// Replica selected by the handle options and project config.
+pub fn resolved_replica(global: &StoreLocator, local: Option<&FoundConfig>) -> String {
+    global
+        .replica
+        .clone()
+        .or_else(|| local.and_then(|f| f.config.replica.clone()))
+        .unwrap_or_else(|| DEFAULT_REPLICA.to_string())
 }
 
 /// Front-end inputs for opening an owner-served store.

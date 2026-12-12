@@ -204,6 +204,10 @@ impl Context {
 
     /// Re-fold `_config`.
     pub fn refresh(&mut self) -> Result<()> {
+        // A read session folded this immutable configuration at capture time.
+        if matches!(self.handle.opened, Opened::EdnSnapshot { .. }) {
+            return Ok(());
+        }
         self.view = with_store!(&self.handle.opened, s => config::fold(s))?;
         Ok(())
     }
@@ -268,6 +272,14 @@ impl Context {
         // ADR 0020: an offline store is read-only; a command that wrote is
         // refused and its writes discarded.
         let out = match out {
+            Ok(_)
+                if sp.is_none()
+                    && matches!(&self.handle.opened, Opened::EdnSnapshot { store, .. } if !store.pending().is_empty()) =>
+            {
+                Err(pim_core::Error::Unsupported(
+                    "read_only: a read session cannot commit writes".into(),
+                ))
+            }
             Ok(_)
                 if sp.is_none()
                     && matches!(self.handle.uri, store::StoreUri::Offline(_))

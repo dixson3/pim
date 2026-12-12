@@ -41,7 +41,7 @@ mod doc;
 mod verbs;
 
 pub use doc::{DOC_OPS, DocError, DocOpts, doc, doc_value, parse_args};
-pub use verbs::{OpenOpts, Pim, VERBS, coerce_args};
+pub use verbs::{OpenOpts, Pim, ReadSession, VERBS, coerce_args};
 
 /// The capability manifest (ADR 0020) for `args` = `{"require-contract"?:
 /// N, "require"?: [CAP...]}` (`null` = no requirement); a requirement this

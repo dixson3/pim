@@ -6,7 +6,7 @@ An independent reviewer agent spots a missing rollback check. At the approval ga
 
 For an issue the orchestrator lists eligible tasks with `pim ready` and claims one with `pim claim ID`. For a process it lists available steps with `pim run ready RUN` and claims one with `pim run claim OCCURRENCE`. A listing leaves the work available. After a successful claim the orchestrator dispatches the selected worker. Independent tasks and separate runs can have different workers. [Issue tutorial](../tutorial/issues.md) · [Process tutorial](../tutorial/process.md)
 
-Beads v1.4.0 can select and claim an eligible issue atomically on supported backends with `bd ready --claim`. PIM has separate issue and per-run work lists. Selection across both kinds of work remains an open design question. The observation investigation recommends snapshot polling first and treats notifications as wakeups. Its EDN prototype demonstrates reconnect and expiry. Production EDN read sessions belong to issue #73. [Observer capabilities and delivery contract](../architecture.md#observe-a-running-plan) · [EDN read sessions #73](https://github.com/dixson3/pim/issues/73) [Beads comparison](beads.md) · [Named plans #52](https://github.com/dixson3/pim/issues/52) · [Notifications #51](https://github.com/dixson3/pim/issues/51)
+Beads v1.4.0 can select and claim an eligible issue atomically on supported backends with `bd ready --claim`. PIM has separate issue and per-run work lists. Selection across both kinds of work remains an open design question. The observation investigation recommends snapshot polling first and treats notifications as wakeups. Its EDN prototype demonstrates reconnect and expiry. Python and Node observers can now open a committed EDN read session and read several namespaces at one journal position. [Observer capabilities and delivery contract](../architecture.md#observe-a-running-plan) · [EDN read sessions #73](https://github.com/dixson3/pim/issues/73) · [Beads comparison](beads.md) · [Named plans #52](https://github.com/dixson3/pim/issues/52) · [Notifications #51](https://github.com/dixson3/pim/issues/51)
 
 ## What happens when the plan needs changes?
 
@@ -32,7 +32,7 @@ A reviewer agent can cite the applicable rule and source revision in its report.
 
 ## What can an integrating client inspect?
 
-Python has helpers for mounts, invocations and review rounds. Node shares the Rust runtime but still lacks those helpers. The CLI covers the missing operations. [Client coverage](../adr/0010-client-interfaces.md) · [Binding parity #55](https://github.com/dixson3/pim/issues/55)
+In Python and Node, an EDN read session can list mounts, show a guard, inspect invocations and review rounds, and read the ready steps for a run. Opening another session observes subsequent commits. The live clients support writes, including claims and completion reports. [Client coverage](../adr/0010-client-interfaces.md) · [Binding parity #55](https://github.com/dixson3/pim/issues/55)
 
 Two known inspection problems matter when investigating a stalled plan.
 

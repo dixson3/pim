@@ -155,7 +155,7 @@ fn execute<S: CommandStore>(
                 .find(|r| !before.iter().any(|b| b.id == r.id));
         }
         RefCommand::Rm(a) => {
-            let id = find_ref(&refs_of(store, &node)?, &a.reference)?;
+            let id = find_ref(&refs_of(store, &node)?, &a.reference)?.id;
             let mut m = Mutation::on(node, Op::RefRemove { id });
             m.by = Some(ActorId::new(actor_for(a.by.as_deref(), actor, raw)));
             crate::process::guarded_apply(store, &ns, vec![m])?;
@@ -170,6 +170,25 @@ fn execute<S: CommandStore>(
         added,
         removed,
         refs: refs_of(store, &node)?,
+    })
+}
+
+/// Resolve a reference on its owning node using the same prefix rules as ref removal.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RefShowArgs {
+    node: String,
+    reference: String,
+}
+
+pub fn show_in(args: &RefShowArgs, cx: &mut Context) -> Result<(Value, String)> {
+    let ctx = cx.user()?;
+    with_store!(&*ctx.opened, s => {
+        let node = find_node(s, &ctx.info.resolved.ns, &args.node)?;
+        let refs = refs_of(s, &node)?;
+        let reference = find_ref(&refs, &args.reference)?;
+        let value = serde_json::to_value(reference).map_err(|e| Error::Internal(e.to_string()))?;
+        Ok((value, reference.target.clone()))
     })
 }
 
@@ -218,12 +237,11 @@ fn unique<T: Copy>(hits: &[T], raw: &str, what: &str) -> Result<T> {
     }
 }
 
-fn find_ref(refs: &[ExternalRef], raw: &str) -> Result<RefId> {
+fn find_ref<'a>(refs: &'a [ExternalRef], raw: &str) -> Result<&'a ExternalRef> {
     let want = hex_prefix(raw, "ref")?;
-    let hits: Vec<RefId> = refs
+    let hits: Vec<_> = refs
         .iter()
         .filter(|r| r.id.to_hex().starts_with(&want))
-        .map(|r| r.id)
         .collect();
     unique(&hits, raw, "ref")
 }

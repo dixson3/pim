@@ -68,7 +68,11 @@ pub fn run(cx: &mut Context, explain: bool) -> Result<(Value, String)> {
             resolved.ns
         ))
     })?;
-    with_store!(&cx.handle.opened, store => report(explain, store, &resolved.ns, &spec))
+    let at = match &cx.handle.opened {
+        crate::store::Opened::EdnSnapshot { captured_at_ms, .. } => *captured_at_ms,
+        _ => now_ms(),
+    };
+    with_store!(&cx.handle.opened, store => report_at(explain, store, &resolved.ns, &spec, at))
 }
 
 /// The readiness report over any fallible graph read (the reference
@@ -80,6 +84,16 @@ pub fn report<R: GraphRead + ?Sized>(
     ns: &Namespace,
     spec: &AppSpec,
 ) -> Result<(Value, String)> {
+    report_at(explain, store, ns, spec, now_ms())
+}
+
+fn report_at<R: GraphRead + ?Sized>(
+    explain: bool,
+    store: &R,
+    ns: &Namespace,
+    spec: &AppSpec,
+    at: i64,
+) -> Result<(Value, String)> {
     // Gate state: a folded GateResolve, or the gate module's composition
     // over recorded condition results and timers at the current time.
     // One coarse read (design D7): readiness, titles and the live ids for
@@ -87,7 +101,7 @@ pub fn report<R: GraphRead + ?Sized>(
     let view = store.readiness_view(&ReadinessQuery {
         spec: spec.clone(),
         ns: ns.clone(),
-        gate: GateRule::ResolvedOrSatisfiedAt { now_ms: now_ms() },
+        gate: GateRule::ResolvedOrSatisfiedAt { now_ms: at },
         display: true,
         title_props: vec!["title".into(), "text".into()],
     })?;

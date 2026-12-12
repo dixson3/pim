@@ -295,7 +295,7 @@ pub fn export(global: &GlobalArgs, cwd: &Path, file: &Path) -> Result<(Value, St
                 path.display()
             )));
         }
-        let file = crate::edn::capture_for_export(&src)?;
+        let file = crate::edn::capture_committed(&src, crate::edn::lock_timeout_from_env()?)?;
         crate::edn::replay_file(&file, pim_core::ReplicaId::new("export"))?;
         let text = store_file::print_archive(&file).map_err(|e| invalid(e.message))?;
         if store_file::read_archive(text.as_bytes()).map_err(invalid)? != file {

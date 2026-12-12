@@ -53,5 +53,10 @@
     "title": "Read session for EDN stores: answer many queries from one load",
     "state": "open",
     "body_sha256": "4e7f47e5ef751977690a0f1efb05176a796ae0f305727b7bfca7e1e08e80f42e"
+  },
+  "https://github.com/dixson3/pim/issues/84": {
+    "title": "Define and test the durability boundary of live offline EDN reads",
+    "state": "open",
+    "body_sha256": "8efe1a1068a4580fc4a94ec1aa3011e9e9de53e3e6e0ec2912e74304ea2ad150"
   }
 }

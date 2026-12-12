@@ -146,6 +146,12 @@ fn persistent_clients_share_one_owner_with_their_own_identities() {
             None,
         )
         .unwrap();
+    assert!(p.last_command().is_some(), "create committed a command");
+    assert_eq!(p.read_session().err().unwrap().code(), "unsupported");
+    assert!(
+        p.last_command().is_none(),
+        "failed capture clears the receipt"
+    );
     let tid = created["node"]["id"].as_str().unwrap().to_owned();
     let mut q = open_pim(&store, &cwd, "rep-d", "dave", false);
     q.verb("comment", json!({"id": tid, "text": "dave was here"}))

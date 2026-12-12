@@ -347,7 +347,7 @@ impl Builtin for Process {
         process::check_spec(ctx.info.resolved.spec.as_ref())?;
         let u = &ctx.info;
         match &mut *ctx.opened {
-            Opened::Memory(s) => exec(s, u, &a),
+            Opened::Memory(s) | Opened::EdnSnapshot { store: s, .. } => exec(s, u, &a),
             // The command already holds the store's owner/native write
             // transaction (writer lock taken at begin, reads current): the
             // operation's checks and writes are serialized against every

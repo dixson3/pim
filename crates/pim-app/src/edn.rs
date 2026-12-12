@@ -564,7 +564,7 @@ pub fn open(
     }
 
     let sidecar_path = store_file::sidecar_path(&path);
-    let bytes = std::fs::read(&path)?;
+    let bytes = read_store_bytes(&path)?;
     let sidecar_bytes = read_sidecar(&sidecar_path)?;
     let content = parse_store(&path, &bytes, &sidecar_path, sidecar_bytes.as_deref())?;
 
@@ -605,7 +605,22 @@ pub fn open(
         timeout,
         path,
     };
-    Store::open_with_base(journal, replica, content.base())
+    Store::open_with_base(journal, replica, content.base()).inspect(|_| trace_load("live"))
+}
+
+/// Opt-in benchmark probe at physical load boundaries, independent of query dispatch.
+fn trace_load(kind: &str) {
+    if std::env::var_os("PIM_EDN_LOAD_TRACE").as_deref() == Some(std::ffi::OsStr::new("1")) {
+        let _ = writeln!(std::io::stderr().lock(), "pim-edn-load {kind}");
+    }
+}
+
+/// The main file may disappear between path resolution and lock acquisition.
+fn read_store_bytes(path: &Path) -> Result<Vec<u8>> {
+    std::fs::read(path).map_err(|e| match e.kind() {
+        std::io::ErrorKind::NotFound => Error::NotFound(format!("store edn:{}", path.display())),
+        _ => e.into(),
+    })
 }
 
 fn read_sidecar(path: &Path) -> Result<Option<Vec<u8>>> {
@@ -644,23 +659,53 @@ fn captured_file(content: store_file::StoreContent) -> store_file::StoreFile {
     file
 }
 
-/// Wait for any active writer to finish syncing before publishing a journal head.
-pub(crate) fn capture_for_export(path: &Path) -> Result<store_file::StoreFile> {
+/// Copy the main file and sidecar under the same lock used by EDN writers.
+/// Parsing, replay and subsequent queries only need the owned bytes.
+pub(crate) fn capture_committed(path: &Path, timeout: Duration) -> Result<store_file::StoreFile> {
     check_path(path)?;
-    let _guard = lock(path, lock_timeout_from_env()?, true)?;
-    let sidecar = store_file::sidecar_path(path);
-    let bytes = std::fs::read(path)?;
-    let log = read_sidecar(&sidecar)?;
-    Ok(captured_file(parse_store(
-        path,
-        &bytes,
-        &sidecar,
-        log.as_deref(),
-    )?))
+    let (path, _) = locate(path, OpenMode::ReadOnly)?;
+    check_path(&path)?;
+    let sidecar = store_file::sidecar_path(&path);
+    let (bytes, log) = {
+        let _guard = lock(&path, timeout, true)?;
+        (read_store_bytes(&path)?, read_sidecar(&sidecar)?)
+    };
+    let content = parse_store(&path, &bytes, &sidecar, log.as_deref())?;
+    trace_load("capture");
+    Ok(captured_file(content))
 }
 
-/// Capture a live store and its sidecar without opening a writer or repairing
-/// either file. Compression atomically replaces the main file before removing
+/// A detached, read-only graph and the EDN chain position that produced it.
+pub struct ReadSession {
+    store: Store<MemoryJournal>,
+    pub store_id: String,
+    pub head: String,
+    pub seq: u64,
+}
+
+impl ReadSession {
+    pub fn open(path: &Path, replica: ReplicaId, timeout: Duration) -> Result<Self> {
+        let file = capture_committed(path, timeout)?;
+        Ok(Self {
+            store: replay_file(&file, replica)?,
+            head: file.head(),
+            seq: file.seq(),
+            store_id: file.header.id,
+        })
+    }
+
+    pub fn into_store(self) -> Store<MemoryJournal> {
+        self.store
+    }
+
+    pub fn store(&self) -> &Store<MemoryJournal> {
+        &self.store
+    }
+}
+
+/// Lock-free offline inspection may see a complete command before the writer
+/// has synced it (#84). Use `capture_committed` for a synchronized head.
+/// Compression atomically replaces the main file before removing
 /// the folded sidecar. Bracket the sidecar read with matching main-file reads
 /// so a capture cannot miss commands during that transition.
 pub(crate) fn capture(path: &Path, mut bytes: Vec<u8>) -> Result<store_file::StoreFile> {
@@ -1057,6 +1102,60 @@ mod tests {
             .collect();
         v.sort();
         v
+    }
+
+    #[test]
+    fn session_keeps_the_compressed_base_and_sidecar_at_one_head() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("session.edn");
+        let mut writer = open_at(&path, OpenMode::Create).unwrap();
+        let base = create(&mut writer, "base");
+        drop(writer);
+        compress(&path, quick(), Some(LogMode::Sidecar)).unwrap();
+        let mut writer = open_at(&path, OpenMode::Existing).unwrap();
+        let suffix = create(&mut writer, "sidecar");
+        let head = writer.journal().head().to_owned();
+        let store_id = writer.journal().header().id.clone();
+        drop(writer);
+
+        let session = ReadSession::open(&path, replica(), quick()).unwrap();
+        let mut writer = open_at(&path, OpenMode::Existing).unwrap();
+        let later = create(&mut writer, "later");
+        assert_eq!(session.store_id, store_id);
+        assert_eq!(session.head, head);
+        assert_eq!(session.seq, 2);
+        assert!(session.store().get(&base).is_some());
+        assert!(session.store().get(&suffix).is_some());
+        assert!(session.store().get(&later).is_none());
+    }
+
+    #[test]
+    fn missing_main_file_after_resolution_is_not_found_under_the_capture_lock() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("session.edn");
+        drop(open_at(&path, OpenMode::Create).unwrap());
+        let (resolved, _) = locate(&path, OpenMode::ReadOnly).unwrap();
+        {
+            let _writer = lock(&resolved, quick(), false).unwrap();
+            std::fs::remove_file(&resolved).unwrap();
+        }
+        let _reader = lock(&resolved, quick(), true).unwrap();
+        assert!(matches!(
+            read_store_bytes(&resolved),
+            Err(Error::NotFound(_))
+        ));
+        assert!(!resolved.exists());
+    }
+
+    #[test]
+    fn failed_session_capture_releases_the_lock() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("session.edn");
+        drop(open_at(&path, OpenMode::Create).unwrap());
+        // Reading a directory as the sidecar fails inside the capture lock.
+        std::fs::create_dir(store_file::sidecar_path(&path)).unwrap();
+        assert!(ReadSession::open(&path, replica(), quick()).is_err());
+        let _writer = lock(&path, quick(), false).unwrap();
     }
 
     #[test]

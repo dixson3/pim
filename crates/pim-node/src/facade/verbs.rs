@@ -156,7 +156,108 @@ pub struct Pim {
     last_command: Option<Value>,
 }
 
+/// Binding-neutral read handle. Only the fixed query set below can access its context.
+pub struct ReadSession {
+    context: std::sync::Mutex<Context>,
+    cursor: Value,
+}
+
+impl ReadSession {
+    pub fn cursor(&self) -> Value {
+        self.cursor.clone()
+    }
+
+    pub fn execute(&self, name: &str, mut args: Value) -> Result<Value> {
+        let mut cx = self
+            .context
+            .lock()
+            .map_err(|_| Error::Internal("read session lock poisoned".into()))?;
+        let previous = cx.locator.namespace.clone();
+        if let Some(fields) = args.as_object_mut()
+            && let Some(namespace) = fields.remove("namespace")
+        {
+            if name == "graph_mounts" {
+                if fields.insert("in".into(), namespace).is_some() {
+                    return Err(Error::InvalidArgs(
+                        "supply only one mount namespace filter".into(),
+                    ));
+                }
+            } else {
+                cx.locator.namespace = Some(from_value(namespace)?);
+            }
+        }
+        let result = match name {
+            "readiness" => coerce_args(args)
+                .and_then(|a| pim_app::builtins::run_builtin(&mut cx, "readiness", &a)),
+            "rounds" | "invocations" | "run_ready" | "run_show" => {
+                coerce_args(args).and_then(|mut a| {
+                    let op = name.strip_prefix("run_").unwrap_or(name);
+                    if a.insert("op".into(), op.into()).is_some() {
+                        return Err(Error::InvalidArgs(format!(
+                            "{name} does not accept an op argument"
+                        )));
+                    }
+                    let run = pim_app::appcmd::resolve_command(&mut cx, "run")?;
+                    if run.builtin.as_deref() != Some("process") {
+                        return Err(Error::InvalidArgs(
+                            "read session command 'run' must use the process builtin".into(),
+                        ));
+                    }
+                    pim_app::appcmd::run(&run, &a, None, &mut cx)
+                })
+            }
+            _ => read_verb(name, args, &mut cx),
+        };
+        cx.locator.namespace = previous;
+        result.map(|r| r.0)
+    }
+}
+
+fn read_verb(name: &str, args: Value, cx: &mut Context) -> Result<(Value, String)> {
+    use pim_app::{closeguard, mount, node, ref_cmd};
+    match name {
+        "node_show" => node::run_in(&NodeCommand::Show(from_value(args)?), cx),
+        "node_list" => node::run_in(&NodeCommand::List(from_value(args)?), cx),
+        "ref_list" => ref_cmd::run_in(&RefCommand::List(from_value(args)?), cx),
+        "ref_show" => ref_cmd::show_in(&from_value(args)?, cx),
+        "graph_mounts" => mount::run_list_in(&from_value(args)?, cx),
+        "guard_show" => closeguard::run_in(&closeguard::GuardCommand::Show(from_value(args)?), cx),
+        _ => Err(Error::InvalidArgs(format!("unknown read verb {name:?}"))),
+    }
+}
+
 impl Pim {
+    /// Capture one EDN view using this handle's namespace and resolution options.
+    pub fn read_session(&mut self) -> Result<ReadSession> {
+        self.last_command = None;
+        let StoreUri::Edn(path) = &self.uri else {
+            return Err(Error::Unsupported(
+                "read sessions require an edn: store".into(),
+            ));
+        };
+        let local = store::find_local_config(&self.cwd)?;
+        let replica = store::resolved_replica(&self.locator, local.as_ref());
+        let view = pim_app::edn::ReadSession::open(
+            path,
+            pim_core::ReplicaId::new(&replica),
+            pim_app::edn::lock_timeout_from_env()?,
+        )?;
+        let cursor = serde_json::json!({"store_id":view.store_id,"head":view.head,"seq":view.seq});
+        let handle = store::StoreHandle {
+            opened: store::Opened::EdnSnapshot {
+                store: view.into_store(),
+                captured_at_ms: pim_core::gate::now_ms(),
+            },
+            uri: self.uri.clone(),
+            source: self.source,
+            replica,
+            local,
+        };
+        Ok(ReadSession {
+            context: std::sync::Mutex::new(Context::from_handle(&self.locator, &self.cwd, handle)?),
+            cursor,
+        })
+    }
     /// Open the store `store` (as `--store`: `ladybug:DIR` = a persistent
     /// LadybugDB store served by its per-store owner, `ladybug-memory:` =
     /// a store owned by this handle, `edn:PATH` = a store kept in the EDN
@@ -347,12 +448,13 @@ impl Pim {
             |_| false,
             |cx| match name {
                 "node_create" => node::run_in(&NodeCommand::Create(from_value(args)?), cx),
-                "node_show" => node::run_in(&NodeCommand::Show(from_value(args)?), cx),
+                "node_show" | "node_list" | "ref_list" | "graph_mounts" | "guard_show" => {
+                    read_verb(name, args, cx)
+                }
                 "node_update" => node::run_in(&NodeCommand::Update(from_value(args)?), cx),
                 "node_close" => node::run_in(&NodeCommand::Close(from_value(args)?), cx),
                 "node_reopen" => node::run_in(&NodeCommand::Reopen(from_value(args)?), cx),
                 "node_rm" => node::run_in(&NodeCommand::Rm(from_value(args)?), cx),
-                "node_list" => node::run_in(&NodeCommand::List(from_value(args)?), cx),
                 "edge_add" => dag::run_edge_in(&EdgeCommand::Add(from_value(args)?), cx),
                 "edge_rm" => dag::run_edge_in(&EdgeCommand::Rm(from_value(args)?), cx),
                 "edge_list" => dag::run_edge_in(&EdgeCommand::List(from_value(args)?), cx),
@@ -360,7 +462,6 @@ impl Pim {
                 "label_rm" => dag::run_label_in(&LabelCommand::Rm(from_value(args)?), cx),
                 "comment" => dag::run_comment_in(&from_value(args)?, cx),
                 "ref_add" => ref_cmd::run_in(&RefCommand::Add(from_value(args)?), cx),
-                "ref_list" => ref_cmd::run_in(&RefCommand::List(from_value(args)?), cx),
                 "app_bind" => app::run_in(&AppCommand::Bind(from_value::<BindArgs>(args)?), cx),
                 "app_show" => app::run_in(&AppCommand::Show(from_value::<AppShowArgs>(args)?), cx),
                 "guard_enable" => pim_app::closeguard::run_in(
@@ -371,12 +472,7 @@ impl Pim {
                     &pim_app::closeguard::GuardCommand::Seal(from_value(args)?),
                     cx,
                 ),
-                "guard_show" => pim_app::closeguard::run_in(
-                    &pim_app::closeguard::GuardCommand::Show(from_value(args)?),
-                    cx,
-                ),
                 "graph_mount" => pim_app::mount::run_in(&from_value(args)?, cx),
-                "graph_mounts" => pim_app::mount::run_list_in(&from_value(args)?, cx),
                 "namespace_list" => {
                     no_args(args)?;
                     app::run_namespace_in(&NamespaceCommand::List, cx)
@@ -446,6 +542,27 @@ mod tests {
     #[test]
     fn pim_is_send() {
         assert_send::<Pim>();
+    }
+
+    #[test]
+    fn read_session_rejects_mutating_verbs_and_process_op_overrides() {
+        let dir = tempfile::tempdir().unwrap();
+        let uri = format!("edn:{}", dir.path().join("test.edn").display());
+        let options = OpenOpts::from_value(json!({"create": true})).unwrap();
+        let mut live = Pim::open(&uri, Some("work"), options).unwrap();
+        let session = live.read_session().unwrap();
+        for (name, args) in [
+            ("node_create", json!({})),
+            ("gate.resolve", json!({"run": true})),
+            ("compress", json!({})),
+            ("run_show", json!({"target": "a", "op": "start"})),
+        ] {
+            assert_eq!(
+                session.execute(name, args).unwrap_err().code(),
+                "invalid_args"
+            );
+        }
+        assert_eq!(live.read_session().unwrap().cursor(), session.cursor());
     }
 
     #[test]
