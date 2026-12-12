@@ -16,7 +16,7 @@
   },
   "https://github.com/dixson3/pim/issues/51": {
     "title": "Investigate live graph queries, change notifications and heartbeat leases for observers",
-    "state": "open",
+    "state": "closed",
     "body_sha256": "0d724e8f021dbb8745ec1b47554d67109a138c6c850be0cc837cf1b2c7225fe2"
   },
   "https://github.com/dixson3/pim/issues/52": {
