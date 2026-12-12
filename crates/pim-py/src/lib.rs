@@ -98,7 +98,7 @@ fn to_pim_err(e: pim_core::Error) -> PyErr {
 
 /// The low-level `Store` mapping: argument errors stay `ValueError`.
 fn to_py(e: pim_core::Error) -> PyErr {
-    match e {
+    match e.untagged() {
         pim_core::Error::InvalidArgs(_) | pim_core::Error::AppSpecViolation { .. } => {
             PyValueError::new_err(format!("[{}] {e}", e.code()))
         }

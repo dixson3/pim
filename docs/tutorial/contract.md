@@ -6,7 +6,7 @@ Start at the checkout root in a fresh shell. Require contract version 3 and the 
 
 ```bash
 source docs/tutorial/setup.sh
-"$PIM" --json capabilities --require-contract 3 --require attempt_identity --require offline_inspection --require invoke@2 | jq -e '.data.contract | .version == 3 and .compatible == [3]'
+"$PIM" --json capabilities --require-contract 3 --require attempt_identity@2 --require offline_inspection --require invoke@2 | jq -e '.data.contract | .version == 3 and .compatible == [3]'
 p init --app issue > /dev/null
 p graph mount "$ROOT/docs/tutorial/review-rounds.edn" --as rv | jq -e '.data.status == "mounted"'
 r() { p --namespace reviews run "$@"; }
@@ -21,7 +21,7 @@ Keep the attempt ID returned by the claim. In an integration the orchestrator gi
 digest=$(r complete "$occ" --attempt "$attempt" --by alice --outputs '{"verdict":"accept"}' | jq -er '.data.ack.result_sha256')
 r complete "$occ" --attempt "$attempt" --by alice --outputs '{"verdict":"accept"}' --result-sha256 "$digest" | jq -e '.data.replayed and .data.ack.result_sha256 == $d' --arg d "$digest"
 ! r complete "$occ" --attempt "$attempt" --by alice --outputs '{"verdict":"revise"}' > conflict.json
-jq -e '.error.message | contains("result_conflict")' conflict.json
+jq -e '.error.code == "conflict" and .error.details.contract_code == "result_conflict"' conflict.json
 ```
 
 Export the store and inspect the export offline. The offline store answers reads without an owner and refuses writes. Fork the export into a second store with a fresh identity, which can run next to the original.

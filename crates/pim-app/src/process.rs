@@ -163,6 +163,20 @@ pub const UNKNOWN_ATTEMPT: &str = "unknown_attempt";
 /// `--result-sha256` differs from the digest of the submitted result
 /// (`invalid_args`).
 pub const RESULT_DIGEST_MISMATCH: &str = "result_digest_mismatch";
+/// A submission for a run that has ended or an occurrence with no running
+/// attempt (`conflict`). The message carries no prefix; the reason travels
+/// only in `details.contract_code`.
+pub const NOT_RUNNING: &str = "not_running";
+/// Every reason a `complete` or `fail` is refused under the attempt
+/// contract, as carried in `details.contract_code` of the refusal.
+pub const ATTEMPT_CONTRACT_CODES: &[&str] = &[
+    RESULT_CONFLICT,
+    STALE_ATTEMPT,
+    UNKNOWN_ATTEMPT,
+    RESULT_DIGEST_MISMATCH,
+    OUTPUT_CONTRACT_VIOLATION,
+    NOT_RUNNING,
+];
 
 /// The digest of one submitted result: sha256 hex of the canonical JSON of
 /// `{kind, outputs, result}` (complete) or `{kind, reason}` (fail).
@@ -197,7 +211,8 @@ fn identify(
     {
         return Err(Error::InvalidArgs(format!(
             "{RESULT_DIGEST_MISMATCH}: --result-sha256 {c} does not match the submitted result ({digest})"
-        )));
+        ))
+        .with_contract_code(RESULT_DIGEST_MISMATCH));
     }
     let Some(want) = attempt else {
         return Ok(None);
@@ -215,7 +230,8 @@ fn identify(
         _ => {
             return Err(Error::Conflict(format!(
                 "{UNKNOWN_ATTEMPT}: `{key}` has no attempt {want}"
-            )));
+            ))
+            .with_contract_code(UNKNOWN_ATTEMPT));
         }
     };
     if o.attempts.last().map(|l| l.id) != Some(a.id) {
@@ -224,7 +240,8 @@ fn identify(
             a.id.to_hex(),
             a.n,
             o.attempts.len()
-        )));
+        ))
+        .with_contract_code(STALE_ATTEMPT));
     }
     if a.status == RUNNING {
         return Ok(None);
@@ -234,12 +251,14 @@ fn identify(
         Some(d) => Err(Error::Conflict(format!(
             "{RESULT_CONFLICT}: attempt {} of `{key}` already recorded result {d}; this result is {digest}",
             a.id.to_hex()
-        ))),
+        ))
+        .with_contract_code(RESULT_CONFLICT)),
         None => Err(Error::Conflict(format!(
             "{STALE_ATTEMPT}: attempt {} of `{key}` was settled ({}) without a submitted result",
             a.id.to_hex(),
             a.status
-        ))),
+        ))
+        .with_contract_code(STALE_ATTEMPT)),
     }
 }
 
@@ -1809,14 +1828,20 @@ pub fn show<R: GraphRead + ?Sized>(store: &R, u: &UserInfo, target: &str) -> Res
     Ok((view.to_json(), human))
 }
 
+/// A settlement refusal when the run has ended or the occurrence is idle.
+fn not_running(message: String) -> Error {
+    conflict(message).with_contract_code(NOT_RUNNING)
+}
+
 fn running_attempt<'a>(
     view: &'a RunView,
     i: usize,
     expected: Option<&str>,
+    idle_error: impl Fn(String) -> Error,
 ) -> Result<&'a AttemptView> {
     let key = &view.def.graph.elements[i].key;
     if view.status != RUN_RUNNING {
-        return Err(conflict(format!(
+        return Err(idle_error(format!(
             "run {} is {}",
             view.run.to_hex(),
             view.status
@@ -1824,7 +1849,7 @@ fn running_attempt<'a>(
     }
     let o = &view.occ[i];
     if o.status != RUNNING {
-        return Err(conflict(format!(
+        return Err(idle_error(format!(
             "occurrence of `{key}` is {}, not running (claim it first)",
             o.status
         )));
@@ -2013,7 +2038,7 @@ pub fn complete_identified<S: CommandStore>(
     if let Some(a) = identify(&view, i, attempt, &digest, claimed)? {
         return Ok(replayed(&view, i, &a, "complete", &digest));
     }
-    let a = running_attempt(&view, i, attempt)?.clone();
+    let a = running_attempt(&view, i, attempt, not_running)?.clone();
     let el = view.def.graph.elements[i].clone();
     let occ = view.occ[i].id;
     let mut muts = vec![set(a.id, RESULT_DIGEST_PROP, json!(digest), &by)];
@@ -2159,7 +2184,7 @@ pub fn fail_identified<S: CommandStore>(
     if let Some(a) = identify(&view, i, attempt, &digest, claimed)? {
         return Ok(replayed(&view, i, &a, "fail", &digest));
     }
-    let a = running_attempt(&view, i, attempt)?.clone();
+    let a = running_attempt(&view, i, attempt, not_running)?.clone();
     let el = view.def.graph.elements[i].clone();
     let o = view.occ[i].clone();
     let mut muts = vec![
@@ -2272,7 +2297,8 @@ fn check_outputs(view: &RunView, el: &profile::Element, outputs: &Value) -> Resu
             "{OUTPUT_CONTRACT_VIOLATION}: `{}`: {}",
             el.key,
             errs.join("; ")
-        )))
+        ))
+        .with_contract_code(OUTPUT_CONTRACT_VIOLATION))
     }
 }
 
@@ -2347,7 +2373,7 @@ pub fn exhaust<S: CommandStore>(
     let ns = u.resolved.ns.clone();
     let by = Some(ActorId::new(u.actor_for(by)));
     let (mut view, i) = find_occurrence(store, &ns, target)?;
-    let a = running_attempt(&view, i, None)?.clone();
+    let a = running_attempt(&view, i, None, conflict)?.clone();
     let o = view.occ[i].id;
     let muts = vec![
         set(a.id, STATUS, json!(FAILED), &by),

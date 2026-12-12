@@ -116,6 +116,9 @@ impl Envelope {
     }
 }
 
+/// `details` member naming the contract reason of a refusal.
+pub const CONTRACT_CODE: &str = "contract_code";
+
 /// Structured `details` of a core error.
 ///
 /// * a command outcome (`command_rejected`, `authority_outcome_unknown`,
@@ -127,10 +130,20 @@ impl Envelope {
 ///   materialization has not completed; `authority_outcome_unknown` is
 ///   neither a rejection nor a success.
 /// * `not_current`: `{"journal_head": n, "applied_head": m}`.
+/// * a refusal under a consumer contract ([`Error::Contract`]; the attempt
+///   contract of ADR 0020): `{"contract_code": <reason>}` added to the
+///   details of the refusal it tags.
 /// * anything else: empty.
 pub fn error_details(err: &Error) -> Map<String, Value> {
     let mut m = Map::new();
     match err {
+        Error::Contract {
+            contract_code,
+            error,
+        } => {
+            m = error_details(error);
+            m.insert(CONTRACT_CODE.into(), Value::from(*contract_code));
+        }
         Error::CommandOutcome(o) => {
             m.insert("command_status".into(), Value::from(o.code()));
             m.insert(
@@ -263,6 +276,40 @@ mod tests {
         assert_eq!(
             Envelope::from_error(&Error::git_environment("x")).exit_code(),
             5
+        );
+    }
+
+    #[test]
+    fn a_contract_refusal_adds_only_its_code_to_the_envelope() {
+        let plain = Envelope::from_error(&Error::Conflict("stale_attempt: a".into()));
+        let tagged = Envelope::from_error(
+            &Error::Conflict("stale_attempt: a".into()).with_contract_code("stale_attempt"),
+        );
+        let (p, t): (Value, Value) = (
+            serde_json::from_str(&plain.to_json()).unwrap(),
+            serde_json::from_str(&tagged.to_json()).unwrap(),
+        );
+        assert_eq!(
+            p["error"]["details"],
+            json!({}),
+            "message text is not a tag"
+        );
+        assert_eq!(
+            t["error"]["details"],
+            json!({"contract_code": "stale_attempt"})
+        );
+        assert_eq!(p["error"]["code"], t["error"]["code"]);
+        assert_eq!(p["error"]["message"], t["error"]["message"]);
+        assert_eq!(plain.exit_code(), tagged.exit_code());
+        // Other structured details survive the tag.
+        let nc = Error::NotCurrent {
+            journal: 4,
+            applied: 2,
+        }
+        .with_contract_code("x");
+        assert_eq!(
+            Value::Object(error_details(&nc)),
+            json!({"journal_head": 4, "applied_head": 2, "contract_code": "x"})
         );
     }
 }

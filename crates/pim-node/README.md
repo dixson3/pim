@@ -90,7 +90,7 @@ doc("ready", { file: "run.db", frozen: true }, opts);            // a frozen sto
 `doc(op, args?, opts?)` is a module function (no store handle) and returns the `data` object that
 `pim --json doc <op>` prints. A failure throws an `Error` whose message is `[code] message`. The
 error also carries `code` (the envelope code), `details` (the CLI envelope's `details`:
-`document_code`, `rule`, `diagnostics`) and `exitCode`.
+`document_code`, `rule`, `diagnostics` where applicable) and `exitCode`. On a refused document completion or failure, read `error.details.contract_code` for the settlement reason. [Controller recovery by reason](../../docs/adr/0020-consumer-contract.md)
 
 | Operation | Positionals (keys) | Options (keys) |
 | :-- | :-- | :-- |
@@ -112,8 +112,8 @@ error also carries `code` (the envelope code), `details` (the CLI envelope's `de
 | `run-start` | `file`, `process` | `by`, `expected-frontier`, `lock-timeout-ms`, `frozen` |
 | `run-ready`, `run-show` | `file`, `run` | `frozen` |
 | `run-claim` | `file`, `occurrence` | `by`, `expected-frontier`, `lock-timeout-ms`, `frozen` |
-| `run-complete` | `file`, `occurrence` | `outputs`, `result`, `attempt`, `by`, `expected-frontier`, `lock-timeout-ms`, `frozen` |
-| `run-fail` | `file`, `occurrence` | `reason`, `attempt`, `by`, `expected-frontier`, `lock-timeout-ms`, `frozen` |
+| `run-complete` | `file`, `occurrence` | `outputs`, `result`, `attempt`, `result-sha256`, `by`, `expected-frontier`, `lock-timeout-ms`, `frozen` |
+| `run-fail` | `file`, `occurrence` | `reason`, `attempt`, `result-sha256`, `by`, `expected-frontier`, `lock-timeout-ms`, `frozen` |
 
 Every operation also takes `app-file[]` (the CLI's global `--app-file`). `[]` marks a repeatable
 option (a JSON array); `frozen` and `definition` on `export` are booleans; `lock-timeout-ms` is

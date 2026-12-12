@@ -354,13 +354,21 @@ fn process_run_trace_equals_the_cli() {
         );
         assert_eq!(d["data"]["written"], true, "{el}: {d}");
         compare(&run);
-        // A second completion is the same refusal on both paths.
+        // A second completion is the same refusal on both paths: nothing
+        // is running, and the reason travels in `details.contract_code`
+        // beside the document details (ADR 0020).
         let args = json!({"file": i, "occurrence": occ});
+        let f = fac("run-complete", args, cwd);
+        assert_eq!(f["error"]["code"], "conflict", "{el}: {f}");
         assert_eq!(
-            fac("run-complete", args, cwd),
-            cli(&["run-complete", i, &occ], cwd),
-            "{el}"
+            f["error"]["details"]["contract_code"], "not_running",
+            "{el}: {f}"
         );
+        assert_eq!(
+            f["error"]["details"]["document_code"], "conflict",
+            "{el}: {f}"
+        );
+        assert_eq!(f, cli(&["run-complete", i, &occ], cwd), "{el}");
     }
     let show = fac("run-show", json!({"file": i, "run": run}), cwd);
     assert_eq!(show["data"]["status"], "completed");
@@ -379,6 +387,11 @@ fn process_run_trace_equals_the_cli() {
     ] {
         let f = fac(op, args, cwd);
         assert!(f.get("error").is_some(), "{op}: {f}");
+        // Outside the attempt contract: no contract code.
+        assert!(
+            f["error"]["details"].get("contract_code").is_none(),
+            "{op}: {f}"
+        );
         assert_eq!(f, cli(&argv, cwd), "{op}");
     }
     let e = fac(

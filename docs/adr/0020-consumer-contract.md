@@ -18,12 +18,20 @@ Momotron and other consumers drive PIM through the CLI or the Python binding. Th
 
 **Attempt identity.** `run complete` and `run fail`, and `doc run-complete` and `doc run-fail`, take `--attempt ID`, which may be a unique prefix of the attempt id. The contract obliges a consumer to send it. The build does not enforce this, as the legacy path below shows. They may also take `--result-sha256 H`, the sha256 of the canonical JSON of `{kind, outputs, result}` for complete or `{kind, reason}` for fail. Python provides `pim.result_digest`, and the value must match the submitted result or the call returns `result_digest_mismatch`. Each submission records the digest on its attempt and returns an `ack` containing `run`, `occurrence`, `element`, `attempt`, `n`, `kind` and `result_sha256`, plus `replayed`.
 
-- When the identified attempt has already recorded the same digest, the call returns the same `ack` with `replayed: true` and writes nothing, even after the run completed.
-- A different result for that attempt returns `result_conflict`.
-- An attempt that a newer one superseded, or one settled without a submitted result (for example by `run cancel`), returns `stale_attempt`.
-- An attempt the occurrence does not have returns `unknown_attempt`.
+After a lost acknowledgement, resubmit the same kind and payload against the original occurrence and attempt ID. If this is still the latest attempt and its recorded digest matches, PIM returns the original acknowledgement with `replayed: true` and writes nothing, even after the run ends. Submissions without an attempt ID use the legacy path. They can settle the running attempt but cannot replay its acknowledgement. Python `Pim.run_complete` and `Pim.run_fail` require an attempt ID.
 
-These refusals are envelope `conflict`, except `result_digest_mismatch`, which is `invalid_args`, and none of them writes. Submissions without `--attempt` remain a legacy path for existing callers. They still check the running attempt and record the digest, but they cannot be replayed. Python `Pim.run_complete` and `Pim.run_fail` always send an attempt.
+**Amendment for issue #75 — structured settlement refusals.** A controller that branches on the reason requires `attempt_identity@2` under contract 3. The manifest lists the reasons in `capabilities.attempt_identity.contract_codes`. Read `error.details.contract_code` in CLI JSON or `PimError.details` in Python. Each refusal below leaves the run and attempt unchanged. The generic error code, exit status, message and any document diagnostics retain their existing meanings.
+
+| `details.contract_code` | Generic code | What the controller can do |
+| --- | --- | --- |
+| `stale_attempt` | `conflict` | A newer attempt superseded this one, or it settled without a submitted result. This attempt is permanently closed. Inspect the run and use the current assignment for any further work. |
+| `unknown_attempt` | `conflict` | The supplied ID or prefix does not uniquely identify an attempt on this occurrence. Stop this submission and verify the occurrence and full ID against the original claim before resubmitting. |
+| `result_conflict` | `conflict` | The attempt already recorded a different result. Its recorded result is final. Inspect the attempt and reconcile the discrepancy. Only the original kind and payload can replay its acknowledgement while it remains the latest attempt. |
+| `result_digest_mismatch` | `invalid_args` | The claimed digest differs from the submitted payload. Verify the intended payload and recompute its digest. A corrected submission can settle the same attempt if it is still running. |
+| `output_contract_violation` | `invalid_args` | A completion supplied an output with the wrong declared type. Correct the output and recompute any supplied digest, then resubmit against the same active attempt. |
+| `not_running` | `conflict` | The run has ended or the occurrence has no running attempt to settle. Inspect the run. An ended run is final. If the occurrence becomes ready, claim it before dispatching work and use that claim’s attempt ID. |
+
+When the field is absent, handle the error through its ordinary code and details. An unrelated conflict, such as a duplicate claim, can have empty details.
 
 **App revisions.** The process app is at revision 2. Its `run` help lists every operation. Revision 1 is kept in `apps/compat/process.v1.app.edn`, hash `c306a45c…`, as a **pin-only** entry of the embedded catalog: a document that pins its hash still resolves, while resolution by name alone selects revision 2. Stores already bound to revision 1 keep their stored spec, and mounting into them resolves to the bound revision. `apps/compat/*.toml` keep their historical hashes. `apps/compat/process.toml` is revision 1, and revision 2 has no TOML form.
 
@@ -42,7 +50,7 @@ These refusals are envelope `conflict`, except `result_digest_mismatch`, which i
 - a hook that ends in `exception` with its close refused;
 - an attempt to bypass the failed hook with another plan, refused with `plan_mismatch`;
 - an explicit `--retry --expect-attempt 2` of the hook in its sealed plan, replayed once to show that it returns the same run;
-- rework by retry and a stale attempt;
+- all six structured settlement refusals, unchanged run state, and corrected submissions on an active attempt;
 - review rounds;
 - two owner SIGKILLs, with the invocation key resumed and a lost acknowledgement replayed;
 - a conflicting reply;

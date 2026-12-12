@@ -99,8 +99,9 @@ class PimError(Exception):
     """A pim error with a stable `code` (`not_found`, `invalid_args`, ...).
 
     `str(err)` is `[code] message`, the CLI's error line. `details` is the
-    CLI envelope's `details` (document errors: `document_code`, `rule`,
-    `diagnostics`); empty for other errors. `exit_code` is the CLI's process
+    CLI envelope's `details`. Attempt settlement refusals include `contract_code`.
+    Document errors can also include `document_code`, `rule` and `diagnostics`.
+    `exit_code` is the CLI's process
     exit code for the error (2 invalid_args, 3 not_found, 4 conflict, ...).
     """
 
@@ -357,9 +358,10 @@ class Pim:
         """`run complete OCCURRENCE --attempt ID`: submit an attempt-identified success
         (ADR 0020). The response carries `ack` (run, occurrence, element, attempt, n,
         kind, result_sha256) and `replayed`. Repeating the identical submission returns
-        the same `ack` with `replayed: True` and writes nothing; a different result for
-        the attempt raises `PimError("conflict")` prefixed `result_conflict`, a reply
-        for a superseded attempt `stale_attempt`."""
+        the same `ack` with `replayed: True` while this is the latest attempt.
+        Read `PimError.details.get("contract_code")` on refusal. A different
+        result for a settled attempt gives `result_conflict`, and a superseded
+        attempt gives `stale_attempt`."""
         args: dict[str, str] = {"op": "complete", "target": occurrence, "attempt": attempt}
         if outputs is not None:
             args["outputs"] = json.dumps(dict(outputs))

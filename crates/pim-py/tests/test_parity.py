@@ -20,9 +20,8 @@ import time
 from pathlib import Path
 from typing import Any
 
-import pytest
-
 import pim
+import pytest
 from pim import Pim, PimError
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -114,8 +113,14 @@ class Driver:
                 args = {a[0]: subst(a[1], vars) if isinstance(a[1], str) else a[1] for a in step.get("args", [])}
                 return True, self.handle(s("ns")).run(step["command"], args, by=step.get("by"))
         except PimError as e:
-            return False, {"code": e.code, "message": e.message}
+            return False, {"code": e.code, "message": e.message, "details": e.details}
         raise AssertionError(f"unknown op {op}")
+
+    def run_snapshot(self, step: dict, vars: dict[str, str]) -> Any:
+        if "unchanged_run" in step:
+            args = {"op": "show", "target": subst(step["unchanged_run"], vars)}
+            return self.handle(step["ns"]).run("run", args)
+        return None
 
     def drive(self, steps: list[dict], vars: dict[str, str]) -> list[dict]:
         transcript = []
@@ -125,9 +130,16 @@ class Driver:
                 self.disconnect()
                 transcript.append({"name": name, "ok": True})
                 continue
+            before = self.run_snapshot(step, vars)
             ok, v = self.call(step, vars)
+            assert before == self.run_snapshot(step, vars), f"{name}: run state changed"
             if "error" in step:
                 assert not ok, f"{name}: expected {step['error']}, got {v}"
+                if isinstance(step["error"], dict):
+                    error = {"code": v["code"], "details": v["details"]}
+                    assert error == step["error"], f"{name}: {v}"
+                    transcript.append({"name": name, "ok": False, "error": error})
+                    continue
                 assert step["error"] in v["message"], f"{name}: {v}"
                 transcript.append({"name": name, "ok": False, "code": v["code"], "error": step["error"]})
                 continue
@@ -161,7 +173,7 @@ def test_parity_scenario_matches_the_cli_transcript(tmp_path: Path, backend: str
 def test_capability_manifest_is_identical_to_the_cli() -> None:
     py = pim.capabilities()
     assert py["contract"] == {"name": "pim-plan-contract", "version": 3, "compatible": [3]}
-    assert pim.CONTRACT_VERSION == py["contract"]["version"]
+    assert py["contract"]["version"] == pim.CONTRACT_VERSION
     for refused in (1, 2, 4):
         with pytest.raises(PimError) as ei:
             pim.require_contract(refused, ["guarded_close"])
@@ -186,6 +198,11 @@ def test_result_digest_matches_the_recorded_ack(tmp_path: Path, backend: str) ->
     with pytest.raises(PimError) as ei:
         p.run_complete(occ, attempt=attempt, outputs={"verdict": "accept"}, result_sha256="0" * 64)
     assert "result_digest_mismatch" in ei.value.message
+    assert ei.value.code == "invalid_args"
+    assert ei.value.details == {"contract_code": "result_digest_mismatch"}
+    with pytest.raises(PimError) as ei:
+        p.run("run", {"op": "claim", "target": occ})
+    assert ei.value.code == "conflict" and ei.value.details == {}, "a claim is outside the attempt contract"
     first = p.run_complete(occ, attempt=attempt, outputs={"verdict": "accept"}, result_sha256=digest)
     assert first["ack"]["result_sha256"] == digest and first["replayed"] is False
     again = p.run_complete(occ, attempt=attempt, outputs={"verdict": "accept"})
@@ -194,3 +211,8 @@ def test_result_digest_matches_the_recorded_ack(tmp_path: Path, backend: str) ->
     with pytest.raises(PimError) as ei:
         p.run_fail(occ, attempt=attempt, reason="late")
     assert ei.value.code == "conflict" and "result_conflict" in ei.value.message
+    assert ei.value.details == {"contract_code": "result_conflict"}
+    with pytest.raises(PimError) as ei:
+        p.run("run", {"op": "fail", "target": occ, "reason": "late"})
+    assert ei.value.code == "conflict" and "not_running" not in ei.value.message
+    assert ei.value.details == {"contract_code": "not_running"}

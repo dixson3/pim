@@ -78,9 +78,41 @@ impl Fx {
     }
 }
 
+/// The `details` of the CLI envelope for `e`.
+fn details(e: &pim_core::Error) -> Value {
+    serde_json::to_value(pim_app::envelope::Envelope::from_error(e)).unwrap()["error"]["details"]
+        .clone()
+}
+
+/// A refusal outside the attempt contract whose message names a reason:
+/// no tag, empty `details`.
+fn prefixed(e: pim_core::Error, envelope: &str, prefix: &str) {
+    assert!(e.to_string().contains(prefix), "{e}");
+    untyped(e, envelope);
+}
+
+/// A refusal under the attempt contract: the generic envelope code, the
+/// message prefix as before, and the same reason in `details.contract_code`.
 fn code(e: pim_core::Error, envelope: &str, prefix: &str) {
     assert_eq!(e.code(), envelope, "{e}");
     assert!(e.to_string().contains(prefix), "{e}");
+    assert_eq!(e.contract_code(), Some(prefix), "{e}");
+    assert_eq!(details(&e), json!({"contract_code": prefix}), "{e}");
+}
+
+/// A `not_running` refusal: a plain `conflict` whose message has no
+/// contract prefix; only `details` names the reason.
+fn not_running(e: pim_core::Error) {
+    assert_eq!((e.code(), e.exit_code()), ("conflict", 4), "{e}");
+    assert!(!e.to_string().contains("not_running"), "{e}");
+    assert_eq!(details(&e), json!({"contract_code": "not_running"}), "{e}");
+}
+
+/// An error outside the attempt contract: no tag, empty `details`.
+fn untyped(e: pim_core::Error, envelope: &str) {
+    assert_eq!(e.code(), envelope, "{e}");
+    assert_eq!(e.contract_code(), None, "{e}");
+    assert_eq!(details(&e), json!({}), "{e}");
 }
 
 #[test]
@@ -232,12 +264,15 @@ fn unidentified_submissions_keep_working_and_record_their_digest() {
         .unwrap();
     assert_eq!(v["ack"]["attempt"], a.as_str());
     // Legacy: an unidentified repeat is refused as before …
+    let e = f
+        .run(&[("op", "complete"), ("target", &occ), ("outputs", &outputs)])
+        .unwrap_err();
     assert_eq!(
-        f.run(&[("op", "complete"), ("target", &occ), ("outputs", &outputs)])
-            .unwrap_err()
-            .code(),
-        "conflict"
+        e.to_string(),
+        format!("conflict: run {run} is completed"),
+        "the message is unchanged"
     );
+    not_running(e);
     // … and the identified repeat is acknowledged.
     let r = f
         .run(&[
@@ -286,6 +321,186 @@ fn doc_mode_run_complete_replays_with_attempt_identity() {
     };
     let e = i.run_complete(&occ, &other, None).unwrap_err();
     assert!(e.to_string().contains("result_conflict"), "{e}");
+}
+
+/// `complete` and `fail` on a run that ended or an occurrence without a
+/// running attempt are refused `not_running`, identified or not. The guard
+/// is shared with other operations, whose refusals stay untyped, as do
+/// errors outside the attempt contract.
+#[test]
+fn submissions_with_nothing_running_are_typed_and_other_refusals_are_not() {
+    let mut f = Fx::new("reviews");
+    f.mount("rounds.edn", ROUNDS, "rv");
+    let run = f.run(&[("op", "start"), ("target", "rv#round")]).unwrap()["run"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let occ = format!("{run}:rv#round/review");
+    let outputs = json!({"verdict": "accept"}).to_string();
+
+    // Never claimed: nothing is running on the occurrence.
+    let before = f.iotas();
+    for args in [
+        vec![("op", "complete"), ("target", &occ), ("outputs", &outputs)],
+        vec![("op", "fail"), ("target", &occ), ("reason", "flaky")],
+    ] {
+        let e = f.run(&args).unwrap_err();
+        assert!(
+            e.to_string().contains("not running (claim it first)"),
+            "{e}"
+        );
+        not_running(e);
+    }
+    // The same guard refuses `exhaust`, which submits no result: untyped.
+    let e = {
+        let ctx = f.cx.user().unwrap();
+        let Opened::Memory(s) = &mut *ctx.opened else {
+            panic!("memory store")
+        };
+        pim_app::process::exhaust(s, &ctx.info, &occ, "rounds exhausted", None).unwrap_err()
+    };
+    assert!(
+        e.to_string().contains("not running (claim it first)"),
+        "{e}"
+    );
+    untyped(e, "conflict");
+    // Errors outside the contract keep their code and empty details.
+    untyped(
+        f.run(&[("op", "complete"), ("target", &"0".repeat(64))])
+            .unwrap_err(),
+        "not_found",
+    );
+    untyped(
+        f.run(&[("op", "complete"), ("target", &occ), ("outputs", "[1]")])
+            .unwrap_err(),
+        "invalid_args",
+    );
+    assert_eq!(f.iotas(), before, "a refusal writes nothing");
+
+    // A cancelled run: the attempt was settled without a submitted result,
+    // so the identified reply is stale and the unidentified one finds
+    // nothing running. A second cancel is refused untyped.
+    let a = f.run(&[("op", "claim"), ("target", &occ)]).unwrap()["attempt"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    untyped(
+        f.run(&[("op", "claim"), ("target", &occ)]).unwrap_err(),
+        "conflict",
+    );
+    f.run(&[("op", "cancel"), ("target", &run)]).unwrap();
+    let before = f.iotas();
+    code(
+        f.run(&[
+            ("op", "complete"),
+            ("target", &occ),
+            ("attempt", &a),
+            ("outputs", &outputs),
+        ])
+        .unwrap_err(),
+        "conflict",
+        "stale_attempt",
+    );
+    not_running(
+        f.run(&[("op", "fail"), ("target", &occ), ("reason", "late")])
+            .unwrap_err(),
+    );
+    untyped(
+        f.run(&[("op", "cancel"), ("target", &run)]).unwrap_err(),
+        "conflict",
+    );
+    assert_eq!(f.iotas(), before, "a refusal writes nothing");
+}
+
+/// A document run reports the same reasons: `pim doc` keeps its
+/// `document_code` and `diagnostics` on a conflict and adds
+/// `contract_code`; an `invalid_args` refusal carries the code alone.
+#[test]
+fn doc_mode_refusals_carry_the_contract_code_beside_document_details() {
+    use pim_app::document::{
+        AppCatalog, CompleteRequest, DocumentError, InstantiateOptions, instantiate, surface,
+    };
+    let env = |e: &DocumentError| serde_json::to_value(surface::error_envelope(e)).unwrap();
+    let mut i = instantiate(
+        PUBLICATION,
+        &AppCatalog::embedded(),
+        &InstantiateOptions::new("w").with_replica("r-doc"),
+    )
+    .unwrap();
+    let run = i.run_start("publish", None).unwrap()["run"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let occ = format!("{run}:publish/inspect");
+    let accept = |attempt: Option<&str>, digest: Option<&str>| CompleteRequest {
+        outputs: Some(json!({"route": "accept"})),
+        attempt: attempt.map(str::to_string),
+        result_sha256: digest.map(str::to_string),
+        ..Default::default()
+    };
+
+    // Nothing claimed yet.
+    let frontier = i.frontier();
+    for e in [
+        i.run_complete(&occ, &accept(None, None), None).unwrap_err(),
+        i.run_fail(&occ, Some("flaky"), None, None).unwrap_err(),
+    ] {
+        let v = env(&e);
+        assert_eq!(v["error"]["code"], "conflict", "{v}");
+        assert_eq!(v["error"]["details"]["contract_code"], "not_running");
+        assert_eq!(v["error"]["details"]["document_code"], "conflict");
+        assert_eq!(
+            v["error"]["details"]["diagnostics"][0]["message"],
+            v["error"]["message"]
+        );
+    }
+    // A claim on a pending occurrence is the only way in; a second claim
+    // is an ordinary conflict with the document details alone.
+    let a = i.run_claim(&occ, None).unwrap()["attempt"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let v = env(&i.run_claim(&occ, None).unwrap_err());
+    assert_eq!(v["error"]["details"]["document_code"], "conflict");
+    assert!(v["error"]["details"].get("contract_code").is_none(), "{v}");
+
+    let v = env(&i
+        .run_complete(&occ, &accept(Some("ffffffffffff"), None), None)
+        .unwrap_err());
+    assert_eq!(v["error"]["code"], "conflict");
+    assert_eq!(v["error"]["details"]["contract_code"], "unknown_attempt");
+    assert_eq!(v["error"]["details"]["document_code"], "conflict");
+    let frontier_claimed = i.frontier();
+    assert_ne!(frontier, frontier_claimed, "only the claim was written");
+    for e in [
+        i.run_complete(&occ, &accept(Some(&a), Some(&"0".repeat(64))), None)
+            .unwrap_err(),
+        i.run_fail_identified(&occ, Some("flaky"), Some(&a), Some(&"0".repeat(64)), None)
+            .unwrap_err(),
+    ] {
+        let v = env(&e);
+        assert_eq!(v["error"]["code"], "invalid_args", "{v}");
+        assert_eq!(
+            v["error"]["details"],
+            json!({"contract_code": "result_digest_mismatch"})
+        );
+    }
+    assert_eq!(i.frontier(), frontier_claimed, "a refusal writes nothing");
+
+    // The attempt is still open: the corrected submission is recorded,
+    // and a different result for it is then a `result_conflict`.
+    let digest =
+        pim_app::process::result_digest("complete", &Some(json!({"route": "accept"})), &None, None);
+    let done = i
+        .run_complete(&occ, &accept(Some(&a), Some(&digest)), None)
+        .unwrap();
+    assert_eq!(done["ack"]["result_sha256"], digest.as_str());
+    let v = env(&i
+        .run_fail(&occ, Some("too late"), Some(&a), None)
+        .unwrap_err());
+    assert_eq!(v["error"]["code"], "conflict");
+    assert_eq!(v["error"]["details"]["contract_code"], "result_conflict");
+    assert_eq!(v["error"]["details"]["document_code"], "conflict");
 }
 
 /// A store whose process namespace is bound to process app revision 1
@@ -363,12 +578,29 @@ fn the_manifest_is_versioned_and_requirements_are_checked() {
         ("run_cancel", 1),
         ("repeat_rounds", 1),
         ("guarded_close", 2),
-        ("attempt_identity", 1),
+        ("attempt_identity", 2),
         ("export_restore", 1),
         ("offline_inspection", 1),
     ] {
         assert_eq!(m["capabilities"][cap]["version"], v, "{cap}");
     }
+    // `attempt_identity` 2 names the reasons carried in
+    // `details.contract_code`; a consumer pinned to version 1 is served.
+    assert_eq!(
+        m["capabilities"]["attempt_identity"]["contract_codes"],
+        json!([
+            "result_conflict",
+            "stale_attempt",
+            "unknown_attempt",
+            "result_digest_mismatch",
+            "output_contract_violation",
+            "not_running"
+        ])
+    );
+    assert!(
+        pim_app::capabilities::check(None, &["attempt_identity@1".into()]).is_ok()
+            && pim_app::capabilities::check(None, &["attempt_identity@2".into()]).is_ok()
+    );
     assert!(m["build"]["source_dirty"].is_boolean());
     assert!(
         pim_app::capabilities::check(None, &["invoke@2".into(), "guarded_close@2".into()]).is_ok()
@@ -378,11 +610,11 @@ fn the_manifest_is_versioned_and_requirements_are_checked() {
     assert!(pim_app::capabilities::check(Some(3), &["guarded_close@1".into()]).is_ok());
     let e = pim_app::capabilities::check(Some(1), &[]).unwrap_err();
     assert!(e.to_string().contains("contract version 1"), "{e}");
-    code(e, "unsupported", "contract_unsupported");
+    prefixed(e, "unsupported", "contract_unsupported");
     let e = pim_app::capabilities::check(Some(2), &[]).unwrap_err();
-    code(e, "unsupported", "contract_unsupported");
+    prefixed(e, "unsupported", "contract_unsupported");
     let e = pim_app::capabilities::check(Some(3), &["nope".into(), "invoke@9".into()]).unwrap_err();
-    code(e, "unsupported", "contract_unsupported");
+    prefixed(e, "unsupported", "contract_unsupported");
 }
 
 #[test]

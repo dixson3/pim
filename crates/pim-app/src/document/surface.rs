@@ -75,11 +75,13 @@ pub fn error_details(e: &DocumentError) -> Map<String, Value> {
 /// dispatch (for example a `claim` refused by `refuse_if`) gets the same
 /// `details` shape: `document_code`, `rule` (appspec violations) and a
 /// one-entry `diagnostics` list. Other core errors keep the plain core
-/// envelope. Only `pim doc` uses this; other verbs are unchanged.
+/// envelope. A refusal under the attempt contract (ADR 0020) also carries
+/// `contract_code`, as it does on a live store. Only `pim doc` uses this;
+/// other verbs are unchanged.
 pub fn error_envelope(e: &DocumentError) -> Envelope {
     match e {
         DocumentError::Core(err) => {
-            let (code, rule) = match err {
+            let (code, rule) = match err.untagged() {
                 pim_core::Error::AppSpecViolation { rule, .. } => {
                     (Code::AppspecViolation, Some(rule.clone()))
                 }
@@ -88,11 +90,11 @@ pub fn error_envelope(e: &DocumentError) -> Envelope {
             };
             let mut d = pim_document::Diagnostic::error(code, None, err.to_string());
             d.rule = rule;
-            let mut env = Envelope::error(
-                err.code(),
-                err.to_string(),
-                error_details(&DocumentError::Diagnostics(vec![d])),
-            );
+            let mut details = error_details(&DocumentError::Diagnostics(vec![d]));
+            if let Some(c) = err.contract_code() {
+                details.insert(crate::envelope::CONTRACT_CODE.into(), json!(c));
+            }
+            let mut env = Envelope::error(err.code(), err.to_string(), details);
             if let Envelope::Error { exit_code, .. } = &mut env {
                 *exit_code = err.exit_code();
             }

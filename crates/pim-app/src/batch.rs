@@ -149,6 +149,10 @@ fn at(index: usize, verb: &str, e: Error) -> Error {
             rule,
             message: p(message),
         },
+        Error::Contract {
+            contract_code,
+            error,
+        } => at(index, verb, *error).with_contract_code(contract_code),
         other => other,
     }
 }

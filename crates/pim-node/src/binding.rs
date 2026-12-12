@@ -17,7 +17,7 @@ use serde_json::Value;
 use crate::facade::{self, DocError, Facade, OpenOpts};
 
 fn to_napi(e: pim_core::Error) -> Error {
-    let status = match e {
+    let status = match e.untagged() {
         pim_core::Error::InvalidArgs(_) | pim_core::Error::AppSpecViolation { .. } => {
             Status::InvalidArg
         }
@@ -403,7 +403,7 @@ impl Pim {
                 Ok(v)
             }
             Err(e) => {
-                let status = match e {
+                let status = match e.untagged() {
                     pim_core::Error::InvalidArgs(_) | pim_core::Error::AppSpecViolation { .. } => {
                         Status::InvalidArg
                     }
