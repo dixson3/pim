@@ -1,4 +1,4 @@
 {
-  "revision": "047eaf552ad4a67b4d805754b0f8203658486389",
-  "impact": "Reviewed the retirement of GitHub Actions. The documentation library now describes maintainer-run validation and gives the CLI contract parity test command. Product behavior, reader chapters outside the library, and diagrams are unaffected."
+  "revision": "0fc6fb90fd0c7ed7eb8aedcef746841f5998947c",
+  "impact": "Issue #75 amends ADR 0020. The walkthrough, contract tutorial and client references cover six structured settlement refusals, acknowledgement replay and corrected submissions on an active attempt. The documentation library retains the maintainer-run validation instructions and the CLI parity command. Settlement uses the existing result handoff, so the review activity diagrams and human gates need no change."
 }
