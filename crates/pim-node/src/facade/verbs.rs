@@ -197,7 +197,13 @@ impl ReadSession {
                             "{name} does not accept an op argument"
                         )));
                     }
-                    pim_app::builtins::run_builtin(&mut cx, "process", &a)
+                    let run = pim_app::appcmd::resolve_command(&mut cx, "run")?;
+                    if run.builtin.as_deref() != Some("process") {
+                        return Err(Error::InvalidArgs(
+                            "read session command 'run' must use the process builtin".into(),
+                        ));
+                    }
+                    pim_app::appcmd::run(&run, &a, None, &mut cx)
                 })
             }
             _ => read_verb(name, args, &mut cx),
@@ -222,7 +228,8 @@ fn read_verb(name: &str, args: Value, cx: &mut Context) -> Result<(Value, String
 
 impl Pim {
     /// Capture one EDN view using this handle's namespace and resolution options.
-    pub fn read_session(&self) -> Result<ReadSession> {
+    pub fn read_session(&mut self) -> Result<ReadSession> {
+        self.last_command = None;
         let StoreUri::Edn(path) = &self.uri else {
             return Err(Error::Unsupported(
                 "read sessions require an edn: store".into(),
@@ -542,7 +549,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let uri = format!("edn:{}", dir.path().join("test.edn").display());
         let options = OpenOpts::from_value(json!({"create": true})).unwrap();
-        let live = Pim::open(&uri, Some("work"), options).unwrap();
+        let mut live = Pim::open(&uri, Some("work"), options).unwrap();
         let session = live.read_session().unwrap();
         for (name, args) in [
             ("node_create", json!({})),

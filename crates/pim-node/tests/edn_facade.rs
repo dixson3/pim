@@ -4,8 +4,78 @@
 //!
 //! Author: James Dixson (`dixson3`). License: MIT.
 
-use pim_node::facade::{OpenOpts, Pim};
-use serde_json::json;
+use pim_node::facade::{OpenOpts, Pim, coerce_args};
+use serde_json::{Value, json};
+
+fn open_with_run(dir: &std::path::Path, run: &str) -> Pim {
+    let (vocabulary, _) = include_str!("../../../apps/process.app.edn")
+        .split_once("(command run ")
+        .unwrap();
+    let app = format!(
+        r#"{vocabulary}
+            (command alternate {{:builtin "process" :defaults {{:plan "alternate"}}}})
+            (command run {run})))"#
+    );
+    std::fs::write(dir.join("review.edn"), app).unwrap();
+    let mut pim = Pim::open(
+        "edn:work.edn",
+        Some("reviews"),
+        OpenOpts {
+            cwd: Some(dir.to_path_buf()),
+            create: true,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    pim.init(dir.to_str().unwrap(), "file:review.edn", Value::Null)
+        .unwrap();
+    pim
+}
+
+#[test]
+fn read_session_uses_named_run_defaults_with_an_earlier_process_alias() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut pim = open_with_run(
+        dir.path(),
+        r#"{:builtin "process" :defaults {:plan "named"}}"#,
+    );
+    let task = pim
+        .verb(
+            "node_create",
+            json!({"kind": "task", "prop-str": ["executor=reviewer"]}),
+        )
+        .unwrap();
+    let target = &task["node"]["id"];
+    let args = coerce_args(json!({"op": "rounds", "target": target, "hook": "review"})).unwrap();
+    let expected = pim.run("run", &args, None).unwrap();
+    assert_eq!(expected["plan"], "named");
+    assert_eq!(
+        pim.run("alternate", &args, None).unwrap()["plan"],
+        "alternate"
+    );
+    let session = pim.read_session().unwrap();
+    assert_eq!(
+        session
+            .execute("rounds", json!({"target": target, "hook": "review"}))
+            .unwrap(),
+        expected
+    );
+}
+
+#[test]
+fn read_session_rejects_a_named_run_bound_to_another_builtin() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut pim = open_with_run(dir.path(), r#"{:builtin "gate.resolve"}"#);
+    let session = pim.read_session().unwrap();
+    for method in ["run_show", "run_ready", "rounds", "invocations"] {
+        let error = session.execute(method, json!({"target": "a"})).unwrap_err();
+        assert_eq!(error.code(), "invalid_args");
+        assert!(
+            error.to_string().contains("must use the process builtin"),
+            "{error}"
+        );
+    }
+}
 
 #[cfg(unix)]
 #[test]
