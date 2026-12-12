@@ -1,0 +1,21 @@
+{
+ "notes": [
+  {
+   "id": "g1-r2-red-team-1",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "retire",
+   "text": "Record how the maintainer confirmed merge eligibility under the applicable rules. A bypass-capable account's ability to merge is insufficient evidence on its own."
+  },
+  {
+   "id": "g1-r2-red-team-2",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "replacement",
+   "text": "Make the deferral criteria explicit. An authentication or authorization failure can be considered for deferral. A pin mismatch from a successful authenticated lookup requires correction."
+  }
+ ],
+ "subject": "23d417a2a7292acf369f9f8976af771a45b1ca4c4a3aa67381b11a8335000377"
+}

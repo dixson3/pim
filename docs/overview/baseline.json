@@ -1,4 +1,4 @@
 {
-  "revision": "30b6e6cfa219a0e6c59cd4f8fc285244f01003b1",
-  "impact": "Reviewed orchestrator and worker responsibilities, explicit human decisions, versioned Beads claims, and the calculator issue graph with repeated test-suite and code-review invocations. The reader includes the UML activity, narrative and complete EDN for each agent review procedure, including inline task instructions, field declarations, and retrieval of the assignment captured at run start."
+  "revision": "047eaf552ad4a67b4d805754b0f8203658486389",
+  "impact": "Reviewed the retirement of GitHub Actions. The documentation library now describes maintainer-run validation and gives the CLI contract parity test command. Product behavior, reader chapters outside the library, and diagrams are unaffected."
 }
