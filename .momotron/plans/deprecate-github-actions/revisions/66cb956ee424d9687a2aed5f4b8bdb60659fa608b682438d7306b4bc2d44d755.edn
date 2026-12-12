@@ -1,0 +1,17 @@
+; title: Deprecate GitHub Actions for PIM
+; objective: Retire the PIM GitHub Actions workflow after establishing how maintainers will run and record its Rust and published overview checks.
+(pim {:format :pim/document :version 1 :role :definition :id "deprecate-github-actions"}
+  (namespace work {:app issue}
+    (epic delivery {:title "Retire the PIM GitHub Actions workflow"
+                    :description "Replace automated push and pull request checks with a documented maintainer-run procedure. The only checked-in workflow is .github/workflows/ci.yml. PR #88's Published overview job received HTTP 403 when its Actions token tried to read issue #14. Repository-wide settings and other repositories are outside this plan."})
+    (issue inventory {:title "Inventory the checks and merge dependencies"
+                      :acceptance "Map both CI jobs to their commands, platforms, dependencies and inputs. Check whether rulesets, branch protection, badges, documentation or external consumers rely on their status names. Report settings or dependencies that cannot be verified with available access and identify who can confirm them."})
+    (issue replacement {:title "Document and verify maintainer-run checks"
+                        :acceptance "Reuse the Rust format, Clippy and workspace test commands and the overview build, citation, desktop/mobile browser and accessibility checks. Record the supported environment and dependency setup, including where to run Linux-specific checks and when issue-pin validation needs authenticated GitHub access. Run the procedure on a named revision and record the commands, environment, results and any skips. Document how a contributor supplies that evidence and how a maintainer checks it before merge."})
+    (issue retire {:title "Remove the GitHub Actions workflow after maintainer approval"
+                   :acceptance "Before removing ci.yml, get the maintainer's decision on the replacement procedure and confirm that merge rules no longer require the retired checks. Request any needed repository settings changes separately. Remove the workflow and any PIM references that promise automated checks. Confirm the replacement procedure still runs and the retirement PR can merge under the intended rules. Record the verification in the PR."})
+    (contains c1 delivery inventory)
+    (contains c2 delivery replacement)
+    (contains c3 delivery retire)
+    (depends-on d1 replacement inventory)
+    (depends-on d2 retire replacement)))

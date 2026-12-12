@@ -50,7 +50,7 @@ These refusals are envelope `conflict`, except `result_digest_mismatch`, which i
 - guarded closes;
 - provenance queries.
 
-The CLI driver uses separate processes and the Python driver uses the `Pim` API. Both exercise EDN and Ladybug. At each disconnect, EDN reopens the store file and Ladybug restarts the killed owner. Registry takeover applies to Ladybug. Both must reproduce `parity.expected.json`. CI runs the CLI driver. The Python driver is run locally and skips when no debug `pim` binary has been built. There is no Node driver ([issue #55](https://github.com/dixson3/pim/issues/55)). The CLI test also checks that offline inspection of the export and of the stopped store, a restore under fresh owner directories, a fork and a takeover all answer the provenance queries identically to the live store.
+The CLI driver uses separate processes and the Python driver uses the `Pim` API. Both exercise EDN and Ladybug. At each disconnect, EDN reopens the store file and Ladybug restarts the killed owner. Registry takeover applies to Ladybug. Both must reproduce `parity.expected.json`. Run the CLI driver with `cargo test -p pim-cli --test parity_cli`. The [Python test instructions](../../crates/pim-py/README.md#running-the-tests) cover `tests/test_parity.py`. Comparing the Python and CLI capability manifests requires a debug `pim` binary. There is no Node driver ([issue #55](https://github.com/dixson3/pim/issues/55)). The CLI test also checks that offline inspection of the export and of the stopped store, a restore under fresh owner directories, a fork and a takeover all answer the provenance queries identically to the live store.
 
 ## Amendment (2026-12-10): the `edn` backend and two backend fields
 
