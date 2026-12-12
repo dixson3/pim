@@ -186,6 +186,11 @@ def test_result_digest_matches_the_recorded_ack(tmp_path: Path, backend: str) ->
     with pytest.raises(PimError) as ei:
         p.run_complete(occ, attempt=attempt, outputs={"verdict": "accept"}, result_sha256="0" * 64)
     assert "result_digest_mismatch" in ei.value.message
+    assert ei.value.code == "invalid_args"
+    assert ei.value.details == {"contract_code": "result_digest_mismatch"}
+    with pytest.raises(PimError) as ei:
+        p.run("run", {"op": "claim", "target": occ})
+    assert ei.value.code == "conflict" and ei.value.details == {}, "a claim is outside the attempt contract"
     first = p.run_complete(occ, attempt=attempt, outputs={"verdict": "accept"}, result_sha256=digest)
     assert first["ack"]["result_sha256"] == digest and first["replayed"] is False
     again = p.run_complete(occ, attempt=attempt, outputs={"verdict": "accept"})
@@ -194,3 +199,8 @@ def test_result_digest_matches_the_recorded_ack(tmp_path: Path, backend: str) ->
     with pytest.raises(PimError) as ei:
         p.run_fail(occ, attempt=attempt, reason="late")
     assert ei.value.code == "conflict" and "result_conflict" in ei.value.message
+    assert ei.value.details == {"contract_code": "result_conflict"}
+    with pytest.raises(PimError) as ei:
+        p.run("run", {"op": "fail", "target": occ, "reason": "late"})
+    assert ei.value.code == "conflict" and "not_running" not in ei.value.message
+    assert ei.value.details == {"contract_code": "not_running"}

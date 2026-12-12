@@ -83,6 +83,17 @@ pub enum Error {
     /// the journal). Exit 1.
     #[error("{code}: {message}")]
     StoreRefused { code: &'static str, message: String },
+
+    /// A refusal under a named consumer contract. `error` is the refusal
+    /// exactly as it would be raised untyped: this variant reports its
+    /// code, message and exit code. `contract_code` names the contract
+    /// reason for a consumer (`details.contract_code` in the envelope), so
+    /// no consumer has to match message text.
+    #[error("{error}")]
+    Contract {
+        contract_code: &'static str,
+        error: Box<Error>,
+    },
 }
 
 fn describe_outcome(o: &crate::authority::CommandOutcome) -> String {
@@ -130,6 +141,38 @@ impl Error {
             },
             Error::NotCurrent { .. } => "not_current",
             Error::StoreRefused { code, .. } => code,
+            Error::Contract { error, .. } => error.code(),
+        }
+    }
+
+    /// Tag this error as a refusal under a consumer contract
+    /// ([`Error::Contract`]). Code, message and exit code are unchanged.
+    pub fn with_contract_code(self, contract_code: &'static str) -> Self {
+        match self {
+            Error::Contract { error, .. } => Error::Contract {
+                contract_code,
+                error,
+            },
+            error => Error::Contract {
+                contract_code,
+                error: Box::new(error),
+            },
+        }
+    }
+
+    /// The contract reason, if this is an [`Error::Contract`].
+    pub fn contract_code(&self) -> Option<&'static str> {
+        match self {
+            Error::Contract { contract_code, .. } => Some(contract_code),
+            _ => None,
+        }
+    }
+
+    /// The error itself, without a contract tag ([`Error::Contract`]).
+    pub fn untagged(&self) -> &Error {
+        match self {
+            Error::Contract { error, .. } => error.untagged(),
+            other => other,
         }
     }
 
@@ -137,6 +180,7 @@ impl Error {
     pub fn command_outcome(&self) -> Option<&crate::authority::CommandOutcome> {
         match self {
             Error::CommandOutcome(o) => Some(o),
+            Error::Contract { error, .. } => error.command_outcome(),
             _ => None,
         }
     }
@@ -164,6 +208,7 @@ impl Error {
                 crate::authority::CommandOutcome::CommittedApplied { .. } => 1,
             },
             Error::NotCurrent { .. } => 5,
+            Error::Contract { error, .. } => error.exit_code(),
         }
     }
 
@@ -196,6 +241,7 @@ impl Error {
     pub fn appspec_rule(&self) -> Option<&str> {
         match self {
             Error::AppSpecViolation { rule, .. } => Some(rule),
+            Error::Contract { error, .. } => error.appspec_rule(),
             _ => None,
         }
     }
@@ -239,6 +285,23 @@ mod tests {
         for (err, code, exit) in cases {
             assert_eq!(err.code(), code);
             assert_eq!(err.exit_code(), exit, "exit code for {code}");
+        }
+    }
+
+    #[test]
+    fn a_contract_tag_changes_neither_code_message_nor_exit() {
+        for plain in [
+            Error::Conflict("stale".into()),
+            Error::InvalidArgs("digest".into()),
+        ] {
+            let (code, exit, message) = (plain.code(), plain.exit_code(), plain.to_string());
+            assert_eq!(plain.contract_code(), None);
+            let tagged = plain.with_contract_code("first").with_contract_code("x");
+            assert_eq!(tagged.contract_code(), Some("x"));
+            assert_eq!(tagged.code(), code);
+            assert_eq!(tagged.exit_code(), exit);
+            assert_eq!(tagged.to_string(), message);
+            assert_eq!(tagged.untagged().contract_code(), None);
         }
     }
 }

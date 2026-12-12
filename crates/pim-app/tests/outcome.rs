@@ -223,6 +223,11 @@ fn completion_type_checks_declared_outputs_without_writing() {
         let e = f.complete(&run, "draft", Some(bad)).unwrap_err();
         assert_eq!(e.code(), "invalid_args", "{e}");
         assert!(e.to_string().contains("output_contract_violation"), "{e}");
+        assert_eq!(e.contract_code(), Some("output_contract_violation"));
+        assert_eq!(
+            serde_json::to_value(pim_app::envelope::Envelope::from_error(&e)).unwrap()["error"]["details"],
+            json!({"contract_code": "output_contract_violation"})
+        );
     }
     assert_eq!(f.iotas(), before);
     // The attempt is still open: report correct outputs.

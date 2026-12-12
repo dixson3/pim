@@ -66,7 +66,9 @@ fn capabilities() -> Value {
         "guarded_close": {"version": 2, "adr": "0019",
             "operations": ["node guard enable", "node guard seal", "node guard show"],
             "requires": ["sealed_hooks", "sealed_plan", "latest_attempt", "recorded_success", "current_generation", "closed_children"]},
-        "attempt_identity": {"version": 1, "adr": "0020",
+        // Version 2: every refusal of a submission carries its reason in
+        // `details.contract_code` (one of `contract_codes`).
+        "attempt_identity": {"version": 2, "adr": "0020",
             "operations": ["run complete", "run fail", "doc run-complete", "doc run-fail"],
             "attempt": "required by the contract; unidentified submissions are a legacy path",
             "result_digest": "sha256 of canonical JSON {kind, outputs, result} or {kind, reason}",
@@ -76,7 +78,9 @@ fn capabilities() -> Value {
                 crate::process::STALE_ATTEMPT,
                 crate::process::UNKNOWN_ATTEMPT,
                 crate::process::RESULT_DIGEST_MISMATCH,
-            ]},
+            ],
+            "contract_code": "details.contract_code",
+            "contract_codes": crate::process::ATTEMPT_CONTRACT_CODES},
         "export_restore": {"version": 1, "adr": "0020",
             "backends": ["ladybug", "edn"], "owner_reconcile_backends": ["ladybug"],
             "operations": ["graph export", "graph import", "graph import --fork", "owner reconcile"]},
