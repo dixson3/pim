@@ -13,3 +13,9 @@ The controller accepted and closed `capture`. Commit `9bb9dae87a3d686e2a1c22b651
 The initial controller process stopped at its 30-minute prompt deadline. The client worker had produced a successful result naming 17 actual files. `graph execute --run 20261212-01` relaunched the existing controller and worker sessions with a two-hour timeout. The second controller prompt accepted and closed `clients` and dispatched `verify`.
 
 Commit `d80185b6b874f99dd419247173f6cc6bd3d581ec` exposes the scoped read methods in Python and Node, sharing query dispatch, namespace overrides and the store identity, head and sequence. Independent package checks passed three Node cases and two Python cases covering read stability, refresh, mutation exclusion and live query parity.
+
+## Verification and published run
+
+Verification commit `d3c9c5f` records correlated writes and compaction, untouched-path queries against the old and fresh views, error and file preservation in each binding, and physical-load instrumentation. Commit `4ee38a2` rebuilds the reader. An independent paired run on both the 10-command and 1,024-command fixtures matched all ten query replies and confirmed one session capture with zero physical loads during queries. Opening the parent handle incurs a separate load. Across five recorded pairs, median total times went from 84.67 ms to 16.48 ms on the small fixture and from 351.16 ms to 56.47 ms on the large fixture. [Measurements](../../../docs/observation/read-session-measurements.md)
+
+The controller closed all tasks and the delivery epic. `graph publish` reported `completed`, 121 artifacts and zero redactions. Offline `graph inspect` replayed 50 commands through `e4dbb6360ca3f68ab8fc6598f68822d39086b08cbcaae66ff57ce7b64e9f3b3d`. `graph verify` reported zero problems. The local publication is under `.momotron/plans/issue-73-edn-read-sessions/runs/20261212-01/` in the primary checkout.
