@@ -1,0 +1,21 @@
+{
+ "notes": [
+  {
+   "id": "g1-r1-red-team-1",
+   "role": "red-team",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "The not-running guard is shared with retry (crates/pim-app/src/process.rs, retry calls running_attempt without an identified submission). When implementing the already specified empty-details guarantee, add a control comparing retry on a non-running occurrence with a settlement refusal so the new tag cannot leak into unrelated operations.",
+   "text": null
+  },
+  {
+   "id": "g1-r1-review-1",
+   "role": "review",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "parity",
+   "text": "Include a valid corrected resubmission after a digest mismatch or invalid outputs, where the attempt is still active, to distinguish refusal of an unchanged payload from exhaustion of the attempt."
+  }
+ ],
+ "subject": "7363eef1b43e815e3589ff49ebce2ad116494598d4c7e7ce29661cce1db19f96"
+}
