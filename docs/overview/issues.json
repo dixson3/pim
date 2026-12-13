@@ -1,17 +1,17 @@
 {
   "https://github.com/dixson3/pim/issues/14": {
     "title": "plan-006 follow-up F1: Same-ID EdgeAdd replay with changed destination leaves stale incoming index (S-EI-004)",
-    "state": "open",
+    "state": "closed",
     "body_sha256": "19a049aa59e81598aaddb1bdf873e62dab15e321fb50bd380f40643c24d6008e"
   },
   "https://github.com/dixson3/pim/issues/15": {
     "title": "plan-006 follow-up F2: Merged parent-child cycle: readiness lists one node per cycle, child readiness depends on id sort (S-LC-045)",
-    "state": "open",
+    "state": "closed",
     "body_sha256": "4add342c6ba87207522662b5e343031ffc600ab2dc253ed09df81a81c68e786b"
   },
   "https://github.com/dixson3/pim/issues/16": {
     "title": "plan-006 follow-up F3: Merged blocks cycle not reported in ReadinessReport::cycles (S-EI-017)",
-    "state": "open",
+    "state": "closed",
     "body_sha256": "dcf407a7e989ddee218410e7813ce667c8d2a659bc1f3d47a46c60cd22cd1dbf"
   },
   "https://github.com/dixson3/pim/issues/51": {

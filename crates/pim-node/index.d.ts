@@ -141,7 +141,13 @@ export declare class PimStore {
   create(kind: string, props?: any | undefined | null, namespace?: string | undefined | null): string
   /** Fetch a node by its 64-hex id, or `null`. */
   get(id: string): any | null
-  /** Query nodes: `{kind?, status?, label?, ids?, limit?}` -> Node[]. */
+  /**
+   * Query nodes: `{kind?, status?, label?, ids?, props?, limit?}` -> Node[],
+   * in id order. Every given key must match; any other key is refused
+   * (`invalid_args`) and `null` means absent. Every `props` entry must
+   * equal the stored property by JSON equality with no coercion (`1` does
+   * not match `"1"`); `null` matches a property that is unset or null.
+   */
   query(query?: any | undefined | null, namespace?: string | undefined | null): any
 }
 
