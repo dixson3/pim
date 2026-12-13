@@ -58,7 +58,7 @@ Each call returns the `data` that `pim --json` prints for the same command. The 
 
 Every call blocks while it does its I/O: file reads and writes for `edn:`, or requests to the store's owner process for `ladybug:` (see [Opening a `ladybug:` store](#opening-a-ladybug-store)). An async host keeps the handle behind a mutex and makes each call on a blocking thread. In tokio that is `spawn_blocking`.
 
-```rust
+```rust,ladybug
 use std::sync::{Arc, Mutex};
 
 use pim_embed::{OpenOpts, Pim};
@@ -95,7 +95,7 @@ The functions a binding calls with JSON arguments take two shapes:
 - Generic verbs, the operations every namespace has (`Pim::verb` with a name from `VERBS`, such as `node_create`), take a JSON object decoded into the CLI's argument struct. The keys are the CLI's long option names (`prop-str`, `to-namespace`) or the positional argument's name. Booleans are JSON booleans and numbers are JSON numbers.
 - App commands (`Pim::run`) and builtins take a map of strings. A builtin is a command pim provides, such as `readiness` or `gate.show`, that an app enables in its command list (`Pim::builtin`). `coerce_args` turns a JSON object of strings and booleans into that map (`true` becomes `"true"`) and refuses other values.
 
-```rust
+```rust,ladybug
 use pim_embed::{OpenOpts, Pim, coerce_args};
 use serde_json::json;
 
@@ -139,7 +139,7 @@ An `edn:` store and `offline:` (read-only inspection of an exported capture of a
 
 A read or a failed call returns no receipt. `Pim::last_command` reports the receipt of the handle's last call.
 
-```rust
+```rust,ladybug
 use pim_embed::{OpenOpts, Pim};
 use serde_json::json;
 
@@ -175,7 +175,7 @@ A per-store **owner** process serves a persistent LadybugDB store (`ladybug:DIR`
 
 A Rust program has no bundled owner. Without `OpenOpts::owner` the open fails with `owner_unavailable`, before anything is created:
 
-```rust
+```rust,ladybug
 use pim_embed::{OpenOpts, Pim};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -196,7 +196,7 @@ To open the store, pass an absolute path to an executable that serves the owner 
 
 Two tests run this path: `crates/pim-node/tests/owner_command.rs` with a test owner binary, and `crates/pim-cli/tests/embed_store_ops.rs` with `pim`:
 
-```rust,no_run
+```rust,no_run,ladybug
 use pim_embed::owner::OwnerCommand;
 use pim_embed::{OpenOpts, Pim};
 
@@ -299,9 +299,24 @@ A front end opens its handle with `Pim::open_global(global, cwd, create)`. `open
 
 `Pim::call` is a raw path outside the one-function rule. It hands the open `pim_app::Context` to a closure, for tests that need a context the typed functions do not offer. The CLI does not use it.
 
+## Without the Ladybug engine
+
+The crate's `ladybug` feature, on by default, carries the LadybugDB engine and its owner process. The CLI and both bindings name it in their dependency on pim-embed. A Rust program can turn it off with `default-features = false`, which also turns off pim-app's feature of the same name; the build then contains neither the engine nor pim-owner nor gix.
+
+Without the feature, the crate serves `edn:` stores and `offline:` inspection of EDN store files and EDN archives:
+
+- `Pim`, `ReadSession`, the document API (`doc`, `doc_value`, `doc_run`), the `front` module, `capabilities`, `result_digest` and `Facade` compile and work on those stores.
+- `Pim::open`, `Pim::open_global` and `Facade::open` parse `ladybug:PATH` and `ladybug-memory:` and refuse to open them with `unsupported`, naming the store and saying the build has no Ladybug engine. `open_global` resolves a store without opening it, so its refusal comes from the first call.
+- Store discovery inside a Git repository is refused with `unsupported`; name the store with `--store edn:PATH` (`GlobalArgs::store`) or in `.pim/pim.json`.
+- Frozen document instances (`doc` freeze, restore and each `--frozen` form) and graph interchange with a Ladybug backup are refused with `unsupported`.
+- `capabilities` omits the `ladybug` and `ladybug-memory` backends and reports `build.features.ladybug` as `false`.
+- These items are absent, because their types come from pim-owner or exist only to find and verify an owner: the `owner` module (the `owner ...` subcommands), the `bundle` module (`bundle::native_identity` among it), `front::OwnerCommand`, `OpenOpts::owner`, `OpenOpts::owner_dir` and `Facade::open_with`.
+
+The examples above that open a Ladybug store are compiled only with the feature; the quick start and the read session example run in both builds.
+
 ## The low-level store
 
-`Facade` is the original low-level API, behind Node's `PimStore` and Python's `Store`. It applies raw mutations, reads nodes by id and answers simple queries. It bypasses the app layer, so nothing guards the app rules or the process run state (runs, occurrences, attempts and their links) written through it. Its JSON shapes:
+`Facade` is the original low-level API, behind Node's `PimStore` and Python's `Store`. It applies raw mutations, reads nodes by id and answers simple queries. `Facade::open` takes `":memory:"` or the empty string for a LadybugDB memory store and a plain path for a `ladybug:` store directory; it also takes an explicit `edn:` or `offline:` URI. Without the `ladybug` feature only the explicit `edn:` and `offline:` URIs open: the other forms name LadybugDB stores and are `unsupported`. It bypasses the app layer, so nothing guards the app rules or the process run state (runs, occurrences, attempts and their links) written through it. Its JSON shapes:
 
 - A **mutation** is `{"target"?: "<64 hex>", "by"?: "<actor>", "op": <Op>}`, where `<Op>` is pim-core's `"op"`-tagged `Op` JSON.
   - For `edge_add` and `ref_add` you may omit the derived `id` (and the edge's `from`); the store fills them in.
@@ -318,7 +333,7 @@ A front end opens its handle with `Pim::open_global(global, cwd, create)`. `open
 
 ## Not yet possible
 
-- **Building outside this workspace.** The workspace's `.cargo/config.toml` pins the native LadybugDB engine, and pim-ladybug's build script refuses to build without that pin. A build without the LadybugDB engine (`edn:` stores only) is not available either. Both wait on #91.
+- **Building outside this workspace.** The workspace's `.cargo/config.toml` pins the native LadybugDB engine, and pim-ladybug's build script refuses to build without that pin. A build without the engine (`--no-default-features`, see [Without the Ladybug engine](#without-the-ladybug-engine)) needs no pin, and checking it from outside this workspace waits on #91.
 - **Installing from a registry.** The internal dependencies (`pim-core`, `pim-app`, `pim-document`, `pim-ladybug`, `pim-owner`) are path dependencies without versions, so `cargo publish -p pim-embed --dry-run` stops with `dependency pim-app does not specify a version`. Publication waits on #91 and on versioned internal dependencies.
 
 ## License

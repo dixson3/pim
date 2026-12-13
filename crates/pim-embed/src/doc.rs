@@ -416,6 +416,7 @@ pub fn doc(op: &str, args: Value, opts: DocOpts) -> Result<Value, DocError> {
         replica: opts.replica,
         raw: false,
         actor: opts.actor,
+        #[cfg(feature = "ladybug")]
         owner: None,
         sidecar_log: false,
         compress_on_close: false,

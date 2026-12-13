@@ -87,6 +87,7 @@ pub struct OpenOpts {
     /// the directory holding the bundled `pim-owner` and its manifest.
     /// Default: the loaded native library's directory (see
     /// [`crate::bundle`]). Verified identically either way.
+    #[cfg(feature = "ladybug")]
     #[serde(skip)]
     pub owner_dir: Option<PathBuf>,
     /// Rust callers only (never deserialized from a binding's options):
@@ -94,6 +95,7 @@ pub struct OpenOpts {
     /// owner serves it, used as given and not verified (the CLI passes its
     /// own executable, `<exe> owner serve`). When set, `owner_dir` and the
     /// bundled owner are not consulted. See [`Pim::open`].
+    #[cfg(feature = "ladybug")]
     #[serde(skip)]
     pub owner: Option<pim_owner::client::OwnerCommand>,
 }
@@ -145,6 +147,34 @@ pub(crate) fn no_args(value: Value) -> Result<()> {
             "arguments must be an object, got {other}"
         ))),
     }
+}
+
+/// Give a `ladybug:PATH` store without an owner command the bundled owner
+/// from `owner_dir` (or the loaded library's directory).
+#[cfg(feature = "ladybug")]
+fn attach_owner(
+    locator: &mut StoreLocator,
+    uri: &StoreUri,
+    owner_dir: Option<&Path>,
+) -> Result<()> {
+    if matches!(uri, StoreUri::Ladybug(_)) && locator.owner.is_none() {
+        let owner = crate::bundle::owner_command(owner_dir);
+        // An implicit Ladybug store can also use an already-running owner
+        // when a development binding has no verified bundle to launch.
+        locator.owner = if locator.store.is_none() {
+            owner.ok()
+        } else {
+            Some(owner?)
+        };
+    }
+    Ok(())
+}
+
+/// Without the Ladybug engine there is no owner: a `ladybug:` store is
+/// refused by pim-app's open (`unsupported`), not by a bundle lookup.
+#[cfg(not(feature = "ladybug"))]
+fn attach_owner(_: &mut StoreLocator, _: &StoreUri, _: Option<&Path>) -> Result<()> {
+    Ok(())
 }
 
 fn absolutize(path: &Path, base: &Path) -> PathBuf {
@@ -347,11 +377,16 @@ impl Pim {
             replica: opts.replica,
             raw: opts.raw,
             actor: opts.actor,
+            #[cfg(feature = "ladybug")]
             owner: opts.owner,
             sidecar_log: opts.sidecar_log,
             compress_on_close: opts.compress_on_close,
         };
-        Pim::open_located(locator, cwd, opts.create, opts.owner_dir.as_deref(), false)
+        #[cfg(feature = "ladybug")]
+        let owner_dir = opts.owner_dir;
+        #[cfg(not(feature = "ladybug"))]
+        let owner_dir: Option<PathBuf> = None;
+        Pim::open_located(locator, cwd, opts.create, owner_dir.as_deref(), false)
     }
 
     /// Open the store the CLI's global options `global` select from `cwd`,
@@ -390,16 +425,7 @@ impl Pim {
         // concurrent config or directory change cannot switch backends at open.
         let local = store::find_local_config(&cwd)?;
         let (uri, source) = store::resolve_uri(&locator, &cwd, local.as_ref())?;
-        if matches!(uri, StoreUri::Ladybug(_)) && locator.owner.is_none() {
-            let owner = crate::bundle::owner_command(owner_dir);
-            // An implicit Ladybug store can also use an already-running owner
-            // when a development binding has no verified bundle to launch.
-            locator.owner = if locator.store.is_none() {
-                owner.ok()
-            } else {
-                Some(owner?)
-            };
-        }
+        attach_owner(&mut locator, &uri, owner_dir)?;
         let mut pim = Pim {
             retained: None,
             locator,

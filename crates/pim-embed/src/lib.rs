@@ -1,6 +1,13 @@
 // pim-embed: the Rust embedding API for pim.
 // Copyright (c) 2026 James Dixson (dixson3). MIT License.
-#![doc = include_str!("../README.md")]
+// README.md with its engine examples marked for this build (build.rs).
+#![doc = include_str!(concat!(env!("OUT_DIR"), "/README.md"))]
+// Without the engine the owner subcommands' entry is not reachable: the
+// module is absent. Compiled as a doc test only in that build.
+#![cfg_attr(
+    not(feature = "ladybug"),
+    doc = "\n## This build\n\nThis build has no Ladybug engine, so the owner subcommands' entry `owner::owner` does not exist:\n\n```compile_fail\nlet _ = pim_embed::owner::owner;\n```\n"
+)]
 
 use std::path::{Path, PathBuf};
 
@@ -9,10 +16,12 @@ use pim_core::{CommandStore, Error, GraphRead, Mutation, Namespace, Node, NodeId
 use serde_json::{Map, Value, json};
 
 pub mod args;
+#[cfg(feature = "ladybug")]
 pub mod bundle;
 mod doc;
 pub mod front;
 mod ops;
+#[cfg(feature = "ladybug")]
 pub mod owner;
 mod verbs;
 
@@ -91,12 +100,20 @@ impl Facade {
     /// path is a persistent LadybugDB store reached through its owner (the
     /// bundled, verified `pim-owner` is started if none is live). `replica` defaults to `"local"`
     /// (this handle's writer replica), `ns` to `"local"`.
+    ///
+    /// Without the `ladybug` feature only explicit `edn:` and `offline:`
+    /// URIs open; `":memory:"`, the empty string and a plain directory path
+    /// name LadybugDB stores and are `unsupported`.
     pub fn open(path: &str, replica: Option<&str>, ns: Option<&str>) -> Result<Self> {
-        Self::open_with(path, replica, ns, None)
+        #[cfg(feature = "ladybug")]
+        return Self::open_with(path, replica, ns, None);
+        #[cfg(not(feature = "ladybug"))]
+        Self::open_uri(facade_uri(path)?, replica, ns, OpenOptions::default())
     }
 
     /// [`Facade::open`] with an explicit bundled-owner directory (Rust
     /// callers only; see [`bundle`]).
+    #[cfg(feature = "ladybug")]
     pub fn open_with(
         path: &str,
         replica: Option<&str>,
@@ -108,15 +125,29 @@ impl Facade {
             StoreUri::Ladybug(_) => Some(bundle::owner_command(owner_dir)?),
             _ => None,
         };
-        let store = pim_app::store::open_uri_with(
-            &uri,
-            replica.unwrap_or("local"),
-            OpenMode::Create,
-            &OpenOptions {
+        Self::open_uri(
+            uri,
+            replica,
+            ns,
+            OpenOptions {
                 owner,
                 actor: None,
                 sidecar_log: false,
             },
+        )
+    }
+
+    fn open_uri(
+        uri: StoreUri,
+        replica: Option<&str>,
+        ns: Option<&str>,
+        opts: OpenOptions,
+    ) -> Result<Self> {
+        let store = pim_app::store::open_uri_with(
+            &uri,
+            replica.unwrap_or("local"),
+            OpenMode::Create,
+            &opts,
         )?;
         Ok(Facade {
             backend: store.backend(),

@@ -139,6 +139,7 @@ fn reads_equal_the_cli() {
     }
 }
 
+#[cfg(feature = "ladybug")]
 #[test]
 fn refusals_noops_and_restores_equal_the_cli() {
     let (dir, inst) = setup();
@@ -248,6 +249,7 @@ fn refusals_noops_and_restores_equal_the_cli() {
     assert_eq!(f, cli(&["instantiate", &here(F01), i], cwd));
 }
 
+#[cfg(feature = "ladybug")]
 #[test]
 fn relative_paths_use_the_cwd_option() {
     let (dir, _inst) = setup();

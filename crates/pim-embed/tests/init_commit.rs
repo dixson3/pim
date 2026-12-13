@@ -8,6 +8,9 @@
 //!
 //! Copyright (c) 2026 James Dixson (dixson3). MIT License.
 
+// Both tests run on a `ladybug-memory:` store.
+#![cfg(feature = "ladybug")]
+
 use std::path::Path;
 
 use pim_embed::args::InitArgs;
