@@ -19,8 +19,8 @@
 # LBUG_VERSION and LBUG_LINUX_VARIANT are removed from the environment, and
 # the script refuses to run when the Cargo home's config (or a config in an
 # ancestor of the temporary directory) sets either one, because `env -u`
-# does not remove an `[env]` entry. The binary opens a new `edn:` store,
-# initialises the issue app, creates a task, reads `ready`, claims the task
+# does not remove an `[env]` entry. The binary opens a new `edn:` store in
+# a directory under the temporary directory, initialises the issue app, creates a task, reads `ready`, claims the task
 # and closes it. The script then asserts that lbug, cmake and cxx are not
 # compiled (build log and `cargo tree -e normal,build`), that the binary has
 # no dynamic OpenSSL dependency, and prints the binary's size.
@@ -48,7 +48,9 @@
 #      is reused; otherwise the pinned archive is downloaded.
 # Each build runs in its own process group and is killed as a group
 # (cargo, the build scripts, curl, cmake) when it exceeds --time-limit
-# seconds (default 900).
+# seconds (default 900). An interrupt (INT) or TERM exits with status 130;
+# on any exit the running build's group is stopped before the temporary
+# directory is removed.
 #
 # Exit status: 0 when the EDN-only check passes (and, with --full-engine,
 # when the pinned build passes); the full-engine observations are reported,
@@ -64,7 +66,7 @@ while [ $# -gt 0 ]; do
     --full-engine) full_engine=1 ;;
     --time-limit) time_limit="$2"; shift ;;
     --keep) keep=1 ;;
-    -h|--help) sed -n '2,50p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,57p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
   shift
@@ -78,7 +80,34 @@ repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
 tmp_root=$(cd "${TMPDIR:-/tmp}" && pwd -P)
 work=$(mktemp -d "$tmp_root/pim-edn-consumer.XXXXXX")
 work=$(cd "$work" && pwd -P)
+
+# Process group of the build run_limited is waiting for, or empty.
+bg_pgid=""
+
+# Stop process group $1, whose leader is a child of this shell: TERM, then
+# KILL after 5 seconds. Returns when no member of the group is left (bash
+# reaps the leader), or warns after 10 seconds.
+stop_group() {
+  local pgid="$1" i=0
+  kill -TERM -- "-$pgid" 2>/dev/null || true
+  while kill -0 -- "-$pgid" 2>/dev/null; do
+    if [ "$i" -ge 10 ]; then
+      echo "warning: process group $pgid is still running" >&2
+      break
+    fi
+    [ "$i" -eq 5 ] && { kill -KILL -- "-$pgid" 2>/dev/null || true; }
+    sleep 1
+    i=$((i + 1))
+  done
+  wait "$pgid" 2>/dev/null || true
+}
+
 cleanup() {
+  if [ -n "$bg_pgid" ]; then
+    echo "stopping the build (process group $bg_pgid)" >&2
+    stop_group "$bg_pgid"
+    bg_pgid=""
+  fi
   if [ "$keep" = 1 ]; then
     echo "kept $work"
   else
@@ -86,6 +115,9 @@ cleanup() {
   fi
 }
 trap cleanup EXIT
+# The build runs in its own process group, so a terminal interrupt reaches
+# only this script; exiting runs cleanup, which stops the build.
+trap 'exit 130' INT TERM
 
 case "$work/" in "$repo/"*) fail "the temporary directory $work is inside the repository $repo" ;; esac
 case "$repo/" in "$work/"*) fail "the repository is inside the temporary directory" ;; esac
@@ -93,10 +125,15 @@ note "repository: $repo"
 note "temporary directory: $work"
 
 # Cargo reads `[env]` from the Cargo home and from every ancestor of its
-# working directory; `env -u` cannot remove either.
+# working directory; `env -u` cannot remove either. Matches a key under
+# `[env]` (bare or quoted), the dotted form `env.LBUG_VERSION = ...`, an
+# inline table `env = { LBUG_VERSION = ... }` and a `[env.LBUG_VERSION]`
+# table, outside comment lines.
 pin_set_in() {
-  local f="$1"
-  [ -f "$f" ] && grep -Eq '^[[:space:]]*LBUG_(VERSION|LINUX_VARIANT)[[:space:]]*=' "$f"
+  local f="$1" key='"?LBUG_(VERSION|LINUX_VARIANT)"?'
+  [ -f "$f" ] || return 1
+  grep -Eq "(^|[^[:alnum:]_])${key}[[:space:]]*=|^[[:space:]]*\[[[:space:]]*\"?env\"?[[:space:]]*\.[[:space:]]*${key}[[:space:]]*\]" \
+    < <(grep -Ev '^[[:space:]]*#' "$f")
 }
 cargo_home="${CARGO_HOME:-$HOME/.cargo}"
 for f in "$cargo_home/config.toml" "$cargo_home/config"; do
@@ -144,13 +181,12 @@ run_limited() {
   set -m
   "$@" > "$log" 2>&1 &
   local pid=$! waited=0
+  bg_pgid=$pid
   set +m
   while kill -0 "$pid" 2>/dev/null; do
     if [ "$waited" -ge "$time_limit" ]; then
-      kill -TERM -- "-$pid" 2>/dev/null || true
-      sleep 5
-      kill -KILL -- "-$pid" 2>/dev/null || true
-      wait "$pid" 2>/dev/null || true
+      stop_group "$pid"
+      bg_pgid=""
       run_status="timeout"
       return 0
     fi
@@ -159,6 +195,7 @@ run_limited() {
   done
   run_status=0
   wait "$pid" || run_status=$?
+  bg_pgid=""
 }
 
 engine_crates='(lbug|cmake|cxx|cxx-build)'
@@ -174,7 +211,8 @@ use pim_embed::{OpenOpts, Pim, coerce_args};
 use serde_json::json;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let dir = std::env::temp_dir().join(format!("pim-edn-consumer-store-{}", std::process::id()));
+    // A new directory named by the script, under its temporary directory.
+    let dir = std::path::PathBuf::from(std::env::args_os().nth(1).ok_or("usage: pim-edn-consumer NEW_DIR")?);
     std::fs::create_dir(&dir)?;
     let result = run(&dir);
     std::fs::remove_dir_all(&dir)?;
@@ -246,7 +284,7 @@ echo "cargo tree -e normal,build: $(wc -l < "$work/edn-tree.txt" | tr -d ' ') li
 
 bin="$edn/target/release/pim-edn-consumer"
 note "running $bin"
-"$bin" || fail "the EDN-only consumer exited with status $?"
+"$bin" "$work/edn-store" || fail "the EDN-only consumer exited with status $?"
 
 case "$(uname -s)" in
   Darwin) libs=$(otool -L "$bin"); tool="otool -L" ;;

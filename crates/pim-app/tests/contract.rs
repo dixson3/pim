@@ -602,6 +602,9 @@ fn the_manifest_is_versioned_and_requirements_are_checked() {
             && pim_app::capabilities::check(None, &["attempt_identity@2".into()]).is_ok()
     );
     assert!(m["build"]["source_dirty"].is_boolean());
+    // The build without the engine is asserted in tests/no_engine.rs.
+    #[cfg(feature = "ladybug")]
+    assert_eq!(m["build"]["features"], json!({"ladybug": true}));
     assert!(
         pim_app::capabilities::check(None, &["invoke@2".into(), "guarded_close@2".into()]).is_ok()
     );

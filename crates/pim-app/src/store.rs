@@ -544,13 +544,18 @@ fn refuse_pim_db(cwd: &Path) -> Result<()> {
 #[cfg(not(feature = "ladybug"))]
 fn discover_store(cwd: &Path) -> Result<(StoreUri, StoreSource)> {
     refuse_pim_db(cwd)?;
-    if let Some(found) = enclosing_git(cwd) {
+    if let Some(entry) = enclosing_git(cwd) {
+        let seen = match entry_exists(&entry) {
+            Err(e) => format!("cannot be inspected ({e})"),
+            Ok(_) => "exists".to_string(),
+        };
         return Err(no_engine(format!(
-            "store discovery from {}: {} is inside a Git repository, and finding the store \
-             shared by its worktrees needs the Ladybug engine's Git support. Name the store \
-             with `--store edn:PATH` or with `store` in .pim/pim.json; refused",
+            "store discovery from {}: {} {seen}, which suggests that the directory may be \
+             inside a Git repository. Finding the store shared by a repository's worktrees \
+             needs the Ladybug engine's Git support. Name the store with `--store edn:PATH` \
+             or with `store` in .pim/pim.json; refused",
             cwd.display(),
-            found.display()
+            entry.display()
         )));
     }
     let ladybug = cwd.join(PIM_DIR).join("store");
@@ -567,11 +572,13 @@ fn discover_store(cwd: &Path) -> Result<(StoreUri, StoreSource)> {
     ))
 }
 
-/// The first directory, from `cwd` up, that shows a sign of Git, without a
-/// Git library: an entry named `.git` (a directory, or the file of a linked
-/// worktree or submodule, even a dangling symlink) or `HEAD` (`cwd` or an
-/// ancestor is itself a Git directory: a bare repository, or the inside of a
-/// `.git` directory). It checks `cwd` as given and every ancestor of both its
+/// The first sign of Git from `cwd` up, without a Git library: the path of
+/// an entry named `.git` (a directory, or the file of a linked worktree or
+/// submodule, even a dangling symlink) or `HEAD` (`cwd` or an ancestor is
+/// itself a Git directory: a bare repository, or the inside of a `.git`
+/// directory). `.git` is checked before `HEAD` in each directory. On a
+/// case-insensitive file system `HEAD` also matches `head`, and the returned
+/// path spells the name `HEAD`. It checks `cwd` as given and every ancestor of both its
 /// lexical absolute path and its canonical path, so a symlink outside any
 /// repository that points into one counts as inside Git. An entry that
 /// cannot be inspected counts as a sign of Git.
@@ -592,8 +599,8 @@ pub fn enclosing_git(cwd: &Path) -> Option<PathBuf> {
     dirs.into_iter().find_map(|dir| {
         [".git", "HEAD"]
             .iter()
-            .any(|name| !matches!(entry_exists(&dir.join(name)), Ok(false)))
-            .then(|| dir.to_path_buf())
+            .map(|name| dir.join(name))
+            .find(|entry| !matches!(entry_exists(entry), Ok(false)))
     })
 }
 
@@ -1312,11 +1319,16 @@ mod tests {
         std::fs::create_dir_all(&work).unwrap();
         // A `.git` file (linked worktree, submodule) counts like a directory.
         std::fs::write(root.join("work/.git"), "gitdir: elsewhere\n").unwrap();
-        assert_eq!(enclosing_git(&work), Some(root.join("work")));
+        assert_eq!(enclosing_git(&work), Some(root.join("work/.git")));
         let bare = root.join("bare.git/refs");
         std::fs::create_dir_all(&bare).unwrap();
         std::fs::write(root.join("bare.git/HEAD"), "ref: refs/heads/main\n").unwrap();
-        assert_eq!(enclosing_git(&bare), Some(root.join("bare.git")));
+        assert_eq!(enclosing_git(&bare), Some(root.join("bare.git/HEAD")));
+        // A stray `HEAD` entry outside any repository counts too.
+        let stray = root.join("stray/x");
+        std::fs::create_dir_all(&stray).unwrap();
+        std::fs::write(root.join("stray/HEAD"), "").unwrap();
+        assert_eq!(enclosing_git(&stray), Some(root.join("stray/HEAD")));
     }
 
     /// A build without the Ladybug engine (`--no-default-features`).
@@ -1331,10 +1343,17 @@ mod tests {
             }
         }
 
-        fn assert_git_refusal(e: &Error) {
+        /// The refusal names `entry`, the sign of Git it found.
+        fn assert_git_refusal(e: &Error, entry: &Path) {
             assert_eq!(e.code(), "unsupported", "{e}");
             let m = e.to_string();
-            assert!(m.contains("inside a Git repository"), "{m}");
+            assert!(
+                m.contains(&format!(
+                    "{} exists, which suggests that the directory may be inside a Git repository",
+                    entry.display()
+                )),
+                "{m}"
+            );
             assert!(m.contains("--store edn:PATH"), "{m}");
             assert!(m.contains(".pim/pim.json"), "{m}");
             assert!(m.contains(NO_ENGINE), "{m}");
@@ -1407,22 +1426,22 @@ mod tests {
             let bare = root.join("bare.git");
             std::fs::create_dir_all(&bare).unwrap();
             git(&["init", "-q", "--bare"], &bare);
-            for cwd in [
-                main.clone(),
-                sub,
-                root.join("wt"),
-                wt_sub,
-                main.join(".git"),
-                main.join(".git/refs"),
-                bare.clone(),
-                bare.join("refs/heads"),
+            for (cwd, entry) in [
+                (main.clone(), main.join(".git")),
+                (sub, main.join(".git")),
+                (root.join("wt"), root.join("wt/.git")),
+                (wt_sub, root.join("wt/.git")),
+                (main.join(".git"), main.join(".git/HEAD")),
+                (main.join(".git/refs"), main.join(".git/HEAD")),
+                (bare.clone(), bare.join("HEAD")),
+                (bare.join("refs/heads"), bare.join("HEAD")),
             ] {
-                assert_git_refusal(&refused(resolve_from(&cwd, &args())));
+                assert_git_refusal(&refused(resolve_from(&cwd, &args())), &entry);
                 let e = match open(&args(), &cwd, OpenMode::Create) {
                     Err(e) => e,
                     Ok(_) => panic!("open from {} must be refused", cwd.display()),
                 };
-                assert_git_refusal(&e);
+                assert_git_refusal(&e, &entry);
                 assert!(!cwd.join(PIM_DIR).exists(), "{}", cwd.display());
             }
             assert!(!main.join(".git/pim").exists());
@@ -1447,9 +1466,35 @@ mod tests {
             let link = outside.path().join("link");
             std::os::unix::fs::symlink(&target, &link).unwrap();
             assert_eq!(enclosing_git(outside.path()), None);
-            assert_git_refusal(&refused(resolve_from(&link, &args())));
+            assert_git_refusal(&refused(resolve_from(&link, &args())), &repo.join(".git"));
             assert!(!link.join(PIM_DIR).exists());
             assert!(!outside.path().join(PIM_DIR).exists());
+        }
+
+        #[test]
+        fn discovery_below_a_stray_head_entry_names_the_entry() {
+            let dir = tempfile::tempdir().unwrap();
+            let root = dir.path().canonicalize().unwrap();
+            let cwd = root.join("notes/today");
+            std::fs::create_dir_all(&cwd).unwrap();
+            // A plain file named `HEAD` in an ancestor, not a Git directory.
+            std::fs::write(root.join("notes/HEAD"), "not git\n").unwrap();
+            let e = refused(resolve_from(&cwd, &args()));
+            assert_git_refusal(&e, &root.join("notes/HEAD"));
+            assert!(!cwd.join(PIM_DIR).exists());
+            // On a case-insensitive file system a file named `head` matches
+            // too; the message spells it `HEAD`.
+            std::fs::remove_file(root.join("notes/HEAD")).unwrap();
+            std::fs::write(root.join("notes/head"), "not git\n").unwrap();
+            if root.join("notes/HEAD").exists() {
+                let e = refused(resolve_from(&cwd, &args()));
+                assert_git_refusal(&e, &root.join("notes/HEAD"));
+            } else {
+                assert_eq!(
+                    resolve_from(&cwd, &args()).unwrap().0,
+                    StoreUri::Edn(cwd.join(".pim/store.edn"))
+                );
+            }
         }
     }
 }

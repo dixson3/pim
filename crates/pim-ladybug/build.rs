@@ -53,7 +53,9 @@ fn main() {
                 ));
             }
             problems.push(format!(
-                "LBUG_VERSION is unset, so lbug would download the mutable `latest` engine. \
+                "LBUG_VERSION is unset. With it unset, lbug downloads the mutable `latest` \
+                 engine; Cargo runs lbug's build script and this one in no fixed order, so \
+                 lbug may already have done so. \
                  Pin the engine in an `[env]` table of your own project's .cargo/config.toml \
                  (the pim workspace's .cargo/config.toml does this for builds inside it):\n    \
                  [env]\n      {entries}"

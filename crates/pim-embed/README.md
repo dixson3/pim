@@ -478,7 +478,7 @@ The examples above that open a Ladybug store are compiled only with the feature.
   LBUG_LINUX_VARIANT = { value = "compat", force = true }
   ```
 
-  `LBUG_LINUX_VARIANT` matters only on Linux x86_64. Without `LBUG_VERSION`, pim-ladybug's build script fails with an instruction that shows the `[env]` lines your target needs; on macOS arm64 that is the `LBUG_VERSION` line. That instruction does not stop the download: in the check run on macOS arm64, the `lbug` build script had already downloaded the mutable `latest` engine when the instruction appeared, because Cargo does not order the two build scripts. With the pin, the build links the pinned engine.
+  `LBUG_LINUX_VARIANT` matters only on Linux x86_64. Without `LBUG_VERSION`, pim-ladybug's build script fails with an instruction that shows the `[env]` lines your target needs; on macOS arm64 that is the `LBUG_VERSION` line. That instruction does not stop the download: in the check run on macOS arm64, the build failed with the instruction, and the `lbug` build script had already downloaded the mutable `latest` engine when it appeared. Cargo does not order the two build scripts, so your build can differ. The `lbug` build script can fail first, for example when its download and its fallback source build both fail, and the build can then stop with `lbug`'s error before pim-ladybug's instruction appears. With the pin, the build links the pinned engine.
 - **Installing from a registry.** The internal dependencies (`pim-core`, `pim-app`, `pim-document`, `pim-ladybug`, `pim-owner`) are path dependencies without versions, so `cargo publish -p pim-embed --dry-run` stops with `dependency pim-app does not specify a version`. Publication waits on versioned internal dependencies.
 
 ## License
