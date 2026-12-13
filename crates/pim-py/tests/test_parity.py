@@ -179,8 +179,9 @@ def test_capability_manifest_is_identical_to_the_cli() -> None:
             pim.require_contract(refused, ["guarded_close"])
         assert ei.value.code == "unsupported" and "contract_unsupported" in ei.value.message
     assert pim.require_contract(capabilities_=["guarded_close", "attempt_identity@1"])["sha256"] == py["sha256"]
-    if not CLI.is_file():
-        pytest.skip(f"{CLI} is not built (cargo build -p pim-cli)")
+    # Build the CLI here: the test fails rather than skips without it.
+    subprocess.run(["cargo", "build", "-q", "-p", "pim-cli"], cwd=ROOT, check=True)
+    assert CLI.is_file(), f"pim CLI not found at {CLI}"
     out = subprocess.run([str(CLI), "--json", "capabilities"], capture_output=True, text=True, check=True)
     assert json.loads(out.stdout)["data"] == py
 

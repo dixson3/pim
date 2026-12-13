@@ -75,6 +75,23 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
 
+Then run the binding checks, in this order:
+
+```sh
+cargo build -p pim-cli
+uv run --with maturin --with pydantic --with pytest pytest crates/pim-py/tests
+npm --prefix crates/pim-node ci
+npm --prefix crates/pim-node run build:debug
+npm --prefix crates/pim-node test
+scripts/binding-parity.sh
+```
+
+- The Python tests build the extension and its bundled owner, then exercise the Python `Pim` and `Store` API, including the parity scenario on Ladybug and EDN and comparisons with the `pim` CLI that `cargo build -p pim-cli` produces.
+- `npm ci` installs the napi-rs build tool that the Node package pins.
+- `npm run build:debug` builds the Node addon `crates/pim-node/pim.node`.
+- `npm test` runs every `.cjs` test in `crates/pim-node/tests` one file at a time. This includes the parity scenario on EDN and Ladybug, for which the test builds `pim-owner` and stages it beside a copy of the addon.
+- `scripts/binding-parity.sh` runs one fixture through the CLI, Node and Python on Ladybug stores and compares the three step by step. It runs `npm ci` and a release build of the addon itself, and leaves the release `pim.node` in place, so run it last, or run `npm run build:debug` again before `npm test`.
+
 Run the [published overview checks](docs/overview/README.md#build-and-verify) for source pins, live issue citations, and desktop and mobile browser accessibility. In the pull request, record the commit SHA and the result of each check. Include the host OS and architecture, the resolved Rust, rustfmt and Clippy versions, and the time of the live issue check. The maintainer verifies that the results cover the current head before merging. Refresh the results if the head changes.
 
 The workspace contains the graph model in `crates/pim-core`, document handling in `crates/pim-document`, the LadybugDB store and command journal in `crates/pim-ladybug`, the per-store owner process in `crates/pim-owner`, shared application operations in `crates/pim-app`, the Rust client interface that the CLI and both bindings run through in `crates/pim-embed`, the `pim` binary in `crates/pim-cli`, the Node and Python bindings in `crates/pim-node` and `crates/pim-py`, and cross-backend regression tests in `crates/pim-regression`. Agents can install the [CLI skill](skills/pim/README.md).
