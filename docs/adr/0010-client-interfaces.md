@@ -10,7 +10,51 @@ For an EDN store, ordinary high-level calls open the file per operation so idle 
 
 An external executor claims work, performs its side effect and reports the outcome through the app: `claim` and `close` in the issue app, and `run claim`, `run complete` and `run fail` in the process app. There is one exception. `resolve --run` on a gate with a command condition runs that command itself.
 
-**Coverage.** The live handles cover a subset of the CLI, and the two bindings differ. Python has helpers for mounts, invocations, review rounds, outcomes and result digests that Node lacks. Neither binding exposes `prime`, app import and export, namespace management, graph export and import, or owner operations. The parity scenario runs against the CLI and the Python `Pim` handle only. It does not exercise the low-level store. Closing these gaps is tracked in [issue #55](https://github.com/dixson3/pim/issues/55). The Rust interface `pim-embed` already has a function for each of these operations ([operation table](../../crates/pim-embed/README.md#operations)); the gaps are in the Node and Python methods.
+**Coverage.** An orchestrator can drive PIM from the CLI, from Node or from Python and get the same records: the bindings expose the same command set, and each method returns the `data` that `pim --json` prints for that command. Both bindings call one `pim-embed` function per operation ([operation table](../../crates/pim-embed/README.md#operations)). The parity scenario runs against all three clients, and the root README lists the commands a maintainer runs before merging; this repository has no CI. [Issue #55](https://github.com/dixson3/pim/issues/55)
+
+| CLI command | Node | Python |
+| :-- | :-- | :-- |
+| `status` | `status()` | `status()` |
+| `capabilities` | `capabilities(args?)` | `capabilities(require_contract=, require=)` |
+| `prime` | `prime(opts?)` | `prime(store=, ...)` |
+| `init` | `Pim.init` | `Pim.init` |
+| `node create`, `show`, `update`, `close`, `reopen`, `rm`, `list` | `nodeCreate` ... `nodeList` | `node_create` ... `node_list` |
+| `node guard enable`, `seal`, `show` | `guardEnable`, `guardSeal`, `guardShow` | `guard_enable`, `guard_seal`, `guard_show` |
+| `edge add`, `rm`, `list` | `edgeAdd`, `edgeRm`, `edgeList` | `edge_add`, `edge_rm`, `edge_list` |
+| `label add`, `rm` | `labelAdd`, `labelRm` | `label_add`, `label_rm` |
+| `comment` | `comment` | `comment` |
+| `ref add`, `list`, `rm` | `refAdd`, `refList`, `refRm` | `ref_add`, `ref_list`, `ref_rm` |
+| `batch` | `batch` | `batch` |
+| `app import`, `export`, `list`, `show`, `bind`, `unbind` | `appImport`, `appExport`, `appList`, `appShow`, `appBind`, `appUnbind` | `app_import`, `app_export`, `app_list`, `app_show`, `app_bind`, `app_unbind` |
+| `namespace list`, `create`, `default` | `namespaceList`, `namespaceCreate`, `namespaceDefault` | `namespace_list`, `namespace_create`, `namespace_default` |
+| `compress` | `compress` | `compress` |
+| `graph export`, `graph import`, `graph import --fork` | `graphExport`, `graphImport`, `graphFork` | `graph_export`, `graph_import`, `graph_fork` |
+| `graph mount`, `graph mounts` | `graphMount`, `graphMounts` | `graph_mount`, `graph_mounts` |
+| `doc OP` | `doc(op, args?, opts?)` | `doc(op, args, opts)` |
+| a bound app's commands (`create`, `claim`, `run ...`) | `run(command, args?, by?)` | `run(command, args, by)` |
+| a builtin an app enables (`readiness`, `gate.resolve`, ...) | `builtin(id, args?)` | `builtin(id, args)` |
+| `run complete` / `run fail` with `--attempt` | `runComplete`, `runFail` | `run_complete`, `run_fail` |
+| `run invoke`, `invocations`, `caller` | `invoke`, `invocations`, `invocationCaller` | `invoke`, `invocations`, `invocation_caller` |
+| `run repeat`, `rounds` | `repeat`, `rounds` | `repeat`, `rounds` |
+| `run show` (its `outcome`), `run cancel` | `runOutcome`, `cancelRun` | `run_outcome`, `cancel_run` |
+
+`status`, `capabilities`, `prime`, `doc` and the three graph export and import functions are module functions that open the store themselves; everything else is a method on the `Pim` handle. `verb(name, args)` runs any generic verb by its snake_case name in both bindings. Arguments use the CLI's names: Node takes one object whose keys are the CLI long names, or for the run helpers the camelCase of the Python keywords. The CLI creates a missing store for `app import`, `namespace create` and `namespace default`; a binding handle has already opened its store, so open it with `create` for a new one.
+
+Only the `pim owner` subcommands stay CLI-only. A binding starts the owner executable bundled with it after checking its manifest, digest and identity, and gives its callers no control of that process.
+
+Some entries have no CLI command:
+
+- the binding's native identity (`nativeIdentity` / `native_identity`);
+- the digest of a submitted result (`resultDigest` / `result_digest`);
+- the open store's identity and journal head (`storeIdentity` / `store_identity`);
+- EDN read sessions (`readSession` / `read_session`), the last receipt (`lastCommand` / `last_command`) and the last error (`lastError` / `last_error`);
+- the low-level store (`PimStore` / `Store`), a raw path documented in the [raw store amendment](#amendment-2026-12-12-raw-store-envelope-and-query-issues-47-and-86).
+
+Python also has conveniences over the operations above: `require_contract` wraps `capabilities`, and the `doc_*` helpers wrap `doc`. Its `VERBS`, `DOC_OPS`, `SCHEMA_VERSION` and `CONTRACT_VERSION` constants and `model_json_schema` serve its typed models; Node has no equivalents, and `status` reports `schema_version` ([issue #11](https://github.com/dixson3/pim/issues/11)).
+
+Errors differ in shape. Python raises `PimError` with `code`, `message`, `details` and `exit_code` for every failure, and `Pim.last_error()` returns the same fields for the handle's last failed call. Node handle methods throw an `Error` whose message is `[code] message` and record `{code, message, details, exitCode}` in `lastError()`. Node `doc`, `prime`, `graphExport`, `graphImport` and `graphFork` throw an `Error` carrying `code`, `details` and `exitCode`. `Pim.open`, `capabilities`, `resultDigest`, read-session queries and `PimStore` throw only `[code] message`.
+
+The capability manifest does not list binding methods. A consumer that needs a method tests for it, for example `typeof pim.storeIdentity === 'function'` in Node or `hasattr(pim.Pim, "store_identity")` in Python.
 
 ## Amendment (2026-12-09): batch, prop filter and last-modified time
 
@@ -45,7 +89,7 @@ The CLI, the Node addon and the Python extension run every operation through the
 - the high-level handle `Pim`, moved from `pim-node`. It runs generic verbs (the operations every namespace has, such as `node create`), app commands (the bound app's commands, such as `claim`), builtins (commands pim provides for an app to enable, such as `readiness`), `init`, `batch`, `compress` and EDN read sessions;
 - the document API (`doc`) and the low-level store (`Facade`, behind `PimStore` and `Store`), also moved from `pim-node`;
 - the lookup of the owner executable shipped with a binding package, and the binding's native identity (`bundle`);
-- the store operations only the CLI exposes: `status`, `prime`, `graph export` and `graph import`, and the `pim owner` subcommands (`pim_embed::owner`);
+- the store operations that have no generic verb: `status`, `prime`, `graph export` and `graph import`, which both bindings expose since issue #55, and the `pim owner` subcommands (`pim_embed::owner`), which stay CLI-only;
 - what the CLI does around a command (`pim_embed::front`):
   - its global options and project discovery;
   - store resolution and the environment actor default;
@@ -53,7 +97,7 @@ The CLI, the Node addon and the Python extension run every operation through the
 
 `pim-node` keeps only the code that converts JavaScript values to and from `pim-embed` calls (napi), plus a test owner binary. `pim-py` keeps the matching Python conversion code (pyo3). Neither binding depends on the other: `cargo tree -p pim-node` and `cargo tree -p pim-py` list `pim-embed` and `pim-core`, plus `pim-owner` for the Node test owner. `pim-cli` depends on `pim-embed` and not on `pim-app` or `pim-owner` (`cargo tree -p pim-cli -e normal --depth 1`).
 
-**One function per operation.** Each operation has one function in `pim-embed`. It takes the argument struct the CLI parses, and it is the crate's only call into `pim-app` for that operation. The CLI command and the binding method both call it, so they cannot run different logic for the same command. A binding's JSON entry, such as `Pim::verb("node_create", ...)`, decodes its arguments into the same struct first. The [operation table](../../crates/pim-embed/README.md#operations) lists every CLI command and binding entry against its function, and the operations no binding exposes.
+**One function per operation.** Each operation has one function in `pim-embed`. It takes the argument struct the CLI parses, and it is the crate's only call into `pim-app` for that operation. The CLI command and the binding method both call it, so they cannot run different logic for the same command. A binding's JSON entry, such as `Pim::verb("node_create", ...)`, decodes its arguments into the same struct first. The [operation table](../../crates/pim-embed/README.md#operations) lists every CLI command and binding entry against its function.
 
 `Pim::call` hands the open application context to a closure and is the one raw path outside this rule. No CLI or binding code calls it. Two Node binding tests do: `crates/pim-node/tests/app_verbs.rs` and `verbs_roundtrip.rs`.
 

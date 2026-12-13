@@ -99,6 +99,13 @@ call; errors raise `pim.PimError(code, message)`.
   with the CLI's global options as keywords (`store`, `namespace`, `app`, `replica`, `raw`,
   `actor`, `cwd`). A `ladybug:` store starts the bundled owner as `Pim` does. `status` and `prime`
   report this package's version. Failures raise `PimError`.
+- **`last_error()`** returns `{"code", "message", "details", "exit_code"}` for the handle's last
+  failed call, or None after a success; the call still raises `PimError`.
+- **`store_identity()`** returns `backend`, `store_id`, `journal_id`, `head` and `seq` for the open
+  store and has no CLI command. On `edn:` `head` is the chain's hash string and `seq` the last
+  committed command's number, as in `read_session().cursor`; on `ladybug:` and `ladybug-memory:`
+  `head` is `{"sequence", "id"}`, as in `last_command()`. It writes nothing and, like every call,
+  clears `last_command()`.
 - CLI-only, no method: the `owner` subcommands.
 
 ## Reading one committed EDN view

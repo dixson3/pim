@@ -100,6 +100,11 @@ Every method returns the `data` object `pim --json` prints for the same call, an
   `{ store?, namespace?, app?, replica?, raw?, actor?, cwd? }`; a `ladybug:` store starts the
   bundled owner as `Pim.open` does. `status` and `prime` report this package's version. A
   failure throws an `Error` carrying `code`, `details` and `exitCode`, as `doc` does.
+- **`storeIdentity()`** returns `{ backend, store_id, journal_id, head, seq }` for the open store
+  and has no CLI command. On `edn:` `head` is the chain's hash string and `seq` the last committed
+  command's number, as in `readSession().cursor`; on `ladybug:` and `ladybug-memory:` `head` is
+  `{ sequence, id }`, as in `lastCommand()`. It writes nothing and, like every call, clears
+  `lastCommand()`.
 - CLI-only, no method: the `owner` subcommands.
 
 ## Repeatable reads from an EDN store
