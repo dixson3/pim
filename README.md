@@ -8,6 +8,7 @@ PIM keeps those answers between agent sessions. The orchestrator uses PIM to dis
 
 ## Pick a starting point
 
+- **Explore proposed Casefile workflows.** Follow a borrower reassessment, a worktree handoff or a distributed factory task from assignment through evidence-backed closure. [Casefile use cases and implementation tracker](docs/casefile/index.md)
 - **Follow a handoff.** Start with the planner agent’s draft. See what each reviewer agent receives, what it reports and when the orchestrator waits for human approval. [Walkthrough](docs/overview/walkthrough.md)
 - **Build the calculator.** Trace an implementation issue to its test and code-review runs, then try the calculator against its requirements. [Calculator example](examples/calculator/README.md)
 - **Run a review.** Each example pairs an agent workflow with a UML activity diagram, its complete EDN definition and three executable outcomes. [Plan review](examples/review-processes/plan-review.md) · [Code review](examples/review-processes/code-review.md) · [Prosevoice](examples/review-processes/prosevoice.md)
