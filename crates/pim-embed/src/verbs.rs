@@ -34,7 +34,7 @@ use pim_app::dag::{EdgeCommand, LabelCommand};
 use pim_app::init::InitArgs;
 use pim_app::node::NodeCommand;
 use pim_app::ref_cmd::RefCommand;
-use pim_app::store::{self, StoreUri};
+use pim_app::store::{self, GlobalArgs, StoreUri};
 use pim_app::{Context, OpenMode, StoreLocator, from_value};
 use pim_core::{Error, Result};
 use serde::Deserialize;
@@ -92,6 +92,13 @@ pub struct OpenOpts {
     /// [`crate::bundle`]). Verified identically either way.
     #[serde(skip)]
     pub owner_dir: Option<PathBuf>,
+    /// Rust callers only (never deserialized from a binding's options):
+    /// the owner executable a `ladybug:PATH` store auto-starts when no live
+    /// owner serves it, used as given and not verified (the CLI passes its
+    /// own executable, `<exe> owner serve`). When set, `owner_dir` and the
+    /// bundled owner are not consulted. See [`Pim::open`].
+    #[serde(skip)]
+    pub owner: Option<pim_owner::client::OwnerCommand>,
 }
 
 impl OpenOpts {
@@ -169,6 +176,16 @@ pub struct Outcome {
 }
 
 impl Outcome {
+    /// The success envelope the CLI prints with `--json` for this call:
+    /// `data`, and the receipt as its `command` member when there is one.
+    pub fn envelope(&self) -> pim_app::envelope::Envelope {
+        let mut env = pim_app::envelope::Envelope::success(&self.data);
+        if let pim_app::envelope::Envelope::Success { command, .. } = &mut env {
+            command.clone_from(&self.receipt);
+        }
+        env
+    }
+
     fn new((data, human): (Value, String), receipt: Option<Value>) -> Outcome {
         Outcome {
             data,
@@ -303,28 +320,58 @@ impl Pim {
     /// is refused as `unsupported`) on `namespace` (default: the
     /// store's default namespace).
     ///
-    /// A persistent LadybugDB store is always reached through its owner:
-    /// the bundled, verified `pim-owner` is auto-started when no live owner
-    /// serves the store (never a `PATH` lookup). A missing or mismatched
-    /// bundled owner is an error before anything is opened.
+    /// A persistent LadybugDB store is always reached through its owner,
+    /// auto-started when no live owner serves the store (never a `PATH`
+    /// lookup). The owner is [`OpenOpts::owner`] when the caller supplies
+    /// one (used as given, not verified). Otherwise it is the bundled,
+    /// verified `pim-owner` of a binding package, in [`OpenOpts::owner_dir`]
+    /// or next to the loaded native library; a missing or mismatched bundled
+    /// owner is then an error before anything is opened. A Rust embedder that
+    /// is neither the CLI nor a binding package ships no bundle, so to open a
+    /// `ladybug:` store it supplies `owner`: an absolute path to an
+    /// executable that serves the owner protocol (`pim owner serve`, or
+    /// `pim-owner serve`), built from the same engine.
     pub fn open(store: &str, namespace: Option<&str>, opts: OpenOpts) -> Result<Pim> {
         let here = std::env::current_dir()?;
         let cwd = match opts.cwd {
             Some(c) => absolutize(&c, &here),
             None => here,
         };
-        let mut locator = StoreLocator {
+        let locator = StoreLocator {
             store: (!store.is_empty()).then(|| store.to_string()),
             namespace: namespace.map(str::to_string),
             app: None,
             replica: opts.replica,
             raw: opts.raw,
             actor: opts.actor,
-            owner: None,
+            owner: opts.owner,
             sidecar_log: opts.sidecar_log,
             compress_on_close: opts.compress_on_close,
         };
-        let mode = if opts.create {
+        Pim::open_located(locator, cwd, opts.create, opts.owner_dir.as_deref())
+    }
+
+    /// Open the store the CLI's global options `global` select from `cwd`,
+    /// as the CLI resolves it: `--store`, else `.pim/pim.json`, else
+    /// discovery, with the namespace, `--app` binding check, replica, raw
+    /// mode, actor, sidecar log and compress-on-close of `global`. A refused
+    /// locator is refused here as [`crate::front::refused_store`] reports it.
+    /// `create` opens in create mode. `global.owner` is the owner command
+    /// (see [`Pim::open`] for the default when it is `None`). `global.actor`
+    /// is used as given: pass [`crate::front::env_actor`] for the CLI's
+    /// environment default.
+    pub fn open_global(global: GlobalArgs, cwd: &Path, create: bool) -> Result<Pim> {
+        let cwd = absolutize(cwd, &std::env::current_dir()?);
+        Pim::open_located(global, cwd, create, None)
+    }
+
+    fn open_located(
+        mut locator: StoreLocator,
+        cwd: PathBuf,
+        create: bool,
+        owner_dir: Option<&Path>,
+    ) -> Result<Pim> {
+        let mode = if create {
             OpenMode::Create
         } else {
             OpenMode::ReadOnly
@@ -333,11 +380,11 @@ impl Pim {
         // concurrent config or directory change cannot switch backends at open.
         let local = store::find_local_config(&cwd)?;
         let (uri, source) = store::resolve_uri(&locator, &cwd, local.as_ref())?;
-        if matches!(uri, StoreUri::Ladybug(_)) {
-            let owner = crate::bundle::owner_command(opts.owner_dir.as_deref());
+        if matches!(uri, StoreUri::Ladybug(_)) && locator.owner.is_none() {
+            let owner = crate::bundle::owner_command(owner_dir);
             // An implicit Ladybug store can also use an already-running owner
             // when a development binding has no verified bundle to launch.
-            locator.owner = if store.is_empty() {
+            locator.owner = if locator.store.is_none() {
                 owner.ok()
             } else {
                 Some(owner?)
@@ -465,9 +512,11 @@ impl Pim {
     pub fn batch(&mut self, ops: Value) -> Result<Outcome> {
         self.last_command = None;
         let ops = pim_app::batch::parse_ops_value(ops)?;
-        let (out, receipt) = self.call_with(OpenMode::Existing, |_| false, |cx| {
-            pim_app::batch::run_in(&ops, cx)
-        })?;
+        let (out, receipt) = self.call_with(
+            OpenMode::Existing,
+            |_| false,
+            |cx| pim_app::batch::run_in(&ops, cx),
+        )?;
         Ok(Outcome::new(out, receipt))
     }
 
@@ -479,9 +528,12 @@ impl Pim {
     pub fn init(&mut self, dir: &str, app: &str, args: Value) -> Result<Outcome> {
         let args: InitArgs = from_value(args)?;
         let dir = absolutize(Path::new(dir), &self.cwd);
-        let (out, receipt) = self.call_with(OpenMode::Existing, |_| false, |cx| {
-            pim_app::init::run_in(cx, &dir, Some(app), &args)
-        })?;
+        // `pim init` opens its store in create mode.
+        let (out, receipt) = self.call_with(
+            OpenMode::Create,
+            |_| false,
+            |cx| pim_app::init::run_in(cx, &dir, Some(app), &args),
+        )?;
         Ok(Outcome::new(out, receipt))
     }
 

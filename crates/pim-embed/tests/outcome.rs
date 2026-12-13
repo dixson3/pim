@@ -51,7 +51,10 @@ fn the_receipt_follows_the_handle_to_another_thread() {
     })
     .join()
     .unwrap();
-    let receipt = out.receipt.as_ref().expect("a receipt from the other thread");
+    let receipt = out
+        .receipt
+        .as_ref()
+        .expect("a receipt from the other thread");
     assert!(sequence(receipt) > sequence(&before));
     assert_eq!(out.receipt.as_ref(), p.last_command());
 
@@ -73,7 +76,10 @@ fn a_read_returns_no_receipt_after_a_commit() {
     let shown = p.verb("node_show", json!({"id": id})).unwrap();
     assert_eq!(shown.data["node"]["id"], id);
     assert!(!shown.human.is_empty());
-    assert_eq!(shown.receipt, None, "a read does not repeat the commit's receipt");
+    assert_eq!(
+        shown.receipt, None,
+        "a read does not repeat the commit's receipt"
+    );
     assert!(p.last_command().is_none());
 }
 

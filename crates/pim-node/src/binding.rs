@@ -135,6 +135,7 @@ impl From<OpenOptions> for OpenOpts {
             sidecar_log: o.sidecar_log.unwrap_or(false),
             compress_on_close: o.compress_on_close.unwrap_or(false),
             owner_dir: None,
+            owner: None,
         }
     }
 }

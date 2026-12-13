@@ -2248,6 +2248,7 @@ dependencies = [
  "pim-app",
  "pim-core",
  "pim-document",
+ "pim-embed",
  "pim-ladybug",
  "pim-owner",
  "serde",

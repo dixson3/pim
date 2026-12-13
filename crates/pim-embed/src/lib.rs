@@ -18,17 +18,6 @@
 //! * [`doc`] and [`capabilities`] return `data` only (their human rendering
 //!   is dropped, as before). Neither opens a store handle, so neither has a
 //!   receipt to report; [`doc_value`] keeps the CLI's error body.
-//!
-//! Receipts. Only journal-authority LadybugDB stores issue one: `ladybug:`
-//! (through its owner) and `ladybug-memory:`. An `edn:` store and
-//! `offline:` inspection commit through pim-core's journal-less store, whose
-//! commit report carries no receipt, so [`Outcome::receipt`] is always
-//! `None` there (the capability manifest's per-backend `receipts` flag says
-//! the same). A read or a failed call returns no receipt, and
-//! [`Pim::last_command`] is cleared by it. The receipt is handed back by
-//! the call itself; this crate does not expose pim-app's thread-local
-//! receipt slot.
-//!
 //! * [`doc`] (in `doc`) — PIM EDN document operations, the mirror of
 //!   `pim --json doc ...`: strict JSON arguments, the CLI's `data`, and the
 //!   CLI's error envelope body ([`DocError`]). Store-free (files only).
@@ -38,6 +27,56 @@
 //!   through its owner (described below).
 //! * [`bundle`] — the bundled, verified owner executable of an installed
 //!   package and the binding's native identity.
+//! * [`front`] — what the CLI does around a command, for a front end that
+//!   behaves like it: the global options ([`front::GlobalArgs`]), local
+//!   config discovery, store resolution, the refused-store check, the
+//!   opt-in environment actor, the bound app's commands and the
+//!   unknown-verb answers, the envelope and the document error envelope,
+//!   and compress-on-close. Its table maps each CLI step to its function.
+//!
+//! # Opening a handle
+//!
+//! [`Pim::open`] takes a store string and [`OpenOpts`] (the bindings' path);
+//! [`Pim::open_global`] takes the CLI's global options, so the store,
+//! namespace and `--app` binding check resolve as the CLI resolves them.
+//! Owner of a `ladybug:` store: [`OpenOpts::owner`] / `GlobalArgs::owner`
+//! when the caller supplies one (used as given, not verified; the CLI passes
+//! `<its own executable> owner serve`), else the bundled owner of a binding
+//! package, verified before use ([`OpenOpts::owner_dir`], else next to the
+//! loaded native library). A Rust embedder that is neither the CLI nor a
+//! binding package has no bundle and must supply the owner command;
+//! without one the open fails with `owner_unavailable` before anything is
+//! created. `owner` and `owner_dir` are Rust-only: the Node and Python
+//! option objects cannot set them. The actor is used as given; the CLI's
+//! environment default is opt-in ([`front::env_actor`]).
+//!
+//! # Open modes
+//!
+//! An `edn:` store is opened per call, in the mode the CLI uses for the
+//! same operation: read-only (a shared file lock) for `node_show`,
+//! `node_list`, `edge_list`, `ref_list`, `app_show`, `namespace_list`,
+//! `graph_mounts`, `guard_show` and app commands whose row reads
+//! (`appcmd::open_mode`); create for `init`; existing (the exclusive lock)
+//! for every other operation (`compress` runs `pim compress` itself). Other
+//! stores (`ladybug:`, `ladybug-memory:`, `offline:`) keep one context,
+//! opened once by [`Pim::open`] or [`Pim::open_global`] (creating a missing
+//! `ladybug:` store when `create` is set, else refusing it as
+//! `not_found`); a per-operation mode does not apply to them.
+//!
+//! # Receipts
+//!
+//! Only journal-authority LadybugDB stores issue one: `ladybug:` (through
+//! its owner) and `ladybug-memory:`. An `edn:` store and `offline:`
+//! inspection commit through pim-core's journal-less store, whose commit
+//! report carries no receipt, so [`Outcome::receipt`] is always `None`
+//! there (the capability manifest's per-backend `receipts` flag says the
+//! same). A read or a failed call returns no receipt, and
+//! [`Pim::last_command`] is cleared by it. The receipt is handed back by
+//! the call itself; this crate does not expose pim-app's thread-local
+//! receipt slot. [`Outcome::envelope`] is the CLI's `--json` envelope for
+//! the call.
+//!
+//! # Wire format
 //!
 //! Every language binding (napi in `pim-node`, pyo3 in `pim-py`) speaks the same
 //! JSON shapes across the FFI boundary, so the binding layers stay thin and
@@ -71,6 +110,7 @@ use serde_json::{Map, Value, json};
 
 pub mod bundle;
 mod doc;
+pub mod front;
 mod verbs;
 
 pub use doc::{DOC_OPS, DocError, DocOpts, doc, doc_value, parse_args};
