@@ -14,25 +14,18 @@ name = "pim_node"
 crate-type = ["cdylib", "rlib"]
 
 [features]
-# `napi` = the Node addon. Off only for consumers of the JSON facade
-# (pim-py depends on this crate with default-features = false).
+# `napi` = the Node addon. The binding-neutral JSON facade lives in
+# pim-embed; without `napi` this crate exports nothing.
 default = ["napi"]
 napi = ["dep:napi", "dep:napi-derive"]
 
 [dependencies]
 pim-core = { workspace = true }
-# Persistent stores are reached through the bundled, verified owner
-# executable (pim_owner::identity); the linked engine identity is reported
-# by `nativeIdentity()`.
+# The binding-neutral JSON facade (store handle, documents, low-level store,
+# bundled owner) the napi classes forward to.
+pim-embed = { path = "../pim-embed" }
+# The test owner binary (src/bin/pim-node-test-owner.rs).
 pim-owner = { path = "../pim-owner" }
-pim-ladybug = { path = "../pim-ladybug" }
-# dladdr: find this binding's own native library (and so its bundled owner).
-libc = "0.2"
-# The application layer (generic verbs, app commands, builtins).
-pim-app = { path = "../pim-app" }
-# `doc`: JSON args are decoded through the `pim doc` clap definition.
-clap = { workspace = true }
-serde = { workspace = true }
 serde_json = { workspace = true }
 # Default features keep `dyn-symbols`: N-API symbols are resolved at load
 # time instead of link time, so `cargo test` can link a test binary that
@@ -58,4 +51,6 @@ required-features = ["napi"]
 napi-build = "2"
 
 [dev-dependencies]
+# contract_manifest.rs and verbs_roundtrip.rs compare with pim-app directly.
+pim-app = { path = "../pim-app" }
 tempfile = { workspace = true }

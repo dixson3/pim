@@ -1,6 +1,6 @@
 # pim-py
 
-An orchestrator agent running in Python can use `Pim` to mount a reusable review procedure and invoke it for an issue. It claims a ready step, sends the reviewer agent the exact revision and criteria, and records the report for that attempt through the same Rust application runtime as the CLI. On restart it can look up the issue's bound run and resume. `Store` provides low-level graph access outside the bound app’s rules. The binding uses PyO3 and maturin, with Pydantic v2 models generated from pim-core’s JSON schema. [Client interfaces and command coverage](../../docs/adr/0010-client-interfaces.md) · [Offline documentation](../../docs/overview/index.html)
+An orchestrator agent running in Python can use `Pim` to mount a reusable review procedure and invoke it for an issue. It claims a ready step, sends the reviewer agent the exact revision and criteria, and records the report for that attempt. Every call goes through [`pim-embed`](../pim-embed/README.md), the Rust client interface the CLI also runs through. On restart it can look up the issue's bound run and resume. `Store` provides low-level graph access outside the bound app’s rules. The binding uses PyO3 and maturin, with Pydantic v2 models generated from pim-core’s JSON schema. [Client interfaces and command coverage](../../docs/adr/0010-client-interfaces.md) · [Offline documentation](../../docs/overview/index.html)
 
 ## Stores and the bundled owner
 
@@ -72,7 +72,7 @@ pim.node_list(open=True, limit=10)                                  # kwargs: pr
 ```
 
 `Pim(store, namespace=None, *, actor=None, raw=False, cwd=None, replica=None, create=False)`
-opens a store over pim-app. Every method returns the `data` dict `pim --json` prints for the same
+opens a store through `pim-embed`. Every method returns the `data` dict `pim --json` prints for the same
 call; errors raise `pim.PimError(code, message)`.
 
 - **Generic verbs**, one snake_case method each (`pim.VERBS`): `node_create`, `node_show`,
@@ -194,7 +194,7 @@ unknown option keys are `invalid_args`. Errors raised by clap itself (e.g. a non
 `lock-timeout-ms`) keep clap's message, naming the argument, minus the usage lines. Their code and
 exit code match the CLI, but the wording is not byte-identical.
 The JSON args are parsed by the CLI's own clap definition and run through `doccmd::run`
-(`src/facade/doc.rs`), so `data` and errors are the CLI's by construction; nothing launches a
+(`crates/pim-embed/src/doc.rs`), so `data` and errors are the CLI's by construction; nothing launches a
 process. Parity: `scripts/doc-parity.sh`.
 
 **Process runs** use an instance of a definition under the shipped `process` app. `run-start`
@@ -225,7 +225,7 @@ input / app-spec violations, `pim.PimError` otherwise.
 
 ## Implementation
 
-- The native layer reuses `pim_node::Facade` with `default-features = false`. It exchanges JSON
+- The native layer calls `pim_embed` (`Pim`, `Facade`, `doc`), which has no napi or pyo3 dependency. It exchanges JSON
   with the Python wrapper, which constructs the Pydantic models.
   `tests/test_roundtrip.py::test_schema_is_current` checks the committed schema against the Rust
   types. Regenerate it with `uv run crates/pim-py/scripts/gen_models.py`.

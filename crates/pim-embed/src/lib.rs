@@ -1,45 +1,6 @@
-//! Binding-neutral JSON facade.
-//!
-//! Two layers live here, both free of napi so `pim-py` can reuse them:
-//!
-//! * [`Pim`] (in `verbs`) — the envelope mirror over `pim-app`: generic
-//!   verbs, app commands and builtins against LadybugDB stores (`ladybug:`,
-//!   `ladybug-memory:`), an `edn:` file store or read-only `offline:`
-//!   inspection,
-//!   each returning the CLI's `--json` `data` value.
-//! * [`doc`] (in `doc`) — PIM EDN document operations, the mirror of
-//!   `pim --json doc ...`: strict JSON arguments, the CLI's `data`, and the
-//!   CLI's error envelope body ([`DocError`]). Store-free (files only).
-//! * [`Facade`] — the original low-level API (raw mutations, point reads,
-//!   simple queries), now over LadybugDB: `":memory:"` is a store owned by
-//!   the handle, a path (or `ladybug:PATH`) is a persistent store reached
-//!   through its owner (described below).
-//! * [`bundle`] — the bundled, verified owner executable of an installed
-//!   package and the binding's native identity.
-//!
-//! Every language binding (napi here, pyo3 in `pim-py`) speaks the same
-//! JSON shapes across the FFI boundary, so the binding layers stay thin and
-//! the wire format is defined once:
-//!
-//! * a **mutation** is `{"target"?: "<64 hex>", "by"?: "<actor>", "op": <Op>}`
-//!   where `<Op>` is pim-core's `"op"`-tagged [`Op`] JSON. For `edge_add` and
-//!   `ref_add` the derived `id` (and the edge's `from`) may be omitted; the
-//!   store fills them in. The envelope accepts exactly the keys `op`,
-//!   `target` and `by`: any other key is refused, `target` must be a string
-//!   that parses as a node id and `by` must be a string. An absent key and
-//!   JSON `null` mean the same thing (no target, default actor). A refusal is
-//!   `invalid_args` and names the key and the mutation's zero-based index in
-//!   the batch.
-//! * an **apply report** is `{"created": ["<hex>", ...], "iotas": n}`.
-//! * a **node** is pim-core's [`Node`] JSON.
-//! * a **query** is `{"kind"?, "status"?, "label"?, "ids"?: [..], "props"?: {..}, "limit"?}`;
-//!   every present key must match. The result is an array of nodes in id order.
-//!   Any other key is refused, and JSON `null` for a key means absent.
-//!   `kind`, `status` and `label` are strings; `limit` is a non-negative
-//!   number with no fractional part (larger than the store saturates). Each
-//!   `props` entry must equal the stored property by JSON equality with no
-//!   coercion (`1` does not match `"1"`); `null` matches a property that is
-//!   unset or null.
+// pim-embed: the Rust embedding API for pim.
+// Copyright (c) 2026 James Dixson (dixson3). MIT License.
+#![doc = include_str!("../README.md")]
 
 use std::path::{Path, PathBuf};
 
@@ -47,12 +8,20 @@ use pim_app::store::{OpenMode, OpenOptions, Opened, StoreUri, with_store};
 use pim_core::{CommandStore, Error, GraphRead, Mutation, Namespace, Node, NodeId, Op, Result};
 use serde_json::{Map, Value, json};
 
+pub mod args;
 pub mod bundle;
 mod doc;
+pub mod front;
+mod ops;
+pub mod owner;
 mod verbs;
 
 pub use doc::{DOC_OPS, DocError, DocOpts, doc, doc_value, parse_args};
-pub use verbs::{OpenOpts, Pim, ReadSession, VERBS, coerce_args};
+pub use ops::{
+    InitCommit, app_open_mode, capabilities_run, compress_run, doc_run, graph_export, graph_fork,
+    graph_import, namespace_open_mode, prime, status,
+};
+pub use verbs::{OpenOpts, Outcome, Pim, ReadSession, VERBS, coerce_args};
 
 /// The capability manifest (ADR 0020) for `args` = `{"require-contract"?:
 /// N, "require"?: [CAP...]}` (`null` = no requirement); a requirement this
@@ -63,7 +32,7 @@ pub fn capabilities(args: serde_json::Value) -> pim_core::Result<serde_json::Val
     } else {
         pim_app::from_value(args)?
     };
-    Ok(pim_app::capabilities::run(&args)?.0)
+    Ok(ops::capabilities_run(&args)?.data)
 }
 
 /// The digest of one submitted result (ADR 0020): `kind` is `complete`

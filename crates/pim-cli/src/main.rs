@@ -1,11 +1,13 @@
-//! `pim` command-line front end.
+//! `pim` command-line front end: argument parsing, the JSON envelope, human
+//! output, compress-on-close and the process exit. Every command executes
+//! through pim-embed.
 
 use clap::error::ErrorKind;
 use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
-use pim_app::envelope::Envelope;
-use pim_app::{app, appcmd, builtins, dag, doccmd, init, node, prime, ref_cmd, store};
-use pim_core::SCHEMA_VERSION;
-use serde::Serialize;
+use pim_embed::args::{self as a, GlobalArgs};
+use pim_embed::front::{self, Envelope, Unresolved};
+use pim_embed::owner::{OwnerCmd, OwnerCommand};
+use pim_embed::{InitCommit, Pim};
 use serde_json::Map;
 use std::process::ExitCode;
 
@@ -31,7 +33,7 @@ struct Cli {
     json: bool,
 
     #[command(flatten)]
-    global: store::GlobalArgs,
+    global: a::GlobalArgs,
 
     #[command(subcommand)]
     command: Command,
@@ -43,42 +45,42 @@ enum Command {
     Status,
     /// The versioned consumer contract: contract version, build identity, backends and
     /// capabilities (ADR 0020). --require-contract / --require fail when not offered.
-    Capabilities(pim_app::capabilities::CapabilitiesArgs),
+    Capabilities(a::CapabilitiesArgs),
     /// Create the store, import and bind an app, set the default namespace.
-    Init(init::InitArgs),
+    Init(a::InitArgs),
     /// Export or import a whole graph through a local EDN file DSN, or mount a
     /// definition into the store.
     #[command(subcommand)]
     Graph(GraphCommand),
     /// Generic node verbs: create, show, update, close, reopen, rm, list.
-    Node(node::NodeArgs),
+    Node(a::NodeArgs),
     /// Edges between nodes: add, rm, list.
-    Edge(dag::EdgeArgs),
+    Edge(a::EdgeArgs),
     /// Labels on a node: add, rm.
-    Label(dag::LabelArgs),
+    Label(a::LabelArgs),
     /// Append a comment to a node.
-    Comment(dag::CommentArgs),
+    Comment(a::CommentArgs),
     /// Apply a JSON array of write operations from stdin (or --file) as one atomic command.
-    Batch(pim_app::batch::BatchArgs),
+    Batch(a::BatchArgs),
     /// AppSpec documents in the store: import, export, list, show, bind, unbind.
-    App(app::AppArgs),
+    App(a::AppArgs),
     /// Namespaces: list, create, default.
-    Namespace(app::NamespaceArgs),
+    Namespace(a::NamespaceArgs),
     /// Rewrite an edn: store file as its current state and remove its sidecar log
     /// (history is dropped). --log inline|sidecar also sets where later commands go.
-    Compress(pim_app::compress::CompressArgs),
+    Compress(a::CompressArgs),
     /// Context primer for agents: contract, global options, resolution order, verbs, store summary.
-    Prime(prime::PrimeArgs),
+    Prime(a::PrimeArgs),
     /// External references on a node: add, list, rm.
-    Ref(ref_cmd::RefArgs),
+    Ref(a::RefArgs),
     /// PIM EDN documents: validate, instantiate, show, ready, claim, close, reopen, set,
     /// update, edit, freeze, restore, app-compile, app-export, run-start, run-ready, run-show,
     /// run-claim, run-complete, run-fail, export, format.
-    Doc(doccmd::DocArgs),
+    Doc(a::DocArgs),
     /// Per-store LadybugDB owner lifecycle: init, start, status, stop, reconcile, locate,
     /// maintenance, serve (the owner process itself), client (diagnostics).
     #[command(subcommand)]
-    Owner(pim_owner::cli::OwnerCmd),
+    Owner(OwnerCmd),
 }
 
 #[derive(Debug, Subcommand)]
@@ -97,15 +99,9 @@ enum GraphCommand {
     /// Load a :definition document into its namespace of the store under a mount name.
     /// Aliases become NAME#ALIAS and every mounted node records its content digest.
     /// Repeating a mount returns the existing one; a conflicting binding writes nothing.
-    Mount(pim_app::mount::MountArgs),
+    Mount(a::MountArgs),
     /// List the mounted definitions: namespace, name and content digest.
-    Mounts(pim_app::mount::MountsArgs),
-}
-
-#[derive(Debug, Serialize)]
-struct StatusData {
-    version: &'static str,
-    schema_version: u32,
+    Mounts(a::MountsArgs),
 }
 
 /// Outcome of running a command: a JSON envelope plus its human rendering.
@@ -116,166 +112,107 @@ struct Outcome {
     note: Option<String>,
 }
 
-fn run(command: &Command, global: &store::GlobalArgs) -> pim_core::Result<Outcome> {
+impl Outcome {
+    /// A pim-embed result: its envelope (with the receipt of the command it
+    /// committed) and human rendering.
+    fn of(r: pim_core::Result<pim_embed::Outcome>) -> pim_core::Result<Outcome> {
+        r.map(|o| Outcome {
+            note: None,
+            envelope: o.envelope(),
+            human: o.human,
+        })
+    }
+}
+
+/// The handle one command runs on: the store the global options select.
+/// A handle from `Pim::open_global` checks `--compress-on-close` but leaves
+/// the compression to the CLI ([`compress_on_close`] in [`emit`]).
+fn handle(global: &GlobalArgs) -> pim_core::Result<Pim> {
+    Pim::open_global(global.clone(), &cwd()?, false)
+}
+
+/// `pim batch`: the operations from `--file` (relative to the working
+/// directory) or standard input.
+fn batch_ops(args: &a::BatchArgs) -> pim_core::Result<Vec<a::BatchOp>> {
+    use std::io::Read;
+    let text = match &args.file {
+        Some(p) => std::fs::read_to_string(cwd()?.join(p))?,
+        None => {
+            let mut s = String::new();
+            std::io::stdin().read_to_string(&mut s)?;
+            s
+        }
+    };
+    a::parse_ops(&text)
+}
+
+fn run(command: &Command, global: &GlobalArgs) -> pim_core::Result<Outcome> {
     match command {
-        Command::Status => {
-            let data = StatusData {
-                version: VERSION,
-                schema_version: SCHEMA_VERSION,
-            };
-            Ok(Outcome {
-                note: None,
-                human: format!("pim {VERSION} (schema_version {SCHEMA_VERSION})"),
-                envelope: Envelope::success(data),
-            })
-        }
-        Command::Capabilities(args) => {
-            let (data, human) = pim_app::capabilities::run(args)?;
-            Ok(Outcome {
-                note: None,
-                human,
-                envelope: Envelope::success(data),
-            })
-        }
+        Command::Status => Outcome::of(Ok(pim_embed::status(VERSION))),
+        Command::Capabilities(args) => Outcome::of(pim_embed::capabilities_run(args)),
         Command::Graph(command) => {
             let cwd = cwd()?;
-            let path = |file_dsn: &str| -> pim_core::Result<std::path::PathBuf> {
-                let path = pim_document::parse_file_dsn(file_dsn)
-                    .map_err(|e| pim_core::Error::InvalidArgs(e.to_string()))?;
-                Ok(cwd.join(path))
-            };
-            let (data, human) = match command {
+            Outcome::of(match command {
                 GraphCommand::Export { file_dsn } => {
-                    pim_app::graph::export(global, &cwd, &path(file_dsn)?)?
+                    pim_embed::graph_export(global, &cwd, file_dsn)
                 }
                 GraphCommand::Import {
                     file_dsn,
                     fork: false,
-                } => pim_app::graph::import(global, &cwd, &path(file_dsn)?)?,
+                } => pim_embed::graph_import(global, &cwd, file_dsn),
                 GraphCommand::Import {
                     file_dsn,
                     fork: true,
-                } => pim_app::graph::fork(global, &cwd, &path(file_dsn)?)?,
-                GraphCommand::Mount(args) => pim_app::mount::run(args, global, &cwd)?,
-                GraphCommand::Mounts(args) => pim_app::mount::run_list(args, global, &cwd)?,
-            };
-            Ok(Outcome {
-                note: None,
-                human,
-                envelope: Envelope::success(data),
+                } => pim_embed::graph_fork(global, &cwd, file_dsn),
+                GraphCommand::Mount(args) => handle(global)?.mount(args),
+                GraphCommand::Mounts(args) => handle(global)?.mounts(args),
             })
         }
-        Command::Init(args) => {
-            let (data, human) = init::run(args, global, &cwd()?)?;
-            Ok(Outcome {
-                note: None,
-                human,
-                envelope: Envelope::success(data),
-            })
-        }
-        Command::Node(args) => {
-            let (data, human) = node::run(args, global, &cwd()?)?;
-            Ok(Outcome {
-                note: None,
-                human,
-                envelope: Envelope::success(data),
-            })
-        }
-        Command::Edge(args) => {
-            let (data, human) = dag::run_edge(args, global, &cwd()?)?;
-            Ok(Outcome {
-                note: None,
-                human,
-                envelope: Envelope::success(data),
-            })
-        }
-        Command::Label(args) => {
-            let (data, human) = dag::run_label(args, global, &cwd()?)?;
-            Ok(Outcome {
-                note: None,
-                human,
-                envelope: Envelope::success(data),
-            })
-        }
-        Command::Comment(args) => {
-            let (data, human) = dag::run_comment(args, global, &cwd()?)?;
-            Ok(Outcome {
-                note: None,
-                human,
-                envelope: Envelope::success(data),
-            })
-        }
+        // `--app` names the spec to import; `pim init` runs without a
+        // transaction (InitCommit::Steps).
+        Command::Init(args) => Outcome::of(handle(global)?.init_with(
+            &cwd()?,
+            global.app.as_deref(),
+            args,
+            InitCommit::Steps,
+        )),
+        Command::Node(args) => Outcome::of(handle(global)?.node(&args.command)),
+        Command::Edge(args) => Outcome::of(handle(global)?.edge(&args.command)),
+        Command::Label(args) => Outcome::of(handle(global)?.label(&args.command)),
+        Command::Comment(args) => Outcome::of(handle(global)?.comment(args)),
         Command::Batch(args) => {
-            let (data, human) = pim_app::batch::run(args, global, &cwd()?)?;
-            Ok(Outcome {
-                note: None,
-                human,
-                envelope: Envelope::success(data),
-            })
+            let ops = batch_ops(args)?;
+            Outcome::of(handle(global)?.batch_ops(&ops))
         }
-        Command::App(args) => {
-            let (data, human) = app::run(args, global, &cwd()?)?;
-            Ok(Outcome {
-                note: None,
-                human,
-                envelope: Envelope::success(data),
-            })
-        }
-        Command::Namespace(args) => {
-            let (data, human) = app::run_namespace(args, global, &cwd()?)?;
-            Ok(Outcome {
-                note: None,
-                human,
-                envelope: Envelope::success(data),
-            })
-        }
-        Command::Compress(args) => {
-            let (data, human) = pim_app::compress::run(args, global, &cwd()?)?;
-            Ok(Outcome {
-                note: None,
-                human,
-                envelope: Envelope::success(data),
-            })
-        }
-        Command::Prime(args) => {
-            let (data, human) = prime::run(args, global, &cwd()?, VERSION)?;
-            Ok(Outcome {
-                note: None,
-                human,
-                envelope: Envelope::success(data),
-            })
-        }
-        Command::Ref(args) => {
-            let (data, human) = ref_cmd::run(args, global, &cwd()?)?;
-            Ok(Outcome {
-                note: None,
-                human,
-                envelope: Envelope::success(data),
-            })
-        }
+        Command::App(args) => Outcome::of(handle(global)?.app(&args.command)),
+        Command::Namespace(args) => Outcome::of(handle(global)?.namespaces(&args.command)),
+        // No handle: with a path, `pim compress` does not resolve the store.
+        Command::Compress(args) => Outcome::of(pim_embed::compress_run(args, global, &cwd()?)),
+        Command::Prime(args) => Outcome::of(pim_embed::prime(args, global, &cwd()?, VERSION)),
+        Command::Ref(args) => Outcome::of(handle(global)?.refs(&args.command)),
         Command::Owner(_) => Err(pim_core::Error::Internal(
             "owner commands are dispatched before run".into(),
         )),
         Command::Doc(args) => {
-            let result = doccmd::run(args, global, &cwd()?);
+            let result = pim_embed::doc_run(args, global, &cwd()?);
             Ok(match result {
-                Ok((data, human)) => Outcome {
+                Ok(out) => Outcome {
                     // `app-compile`: stdout is exactly the canonical TOML, so
                     // the hash line goes to stderr.
                     note: match &args.command {
-                        doccmd::DocCommand::AppCompile { .. } => {
-                            data["app_hash"].as_str().map(|h| format!("# app_hash {h}"))
-                        }
+                        a::DocCommand::AppCompile { .. } => out.data["app_hash"]
+                            .as_str()
+                            .map(|h| format!("# app_hash {h}")),
                         _ => None,
                     },
-                    human,
-                    envelope: Envelope::success(data),
+                    envelope: out.envelope(),
+                    human: out.human,
                 },
-                // The shared section D mapping (pim_app::document::surface).
+                // The shared document error mapping (section D).
                 Err(err) => Outcome {
                     note: None,
                     human: err.to_string(),
-                    envelope: pim_app::document::surface::error_envelope(&err),
+                    envelope: front::doc_error_envelope(&err),
                 },
             })
         }
@@ -283,7 +220,7 @@ fn run(command: &Command, global: &store::GlobalArgs) -> pim_core::Result<Outcom
 }
 
 /// Names of the generic clap verbs (app commands may not shadow them).
-/// Distinct from [`builtins`], the registry of spec-enabled verbs.
+/// Distinct from the registry of spec-enabled builtins.
 fn generic_verb_names() -> Vec<String> {
     Cli::command()
         .get_subcommands()
@@ -314,7 +251,7 @@ fn clap_failure(err: clap::Error, wants_json: bool) -> ExitCode {
 
 /// The global options of an invocation given `--compress-on-close`, for
 /// [`emit`]: every exit path of a command goes through it.
-static COMPRESS_ON_CLOSE: std::sync::OnceLock<store::GlobalArgs> = std::sync::OnceLock::new();
+static COMPRESS_ON_CLOSE: std::sync::OnceLock<GlobalArgs> = std::sync::OnceLock::new();
 
 /// `--compress-on-close`: compress the `edn:` store after a successful
 /// command. Every store handle of the command is closed by now. A failure
@@ -327,17 +264,16 @@ fn compress_on_close(ok: bool) {
     if !ok {
         return;
     }
-    let result = cwd().and_then(|cwd| pim_app::compress::on_close(global, &cwd));
+    let result = cwd().and_then(|cwd| front::compress_on_close(global, &cwd));
     if let Err(e) = result {
         eprintln!("warning: --compress-on-close: the store was not compressed: {e}");
     }
 }
 
-fn emit(mut outcome: Outcome, json: bool) -> ExitCode {
+/// Print `outcome` and exit. Its envelope already carries the receipt of
+/// the command this invocation committed on a journal-authority store.
+fn emit(outcome: Outcome, json: bool) -> ExitCode {
     compress_on_close(outcome.envelope.is_ok());
-    // The durable receipt of the command this invocation committed on a
-    // journal-authority store (one command per process).
-    outcome.envelope = outcome.envelope.with_receipt(pim_app::take_last_receipt());
     if json {
         println!("{}", outcome.envelope.to_json());
     } else if outcome.envelope.is_ok() {
@@ -352,19 +288,16 @@ fn emit(mut outcome: Outcome, json: bool) -> ExitCode {
     exit(outcome.envelope.exit_code())
 }
 
-fn outcome_of(result: pim_core::Result<(serde_json::Value, String)>) -> Outcome {
-    match result {
-        Ok((data, human)) => Outcome {
-            note: None,
-            human,
-            envelope: Envelope::success(data),
-        },
-        Err(err) => Outcome {
-            note: None,
-            human: err.to_string(),
-            envelope: Envelope::from_error(&err),
-        },
+fn failure(err: pim_core::Error) -> Outcome {
+    Outcome {
+        note: None,
+        human: err.to_string(),
+        envelope: front::error_envelope(&err),
     }
+}
+
+fn outcome_of(result: pim_core::Result<Outcome>) -> Outcome {
+    result.unwrap_or_else(failure)
 }
 
 fn main() -> ExitCode {
@@ -375,7 +308,7 @@ fn main() -> ExitCode {
     // global options: pre-scan them (any position) and, unless the
     // subcommand is a built-in, resolve the bound spec first.
     let (mut global, sub) = appcli::prescan(&raw[1..]);
-    global.actor = appcli::env_actor();
+    global.actor = front::env_actor();
     global.owner = owner_command();
     if global.compress_on_close {
         let _ = COMPRESS_ON_CLOSE.set(global.clone());
@@ -383,11 +316,20 @@ fn main() -> ExitCode {
     let generic = generic_verb_names();
     let mut tree = Cli::command();
     let mut app_cmds = Vec::new();
-    let mut unresolved = None;
-    let mut unresolved_typed = None;
+    let mut unresolved: Option<Unresolved> = None;
+    let here = std::env::current_dir().unwrap_or_default();
+    // The handle an app command runs on; it keeps the resolved spec, so
+    // the command opens the store once, in its row's mode.
+    let mut session = None;
     if sub.as_ref().is_none_or(|s| !generic.contains(s)) {
-        let cwd = std::env::current_dir().unwrap_or_default();
-        match appcmd::resolve_commands_typed(&global, &cwd) {
+        let resolved = Pim::open_global(global.clone(), &here, false)
+            .map_err(Unresolved::Store)
+            .and_then(|mut p| {
+                let spec = p.app_commands();
+                session = Some(p);
+                spec
+            });
+        match resolved {
             Ok(spec) => {
                 for c in spec.commands {
                     if generic.contains(&c.name) {
@@ -399,43 +341,26 @@ fn main() -> ExitCode {
                     }
                 }
             }
-            Err(u) => {
-                unresolved = Some(u.reason());
-                unresolved_typed = u.typed();
-            }
+            Err(u) => unresolved = Some(u),
         }
     }
 
     let matches = match tree.try_get_matches_from(&raw) {
         Ok(m) => m,
         Err(err) => {
-            // An unknown verb: a retired generic verb names the builtin an
-            // app must enable; outside a bound namespace, say why no app
-            // commands were available. Reported as the `invalid_args` core
-            // error pim-app raises for the same call (`run_command`), so
-            // the envelope message matches the bindings'.
+            // An unknown verb: a refused store locator, a typed store
+            // result (the store is not current, a command outcome is
+            // unresolved), a retired generic verb naming the builtin an app
+            // must enable, or why no app commands were available. Reported
+            // as the `invalid_args` core error the bindings' `run` raises
+            // for the same call, so the envelope message matches theirs.
             if err.kind() == ErrorKind::InvalidSubcommand
                 && let Some(name) = &sub
             {
-                // Report a refused store locator before reporting an unknown verb.
-                if let Some(refusal) = refused_store(&global) {
-                    return emit(outcome_of(Err(refusal)), wants_json);
-                }
-                // The app's commands could not be read because the store is
-                // not current or a command outcome is unresolved: report
-                // that typed result, never an unknown verb.
-                if let Some(typed) = unresolved_typed {
-                    return emit(outcome_of(Err(typed)), wants_json);
-                }
-                let retired = builtins::retired_verb(name);
-                let Some(message) = builtins::no_such_verb(name, retired, unresolved.as_deref())
-                else {
-                    return clap_failure(err, wants_json);
+                return match front::unknown_command(&global, &here, name, unresolved) {
+                    Some(answer) => emit(failure(answer), wants_json),
+                    None => clap_failure(err, wants_json),
                 };
-                return emit(
-                    outcome_of(Err(pim_core::Error::InvalidArgs(message))),
-                    wants_json,
-                );
             }
             return clap_failure(err, wants_json);
         }
@@ -445,10 +370,11 @@ fn main() -> ExitCode {
         && let Some(cmd) = app_cmds.iter().find(|c| c.name == name)
     {
         let (args, by) = appcli::flatten(cmd, sub_m);
-        let result = cwd().and_then(|cwd| {
-            let mut cx = pim_app::open(&global, &cwd, appcmd::open_mode(cmd, &args))?;
-            appcmd::run(cmd, &args, by.as_deref(), &mut cx)
-        });
+        let result = match session.take() {
+            Some(mut p) => Outcome::of(p.run(&cmd.name, &args, by.as_deref())),
+            None => handle(&global)
+                .and_then(|mut p| Outcome::of(p.run(&cmd.name, &args, by.as_deref()))),
+        };
         return emit(outcome_of(result), wants_json);
     }
 
@@ -456,93 +382,41 @@ fn main() -> ExitCode {
         Ok(cli) => cli,
         Err(err) => return clap_failure(err, wants_json),
     };
-    cli.global.actor = appcli::env_actor();
+    cli.global.actor = front::env_actor();
     cli.global.owner = owner_command();
     if let Command::Owner(cmd) = &cli.command {
         return owner(cmd, cli.json);
     }
-    let outcome = match run(&cli.command, &cli.global) {
-        Ok(outcome) => outcome,
-        Err(err) => Outcome {
-            note: None,
-            human: err.to_string(),
-            envelope: Envelope::from_error(&err),
-        },
-    };
-    emit(outcome, cli.json)
-}
-
-/// The `unsupported` refusal of the store this invocation resolves to, if
-/// resolution itself refuses it (nothing is opened or created).
-fn refused_store(global: &store::GlobalArgs) -> Option<pim_core::Error> {
-    let cwd = std::env::current_dir().ok()?;
-    let refused = store::find_local_config(&cwd)
-        .and_then(|local| store::resolve_uri(global, &cwd, local.as_ref()).map(|_| ()))
-        .err()?;
-    (refused.code() == "unsupported").then_some(refused)
+    emit(outcome_of(run(&cli.command, &cli.global)), cli.json)
 }
 
 /// The owner executable `ladybug:PATH` stores auto-start: this very
 /// executable (`pim owner serve`), never a PATH lookup. `None` when the
 /// running executable cannot be located (a missing owner is then
 /// `owner_unavailable`, never a fallback).
-fn owner_command() -> Option<pim_owner::client::OwnerCommand> {
+fn owner_command() -> Option<OwnerCommand> {
     let exe = std::env::current_exe().ok()?;
-    pim_owner::client::OwnerCommand::new(exe, &["owner", "serve"]).ok()
+    OwnerCommand::new(exe, &["owner", "serve"]).ok()
 }
 
 /// `pim owner ...`: the per-store owner entrypoints. Auto-start launches
 /// this very executable (`pim owner serve`), never a PATH lookup.
-fn owner(cmd: &pim_owner::cli::OwnerCmd, json: bool) -> ExitCode {
+fn owner(cmd: &OwnerCmd, json: bool) -> ExitCode {
     let exe = std::env::current_exe()
         .map_err(|e| pim_core::Error::Internal(format!("cannot locate the pim executable: {e}")))
-        .and_then(|exe| {
-            pim_owner::client::OwnerCommand::new(exe, &["owner", "serve"])
-                .map_err(pim_core::Error::from)
-        });
+        .and_then(|exe| OwnerCommand::new(exe, &["owner", "serve"]).map_err(pim_core::Error::from));
     let owner_cmd = match exe {
         Ok(o) => o,
-        Err(err) => return emit(outcome_of(Err(err)), json),
+        Err(err) => return emit(failure(err), json),
     };
-    let out = pim_owner::cli::run(cmd, &owner_cmd);
-    let ok = out.envelope["ok"] == serde_json::Value::Bool(true);
-    let envelope = if ok {
-        Envelope::success(out.envelope["data"].clone())
-    } else {
-        let code = out.envelope["error"]["code"]
-            .as_str()
-            .unwrap_or("internal_error");
-        let message = out.envelope["error"]["message"]
-            .as_str()
-            .unwrap_or("")
-            .to_string();
-        let mut env = Envelope::error(code, message, Map::new());
-        // `serve` keeps the owner protocol's exit codes (3 = already owned)
-        // that auto-starting clients rely on.
-        if matches!(cmd, pim_owner::cli::OwnerCmd::Serve(_))
-            && let Envelope::Error { exit_code, .. } = &mut env
-        {
-            *exit_code = out.exit;
-        }
-        env
-    };
-    let human = if ok {
-        serde_json::to_string_pretty(&out.envelope["data"]).unwrap_or_default()
-    } else {
-        out.envelope["error"]["message"]
-            .as_str()
-            .unwrap_or("")
-            .to_string()
-    };
-    // `serve` always reports JSON (its parent may parse it).
-    let json = json || matches!(cmd, pim_owner::cli::OwnerCmd::Serve(_));
+    let out = pim_embed::owner::owner(cmd, &owner_cmd);
     emit(
         Outcome {
-            envelope,
-            human,
+            envelope: out.envelope,
+            human: out.human,
             note: None,
         },
-        json,
+        json || out.always_json,
     )
 }
 
@@ -558,19 +432,19 @@ fn exit(code: i32) -> ExitCode {
 mod tests {
     use std::collections::BTreeSet;
 
-    /// `pim_app` validates specs against a constant generic-verb list; it
-    /// must equal the list derived from this clap tree.
+    /// The generic-verb list app specs are validated against must equal
+    /// the list derived from this clap tree.
     #[test]
     fn generic_verbs_match_clap() {
         let clap: BTreeSet<String> = super::generic_verb_names().into_iter().collect();
-        let constant: BTreeSet<String> = super::builtins::GENERIC_VERBS
+        let constant: BTreeSet<String> = pim_embed::args::GENERIC_VERBS
             .iter()
             .map(|s| s.to_string())
             .collect();
         assert_eq!(clap, constant);
         assert_eq!(
             super::generic_verb_names().len(),
-            super::builtins::GENERIC_VERBS.len()
+            pim_embed::args::GENERIC_VERBS.len()
         );
     }
 }

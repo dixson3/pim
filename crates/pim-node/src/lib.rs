@@ -36,19 +36,14 @@
 //! ```
 //!
 //! All values crossing the boundary are JSON (`serde_json::Value` <-> JS
-//! objects via napi's `serde-json` feature); the wire shapes live in
-//! [`facade`] (`facade::Pim`, `facade::Facade`) and are shared with the
-//! Python binding (`pim-py`), which depends on this crate with
-//! `default-features = false` (no napi).
+//! objects via napi's `serde-json` feature); the wire shapes live in the
+//! `pim-embed` crate (`pim_embed::Pim`, `pim_embed::Facade`) and are shared
+//! with the Python binding (`pim-py`), which depends on `pim-embed` directly.
 //!
 //! Hard rule (from pim-core): no stdout/stderr output here.
-
-pub mod facade;
 
 #[cfg(feature = "napi")]
 mod binding;
 
 #[cfg(feature = "napi")]
 pub use binding::{OpenOptions, Pim, PimStore, capabilities, doc, native_identity};
-
-pub use facade::Facade;

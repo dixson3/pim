@@ -14,6 +14,8 @@ PIM can be embedded today for an example that lives in this repository and uses 
 
 `spikes/embed` drives `pim_node::facade::Pim` from tokio. `spikes/rig` attaches the same handle to a rig agent as a `Tool`. Build either from its directory with `cargo run`; the repository's `.cargo/config.toml` supplies the native engine pin.
 
+Issue #90 replaced `pim_node::facade` with the `pim-embed` crate (`crates/pim-embed`, `pim_embed::Pim`); the spikes are recorded as they were and still use the old path.
+
 | Check | Result |
 | --- | --- |
 | rig 0.47.2 and PIM in one binary | Compiles without dependency conflicts; 442 crates |

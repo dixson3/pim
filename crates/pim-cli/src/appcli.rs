@@ -1,8 +1,7 @@
 //! The clap side of app verbs: the argv pre-scan, `clap::Command`s built
 //! from a spec's `[[commands]]` rows (templates from `ArgSpec`, builtins
 //! from their plain [`ArgDef`]s), flattening `ArgMatches` back into the
-//! `name -> value` map `pim_app::appcmd::run` takes, and the actor default
-//! read from the environment (the only place pim reads it).
+//! `name -> value` map an app command takes (`pim_embed::Pim::run`).
 //!
 //! The verbs available depend on the namespace's binding, which depends on
 //! the global options — so those are resolved by an **argv pre-scan**
@@ -16,19 +15,10 @@ use std::collections::BTreeMap;
 
 use clap::builder::PossibleValuesParser;
 use clap::{Arg, ArgAction, ArgMatches};
-use pim_app::builtins::{self, ArgDef, Builtin};
-use pim_app::store::GlobalArgs;
-use pim_core::appspec::commands::CommandSpec;
+use pim_embed::args::{ArgDef, BuiltinInfo, CommandSpec, GlobalArgs, builtin_info};
 
 /// Global options that take a value.
 const VALUE_GLOBALS: &[&str] = &["store", "namespace", "app", "replica"];
-
-/// The default actor: `$PIM_ACTOR`, `$USER`, `$USERNAME` (first non-empty).
-pub fn env_actor() -> Option<String> {
-    ["PIM_ACTOR", "USER", "USERNAME"]
-        .iter()
-        .find_map(|k| std::env::var(k).ok().filter(|v| !v.is_empty()))
-}
 
 /// Pre-scan `argv` (without the program name) for the global options and
 /// the first subcommand token.
@@ -96,16 +86,16 @@ pub fn arg_of(d: &ArgDef) -> Arg {
 }
 
 /// Build the clap subcommand `name` for builtin `b`, with the spec's flag
-/// `defaults` applied (already checked by [`Builtin::check_defaults`]).
+/// `defaults` applied (already checked when the spec was imported).
 pub fn builtin_command(
-    b: &dyn Builtin,
+    b: &BuiltinInfo,
     name: &str,
     about: String,
     defaults: &BTreeMap<String, toml::Value>,
 ) -> clap::Command {
     let mut cmd = clap::Command::new(name.to_string()).about(about);
-    for d in b.args() {
-        let mut arg = arg_of(&d);
+    for d in &b.args {
+        let mut arg = arg_of(d);
         if let Some(v) = defaults.get(d.name) {
             let text = match v {
                 toml::Value::String(s) => s.clone(),
@@ -123,12 +113,9 @@ pub fn builtin_command(
 /// applied; an unknown id (rejected at import) yields `None`.
 pub fn clap_command(app: &str, spec: &CommandSpec) -> Option<clap::Command> {
     if let Some(id) = &spec.builtin {
-        let b = builtins::lookup(id)?;
-        let about = format!(
-            "[{app}] {}",
-            spec.description.as_deref().unwrap_or(b.about())
-        );
-        return Some(builtin_command(b, &spec.name, about, &spec.defaults));
+        let b = builtin_info(id)?;
+        let about = format!("[{app}] {}", spec.description.as_deref().unwrap_or(b.about));
+        return Some(builtin_command(&b, &spec.name, about, &spec.defaults));
     }
     let about = format!(
         "[{app}] {}",
@@ -176,8 +163,8 @@ pub fn clap_command(app: &str, spec: &CommandSpec) -> Option<clap::Command> {
 /// (switches as `"true"` / `"false"`) plus a template's `--by`.
 pub fn flatten(spec: &CommandSpec, m: &ArgMatches) -> (BTreeMap<String, String>, Option<String>) {
     let mut out = BTreeMap::new();
-    if let Some(b) = spec.builtin.as_deref().and_then(builtins::lookup) {
-        for d in b.args() {
+    if let Some(b) = spec.builtin.as_deref().and_then(builtin_info) {
+        for d in &b.args {
             if d.switch {
                 out.insert(d.name.to_string(), m.get_flag(d.name).to_string());
             } else if let Some(v) = m.get_one::<String>(d.name) {
@@ -332,9 +319,9 @@ mod tests {
             .iter()
             .map(|(k, v)| (k.to_string(), v.clone()))
             .collect();
-        let b = builtins::lookup(id).unwrap();
+        let b = builtin_info(id).unwrap();
         let legacy = legacy_command(id, "x", &defaults);
-        let rebuilt = builtin_command(b, "x", "about".into(), &defaults);
+        let rebuilt = builtin_command(&b, "x", "about".into(), &defaults);
         rebuilt.clone().debug_assert();
         assert_eq!(
             legacy.clone().render_help().to_string(),
@@ -357,7 +344,7 @@ mod tests {
                     let (flat, by) = flatten(&spec, &n);
                     assert_eq!(by, None);
                     assert_eq!(legacy_flatten(id, &o), flat, "{id}: {line:?}");
-                    let collected = pim_app::collect_args(&spec, &flat)
+                    let collected = pim_embed::args::collect_args(&spec, &flat)
                         .unwrap_or_else(|e| panic!("{id}: {line:?}: {e}"));
                     assert_eq!(collected, flat, "{id}: {line:?}: collect_args changed it");
                 }
@@ -441,28 +428,23 @@ mod tests {
     /// Every flag of every builtin accepts its own value shape.
     #[test]
     fn argdef_roundtrip_registry_flags_parse() {
-        for b in builtins::registry() {
-            let cmd = builtin_command(*b, "x", b.about().into(), &BTreeMap::new());
-            for d in b.args() {
+        for b in pim_embed::args::builtin_registry() {
+            let cmd = builtin_command(&b, "x", b.about.into(), &BTreeMap::new());
+            for d in &b.args {
                 if !d.long {
                     continue;
                 }
                 let mut argv = vec!["x".to_string()];
                 // One value per positional (readiness has none, the gate
                 // builtins one, `process` two: OP and TARGET).
-                argv.extend(
-                    b.args()
-                        .iter()
-                        .filter(|a| !a.long)
-                        .map(|_| "abc".to_string()),
-                );
+                argv.extend(b.args.iter().filter(|a| !a.long).map(|_| "abc".to_string()));
                 argv.push(format!("--{}", d.name));
                 if !d.switch {
                     argv.push("v".into());
                 }
                 cmd.clone()
                     .try_get_matches_from(&argv)
-                    .unwrap_or_else(|e| panic!("{}: {argv:?}: {e}", b.id()));
+                    .unwrap_or_else(|e| panic!("{}: {argv:?}: {e}", b.id));
             }
         }
     }

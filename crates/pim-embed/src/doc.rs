@@ -48,7 +48,7 @@
 use std::path::{Path, PathBuf};
 
 use clap::{ArgAction, Args, Command, FromArgMatches};
-use pim_app::doccmd::{self, DocArgs};
+use pim_app::doccmd::DocArgs;
 use pim_app::document::surface;
 use pim_app::envelope::Envelope;
 use pim_app::{StoreLocator, from_value};
@@ -421,8 +421,8 @@ pub fn doc(op: &str, args: Value, opts: DocOpts) -> Result<Value, DocError> {
         compress_on_close: false,
     };
     let cwd = base.unwrap_or(here);
-    match doccmd::run(&parsed, &global, &cwd) {
-        Ok((mut data, _human)) => {
+    match crate::ops::doc_run(&parsed, &global, &cwd) {
+        Ok(crate::Outcome { mut data, .. }) => {
             unresolve(&mut data, &rel);
             Ok(data)
         }

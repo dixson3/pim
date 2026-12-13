@@ -12,20 +12,30 @@ name = "pim"
 path = "src/main.rs"
 
 [dependencies]
-pim-app = { path = "../pim-app" }
+# Every command executes through pim-embed; the CLI keeps argument parsing,
+# the envelope, human output, compress-on-close and the process exit.
+pim-embed = { path = "../pim-embed" }
+# The error and result types the commands return.
 pim-core = { path = "../pim-core" }
-pim-document = { path = "../pim-document" }
-pim-owner = { path = "../pim-owner" }
 clap = { workspace = true, features = ["string"] }
-serde = { workspace = true }
 serde_json = { workspace = true }
+# App command defaults (`toml::Value`) on the clap side.
 toml = { workspace = true }
 
 [dev-dependencies]
+# Integration tests compare with pim-app directly: capabilities_cli,
+# doc_cli, edn_cli and edn_compress_cli read manifests, documents and edn:
+# stores through it.
+pim-app = { path = "../pim-app" }
+# Fixture documents and file DSNs in edn_cli, edn_compress_cli,
+# edn_import_cli, edn_sidecar_cli, file_dsn_cli and tests/support.
+pim-document = { path = "../pim-document" }
 # Test builds only: the owner's test fault hooks (`PIM_OWNER_FAULT`) in the
 # `pim` executable the integration tests spawn, so typed command outcomes
 # (committed_pending, lost acknowledgements) are exercised through a real
 # `pim` process. Release/package builds never enable this feature.
 pim-owner = { path = "../pim-owner", features = ["fault-injection"] }
+# Opening the LadybugDB stores the spawned `pim` wrote, to check their
+# journals and graphs directly.
 pim-ladybug = { path = "../pim-ladybug" }
 tempfile = { workspace = true }

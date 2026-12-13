@@ -4,7 +4,7 @@
 //!
 //! Author: James Dixson (`dixson3`). License: MIT.
 
-use pim_node::facade::{OpenOpts, Pim, coerce_args};
+use pim_embed::{OpenOpts, Pim, coerce_args};
 use serde_json::{Value, json};
 
 fn open_with_run(dir: &std::path::Path, run: &str) -> Pim {
@@ -44,13 +44,14 @@ fn read_session_uses_named_run_defaults_with_an_earlier_process_alias() {
             "node_create",
             json!({"kind": "task", "prop-str": ["executor=reviewer"]}),
         )
-        .unwrap();
+        .unwrap()
+        .data;
     let target = &task["node"]["id"];
     let args = coerce_args(json!({"op": "rounds", "target": target, "hook": "review"})).unwrap();
-    let expected = pim.run("run", &args, None).unwrap();
+    let expected = pim.run("run", &args, None).unwrap().data;
     assert_eq!(expected["plan"], "named");
     assert_eq!(
-        pim.run("alternate", &args, None).unwrap()["plan"],
+        pim.run("alternate", &args, None).unwrap().data["plan"],
         "alternate"
     );
     let session = pim.read_session().unwrap();
@@ -137,8 +138,10 @@ fn an_edn_store_is_created_written_dropped_and_reopened() {
             json!({"kind": "task", "prop": ["title=kept"]}),
         )
         .unwrap();
-    let id = made["node"]["id"].as_str().unwrap().to_string();
-    // This backend returns no command receipt (capabilities: receipts false).
+    let id = made.data["node"]["id"].as_str().unwrap().to_string();
+    // This backend returns no command receipt (capabilities: receipts false):
+    // the committing call reports none, and neither does last_command.
+    assert_eq!(made.receipt, None);
     assert!(pim.last_command().is_none());
     drop(pim);
 
@@ -146,7 +149,7 @@ fn an_edn_store_is_created_written_dropped_and_reopened() {
 
     // A fresh client sees the earlier client's write.
     let mut pim = open(false).unwrap();
-    let listed = pim.verb("node_list", json!({})).unwrap();
+    let listed = pim.verb("node_list", json!({})).unwrap().data;
     assert_eq!(listed["count"], 1);
     assert_eq!(listed["nodes"][0]["id"], json!(id));
     assert_eq!(listed["nodes"][0]["props"]["title"], "kept");
@@ -154,7 +157,7 @@ fn an_edn_store_is_created_written_dropped_and_reopened() {
     drop(pim);
 
     let uri = format!("offline:{}", file.display());
-    let mut raw = pim_node::facade::Facade::open(&uri, None, Some("work")).unwrap();
+    let mut raw = pim_embed::Facade::open(&uri, None, Some("work")).unwrap();
     assert_eq!(raw.get(&id).unwrap().unwrap()["id"], id);
     assert_eq!(
         raw.create("task", None, None).unwrap_err().code(),

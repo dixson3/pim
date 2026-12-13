@@ -2248,9 +2248,9 @@ dependencies = [
  "pim-app",
  "pim-core",
  "pim-document",
+ "pim-embed",
  "pim-ladybug",
  "pim-owner",
- "serde",
  "serde_json",
  "tempfile",
  "toml",
@@ -2283,6 +2283,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "pim-embed"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "libc",
+ "pim-app",
+ "pim-core",
+ "pim-document",
+ "pim-ladybug",
+ "pim-owner",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "pim-ladybug"
 version = "0.1.0"
 dependencies = [
@@ -2304,16 +2320,13 @@ dependencies = [
 name = "pim-node"
 version = "0.1.0"
 dependencies = [
- "clap",
- "libc",
  "napi",
  "napi-build",
  "napi-derive",
  "pim-app",
  "pim-core",
- "pim-ladybug",
+ "pim-embed",
  "pim-owner",
- "serde",
  "serde_json",
  "tempfile",
 ]
@@ -2341,7 +2354,7 @@ name = "pim-py"
 version = "0.1.0"
 dependencies = [
  "pim-core",
- "pim-node",
+ "pim-embed",
  "pyo3",
  "schemars",
  "serde_json",

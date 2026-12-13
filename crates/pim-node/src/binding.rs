@@ -2,11 +2,11 @@
 //! over `pim-app`), [`ReadSession`] (a captured EDN view) and [`PimStore`]
 //! (the original low-level API).
 //!
-//! The methods forward to [`crate::facade`] and map a
+//! The methods forward to [`pim_embed`] and map a
 //! `pim_core::Error` to a JS `Error` whose message is `[code] message`.
 //!
 //! [`doc`] (a module function, no store) runs a PIM EDN document operation
-//! through [`crate::facade::doc`]. Its errors are JS `Error`s whose message
+//! through [`pim_embed::doc`]. Its errors are JS `Error`s whose message
 //! is `[code] message`, with `code` (the envelope code), `details` (the
 //! CLI envelope's `details`) and `exitCode` set on them.
 
@@ -15,7 +15,7 @@ use napi::bindgen_prelude::{Error, Result, Status};
 use napi_derive::napi;
 use serde_json::Value;
 
-use crate::facade::{self, DocError, Facade, OpenOpts};
+use pim_embed::{self as facade, DocError, Facade, OpenOpts};
 
 fn to_napi(e: pim_core::Error) -> Error {
     let status = match e.untagged() {
@@ -135,6 +135,7 @@ impl From<OpenOptions> for OpenOpts {
             sidecar_log: o.sidecar_log.unwrap_or(false),
             compress_on_close: o.compress_on_close.unwrap_or(false),
             owner_dir: None,
+            owner: None,
         }
     }
 }
@@ -226,13 +227,16 @@ impl Pim {
         ts_args_type = "ops: Array<{ verb: string, args?: Record<string, unknown>, by?: string }>"
     )]
     pub fn batch(&mut self, ops: Value) -> Result<Value> {
-        let r = self.inner.batch(ops);
+        let r = self.inner.batch(ops).map(|o| o.data);
         self.done(r)
     }
 
     #[napi(ts_args_type = "args?: { path?: string, log?: 'inline' | 'sidecar' }")]
     pub fn compress(&mut self, args: Option<Value>) -> Result<Value> {
-        let r = self.inner.compress(args.unwrap_or(Value::Null));
+        let r = self
+            .inner
+            .compress(args.unwrap_or(Value::Null))
+            .map(|o| o.data);
         self.done(r)
     }
 
@@ -242,7 +246,10 @@ impl Pim {
     /// `args` = `{force?: boolean, by?: string}`.
     #[napi(ts_args_type = "dir: string, app: string, args?: { force?: boolean, by?: string }")]
     pub fn init(&mut self, dir: String, app: String, args: Option<Value>) -> Result<Value> {
-        let r = self.inner.init(&dir, &app, args.unwrap_or(Value::Null));
+        let r = self
+            .inner
+            .init(&dir, &app, args.unwrap_or(Value::Null))
+            .map(|o| o.data);
         self.done(r)
     }
 
@@ -383,7 +390,10 @@ impl Pim {
         by: Option<String>,
     ) -> Result<Value> {
         let args = facade::coerce_args(args.unwrap_or(Value::Null)).map_err(to_napi)?;
-        let r = self.inner.run(&command, &args, by.as_deref());
+        let r = self
+            .inner
+            .run(&command, &args, by.as_deref())
+            .map(|o| o.data);
         self.done(r)
     }
 
@@ -395,7 +405,7 @@ impl Pim {
     )]
     pub fn builtin(&mut self, id: String, args: Option<Value>) -> Result<Value> {
         let args = facade::coerce_args(args.unwrap_or(Value::Null)).map_err(to_napi)?;
-        let r = self.inner.builtin(&id, &args);
+        let r = self.inner.builtin(&id, &args).map(|o| o.data);
         self.done(r)
     }
 }
@@ -490,7 +500,7 @@ impl ReadSession {
 
 impl Pim {
     fn verb(&mut self, name: &str, args: Value) -> Result<Value> {
-        let r = self.inner.verb(name, args);
+        let r = self.inner.verb(name, args).map(|o| o.data);
         self.done(r)
     }
 

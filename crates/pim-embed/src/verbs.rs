@@ -1,10 +1,19 @@
 //! [`Pim`]: the binding-neutral handle over `pim-app` (plan-005 Epic 2).
 //!
 //! One handle = one opened [`Context`] (store, namespace, actor, `raw`,
-//! `cwd`). Every method takes plain data and returns the envelope `data`
-//! value the CLI's `--json` would print (the human rendering is dropped);
-//! errors are [`pim_core::Error`]s, which a binding shapes as
+//! `cwd`). Every method that executes a command takes plain data and
+//! returns an [`Outcome`]: the envelope `data` value the CLI's `--json`
+//! would print, the human rendering the CLI would print without `--json`,
+//! and the durable receipt of the command when the call committed one.
+//! Errors are [`pim_core::Error`]s, which a binding shapes as
 //! `[code] message`.
+//!
+//! Receipts: only journal-authority LadybugDB stores issue one
+//! (`ladybug:` through its owner, and `ladybug-memory:`). An `edn:` store
+//! and `offline:` inspection commit through pim-core's journal-less store,
+//! whose commit report carries no receipt, so [`Outcome::receipt`] is
+//! always `None` there (the capability manifest's `receipts` flag says the
+//! same per backend). A read, or a call that fails, returns no receipt.
 //!
 //! * Generic verbs ([`Pim::verb`], names in [`VERBS`]) take one JSON object
 //!   deserialized into the `pim-app` argument struct: field names are the
@@ -15,17 +24,14 @@
 //!   and booleans into it (`true` -> `"true"`), which is how switches such
 //!   as `explain` / `run` / `reject` cross the boundary.
 //!
-//! No napi here: `pim-py` uses this module with `default-features = false`.
+//! No napi or pyo3 here: pim-cli, pim-node and pim-py all use this module
+//! as it is, and pim-embed has no features.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use pim_app::app::{AppCommand, AppShowArgs, BindArgs, NamespaceCommand};
-use pim_app::dag::{EdgeCommand, LabelCommand};
 use pim_app::init::InitArgs;
-use pim_app::node::NodeCommand;
-use pim_app::ref_cmd::RefCommand;
-use pim_app::store::{self, StoreUri};
+use pim_app::store::{self, GlobalArgs, StoreUri};
 use pim_app::{Context, OpenMode, StoreLocator, from_value};
 use pim_core::{Error, Result};
 use serde::Deserialize;
@@ -80,9 +86,16 @@ pub struct OpenOpts {
     /// Rust callers only (never deserialized from a binding's options):
     /// the directory holding the bundled `pim-owner` and its manifest.
     /// Default: the loaded native library's directory (see
-    /// [`super::bundle`]). Verified identically either way.
+    /// [`crate::bundle`]). Verified identically either way.
     #[serde(skip)]
     pub owner_dir: Option<PathBuf>,
+    /// Rust callers only (never deserialized from a binding's options):
+    /// the owner executable a `ladybug:PATH` store auto-starts when no live
+    /// owner serves it, used as given and not verified (the CLI passes its
+    /// own executable, `<exe> owner serve`). When set, `owner_dir` and the
+    /// bundled owner are not consulted. See [`Pim::open`].
+    #[serde(skip)]
+    pub owner: Option<pim_owner::client::OwnerCommand>,
 }
 
 impl OpenOpts {
@@ -119,7 +132,7 @@ pub fn coerce_args(value: Value) -> Result<BTreeMap<String, String>> {
 }
 
 /// A verb that takes no arguments: `null` or `{}`.
-fn no_args(value: Value) -> Result<()> {
+pub(crate) fn no_args(value: Value) -> Result<()> {
     match value {
         Value::Null => Ok(()),
         Value::Object(map) => match map.keys().next() {
@@ -142,10 +155,53 @@ fn absolutize(path: &Path, base: &Path) -> PathBuf {
     }
 }
 
+/// What one handle call that executes a command returned.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct Outcome {
+    /// The envelope `data` value (what the CLI's `--json` prints as `data`).
+    pub data: Value,
+    /// The human rendering pim-app produced for this call (what the CLI
+    /// prints without `--json`).
+    pub human: String,
+    /// The durable receipt of the command this call committed (the CLI
+    /// envelope's `command` member, the same value [`Pim::last_command`]
+    /// reports afterwards), or `None` when the call committed nothing
+    /// durable: a read, or a store that issues no receipts (`edn:`,
+    /// `offline:`).
+    pub receipt: Option<Value>,
+}
+
+impl Outcome {
+    /// The success envelope the CLI prints with `--json` for this call:
+    /// `data`, and the receipt as its `command` member when there is one.
+    pub fn envelope(&self) -> pim_app::envelope::Envelope {
+        let mut env = pim_app::envelope::Envelope::success(&self.data);
+        if let pim_app::envelope::Envelope::Success { command, .. } = &mut env {
+            command.clone_from(&self.receipt);
+        }
+        env
+    }
+
+    pub(crate) fn new((data, human): (Value, String), receipt: Option<Value>) -> Outcome {
+        Outcome {
+            data,
+            human,
+            receipt,
+        }
+    }
+}
+
 /// An open pim store handle over `pim-app`: the envelope mirror.
 pub struct Pim {
     // EDN commands open their own context so idle clients hold no lock.
     retained: Option<Context>,
+    /// `Some(create)` for a handle from [`Pim::open_global`]: the retained
+    /// context (non-`edn:` stores) is opened by the first call.
+    deferred: Option<bool>,
+    /// The bound app's spec from [`Pim::app_commands`], for the open mode of
+    /// an app command.
+    app_spec: Option<pim_core::appspec::AppSpec>,
     locator: StoreLocator,
     uri: StoreUri,
     source: store::StoreSource,
@@ -187,8 +243,9 @@ impl ReadSession {
             }
         }
         let result = match name {
-            "readiness" => coerce_args(args)
-                .and_then(|a| pim_app::builtins::run_builtin(&mut cx, "readiness", &a)),
+            "readiness" => {
+                coerce_args(args).and_then(|a| crate::ops::builtin_in(&mut cx, "readiness", &a))
+            }
             "rounds" | "invocations" | "run_ready" | "run_show" => {
                 coerce_args(args).and_then(|mut a| {
                     let op = name.strip_prefix("run_").unwrap_or(name);
@@ -203,7 +260,7 @@ impl ReadSession {
                             "read session command 'run' must use the process builtin".into(),
                         ));
                     }
-                    pim_app::appcmd::run(&run, &a, None, &mut cx)
+                    crate::ops::app_command_in(&mut cx, "run", &a, None)
                 })
             }
             _ => read_verb(name, args, &mut cx),
@@ -213,15 +270,14 @@ impl ReadSession {
     }
 }
 
+/// The read-session queries: generic read verbs through the same internal
+/// functions as the handle's verbs, and `ref_show`.
 fn read_verb(name: &str, args: Value, cx: &mut Context) -> Result<(Value, String)> {
-    use pim_app::{closeguard, mount, node, ref_cmd};
     match name {
-        "node_show" => node::run_in(&NodeCommand::Show(from_value(args)?), cx),
-        "node_list" => node::run_in(&NodeCommand::List(from_value(args)?), cx),
-        "ref_list" => ref_cmd::run_in(&RefCommand::List(from_value(args)?), cx),
-        "ref_show" => ref_cmd::show_in(&from_value(args)?, cx),
-        "graph_mounts" => mount::run_list_in(&from_value(args)?, cx),
-        "guard_show" => closeguard::run_in(&closeguard::GuardCommand::Show(from_value(args)?), cx),
+        "node_show" | "node_list" | "ref_list" | "graph_mounts" | "guard_show" => {
+            crate::ops::decode_verb(name, args)?.run_in(cx)
+        }
+        "ref_show" => crate::ops::ref_show_in(&from_value(args)?, cx),
         _ => Err(Error::InvalidArgs(format!("unknown read verb {name:?}"))),
     }
 }
@@ -267,28 +323,65 @@ impl Pim {
     /// is refused as `unsupported`) on `namespace` (default: the
     /// store's default namespace).
     ///
-    /// A persistent LadybugDB store is always reached through its owner:
-    /// the bundled, verified `pim-owner` is auto-started when no live owner
-    /// serves the store (never a `PATH` lookup). A missing or mismatched
-    /// bundled owner is an error before anything is opened.
+    /// A persistent LadybugDB store is always reached through its owner,
+    /// auto-started when no live owner serves the store (never a `PATH`
+    /// lookup). The owner is [`OpenOpts::owner`] when the caller supplies
+    /// one (used as given, not verified). Otherwise it is the bundled,
+    /// verified `pim-owner` of a binding package, in [`OpenOpts::owner_dir`]
+    /// or next to the loaded native library; a missing or mismatched bundled
+    /// owner is then an error before anything is opened. A Rust embedder that
+    /// is neither the CLI nor a binding package ships no bundle, so to open a
+    /// `ladybug:` store it supplies `owner`: an absolute path to an
+    /// executable that serves the owner protocol (`pim owner serve`, or
+    /// `pim-owner serve`), built from the same engine.
     pub fn open(store: &str, namespace: Option<&str>, opts: OpenOpts) -> Result<Pim> {
         let here = std::env::current_dir()?;
         let cwd = match opts.cwd {
             Some(c) => absolutize(&c, &here),
             None => here,
         };
-        let mut locator = StoreLocator {
+        let locator = StoreLocator {
             store: (!store.is_empty()).then(|| store.to_string()),
             namespace: namespace.map(str::to_string),
             app: None,
             replica: opts.replica,
             raw: opts.raw,
             actor: opts.actor,
-            owner: None,
+            owner: opts.owner,
             sidecar_log: opts.sidecar_log,
             compress_on_close: opts.compress_on_close,
         };
-        let mode = if opts.create {
+        Pim::open_located(locator, cwd, opts.create, opts.owner_dir.as_deref(), false)
+    }
+
+    /// Open the store the CLI's global options `global` select from `cwd`,
+    /// as the CLI resolves it: `--store`, else `.pim/pim.json`, else
+    /// discovery, with the namespace, `--app` binding check, replica, raw
+    /// mode, actor, sidecar log and compress-on-close of `global`. A refused
+    /// locator is refused here as [`crate::front::refused_store`] reports it.
+    /// `create` opens in create mode. `global.owner` is the owner command
+    /// (see [`Pim::open`] for the default when it is `None`). `global.actor`
+    /// is used as given: pass [`crate::front::env_actor`] for the CLI's
+    /// environment default. `global.compress_on_close` is checked (refused
+    /// off `edn:`) but not performed by the handle: the front end calls
+    /// [`crate::front::compress_on_close`] once the command is done.
+    ///
+    /// The store is resolved here and opened by the first call, in that
+    /// call's mode (create when `create` is set), as the CLI opens it once
+    /// per command: nothing is opened or created by `open_global` itself.
+    pub fn open_global(global: GlobalArgs, cwd: &Path, create: bool) -> Result<Pim> {
+        let cwd = absolutize(cwd, &std::env::current_dir()?);
+        Pim::open_located(global, cwd, create, None, true)
+    }
+
+    fn open_located(
+        mut locator: StoreLocator,
+        cwd: PathBuf,
+        create: bool,
+        owner_dir: Option<&Path>,
+        deferred: bool,
+    ) -> Result<Pim> {
+        let mode = if create {
             OpenMode::Create
         } else {
             OpenMode::ReadOnly
@@ -297,11 +390,11 @@ impl Pim {
         // concurrent config or directory change cannot switch backends at open.
         let local = store::find_local_config(&cwd)?;
         let (uri, source) = store::resolve_uri(&locator, &cwd, local.as_ref())?;
-        if matches!(uri, StoreUri::Ladybug(_)) {
-            let owner = super::bundle::owner_command(opts.owner_dir.as_deref());
+        if matches!(uri, StoreUri::Ladybug(_)) && locator.owner.is_none() {
+            let owner = crate::bundle::owner_command(owner_dir);
             // An implicit Ladybug store can also use an already-running owner
             // when a development binding has no verified bundle to launch.
-            locator.owner = if store.is_empty() {
+            locator.owner = if locator.store.is_none() {
                 owner.ok()
             } else {
                 Some(owner?)
@@ -315,7 +408,13 @@ impl Pim {
             source,
             cwd,
             last_command: None,
+            deferred: None,
+            app_spec: None,
         };
+        if deferred {
+            pim.deferred = Some(create);
+            return Ok(pim);
+        }
         let cx = pim.open_context(mode, local)?;
         if !matches!(pim.uri, StoreUri::Edn(_)) {
             pim.retained = Some(cx);
@@ -343,25 +442,46 @@ impl Pim {
         self.last_command.as_ref()
     }
 
-    /// Run `f` as one front-end call, recording its receipt.
+    /// Run `f` as one front-end call on the handle's context, recording its
+    /// receipt for [`Pim::last_command`]. A raw path for Rust callers and
+    /// tests: `f` returns what it likes, so the receipt is reported only
+    /// through [`Pim::last_command`]; the typed methods return it in their
+    /// [`Outcome`].
     pub fn call<T>(&mut self, f: impl FnOnce(&mut Context) -> Result<T>) -> Result<T> {
         self.call_with(OpenMode::Existing, |_| false, f)
+            .map(|(v, _)| v)
     }
 
     // App commands are resolved under the reader lock. If the selected row
     // writes, release that lock and resolve/execute again under the writer lock.
-    fn call_with<T>(
+    pub(crate) fn call_with<T>(
         &mut self,
         mode: OpenMode,
         needs_writer: impl FnOnce(&Context) -> bool,
         f: impl FnOnce(&mut Context) -> Result<T>,
-    ) -> Result<T> {
+    ) -> Result<(T, Option<Value>)> {
+        // pim-app records the receipt in a thread-local of the thread that
+        // committed; `f` runs on this thread, so clear before and take after.
         pim_app::clear_last_receipt();
         self.last_command = None;
+        if self.retained.is_none()
+            && !matches!(self.uri, StoreUri::Edn(_))
+            && let Some(create) = self.deferred
+        {
+            // `open_global`: the first call opens the retained context.
+            let mode = if create { OpenMode::Create } else { mode };
+            let cx = self.open_context(mode, store::find_local_config(&self.cwd)?)?;
+            self.retained = Some(cx);
+        }
         let out = match &mut self.retained {
             Some(cx) => f(cx),
             None => {
                 let local = store::find_local_config(&self.cwd)?;
+                let mode = if self.deferred == Some(true) {
+                    OpenMode::Create
+                } else {
+                    mode
+                };
                 let mut cx = self.open_context(mode, local)?;
                 if needs_writer(&cx) {
                     drop(cx);
@@ -372,11 +492,11 @@ impl Pim {
             }
         };
         let receipt = pim_app::take_last_receipt();
-        if out.is_ok() {
-            self.last_command = receipt.as_ref().map(pim_app::envelope::receipt_json);
-            self.compress_after_success();
-        }
-        out
+        let out = out?;
+        let receipt = receipt.as_ref().map(pim_app::envelope::receipt_json);
+        self.last_command = receipt.clone();
+        self.compress_after_success();
+        Ok((out, receipt))
     }
 
     /// The store URI (the envelope `store` field).
@@ -393,33 +513,34 @@ impl Pim {
             .as_deref()
     }
 
-    fn compress_after_success(&self) {
-        if self.locator.compress_on_close
-            && let StoreUri::Edn(path) = &self.uri
-            && path.exists()
-            && let Err(e) = pim_app::edn::lock_timeout_from_env()
-                .and_then(|timeout| pim_app::edn::compress(path, timeout, None))
+    /// Compress-on-close after a successful call, for a handle from
+    /// [`Pim::open`]. A handle from [`Pim::open_global`] leaves it to the
+    /// front end ([`crate::front::compress_on_close`]), which compresses
+    /// once per command, as the CLI does. Both go through
+    /// [`crate::front::compress_on_close`].
+    pub(crate) fn compress_after_success(&self) {
+        if self.deferred.is_none()
+            && self.locator.compress_on_close
+            && matches!(self.uri, StoreUri::Edn(_))
+            && let Err(e) = crate::front::compress_on_close(&self.locator, &self.cwd)
         {
             eprintln!("warning: --compress-on-close: the store was not compressed: {e}");
         }
     }
 
-    pub fn compress(&mut self, args: Value) -> Result<Value> {
+    /// JSON entry for [`Pim::compress_with`]: `args` = `{path?, log?}`.
+    pub fn compress(&mut self, args: Value) -> Result<Outcome> {
         self.last_command = None;
-        let mut args: pim_app::compress::CompressArgs = from_value(args)?;
-        if args.path.is_none() {
-            store::check_edn_only("pim compress", &self.uri)?;
-            args.path = Some(self.uri.path().to_path_buf());
-        }
-        let (data, _) = pim_app::compress::run(&args, &self.locator, &self.cwd)?;
-        self.compress_after_success();
-        Ok(data)
+        let args: pim_app::compress::CompressArgs = from_value(args)?;
+        self.compress_with(args)
     }
 
-    pub fn batch(&mut self, ops: Value) -> Result<Value> {
+    /// JSON entry for [`Pim::batch_ops`]: `ops` = an array of
+    /// `{verb, args?, by?}`.
+    pub fn batch(&mut self, ops: Value) -> Result<Outcome> {
         self.last_command = None;
         let ops = pim_app::batch::parse_ops_value(ops)?;
-        self.call(|cx| pim_app::batch::run_in(&ops, cx).map(|r| r.0))
+        self.batch_ops(&ops)
     }
 
     /// `pim init --app <app>` in `dir` (relative to the handle's `cwd`):
@@ -427,108 +548,116 @@ impl Pim {
     /// bind the handle's namespace and make it the default. Writes
     /// `.pim/pim.json` under `dir` only when the CLI would (not inside a Git
     /// repository using the discovered shared store). `args` = `{force?: bool, by?: string}`.
-    pub fn init(&mut self, dir: &str, app: &str, args: Value) -> Result<Value> {
+    ///
+    /// JSON entry for [`Pim::init_with`], as one command
+    /// ([`crate::InitCommit::OneCommand`]).
+    pub fn init(&mut self, dir: &str, app: &str, args: Value) -> Result<Outcome> {
         let args: InitArgs = from_value(args)?;
-        let dir = absolutize(Path::new(dir), &self.cwd);
-        let (data, _human) = self.call(|cx| pim_app::init::run_in(cx, &dir, Some(app), &args))?;
-        Ok(data)
+        self.init_with(
+            Path::new(dir),
+            Some(app),
+            &args,
+            crate::InitCommit::OneCommand,
+        )
     }
 
     /// Run generic verb `name` (one of [`VERBS`]) with its JSON argument
-    /// object.
-    pub fn verb(&mut self, name: &str, args: Value) -> Result<Value> {
-        use pim_app::{app, dag, node, ref_cmd};
-        let mode = match name {
-            "node_show" | "node_list" | "edge_list" | "ref_list" | "app_show"
-            | "namespace_list" | "graph_mounts" | "guard_show" => OpenMode::ReadOnly,
-            _ => OpenMode::Existing,
-        };
-        let (data, _human) = self.call_with(
-            mode,
-            |_| false,
-            |cx| match name {
-                "node_create" => node::run_in(&NodeCommand::Create(from_value(args)?), cx),
-                "node_show" | "node_list" | "ref_list" | "graph_mounts" | "guard_show" => {
-                    read_verb(name, args, cx)
-                }
-                "node_update" => node::run_in(&NodeCommand::Update(from_value(args)?), cx),
-                "node_close" => node::run_in(&NodeCommand::Close(from_value(args)?), cx),
-                "node_reopen" => node::run_in(&NodeCommand::Reopen(from_value(args)?), cx),
-                "node_rm" => node::run_in(&NodeCommand::Rm(from_value(args)?), cx),
-                "edge_add" => dag::run_edge_in(&EdgeCommand::Add(from_value(args)?), cx),
-                "edge_rm" => dag::run_edge_in(&EdgeCommand::Rm(from_value(args)?), cx),
-                "edge_list" => dag::run_edge_in(&EdgeCommand::List(from_value(args)?), cx),
-                "label_add" => dag::run_label_in(&LabelCommand::Add(from_value(args)?), cx),
-                "label_rm" => dag::run_label_in(&LabelCommand::Rm(from_value(args)?), cx),
-                "comment" => dag::run_comment_in(&from_value(args)?, cx),
-                "ref_add" => ref_cmd::run_in(&RefCommand::Add(from_value(args)?), cx),
-                "app_bind" => app::run_in(&AppCommand::Bind(from_value::<BindArgs>(args)?), cx),
-                "app_show" => app::run_in(&AppCommand::Show(from_value::<AppShowArgs>(args)?), cx),
-                "guard_enable" => pim_app::closeguard::run_in(
-                    &pim_app::closeguard::GuardCommand::Enable(from_value(args)?),
-                    cx,
-                ),
-                "guard_seal" => pim_app::closeguard::run_in(
-                    &pim_app::closeguard::GuardCommand::Seal(from_value(args)?),
-                    cx,
-                ),
-                "graph_mount" => pim_app::mount::run_in(&from_value(args)?, cx),
-                "namespace_list" => {
-                    no_args(args)?;
-                    app::run_namespace_in(&NamespaceCommand::List, cx)
-                }
-                other => Err(Error::InvalidArgs(format!(
-                    "unknown verb {other:?} (verbs: {})",
-                    VERBS.join(", ")
-                ))),
-            },
-        )?;
-        Ok(data)
+    /// object: the JSON entry for the typed functions ([`Pim::node`],
+    /// [`Pim::edge`], [`Pim::label`], [`Pim::comment`], [`Pim::refs`],
+    /// [`Pim::app`], [`Pim::namespaces`], [`Pim::mount`], [`Pim::mounts`]).
+    pub fn verb(&mut self, name: &str, args: Value) -> Result<Outcome> {
+        self.last_command = None;
+        let verb = crate::ops::decode_verb(name, args)?;
+        self.run_verb(&verb)
     }
 
-    fn app_call(
+    pub(crate) fn clear_last_command(&mut self) {
+        self.last_command = None;
+    }
+
+    pub(crate) fn absolute(&self, path: &Path) -> PathBuf {
+        absolutize(path, &self.cwd)
+    }
+
+    pub(crate) fn uri(&self) -> &StoreUri {
+        &self.uri
+    }
+
+    pub(crate) fn locator(&self) -> &StoreLocator {
+        &self.locator
+    }
+
+    pub(crate) fn cwd(&self) -> &Path {
+        &self.cwd
+    }
+
+    /// Run `f` with the handle's `--app` binding check off (`pim init`:
+    /// `--app` names the spec to import), on the per-call and the retained
+    /// context alike. Afterwards the retained context gets the handle's
+    /// `--app` back, including a context `f` opened (the first call on an
+    /// [`Pim::open_global`] handle).
+    pub(crate) fn without_app_check<T>(&mut self, f: impl FnOnce(&mut Pim) -> T) -> T {
+        let app = self.locator.app.take();
+        if let Some(cx) = self.retained.as_mut() {
+            cx.locator.app = None;
+        }
+        let out = f(self);
+        if let Some(cx) = self.retained.as_mut() {
+            cx.locator.app.clone_from(&app);
+        }
+        self.locator.app = app;
+        out
+    }
+
+    pub(crate) fn app_call(
         &mut self,
         name: &str,
         builtin: bool,
         args: &BTreeMap<String, String>,
         run: impl FnOnce(&mut Context) -> Result<(Value, String)>,
-    ) -> Result<Value> {
-        let needs_writer = |cx: &Context| {
-            cx.resolve().ok().and_then(|r| r.spec).and_then(|spec| {
-                let row = spec.commands.iter().find(|row| {
-                    if builtin {
-                        row.builtin.as_deref() == Some(name)
-                    } else {
-                        row.name == name
-                    }
-                })?;
-                Some(pim_app::appcmd::open_mode(row, args))
-            }) == Some(OpenMode::Existing)
+    ) -> Result<Outcome> {
+        let row_mode = |spec: &pim_core::appspec::AppSpec| {
+            let row = spec.commands.iter().find(|row| {
+                if builtin {
+                    row.builtin.as_deref() == Some(name)
+                } else {
+                    row.name == name
+                }
+            })?;
+            Some(pim_app::appcmd::open_mode(row, args))
         };
-        self.call_with(OpenMode::ReadOnly, needs_writer, run)
-            .map(|r| r.0)
+        // The spec the front end resolved ([`Pim::app_commands`]) gives the
+        // row's mode without an open; otherwise read it under the reader
+        // lock and reopen under the writer lock when the row writes.
+        let (out, receipt) = match self.app_spec.as_ref().and_then(row_mode) {
+            Some(mode) => self.call_with(mode, |_| false, run)?,
+            None => {
+                let needs_writer = |cx: &Context| {
+                    cx.resolve()
+                        .ok()
+                        .and_then(|r| r.spec)
+                        .as_ref()
+                        .and_then(row_mode)
+                        == Some(OpenMode::Existing)
+                };
+                self.call_with(OpenMode::ReadOnly, needs_writer, run)?
+            }
+        };
+        Ok(Outcome::new(out, receipt))
     }
 
-    /// Run the bound app's `[[commands]]` row `command` (a template or a
-    /// builtin row) with plain-data arguments; `by` is the acting actor.
-    pub fn run(
+    /// The bound app's spec, whose `commands` a front end adds to its
+    /// command tree before parsing arguments (see
+    /// [`crate::front::app_commands`]). The handle keeps it, so a following
+    /// [`Pim::run`] or [`Pim::builtin`] opens an `edn:` store once, in the
+    /// row's mode; the row itself is still resolved inside the command's
+    /// transaction.
+    pub fn app_commands(
         &mut self,
-        command: &str,
-        args: &BTreeMap<String, String>,
-        by: Option<&str>,
-    ) -> Result<Value> {
-        self.app_call(command, false, args, |cx| {
-            pim_app::appcmd::run_command(cx, command, args, by)
-        })
-    }
-
-    /// Run registry builtin `id` (`readiness`, `gate.resolve`, `gate.show`)
-    /// as the bound app enables it: the spec row's `defaults` apply, and a
-    /// builtin the bound app does not enable is the CLI's `invalid_args`.
-    pub fn builtin(&mut self, id: &str, args: &BTreeMap<String, String>) -> Result<Value> {
-        self.app_call(id, true, args, |cx| {
-            pim_app::builtins::run_builtin(cx, id, args)
-        })
+    ) -> std::result::Result<pim_core::appspec::AppSpec, pim_app::appcmd::Unresolved> {
+        let spec = pim_app::appcmd::resolve_commands_typed(&self.locator, &self.cwd)?;
+        self.app_spec = Some(spec.clone());
+        Ok(spec)
     }
 }
 

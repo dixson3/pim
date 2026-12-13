@@ -11,7 +11,7 @@
 //! directory explicitly through [`OpenOpts::owner_dir`]; it is verified the
 //! same way and is not reachable from JavaScript or Python.
 //!
-//! [`OpenOpts::owner_dir`]: super::OpenOpts::owner_dir
+//! [`OpenOpts::owner_dir`]: crate::OpenOpts::owner_dir
 
 use std::path::{Path, PathBuf};
 

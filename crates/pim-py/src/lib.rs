@@ -1,7 +1,7 @@
 //! pim-py: the native half (`pim._native`) of the Python binding.
 //!
 //! Deliberately thin: every call takes and returns JSON text, using the wire
-//! shapes of `pim_node::facade` (shared with the Node binding). The Python
+//! shapes of `pim_embed` (shared with the Node binding). The Python
 //! package (`python/pim`) parses that JSON into pydantic v2 models generated
 //! from [`model_json_schema`], i.e. from pim-core's `schemars` derive. No
 //! pyo3 type is shared with pydantic-core (plan risk R6: pydantic-core pins
@@ -9,15 +9,15 @@
 //!
 //! Native handles:
 //!
-//! * [`Pim`] — the envelope mirror over `pim_node::facade::Pim` (plan-005
+//! * [`Pim`] — the envelope mirror over `pim_embed::Pim` (plan-005
 //!   Epic 3): generic verbs, app commands and builtins against `ladybug:`
 //!   `ladybug-memory:` and `edn:` stores (and read-only `offline:` inspection), each
 //!   returning the CLI's `--json` `data` as JSON text.
 //! * [`ReadSession`] — a committed EDN view shared across read operations.
-//! * [`Store`] — the original low-level API over `pim_node::Facade`.
+//! * [`Store`] — the original low-level API over `pim_embed::Facade`.
 //!
 //! Plus the module function [`doc`]: PIM EDN document operations over
-//! `pim_node::facade::doc` (no store handle), errors raised as
+//! `pim_embed::doc` (no store handle), errors raised as
 //! `PimError(code, message, details, exit_code)`.
 //!
 //! Errors are raised as the Python package's `pim.PimError(code, message, details, exit_code)`
@@ -27,8 +27,8 @@
 use std::sync::Mutex;
 
 use pim_core::{Edge, ExternalRef, Node};
-use pim_node::Facade;
-use pim_node::facade::{DOC_OPS, DocError, OpenOpts, Pim as FacadePim, VERBS, coerce_args};
+use pim_embed::Facade;
+use pim_embed::{DOC_OPS, DocError, OpenOpts, Pim as FacadePim, VERBS, coerce_args};
 use pyo3::create_exception;
 use pyo3::exceptions::{PyException, PyValueError};
 use pyo3::prelude::*;
@@ -216,7 +216,7 @@ impl Store {
     }
 }
 
-/// An open pim store handle over `pim-app` (`pim_node::facade::Pim`).
+/// An open pim store handle over `pim-app` (`pim_embed::Pim`).
 /// JSON text in, JSON text out; the Python `pim.Pim` wraps it.
 #[pyclass(module = "pim._native", name = "Pim")]
 struct Pim {
@@ -305,17 +305,22 @@ impl Pim {
     ) -> PyResult<String> {
         let args = parse_arg(args_json, "init arguments")?;
         self.with(py, |p| p.init(&dir, &app, args))
+            .map(|o| o.data)
             .map(|v| v.to_string())
     }
 
     fn batch(&self, py: Python<'_>, ops_json: &str) -> PyResult<String> {
         let ops = parse_arg(Some(ops_json), "batch operations")?;
-        self.with(py, |p| p.batch(ops)).map(|v| v.to_string())
+        self.with(py, |p| p.batch(ops))
+            .map(|o| o.data)
+            .map(|v| v.to_string())
     }
 
     fn compress(&self, py: Python<'_>, args_json: &str) -> PyResult<String> {
         let args = parse_arg(Some(args_json), "compress arguments")?;
-        self.with(py, |p| p.compress(args)).map(|v| v.to_string())
+        self.with(py, |p| p.compress(args))
+            .map(|o| o.data)
+            .map(|v| v.to_string())
     }
 
     /// Generic verb `name` (one of `VERBS`) with its JSON argument object.
@@ -323,6 +328,7 @@ impl Pim {
     fn verb(&self, py: Python<'_>, name: String, args_json: Option<&str>) -> PyResult<String> {
         let args = parse_arg(args_json, "verb arguments")?;
         self.with(py, |p| p.verb(&name, args))
+            .map(|o| o.data)
             .map(|v| v.to_string())
     }
 
@@ -338,6 +344,7 @@ impl Pim {
     ) -> PyResult<String> {
         let args = coerce_args(parse_arg(args_json, "command arguments")?).map_err(to_pim_err)?;
         self.with(py, |p| p.run(&command, &args, by.as_deref()))
+            .map(|o| o.data)
             .map(|v| v.to_string())
     }
 
@@ -346,12 +353,13 @@ impl Pim {
     fn builtin(&self, py: Python<'_>, id: String, args_json: Option<&str>) -> PyResult<String> {
         let args = coerce_args(parse_arg(args_json, "builtin arguments")?).map_err(to_pim_err)?;
         self.with(py, |p| p.builtin(&id, &args))
+            .map(|o| o.data)
             .map(|v| v.to_string())
     }
 }
 
 #[pyclass(module = "pim._native")]
-struct ReadSession(pim_node::facade::ReadSession);
+struct ReadSession(pim_embed::ReadSession);
 
 #[pymethods]
 impl ReadSession {
@@ -382,7 +390,7 @@ fn doc(
 ) -> PyResult<String> {
     let args = parse_arg(args_json, "document arguments")?;
     let opts = parse_arg(opts_json, "document options")?;
-    py.detach(|| pim_node::facade::doc_value(&op, args, opts))
+    py.detach(|| pim_embed::doc_value(&op, args, opts))
         .map(|v| v.to_string())
         .map_err(doc_err)
 }
@@ -392,7 +400,7 @@ fn doc(
 /// bundled owner's verification outcome and the supported owner platforms.
 #[pyfunction]
 fn native_identity(py: Python<'_>) -> String {
-    py.detach(|| pim_node::facade::bundle::native_identity(None).to_string())
+    py.detach(|| pim_embed::bundle::native_identity(None).to_string())
 }
 
 /// The versioned capability manifest (ADR 0020) as JSON text; `args_json`
@@ -402,7 +410,7 @@ fn native_identity(py: Python<'_>) -> String {
 #[pyo3(signature = (args_json=None))]
 fn capabilities(py: Python<'_>, args_json: Option<&str>) -> PyResult<String> {
     let args = parse_arg(args_json, "capability requirements")?;
-    py.detach(|| pim_node::facade::capabilities(args))
+    py.detach(|| pim_embed::capabilities(args))
         .map(|v| v.to_string())
         .map_err(to_pim_err)
 }
@@ -419,9 +427,7 @@ fn result_digest(
 ) -> PyResult<String> {
     let outputs = parse_arg(outputs_json, "outputs")?;
     let result = parse_arg(result_json, "result")?;
-    Ok(pim_node::facade::result_digest(
-        kind, outputs, result, reason,
-    ))
+    Ok(pim_embed::result_digest(kind, outputs, result, reason))
 }
 
 /// JSON Schema (draft 2020-12, from pim-core's `schemars` derive) with one
