@@ -20,6 +20,9 @@
 //! commands on LadybugDB sessions (per-session writer replicas on one
 //! store, app errors rolling back whole commands).
 
+// Every test here runs on a LadybugDB store or its owner.
+#![cfg(feature = "ladybug")]
+
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Barrier};
 

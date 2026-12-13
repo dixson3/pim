@@ -23,7 +23,8 @@ napi = ["dep:napi", "dep:napi-derive"]
 pim-core = { workspace = true }
 # The binding-neutral JSON facade (store handle, documents, low-level store,
 # bundled owner) the napi classes forward to.
-pim-embed = { path = "../pim-embed" }
+# The full build: named, so it does not rest on pim-embed's default.
+pim-embed = { path = "../pim-embed", default-features = false, features = ["ladybug"] }
 # The test owner binary (src/bin/pim-node-test-owner.rs).
 pim-owner = { path = "../pim-owner" }
 serde_json = { workspace = true }

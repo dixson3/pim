@@ -75,6 +75,12 @@ pub use pim_document::{
 
 pub mod appdef;
 pub mod file;
+#[cfg(feature = "ladybug")]
+pub mod frozen;
+/// Frozen instances need the LadybugDB engine: without the `ladybug`
+/// feature every operation is `unsupported`.
+#[cfg(not(feature = "ladybug"))]
+#[path = "document/frozen_off.rs"]
 pub mod frozen;
 mod ops;
 mod persist;

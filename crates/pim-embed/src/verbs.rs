@@ -100,6 +100,7 @@ pub struct OpenOpts {
     /// the directory holding the bundled `pim-owner` and its manifest.
     /// Default: the loaded native library's directory (see
     /// [`crate::bundle`]). Verified identically either way.
+    #[cfg(feature = "ladybug")]
     #[serde(skip)]
     pub owner_dir: Option<PathBuf>,
     /// Rust callers only (never deserialized from a binding's options):
@@ -107,6 +108,7 @@ pub struct OpenOpts {
     /// owner serves it, used as given and not verified (the CLI passes its
     /// own executable, `<exe> owner serve`). When set, `owner_dir` and the
     /// bundled owner are not consulted. See [`Pim::open`].
+    #[cfg(feature = "ladybug")]
     #[serde(skip)]
     pub owner: Option<pim_owner::client::OwnerCommand>,
 }
@@ -152,6 +154,7 @@ impl OpenOpts {
 /// (discovered) Ladybug store can still use an already-running owner when a
 /// development binding has no verified bundle to launch. Any other store is
 /// left without an owner, so an `edn:` call never looks for one.
+#[cfg(feature = "ladybug")]
 pub(crate) fn attach_bundled_owner(
     locator: &mut StoreLocator,
     uri: &StoreUri,
@@ -165,6 +168,17 @@ pub(crate) fn attach_bundled_owner(
             Some(owner?)
         };
     }
+    Ok(())
+}
+
+/// Without the Ladybug engine there is no owner: a `ladybug:` store is
+/// refused by pim-app's open (`unsupported`), not by a bundle lookup.
+#[cfg(not(feature = "ladybug"))]
+pub(crate) fn attach_bundled_owner(
+    _: &mut StoreLocator,
+    _: &StoreUri,
+    _: Option<&Path>,
+) -> Result<()> {
     Ok(())
 }
 
@@ -410,12 +424,17 @@ impl Pim {
             replica: opts.replica,
             raw: opts.raw,
             actor: opts.actor,
+            #[cfg(feature = "ladybug")]
             owner: opts.owner,
             sidecar_log: opts.sidecar_log,
             compress_on_close: opts.compress_on_close,
             gate_commands,
         };
-        Pim::open_located(locator, cwd, opts.create, opts.owner_dir.as_deref(), false)
+        #[cfg(feature = "ladybug")]
+        let owner_dir = opts.owner_dir;
+        #[cfg(not(feature = "ladybug"))]
+        let owner_dir: Option<PathBuf> = None;
+        Pim::open_located(locator, cwd, opts.create, owner_dir.as_deref(), false)
     }
 
     /// Open the store the CLI's global options `global` select from `cwd`,

@@ -521,6 +521,7 @@ mod verb_args {
 
     /// clap's `conflicts_with` (`node list --open --closed`) is re-checked
     /// in the verb body, so the serde path fails the same way.
+    #[cfg(feature = "ladybug")]
     #[test]
     fn conflicts_rechecked() {
         let dir = tempfile::tempdir().unwrap();

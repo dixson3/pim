@@ -1,5 +1,8 @@
 //! Application open modes must preserve existing foreign files.
 
+// Every test here opens a `ladybug:` or `ladybug-memory:` store.
+#![cfg(feature = "ladybug")]
+
 use pim_app::store::{OpenMode, StoreUri, open_uri};
 
 #[test]

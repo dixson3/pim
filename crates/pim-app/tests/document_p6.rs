@@ -6,6 +6,9 @@
 //! files and frozen LadybugDB stores). CLI parity is in
 //! `crates/pim-cli/tests/doc_cli.rs` and `scripts/doc-parity.sh`.
 
+// Helpers and imports used only by the tests that need a LadybugDB store.
+#![cfg_attr(not(feature = "ladybug"), allow(unused_imports, dead_code))]
+
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Barrier};
@@ -449,6 +452,7 @@ fn claim_complete(
     i.run_complete(&occ(run, e), req, None)
 }
 
+#[cfg(feature = "ladybug")]
 #[test]
 fn t6_resume_mid_run_in_document_mode_and_through_a_frozen_store() {
     let dir = tempfile::tempdir().unwrap();
@@ -805,6 +809,7 @@ fn assert_one_winner(results: Vec<Result<Value, DocumentError>>) {
 /// Two writers complete the same attempt of one occurrence at once: one
 /// wins; the other gets `conflict` (it sees a succeeded occurrence) or
 /// `revision_conflict` (it pinned the frontier both read).
+#[cfg(feature = "ladybug")]
 #[test]
 fn concurrent_completions_of_one_attempt() {
     for pin_frontier in [false, true] {
@@ -1077,6 +1082,7 @@ fn update_is_allowed_once_no_run_is_running() {
 
 // ------------------------------------- correction 1: concurrent claims
 
+#[cfg(feature = "ladybug")]
 #[test]
 fn concurrent_claims_of_one_occurrence() {
     let dir = tempfile::tempdir().unwrap();
@@ -1175,6 +1181,7 @@ fn update_changing_params_mid_run_is_refused() {
 
 /// `doc set` (document and `--frozen`) on a definition element of a process
 /// with a running run is refused and rolled back; allowed once it ends.
+#[cfg(feature = "ladybug")]
 #[test]
 fn doc_set_on_a_running_process_is_refused_and_rolled_back() {
     let mut i = load();

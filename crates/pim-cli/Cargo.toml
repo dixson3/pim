@@ -14,7 +14,8 @@ path = "src/main.rs"
 [dependencies]
 # Every command executes through pim-embed; the CLI keeps argument parsing,
 # the envelope, human output, compress-on-close and the process exit.
-pim-embed = { path = "../pim-embed" }
+# The full build: named, so it does not rest on pim-embed's default.
+pim-embed = { path = "../pim-embed", default-features = false, features = ["ladybug"] }
 # The error and result types the commands return.
 pim-core = { path = "../pim-core" }
 clap = { workspace = true, features = ["string"] }

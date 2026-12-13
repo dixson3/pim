@@ -7,6 +7,9 @@
 //! state only). Durable reopen of persistent stores is covered by
 //! `ladybug_documents` and the CLI suites.
 
+// Every test here runs on a LadybugDB store or its owner.
+#![cfg(feature = "ladybug")]
+
 use std::path::Path;
 
 use pim_app::node::{CreateArgs, NodeCommand};

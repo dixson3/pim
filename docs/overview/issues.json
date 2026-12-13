@@ -26,7 +26,7 @@
   },
   "https://github.com/dixson3/pim/issues/55": {
     "title": "Bring Node and Python bindings to parity with the CLI contract (ADR 0010 gaps)",
-    "state": "open",
+    "state": "closed",
     "body_sha256": "c12d80de0321ca1a9e937b6a92c10a416f8efc7957b252aea9379324bcb8740f"
   },
   "https://github.com/dixson3/pim/issues/58": {

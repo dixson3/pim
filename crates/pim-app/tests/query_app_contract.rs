@@ -16,6 +16,9 @@
 //!   later commits (close, gate resolve) are seen (no stale cache);
 //! * namespace boundaries hold; an unreachable owner is an error.
 
+// Every test here runs on a LadybugDB store or its owner.
+#![cfg(feature = "ladybug")]
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::time::Duration;

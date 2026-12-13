@@ -81,13 +81,84 @@ fn capabilities() -> Value {
             ],
             "contract_code": "details.contract_code",
             "contract_codes": crate::process::ATTEMPT_CONTRACT_CODES},
-        "export_restore": {"version": 1, "adr": "0020",
-            "backends": ["ladybug", "edn"], "owner_reconcile_backends": ["ladybug"],
-            "operations": ["graph export", "graph import", "graph import --fork", "owner reconcile"]},
-        "offline_inspection": {"version": 1, "adr": "0020", "store": "offline:PATH",
-            "backends": ["ladybug", "edn"],
-            "sources": ["graph export file", "stopped store directory", "edn store file"], "read_only": true},
+        "export_restore": export_restore(),
+        "offline_inspection": offline_inspection(),
     })
+}
+
+#[cfg(feature = "ladybug")]
+fn export_restore() -> Value {
+    json!({"version": 1, "adr": "0020",
+        "backends": ["ladybug", "edn"], "owner_reconcile_backends": ["ladybug"],
+        "operations": ["graph export", "graph import", "graph import --fork", "owner reconcile"]})
+}
+
+/// Without the Ladybug engine: EDN archives only, no owner.
+#[cfg(not(feature = "ladybug"))]
+fn export_restore() -> Value {
+    json!({"version": 1, "adr": "0020",
+        "backends": ["edn"], "owner_reconcile_backends": [],
+        "operations": ["graph export", "graph import", "graph import --fork"]})
+}
+
+#[cfg(feature = "ladybug")]
+fn offline_inspection() -> Value {
+    json!({"version": 1, "adr": "0020", "store": "offline:PATH",
+        "backends": ["ladybug", "edn"],
+        "sources": ["graph export file", "stopped store directory", "edn store file"], "read_only": true})
+}
+
+/// Without the Ladybug engine: EDN archives and EDN store files only.
+#[cfg(not(feature = "ladybug"))]
+fn offline_inspection() -> Value {
+    json!({"version": 1, "adr": "0020", "store": "offline:PATH",
+        "backends": ["edn"],
+        "sources": ["graph export file", "edn store file"], "read_only": true})
+}
+
+/// The compiled Cargo features that change what the manifest lists.
+fn features() -> Value {
+    json!({"ladybug": cfg!(feature = "ladybug")})
+}
+
+/// The native engine and owner identity of this build (`null` without the
+/// Ladybug engine).
+#[cfg(feature = "ladybug")]
+fn native() -> Value {
+    pim_owner::identity::this_build()
+        .ok()
+        .and_then(|i| serde_json::to_value(i).ok())
+        .unwrap_or(Value::Null)
+}
+
+#[cfg(not(feature = "ladybug"))]
+fn native() -> Value {
+    Value::Null
+}
+
+/// Every store backend this build serves. A build without the Ladybug
+/// engine omits `ladybug` and `ladybug-memory` (ADR 0020).
+fn backends() -> Value {
+    // `receipts`: a committed write returns a command receipt.
+    // `graph_export`: `graph export` is served. Each value is what the
+    // backend is observed to do (crates/pim-cli/tests/capabilities_cli.rs).
+    let mut backends = json!({
+        "ladybug": {"uri": "ladybug:PATH", "writable": true, "owner": true, "runs": true,
+            "receipts": true, "graph_export": true},
+        "ladybug-memory": {"uri": "ladybug-memory:", "writable": true, "owner": false, "runs": true,
+            "receipts": true, "graph_export": false},
+        "offline": {"uri": "offline:PATH", "writable": false, "owner": false, "runs": false,
+            "receipts": false, "graph_export": false},
+        "edn": {"uri": "edn:PATH", "writable": true, "owner": false, "runs": true,
+            "receipts": false, "graph_export": true},
+    });
+    if !cfg!(feature = "ladybug")
+        && let Some(map) = backends.as_object_mut()
+    {
+        map.remove("ladybug");
+        map.remove("ladybug-memory");
+    }
+    backends
 }
 
 fn process_outcomes() -> Value {
@@ -96,10 +167,6 @@ fn process_outcomes() -> Value {
 
 /// The manifest without its digest.
 fn body() -> Value {
-    let owner = pim_owner::identity::this_build()
-        .ok()
-        .and_then(|i| serde_json::to_value(i).ok())
-        .unwrap_or(Value::Null);
     json!({
         "format": FORMAT,
         "contract": {"name": CONTRACT, "version": CONTRACT_VERSION, "compatible": COMPATIBLE},
@@ -108,21 +175,10 @@ fn body() -> Value {
             "schema_version": pim_core::SCHEMA_VERSION,
             "source_revision": env!("PIM_SOURCE_REVISION"),
             "source_dirty": env!("PIM_SOURCE_DIRTY") == "true",
-            "native": owner,
+            "native": native(),
+            "features": features(),
         },
-        // `receipts`: a committed write returns a command receipt.
-        // `graph_export`: `graph export` is served. Each value is what the
-        // backend is observed to do (crates/pim-cli/tests/capabilities_cli.rs).
-        "backends": {
-            "ladybug": {"uri": "ladybug:PATH", "writable": true, "owner": true, "runs": true,
-                "receipts": true, "graph_export": true},
-            "ladybug-memory": {"uri": "ladybug-memory:", "writable": true, "owner": false, "runs": true,
-                "receipts": true, "graph_export": false},
-            "offline": {"uri": "offline:PATH", "writable": false, "owner": false, "runs": false,
-                "receipts": false, "graph_export": false},
-            "edn": {"uri": "edn:PATH", "writable": true, "owner": false, "runs": true,
-                "receipts": false, "graph_export": true},
-        },
+        "backends": backends(),
         "apps": {
             "issue": app("issue"),
             "guidance": app("guidance"),

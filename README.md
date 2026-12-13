@@ -93,6 +93,20 @@ scripts/binding-parity.sh
 - `npm test` runs every `.cjs` test in `crates/pim-node/tests` one file at a time. This includes the parity scenario on EDN and Ladybug, for which the test builds `pim-owner` and stages it beside a copy of the addon.
 - `scripts/binding-parity.sh` runs one fixture through the CLI, Node and Python on Ladybug stores and compares the three step by step. It runs `npm ci` and a release build of the addon itself, and leaves the release `pim.node` in place, so run it last, or run `npm run build:debug` again before `npm test`.
 
+The build without the LadybugDB engine has its own checks. Cargo unifies features across a workspace build, so each check names one package:
+
+```sh
+cargo test -p pim-app --no-default-features -- --test-threads=2
+cargo test -p pim-embed --no-default-features -- --test-threads=2
+cargo clippy -p pim-embed --no-default-features --all-targets -- -D warnings
+scripts/check-edn-only-consumer.sh
+```
+
+- The `pim-app` tests show that `edn:` stores, `offline:` inspection of EDN files and the document API work without the engine, and that Ladybug stores, owner operations and store discovery inside Git are refused with `unsupported`.
+- The `pim-embed` tests run the handle, read sessions and the README examples that need no engine, and show that the capability manifest omits the Ladybug backends.
+- The Clippy check keeps the feature-off code of `pim-embed` and `pim-app` free of warnings.
+- The script builds a crate outside this repository that depends on `pim-embed` with `default-features = false`, without the engine pin of `.cargo/config.toml`, runs the issue app's create, ready, claim and close on an `edn:` store, and checks that the build compiles no `lbug`, `cmake` or `cxx` and that the binary links no OpenSSL. With `--full-engine` it also reports what a consumer outside the repository sees when it builds the engine without and with the pin.
+
 Run the [published overview checks](docs/overview/README.md#build-and-verify) for source pins, live issue citations, and desktop and mobile browser accessibility. In the pull request, record the commit SHA and the result of each check. Include the host OS and architecture, the resolved Rust, rustfmt and Clippy versions, and the time of the live issue check. The maintainer verifies that the results cover the current head before merging. Refresh the results if the head changes.
 
 The workspace contains the graph model in `crates/pim-core`, document handling in `crates/pim-document`, the LadybugDB store and command journal in `crates/pim-ladybug`, the per-store owner process in `crates/pim-owner`, shared application operations in `crates/pim-app`, the Rust client interface that the CLI and both bindings run through in `crates/pim-embed`, the `pim` binary in `crates/pim-cli`, the Node and Python bindings in `crates/pim-node` and `crates/pim-py`, and cross-backend regression tests in `crates/pim-regression`. Agents can install the [CLI skill](skills/pim/README.md).

@@ -14,7 +14,7 @@
 //! | `.pim/pim.json` discovery | [`find_local_config`] |
 //! | store URI resolution | [`resolve_uri`] |
 //! | a refused store locator before an unknown verb | [`refused_store`] |
-//! | the owner `ladybug:` stores auto-start | [`GlobalArgs::owner`] / [`crate::OpenOpts::owner`] ([`OwnerCommand`]) |
+//! | the owner `ladybug:` stores auto-start (`ladybug` feature) | `GlobalArgs::owner` / `OpenOpts::owner` (`OwnerCommand`) |
 //! | the actor default from `$PIM_ACTOR` / `$USER` / `$USERNAME` | [`env_actor`] (opt-in) |
 //! | the bound app's commands, before argument parsing | [`app_commands`] |
 //! | the retired-verb and no-such-verb answers | [`unknown_command`] |
@@ -37,6 +37,7 @@ pub use pim_app::edn::Compressed;
 pub use pim_app::envelope::{Envelope, ErrorBody};
 pub use pim_app::store::{FoundConfig, GlobalArgs, OpenMode, StoreLocator, StoreSource, StoreUri};
 pub use pim_core::appspec::AppSpec;
+#[cfg(feature = "ladybug")]
 pub use pim_owner::client::OwnerCommand;
 
 /// The CLI's default actor: the first non-empty of `$PIM_ACTOR`, `$USER`,

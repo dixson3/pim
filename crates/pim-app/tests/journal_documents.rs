@@ -22,6 +22,9 @@
 //!
 //! MIT, James Dixson.
 
+// Every test here runs on a LadybugDB store or its owner.
+#![cfg(feature = "ladybug")]
+
 use std::path::{Path, PathBuf};
 
 use pim_app::document::frozen::{self, FrozenOptions, RestoreStatus};
