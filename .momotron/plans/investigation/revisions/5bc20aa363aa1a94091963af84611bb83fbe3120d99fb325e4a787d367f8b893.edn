@@ -1,0 +1,10 @@
+; title: PIM investigation
+; objective: Define the investigation question and completion criteria once the topic is provided.
+; An issue-app plan for the Momotron graph runtime. `momotron graph new <plan>` copies this file
+; to .momotron/plans/<plan>/plan.edn and sets the header :id. Edit it freely while planning;
+; `momotron graph validate` snapshots each valid revision and `graph start` pins one to a run.
+(pim {:format :pim/document :version 1 :role :definition :id "investigation"}
+  (namespace work {:app issue}
+    (epic investigation {:title "PIM investigation" :description "Record the scope, evidence, and findings for the investigation."})
+    (issue scope {:title "Define the investigation scope" :acceptance "Record the question to answer and the evidence needed to consider it answered."})
+    (contains c1 investigation scope)))

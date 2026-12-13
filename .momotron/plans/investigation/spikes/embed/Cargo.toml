@@ -1,0 +1,14 @@
+[package]
+name = "pim-embed-spike"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+pim-node = { path = "../../../../../crates/pim-node", default-features = false }
+pim-core = { path = "../../../../../crates/pim-core" }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"] }
+tempfile = "3"
