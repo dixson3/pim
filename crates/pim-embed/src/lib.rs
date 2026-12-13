@@ -71,6 +71,25 @@
 //! takes the choice as [`InitCommit`]: `Steps` for the CLI, `OneCommand`
 //! for the bindings ([`Pim::init`]).
 //!
+//! # CLI-only store operations
+//!
+//! Operations the CLI has and the bindings do not call (no [`VERBS`]
+//! entry), with the shape each needs:
+//!
+//! | Operation | Function | Shape |
+//! |---|---|---|
+//! | `status` | [`status`] (front end's version) | free function; reads no store |
+//! | `prime` | [`prime`] (`PrimeArgs`, global options, cwd, front end's version) | free function; opens the store read-only itself and works before any store exists |
+//! | `app import` | [`Pim::app`] (`AppCommand::Import`) | handle method; create mode: open the handle with `create` ([`app_open_mode`]) |
+//! | `app export`, `app list` | [`Pim::app`] | handle method; read-only |
+//! | `app unbind` | [`Pim::app`] | handle method; existing store |
+//! | `namespace create`, `namespace default` | [`Pim::namespaces`] | handle method; create mode ([`namespace_open_mode`]) |
+//! | `ref rm` | [`Pim::refs`] (`RefCommand::Rm`) | handle method; existing store |
+//!
+//! The handle methods are the typed entries above: the operations are
+//! variants of the command enums they already take, so each still has one
+//! `pim-app` call site.
+//!
 //! # Opening a handle
 //!
 //! [`Pim::open`] takes a store string and [`OpenOpts`] (the bindings' path);
@@ -153,8 +172,10 @@ mod ops;
 mod verbs;
 
 pub use doc::{DOC_OPS, DocError, DocOpts, doc, doc_value, parse_args};
+pub use ops::{
+    InitCommit, app_open_mode, capabilities_run, doc_run, namespace_open_mode, prime, status,
+};
 pub use verbs::{OpenOpts, Outcome, Pim, ReadSession, VERBS, coerce_args};
-pub use ops::{InitCommit, capabilities_run, doc_run};
 
 /// The capability manifest (ADR 0020) for `args` = `{"require-contract"?:
 /// N, "require"?: [CAP...]}` (`null` = no requirement); a requirement this

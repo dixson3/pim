@@ -6,7 +6,9 @@
 //! Copyright (c) 2026 James Dixson (dixson3). MIT License.
 
 pub use pim_app::OpenMode;
-pub use pim_app::app::{AppArgs, AppCommand, AppShowArgs, BindArgs, NamespaceArgs, NamespaceCommand};
+pub use pim_app::app::{
+    AppArgs, AppCommand, AppShowArgs, BindArgs, NamespaceArgs, NamespaceCommand,
+};
 pub use pim_app::batch::{BatchArgs, BatchOp, parse_ops};
 pub use pim_app::capabilities::CapabilitiesArgs;
 pub use pim_app::closeguard::{GuardArgs, GuardCommand};
@@ -17,5 +19,6 @@ pub use pim_app::document::DocumentError;
 pub use pim_app::init::InitArgs;
 pub use pim_app::mount::{MountArgs, MountsArgs};
 pub use pim_app::node::{NodeArgs, NodeCommand};
+pub use pim_app::prime::PrimeArgs;
 pub use pim_app::ref_cmd::{RefArgs, RefCommand, RefShowArgs};
 pub use pim_app::store::GlobalArgs;

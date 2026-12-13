@@ -236,8 +236,9 @@ impl ReadSession {
             }
         }
         let result = match name {
-            "readiness" => coerce_args(args)
-                .and_then(|a| crate::ops::builtin_in(&mut cx, "readiness", &a)),
+            "readiness" => {
+                coerce_args(args).and_then(|a| crate::ops::builtin_in(&mut cx, "readiness", &a))
+            }
             "rounds" | "invocations" | "run_ready" | "run_show" => {
                 coerce_args(args).and_then(|mut a| {
                     let op = name.strip_prefix("run_").unwrap_or(name);

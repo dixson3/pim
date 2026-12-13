@@ -98,6 +98,21 @@ fn ref_mode(cmd: &RefCommand) -> OpenMode {
         _ => OpenMode::Existing,
     }
 }
+/// The mode `pim app ...` opens its store with: `Create` for `import`
+/// (the store is created when missing), read-only for `export`, `list`
+/// and `show`, else existing. A front end opens the handle for `cmd` with
+/// `create` when this is `Create` ([`Pim::open_global`]).
+pub fn app_open_mode(cmd: &AppCommand) -> OpenMode {
+    app_mode(cmd)
+}
+
+/// The mode `pim namespace ...` opens its store with: read-only for
+/// `list`, `Create` for `create` and `default` (the store is created when
+/// missing). See [`app_open_mode`].
+pub fn namespace_open_mode(cmd: &NamespaceCommand) -> OpenMode {
+    namespace_mode(cmd)
+}
+
 fn app_mode(cmd: &AppCommand) -> OpenMode {
     match cmd {
         AppCommand::Import(_) => OpenMode::Create,
@@ -357,6 +372,35 @@ pub fn doc_run(
     cwd: &Path,
 ) -> std::result::Result<Outcome, DocumentError> {
     pim_app::doccmd::run(args, global, cwd).map(|out| Outcome::new(out, None))
+}
+
+/// `pim status`: the front end's package `version` and the schema version.
+/// Reads no store; there is no argument struct. The receipt is always
+/// `None`.
+pub fn status(version: &str) -> Outcome {
+    let schema = pim_core::SCHEMA_VERSION;
+    Outcome::new(
+        (
+            serde_json::json!({"version": version, "schema_version": schema}),
+            format!("pim {version} (schema_version {schema})"),
+        ),
+        None,
+    )
+}
+
+/// `pim prime`: the agent primer for the store the CLI's global options
+/// select from `cwd` (contract, global options, resolution order, verbs,
+/// the bound app's commands, a store summary), with the front end's package
+/// `version`. It opens the store read-only itself and works before any
+/// store exists, so it takes the global options rather than a handle. The
+/// receipt is always `None`.
+pub fn prime(
+    args: &PrimeArgs,
+    global: &GlobalArgs,
+    cwd: &Path,
+    version: &'static str,
+) -> Result<Outcome> {
+    pim_app::prime::run(args, global, cwd, version).map(|out| Outcome::new(out, None))
 }
 
 /// `pim capabilities`: the capability manifest (ADR 0020); a requirement

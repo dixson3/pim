@@ -218,7 +218,10 @@ fn mask(stream: &[Value], tmp: &Path) -> Vec<Value> {
     let real = std::fs::canonicalize(tmp).unwrap_or_else(|_| tmp.to_path_buf());
     let mut temps = vec![tmp.display().to_string(), real.display().to_string()];
     temps.sort_by_key(|t| std::cmp::Reverse(t.len()));
-    stream.iter().map(|v| mask_value(v, None, &ids, &temps)).collect()
+    stream
+        .iter()
+        .map(|v| mask_value(v, None, &ids, &temps))
+        .collect()
 }
 
 type Step = fn(&mut Side, Via) -> pim_core::Result<Outcome>;
@@ -250,7 +253,13 @@ fn node_family() {
         &[
             |s, v| match v {
                 Via::Typed => s.pim.node(&node(&[
-                    "create", "--kind", "task", "--prop-str", "title=x", "--label", "l",
+                    "create",
+                    "--kind",
+                    "task",
+                    "--prop-str",
+                    "title=x",
+                    "--label",
+                    "l",
                 ])),
                 Via::Json => s.pim.verb(
                     "node_create",
@@ -268,14 +277,18 @@ fn node_family() {
                 let id = s.ids[0].clone();
                 match v {
                     Via::Typed => s.pim.node(&node(&["update", &id, "--set-str", "title=y"])),
-                    Via::Json => s.pim.verb("node_update", json!({"id": id, "set-str": ["title=y"]})),
+                    Via::Json => s
+                        .pim
+                        .verb("node_update", json!({"id": id, "set-str": ["title=y"]})),
                 }
             },
             |s, v| {
                 let id = s.ids[0].clone();
                 match v {
                     Via::Typed => s.pim.node(&node(&["close", &id, "--reason", "done"])),
-                    Via::Json => s.pim.verb("node_close", json!({"id": id, "reason": "done"})),
+                    Via::Json => s
+                        .pim
+                        .verb("node_close", json!({"id": id, "reason": "done"})),
                 }
             },
             |s, v| {
@@ -318,7 +331,9 @@ fn edge_family() {
                 let (a, b) = (s.ids[0].clone(), s.ids[1].clone());
                 match v {
                     Via::Typed => s.pim.edge(&edge(&["add", &a, &b, "--type", "needs"])),
-                    Via::Json => s.pim.verb("edge_add", json!({"from": a, "to": b, "type": "needs"})),
+                    Via::Json => s
+                        .pim
+                        .verb("edge_add", json!({"from": a, "to": b, "type": "needs"})),
                 }
             },
             |s, v| {
@@ -338,7 +353,10 @@ fn edge_family() {
             |s, v| {
                 let a = s.ids[0].clone();
                 let listed = s.pim.verb("edge_list", json!({"id": a})).unwrap().data;
-                let e = listed["edges"][0]["id"].as_str().unwrap_or("none").to_string();
+                let e = listed["edges"][0]["id"]
+                    .as_str()
+                    .unwrap_or("none")
+                    .to_string();
                 match v {
                     Via::Typed => s.pim.edge(&edge(&["rm", &a, &e])),
                     Via::Json => s.pim.verb("edge_rm", json!({"from": a, "edge": e})),
@@ -391,7 +409,9 @@ fn comment_family() {
                 let id = s.ids[0].clone();
                 match v {
                     Via::Typed => s.pim.comment(&comment(&[&id, "hello", "--by", "ann"])),
-                    Via::Json => s.pim.verb("comment", json!({"id": id, "text": "hello", "by": "ann"})),
+                    Via::Json => s
+                        .pim
+                        .verb("comment", json!({"id": id, "text": "hello", "by": "ann"})),
                 }
             },
             |s, v| match v {
@@ -412,7 +432,14 @@ fn ref_family() {
             |s, v| {
                 let id = s.ids[0].clone();
                 match v {
-                    Via::Typed => s.pim.refs(&refs(&["add", &id, "--kind", "url", "--target", "https://example.org/a"])),
+                    Via::Typed => s.pim.refs(&refs(&[
+                        "add",
+                        &id,
+                        "--kind",
+                        "url",
+                        "--target",
+                        "https://example.org/a",
+                    ])),
                     Via::Json => s.pim.verb(
                         "ref_add",
                         json!({"node": id, "kind": "url", "target": "https://example.org/a"}),
@@ -443,7 +470,9 @@ fn app_family() {
             },
             |s, v| match v {
                 Via::Typed => s.pim.app(&app(&["bind", "other", "issue"])),
-                Via::Json => s.pim.verb("app_bind", json!({"ns": "other", "app": "issue"})),
+                Via::Json => s
+                    .pim
+                    .verb("app_bind", json!({"ns": "other", "app": "issue"})),
             },
             |s, v| match v {
                 Via::Typed => s.pim.app(&app(&["show", "nope"])),
@@ -549,7 +578,10 @@ fn init_family() {
                 match v {
                     Via::Typed => typed!(&["init", "--force"], Cmd::Init(a) =>
                         s.pim.init_with(&dir, Some("guidance"), &a, InitCommit::OneCommand)),
-                    Via::Json => s.pim.init(dir.to_str().unwrap(), "guidance", json!({"force": true})),
+                    Via::Json => {
+                        s.pim
+                            .init(dir.to_str().unwrap(), "guidance", json!({"force": true}))
+                    }
                 }
             },
             |s, v| {
@@ -557,7 +589,9 @@ fn init_family() {
                 match v {
                     Via::Typed => typed!(&["init"], Cmd::Init(a) =>
                         s.pim.init_with(&dir, Some("file:missing.edn"), &a, InitCommit::OneCommand)),
-                    Via::Json => s.pim.init(dir.to_str().unwrap(), "file:missing.edn", json!({})),
+                    Via::Json => s
+                        .pim
+                        .init(dir.to_str().unwrap(), "file:missing.edn", json!({})),
                 }
             },
         ],
@@ -677,7 +711,9 @@ fn builtin_family() {
             },
             |s, v| match v {
                 Via::Typed => s.pim.builtin("frobnicate", &map(&[])),
-                Via::Json => s.pim.builtin("frobnicate", &coerce_args(Value::Null).unwrap()),
+                Via::Json => s
+                    .pim
+                    .builtin("frobnicate", &coerce_args(Value::Null).unwrap()),
             },
         ],
     );
@@ -706,9 +742,10 @@ fn doc_family() {
                     match pim_embed::doc_run(&a, &global, dir.path()) {
                         Ok(o) => json!({"data": o.data, "receipt": o.receipt}),
                         Err(e) => {
-                            let env: Value =
-                                serde_json::from_str(&pim_app::document::surface::error_envelope(&e).to_json())
-                                    .unwrap();
+                            let env: Value = serde_json::from_str(
+                                &pim_app::document::surface::error_envelope(&e).to_json(),
+                            )
+                            .unwrap();
                             json!({"error": {"code": env["error"]["code"], "message": env["error"]["message"]}})
                         }
                     }
@@ -727,12 +764,19 @@ fn doc_family() {
             json!({"definition": f, "out": out, "instance-id": "inst-1"}),
         );
         step(vec!["ready", out], "ready", json!({"file": out}));
-        step(vec!["validate", "missing.edn"], "validate", json!({"file": "missing.edn"}));
+        step(
+            vec!["validate", "missing.edn"],
+            "validate",
+            json!({"file": "missing.edn"}),
+        );
         mask(&stream, dir.path())
     };
     let (typed, json) = (run(Via::Typed), run(Via::Json));
     assert_eq!(typed, json);
-    assert!(typed[0].get("data").is_some() && typed[3].get("error").is_some(), "{typed:?}");
+    assert!(
+        typed[0].get("data").is_some() && typed[3].get("error").is_some(),
+        "{typed:?}"
+    );
 }
 
 #[test]
@@ -744,7 +788,8 @@ fn capabilities_family() {
             json!({"require-contract": 999}),
         ),
     ] {
-        let typed = typed!(&argv, Cmd::Capabilities(a) => pim_embed::capabilities_run(&a)).map(|o| o.data);
+        let typed =
+            typed!(&argv, Cmd::Capabilities(a) => pim_embed::capabilities_run(&a)).map(|o| o.data);
         let json = pim_embed::capabilities(value);
         match (typed, json) {
             (Ok(a), Ok(b)) => assert_eq!(a, b),

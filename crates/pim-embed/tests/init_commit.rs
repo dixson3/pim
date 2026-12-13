@@ -33,7 +33,10 @@ fn init(commit: InitCommit) -> (Option<Value>, u64) {
         .unwrap();
     assert_eq!(out.data["namespace"], "work", "{}", out.data);
     let next = p
-        .verb("node_create", json!({"kind": "task", "prop-str": ["title=t"]}))
+        .verb(
+            "node_create",
+            json!({"kind": "task", "prop-str": ["title=t"]}),
+        )
         .unwrap();
     let sequence = next.receipt.expect("the next command has a receipt")["head"]["sequence"]
         .as_u64()
