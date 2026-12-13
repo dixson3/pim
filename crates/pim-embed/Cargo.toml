@@ -1,6 +1,6 @@
 [package]
 name = "pim-embed"
-description = "pim: Rust embedding API (store handle, document operations and low-level store) over pim-app, shared by the Node and Python bindings"
+description = "pim: Rust embedding API (store handle, document operations and low-level store) over pim-app, shared by the CLI and the Node and Python bindings"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

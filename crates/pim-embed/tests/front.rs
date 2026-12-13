@@ -159,6 +159,28 @@ fn the_app_check_matches_the_cli() {
 }
 
 #[test]
+fn init_keeps_the_app_check_on_a_retained_context() {
+    // `open_global` on a non-`edn:` store opens its retained context on the
+    // first call. When that call is `init`, which runs without the `--app`
+    // check, later calls must still check `--app`.
+    let dir = tempfile::tempdir().unwrap();
+    let cwd = dir.path();
+    let g = GlobalArgs {
+        app: Some("guidance".into()),
+        ..global("ladybug-memory:", "work")
+    };
+    let mut p = Pim::open_global(g, cwd, true).unwrap();
+    let args: pim_embed::args::InitArgs = pim_app::from_value(json!({})).unwrap();
+    p.init_with(cwd, Some("issue"), &args, pim_embed::InitCommit::Steps)
+        .unwrap();
+    let created = p.verb(
+        "node_create",
+        json!({"kind": "task", "prop-str": ["title=t"]}),
+    );
+    assert_eq!(err_pair(created).0, "conflict");
+}
+
+#[test]
 fn app_commands_and_unknown_verbs_match_the_cli() {
     let dir = tempfile::tempdir().unwrap();
     let cwd = dir.path();
@@ -280,7 +302,7 @@ impl Cli {
 }
 
 #[test]
-fn doc_command_matches_the_cli() {
+fn doc_run_matches_the_cli() {
     let dir = tempfile::tempdir().unwrap();
     let cwd = Path::new(env!("CARGO_MANIFEST_DIR"));
     let missing = dir.path().join("missing.edn");
@@ -294,8 +316,12 @@ fn doc_command_matches_the_cli() {
     ] {
         let Cli { global, cmd } = Cli::parse(&argv);
         let Cmd::Doc(args) = cmd else { unreachable!() };
-        let (env, human) = front::doc_command(&args, &global, cwd);
         // What the CLI does (crates/pim-cli/src/main.rs, `Command::Doc`).
+        let (env, human) = match pim_embed::doc_run(&args, &global, cwd) {
+            Ok(out) => (out.envelope(), out.human),
+            Err(e) => (front::doc_error_envelope(&e), e.to_string()),
+        };
+        // The pim-app call it replaces: no receipt for a document file.
         let (cli_env, cli_human) = match pim_app::doccmd::run(&args, &global, cwd) {
             Ok((data, human)) => (Envelope::success(data), human),
             Err(e) => (
