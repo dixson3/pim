@@ -139,8 +139,9 @@ pub const GATE_COMMAND_REFUSED: &str = "gate_command_refused";
 ///   details of the refusal it tags.
 /// * a refused gate command ([`Error::GateCommandRefused`], code
 ///   `unsupported`): `{"reason": "gate_command_refused", "gate": <full hex
-///   id>, "commands": [{"condition", "command", "cwd"}, ...]}`, one entry
-///   per command condition that would have run.
+///   id>, "alias": <the gate's alias or null>, "commands": [{"condition",
+///   "command", "cwd"}, ...]}`, one entry per command condition that would
+///   have run; `cwd` is absolute.
 /// * anything else: empty.
 pub fn error_details(err: &Error) -> Map<String, Value> {
     let mut m = Map::new();
@@ -166,6 +167,10 @@ pub fn error_details(err: &Error) -> Map<String, Value> {
         Error::GateCommandRefused(r) => {
             m.insert("reason".into(), Value::from(GATE_COMMAND_REFUSED));
             m.insert("gate".into(), Value::from(r.gate.to_hex()));
+            m.insert(
+                "alias".into(),
+                r.alias.clone().map_or(Value::Null, Value::from),
+            );
             m.insert(
                 "commands".into(),
                 serde_json::to_value(&r.commands).unwrap_or(Value::Null),

@@ -199,6 +199,7 @@ def test_gate_commands_refused_by_default(tmp_path: Path, store: str) -> None:
     assert err.code == "unsupported"
     assert err.details["reason"] == "gate_command_refused"
     assert err.details["gate"] == g
+    assert err.details["alias"] is None
     assert [(c["condition"], c["command"]) for c in err.details["commands"]] == [
         ("a", _touch(a)),
         ("b", _touch(b)),

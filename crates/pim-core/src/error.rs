@@ -97,9 +97,10 @@ pub enum Error {
 
     /// A request to run gate commands that the handle's gate-command
     /// policy refuses: nothing was spawned and nothing was written. The
-    /// refusal names the gate and every command condition that would have
-    /// run, with its command text and working directory, so a harness can
-    /// route it to a human or to its own executor. Envelope code
+    /// refusal names the gate (id, and alias when it has one) and every
+    /// command condition that would have run, with its command text and
+    /// absolute working directory, so a harness can route it to a human or
+    /// to its own executor. Envelope code
     /// `unsupported` (exit 1) with `details.reason = gate_command_refused`.
     #[error("{}", describe_refusal(.0))]
     GateCommandRefused(Box<crate::gate::CommandRefusal>),
@@ -107,9 +108,14 @@ pub enum Error {
 
 fn describe_refusal(r: &crate::gate::CommandRefusal) -> String {
     let names: Vec<&str> = r.commands.iter().map(|c| c.condition.as_str()).collect();
+    let alias = r
+        .alias
+        .as_deref()
+        .map(|a| format!(" ({a})"))
+        .unwrap_or_default();
     format!(
-        "unsupported: gate command execution is not allowed on this handle: gate {} would run \
-         command condition(s) {}",
+        "unsupported: gate command execution is not allowed on this handle: gate {}{alias} would \
+         run command condition(s) {}",
         r.gate.short(),
         names.join(", ")
     )
@@ -314,6 +320,7 @@ mod tests {
             (
                 Error::GateCommandRefused(Box::new(crate::gate::CommandRefusal {
                     gate: crate::NodeId::ZERO,
+                    alias: None,
                     commands: Vec::new(),
                 })),
                 "unsupported",

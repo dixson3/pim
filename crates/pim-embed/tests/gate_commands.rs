@@ -54,6 +54,13 @@ fn touch(dir: &Path, name: &str) -> String {
 }
 
 fn create_gate(pim: &mut Pim, spec: &GateSpec) -> String {
+    create_gate_labelled(pim, spec, &[])
+}
+
+/// A gate node carrying `labels`. A `pim-alias:<name>` label is how a
+/// document mount records a node's alias; `node_create` writes the same
+/// label, so a test needs no mount to give a gate an alias.
+fn create_gate_labelled(pim: &mut Pim, spec: &GateSpec, labels: &[&str]) -> String {
     let m = gate::create_gate(spec, Default::default()).unwrap();
     let props = serde_json::to_value(&m.op).unwrap()["props"].clone();
     let prop: Vec<String> = props
@@ -65,7 +72,7 @@ fn create_gate(pim: &mut Pim, spec: &GateSpec) -> String {
     let out = pim
         .verb(
             "node_create",
-            json!({"kind": "gate", "prop": prop, "prop-str": ["title=g"]}),
+            json!({"kind": "gate", "prop": prop, "prop-str": ["title=g"], "label": labels}),
         )
         .unwrap();
     out.data["node"]["id"].as_str().unwrap().to_string()
@@ -94,11 +101,18 @@ fn snapshot(pim: &mut Pim, kind: Kind, dir: &Path, gate: &str) -> (Value, Value,
     (show(pim, gate), nodes, bytes)
 }
 
-fn assert_refused(e: &pim_core::Error, gate: &str, conditions: &[(&str, &str)], cwd: &Path) {
+fn assert_refused(
+    e: &pim_core::Error,
+    gate: &str,
+    alias: Option<&str>,
+    conditions: &[(&str, &str)],
+    cwd: &Path,
+) {
     assert_eq!(e.code(), "unsupported", "{e}");
     let d = error_details(e);
     assert_eq!(d["reason"], "gate_command_refused", "{d:?}");
     assert_eq!(d["gate"], gate, "{d:?}");
+    assert_eq!(d["alias"], json!(alias), "{d:?}");
     let want: Vec<Value> = conditions
         .iter()
         .map(|(c, cmd)| json!({"condition": c, "command": cmd, "cwd": cwd.display().to_string()}))
@@ -128,19 +142,53 @@ fn refused_run_writes_nothing_and_names_every_command() {
         let before = snapshot(&mut pim, kind, dir.path(), &g);
         for _ in 0..2 {
             let e = resolve(&mut pim, json!({"gate": g, "run": true})).unwrap_err();
-            assert_refused(&e, &g, &[("a", &a), ("b", &b)], &process_cwd());
+            assert_refused(&e, &g, None, &[("a", &a), ("b", &b)], &process_cwd());
             assert!(pim.last_command().is_none(), "{kind:?}");
             assert_eq!(snapshot(&mut pim, kind, dir.path(), &g), before, "{kind:?}");
             assert!(!dir.path().join("a").exists(), "{kind:?}");
             assert!(!dir.path().join("b").exists(), "{kind:?}");
         }
-        // The `cwd` argument is what the refusal reports.
+        // The `cwd` argument is what the refusal reports; a relative one
+        // is reported joined to the process's working directory, as the
+        // shell would resolve it.
         let e = resolve(
             &mut pim,
             json!({"gate": g, "run": true, "condition": "b", "cwd": dir.path().to_str().unwrap()}),
         )
         .unwrap_err();
-        assert_refused(&e, &g, &[("b", &b)], dir.path());
+        assert_refused(&e, &g, None, &[("b", &b)], dir.path());
+        let e = resolve(
+            &mut pim,
+            json!({"gate": g, "run": true, "condition": "b", "cwd": "sub/dir"}),
+        )
+        .unwrap_err();
+        assert_refused(&e, &g, None, &[("b", &b)], &process_cwd().join("sub/dir"));
+        let v = resolve(&mut pim, json!({"gate": g, "cwd": "sub"})).unwrap();
+        assert_eq!(
+            v["commands_not_run"][0]["cwd"],
+            process_cwd().join("sub").display().to_string(),
+            "{v}"
+        );
+    }
+}
+
+/// The refusal names the gate's alias when its node carries one, and
+/// reports `null` otherwise (the case above).
+#[test]
+fn a_refusal_reports_the_gate_alias() {
+    for kind in KINDS {
+        let dir = tempfile::tempdir().unwrap();
+        let mut pim = open(kind, dir.path(), OpenOpts::default());
+        let a = touch(dir.path(), "a");
+        let g = create_gate_labelled(
+            &mut pim,
+            &GateSpec::single(Condition::command("a", &a)),
+            &["pim-alias:release-check", "ci"],
+        );
+        let e = resolve(&mut pim, json!({"gate": g, "run": true})).unwrap_err();
+        assert_refused(&e, &g, Some("release-check"), &[("a", &a)], &process_cwd());
+        assert!(e.to_string().contains("(release-check)"), "{e}");
+        assert!(!dir.path().join("a").exists(), "{kind:?}");
     }
 }
 
@@ -308,6 +356,44 @@ fn a_supplied_runner_runs_the_commands() {
     }
 }
 
+/// A supplied runner that fails every command with exit code 3.
+struct Failing;
+
+impl CommandRunner for Failing {
+    fn run(&self, _command: &str) -> CommandOutcome {
+        CommandOutcome {
+            exit_code: Some(3),
+            stdout: String::new(),
+            stderr: "boom".into(),
+        }
+    }
+}
+
+/// (5): a supplied runner's failing outcome is recorded as a failure and
+/// the gate stays open, as with the shell runner and a non-zero exit.
+#[test]
+fn a_supplied_runner_failure_is_recorded_and_the_gate_stays_open() {
+    for kind in KINDS {
+        let dir = tempfile::tempdir().unwrap();
+        let opts = OpenOpts {
+            gate_runner: Some(GateRunner::new(Failing)),
+            ..Default::default()
+        };
+        let mut pim = open(kind, dir.path(), opts);
+        let g = create_gate(&mut pim, &GateSpec::single(Condition::command("a", "make")));
+        for args in [json!({"gate": g, "run": true}), json!({"gate": g})] {
+            let v = resolve(&mut pim, args).unwrap();
+            assert_eq!(v["closed_now"], false, "{v}");
+            assert_eq!(v["state"]["satisfied"], false, "{v}");
+            assert_eq!(v["recorded"][0]["condition"], "a", "{v}");
+            assert_eq!(v["recorded"][0]["outcome"], "fail", "{v}");
+            assert_eq!(v["recorded"][0]["exit_code"], 3, "{v}");
+            assert_eq!(v["recorded"][0]["detail"], "boom", "{v}");
+            assert_eq!(show(&mut pim, &g)["closed"], false, "{kind:?}");
+        }
+    }
+}
+
 /// (6): `gate_commands: true` executes with the shell, as today, on both
 /// paths.
 #[test]
@@ -375,7 +461,13 @@ fn open_global_refuses_by_default_and_runs_with_the_cli_policy() {
             assert!(dir.path().join("a").exists());
             assert!(dir.path().join("b").exists());
         } else {
-            assert_refused(&explicit.unwrap_err(), &g, &[("a", &a)], &process_cwd());
+            assert_refused(
+                &explicit.unwrap_err(),
+                &g,
+                None,
+                &[("a", &a)],
+                &process_cwd(),
+            );
             assert_eq!(
                 implicit["commands_not_run"][0]["condition"], "b",
                 "{implicit}"
@@ -394,4 +486,7 @@ fn a_default_locator_refuses() {
     assert!(!OpenOpts::default().gate_command_policy().allows());
     let o = OpenOpts::from_value(json!({"gate_commands": true})).unwrap();
     assert!(matches!(o.gate_command_policy(), GateCommandPolicy::Shell));
+    // A binding's options cannot supply a runner.
+    let e = OpenOpts::from_value(json!({"gate_runner": "sh"})).unwrap_err();
+    assert_eq!(e.code(), "invalid_args", "{e}");
 }

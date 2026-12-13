@@ -603,7 +603,8 @@ pub struct PendingCommand {
     pub condition: String,
     /// The command text, as the gate defines it.
     pub command: String,
-    /// Working directory the command would have run in.
+    /// Working directory the command would have run in, as an absolute
+    /// path.
     pub cwd: String,
 }
 
@@ -614,6 +615,9 @@ pub struct PendingCommand {
 pub struct CommandRefusal {
     /// The gate node.
     pub gate: NodeId,
+    /// The gate's alias, when the node carries one (its `pim-alias:` label
+    /// without the prefix).
+    pub alias: Option<String>,
     /// The command conditions that would have run, in definition order.
     pub commands: Vec<PendingCommand>,
 }

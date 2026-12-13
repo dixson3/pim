@@ -20,6 +20,9 @@
 //! gate, non-command condition), and the implicit run re-checks the gate
 //! instead and lists the skipped commands in `data.commands_not_run`.
 //! When no command condition would run, both proceed as under any policy.
+//! A refusing handle never records a command result: if a command
+//! condition became pending after that first check (a concurrent writer),
+//! the call fails with [`Error::GateCommandRefused`] instead.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -29,6 +32,7 @@ use pim_core::gate::{
     ResolveReport, ShellRunner,
 };
 use pim_core::{ActorId, CommandStore, Error, Namespace, NodeId, Result};
+use pim_document::profile::ALIAS_LABEL_PREFIX;
 use serde_json::{Value, json};
 
 use super::gate_show::{GATE_ARG, render_state, spec_of};
@@ -163,10 +167,7 @@ pub fn run(cx: &mut Context, a: &ResolveOpts) -> Result<(Value, String)> {
                 // Nothing would be spawned: proceed as under any policy.
                 Action::Run
             } else if a.run {
-                return Err(Error::GateCommandRefused(Box::new(CommandRefusal {
-                    gate: id,
-                    commands: pending_entries(&pending, a),
-                })));
+                return Err(with_store!(&cx.handle.opened, s => refusal(s, id, &pending, a))?);
             } else {
                 not_run = Some(pending_entries(&pending, a));
                 Action::Check
@@ -193,17 +194,40 @@ pub fn run(cx: &mut Context, a: &ResolveOpts) -> Result<(Value, String)> {
     Ok((data, human))
 }
 
+/// The [`Error::GateCommandRefused`] for `pending` on gate `id`, with the
+/// gate's alias when its node carries one.
+fn refusal<S: CommandStore>(
+    store: &S,
+    id: NodeId,
+    pending: &[Condition],
+    a: &ResolveOpts,
+) -> Result<Error> {
+    let (node, _) = spec_of(store, &id)?;
+    let alias = node
+        .labels
+        .iter()
+        .find_map(|l| l.strip_prefix(ALIAS_LABEL_PREFIX))
+        .map(str::to_owned);
+    Ok(Error::GateCommandRefused(Box::new(CommandRefusal {
+        gate: id,
+        alias,
+        commands: pending_entries(pending, a),
+    })))
+}
+
 /// The refusal entries for `pending`: condition, command text and the
-/// working directory the command would have used (the `cwd` argument,
-/// else the process's working directory, as [`ShellRunner`] inherits it).
+/// absolute working directory the command would have used: the `cwd`
+/// argument (joined to the process's working directory when relative, as
+/// the shell resolves it), else the process's working directory, as
+/// [`ShellRunner`] inherits it.
 fn pending_entries(pending: &[Condition], a: &ResolveOpts) -> Vec<PendingCommand> {
-    let cwd = a
-        .cwd
-        .clone()
-        .map(Ok)
-        .unwrap_or_else(std::env::current_dir)
-        .map(|p| p.display().to_string())
-        .unwrap_or_default();
+    let cwd = match &a.cwd {
+        Some(dir) if dir.is_absolute() => Ok(dir.clone()),
+        Some(dir) => std::env::current_dir().map(|p| p.join(dir)),
+        None => std::env::current_dir(),
+    }
+    .map(|p| p.display().to_string())
+    .unwrap_or_default();
     pending
         .iter()
         .map(|c| PendingCommand {
@@ -227,21 +251,6 @@ impl CommandRunner for WithCwd<'_> {
     }
 }
 
-/// The runner of a refusing handle. `run` reaches `run_commands` only when
-/// no command condition is selected, so it is never called; if it were, it
-/// spawns nothing and reports a failure.
-struct Refused;
-
-impl CommandRunner for Refused {
-    fn run(&self, command: &str) -> CommandOutcome {
-        CommandOutcome {
-            exit_code: None,
-            stdout: String::new(),
-            stderr: format!("gate command {command:?} not run: not allowed on this handle"),
-        }
-    }
-}
-
 fn resolve<S: CommandStore>(
     a: &ResolveOpts,
     policy: &GateCommandPolicy,
@@ -252,22 +261,31 @@ fn resolve<S: CommandStore>(
     action: Action,
 ) -> Result<(Value, String)> {
     let report = match action {
-        Action::Run => {
-            let shell = ShellRunner { cwd: a.cwd.clone() };
-            let supplied;
-            let runner: &dyn CommandRunner = match policy {
-                GateCommandPolicy::Shell => &shell,
-                GateCommandPolicy::Refuse => &Refused,
-                GateCommandPolicy::Runner(r) => {
-                    supplied = WithCwd {
-                        inner: r.as_ref(),
-                        cwd: a.cwd.as_deref(),
-                    };
-                    &supplied
+        Action::Run => match policy {
+            GateCommandPolicy::Refuse => {
+                // `run` found no command condition to run. Select again on
+                // this store: one that became pending since then is
+                // refused, not recorded. With none selected,
+                // `run_commands` records nothing and checks the gate,
+                // which is what `check` does.
+                let pending = gate::pending_commands(store, &id, a.condition.as_deref())?;
+                if !pending.is_empty() {
+                    return Err(refusal(store, id, &pending, a)?);
                 }
-            };
-            gate::run_commands(store, ns, id, a.condition.as_deref(), runner, by)?
-        }
+                gate::check(store, ns, id, by, gate::now_ms())?
+            }
+            GateCommandPolicy::Shell => {
+                let shell = ShellRunner { cwd: a.cwd.clone() };
+                gate::run_commands(store, ns, id, a.condition.as_deref(), &shell, by)?
+            }
+            GateCommandPolicy::Runner(r) => {
+                let supplied = WithCwd {
+                    inner: r.as_ref(),
+                    cwd: a.cwd.as_deref(),
+                };
+                gate::run_commands(store, ns, id, a.condition.as_deref(), &supplied, by)?
+            }
+        },
         Action::Report => {
             let outcome = if a.reject {
                 Outcome::Fail

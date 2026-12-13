@@ -84,8 +84,8 @@ const pim = Pim.open('edn:work.edn', 'work', { cwd, gateCommands: true });
 
 On a handle without the option, `builtin('gate.resolve', ...)` and `run('resolve', ...)` behave as follows:
 
-- With `run: true`, the call throws `[unsupported] ...` when at least one command condition would run. It writes nothing. The thrown error carries only the code and message; `lastError()` returns the details: `details.reason` is `'gate_command_refused'`, `details.gate` is the gate's id and `details.commands` lists `{condition, command, cwd}` for each command that would have run.
-- Without `run`, on a gate whose only open conditions are commands, the call returns normally. It re-checks the gate, so a timer can still close it, and the returned data has `commands_not_run`, with the same entries.
+- With `run: true`, the call throws `[unsupported] ...` when at least one command condition would run. It writes nothing. The thrown error carries only the code and message; `lastError()` returns the details: `details.reason` is `'gate_command_refused'`, `details.gate` is the gate's id, `details.alias` is its alias or `null`, and `details.commands` lists `{condition, command, cwd}` for each command that would have run.
+- Without `run`, when the call has nothing this actor can report by hand and a command condition is open, the call returns normally. This also applies when the gate has another approver's pending condition or a timer that has not expired. It re-checks the gate, so a timer can still close it, and the returned data has `commands_not_run`, with the same entries.
 
 Earlier errors (an unknown gate or condition, a resolved gate, `run` with `reject`) are reported first, as before. A gate command runs in the process's working directory unless `gate.resolve` gets a `cwd` argument; the `cwd` option does not apply to it. A `ReadSession` has no `run` or `builtin` method, so it cannot reach `gate.resolve`.
 

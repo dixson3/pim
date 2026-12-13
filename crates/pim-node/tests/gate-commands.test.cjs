@@ -45,6 +45,7 @@ for (const store of ['ladybug-memory:', 'edn:work.edn']) {
       assert.equal(err.code, 'unsupported');
       assert.equal(err.details.reason, 'gate_command_refused');
       assert.equal(err.details.gate, g);
+      assert.equal(err.details.alias, null);
       assert.deepEqual(err.details.commands.map(c => [c.condition, c.command]), [['a', touch(a)], ['b', touch(b)]]);
     }
 
