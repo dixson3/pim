@@ -194,7 +194,7 @@ unknown option keys are `invalid_args`. Errors raised by clap itself (e.g. a non
 `lock-timeout-ms`) keep clap's message, naming the argument, minus the usage lines. Their code and
 exit code match the CLI, but the wording is not byte-identical.
 The JSON args are parsed by the CLI's own clap definition and run through `doccmd::run`
-(`src/facade/doc.rs`), so `data` and errors are the CLI's by construction; nothing launches a
+(`crates/pim-embed/src/doc.rs`), so `data` and errors are the CLI's by construction; nothing launches a
 process. Parity: `scripts/doc-parity.sh`.
 
 **Process runs** use an instance of a definition under the shipped `process` app. `run-start`
@@ -225,7 +225,7 @@ input / app-spec violations, `pim.PimError` otherwise.
 
 ## Implementation
 
-- The native layer reuses `pim_node::Facade` with `default-features = false`. It exchanges JSON
+- The native layer reuses `pim_embed` (`Pim`, `Facade`, `doc`), which has no napi dependency. It exchanges JSON
   with the Python wrapper, which constructs the Pydantic models.
   `tests/test_roundtrip.py::test_schema_is_current` checks the committed schema against the Rust
   types. Regenerate it with `uv run crates/pim-py/scripts/gen_models.py`.

@@ -4,7 +4,7 @@
 //!
 //! Author: James Dixson (`dixson3`). License: MIT.
 
-use pim_node::facade::{OpenOpts, Pim, coerce_args};
+use pim_embed::{OpenOpts, Pim, coerce_args};
 use serde_json::{Value, json};
 
 fn open_with_run(dir: &std::path::Path, run: &str) -> Pim {
@@ -154,7 +154,7 @@ fn an_edn_store_is_created_written_dropped_and_reopened() {
     drop(pim);
 
     let uri = format!("offline:{}", file.display());
-    let mut raw = pim_node::facade::Facade::open(&uri, None, Some("work")).unwrap();
+    let mut raw = pim_embed::Facade::open(&uri, None, Some("work")).unwrap();
     assert_eq!(raw.get(&id).unwrap().unwrap()["id"], id);
     assert_eq!(
         raw.create("task", None, None).unwrap_err().code(),

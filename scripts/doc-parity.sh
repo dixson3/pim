@@ -54,7 +54,7 @@
 #   4. the step `format.bad-option` only: `error.message` -> "<clap>". It is
 #      a clap-level refusal; the CLI prints clap's text with its usage
 #      lines, the bindings the facade's one-line form (documented in
-#      crates/pim-node/src/facade/doc.rs). Its code and details still
+#      crates/pim-embed/src/doc.rs). Its code and details still
 #      compare, and before masking each side's raw message must name the
 #      rejected argument (`definition`), else FAIL.
 # Errors compare in full: {code, message, details} (document_code, rule,

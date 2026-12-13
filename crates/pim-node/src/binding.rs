@@ -2,11 +2,11 @@
 //! over `pim-app`), [`ReadSession`] (a captured EDN view) and [`PimStore`]
 //! (the original low-level API).
 //!
-//! The methods forward to [`crate::facade`] and map a
+//! The methods forward to [`pim_embed`] and map a
 //! `pim_core::Error` to a JS `Error` whose message is `[code] message`.
 //!
 //! [`doc`] (a module function, no store) runs a PIM EDN document operation
-//! through [`crate::facade::doc`]. Its errors are JS `Error`s whose message
+//! through [`pim_embed::doc`]. Its errors are JS `Error`s whose message
 //! is `[code] message`, with `code` (the envelope code), `details` (the
 //! CLI envelope's `details`) and `exitCode` set on them.
 
@@ -15,7 +15,7 @@ use napi::bindgen_prelude::{Error, Result, Status};
 use napi_derive::napi;
 use serde_json::Value;
 
-use crate::facade::{self, DocError, Facade, OpenOpts};
+use pim_embed::{self as facade, DocError, Facade, OpenOpts};
 
 fn to_napi(e: pim_core::Error) -> Error {
     let status = match e.untagged() {

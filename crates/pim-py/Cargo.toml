@@ -19,8 +19,8 @@ test = false
 doctest = false
 
 [dependencies]
-# The binding-neutral JSON facade lives in pim-node; no napi here.
-pim-node = { path = "../pim-node", default-features = false }
+# The binding-neutral JSON facade (no napi, no pyo3).
+pim-embed = { path = "../pim-embed" }
 pim-core = { workspace = true, features = ["schema"] }
 schemars = { workspace = true }
 serde_json = { workspace = true }

@@ -57,7 +57,7 @@ pim.nodeList({ open: true, limit: 10 });
 Every method returns the `data` object `pim --json` prints for the same call, and throws an
 `Error` whose message is `[code] message` (e.g. `[not_found] ...`) on failure.
 
-- **Generic verbs**, one camelCase method each (`VERBS` in `src/facade/verbs.rs`):
+- **Generic verbs**, one camelCase method each (`VERBS` in `crates/pim-embed/src/verbs.rs`):
   `nodeCreate`, `nodeShow`, `nodeUpdate`, `nodeClose`, `nodeReopen`, `nodeRm`, `nodeList`,
   `edgeAdd`, `edgeRm`, `edgeList`, `labelAdd`, `labelRm`, `comment`, `refAdd`, `refList`,
   `appBind`, `appShow`, `namespaceList`, plus `init(dir, app, args?)`. Each takes one object
@@ -156,7 +156,7 @@ unknown option keys are `invalid_args`. Errors raised by clap itself (e.g. a non
 `lock-timeout-ms`) keep clap's message, naming the argument, minus the usage lines. Their code and
 exit code match the CLI, but the wording is not byte-identical.
 The JSON args are parsed by the CLI's own clap definition and run through `doccmd::run`
-(`src/facade/doc.rs`), so `data` and errors are the CLI's by construction; nothing launches a
+(`crates/pim-embed/src/doc.rs`), so `data` and errors are the CLI's by construction; nothing launches a
 process. Parity: `scripts/doc-parity.sh`.
 
 **Process runs** use an instance of a definition under the shipped `process` app. `run-start`
@@ -207,10 +207,10 @@ Errors are thrown as JS `Error`s whose message starts with pim's stable code, e.
 
 - **JSON across the boundary.** Every value is `serde_json::Value` <-> JS object (napi `serde-json`
   feature). The wire shapes (mutation `{target?, by?, op}` with pim-core's `"op"`-tagged `Op`, apply
-  report `{created, iotas}`, Node JSON, query object) are defined once in `src/facade.rs` (`Facade`)
-  and reused by the Python binding (`pim-py` depends on this crate with `default-features = false`,
-  i.e. without napi). `edge_add` / `ref_add` may omit the store-derived `id` / `from`. The `Pim`
-  class's logic is the binding-neutral `facade::Pim` (`src/facade/verbs.rs`), also shared with
+  report `{created, iotas}`, Node JSON, query object) are defined once in the `pim-embed` crate (`Facade`)
+  and reused by the Python binding (`pim-py` depends on `pim-embed` directly,
+  not on this crate). `edge_add` / `ref_add` may omit the store-derived `id` / `from`. The `Pim`
+  class's logic is the binding-neutral `pim_embed::Pim` (`crates/pim-embed/src/verbs.rs`), also shared with
   `pim-py`; `src/binding.rs` only adds the `#[napi]` glue and the error mapping.
 - **Features.** The default `napi` feature builds the addon. The `dyn-symbols` feature resolves
   N-API symbols at load time, so Rust tests can link the `#[napi]` glue.

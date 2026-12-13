@@ -18,8 +18,8 @@ mod support;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
-use pim_node::Facade;
-use pim_node::facade::{OpenOpts, Pim, bundle};
+use pim_embed::Facade;
+use pim_embed::{OpenOpts, Pim, bundle};
 use pim_owner::identity::{self, OWNER_EXE, OWNER_MANIFEST};
 use serde_json::{Value, json};
 use support::*;

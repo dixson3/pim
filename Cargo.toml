@@ -7,6 +7,7 @@ members = [
     "crates/pim-ladybug",
     "crates/pim-owner",
     "crates/pim-document",
+    "crates/pim-embed",
     "crates/pim-node",
     "crates/pim-py",
     "crates/pim-regression",

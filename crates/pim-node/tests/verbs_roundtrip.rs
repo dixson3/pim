@@ -8,7 +8,7 @@
 
 mod support;
 
-use pim_node::facade::OpenOpts;
+use pim_embed::OpenOpts;
 use pim_node::{OpenOptions, Pim};
 use serde_json::{Value, json};
 
@@ -142,7 +142,7 @@ fn verbs_refuse_the_retired_git_scheme() {
         };
         assert!(e.starts_with("[unsupported] "), "{e}");
         assert!(e.contains("retired"), "{e}");
-        let e = match pim_node::facade::Pim::open(
+        let e = match pim_embed::Pim::open(
             &uri,
             Some("work"),
             OpenOpts {
@@ -218,7 +218,7 @@ fn verbs_roundtrip_error_codes() {
     // Missing persistent store without `create` (through the bundled
     // owner): not_found, nothing created.
     let missing = dir.path().join("missing");
-    let e = match pim_node::facade::Pim::open(
+    let e = match pim_embed::Pim::open(
         &format!("ladybug:{}", missing.display()),
         None,
         OpenOpts {

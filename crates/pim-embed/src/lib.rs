@@ -1,6 +1,11 @@
-//! Binding-neutral JSON facade.
+//! pim-embed: the Rust embedding API for pim, a binding-neutral JSON facade
+//! over `pim-app`.
 //!
-//! Two layers live here, both free of napi so `pim-py` can reuse them:
+//! Copyright (c) 2026 James Dixson (dixson3). MIT License.
+//!
+//! The Node binding (`pim-node`, napi) and the Python binding (`pim-py`,
+//! pyo3) both forward to this crate; it has no napi or pyo3 dependency.
+//! The layers:
 //!
 //! * [`Pim`] (in `verbs`) — the envelope mirror over `pim-app`: generic
 //!   verbs, app commands and builtins against LadybugDB stores (`ladybug:`,
@@ -17,7 +22,7 @@
 //! * [`bundle`] — the bundled, verified owner executable of an installed
 //!   package and the binding's native identity.
 //!
-//! Every language binding (napi here, pyo3 in `pim-py`) speaks the same
+//! Every language binding (napi in `pim-node`, pyo3 in `pim-py`) speaks the same
 //! JSON shapes across the FFI boundary, so the binding layers stay thin and
 //! the wire format is defined once:
 //!

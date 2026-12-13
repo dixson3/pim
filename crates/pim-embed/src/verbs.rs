@@ -80,7 +80,7 @@ pub struct OpenOpts {
     /// Rust callers only (never deserialized from a binding's options):
     /// the directory holding the bundled `pim-owner` and its manifest.
     /// Default: the loaded native library's directory (see
-    /// [`super::bundle`]). Verified identically either way.
+    /// [`crate::bundle`]). Verified identically either way.
     #[serde(skip)]
     pub owner_dir: Option<PathBuf>,
 }
@@ -298,7 +298,7 @@ impl Pim {
         let local = store::find_local_config(&cwd)?;
         let (uri, source) = store::resolve_uri(&locator, &cwd, local.as_ref())?;
         if matches!(uri, StoreUri::Ladybug(_)) {
-            let owner = super::bundle::owner_command(opts.owner_dir.as_deref());
+            let owner = crate::bundle::owner_command(opts.owner_dir.as_deref());
             // An implicit Ladybug store can also use an already-running owner
             // when a development binding has no verified bundle to launch.
             locator.owner = if store.is_empty() {

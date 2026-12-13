@@ -2,8 +2,8 @@
 
 mod support;
 
-use pim_node::Facade;
-use pim_node::facade::{OpenOpts, Pim};
+use pim_embed::Facade;
+use pim_embed::{OpenOpts, Pim};
 
 #[test]
 fn low_level_handles_refuse_files_and_create_directories() {

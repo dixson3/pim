@@ -14,7 +14,7 @@ use clap::{Parser, Subcommand};
 use pim_app::doccmd::{self, DocArgs};
 use pim_app::document::surface;
 use pim_app::store::GlobalArgs;
-use pim_node::facade::{DocOpts, doc};
+use pim_embed::{DocOpts, doc};
 use serde_json::{Value, json};
 
 const F01: &str = "../pim-document/tests/fixtures/valid/issue-plan.edn";
