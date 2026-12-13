@@ -1,0 +1,7 @@
+{
+	"//": "Strict type check of the result-type samples: `uv run crates/pim-py/scripts/check_types.py` (issue #11).",
+	"include": ["typed_sample.py", "wrong_key_sample.py"],
+	"strict": ["typed_sample.py", "wrong_key_sample.py"],
+	"extraPaths": ["../../python"],
+	"pythonVersion": "3.10"
+}

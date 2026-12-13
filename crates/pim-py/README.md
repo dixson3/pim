@@ -244,6 +244,69 @@ other JSON value, which is serialized. `run-ready` is process activation, never 
 readiness (`ready`, which the `process` app does not enable). PIM records what the caller
 reports; nothing runs an agent, command or check.
 
+## Result types
+
+The `Pim` and `ReadSession` methods and the module functions return plain dicts, the `data`
+of the CLI's `--json` envelope. For the stable families they are annotated with `TypedDict`s
+from `pim.shapes`, exported from `pim`, so a type checker knows each result's keys. The package
+ships `py.typed`.
+
+| Call | Result type |
+| :-- | :-- |
+| `node_create`, `node_show`, `node_update`, `node_close`, `node_reopen`, `node_rm` | `NodeResult` (the node with `effective_status`) |
+| `node_list` | `NodeListResult` |
+| `edge_add`, `edge_rm`, `edge_list` | `EdgeAddResult`, `EdgeRmResult`, `EdgeListResult` |
+| `label_add`, `label_rm`, `comment` | `PlainNodeResult` (the node without `effective_status`) |
+| `ref_add`, `ref_list`, `ref_rm` | `RefResult` |
+| `verb(name)` for those names, `builtin("readiness")` | the same types, through `@overload`; any other name returns `dict[str, Any]` |
+| `last_command()` | `CommandReceipt \| None` |
+| `last_error()` | `ErrorPython \| None` (`code`, `message`, `details`, `exit_code`) |
+| `store_identity()` | `StoreIdentity`: `StoreIdentityEdn`, `StoreIdentityLadybug` or `StoreIdentityOfflineJournal` |
+| `status()` | `StatusResult` |
+| `ReadSession.node_show`, `node_list`, `ref_list`, `ref_show`, `readiness` | `NodeResult`, `NodeListResult`, `RefResult`, `RefRecord`, `ReadinessResult` |
+
+`run` and every other method still return `dict[str, Any]`; issue #113 tracks those shapes. The
+low-level `Store` keeps returning the pydantic models `ApplyReport` and `Node`.
+`PimError.details` stays `dict[str, Any]`. To read one of its variants, narrow by the
+discriminator key and cast:
+`ErrorDetailsContract` (`contract_code`), `ErrorDetailsGateCommandRefused`
+(`reason == "gate_command_refused"`), `ErrorDetailsCommandOutcome` (`command_status`),
+`ErrorDetailsNotCurrent` (`journal_head`) or `ErrorDetailsEmpty`.
+
+```python
+from typing import cast
+import pim
+from pydantic import TypeAdapter
+
+p = pim.Pim("edn:work.edn", "work", create=True)
+made = p.node_create({"kind": "task"})          # NodeResult: made["node"]["effective_status"]
+node = TypeAdapter(pim.NodeResult).validate_python(made)  # validated; still a dict
+try:
+    p.builtin("gate.resolve", {"gate": "abc", "run": True})
+except pim.PimError as e:
+    if e.details.get("reason") == "gate_command_refused":
+        refused = cast(pim.ErrorDetailsGateCommandRefused, e.details)
+```
+
+**Validation without a change of return type:** `pydantic.TypeAdapter(pim.NodeResult).validate_python(result)`
+checks a result against its type and returns it unchanged. Each generated `TypedDict` sets
+`__pydantic_config__` (`extra` "forbid"), so a key the schema does not list is refused at every
+level. The open maps (node and edge `props`, error `details`) and `ErrorDetailsContract` accept
+any keys. `tests/test_shapes_validation.py` runs this on `edn:` and `ladybug-memory:` stores.
+
+The types are generated from `docs/contract/data.schema.json`, which also drives the Node
+typings. Regenerate them with `uv run scripts/gen_result_types.py python`;
+`tests/test_result_types.py` fails when `python/pim/shapes.py` is stale or an annotation names
+another type than the schema's operation table. The strict type check runs outside pytest,
+because its first run downloads pyright:
+
+```sh
+uv run crates/pim-py/scripts/check_types.py
+```
+
+It checks `tests/typecheck/typed_sample.py` (no error) and `tests/typecheck/wrong_key_sample.py`
+(an error on each marked line) with pyright in strict mode.
+
 ## Errors
 
 Errors: `pim.PimError` has `.code` / `.message` / `.details` (structured fields when available, otherwise `{}`) / `.exit_code` (the CLI's exit code) and `str()` = `[<code>] message` (codes =
@@ -260,6 +323,8 @@ input / app-spec violations, `pim.PimError` otherwise.
 | `schema/pim-model.schema.json` | **generated** JSON schema (schemars, draft 2020-12) the models are built from |
 | `scripts/build_native.py` | `maturin build` + unpack the wheel into `<target>/pim-py/site` |
 | `scripts/gen_models.py` | regenerate schema + models (datamodel-code-generator 0.86.0) |
+| `python/pim/shapes.py` | **generated** result `TypedDict`s (`uv run scripts/gen_result_types.py python`) |
+| `scripts/check_types.py` | strict pyright check of the result types |
 | `tests/` | pytest; `conftest.py` builds the extension when `pim` is not importable |
 
 ## Implementation

@@ -38,13 +38,55 @@ from __future__ import annotations
 import json
 import os
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, Literal, cast
 
 from pydantic import BaseModel, TypeAdapter
+from typing_extensions import (
+    overload,  # not typing: `get_overloads` reads these on Python 3.10
+)
 
 from . import _native
 from ._native import SCHEMA_VERSION, model_json_schema
 from .models import Edge, ExternalRef, Node
+from .shapes import (
+    ApplyResult,
+    CommandReceipt,
+    CommentRecord,
+    EdgeAddResult,
+    EdgeEnd,
+    EdgeListResult,
+    EdgeRecord,
+    EdgeRmResult,
+    EdgeView,
+    ErrorDetails,
+    ErrorDetailsCommandOutcome,
+    ErrorDetailsContract,
+    ErrorDetailsEmpty,
+    ErrorDetailsGateCommandRefused,
+    ErrorDetailsNotCurrent,
+    ErrorPython,
+    GatePendingCommand,
+    NodeListResult,
+    NodeReadinessRecord,
+    NodeRecord,
+    NodeResult,
+    PlainNodeResult,
+    ReadinessBlocker,
+    ReadinessResult,
+    ReceiptHead,
+    RefKind,
+    RefKindCustom,
+    RefRecord,
+    RefResult,
+    RequestIdentity,
+    StampRecord,
+    StatusNodeRecord,
+    StatusResult,
+    StoreIdentity,
+    StoreIdentityEdn,
+    StoreIdentityLadybug,
+    StoreIdentityOfflineJournal,
+)
 
 __all__ = [
     "CONTRACT_VERSION",
@@ -92,6 +134,45 @@ __all__ = [
     "native_identity",
     "prime",
     "status",
+    # The result types (`pim.shapes`, generated from docs/contract/data.schema.json);
+    # test_result_types checks that every one is listed.
+    "ApplyResult",
+    "CommandReceipt",
+    "CommentRecord",
+    "EdgeAddResult",
+    "EdgeEnd",
+    "EdgeListResult",
+    "EdgeRecord",
+    "EdgeRmResult",
+    "EdgeView",
+    "ErrorDetails",
+    "ErrorDetailsCommandOutcome",
+    "ErrorDetailsContract",
+    "ErrorDetailsEmpty",
+    "ErrorDetailsGateCommandRefused",
+    "ErrorDetailsNotCurrent",
+    "ErrorPython",
+    "GatePendingCommand",
+    "NodeListResult",
+    "NodeReadinessRecord",
+    "NodeRecord",
+    "NodeResult",
+    "PlainNodeResult",
+    "ReadinessBlocker",
+    "ReadinessResult",
+    "ReceiptHead",
+    "RefKind",
+    "RefKindCustom",
+    "RefRecord",
+    "RefResult",
+    "RequestIdentity",
+    "StampRecord",
+    "StatusNodeRecord",
+    "StatusResult",
+    "StoreIdentity",
+    "StoreIdentityEdn",
+    "StoreIdentityLadybug",
+    "StoreIdentityOfflineJournal",
 ]
 
 #: The generic verbs, by their snake_case `Pim` method name.
@@ -218,7 +299,7 @@ def _global_opts(
     return json.dumps(opts)
 
 
-def status() -> dict[str, Any]:
+def status() -> StatusResult:
     """`pim status`: `version` (this package's version, the crate version the wheel
     is built from) and `schema_version`. Reads no store."""
     return json.loads(_native.status())
@@ -332,23 +413,23 @@ class ReadSession:
             args["namespace"] = namespace
         return json.loads(self._inner.read(name, json.dumps(args)))
 
-    def node_show(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
-        return self._query("node_show", _merge(args, kwargs))
+    def node_show(self, args: VerbArgs | None = None, /, **kwargs: Any) -> NodeResult:
+        return cast(NodeResult, self._query("node_show", _merge(args, kwargs)))
 
-    def node_list(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
-        return self._query("node_list", _merge(args, kwargs))
+    def node_list(self, args: VerbArgs | None = None, /, **kwargs: Any) -> NodeListResult:
+        return cast(NodeListResult, self._query("node_list", _merge(args, kwargs)))
 
-    def ref_list(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
-        return self._query("ref_list", _merge(args, kwargs))
+    def ref_list(self, args: VerbArgs | None = None, /, **kwargs: Any) -> RefResult:
+        return cast(RefResult, self._query("ref_list", _merge(args, kwargs)))
 
-    def ref_show(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
-        return self._query("ref_show", _merge(args, kwargs))
+    def ref_show(self, args: VerbArgs | None = None, /, **kwargs: Any) -> RefRecord:
+        return cast(RefRecord, self._query("ref_show", _merge(args, kwargs)))
 
     def graph_mounts(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
         return self._query("graph_mounts", _merge(args, kwargs))
 
-    def readiness(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
-        return self._query("readiness", _merge(args, kwargs))
+    def readiness(self, args: VerbArgs | None = None, /, **kwargs: Any) -> ReadinessResult:
+        return cast(ReadinessResult, self._query("readiness", _merge(args, kwargs)))
 
     def guard_show(self, id: str, *, namespace: str | None = None) -> dict[str, Any]:
         return self._query("guard_show", {"id": id}, namespace)
@@ -423,7 +504,7 @@ class Pim:
         if replica is not None:
             opts["replica"] = replica
         self._inner = _native.Pim(os.fspath(store), namespace, json.dumps(opts))
-        self._last_error: dict[str, Any] | None = None
+        self._last_error: ErrorPython | None = None
 
     def _call(self, fn: Any, *args: Any) -> Any:
         """Call native handle method `fn`, recording its outcome for `last_error`."""
@@ -454,7 +535,7 @@ class Pim:
         """Capture the current EDN view. Open a new session to observe later commits."""
         return ReadSession(self._call(self._inner.read_session))
 
-    def last_command(self) -> dict[str, Any] | None:
+    def last_command(self) -> CommandReceipt | None:
         """Durable receipt of the last mutating command this handle committed on a
         journal-authority store (`status` "committed_applied", `journal_id`,
         `command_id`, `head` {sequence, id}, `request`, `event_count`), or None when
@@ -465,7 +546,7 @@ class Pim:
         text = self._inner.last_command()
         return None if text is None else json.loads(text)
 
-    def store_identity(self) -> dict[str, Any]:
+    def store_identity(self) -> StoreIdentity:
         """The open store's identity and head: `backend`, `store_id`, `journal_id`, `head`
         and `seq` (no CLI command). The head's shape follows the backend:
 
@@ -478,18 +559,60 @@ class Pim:
 
         A read: it writes nothing and issues no receipt. Like every call it clears
         `last_command()`, so read a write's receipt first."""
-        return json.loads(self._call(self._inner.store_identity))
+        return cast(StoreIdentity, json.loads(self._call(self._inner.store_identity)))
 
-    def last_error(self) -> dict[str, Any] | None:
+    def last_error(self) -> ErrorPython | None:
         """The structured error of this handle's most recent failed call, or None after
         a success: `code`, `message`, `details` and `exit_code` (the fields of the
         `PimError` the call raised; Node `lastError()` names the last one `exitCode`).
         Every call on the handle that raises `PimError` sets it, including an argument
         refused before the store is reached; the call still raises."""
-        return None if self._last_error is None else dict(self._last_error)
+        return None if self._last_error is None else self._last_error.copy()
 
-    def verb(self, name: str, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
-        """Run generic verb `name` (one of `VERBS`)."""
+    # The overloads list the typed verb names before the `str` fallback on purpose: a typed
+    # name selects its result type, every other name the fallback.
+    @overload
+    def verb(  # pyright: ignore[reportOverlappingOverload]
+        self, name: Literal["node_create", "node_show", "node_update", "node_close", "node_reopen", "node_rm"], args: VerbArgs | None = None, /, **kwargs: Any
+    ) -> NodeResult: ...
+
+    @overload
+    def verb(
+        self, name: Literal["node_list"], args: VerbArgs | None = None, /, **kwargs: Any
+    ) -> NodeListResult: ...
+
+    @overload
+    def verb(
+        self, name: Literal["edge_add"], args: VerbArgs | None = None, /, **kwargs: Any
+    ) -> EdgeAddResult: ...
+
+    @overload
+    def verb(
+        self, name: Literal["edge_rm"], args: VerbArgs | None = None, /, **kwargs: Any
+    ) -> EdgeRmResult: ...
+
+    @overload
+    def verb(
+        self, name: Literal["edge_list"], args: VerbArgs | None = None, /, **kwargs: Any
+    ) -> EdgeListResult: ...
+
+    @overload
+    def verb(
+        self, name: Literal["label_add", "label_rm", "comment"], args: VerbArgs | None = None, /, **kwargs: Any
+    ) -> PlainNodeResult: ...
+
+    @overload
+    def verb(
+        self, name: Literal["ref_add", "ref_list"], args: VerbArgs | None = None, /, **kwargs: Any
+    ) -> RefResult: ...
+
+    @overload
+    def verb(self, name: str, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]: ...
+
+    def verb(self, name: str, args: VerbArgs | None = None, /, **kwargs: Any) -> Any:
+        """Run generic verb `name` (one of `VERBS`). The verbs of the stable families return
+        their result types (`NodeResult`, `PlainNodeResult`, ...); every other verb returns
+        `dict[str, Any]`."""
         return json.loads(self._call(self._inner.verb, name, json.dumps(_merge(args, kwargs))))
 
     def batch(self, ops: list[dict[str, Any]]) -> dict[str, Any]:
@@ -519,56 +642,65 @@ class Pim:
         """Run the bound app's command `command` (template or builtin row)."""
         return json.loads(self._call(self._inner.run, command, json.dumps(dict(args or {})), by))
 
-    def builtin(self, id: str, args: CommandArgs | None = None) -> dict[str, Any]:
-        """Run builtin `id` (`readiness`, `gate.resolve`, `gate.show`) as the bound app enables it."""
+    @overload
+    def builtin(  # pyright: ignore[reportOverlappingOverload]
+        self, id: Literal["readiness"], args: CommandArgs | None = None
+    ) -> ReadinessResult: ...
+
+    @overload
+    def builtin(self, id: str, args: CommandArgs | None = None) -> dict[str, Any]: ...
+
+    def builtin(self, id: str, args: CommandArgs | None = None) -> Any:
+        """Run builtin `id` (`readiness`, `gate.resolve`, `gate.show`) as the bound app enables it.
+        `readiness` returns `ReadinessResult`; the others return `dict[str, Any]`."""
         return json.loads(self._call(self._inner.builtin, id, json.dumps(dict(args or {}))))
 
     # Generic verbs: `args` is a dict (keys = CLI long names); keyword
     # arguments are merged in with `_` -> `-`.
 
-    def node_create(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
+    def node_create(self, args: VerbArgs | None = None, /, **kwargs: Any) -> NodeResult:
         return self.verb("node_create", args, **kwargs)
 
-    def node_show(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
+    def node_show(self, args: VerbArgs | None = None, /, **kwargs: Any) -> NodeResult:
         return self.verb("node_show", args, **kwargs)
 
-    def node_update(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
+    def node_update(self, args: VerbArgs | None = None, /, **kwargs: Any) -> NodeResult:
         return self.verb("node_update", args, **kwargs)
 
-    def node_close(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
+    def node_close(self, args: VerbArgs | None = None, /, **kwargs: Any) -> NodeResult:
         return self.verb("node_close", args, **kwargs)
 
-    def node_reopen(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
+    def node_reopen(self, args: VerbArgs | None = None, /, **kwargs: Any) -> NodeResult:
         return self.verb("node_reopen", args, **kwargs)
 
-    def node_rm(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
+    def node_rm(self, args: VerbArgs | None = None, /, **kwargs: Any) -> NodeResult:
         return self.verb("node_rm", args, **kwargs)
 
-    def node_list(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
+    def node_list(self, args: VerbArgs | None = None, /, **kwargs: Any) -> NodeListResult:
         return self.verb("node_list", args, **kwargs)
 
-    def edge_add(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
+    def edge_add(self, args: VerbArgs | None = None, /, **kwargs: Any) -> EdgeAddResult:
         return self.verb("edge_add", args, **kwargs)
 
-    def edge_rm(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
+    def edge_rm(self, args: VerbArgs | None = None, /, **kwargs: Any) -> EdgeRmResult:
         return self.verb("edge_rm", args, **kwargs)
 
-    def edge_list(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
+    def edge_list(self, args: VerbArgs | None = None, /, **kwargs: Any) -> EdgeListResult:
         return self.verb("edge_list", args, **kwargs)
 
-    def label_add(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
+    def label_add(self, args: VerbArgs | None = None, /, **kwargs: Any) -> PlainNodeResult:
         return self.verb("label_add", args, **kwargs)
 
-    def label_rm(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
+    def label_rm(self, args: VerbArgs | None = None, /, **kwargs: Any) -> PlainNodeResult:
         return self.verb("label_rm", args, **kwargs)
 
-    def comment(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
+    def comment(self, args: VerbArgs | None = None, /, **kwargs: Any) -> PlainNodeResult:
         return self.verb("comment", args, **kwargs)
 
-    def ref_add(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
+    def ref_add(self, args: VerbArgs | None = None, /, **kwargs: Any) -> RefResult:
         return self.verb("ref_add", args, **kwargs)
 
-    def ref_list(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
+    def ref_list(self, args: VerbArgs | None = None, /, **kwargs: Any) -> RefResult:
         return self.verb("ref_list", args, **kwargs)
 
     def app_bind(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
@@ -611,9 +743,9 @@ class Pim:
         """`pim namespace default [NS]`: keys `ns` (omit to report the default), `by`."""
         return self._op(self._inner.namespace_default, args, kwargs)
 
-    def ref_rm(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
+    def ref_rm(self, args: VerbArgs | None = None, /, **kwargs: Any) -> RefResult:
         """`pim ref rm NODE REFERENCE`: keys `node`, `reference`, `by`."""
-        return self._op(self._inner.ref_rm, args, kwargs)
+        return cast(RefResult, self._op(self._inner.ref_rm, args, kwargs))
 
     def run_complete(
         self,

@@ -8,6 +8,7 @@
 One input, one subcommand per output:
 
     uv run scripts/gen_result_types.py typescript           # write crates/pim-node/dts-header.d.ts
+    uv run scripts/gen_result_types.py python               # write crates/pim-py/python/pim/shapes.py
     uv run scripts/gen_result_types.py typescript --check   # fail if the committed file is stale
 
 The TypeScript output is the napi `dtsHeaderFile` of crates/pim-node: `napi build` puts it at
@@ -17,6 +18,15 @@ a definition marked `x-binding` for another binding is left out) and, for each c
 is typed for one argument value only (`builtin` with `id` `readiness`, `verb` with a verb
 name), an overload merged into the generated class; every other argument value keeps the
 class's own `any` signature.
+
+The Python output is the module `pim.shapes`: a `TypedDict` per object definition the Python
+binding returns (keys the schema does not require are `NotRequired`), `Literal` for enums and
+constants, unions for `oneOf` and null, and `dict[str, Any]` only for the open maps. A
+definition with a key that is not a Python identifier (the edge key `from`) uses the
+functional `TypedDict` form. `TypedDict` and `NotRequired` come from `typing_extensions`
+(Python 3.10, and pydantic validation of a `TypedDict` before 3.12). Each `TypedDict` carries
+`__pydantic_config__` with `extra` "forbid", or "allow" where the schema leaves the object
+open, so `pydantic.TypeAdapter` refuses keys the schema does not list.
 
 The schema subset is `type`, `properties`, `required`, `additionalProperties`, `items`,
 `enum`, `const`, `oneOf`, `$ref` and null as a type, plus `description`, `x-binding` and
@@ -30,15 +40,19 @@ from __future__ import annotations
 
 import argparse
 import json
+import keyword
 import re
 import sys
+import textwrap
 from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMA = ROOT / "docs" / "contract" / "data.schema.json"
 TS_OUT = ROOT / "crates" / "pim-node" / "dts-header.d.ts"
+PY_OUT = ROOT / "crates" / "pim-py" / "python" / "pim" / "shapes.py"
 REGENERATE = "uv run scripts/gen_result_types.py typescript"
+PY_REGENERATE = "uv run scripts/gen_result_types.py python"
 
 TOP_KEYS = {"$schema", "$id", "title", "description", "x-operations", "x-untyped", "$defs"}
 KEYWORDS = {"type", "properties", "required", "additionalProperties", "items", "enum", "const", "oneOf", "$ref"}
@@ -53,7 +67,7 @@ NODE_REST_PARAMS = {
     "Pim.verb": "args?: Record<string, unknown>",
 }
 
-#: The binding every generated output is for.
+#: The binding the TypeScript output is for.
 BINDING = "node"
 
 
@@ -198,8 +212,33 @@ class TypeScript:
         return lines
 
 
-def _forms(schema: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
-    return [(op, form) for op, row in schema["x-operations"].items() for form in row[BINDING]]
+def _forms(schema: dict[str, Any], binding: str = BINDING) -> list[tuple[str, dict[str, Any]]]:
+    return [(op, form) for op, row in schema["x-operations"].items() for form in row[binding]]
+
+
+def _reachable(schema: dict[str, Any], binding: str) -> set[str]:
+    """The definitions `binding` returns, and everything they name."""
+    unknown = set(schema) - TOP_KEYS
+    if unknown:
+        raise SchemaError(f"top level: unsupported keys {sorted(unknown)}")
+    defs: dict[str, Any] = schema["$defs"]
+    ts = TypeScript(defs)
+    wanted: set[str] = set()
+    todo = [form["definition"] for _op, form in _forms(schema, binding)]
+    while todo:
+        name = todo.pop()
+        if name in wanted:
+            continue
+        if name not in defs:
+            raise SchemaError(f"x-operations names an unknown definition {name!r}")
+        marked = defs[name].get("x-binding")
+        if marked not in (None, binding):
+            raise SchemaError(f"{name} is marked for {marked} but a {binding} call form reaches it")
+        wanted.add(name)
+        found: set[str] = set()
+        ts.refs(defs[name], name, found)
+        todo += sorted(found)
+    return wanted
 
 
 def _return_type(form: dict[str, Any]) -> str:
@@ -212,28 +251,9 @@ def _return_type(form: dict[str, Any]) -> str:
 
 
 def typescript(schema: dict[str, Any]) -> str:
-    unknown = set(schema) - TOP_KEYS
-    if unknown:
-        raise SchemaError(f"top level: unsupported keys {sorted(unknown)}")
+    wanted = _reachable(schema, BINDING)
     defs: dict[str, Any] = schema["$defs"]
     ts = TypeScript(defs)
-
-    # The definitions the Node binding returns, and everything they name.
-    wanted: set[str] = set()
-    todo = [form["definition"] for _op, form in _forms(schema)]
-    while todo:
-        name = todo.pop()
-        if name in wanted:
-            continue
-        if name not in defs:
-            raise SchemaError(f"x-operations names an unknown definition {name!r}")
-        marked = defs[name].get("x-binding")
-        if marked not in (None, BINDING):
-            raise SchemaError(f"{name} is marked for {marked} but a {BINDING} call form reaches it")
-        wanted.add(name)
-        found: set[str] = set()
-        ts.refs(defs[name], name, found)
-        todo += sorted(found)
 
     out = ["/* auto-generated by NAPI-RS */", "/* eslint-disable */", ""]
     out += [
@@ -274,16 +294,190 @@ def typescript(schema: dict[str, Any]) -> str:
     return "\n".join(out)
 
 
+PY_SCALARS = {"string": "str", "integer": "int", "number": "float", "boolean": "bool", "null": "None"}
+
+
+def _py_literal(value: Any, path: str) -> str:
+    if isinstance(value, str) or (isinstance(value, int) and not isinstance(value, bool)):
+        return json.dumps(value)
+    raise SchemaError(f"{path}: unsupported literal {value!r}")
+
+
+def _camel(key: str) -> str:
+    return "".join(part[:1].upper() + part[1:] for part in re.split(r"[^A-Za-z0-9]+", key) if part)
+
+
+def _py_doc(text: str, indent: str) -> list[str]:
+    if '"""' in text:
+        raise SchemaError(f'description contains \'"""\': {text[:60]!r}')
+    text = text.replace("\\", "\\\\")
+    wrapped = textwrap.wrap(text, width=96 - len(indent), break_long_words=False, break_on_hyphens=False)
+    if len(wrapped) == 1:
+        return [f'{indent}"""{wrapped[0]}"""']
+    return [f'{indent}"""{wrapped[0]}', *[f"{indent}{line}" for line in wrapped[1:]], f'{indent}"""']
+
+
+def _py_comment(text: str) -> list[str]:
+    return [f"# {line}" for line in textwrap.wrap(text, width=94, break_long_words=False, break_on_hyphens=False)]
+
+
+class Python:
+    """Python source for the definitions: `TypedDict`s, aliases and their order."""
+
+    def __init__(self, defs: dict[str, Any]) -> None:
+        self.defs = defs
+        #: Emitted blocks by name, and the names in dependency order.
+        self.blocks: dict[str, list[str]] = {}
+        self.order: list[str] = []
+        #: The pydantic `extra` setting of each emitted `TypedDict`.
+        self.extra: dict[str, str] = {}
+        self._visiting: set[str] = set()
+
+    def emit(self, name: str) -> None:
+        """Emit definition `name` after every definition it names."""
+        if name in self.blocks:
+            return
+        if name in self._visiting:
+            raise SchemaError(f"{name}: a recursive definition is not supported")
+        self._visiting.add(name)
+        schema = self.defs[name]
+        _check_keys(schema, name)
+        doc = schema.get("description", "")
+        if "x-variants" in schema:
+            names = ", ".join(f"`{v['definition']}`" for v in schema["x-variants"])
+            doc += f" Named variants a caller can narrow to by their discriminator key: {names}."
+            for v in schema["x-variants"]:
+                self.emit(v["definition"])
+        is_object = schema.get("type") == "object" and "oneOf" not in schema and "$ref" not in schema
+        if is_object and (schema.get("properties") or not _is_open(schema, name)):
+            block = self.typed_dict(name, schema, doc)
+        else:
+            block = [*_py_comment(doc), f"{name} = {self.type_of(schema, name, name)}"]
+        self._visiting.discard(name)
+        self.blocks[name] = block
+        self.order.append(name)
+
+    def typed_dict(self, name: str, schema: dict[str, Any], doc: str) -> list[str]:
+        props = schema.get("properties", {})
+        required = schema.get("required", [])
+        missing = set(required) - set(props)
+        if missing:
+            raise SchemaError(f"{name}: required keys without a property: {sorted(missing)}")
+        fields = []
+        for key, prop in props.items():
+            t = self.type_of(prop, f"{name}.{key}", name + _camel(key))
+            fields.append((key, t if key in required else f"NotRequired[{t}]"))
+        self.extra[name] = "allow" if _is_open(schema, name) else "forbid"
+        functional = any(not key.isidentifier() or keyword.iskeyword(key) for key, _t in fields)
+        if functional:
+            lines = [*_py_comment(doc), f'{name} = TypedDict("{name}", {{']
+            lines += [f"    {json.dumps(key)}: {t}," for key, t in fields]
+            return [*lines, "})"]
+        lines = [f"class {name}(TypedDict):", *_py_doc(doc, "    ")] if doc else [f"class {name}(TypedDict):"]
+        lines += [f"    {key}: {t}" for key, t in fields]
+        if not fields and not doc:
+            lines.append("    pass")
+        return lines
+
+    def type_of(self, schema: dict[str, Any], path: str, inline_name: str) -> str:
+        """The Python type of an inline schema; an inline closed object becomes `inline_name`."""
+        _check_keys(schema, path)
+        if "$ref" in schema:
+            if set(schema) - {"$ref", "description"}:
+                raise SchemaError(f"{path}: $ref with sibling keywords")
+            ref = _ref_name(schema["$ref"], self.defs, path)
+            self.emit(ref)
+            return ref
+        if "oneOf" in schema:
+            if set(schema) - {"oneOf", "description"}:
+                raise SchemaError(f"{path}: oneOf with sibling keywords")
+            alts = []
+            for i, alt in enumerate(schema["oneOf"]):
+                keys = "".join(_camel(k) for k in alt.get("properties", {})) or str(i)
+                alts.append(self.type_of(alt, f"{path}|{i}", inline_name + keys))
+            return " | ".join(alts)
+        if "type" not in schema:
+            raise SchemaError(f"{path}: a schema without type, $ref or oneOf")
+        names = schema["type"] if isinstance(schema["type"], list) else [schema["type"]]
+        return " | ".join(self._one_type(schema, n, path, inline_name) for n in names)
+
+    def _one_type(self, schema: dict[str, Any], name: str, path: str, inline_name: str) -> str:
+        if name in PY_SCALARS:
+            if "const" in schema:
+                return f"Literal[{_py_literal(schema['const'], path)}]"
+            if "enum" in schema:
+                return f"Literal[{', '.join(_py_literal(v, path) for v in schema['enum'])}]"
+            return PY_SCALARS[name]
+        if name == "array":
+            if "items" not in schema:
+                raise SchemaError(f"{path}: an array without items")
+            return f"list[{self.type_of(schema['items'], f'{path}[]', inline_name)}]"
+        if name == "object":
+            if not schema.get("properties") and _is_open(schema, path):
+                return "dict[str, Any]"
+            if inline_name in self.defs or inline_name in self.blocks:
+                raise SchemaError(f"{path}: inline object name {inline_name} is already taken")
+            self.blocks[inline_name] = self.typed_dict(inline_name, schema, schema.get("description", ""))
+            self.order.append(inline_name)
+            return inline_name
+        raise SchemaError(f"{path}: unsupported type {name!r}")
+
+
+def python(schema: dict[str, Any]) -> str:
+    wanted = _reachable(schema, "python")
+    defs: dict[str, Any] = schema["$defs"]
+    py = Python(defs)
+    for name in defs:
+        if name in wanted:
+            py.emit(name)
+    out = [
+        '"""Result types of the stable operation families of the Python binding (issue #11).',
+        "",
+        "Generated from docs/contract/data.schema.json by scripts/gen_result_types.py",
+        f"(`{PY_REGENERATE}`). Do not edit by hand.",
+        "",
+        "The binding returns plain dicts; these types describe them for a type checker. To validate",
+        "a result, use `pydantic.TypeAdapter(NodeResult).validate_python(value)`: each `TypedDict`",
+        "sets `__pydantic_config__` so keys the schema does not list are refused, except in the",
+        "open maps and the `contract_code` error details.",
+        "",
+        "Author: James Dixson (dixson3). License: MIT.",
+        '"""',
+        "",
+        "from typing import Any, Literal",
+        "",
+        "from typing_extensions import NotRequired, TypedDict",
+        "",
+        "__all__ = [",
+        *[f'    "{name}",' for name in py.order],
+        "]",
+        "",
+    ]
+    for name in py.order:
+        out += ["", *py.blocks[name], ""]
+    out += ["", "# pydantic reads `__pydantic_config__` from each TypedDict, nested ones included."]
+    for extra in ("forbid", "allow"):
+        names = [n for n in py.order if py.extra.get(n) == extra]
+        if names:
+            out += ["for _shape in (", *[f"    {n}," for n in names], "):"]
+            out.append(f'    setattr(_shape, "__pydantic_config__", {{"extra": "{extra}"}})')
+    out.append("del _shape")
+    return "\n".join(out) + "\n"
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Generate binding result types from the data schema.")
     sub = parser.add_subparsers(dest="output", required=True)
     ts = sub.add_parser("typescript", help=f"the Node dtsHeaderFile ({TS_OUT.relative_to(ROOT)})")
     ts.add_argument("--out", type=Path, default=TS_OUT)
     ts.add_argument("--check", action="store_true", help="fail if the file differs from the generated text")
+    py = sub.add_parser("python", help=f"the Python TypedDict module ({PY_OUT.relative_to(ROOT)})")
+    py.add_argument("--out", type=Path, default=PY_OUT)
+    py.add_argument("--check", action="store_true", help="fail if the file differs from the generated text")
     args = parser.parse_args(argv)
     try:
         schema = json.loads(SCHEMA.read_text())
-        text = typescript(schema)
+        text = typescript(schema) if args.output == "typescript" else python(schema)
     except (OSError, json.JSONDecodeError) as e:
         print(f"gen_result_types: cannot read {SCHEMA}: {e}", file=sys.stderr)
         return 2
@@ -293,8 +487,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.check:
         current = args.out.read_text() if args.out.exists() else None
         if current != text:
-            print(f"{args.out} is not current: run `{REGENERATE}`, then "
-                  "`npm --prefix crates/pim-node run build:debug`", file=sys.stderr)
+            if args.output == "typescript":
+                hint = f"`{REGENERATE}`, then `npm --prefix crates/pim-node run build:debug`"
+            else:
+                hint = f"`{PY_REGENERATE}`"
+            print(f"{args.out} is not current: run {hint}", file=sys.stderr)
             return 1
         return 0
     args.out.write_text(text)

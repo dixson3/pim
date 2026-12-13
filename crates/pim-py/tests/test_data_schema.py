@@ -557,8 +557,8 @@ def _python_public() -> set[str]:
             if not name.startswith("_") and (inspect.isfunction(member) or isinstance(member, property)):
                 out.add(f"{cls.__name__}.{name}")
     for name in pim.__all__:
-        obj = getattr(pim, name)
-        if callable(obj) and not inspect.isclass(obj):
+        # Functions only: `__all__` also exports the result types, some of them aliases.
+        if inspect.isroutine(getattr(pim, name)):
             out.add(name)
     return out
 
