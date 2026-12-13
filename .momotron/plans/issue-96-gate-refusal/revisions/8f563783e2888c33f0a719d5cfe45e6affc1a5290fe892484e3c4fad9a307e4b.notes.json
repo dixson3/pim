@@ -1,0 +1,117 @@
+{
+ "notes": [
+  {
+   "id": "g1-r3-red-team-1",
+   "role": "red-team",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "refuse",
+   "text": "A third field-by-field `StoreLocator` literal exists outside the listed scope: crates/pim-regression/src/adapter.rs:98-108 (no `..Default::default()`). The plan names only `Pim::open` (crates/pim-embed/src/verbs.rs:343) and `pim_embed::doc` (doc.rs:412). After the new field is added, pim-regression does not compile, so the task's own `cargo clippy --workspace --all-targets` fails until that literal gains the field. All other `StoreLocator {` / `GlobalArgs {` literals in the workspace use a `..` spread. The executor resolves this from the compile error; suggested plan text: add crates/pim-regression/src/adapter.rs to the scope sentence."
+  },
+  {
+   "id": "g1-r3-red-team-2",
+   "role": "red-team",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "refuse",
+   "text": "Test (1) asks that a refused `run` leave 'the journal's command count' unchanged on a `ladybug-memory:` store as well as on `edn:`. A command count is readable for an EDN file (crates/pim-cli/tests/edn_cli.rs:80 `commands(path)`), but pim-embed exposes no command count for a memory store, and `last_command()` receipts exist only on journal-authority stores. The executor needs a substitute for the memory store (for example the gate node's state and `recorded` results unchanged, or the event list unchanged) and should state which one was used."
+  },
+  {
+   "id": "g1-r3-red-team-3",
+   "role": "red-team",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "refuse",
+   "text": "The shape of the implicit path's not-run field is unspecified (condition names only, or name plus command text and working directory), and the next two tasks learn it only from `git log main..HEAD`. Issue #96 asks that a refusal carry enough detail for a human approval prompt; on the implicit path the call succeeds, so that field is the only place the harness sees the command. Recommend each entry carry the same per-condition detail as the explicit refusal, selected with `run_commands`' own filter (crates/pim-core/src/gate.rs:855-861: not already passing with exit code 0) and not `has_open_commands`' `!satisfied` test (gate_resolve.rs:206-212). The first task's result should state the field name and shape."
+  },
+  {
+   "id": "g1-r3-red-team-4",
+   "role": "red-team",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "refuse",
+   "text": "Two statements of fact are loose. (a) 'No `pim_core::Error` variant carries structured details today' is not accurate: `Error::CommandOutcome(Box<CommandOutcome>)` and `Error::NotCurrent { journal, applied }` carry structured data that crates/pim-app/src/envelope.rs:147-157 turns into details. The conclusion (add a variant and an envelope arm) still holds, and `CommandOutcome` is the pattern to follow. (b) 'Today's earlier answers ... `run` together with `reject` (`invalid_args`)' is enforced only at argument collection (`conflicts_with` on the `reject` switch, gate_resolve.rs:77-81), which runs before `gate_resolve::run`; a direct `gate_resolve::run` call with both set takes `Action::Run`. The order is preserved without new code as long as the policy check stays inside `gate_resolve::run`."
+  },
+  {
+   "id": "g1-r3-red-team-5",
+   "role": "red-team",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "refuse",
+   "text": "'The capability manifest may gain an entry' permits a change in CLI output: `pim capabilities` and its `sha256` would differ, while issue #96 requires CLI behavior unchanged and the task's CLI check covers only the gate tests and two help texts. The parity transcript is unaffected (docs/contract/parity.expected.json records only `contract.name`, `contract.version` and `format`), and crates/pim-py/tests/test_parity.py:173-184 compares the Python manifest with the CLI's, so both stay equal. If the executor adds an entry, the result should report it as a CLI output change; not adding one keeps the criterion strictly true."
+  },
+  {
+   "id": "g1-r3-red-team-6",
+   "role": "red-team",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "bindings",
+   "text": "The plan has the first task correct the `OpenOpts::cwd` doc comment (crates/pim-embed/src/verbs.rs:76-78), but the same false claim that `cwd` applies to gate commands appears in the napi `OpenOptions.cwd` comment (crates/pim-node/src/binding.rs:117), which the first task may not touch and which is copied into the regenerated index.d.ts, and in crates/pim-app/src/context.rs:32, the `Context::in_memory` doc (context.rs:96-100) and crates/pim-app/src/document.rs:168. The bindings task should correct binding.rs:117 before regenerating index.d.ts; the pim-app comments belong to the first task. Scope note: the Python option needs no change in crates/pim-py/src/lib.rs or `_native.pyi`, because options travel as JSON to `OpenOpts::from_value` (lib.rs:262-263); only python/pim/__init__.py:275-297 changes."
+  },
+  {
+   "id": "g1-r3-red-team-7",
+   "role": "red-team",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "record",
+   "text": "The ADR text is to call this 'a behavior change for Node and Python callers'. It is also one for Rust callers of `pim_embed::Pim::open` and of `Pim::open_global` with a `GlobalArgs` that sets no policy, and for direct pim-app users of `Context` and `document::Instance::run_command` / `run_builtin` (crates/pim-app/src/document.rs:495-511), all of which executed gate commands before and refuse after. The ADR and the pim-embed README should say so. The issue-#96 evidence for 'never spawns a process' can cite that `ShellRunner` is constructed only at gate_resolve.rs:164, which the first task's tests cover on `edn:` and `ladybug-memory:`."
+  },
+  {
+   "id": "g1-r3-review-1",
+   "role": "review",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "refuse",
+   "text": "The plan lists `Pim::open` and `pim_embed::doc` as the locators built field by field (crates/pim-embed/src/verbs.rs:343, crates/pim-embed/src/doc.rs:412). A third one exists outside the task's stated scope: `locator()` in crates/pim-regression/src/adapter.rs:97-108 builds a `StoreLocator` with every field and no `..Default::default()`. Adding the policy field breaks it (E0063), and the task's own `cargo clippy --workspace --all-targets -- -D warnings` compiles that crate, so the executor must add the field there with the default (refuse) policy. pim-regression runs no gate command, so the default is correct. Every other `GlobalArgs`/`StoreLocator` literal in the workspace uses a struct-update spread, and pim-py decodes options with `OpenOpts::from_value` (crates/pim-py/src/lib.rs:263), so it compiles unchanged. Optional plan fix: name adapter.rs:98 beside the other two."
+  },
+  {
+   "id": "g1-r3-review-2",
+   "role": "review",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "refuse",
+   "text": "Ordering of today's earlier answers: `run` with `reject` is refused in the argument layer before the builtin runs (`conflicts_with`, crates/pim-app/src/args.rs:159), so it already precedes any refusal. The others are produced inside `gate::run_commands`: `open_gate` (private, crates/pim-core/src/gate.rs:648-661: not_found, not a gate, already resolved) and the condition lookup (gate.rs:839-850: unknown condition, non-command condition). To refuse after them without spawning, the executor needs a public helper in gate.rs that performs those checks and returns the command conditions that would run (the filter at gate.rs:853-861); gate.rs is in scope and the signature of `run_commands` stays as it is. The statement that `condition` naming an already passed command condition still runs it is true (gate.rs:838-851 applies no pass filter)."
+  },
+  {
+   "id": "g1-r3-review-3",
+   "role": "review",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "refuse",
+   "text": "Two statements of fact are looser than the code. (a) 'No `pim_core::Error` variant carries structured details today': `CommandOutcome` and `NotCurrent` do, and `error_details` already has arms for them (crates/pim-app/src/envelope.rs:147-157); the instruction that follows (add a variant and an arm) is correct, and those arms are the model to copy. A new error code would also need an arm in `exit_code_for` (envelope.rs:178) and in the `ERROR_CODES` test list, which is a reason to prefer an existing code. (b) 'the gate (id and alias when it has one)': a node in a store has no alias; aliases exist only in the document layer (crates/pim-app/src/document/ops.rs:193), so on a store handle the refusal carries the id alone."
+  },
+  {
+   "id": "g1-r3-review-4",
+   "role": "review",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "refuse",
+   "text": "Test mechanics the executor has to choose. (a) `pim resolve --help` only exists where the working directory resolves to a store bound to the issue app, because app commands are added from the bound spec (crates/pim-cli/src/main.rs:324-335); capture it in a temporary directory after `pim init --app issue`, before and after the change. (b) 'the journal's command count' has no accessor of that name in pim-embed; `ReadSession::cursor()` (crates/pim-embed/src/verbs.rs:222) or the context reached through `Pim::call` (verbs.rs:450) gives the journal position, and on an `edn:` store the file bytes can be compared. (c) `Pim: Send` is already asserted at crates/pim-embed/src/verbs.rs:669; keep that assertion compiling with the runner held as `Arc<dyn CommandRunner + Send + Sync>`."
+  },
+  {
+   "id": "g1-r3-review-5",
+   "role": "review",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "refuse",
+   "text": "Existing tests that execute a gate command through a context or handle, by search: `builtin_envelope_gate_resolve` (crates/pim-app/src/builtins/mod.rs:485, locator built at mod.rs:389), `app_verbs_gate_resolve_run_switch` (crates/pim-node/tests/app_verbs.rs:176, opened through the shared `open` helper at app_verbs.rs:14) and Python `test_builtin_gate_resolve_run` (crates/pim-py/tests/test_verbs.py:156). No others were found: crates/pim-app/tests/short_node_ids.rs:344 and query_app_contract.rs:223,353 call `gate_resolve::run` on gates with a human condition, scripts/binding-parity.sh resolves a human condition, the Node `.cjs` tests and pim-regression run no gate command, and crates/pim-core/tests/gate.rs calls `gate::run_commands` directly, below the policy. The comment that `cwd` serves gate commands also appears at crates/pim-app/src/context.rs:33 and :96; only the `OpenOpts` comment is required to change."
+  },
+  {
+   "id": "g1-r3-review-6",
+   "role": "review",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "bindings",
+   "text": "The Python option needs a change only in crates/pim-py/python/pim/__init__.py: the wrapper serializes its keyword arguments to JSON (`__init__.py:275-297`) and the native class decodes them with `OpenOpts::from_value` (crates/pim-py/src/lib.rs:263), which already refuses unknown keys; `_native.pyi:38` takes `opts_json` and needs no new parameter. The scope lists lib.rs and `_native.pyi`; expect at most documentation changes there. For the read-session assertion: `ReadSession` has no `run` or `builtin` method in Node (crates/pim-node/src/binding.rs, `impl ReadSession`) or Python (`__init__.py:200-261`), and pim-embed already tests that a command row named `run` bound to `gate.resolve` is rejected by a read session (crates/pim-embed/tests/edn_facade.rs:66-79), so the assertion is the absence of those methods or that rejection. The napi `OpenOptions` doc comment at binding.rs:117 (generated into index.d.ts:210) says `cwd` serves gate commands; correct it when regenerating. The `run` with `reject` assertion in `test_builtin_gate_resolve_run` stays `invalid_args` on a refusing handle, consistent with the refuse task's ordering rule."
+  },
+  {
+   "id": "g1-r3-review-7",
+   "role": "review",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "record",
+   "text": "Verified against the checkout: the sentence to amend is in docs/adr/0010-client-interfaces.md:11; crates/pim-embed/README.md is the crate documentation (`#![doc = include_str!(\"../README.md\")]`, crates/pim-embed/src/lib.rs:3), so its fenced `rust` blocks are doc tests; `--check`, `--check-issues` and `--record-issues` exist in scripts/build-overview.py:415-418; docs/overview/baseline.json has `revision` and `impact`; the two-commit order matches docs/overview/README.md steps 2 and 4; a local `main` branch exists for `git merge-base main HEAD`. `git log main..HEAD` also lists four plan-authoring commits (3c58c63, 0c9caf9, 77da2df, 95682fd) before the task commits; the option names and refusal shape are in the later ones."
+  }
+ ],
+ "subject": "8f563783e2888c33f0a719d5cfe45e6affc1a5290fe892484e3c4fad9a307e4b"
+}

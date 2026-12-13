@@ -27,8 +27,10 @@ def ladybug_store(tmp_path: Path) -> str:
     return f"ladybug:{tmp_path / 'pim.store'}"
 
 
-def open_pim(store: str, ns: str = "work", *, create: bool = True, cwd: Path | None = None) -> Pim:
-    return Pim(store, ns, actor="tester", create=create, cwd=cwd)
+def open_pim(
+    store: str, ns: str = "work", *, create: bool = True, cwd: Path | None = None, gate_commands: bool = False
+) -> Pim:
+    return Pim(store, ns, actor="tester", create=create, cwd=cwd, gate_commands=gate_commands)
 
 
 def id_of(v: dict) -> str:
@@ -154,7 +156,7 @@ def test_app_verbs_create_claim_ready_close(tmp_path: Path, store_fn) -> None:
 
 
 def test_builtin_gate_resolve_run(tmp_path: Path) -> None:
-    p = open_pim(memory_store(tmp_path), cwd=tmp_path)
+    p = open_pim(memory_store(tmp_path), cwd=tmp_path, gate_commands=True)
     p.init(".", "issue")
     spec = {"composition": {"mode": "all"}, "conditions": [{"id": "ok", "kind": "command", "command": "exit 0"}]}
     g = id_of(p.node_create({"kind": "gate", "prop": [f"gate={json.dumps(spec)}"], "prop-str": ["title=g"]}))
@@ -169,6 +171,69 @@ def test_builtin_gate_resolve_run(tmp_path: Path) -> None:
     assert p.builtin("gate.show", {"gate": g})["closed"] is True
     # The same builtin through the app's command row.
     assert p.run("gate", {"gate": g})["closed"] is True
+
+
+def _command_gate(p: Pim, conditions: dict[str, str]) -> str:
+    spec = {
+        "composition": {"mode": "all"},
+        "conditions": [{"id": c, "kind": "command", "command": cmd} for c, cmd in conditions.items()],
+    }
+    return id_of(p.node_create({"kind": "gate", "prop": [f"gate={json.dumps(spec)}"], "prop-str": ["title=g"]}))
+
+
+def _touch(path: Path) -> str:
+    return f"touch '{path}'"
+
+
+@pytest.mark.parametrize("store", ["ladybug-memory:", "edn:work.edn"])
+def test_gate_commands_refused_by_default(tmp_path: Path, store: str) -> None:
+    p = open_pim(store, cwd=tmp_path)
+    p.init(".", "issue")
+    a, b = tmp_path / "a", tmp_path / "b"
+    g = _command_gate(p, {"a": _touch(a), "b": _touch(b)})
+
+    # Explicit run: refused with structured details, nothing spawned.
+    with pytest.raises(PimError) as ei:
+        p.builtin("gate.resolve", {"gate": g, "run": True})
+    err = ei.value
+    assert err.code == "unsupported"
+    assert err.details["reason"] == "gate_command_refused"
+    assert err.details["gate"] == g
+    assert err.details["alias"] is None
+    assert [(c["condition"], c["command"]) for c in err.details["commands"]] == [
+        ("a", _touch(a)),
+        ("b", _touch(b)),
+    ]
+    # `run` with `reject` keeps its earlier answer.
+    with pytest.raises(PimError) as ei:
+        p.builtin("gate.resolve", {"gate": g, "run": True, "reject": True})
+    assert ei.value.code == "invalid_args"
+
+    # Implicit path: returns normally, checks the gate, runs nothing.
+    for call in (lambda: p.builtin("gate.resolve", {"gate": g}), lambda: p.run("resolve", {"gate": g})):
+        v = call()
+        assert v["recorded"] == [] and v["closed_now"] is False
+        assert [c["condition"] for c in v["commands_not_run"]] == ["a", "b"]
+    shown = p.builtin("gate.show", {"gate": g})
+    assert shown["closed"] is False
+    assert not a.exists() and not b.exists()
+
+
+def test_gate_commands_opt_in_executes(tmp_path: Path) -> None:
+    p = open_pim(memory_store(tmp_path), cwd=tmp_path, gate_commands=True)
+    p.init(".", "issue")
+    a, b = tmp_path / "a", tmp_path / "b"
+    g = _command_gate(p, {"a": _touch(a)})
+    assert p.run("resolve", {"gate": g, "run": True})["closed_now"] is True
+    h = _command_gate(p, {"b": _touch(b)})
+    v = p.builtin("gate.resolve", {"gate": h})
+    assert v["closed_now"] is True and "commands_not_run" not in v
+    assert a.exists() and b.exists()
+
+
+def test_gate_commands_option_is_typed() -> None:
+    with pytest.raises(TypeError):
+        Pim("ladybug-memory:", "work", gate_runner=object())  # type: ignore[call-arg]
 
 
 def test_builtin_enablement(tmp_path: Path) -> None:

@@ -8,6 +8,7 @@ PIM keeps those answers between agent sessions. The orchestrator uses PIM to dis
 
 ## Pick a starting point
 
+- **Explore proposed Casefile workflows.** Follow a borrower reassessment, a worktree handoff or a distributed factory task from assignment through evidence-backed closure. [Casefile use cases and implementation tracker](docs/casefile/index.md)
 - **Follow a handoff.** Start with the planner agent’s draft. See what each reviewer agent receives, what it reports and when the orchestrator waits for human approval. [Walkthrough](docs/overview/walkthrough.md)
 - **Build the calculator.** Trace an implementation issue to its test and code-review runs, then try the calculator against its requirements. [Calculator example](examples/calculator/README.md)
 - **Run a review.** Each example pairs an agent workflow with a UML activity diagram, its complete EDN definition and three executable outcomes. [Plan review](examples/review-processes/plan-review.md) · [Code review](examples/review-processes/code-review.md) · [Prosevoice](examples/review-processes/prosevoice.md)
@@ -74,6 +75,23 @@ cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
+
+Then run the binding checks, in this order:
+
+```sh
+cargo build -p pim-cli
+uv run --with maturin --with pydantic --with pytest pytest crates/pim-py/tests
+npm --prefix crates/pim-node ci
+npm --prefix crates/pim-node run build:debug
+npm --prefix crates/pim-node test
+scripts/binding-parity.sh
+```
+
+- The Python tests build the extension and its bundled owner, then exercise the Python `Pim` and `Store` API, including the parity scenario on Ladybug and EDN and comparisons with the `pim` CLI that `cargo build -p pim-cli` produces.
+- `npm ci` installs the napi-rs build tool that the Node package pins.
+- `npm run build:debug` builds the Node addon `crates/pim-node/pim.node`.
+- `npm test` runs every `.cjs` test in `crates/pim-node/tests` one file at a time. This includes the parity scenario on EDN and Ladybug, for which the test builds `pim-owner` and stages it beside a copy of the addon.
+- `scripts/binding-parity.sh` runs one fixture through the CLI, Node and Python on Ladybug stores and compares the three step by step. It runs `npm ci` and a release build of the addon itself, and leaves the release `pim.node` in place, so run it last, or run `npm run build:debug` again before `npm test`.
 
 The build without the LadybugDB engine has its own checks. Cargo unifies features across a workspace build, so each check names one package:
 

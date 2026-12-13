@@ -71,9 +71,10 @@ pim.builtin("readiness", {"explain": True})                         # registry b
 pim.node_list(open=True, limit=10)                                  # kwargs: prop_str= -> "prop-str"
 ```
 
-`Pim(store, namespace=None, *, actor=None, raw=False, cwd=None, replica=None, create=False)`
-opens a store through `pim-embed`. Every method returns the `data` dict `pim --json` prints for the same
-call; errors raise `pim.PimError(code, message)`.
+`Pim(store, namespace=None, *, actor=None, raw=False, cwd=None, replica=None, create=False,
+sidecar_log=False, compress_on_close=False, gate_commands=False)` opens a store through
+`pim-embed`. Every method returns the `data` dict `pim --json` prints for the same call; errors
+raise `pim.PimError(code, message)`.
 
 - **Generic verbs**, one snake_case method each (`pim.VERBS`): `node_create`, `node_show`,
   `node_update`, `node_close`, `node_reopen`, `node_rm`, `node_list`, `edge_add`, `edge_rm`,
@@ -89,8 +90,46 @@ call; errors raise `pim.PimError(code, message)`.
   absent = false (unless a row default pins it).
 - The handle re-resolves namespace and app per call, so `init` / `app_bind` on an open handle take
   effect on the next call.
-- CLI-only, no method: `prime`, `status`, `app import` / `export` /
-  `list` / `unbind`, `namespace create` / `default`, `ref rm`.
+- **Store and app administration** on the handle: `app_import`, `app_export`, `app_list`,
+  `app_unbind`, `namespace_create`, `namespace_default` and `ref_rm`, taking the CLI's argument
+  names as a dict or keyword arguments (`app_import(file="app.toml")`). The CLI creates a missing
+  store for `app import` and `namespace create` / `default`; open the handle with `create=True`
+  instead.
+- **Module functions** that open the store themselves: `status()`, `prime(...)`,
+  `graph_export(file_dsn, ...)`, `graph_import(file_dsn, ...)` and `graph_fork(file_dsn, ...)`,
+  with the CLI's global options as keywords (`store`, `namespace`, `app`, `replica`, `raw`,
+  `sidecar_log`, `compress_on_close`, `actor`, `cwd`). A `ladybug:` store starts the bundled
+  owner as `Pim` does. As in the CLI, `sidecar_log` changes only `graph_import` and `graph_fork`
+  into an `edn:` store (the new store records `:log :sidecar`), and `compress_on_close`
+  compresses the selected `edn:` store after a successful call. `status` and `prime`
+  report this package's version. Failures raise `PimError`.
+- **`last_error()`** returns `{"code", "message", "details", "exit_code"}` for the handle's last
+  failed call, or None after a success; the call still raises `PimError`. An argument the
+  binding refuses before the call is recorded too and clears `last_command()`, as every call
+  does. A Python type error raised before the call, such as a value `json.dumps` cannot serialize
+  or a missing keyword argument, is a `TypeError`: it changes neither `last_error()` nor
+  `last_command()`.
+- **`store_identity()`** returns `backend`, `store_id`, `journal_id`, `head` and `seq` for the open
+  store and has no CLI command. On `edn:` `head` is the chain's hash string and `seq` the last
+  committed command's number, as in `read_session().cursor`; on `ladybug:` and `ladybug-memory:`
+  `head` is `{"sequence", "id"}`, as in `last_command()`. It writes nothing and, like every call,
+  clears `last_command()`.
+- CLI-only, no method: the `owner` subcommands.
+
+## Gate commands
+
+A gate can hold `command` conditions, which `gate.resolve` executes. A `Pim` executes them only when it is constructed with `gate_commands=True`, which runs them with the shell (`sh -c`), as the `pim` CLI does. The default is `False`. Before this option existed, every `Pim` executed gate commands; now a handle constructed without it never spawns one:
+
+```python
+client = Pim("edn:work.edn", "work", cwd=cwd, gate_commands=True)
+```
+
+On a handle without the option, `builtin("gate.resolve", ...)` and `run("resolve", ...)` behave as follows:
+
+- With `run=True`, the call raises `PimError` with code `unsupported` when at least one command condition would run. It writes nothing. `err.details["reason"]` is `"gate_command_refused"`, `err.details["gate"]` is the gate's id, `err.details["alias"]` is its alias or `None`, and `err.details["commands"]` lists `{"condition", "command", "cwd"}` for each command that would have run.
+- Without `run`, when the call has nothing this actor can report by hand and a command condition is open, the call returns normally. This also applies when the gate has another approver's pending condition or a timer that has not expired. It re-checks the gate, so a timer can still close it, and the returned data has `commands_not_run`, with the same entries.
+
+Earlier errors (an unknown gate or condition, a resolved gate, `run` with `reject`) are reported first, as before. A gate command runs in the process's working directory unless `gate.resolve` gets a `cwd` argument; the `cwd` option does not apply to it. An unknown keyword argument is a `TypeError`. A `ReadSession` has no `run` or `builtin` method, so it cannot reach `gate.resolve`.
 
 ## Reading one committed EDN view
 

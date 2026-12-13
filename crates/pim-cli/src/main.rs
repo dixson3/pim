@@ -310,6 +310,7 @@ fn main() -> ExitCode {
     let (mut global, sub) = appcli::prescan(&raw[1..]);
     global.actor = front::env_actor();
     global.owner = owner_command();
+    global.gate_commands = pim_embed::GateCommandPolicy::Shell;
     if global.compress_on_close {
         let _ = COMPRESS_ON_CLOSE.set(global.clone());
     }
@@ -384,6 +385,7 @@ fn main() -> ExitCode {
     };
     cli.global.actor = front::env_actor();
     cli.global.owner = owner_command();
+    cli.global.gate_commands = pim_embed::GateCommandPolicy::Shell;
     if let Command::Owner(cmd) = &cli.command {
         return owner(cmd, cli.json);
     }

@@ -51,4 +51,4 @@ pub mod store;
 
 pub use args::{ArgDef, collect_args, from_value};
 pub use context::{Context, clear_last_receipt, open, take_last_receipt};
-pub use store::{OpenMode, StoreLocator};
+pub use store::{GateCommandPolicy, OpenMode, StoreLocator};

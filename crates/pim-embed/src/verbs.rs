@@ -32,10 +32,12 @@ use std::path::{Path, PathBuf};
 
 use pim_app::init::InitArgs;
 use pim_app::store::{self, GlobalArgs, StoreUri};
-use pim_app::{Context, OpenMode, StoreLocator, from_value};
+use pim_app::{Context, GateCommandPolicy, OpenMode, StoreLocator, from_value};
+use pim_core::gate::CommandRunner;
 use pim_core::{Error, Result};
 use serde::Deserialize;
 use serde_json::Value;
+use std::sync::Arc;
 
 /// The generic verbs a binding exposes, by their snake_case facade name
 /// (napi methods are the camelCase form: `node_create` -> `nodeCreate`).
@@ -73,8 +75,10 @@ pub struct OpenOpts {
     pub actor: Option<String>,
     /// Bypass AppSpec validation; the actor is recorded as `raw:<actor>`.
     pub raw: bool,
-    /// Working directory (discovery, relative paths, gate commands);
-    /// default: the process's current directory.
+    /// Working directory for store discovery and relative paths; default:
+    /// the process's current directory. Gate commands do not use it: they
+    /// run in the `gate.resolve` `cwd` argument when given, otherwise in
+    /// the process's working directory.
     pub cwd: Option<PathBuf>,
     /// Replica id stamped on new iotas (default: `.pim/pim.json`, else `local`).
     pub replica: Option<String>,
@@ -83,6 +87,15 @@ pub struct OpenOpts {
     pub create: bool,
     pub sidecar_log: bool,
     pub compress_on_close: bool,
+    /// Allow `gate.resolve` to execute gate command conditions with the
+    /// shell (`sh -c`), as the CLI does. Default `false`: the handle never
+    /// spawns a gate command (see [`GateCommandPolicy`]).
+    pub gate_commands: bool,
+    /// Rust callers only (never deserialized from a binding's options): a
+    /// runner that executes gate command conditions instead of the shell.
+    /// Takes precedence over `gate_commands`.
+    #[serde(skip)]
+    pub gate_runner: Option<GateRunner>,
     /// Rust callers only (never deserialized from a binding's options):
     /// the directory holding the bundled `pim-owner` and its manifest.
     /// Default: the loaded native library's directory (see
@@ -100,12 +113,73 @@ pub struct OpenOpts {
     pub owner: Option<pim_owner::client::OwnerCommand>,
 }
 
+/// A gate-command runner supplied by a Rust embedder ([`OpenOpts::gate_runner`]).
+#[derive(Clone)]
+pub struct GateRunner(pub Arc<dyn CommandRunner + Send + Sync>);
+
+impl GateRunner {
+    /// Wrap `runner`.
+    pub fn new(runner: impl CommandRunner + Send + Sync + 'static) -> GateRunner {
+        GateRunner(Arc::new(runner))
+    }
+}
+
+impl std::fmt::Debug for GateRunner {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("GateRunner(..)")
+    }
+}
+
 impl OpenOpts {
+    /// The gate-command policy these options select: the supplied runner,
+    /// else the shell when `gate_commands` is set, else refuse.
+    pub fn gate_command_policy(&self) -> GateCommandPolicy {
+        match (&self.gate_runner, self.gate_commands) {
+            (Some(r), _) => GateCommandPolicy::Runner(r.0.clone()),
+            (None, true) => GateCommandPolicy::Shell,
+            (None, false) => GateCommandPolicy::Refuse,
+        }
+    }
+
     /// Deserialize from a JSON object (`null` = defaults); `invalid_args`
     /// on an unknown key or a mistyped value.
     pub fn from_value(value: Value) -> Result<OpenOpts> {
         from_value(value)
     }
+}
+
+/// Give `locator` the bundled, verified owner when it resolves to a
+/// `ladybug:` store `uri` and names no owner, as [`Pim::open`] does. An
+/// explicit `--store` with no usable bundle is an error; an implicit
+/// (discovered) Ladybug store can still use an already-running owner when a
+/// development binding has no verified bundle to launch. Any other store is
+/// left without an owner, so an `edn:` call never looks for one.
+#[cfg(feature = "ladybug")]
+pub(crate) fn attach_bundled_owner(
+    locator: &mut StoreLocator,
+    uri: &StoreUri,
+    owner_dir: Option<&Path>,
+) -> Result<()> {
+    if matches!(uri, StoreUri::Ladybug(_)) && locator.owner.is_none() {
+        let owner = crate::bundle::owner_command(owner_dir);
+        locator.owner = if locator.store.is_none() {
+            owner.ok()
+        } else {
+            Some(owner?)
+        };
+    }
+    Ok(())
+}
+
+/// Without the Ladybug engine there is no owner: a `ladybug:` store is
+/// refused by pim-app's open (`unsupported`), not by a bundle lookup.
+#[cfg(not(feature = "ladybug"))]
+pub(crate) fn attach_bundled_owner(
+    _: &mut StoreLocator,
+    _: &StoreUri,
+    _: Option<&Path>,
+) -> Result<()> {
+    Ok(())
 }
 
 /// Coerce a JSON object of `string | boolean` values into the plain-data
@@ -149,35 +223,7 @@ pub(crate) fn no_args(value: Value) -> Result<()> {
     }
 }
 
-/// Give a `ladybug:PATH` store without an owner command the bundled owner
-/// from `owner_dir` (or the loaded library's directory).
-#[cfg(feature = "ladybug")]
-fn attach_owner(
-    locator: &mut StoreLocator,
-    uri: &StoreUri,
-    owner_dir: Option<&Path>,
-) -> Result<()> {
-    if matches!(uri, StoreUri::Ladybug(_)) && locator.owner.is_none() {
-        let owner = crate::bundle::owner_command(owner_dir);
-        // An implicit Ladybug store can also use an already-running owner
-        // when a development binding has no verified bundle to launch.
-        locator.owner = if locator.store.is_none() {
-            owner.ok()
-        } else {
-            Some(owner?)
-        };
-    }
-    Ok(())
-}
-
-/// Without the Ladybug engine there is no owner: a `ladybug:` store is
-/// refused by pim-app's open (`unsupported`), not by a bundle lookup.
-#[cfg(not(feature = "ladybug"))]
-fn attach_owner(_: &mut StoreLocator, _: &StoreUri, _: Option<&Path>) -> Result<()> {
-    Ok(())
-}
-
-fn absolutize(path: &Path, base: &Path) -> PathBuf {
+pub(crate) fn absolutize(path: &Path, base: &Path) -> PathBuf {
     if path.is_absolute() {
         path.to_path_buf()
     } else {
@@ -366,6 +412,7 @@ impl Pim {
     /// `pim-owner serve`), built from the same engine.
     pub fn open(store: &str, namespace: Option<&str>, opts: OpenOpts) -> Result<Pim> {
         let here = std::env::current_dir()?;
+        let gate_commands = opts.gate_command_policy();
         let cwd = match opts.cwd {
             Some(c) => absolutize(&c, &here),
             None => here,
@@ -381,6 +428,7 @@ impl Pim {
             owner: opts.owner,
             sidecar_log: opts.sidecar_log,
             compress_on_close: opts.compress_on_close,
+            gate_commands,
         };
         #[cfg(feature = "ladybug")]
         let owner_dir = opts.owner_dir;
@@ -425,7 +473,7 @@ impl Pim {
         // concurrent config or directory change cannot switch backends at open.
         let local = store::find_local_config(&cwd)?;
         let (uri, source) = store::resolve_uri(&locator, &cwd, local.as_ref())?;
-        attach_owner(&mut locator, &uri, owner_dir)?;
+        attach_bundled_owner(&mut locator, &uri, owner_dir)?;
         let mut pim = Pim {
             retained: None,
             locator,
@@ -597,7 +645,39 @@ impl Pim {
         self.run_verb(&verb)
     }
 
-    pub(crate) fn clear_last_command(&mut self) {
+    /// The open store's identity and head: `{backend, store_id, journal_id,
+    /// head, seq}` (no CLI command; see [`pim_app::graph::store_identity`]
+    /// for the per-backend shapes and null fields). `backend` is the store
+    /// URI's scheme (`edn`, `offline`, `ladybug`, `ladybug-memory`).
+    ///
+    /// - `edn:` / `offline:` over an EDN file: `head` is a hash string and
+    ///   `seq` the last committed command's number; `journal_id` is the
+    ///   chain's genesis head (distinct from `store_id`).
+    /// - `ladybug:` / `ladybug-memory:`: `head` is `{sequence, id}` and `seq`
+    ///   equals `head.sequence`.
+    ///
+    /// A read: it writes nothing, takes no lock beyond the store's read and
+    /// issues no receipt. Like every call, it clears [`Pim::last_command`],
+    /// so read the receipt of a write before calling this.
+    pub fn store_identity(&mut self) -> Result<Value> {
+        self.last_command = None;
+        if matches!(self.uri, StoreUri::Edn(_) | StoreUri::Offline(_)) {
+            // Read the file directly: no context, no replay.
+            return pim_app::graph::store_identity(&self.uri, None);
+        }
+        let uri = self.uri.clone();
+        self.call_with(
+            OpenMode::ReadOnly,
+            |_| false,
+            |cx| pim_app::graph::store_identity(&uri, Some(&cx.handle.opened)),
+        )
+        .map(|(v, _)| v)
+    }
+
+    /// Clear [`Pim::last_command`], as every handle call does first. A
+    /// front end calls it when a call fails before it reaches the handle
+    /// (its own argument parsing), so that call too leaves no receipt.
+    pub fn clear_last_command(&mut self) {
         self.last_command = None;
     }
 

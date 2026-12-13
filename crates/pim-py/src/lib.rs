@@ -240,6 +240,18 @@ impl Pim {
             None => pim_err("internal_error", "pim handle mutex poisoned".into(), 1),
         })
     }
+
+    /// A call's arguments, parsed before the call reaches the handle. A
+    /// parse failure clears the handle's last receipt, as every handle call
+    /// does, so the failed call leaves no `last_command()`.
+    fn args<T>(&self, parsed: PyResult<T>) -> PyResult<T> {
+        if parsed.is_err()
+            && let Ok(mut p) = self.inner.lock()
+        {
+            p.clear_last_command();
+        }
+        parsed
+    }
 }
 
 #[pymethods]
@@ -303,21 +315,21 @@ impl Pim {
         app: String,
         args_json: Option<&str>,
     ) -> PyResult<String> {
-        let args = parse_arg(args_json, "init arguments")?;
+        let args = self.args(parse_arg(args_json, "init arguments"))?;
         self.with(py, |p| p.init(&dir, &app, args))
             .map(|o| o.data)
             .map(|v| v.to_string())
     }
 
     fn batch(&self, py: Python<'_>, ops_json: &str) -> PyResult<String> {
-        let ops = parse_arg(Some(ops_json), "batch operations")?;
+        let ops = self.args(parse_arg(Some(ops_json), "batch operations"))?;
         self.with(py, |p| p.batch(ops))
             .map(|o| o.data)
             .map(|v| v.to_string())
     }
 
     fn compress(&self, py: Python<'_>, args_json: &str) -> PyResult<String> {
-        let args = parse_arg(Some(args_json), "compress arguments")?;
+        let args = self.args(parse_arg(Some(args_json), "compress arguments"))?;
         self.with(py, |p| p.compress(args))
             .map(|o| o.data)
             .map(|v| v.to_string())
@@ -326,7 +338,7 @@ impl Pim {
     /// Generic verb `name` (one of `VERBS`) with its JSON argument object.
     #[pyo3(signature = (name, args_json=None))]
     fn verb(&self, py: Python<'_>, name: String, args_json: Option<&str>) -> PyResult<String> {
-        let args = parse_arg(args_json, "verb arguments")?;
+        let args = self.args(parse_arg(args_json, "verb arguments"))?;
         self.with(py, |p| p.verb(&name, args))
             .map(|o| o.data)
             .map(|v| v.to_string())
@@ -342,16 +354,81 @@ impl Pim {
         args_json: Option<&str>,
         by: Option<String>,
     ) -> PyResult<String> {
-        let args = coerce_args(parse_arg(args_json, "command arguments")?).map_err(to_pim_err)?;
+        let args = self.args(
+            parse_arg(args_json, "command arguments")
+                .and_then(|a| coerce_args(a).map_err(to_pim_err)),
+        )?;
         self.with(py, |p| p.run(&command, &args, by.as_deref()))
             .map(|o| o.data)
             .map(|v| v.to_string())
     }
 
+    /// The open store's identity and head as JSON text (`Pim::store_identity`).
+    fn store_identity(&self, py: Python<'_>) -> PyResult<String> {
+        self.with(py, |p| p.store_identity()).map(|v| v.to_string())
+    }
+
+    /// `pim app import`: `{file, name?, by?}`.
+    #[pyo3(signature = (args_json=None))]
+    fn app_import(&self, py: Python<'_>, args_json: Option<&str>) -> PyResult<String> {
+        let args = self.args(parse_arg(args_json, "app import arguments"))?;
+        self.with(py, |p| p.app_import(args))
+            .map(|o| o.data.to_string())
+    }
+
+    /// `pim app export`: `{app, output?}`.
+    #[pyo3(signature = (args_json=None))]
+    fn app_export(&self, py: Python<'_>, args_json: Option<&str>) -> PyResult<String> {
+        let args = self.args(parse_arg(args_json, "app export arguments"))?;
+        self.with(py, |p| p.app_export(args))
+            .map(|o| o.data.to_string())
+    }
+
+    /// `pim app list`.
+    fn app_list(&self, py: Python<'_>) -> PyResult<String> {
+        self.with(py, |p| p.app_list(Value::Null))
+            .map(|o| o.data.to_string())
+    }
+
+    /// `pim app unbind`: `{ns, by?}`.
+    #[pyo3(signature = (args_json=None))]
+    fn app_unbind(&self, py: Python<'_>, args_json: Option<&str>) -> PyResult<String> {
+        let args = self.args(parse_arg(args_json, "app unbind arguments"))?;
+        self.with(py, |p| p.app_unbind(args))
+            .map(|o| o.data.to_string())
+    }
+
+    /// `pim namespace create`: `{ns, by?}`.
+    #[pyo3(signature = (args_json=None))]
+    fn namespace_create(&self, py: Python<'_>, args_json: Option<&str>) -> PyResult<String> {
+        let args = self.args(parse_arg(args_json, "namespace create arguments"))?;
+        self.with(py, |p| p.namespace_create(args))
+            .map(|o| o.data.to_string())
+    }
+
+    /// `pim namespace default`: `{ns?, by?}`.
+    #[pyo3(signature = (args_json=None))]
+    fn namespace_default(&self, py: Python<'_>, args_json: Option<&str>) -> PyResult<String> {
+        let args = self.args(parse_arg(args_json, "namespace default arguments"))?;
+        self.with(py, |p| p.namespace_default(args))
+            .map(|o| o.data.to_string())
+    }
+
+    /// `pim ref rm`: `{node, reference, by?}`.
+    #[pyo3(signature = (args_json=None))]
+    fn ref_rm(&self, py: Python<'_>, args_json: Option<&str>) -> PyResult<String> {
+        let args = self.args(parse_arg(args_json, "ref rm arguments"))?;
+        self.with(py, |p| p.ref_rm(args))
+            .map(|o| o.data.to_string())
+    }
+
     /// Registry builtin `id` as the bound app enables it.
     #[pyo3(signature = (id, args_json=None))]
     fn builtin(&self, py: Python<'_>, id: String, args_json: Option<&str>) -> PyResult<String> {
-        let args = coerce_args(parse_arg(args_json, "builtin arguments")?).map_err(to_pim_err)?;
+        let args = self.args(
+            parse_arg(args_json, "builtin arguments")
+                .and_then(|a| coerce_args(a).map_err(to_pim_err)),
+        )?;
         self.with(py, |p| p.builtin(&id, &args))
             .map(|o| o.data)
             .map(|v| v.to_string())
@@ -415,6 +492,49 @@ fn capabilities(py: Python<'_>, args_json: Option<&str>) -> PyResult<String> {
         .map_err(to_pim_err)
 }
 
+/// `pim status` as JSON text: `{version, schema_version}`, `version` being
+/// this package's version (the crate version the wheel is built from).
+#[pyfunction]
+fn status() -> String {
+    pim_embed::status(env!("CARGO_PKG_VERSION"))
+        .data
+        .to_string()
+}
+
+/// `pim prime` for the store `opts_json` (the CLI's global options by flag
+/// name, plus `cwd`) selects, with this package's version.
+#[pyfunction]
+#[pyo3(signature = (opts_json=None))]
+fn prime(py: Python<'_>, opts_json: Option<&str>) -> PyResult<String> {
+    let opts = parse_arg(opts_json, "store options")?;
+    py.detach(|| pim_embed::prime_value(Value::Null, opts, env!("CARGO_PKG_VERSION")))
+        .map(|o| o.data.to_string())
+        .map_err(to_pim_err)
+}
+
+/// `pim graph export FILE_DSN` / `import` / `import --fork` (`op` =
+/// `export`, `import`, `fork`) for the store `opts_json` selects.
+#[pyfunction]
+#[pyo3(signature = (op, file_dsn, opts_json=None))]
+fn graph(py: Python<'_>, op: &str, file_dsn: &str, opts_json: Option<&str>) -> PyResult<String> {
+    let opts = parse_arg(opts_json, "store options")?;
+    let entry = match op {
+        "export" => pim_embed::graph_export_value,
+        "import" => pim_embed::graph_import_value,
+        "fork" => pim_embed::graph_fork_value,
+        other => {
+            return Err(pim_err(
+                "invalid_args",
+                format!("unknown graph operation {other:?}"),
+                2,
+            ));
+        }
+    };
+    py.detach(|| entry(file_dsn, opts))
+        .map(|o| o.data.to_string())
+        .map_err(to_pim_err)
+}
+
 /// The digest of a submitted result (ADR 0020): `kind` is `complete` or
 /// `fail`; `outputs_json` / `result_json` are JSON text or None.
 #[pyfunction]
@@ -470,6 +590,9 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(native_identity, m)?)?;
     m.add_function(wrap_pyfunction!(capabilities, m)?)?;
     m.add_function(wrap_pyfunction!(result_digest, m)?)?;
+    m.add_function(wrap_pyfunction!(status, m)?)?;
+    m.add_function(wrap_pyfunction!(prime, m)?)?;
+    m.add_function(wrap_pyfunction!(graph, m)?)?;
     m.add("VERBS", VERBS.to_vec())?;
     m.add("DOC_OPS", DOC_OPS.to_vec())?;
     m.add("PimError", m.py().get_type::<PimError>())?;

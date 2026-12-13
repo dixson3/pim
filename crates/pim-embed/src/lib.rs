@@ -19,6 +19,7 @@ pub mod args;
 #[cfg(feature = "ladybug")]
 pub mod bundle;
 mod doc;
+mod entries;
 pub mod front;
 mod ops;
 #[cfg(feature = "ladybug")]
@@ -26,11 +27,16 @@ pub mod owner;
 mod verbs;
 
 pub use doc::{DOC_OPS, DocError, DocOpts, doc, doc_value, parse_args};
+pub use entries::{
+    GlobalOpts, global_args, graph_export_value, graph_fork_value, graph_import_value, prime_value,
+};
 pub use ops::{
     InitCommit, app_open_mode, capabilities_run, compress_run, doc_run, graph_export, graph_fork,
     graph_import, namespace_open_mode, prime, status,
 };
-pub use verbs::{OpenOpts, Outcome, Pim, ReadSession, VERBS, coerce_args};
+pub use pim_app::GateCommandPolicy;
+pub use pim_core::gate::CommandRunner;
+pub use verbs::{GateRunner, OpenOpts, Outcome, Pim, ReadSession, VERBS, coerce_args};
 
 /// The capability manifest (ADR 0020) for `args` = `{"require-contract"?:
 /// N, "require"?: [CAP...]}` (`null` = no requirement); a requirement this
