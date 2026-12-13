@@ -1,0 +1,117 @@
+{
+ "notes": [
+  {
+   "id": "g1-r2-red-team-1",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "cycle-rule",
+   "text": "The last sentence of criterion (c) contradicts the least fixed point that the first sentence of (c) defines. Graph: epics X and Y open with merged parent-child edges X->Y and Y->X, no other blocker on either; task C open with parent-child C->X; task D open; C blocks D. Least fixed point: X and Y are not blocked (the existing test `readiness_survives_post_merge_parent_cycle`, crates/pim-core/tests/readiness.rs:384-411, asserts two ready nodes for this cycle and must keep passing), and C is blocked by D through the unchanged Dependency rule (readiness.rs:474-483). The sentence says every member and every descendant reached through unsatisfied parents has the same blocked state, so it requires C to equal X and Y. No implementation satisfies both. The least fixed point is the defining rule and a worker will implement it, so the implementation is not at risk; a literal test or acceptance check of the sentence is. Minimum fix: replace the sentence with 'On a Parent cycle whose members are all unsatisfied, every member has the same blocked state, and when the members are blocked every descendant reached through unsatisfied parents is blocked too.'"
+  },
+  {
+   "id": "g1-r2-red-team-2",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "cycle-rule",
+   "text": "Criteria (a) and (b) disagree on a cross-namespace cycle and the plan does not say which wins. Graph with the issue app: A in ns1, B and C in ns2, blocks edges A->B, B->C, C->A (cross-namespace targets are admitted: store.rs:856-862 checks the namespace of the source only, store.rs:882-890 requires only that `to` exists). Evaluating ns1 reads A's outgoing and incoming edges and the node B (readiness.rs:474-476 calls `satisfied`, never `outgoing`, for a Dependency target), so edge B->C is never read. (a) says `cycles` lists every node on such a cycle, which includes A; (b) forbids the read needed to see it. A worker will follow (b), all named tests are single-namespace, and the result is that #16 remains for this shape: A is deadlocked and not listed when ns1 is evaluated, while evaluating ns2 sees all three edges. Two further cases are left open by (b): 'may appear' does not say whether an out-of-namespace member that was read (B in a two-node cycle A->B, B->A) is listed, and an absent or skeleton node on a cycle is not addressed (`cycles` holds node ids, so it can be listed). Minimum fix: add to (b) 'a cycle is reported only when every edge on it is among the edges read; (b) limits (a)', replace 'may appear' with a definite rule, and require the module doc to state the limit."
+  },
+  {
+   "id": "g1-r2-red-team-3",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "cycle-rule",
+   "text": "Criterion (a) calls the cycle relation 'the same relation `Projection::would_cycle` refuses at write' and then excludes tombstoned nodes. `would_cycle` does not exclude them: it follows `edges_out` of every record (merge.rs:452-471) and `Op::Tombstone` only sets the flag, leaving the node's edges live (merge.rs:230-232). After a merge that leaves A->T->A with T tombstoned, readiness under (a) reports no cycle while admission still refuses a new edge that closes through T. The exclusion is consistent with the report (a tombstoned node is satisfied and absent from `nodes`), so the plan's choice is workable, but the two relations are not the same. Executor note: filter on node state explicitly instead of relying on which edges were read, because the Ladybug bulk adjacency returns the edges of tombstoned nodes (crates/pim-ladybug/src/repo.rs:889-903) and the reference point reads do not (readiness.rs:354). Minimum fix: reword to 'the relation `would_cycle` refuses at write, restricted to nodes that are not tombstoned'."
+  },
+  {
+   "id": "g1-r2-red-team-4",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "cycle-rule",
+   "text": "Criterion (f) bounds time but not stack depth. The current evaluation recurses only along Parent edges (readiness.rs:517); Dependency, Blocker and Children targets are checked with the non-recursive `satisfied`. A recursive strongly-connected-component search over all blocking edges recurses along every `blocks` chain, so a long acyclic dependency chain that evaluates today could overflow the stack, which is a change for a graph without any cycle and contradicts 'terminates on any merged graph'. Minimum fix: add to (f) 'the cycle search is iterative or otherwise does not recurse once per edge on a path'."
+  },
+  {
+   "id": "g1-r2-red-team-5",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "backends",
+   "text": "Item (4) asks only what changes for a store that already holds a merged cycle. The edge-replace task also changes results for an existing store that holds a replayed same-id edge: on the next fold the old destination loses its incoming entry, and with a Blocker-role type (provenance `supports`, apps/provenance.app.edn) it moves from blocked to not blocked, the opposite direction to the one item (4) states as 'never the reverse'. The S-EI-004 probe measured that blocked state on the old destination (`git show e26aad7^:docs/plans/plan-006-james-dixson-f3ddb6/probes/tests/baseline.rs`, function ei004, 'K1 blocked through the stale entry'). The record task copies the list from this commit, so the omission carries into the documents. Minimum fix: add to the 'Check at least' list 'a destination that was blocked only through a stale incoming entry of a replaced edge is no longer blocked, and its incoming edge listing loses that edge', and scope 'never the reverse' to the cycle change."
+  },
+  {
+   "id": "g1-r2-red-team-6",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "record",
+   "text": "The acceptance requires the documents to say 'admission still rejects a blocking cycle at write, so a cycle arises only from a merge or replay'. The code admits a cycle without a merge whenever the edge type is not in the blocking set attached at write time: the set defaults to {blocks} with no spec attached (store.rs:274, restored by `set_appspec(None)` at store.rs:380-389) and the check runs only for types in that set (store.rs:891). The existing test `readiness_survives_post_merge_parent_cycle` writes its parent-child cycle through `Store::apply` with an empty blocking set (crates/pim-core/tests/readiness.rs:387-388). A cycle therefore also arises from edges written with no app bound, or under an app definition whose blocking types differ from the one used to evaluate readiness. AGENTS.md requires documentation statements to be verified against the implementation, so the worker is given a required sentence it cannot verify. The cycle-rule description has the same wording ('A cycle cannot be written through `Store::apply`, which refuses it') but its instruction to copy the existing test is sufficient. Minimum fix: reword to 'admission rejects a cycle of the blocking types in force at write, so a cycle arises from a merge or replay, or from edges written under a different blocking set'."
+  },
+  {
+   "id": "g1-r2-red-team-7",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "record",
+   "text": "The acceptance names the `Two known inspection problems` paragraph in docs/overview/scope.md but not the other statement that #14 is open: docs/adr/0001-journal-and-identity.md:13 reads 'Known open defects in this area: #14 (replay of a same-id edge with a changed destination), #53 ... and #54'. A worker can add the convergence rule to ADR 0001 and leave that line, so the ADR would state both that the defect is open and that it is fixed. The acceptance item 'readiness lists every node on one' also needs the namespace limit from criterion (b) of cycle-rule, or the documents overstate the delivered behavior. Minimum fix: add 'remove #14 from the known-open-defects line of ADR 0001' and 'state the evaluated-namespace limit of cycle reporting'."
+  },
+  {
+   "id": "g1-r2-red-team-8",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "plan",
+   "text": "The record task sets `revision` in docs/overview/baseline.json to a commit on the unpushed branch issue-14-merged-cycles. docs/overview/README.md:19 says a clone must be able to fetch the commit named by `revision`, and `--check` compares the numbered ADRs and cited implementation files against it (README.md:28). A squash or rebase merge into main leaves that commit unreachable and `--check` fails on main. This is outside the worker's tasks. Operator note: merge the branch with its commits preserved, or re-pin `revision` and rebuild index.html after the merge."
+  },
+  {
+   "id": "g1-r2-review-1",
+   "role": "review",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "cycle-rule",
+   "text": "Criterion (c), second sentence, is true for cycle members but not literally true for descendants. In the least fixed point every member of an all-unsatisfied Parent cycle has the same blocked state, and a descendant reached through unsatisfied parents is blocked whenever the members are. When the members are not blocked, a descendant with its own Dependency, Blocker or Children entry is still blocked (example: x and y in a parent-child cycle with no direct blockers, d -parent-child-> x, d -blocks-> open z: x and y unblocked, d blocked). The first sentence of (c) is the normative rule; implement it and read the second as 'a descendant is blocked whenever the members are'. The required tests (S-LC-045, where the cycle is blocked through Z) are satisfied by that reading. Suggested wording: '...every member has the same blocked state, and every descendant reached through unsatisfied parents is blocked whenever the members are.'"
+  },
+  {
+   "id": "g1-r2-review-2",
+   "role": "review",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "cycle-rule",
+   "text": "Criterion (a) says the relation is the one `Projection::would_cycle` refuses and also that a tombstoned node does not count. `would_cycle` (crates/pim-core/src/merge.rs:452-472) follows `edges_out` of every record, tombstoned nodes and skeletons included, so the readiness relation is deliberately narrower. The text does not say whether the other members of a cycle that exists only through a tombstoned node are listed. Recommended reading, consistent with `satisfied` treating a tombstoned node as satisfied (readiness.rs:434-446): remove tombstoned nodes before detection, so such a cycle is not reported; state the choice in the module doc and pin it with a test. A node absent from the projection (a skeleton) on a cycle is likewise unspecified; treat it the same way or document the choice."
+  },
+  {
+   "id": "g1-r2-review-3",
+   "role": "review",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "cycle-rule",
+   "text": "Criterion (a) 'lists every node on such a cycle' is bounded by the scope in (b). The evaluation reads outgoing and incoming edges of every live node of the namespace (readiness.rs:461, 492; from the bulk adjacency on Ladybug, by point reads on a Projection, where `namespace_adjacency` returns None) and of out-of-namespace unsatisfied parents reached by `blockers`. A cycle that leaves the namespace is therefore detected only when all its edges are among those, and an outside node that was never passed to `satisfied` or `blockers` is omitted. Both backends see the same edge set, so parity holds. The module doc should state that cross-namespace cycles are reported only as far as the evaluation reads; incoming edges of in-namespace nodes count as already read."
+  },
+  {
+   "id": "g1-r2-review-4",
+   "role": "review",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "edge-replace",
+   "text": "Test (6) cannot be observed through the public `Projection::edges_in`: it filters index entries through `find_edge` (merge.rs:424-430), so after an EdgeRemove a stale `(from, id)` entry under the old destination yields nothing even on the unfixed code. Assert (6) with `p == Projection::from_records(p.records().cloned())` or, in a unit test inside merge.rs, on the private `edges_in` map. Test (3) is observable through the public method before the fix: it returns the replaced edge, whose `to` is the new destination, as the S-EI-004 probe measured."
+  },
+  {
+   "id": "g1-r2-review-5",
+   "role": "review",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "record",
+   "text": "docs/adr/0001-journal-and-identity.md:13 lists #14 under 'Known open defects in this area' next to #53 and #54. The task names only the scope.md paragraph as citing the issues as open. When the convergence rule is added to ADR 0001, remove #14 from that line and keep #53 and #54. Rewriting scope.md:37-40 drops the #14, #15 and #16 links, so the set of issues cited by a chapter document changes and the `--record-issues` branch of the acceptance applies."
+  },
+  {
+   "id": "g1-r2-review-6",
+   "role": "review",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "plan",
+   "text": "The checkout has no `target` directory, so the first cargo command is a cold build. `cargo test -p pim-ladybug --no-run` and `cargo test --workspace` build the `lbug` native engine, pinned by .cargo/config.toml to release 0.22.3; pim-ladybug's build script refuses to build when cargo is run from outside the workspace root and the artifact fetch needs network access. Run cargo from /Users/james.dixson/workspace/dixson3/pim-issue-14 and allow for the build time; if the fetch fails, report the command and error and do not record the step as passed."
+  }
+ ],
+ "subject": "0e7b9e90031a05a56c6711c3ec63a060828bee3c48c5a68feb66ad9fa406e40b"
+}

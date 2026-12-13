@@ -93,7 +93,11 @@ impl PimStore {
         self.inner.get(&id).map_err(to_napi)
     }
 
-    /// Query nodes: `{kind?, status?, label?, ids?, limit?}` -> Node[].
+    /// Query nodes: `{kind?, status?, label?, ids?, props?, limit?}` -> Node[],
+    /// in id order. Every given key must match; any other key is refused
+    /// (`invalid_args`) and `null` means absent. Every `props` entry must
+    /// equal the stored property by JSON equality with no coercion (`1` does
+    /// not match `"1"`); `null` matches a property that is unset or null.
     #[napi]
     pub fn query(&self, query: Option<Value>, namespace: Option<String>) -> Result<Value> {
         self.inner

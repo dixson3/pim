@@ -888,10 +888,24 @@ class Store:
         status: str | None = None,
         label: str | None = None,
         ids: list[str] | None = None,
+        props: Mapping[str, Any] | None = None,
         limit: int | None = None,
         namespace: str | None = None,
     ) -> list[Node]:
-        """Nodes where every given filter matches, in id order."""
-        q = {"kind": kind, "status": status, "label": label, "ids": ids, "limit": limit}
+        """Nodes where every given filter matches, in id order.
+
+        `props` maps property names to JSON values and is sent to the store
+        through `json.dumps`. Every listed property must equal the stored
+        value by JSON equality with no coercion (`1` does not match `"1"`);
+        `None` matches a property that is unset or null. Property names must
+        be strings: `json.dumps` turns an int, float, bool or `None` key into
+        a string, so `{1: 2}` filters on the property `"1"`. A value that
+        `json.dumps` cannot serialise raises `TypeError` before the query
+        runs. A malformed filter, such as a JSON-serialisable `props` that is
+        not a mapping, raises `ValueError` with the `[invalid_args]` prefix.
+        """
+        if isinstance(props, Mapping):
+            props = dict(props)
+        q = {"kind": kind, "status": status, "label": label, "ids": ids, "props": props, "limit": limit}
         q = {k: v for k, v in q.items() if v is not None}
         return _NODES.validate_json(self._inner.query(json.dumps(q), namespace))

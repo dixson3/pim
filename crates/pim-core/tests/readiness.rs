@@ -406,7 +406,7 @@ fn readiness_survives_post_merge_parent_cycle() {
     )
     .unwrap();
     let rep = readiness(&spec, s.projection(), &ns()).unwrap();
-    assert!(!rep.cycles.is_empty());
+    assert_eq!(rep.cycles, BTreeSet::from([x, y]));
     assert_eq!(rep.ready_ids().len(), 2, "nothing actually blocks");
 }
 
@@ -474,4 +474,362 @@ fn readiness_ignores_other_namespaces_and_tombstones() {
     let other = Namespace::new("other");
     let r = readiness(&w.spec, w.s.projection(), &other).unwrap();
     assert!(r.nodes.is_empty());
+}
+
+// ------------------------------------------------- merged cycles (#15, #16) --
+//
+// `Store::apply` refuses a cycle among its blocking edge types, so these
+// stores have an empty blocking set and no app spec, which reproduces the
+// projection a merge (or a write under another blocking set) leaves.
+
+const PROVENANCE: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../apps/compat/provenance.toml"
+));
+
+fn merged() -> Store<MemoryJournal> {
+    Store::new(MemoryJournal::new(), ReplicaId::new("r1")).with_blocking_edge_types(BTreeSet::new())
+}
+
+fn mk(s: &mut Store<MemoryJournal>, n: &Namespace, kind: &str) -> NodeId {
+    let p = Props::from([("title".to_string(), json!(kind))]);
+    s.apply(n, vec![Mutation::create(kind, p)]).unwrap().created[0]
+}
+
+/// Edge written in `n`, the namespace of `from` (admission checks it).
+fn link(s: &mut Store<MemoryJournal>, n: &Namespace, from: NodeId, to: NodeId, ty: &str) {
+    s.apply(n, vec![Mutation::edge_add(from, to, ty, Props::new())])
+        .unwrap();
+}
+
+fn op(s: &mut Store<MemoryJournal>, n: &Namespace, id: NodeId, op: Op) {
+    s.apply(n, vec![Mutation::on(id, op)]).unwrap();
+}
+
+fn issue_report(
+    s: &Store<MemoryJournal>,
+    n: &Namespace,
+) -> pim_core::appspec::readiness::ReadinessReport {
+    readiness(&AppSpec::from_toml(ISSUE).unwrap(), s.projection(), n).unwrap()
+}
+
+fn set(ids: &[NodeId]) -> BTreeSet<NodeId> {
+    ids.iter().copied().collect()
+}
+
+/// `(blocker node, role)` of every blocker entry of `id`.
+fn blockers_of(
+    r: &pim_core::appspec::readiness::ReadinessReport,
+    id: &NodeId,
+) -> BTreeSet<(NodeId, ReadinessRole)> {
+    r.nodes[id]
+        .blockers
+        .iter()
+        .map(|b| (b.node, b.role))
+        .collect()
+}
+
+/// S-LC-045: two merged parent-child cycles whose parent is blocked by an
+/// open task Z; in pair A the blocked parent has the lower id, in pair B
+/// the higher. Every member is listed and both children are blocked
+/// through their parent, whatever the id order.
+#[test]
+fn readiness_lc045_parent_cycle_is_independent_of_id_order() {
+    let mut s = merged();
+    let n = ns();
+    let z = mk(&mut s, &n, "task");
+    let mut pairs = Vec::new();
+    for lower_is_parent in [true, false] {
+        let u = mk(&mut s, &n, "epic");
+        let v = mk(&mut s, &n, "epic");
+        let (lo, hi) = if u < v { (u, v) } else { (v, u) };
+        pairs.push(if lower_is_parent { (lo, hi) } else { (hi, lo) });
+    }
+    for &(parent, child) in &pairs {
+        link(&mut s, &n, parent, z, "blocks");
+        link(&mut s, &n, child, parent, "parent-child");
+        link(&mut s, &n, parent, child, "parent-child");
+    }
+    let r = issue_report(&s, &n);
+    let [(pa, ca), (pb, cb)] = pairs[..] else {
+        panic!("two pairs");
+    };
+    assert!(pa < ca && pb > cb);
+    assert_eq!(r.cycles, set(&[pa, ca, pb, cb]));
+    for (parent, child) in [(pa, ca), (pb, cb)] {
+        assert_eq!(
+            blockers_of(&r, &parent),
+            BTreeSet::from([
+                (z, ReadinessRole::Dependency),
+                (child, ReadinessRole::Parent)
+            ])
+        );
+        assert_eq!(
+            blockers_of(&r, &child),
+            BTreeSet::from([(parent, ReadinessRole::Parent)])
+        );
+        assert!(r.is_blocked(&child) && !r.is_ready(&child));
+    }
+    // Same readiness up to the relabelling pa <-> pb, ca <-> cb.
+    let relabel = |id: NodeId| match id {
+        x if x == pa => pb,
+        x if x == ca => cb,
+        x => x,
+    };
+    for (a, b) in [(pa, pb), (ca, cb)] {
+        let mut ra = r.nodes[&a].clone();
+        ra.id = relabel(ra.id);
+        for bl in &mut ra.blockers {
+            bl.node = relabel(bl.node);
+        }
+        ra.blockers.sort();
+        assert_eq!(ra, r.nodes[&b]);
+    }
+}
+
+/// S-EI-017: a merged `blocks` cycle: both nodes listed and blocked by
+/// each other.
+#[test]
+fn readiness_ei017_blocks_cycle_is_listed() {
+    let mut s = merged();
+    let n = ns();
+    let a = mk(&mut s, &n, "task");
+    let b = mk(&mut s, &n, "task");
+    link(&mut s, &n, a, b, "blocks");
+    link(&mut s, &n, b, a, "blocks");
+    let r = issue_report(&s, &n);
+    assert_eq!(r.cycles, set(&[a, b]));
+    assert_eq!(
+        blockers_of(&r, &a),
+        BTreeSet::from([(b, ReadinessRole::Dependency)])
+    );
+    assert_eq!(
+        blockers_of(&r, &b),
+        BTreeSet::from([(a, ReadinessRole::Dependency)])
+    );
+}
+
+/// A closed member of a parent cycle is listed and passes nothing down.
+#[test]
+fn readiness_parent_cycle_with_a_closed_member() {
+    let mut s = merged();
+    let n = ns();
+    let (x, y, z, c) = (
+        mk(&mut s, &n, "epic"),
+        mk(&mut s, &n, "epic"),
+        mk(&mut s, &n, "task"),
+        mk(&mut s, &n, "task"),
+    );
+    link(&mut s, &n, x, y, "parent-child");
+    link(&mut s, &n, y, x, "parent-child");
+    link(&mut s, &n, y, z, "blocks");
+    link(&mut s, &n, c, x, "parent-child");
+    op(&mut s, &n, x, Op::Close { reason: None });
+    let r = issue_report(&s, &n);
+    assert_eq!(r.cycles, set(&[x, y]));
+    // Y's parent X is closed: Y is held by Z alone.
+    assert_eq!(
+        blockers_of(&r, &y),
+        BTreeSet::from([(z, ReadinessRole::Dependency)])
+    );
+    // X's parent Y is open and blocked.
+    assert_eq!(
+        blockers_of(&r, &x),
+        BTreeSet::from([(y, ReadinessRole::Parent)])
+    );
+    // C's parent X is closed, so it passes nothing down.
+    assert!(!r.is_blocked(&c) && r.is_ready(&c));
+}
+
+/// A parent cycle with no direct blocker blocks nobody; a child of it is
+/// blocked only on its own account.
+#[test]
+fn readiness_pure_parent_cycle_and_a_child_with_its_own_dependency() {
+    let mut s = merged();
+    let n = ns();
+    let (x, y, c, d) = (
+        mk(&mut s, &n, "epic"),
+        mk(&mut s, &n, "epic"),
+        mk(&mut s, &n, "task"),
+        mk(&mut s, &n, "task"),
+    );
+    link(&mut s, &n, x, y, "parent-child");
+    link(&mut s, &n, y, x, "parent-child");
+    link(&mut s, &n, c, x, "parent-child");
+    link(&mut s, &n, c, d, "blocks");
+    let r = issue_report(&s, &n);
+    assert_eq!(r.cycles, set(&[x, y]));
+    assert!(r.is_ready(&x) && r.is_ready(&y));
+    assert_eq!(
+        blockers_of(&r, &c),
+        BTreeSet::from([(d, ReadinessRole::Dependency)])
+    );
+}
+
+/// A cycle that exists only through a tombstoned node of the namespace is
+/// not listed, although the projection still returns that node's edges.
+#[test]
+fn readiness_cycle_through_a_tombstoned_node_is_not_listed() {
+    let mut s = merged();
+    let n = ns();
+    let a = mk(&mut s, &n, "task");
+    let t = mk(&mut s, &n, "task");
+    link(&mut s, &n, a, t, "blocks");
+    link(&mut s, &n, t, a, "blocks");
+    op(&mut s, &n, t, Op::Tombstone);
+    // The edge filter is on node state: the read still returns T -> A.
+    assert!(s.projection().edges_in(&a).any(|e| e.from == t));
+    let r = issue_report(&s, &n);
+    assert!(r.cycles.is_empty(), "{:?}", r.cycles);
+    assert!(r.is_ready(&a));
+}
+
+/// A cycle that leaves the namespace through edges the evaluation reads,
+/// with the outside node read and live: both nodes are listed.
+#[test]
+fn readiness_cycle_through_a_live_outside_node() {
+    let mut s = merged();
+    let (work, other) = (Namespace::new("work"), Namespace::new("other"));
+    let a = mk(&mut s, &work, "task");
+    let x = mk(&mut s, &other, "task");
+    link(&mut s, &work, a, x, "blocks");
+    link(&mut s, &other, x, a, "blocks");
+    let r = issue_report(&s, &work);
+    assert_eq!(r.cycles, set(&[a, x]));
+    assert_eq!(
+        blockers_of(&r, &a),
+        BTreeSet::from([(x, ReadinessRole::Dependency)])
+    );
+}
+
+/// The documented limit: an outside node the evaluation never reads is
+/// treated as live, so a cycle through it is listed even when it is
+/// tombstoned. A -waits-for-> X reads only X's incoming edges, and
+/// X -blocks-> A is read as an incoming edge of A; neither reads X.
+#[test]
+fn readiness_cycle_through_an_unread_outside_node_is_listed() {
+    for tombstoned in [false, true] {
+        let mut s = merged();
+        let (work, other) = (Namespace::new("work"), Namespace::new("other"));
+        let a = mk(&mut s, &work, "task");
+        let x = mk(&mut s, &other, "epic");
+        link(&mut s, &work, a, x, "waits-for");
+        link(&mut s, &other, x, a, "blocks");
+        if tombstoned {
+            op(&mut s, &other, x, Op::Tombstone);
+        }
+        let r = issue_report(&s, &work);
+        assert_eq!(r.cycles, set(&[a, x]), "tombstoned: {tombstoned}");
+        assert!(r.is_ready(&a));
+    }
+}
+
+/// An outside node read as tombstoned (through a Dependency edge) is
+/// dropped before detection, which runs after the blocker pass.
+#[test]
+fn readiness_cycle_through_a_read_tombstoned_outside_node_is_not_listed() {
+    let mut s = merged();
+    let (work, other) = (Namespace::new("work"), Namespace::new("other"));
+    let a = mk(&mut s, &work, "task");
+    let x = mk(&mut s, &other, "task");
+    link(&mut s, &work, a, x, "blocks");
+    link(&mut s, &other, x, a, "blocks");
+    op(&mut s, &other, x, Op::Tombstone);
+    let r = issue_report(&s, &work);
+    assert!(r.cycles.is_empty(), "{:?}", r.cycles);
+    assert!(r.is_ready(&a));
+}
+
+/// A cycle mixing two roles (provenance: `derived-from` Dependency and
+/// `supports` Blocker) is listed whole, but blocks only one member.
+#[test]
+fn readiness_cycle_mixing_roles_lists_both_and_blocks_one() {
+    let spec = AppSpec::from_toml(PROVENANCE).unwrap();
+    let mut s = merged();
+    let n = ns();
+    let c1 = mk(&mut s, &n, "claim");
+    let c2 = mk(&mut s, &n, "claim");
+    link(&mut s, &n, c1, c2, "derived-from");
+    link(&mut s, &n, c2, c1, "supports");
+    let r = readiness(&spec, s.projection(), &n).unwrap();
+    assert_eq!(r.cycles, set(&[c1, c2]));
+    assert_eq!(
+        blockers_of(&r, &c1),
+        BTreeSet::from([
+            (c2, ReadinessRole::Dependency),
+            (c2, ReadinessRole::Blocker)
+        ])
+    );
+    // `supports` holds its target, not its source: C2 has no blocker.
+    assert!(!r.is_blocked(&c2));
+    assert!(r.nodes[&c2].blockers.is_empty());
+}
+
+/// A self-edge is a cycle of one node.
+#[test]
+fn readiness_self_edge_is_a_cycle() {
+    let mut s = merged();
+    let n = ns();
+    let a = mk(&mut s, &n, "task");
+    link(&mut s, &n, a, a, "blocks");
+    let r = issue_report(&s, &n);
+    assert_eq!(r.cycles, set(&[a]));
+    assert_eq!(
+        blockers_of(&r, &a),
+        BTreeSet::from([(a, ReadinessRole::Dependency)])
+    );
+}
+
+/// Two disjoint cycles are both listed; a node that depends on a member
+/// is blocked but not listed.
+#[test]
+fn readiness_disjoint_cycles_and_a_dependent_outside_them() {
+    let mut s = merged();
+    let n = ns();
+    let [a, b, c, d, e] = [0; 5].map(|_| mk(&mut s, &n, "task"));
+    for (f, t) in [(a, b), (b, a), (c, d), (d, c), (e, a)] {
+        link(&mut s, &n, f, t, "blocks");
+    }
+    let r = issue_report(&s, &n);
+    assert_eq!(r.cycles, set(&[a, b, c, d]));
+    assert_eq!(
+        blockers_of(&r, &e),
+        BTreeSet::from([(a, ReadinessRole::Dependency)])
+    );
+}
+
+/// A long parent chain is evaluated without recursion: every link is
+/// blocked through its parent by the blocker at the top.
+#[test]
+fn readiness_long_parent_chain_does_not_recurse() {
+    const LEN: usize = 20_000;
+    let mut s = merged();
+    let n = ns();
+    let p = |i: usize| Props::from([("title".to_string(), json!(format!("n{i}")))]);
+    let chain = s
+        .apply(
+            &n,
+            (0..LEN).map(|i| Mutation::create("task", p(i))).collect(),
+        )
+        .unwrap()
+        .created;
+    let z = mk(&mut s, &n, "task");
+    let mut edges: Vec<Mutation> = chain
+        .windows(2)
+        .map(|w| Mutation::edge_add(w[0], w[1], "parent-child", Props::new()))
+        .collect();
+    edges.push(Mutation::edge_add(
+        chain[LEN - 1],
+        z,
+        "blocks",
+        Props::new(),
+    ));
+    s.apply(&n, edges).unwrap();
+    let r = issue_report(&s, &n);
+    assert!(r.cycles.is_empty());
+    assert!(chain.iter().all(|id| r.is_blocked(id)));
+    assert_eq!(
+        blockers_of(&r, &chain[0]),
+        BTreeSet::from([(chain[1], ReadinessRole::Parent)])
+    );
 }

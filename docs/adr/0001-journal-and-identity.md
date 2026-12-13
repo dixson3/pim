@@ -10,7 +10,7 @@ A rejected command, a publication whose outcome is unknown, and a committed comm
 
 **Identity.** A namespace scopes its events. Nodes, edges and external references written through a store receive identifiers derived from their creation events. Subsequent changes retain the target's identity. Replicas and logical clocks support deterministic replay. Journal import and graph import carry identifiers as recorded and do not re-derive them; only the EDN instance path checks derivation. External references identify resources such as URLs or files. Resolving those resources belongs to the consumer. [Core model](../../crates/pim-core/src/model.rs)
 
-Known open defects in this area: [#14](https://github.com/dixson3/pim/issues/14) (replay of a same-id edge with a changed destination), [#53](https://github.com/dixson3/pim/issues/53) (buffer pool exhaustion under concurrent handles) and [#54](https://github.com/dixson3/pim/issues/54) (an open writer after authority data becomes undecodable).
+Known open defects in this area: [#53](https://github.com/dixson3/pim/issues/53) (buffer pool exhaustion under concurrent handles) and [#54](https://github.com/dixson3/pim/issues/54) (an open writer after authority data becomes undecodable). The replay of a same-id edge with a changed destination ([#14](https://github.com/dixson3/pim/issues/14)) is fixed; see the 2026-12-12 amendment.
 
 ## Amendment (2026-11-22): native-authoritative stores retired
 
@@ -27,3 +27,9 @@ Removing it is a separate decision with three preconditions, set out in [ADR 002
 3. Consumers move to a new contract version, because head identifiers stop being Git commit ids.
 
 The default `edn:` backend uses its own hash-chained command log. Local clients can share an EDN store through advisory locks. Clients that need durable command receipts can select `ladybug:`.
+
+## Amendment (2026-12-12): replaying a same-id edge converges
+
+A write through a store derives a fresh edge identifier, so two `EdgeAdd` events for one edge identifier arrive only from imported or merged history. When they name different destinations, the event with the greater stamp wins. A stamp is the event's logical clock, then its replica. Folding the two events in either order gives the same graph: the edge points at the winner's destination, and only that destination lists it as an incoming edge. A later `EdgeRemove` leaves the edge under neither destination. Folding a stale `EdgeAdd` after the winner changes no edge.
+
+Before this fix, the reference fold left an incoming entry under the old destination when the older event was folded first. Readiness reads incoming edges, so the old destination could stay blocked. For example, evidence E `supports` claim K1 and is then replaced by E `supports` K2: while E was open, K1 kept waiting on it. A store whose history holds such a replacement now unblocks the old destination when its only blocker came through that entry, and incoming reads of the old destination no longer return the edge. The EDN store folds with the reference reducer and changes. The Ladybug graph replaced the edge's link row and gave the corrected answer before and after; the parity tests compare both backends with a rebuild from the reducer records. [Reducer](../../crates/pim-core/src/merge.rs) · [Replacement tests](../../crates/pim-core/tests/edge_replace.rs) · [Backend parity](../../crates/pim-regression/tests/ladybug_parity.rs)
