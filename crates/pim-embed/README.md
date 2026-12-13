@@ -1,0 +1,326 @@
+# pim-embed
+
+`pim-embed` is the Rust library that the `pim` command line, the Node binding and the Python binding run through. A Rust program uses it to open a pim store and run the operations `pim` runs. Because the CLI itself runs through these functions, a call returns the `data` that `pim --json` prints for the same command; the tests in `crates/pim-cli/tests/embed_*.rs` compare the two.
+
+A pim store holds a graph. Each record in it is a **node**, such as a task. An **edge** is a link with a defined meaning, such as one task depending on another. A **namespace** is a named section of the store. An **app** (for example the shipped `issue` app) is a set of rules and commands. Binding the `issue` app to a namespace adds the `create`, `ready`, `claim` and `close` commands for that namespace's tasks. An **actor** is the name pim records as the author of a change, such as `ann`.
+
+Each operation in the [operation table](#operations) has one function in this crate. An operation's CLI command and binding method both call that function. It is the only place the crate calls the application layer (`pim-app`) for that operation. `Pim::call` is the one raw path outside this rule ([Building a front end](#building-a-front-end)).
+
+## Quick start
+
+This example runs as a doc test (`cargo test -p pim-embed --doc`). It opens a store kept in one EDN (extensible data notation) file, an `edn:` store, initialises the issue app, creates a task, reads the ready list, claims the task and closes it:
+
+```rust
+use pim_embed::{OpenOpts, Pim, coerce_args};
+use serde_json::json;
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let dir = tempfile::tempdir()?;
+    let store = format!("edn:{}", dir.path().join("store.edn").display());
+    let mut pim = Pim::open(
+        &store,
+        Some("work"),
+        OpenOpts {
+            actor: Some("ann".into()),
+            cwd: Some(dir.path().to_path_buf()),
+            create: true,
+            ..OpenOpts::default()
+        },
+    )?;
+
+    // `pim init --app issue`: import the app and bind namespace `work` to it.
+    pim.init(dir.path().to_str().unwrap(), "issue", json!({}))?;
+
+    // App commands take a map of strings.
+    let created = pim.run("create", &coerce_args(json!({"title": "Write the guide"}))?, None)?;
+    let id = created.data["node"]["id"].as_str().unwrap().to_string();
+
+    let ready = pim.run("ready", &coerce_args(json!({}))?, None)?;
+    assert_eq!(ready.data["ready"][0]["id"], id);
+
+    let claimed = pim.run("claim", &coerce_args(json!({"id": id}))?, None)?;
+    assert_eq!(claimed.data["node"]["props"]["status"], "in_progress");
+    assert_eq!(claimed.data["node"]["props"]["assignee"], "ann");
+
+    let closed = pim.run("close", &coerce_args(json!({"id": id, "reason": "done"}))?, None)?;
+    assert_eq!(closed.data["node"]["status"], "closed");
+    Ok(())
+}
+```
+
+Each call returns the `data` that `pim --json` prints for the same command. The CLI equivalent is `pim --store edn:store.edn --namespace work create "Write the guide"`.
+
+## Using the handle
+
+### Threads and async hosts
+
+`Pim` is `Send` but not `Sync`. You can move a handle to another thread, but two threads cannot share it without a lock.
+
+Every call blocks while it does its I/O: file reads and writes for `edn:`, or requests to the store's owner process for `ladybug:` (see [Opening a `ladybug:` store](#opening-a-ladybug-store)). An async host keeps the handle behind a mutex and makes each call on a blocking thread. In tokio that is `spawn_blocking`.
+
+```rust
+use std::sync::{Arc, Mutex};
+
+use pim_embed::{OpenOpts, Pim};
+use serde_json::json;
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    fn assert_send<T: Send>() {}
+    assert_send::<Pim>();
+
+    let pim = Arc::new(Mutex::new(Pim::open("ladybug-memory:", Some("work"), OpenOpts::default())?));
+    let worker = {
+        let pim = Arc::clone(&pim);
+        std::thread::spawn(move || {
+            pim.lock().unwrap().verb("node_create", json!({"kind": "task"}))
+        })
+    };
+    let made = worker.join().unwrap()?;
+    assert_eq!(made.data["node"]["kind"], "task");
+    Ok(())
+}
+```
+
+Sharing a handle without the mutex does not compile:
+
+```rust,compile_fail
+fn assert_sync<T: Sync>() {}
+assert_sync::<pim_embed::Pim>();
+```
+
+### Arguments: JSON objects and string maps
+
+The functions a binding calls with JSON arguments take two shapes:
+
+- Generic verbs, the operations every namespace has (`Pim::verb` with a name from `VERBS`, such as `node_create`), take a JSON object decoded into the CLI's argument struct. The keys are the CLI's long option names (`prop-str`, `to-namespace`) or the positional argument's name. Booleans are JSON booleans and numbers are JSON numbers.
+- App commands (`Pim::run`) and builtins take a map of strings. A builtin is a command pim provides, such as `readiness` or `gate.show`, that an app enables in its command list (`Pim::builtin`). `coerce_args` turns a JSON object of strings and booleans into that map (`true` becomes `"true"`) and refuses other values.
+
+```rust
+use pim_embed::{OpenOpts, Pim, coerce_args};
+use serde_json::json;
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let mut pim = Pim::open("ladybug-memory:", Some("work"), OpenOpts::default())?;
+    pim.verb("node_create", json!({"kind": "task", "prop-str": ["title=a"]}))?;
+    pim.verb("node_create", json!({"kind": "task", "prop-str": ["title=b"]}))?;
+
+    // A generic verb: a JSON number for `limit`.
+    let listed = pim.verb("node_list", json!({"limit": 1}))?;
+    assert_eq!(listed.data["count"], 1);
+
+    // An app command or builtin argument map: strings only.
+    let args = coerce_args(json!({"title": "t", "explain": true}))?;
+    assert_eq!(args["explain"], "true");
+    assert_eq!(coerce_args(json!({"limit": 1})).unwrap_err().code(), "invalid_args");
+    Ok(())
+}
+```
+
+Issue #90 records the two shapes as an observation. No issue tracks unifying them.
+
+Which commands take an actor argument (`by`) is a separate question, covered by issue #95.
+
+### What a call returns, and which stores issue receipts
+
+A call that runs a command returns an `Outcome`, which carries:
+
+- `data`: what `pim --json` prints under `data`;
+- `human`: what `pim` prints without `--json`;
+- `receipt`: the receipt of the command the call committed, or `None`.
+
+A **receipt** records a command committed to a store's **command journal**, the ordered record of every committed command. The receipt holds the status, journal id, command id and the journal head after the commit. In the CLI it is the `command` member of the **envelope**, the JSON object `pim --json` prints around `data`. `Outcome::envelope` builds that envelope.
+
+Two stores issue receipts. Both are journal-authority LadybugDB stores, in which the command journal is the authority and the graph is derived from it:
+
+- `ladybug:` is a persistent store served by its owner process;
+- `ladybug-memory:` is a store held in this process's memory.
+
+An `edn:` store and `offline:` (read-only inspection of an exported capture of a store) commit without a receipt.
+
+A read or a failed call returns no receipt. `Pim::last_command` reports the receipt of the handle's last call.
+
+```rust
+use pim_embed::{OpenOpts, Pim};
+use serde_json::json;
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let mut memory = Pim::open("ladybug-memory:", Some("work"), OpenOpts::default())?;
+    let made = memory.verb("node_create", json!({"kind": "task"}))?;
+    let receipt = made.receipt.clone().expect("ladybug-memory: issues a receipt");
+    assert_eq!(receipt["status"], "committed_applied");
+    assert_eq!(memory.last_command(), Some(&receipt));
+    assert!(!made.human.is_empty());
+    assert!(made.envelope().to_json().contains("\"command\""));
+
+    // A read commits nothing.
+    assert_eq!(memory.verb("node_list", json!({}))?.receipt, None);
+
+    let dir = tempfile::tempdir()?;
+    let store = format!("edn:{}", dir.path().join("s.edn").display());
+    let mut edn = Pim::open(&store, Some("work"), OpenOpts { create: true, ..OpenOpts::default() })?;
+    assert_eq!(edn.verb("node_create", json!({"kind": "task"}))?.receipt, None);
+    Ok(())
+}
+```
+
+### Opening a `ladybug:` store
+
+A per-store **owner** process serves a persistent LadybugDB store (`ladybug:DIR`). When no owner is running, the handle starts one. It never searches `PATH`. Which executable it starts depends on who opens the store:
+
+| Who opens the store | Owner it starts |
+| :-- | :-- |
+| The `pim` CLI | its own executable, as `pim owner serve` |
+| The Node and Python packages | the bundled `pim-owner` next to the native library, which the handle checks against the bundle's manifest before starting it |
+| Any other Rust program | the command you pass as `OpenOpts::owner`, used as given and not verified |
+
+A Rust program has no bundled owner. Without `OpenOpts::owner` the open fails with `owner_unavailable`, before anything is created:
+
+```rust
+use pim_embed::{OpenOpts, Pim};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let dir = tempfile::tempdir()?;
+    let store = dir.path().join("store");
+    let opts = OpenOpts { create: true, ..OpenOpts::default() };
+    let err = match Pim::open(&format!("ladybug:{}", store.display()), Some("work"), opts) {
+        Ok(_) => panic!("no owner was supplied"),
+        Err(e) => e,
+    };
+    assert!(format!("{err}").contains("owner_unavailable"), "{err}");
+    assert!(!store.exists());
+    Ok(())
+}
+```
+
+To open the store, pass an absolute path to an executable that serves the owner protocol, such as `pim owner serve` or `pim-owner serve`. The handle does not check a command you supply, so the executable must come from the same pim build as your program; the bundled owner is checked against its manifest, a supplied command is not.
+
+Two tests run this path: `crates/pim-node/tests/owner_command.rs` with a test owner binary, and `crates/pim-cli/tests/embed_store_ops.rs` with `pim`:
+
+```rust,no_run
+use pim_embed::owner::OwnerCommand;
+use pim_embed::{OpenOpts, Pim};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let owner = OwnerCommand::new("/usr/local/bin/pim", &["owner", "serve"])?;
+    let opts = OpenOpts { create: true, owner: Some(owner), ..OpenOpts::default() };
+    let mut pim = Pim::open("ladybug:/var/lib/pim/store", Some("work"), opts)?;
+    pim.verb("node_list", serde_json::json!({}))?;
+    Ok(())
+}
+```
+
+`OpenOpts::owner` and `OpenOpts::owner_dir` are Rust-only: the Node and Python option objects cannot set them.
+
+### EDN read sessions
+
+`Pim::read_session` captures one view of an `edn:` store. A `ReadSession` answers a fixed set of read queries from that capture and never sees later writes. The queries are `node_show`, `node_list`, `ref_list`, `ref_show`, `graph_mounts`, `guard_show`, `readiness`, `rounds`, `invocations`, `run_ready` and `run_show`. `cursor` identifies the capture (store id, head and sequence):
+
+```rust
+use pim_embed::{OpenOpts, Pim};
+use serde_json::json;
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let dir = tempfile::tempdir()?;
+    let store = format!("edn:{}", dir.path().join("s.edn").display());
+    let mut pim = Pim::open(&store, Some("work"), OpenOpts { create: true, ..OpenOpts::default() })?;
+    pim.verb("node_create", json!({"kind": "task"}))?;
+
+    let session = pim.read_session()?;
+    pim.verb("node_create", json!({"kind": "task"}))?;
+
+    assert_eq!(session.execute("node_list", json!({}))?["count"], 1);
+    assert_eq!(pim.verb("node_list", json!({}))?.data["count"], 2);
+    assert_eq!(session.cursor()["seq"], 1);
+    // Writes are not read queries.
+    assert_eq!(session.execute("node_create", json!({"kind": "task"})).unwrap_err().code(), "invalid_args");
+    Ok(())
+}
+```
+
+A store other than `edn:` refuses `read_session` with `unsupported`.
+
+## Operations
+
+Each row names the one function that the CLI command and the binding entry call. The binding entry is the pim-embed function a binding calls. It decodes the JSON arguments into the argument struct the CLI parses (`pim_embed::args`) and then calls the function in the middle column. Python's convenience methods (`node_create`, `graph_mount`, ...) call `verb`.
+
+| CLI command | pim-embed function | Binding entry |
+| :-- | :-- | :-- |
+| `status` | `status(version)` | none |
+| `capabilities` | `capabilities_run` | `capabilities` (Node `capabilities`, Python `capabilities`) |
+| `init` | `Pim::init_with` with `InitCommit::Steps` | `Pim::init`, which calls `Pim::init_with` with `InitCommit::OneCommand` (Node and Python `init`) |
+| `graph export` | `graph_export` | none |
+| `graph import` | `graph_import` | none |
+| `graph import --fork` | `graph_fork` | none |
+| `graph mount` | `Pim::mount` | `Pim::verb("graph_mount")` (Python `graph_mount`; Node none) |
+| `graph mounts` | `Pim::mounts` | `Pim::verb("graph_mounts")` (Python `graph_mounts`; read sessions) |
+| `node create`, `show`, `update`, `close`, `reopen`, `rm`, `list` | `Pim::node` | `Pim::verb("node_*")` (Node `nodeCreate` ..., Python `node_create` ...; read sessions for show and list) |
+| `node guard enable`, `seal`, `show` | `Pim::node` (`NodeCommand::Guard`) | `Pim::verb("guard_*")` (Node `guardEnable` ..., Python `guard_enable` ...; read sessions for show) |
+| `edge add`, `rm`, `list` | `Pim::edge` | `Pim::verb("edge_*")` |
+| `label add`, `rm` | `Pim::label` | `Pim::verb("label_*")` |
+| `comment` | `Pim::comment` | `Pim::verb("comment")` |
+| `batch` | `Pim::batch_ops` | `Pim::batch` (Node and Python `batch`) |
+| `app bind`, `show` | `Pim::app` | `Pim::verb("app_bind")`, `Pim::verb("app_show")` |
+| `app import`, `export`, `list`, `unbind` | `Pim::app` | none |
+| `namespace list` | `Pim::namespaces` | `Pim::verb("namespace_list")` |
+| `namespace create`, `default` | `Pim::namespaces` | none |
+| `compress` | `Pim::compress_with` | `Pim::compress` (Node and Python `compress`) |
+| `prime` | `prime(args, global, cwd, version)` | none |
+| `ref add`, `list` | `Pim::refs` | `Pim::verb("ref_add")`, `Pim::verb("ref_list")` (read sessions for list) |
+| `ref rm` | `Pim::refs` | none |
+| `doc ...` | `doc_run` | `doc`, `doc_value` (Node and Python `doc`) |
+| `owner ...` | `owner::owner` | none |
+| a bound app's commands (`create`, `ready`, `claim`, `close`, ...) | `Pim::run` | `coerce_args` + `Pim::run` (Node and Python `run`; read sessions for `rounds`, `invocations`, `run_ready`, `run_show`) |
+| none: the CLI runs a builtin only as an app command row | `Pim::builtin` | `coerce_args` + `Pim::builtin` (Node and Python `builtin`; read sessions for `readiness`) |
+
+Left out of the table:
+
+- `owner serve`, `client`, `maintenance`, `reconcile`, `manifest`, `backup` and `restore-backup` run through `owner::owner`, as the other owner subcommands do. `crates/pim-cli/tests/embed_graph_owner.rs` compares `init`, `start`, `status`, `stop`, `locate` and `identity` with the CLI but not these. The `pim_embed::owner` module documentation gives the reason for each.
+- `ref_show` exists only in read sessions; the CLI has no `ref show`.
+- Three binding-only entries have no CLI command: `bundle::native_identity` (Node `nativeIdentity`, Python `native_identity`), `result_digest` (Python `result_digest`) and the low-level `Facade` store (Node `PimStore`, Python `Store`, described below).
+
+`init` is the one operation whose CLI and bindings commit differently. `pim init` runs without a transaction: each write is its own command, and no receipt is reported. The bindings' `init` runs as one command with one receipt. Issue #90 keeps both behaviors unchanged, so `Pim::init_with` takes the choice as `InitCommit`, and `crates/pim-embed/tests/init_commit.rs` pins each one.
+
+## Building a front end
+
+`pim_embed::front` has what the CLI does around a command. Its module documentation maps each CLI step to its function:
+
+- `GlobalArgs`, the CLI's global options;
+- `.pim/pim.json` discovery (`find_local_config`) and store resolution (`resolve_uri`, `refused_store`);
+- the opt-in environment actor (`env_actor`), which the bindings never use;
+- the bound app's commands before argument parsing (`app_commands`) and the unknown-verb answers (`unknown_command`);
+- the envelopes (`Envelope`, `error_envelope`, `doc_error_envelope`);
+- `--compress-on-close` (`compress_on_close`).
+
+A front end opens its handle with `Pim::open_global(global, cwd, create)`. `open_global` resolves the store immediately but does not open it. The first call opens it, in the mode that call needs. The CLI does the same: it opens a store once per command.
+
+- **Open modes:** an `edn:` store is opened for each call. Reads take a shared file lock, `init` opens in create mode, and every other write takes the exclusive lock. Other stores keep one context.
+- **App commands:** `Pim::app_commands` keeps the bound app's definition on the handle, so the next app command opens an `edn:` store once.
+- **Compress-on-close:** an `open_global` handle checks `--compress-on-close` but does not compress. The front end compresses, once per command. A `Pim::open` handle compresses after each successful call.
+
+`Pim::call` is a raw path outside the one-function rule. It hands the open `pim_app::Context` to a closure, for tests that need a context the typed functions do not offer. The CLI does not use it.
+
+## The low-level store
+
+`Facade` is the original low-level API, behind Node's `PimStore` and Python's `Store`. It applies raw mutations, reads nodes by id and answers simple queries. It bypasses the app layer, so nothing guards the app rules or the process run state (runs, occurrences, attempts and their links) written through it. Its JSON shapes:
+
+- A **mutation** is `{"target"?: "<64 hex>", "by"?: "<actor>", "op": <Op>}`, where `<Op>` is pim-core's `"op"`-tagged `Op` JSON.
+  - For `edge_add` and `ref_add` you may omit the derived `id` (and the edge's `from`); the store fills them in.
+  - The store refuses any key other than `op`, `target` and `by`. `target` must parse as a node id, and `by` must be a string.
+  - An absent key and JSON `null` mean the same thing: no target, the default actor.
+  - A refusal is `invalid_args`. It names the key and the mutation's zero-based index in the batch.
+- An **apply report** is `{"created": ["<hex>", ...], "iotas": n}`: the ids of the nodes the batch created and the number of change records (iotas) it wrote.
+- A **node** is pim-core's `Node` JSON.
+- A **query** is `{"kind"?, "status"?, "label"?, "ids"?: [..], "props"?: {..}, "limit"?}`.
+  - Every key present must match. The result is an array of nodes in id order.
+  - The store refuses any other key. `null` for a key means the key is absent.
+  - `kind`, `status` and `label` are strings. `limit` is a non-negative whole number; a value too large for the store is clamped.
+  - Each `props` entry must equal the stored property by JSON equality with no coercion: `1` does not match `"1"`. `null` matches a property that is unset or null.
+
+## Not yet possible
+
+- **Building outside this workspace.** The workspace's `.cargo/config.toml` pins the native LadybugDB engine, and pim-ladybug's build script refuses to build without that pin. A build without the LadybugDB engine (`edn:` stores only) is not available either. Both wait on #91.
+- **Installing from a registry.** The internal dependencies (`pim-core`, `pim-app`, `pim-document`, `pim-ladybug`, `pim-owner`) are path dependencies without versions, so `cargo publish -p pim-embed --dry-run` stops with `dependency pim-app does not specify a version`. Publication waits on #91 and on versioned internal dependencies.
+
+## License
+
+MIT. Copyright (c) 2026 James Dixson (dixson3).
