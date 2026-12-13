@@ -64,3 +64,23 @@ The process app has exclusive gateways only. A process run has no parallel branc
 3. Extend the example with one process run. `plan-review.edn` (7 tasks, 1 human decision) is the smallest shipped definition; `prosevoice.edn` has 10 tasks.
 4. Treat a standalone Momotron as a later plan. The current runtime is about 10,400 lines of Python over PIM's document API, with acpx controller and worker sessions.
 5. Decide gaps 3 to 5 before the example claims safe parallel execution.
+
+## Decisions (2026-12-12)
+
+The operator accepted all four recommendations and added one requirement: `pim-cli` uses the same embedding crate as the bindings.
+
+| Decision | Upstream issue |
+| --- | --- |
+| Tracker: example and embedding gaps | [#97](https://github.com/dixson3/pim/issues/97) |
+| Embedding crate shared by the CLI, Node and Python | [#90](https://github.com/dixson3/pim/issues/90) |
+| Optional native engine | [#91](https://github.com/dixson3/pim/issues/91) |
+| Claim the next ready task | [#92](https://github.com/dixson3/pim/issues/92) |
+| `close` ownership check | [#93](https://github.com/dixson3/pim/issues/93) |
+| Abandoned-claim recovery | [#94](https://github.com/dixson3/pim/issues/94) |
+| Uniform actor handling and command metadata | [#95](https://github.com/dixson3/pim/issues/95) |
+| Refuse gate command execution on an embedded handle | [#96](https://github.com/dixson3/pim/issues/96) |
+| Facade coverage | existing [#55](https://github.com/dixson3/pim/issues/55), commented |
+
+The example uses an OpenAI-compatible base URL with a scripted stub, starts with the issue-app loop and then adds one process run. A standalone Momotron on rig is a later plan.
+
+`origin/main` advanced to `a4983bb` during the investigation and now has EDN read sessions (#73). The issue app and crate manifests are unchanged from `73d26f9`, so gaps 1 to 8 stand. Gap 9 (per-call journal fold) should be re-measured with a read session.
