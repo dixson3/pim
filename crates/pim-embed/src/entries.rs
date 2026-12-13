@@ -54,7 +54,9 @@ pub struct GlobalOpts {
 /// `ladybug:` store, the bundled, verified owner is attached as
 /// [`Pim::open`] attaches it, so a call on a `ladybug:` store with no live
 /// owner starts one as the CLI does. A locator that does not resolve is left
-/// to the operation, which reports it as the CLI would.
+/// to the operation, which reports it as the CLI would. A build without the
+/// `ladybug` feature attaches no owner: pim-app refuses a `ladybug:` store
+/// with `unsupported` when the operation opens it.
 pub fn global_args(opts: Value) -> Result<(GlobalArgs, PathBuf)> {
     let o: GlobalOpts = from_value(opts)?;
     let here = std::env::current_dir()?;

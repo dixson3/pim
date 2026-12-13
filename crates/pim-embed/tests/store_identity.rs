@@ -1,6 +1,8 @@
 //! `Pim::store_identity` on `edn:`, `offline:` and `ladybug-memory:` stores.
 //! The `ladybug:` case needs an owner binary and lives in
-//! `crates/pim-node/tests/ladybug_bindings.rs`.
+//! `crates/pim-node/tests/ladybug_bindings.rs`. The Ladybug cases compile
+//! only with the `ladybug` feature; `tests/no_engine.rs` covers a build
+//! without it.
 //!
 //! Author: James Dixson (`dixson3`). License: MIT.
 
@@ -105,6 +107,7 @@ fn offline_identity_over_an_edn_file_reports_the_file() {
 
 /// A Ladybug store directory with the events of an `edn:` store of two
 /// tasks, built without an owner, in `dir/lb`.
+#[cfg(feature = "ladybug")]
 fn ladybug_journal(dir: &Path) -> std::path::PathBuf {
     let mut pim = open("edn:work.edn", dir, true);
     pim.init(dir.to_str().unwrap(), "issue", Value::Null)
@@ -123,6 +126,7 @@ fn ladybug_journal(dir: &Path) -> std::path::PathBuf {
     lb
 }
 
+#[cfg(feature = "ladybug")]
 #[test]
 fn offline_identity_over_a_ladybug_journal_directory_is_null() {
     let dir = tempfile::tempdir().unwrap();
@@ -137,6 +141,7 @@ fn offline_identity_over_a_ladybug_journal_directory_is_null() {
     );
 }
 
+#[cfg(feature = "ladybug")]
 #[test]
 fn offline_identity_refuses_a_directory_that_is_not_a_ladybug_store() {
     let dir = tempfile::tempdir().unwrap();
@@ -147,6 +152,7 @@ fn offline_identity_refuses_a_directory_that_is_not_a_ladybug_store() {
     assert!(err.to_string().contains("not a pim-ladybug store"), "{err}");
 }
 
+#[cfg(feature = "ladybug")]
 #[test]
 fn offline_identity_over_a_ladybug_authority_backup_reports_the_backup() {
     let dir = tempfile::tempdir().unwrap();
@@ -169,6 +175,7 @@ fn offline_identity_over_a_ladybug_authority_backup_reports_the_backup() {
     );
 }
 
+#[cfg(feature = "ladybug")]
 #[test]
 fn ladybug_memory_identity_matches_the_last_receipt() {
     let dir = tempfile::tempdir().unwrap();
