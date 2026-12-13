@@ -2,7 +2,8 @@
 //! conditions only when its opener allowed it. Covered on an `edn:` store
 //! (a context per call) and a `ladybug-memory:` store (a retained context),
 //! on both paths that execute today: `gate.resolve` with `run`, and the
-//! implicit run without it.
+//! implicit run without it. The `ladybug-memory:` leg compiles only with the
+//! `ladybug` feature; a build without the engine runs the `edn:` leg.
 //!
 //! Author: James Dixson (`dixson3`). License: MIT.
 
@@ -19,14 +20,19 @@ use serde_json::{Value, json};
 #[derive(Clone, Copy, Debug)]
 enum Kind {
     Edn,
+    #[cfg(feature = "ladybug")]
     Memory,
 }
 
+#[cfg(feature = "ladybug")]
 const KINDS: [Kind; 2] = [Kind::Edn, Kind::Memory];
+#[cfg(not(feature = "ladybug"))]
+const KINDS: [Kind; 1] = [Kind::Edn];
 
 fn store_uri(kind: Kind, dir: &Path) -> String {
     match kind {
         Kind::Edn => format!("edn:{}", dir.join("work.edn").display()),
+        #[cfg(feature = "ladybug")]
         Kind::Memory => "ladybug-memory:".into(),
     }
 }
@@ -96,6 +102,7 @@ fn snapshot(pim: &mut Pim, kind: Kind, dir: &Path, gate: &str) -> (Value, Value,
     let nodes = pim.verb("node_list", json!({})).unwrap().data;
     let bytes = match kind {
         Kind::Edn => Some(std::fs::read(dir.join("work.edn")).unwrap()),
+        #[cfg(feature = "ladybug")]
         Kind::Memory => None,
     };
     (show(pim, gate), nodes, bytes)
@@ -328,7 +335,12 @@ impl CommandRunner for Recording {
 /// its passing outcome closes the gate. It wins over `gate_commands`.
 #[test]
 fn a_supplied_runner_runs_the_commands() {
-    for (kind, shell_too) in [(Kind::Edn, false), (Kind::Memory, true)] {
+    let legs = [
+        (Kind::Edn, false),
+        #[cfg(feature = "ladybug")]
+        (Kind::Memory, true),
+    ];
+    for (kind, shell_too) in legs {
         let dir = tempfile::tempdir().unwrap();
         let calls: Calls = Arc::default();
         let opts = OpenOpts {

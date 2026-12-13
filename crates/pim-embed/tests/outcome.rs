@@ -7,6 +7,8 @@
 use pim_embed::{OpenOpts, Outcome, Pim};
 use serde_json::{Value, json};
 
+// Used only by the tests that need the Ladybug engine.
+#[cfg_attr(not(feature = "ladybug"), allow(dead_code))]
 fn memory() -> Pim {
     Pim::open("ladybug-memory:", Some("work"), OpenOpts::default()).unwrap()
 }
@@ -19,10 +21,13 @@ fn create(p: &mut Pim, title: &str) -> Outcome {
     .unwrap()
 }
 
+// Used only by the tests that need the Ladybug engine.
+#[cfg_attr(not(feature = "ladybug"), allow(dead_code))]
 fn sequence(receipt: &Value) -> u64 {
     receipt["head"]["sequence"].as_u64().unwrap()
 }
 
+#[cfg(feature = "ladybug")]
 #[test]
 fn a_committing_call_returns_the_receipt_last_command_reports() {
     let mut p = memory();
@@ -41,6 +46,7 @@ fn a_committing_call_returns_the_receipt_last_command_reports() {
     assert_eq!(second.receipt.as_ref(), p.last_command());
 }
 
+#[cfg(feature = "ladybug")]
 #[test]
 fn the_receipt_follows_the_handle_to_another_thread() {
     let mut p = memory();
@@ -66,6 +72,7 @@ fn the_receipt_follows_the_handle_to_another_thread() {
     assert!(p.last_command().is_none());
 }
 
+#[cfg(feature = "ladybug")]
 #[test]
 fn a_read_returns_no_receipt_after_a_commit() {
     let mut p = memory();
@@ -83,6 +90,7 @@ fn a_read_returns_no_receipt_after_a_commit() {
     assert!(p.last_command().is_none());
 }
 
+#[cfg(feature = "ladybug")]
 #[test]
 fn a_failed_call_returns_no_receipt_after_a_commit() {
     let mut p = memory();

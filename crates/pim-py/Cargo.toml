@@ -20,7 +20,8 @@ doctest = false
 
 [dependencies]
 # The binding-neutral JSON facade (no napi, no pyo3).
-pim-embed = { path = "../pim-embed" }
+# The full build: named, so it does not rest on pim-embed's default.
+pim-embed = { path = "../pim-embed", default-features = false, features = ["ladybug"] }
 pim-core = { workspace = true, features = ["schema"] }
 schemars = { workspace = true }
 serde_json = { workspace = true }

@@ -1,0 +1,117 @@
+{
+ "notes": [
+  {
+   "id": "g2-r1-red-team-1",
+   "role": "red-team",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "app-feature",
+   "text": "The 'is itself a Git directory' test should not require objects/ and refs/ in the same directory. gix-discover 0.57.0 src/is.rs:63 requires only that HEAD exists in the candidate, and resolves objects/ and refs/ through a `commondir` file for a worktree's private git dir (is.rs:91-134). A check for HEAD + objects + refs in one directory is narrower than gix for such a directory when it is not below its common dir. Refusing whenever the directory or an ancestor (lexical or canonical) holds a `.git` entry or a `HEAD` entry is a superset of what gix accepts and fits the plan's 'when in doubt, refuse'."
+  },
+  {
+   "id": "g2-r1-red-team-2",
+   "role": "red-team",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "app-feature",
+   "text": "The test-gating rule names tests that need a Ladybug store or owner, or that assert discovery inside Git. Three more unit tests in crates/pim-app/src/store.rs assert full-build behavior the feature-off build changes and need the same gate or a cfg-split expectation: `discovery_respects_explicit_settings_and_existing_data` (line 989) and `dangling_ladybug_path_keeps_precedence_over_edn` (line 1091) select a Ladybug `store` entry outside Git, which feature-off refuses; `retired_git_scheme_is_refused_without_fallback` (line 884) stays valid only while it asserts `retired` and not the recommendation text. `discovery_uri_parses_schemes_relative_and_absolute` (line 852) stays ungated, since the plan keeps `ladybug:` parsing. List these with the gated tests."
+  },
+  {
+   "id": "g2-r1-red-team-3",
+   "role": "red-team",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "app-feature",
+   "text": "Two error-code details in crates/pim-app/src/graph.rs to settle and list under `Feature-off differences:`. (a) `import --fork` of a non-archive into an `edn:` store returns `invalid_args` before any decoding in the full build (graph.rs:179-181); acceptance (2) says a fork that reads a Ladybug backup is `unsupported`, while (4) limits `unsupported` to files that would reach the decoding. Either is defensible; state which was chosen. (b) A malformed `.edn` file that is neither archive nor store file is `invalid_args` (`graph document: ...`) in the full build (graph.rs:92, 228-241) and becomes `unsupported` with the feature off for `offline:` and import; that is a code change for the same file and belongs in the differences list."
+  },
+  {
+   "id": "g2-r1-red-team-4",
+   "role": "red-team",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "app-feature",
+   "text": "The description lists src/context.rs, src/builtins/process.rs and src/init.rs as users of the three crates. They name none of them (`grep -rn 'pim_ladybug\\|pim_owner\\|gix' crates/pim-app/src` hits only store.rs, graph.rs, document/frozen.rs, capabilities.rs and ladybug.rs). context.rs:171 and builtins/process.rs:355-356 match on `Opened::Ladybug`/`Opened::Owner` and need gating; init.rs:252-257 uses only `StoreUri::LadybugMemory` and `StoreSource::*Ladybug`, which stay because the URI still parses, so init.rs needs no change. The feature-off discovery refusal also reaches `prime` (prime.rs:190) and, through pim-embed, `refused_store` (front.rs:71): cover or list that."
+  },
+  {
+   "id": "g2-r1-red-team-5",
+   "role": "red-team",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "front-ends",
+   "text": "`facade_uri` (crates/pim-embed/src/lib.rs:61-77) maps the empty string as well as `:memory:` to `ladybug-memory:`, and every string without a scheme to `ladybug:PATH`. With the feature off all three forms of `Facade::open` are `unsupported`, not only `:memory:`; the README's low-level store section should say that only explicit `edn:` and `offline:` URIs open. `Facade::open_with` also calls `bundle::owner_command` before the open (lib.rs:107-109), so the refusal must come from the pim-app open and not from a missing bundle."
+  },
+  {
+   "id": "g2-r1-red-team-6",
+   "role": "red-team",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "front-ends",
+   "text": "crates/pim-embed/README.md is rendered as a page of the overview library and on GitHub, where hidden doc-test lines (`# ...`) are shown verbatim. Of the two gating methods the plan allows, splitting the included documentation (or a `cfg_attr` doc include for the engine sections) keeps the published examples unchanged; hidden lines would add visible `# #[cfg(...)]` text to five examples. The `compile_fail` example at README line 86 needs no gate."
+  },
+  {
+   "id": "g2-r1-red-team-7",
+   "role": "red-team",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "front-ends",
+   "text": "lbug's build script lists `LBUG_PREBUILT_CACHE_DIR` in its rerun-if-env-changed set (lbug-0.22.3 build.rs:246-256) and, when it is unset, stores the archive under each target directory's OUT_DIR (build.rs:208-218). The plan sets the variable for every build in app-feature but only for evidence (4) in front-ends, and not at all in outside or record. Switching it on and off reruns lbug's build script and relinks everything above it, and each new target directory (the merge-base worktrees, the full-engine temporary crate) downloads the archive again. Use one value for every build of a task; pim-ladybug's lock does not forbid the variable (`forbidden_build_overrides` in crates/pim-ladybug/native/ladybug-native.lock.json)."
+  },
+  {
+   "id": "g2-r1-red-team-8",
+   "role": "red-team",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "outside",
+   "text": "Details the script needs but the acceptance does not state. The temporary crate is outside rust-toolchain.toml, so it builds with rustup's default toolchain: print `rustc --version`. An inherited `CARGO_TARGET_DIR` or `CARGO_BUILD_TARGET_DIR` overrides 'its own target directory': set `CARGO_TARGET_DIR` explicitly. The copied Cargo.lock must be rewritten by Cargo for the new root package, so do not pass `--locked`. The time limit must kill the process group, since `lbug` starts curl and cmake children that outlive a killed cargo. The build with the two variables set downloads the pinned archive into the new target directory, so a network failure there must be reported as a download failure and not as 'does not build'."
+  },
+  {
+   "id": "g2-r1-red-team-9",
+   "role": "red-team",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "record",
+   "text": "Expect the pre-existing-failure path to run. Issue #69 records that `many_client_processes_share_one_owner_with_their_own_identities` (crates/pim-owner/tests/owner_contract.rs) fails when run alone on macOS on main, so `cargo test --workspace --no-fail-fast -- --test-threads=2` will report it in both verification passes and the merge-base worktree comparison will be needed once; that worktree is a cold build of the owner test binary. This task is the longest by wall-clock (the full list twice, three ADRs, the overview rebuild and browser check), but nothing in it is unbounded."
+  },
+  {
+   "id": "g2-r1-review-1",
+   "role": "review",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "app-feature",
+   "text": "Bare-repository detection without gix: gix-discover 0.57.0 accepts a directory as a Git directory only when it contains HEAD (src/is.rs:66), then requires objects and refs in the directory or in the common directory named by its commondir file (is.rs:92-137). A test of 'the directory contains an entry named HEAD' is therefore a superset of what the full build detects and satisfies 'at least as broadly'; a stricter test (HEAD plus objects plus refs in the same directory) misses a worktree-private Git directory whose commondir points elsewhere. The full build treats every gix::discover error as outside Git (crates/pim-owner/src/locate.rs:73-78, crates/pim-app/src/store.rs:468-472), so over-refusal is safe and under-refusal is the only direction that can produce two different default stores."
+  },
+  {
+   "id": "g2-r1-review-2",
+   "role": "review",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "app-feature",
+   "text": "Two feature-off behaviors the acceptance does not name and that belong under 'Feature-off differences:'. (a) `pim prime` resolves the store through `store::resolve_uri` (crates/pim-app/src/prime.rs:190), so with no --store and no configured store inside a Git repository it is refused by the discovery rule instead of printing its summary; its RESOLUTION_STORE text is at prime.rs:115-119. (b) `graph import --fork` of a file that is not an EDN archive into an `edn:` store returns invalid_args at graph.rs:181-183 before the backup decoding at graph.rs:184, so it does not 'reach that decoding' as (4) words it, while (2) lists fork of a Ladybug backup as unsupported; place the feature-off refusal before that branch so both clauses hold, and say so in the result. A malformed non-archive file also changes from invalid_args (decode) to unsupported."
+  },
+  {
+   "id": "g2-r1-review-3",
+   "role": "review",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "front-ends",
+   "text": "Three details of the feature-off pim-embed API. (a) `Facade::open_with` (crates/pim-embed/src/lib.rs:107-110) and `Pim::open_located` (src/verbs.rs:393-401) call `bundle::owner_command` for a `ladybug:` URI before the store is opened; with the feature off that call must not be reached or must itself return unsupported, so that the error is `unsupported` and not a bundle lookup failure. `Pim::open_global` defers the open (verbs.rs:414-417), so its `ladybug:` refusal arrives at the first call, not at `open_global`. (b) If `pim_embed::owner` is absent, 'not reachable' cannot be a `#[test]`; it needs a `compile_fail` doc test compiled only without the feature (for example through `cfg_attr(not(feature = \"ladybug\"), doc = ...)`). (c) Each of the five gated README examples defines `fn main`; a hidden `# #[cfg(feature = \"ladybug\")]` on it needs a hidden fallback `main` for the feature-off doc test, or the fence fails with 'main function not found'. The `compile_fail` Sync example (README.md:86-89) needs no gate."
+  },
+  {
+   "id": "g2-r1-review-4",
+   "role": "review",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "front-ends",
+   "text": "Other crates set the gated fields and must keep the feature on: crates/pim-node/src/binding.rs:137-138 sets `OpenOpts::owner_dir` and `owner`, crates/pim-regression/src/adapter.rs:105 sets pim-app's `owner` field, crates/pim-cli/src/main.rs:9 imports `pim_embed::owner`, and pim-node and pim-cli also depend on pim-app directly as a dev-dependency with default features (their Cargo.toml). pim-node depends on pim-owner directly, so it has no feature-off form. None of this contradicts the plan; it is why `cargo check -p pim-embed --no-default-features` must stay package-scoped and why pim-regression is in scope although no acceptance clause names it."
+  },
+  {
+   "id": "g2-r1-review-5",
+   "role": "review",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "outside",
+   "text": "This host is aarch64-apple-darwin, whose entry in crates/pim-ladybug/native/ladybug-native.lock.json has no `linux_variant` (only x86_64-unknown-linux-gnu has `compat`), so the amended guard message will not show the `LBUG_LINUX_VARIANT` part here: report that half as unverified on this host rather than as shown. For the pinned `--full-engine` build, `LBUG_PREBUILT_CACHE_DIR` is honoured by lbug (build.rs:214) and is not in the lock's `forbidden_build_overrides`, so it may be set to reuse the archive downloaded by the earlier tasks; `LBUG_BUILD_FROM_SOURCE`, `LBUG_LIBRARY_DIR` and the other listed overrides make the guard panic. The script's time limit has to stop cargo's child processes (the lbug build script, curl, cmake) as well as cargo itself."
+  }
+ ],
+ "subject": "307108d9c16e5dfd9fff232453ab0804d507803fcaa408ca23325ad9d11af3c6"
+}

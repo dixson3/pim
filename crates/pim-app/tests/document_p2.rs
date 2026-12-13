@@ -9,6 +9,9 @@
 //! copies of the plan fixtures (sha256-checked by pim-document's
 //! `fixtures_integrity` test).
 
+// Helpers and imports used only by the tests that need a LadybugDB store.
+#![cfg_attr(not(feature = "ladybug"), allow(unused_imports, dead_code))]
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -678,6 +681,7 @@ fn memory_backend_is_not_openable_by_uri() {
 /// differ. Representational gap: the old path has no source aliases, so
 /// the `pim-alias:` label and `pim-alias` edge prop carriers are excluded
 /// from the comparison; nodes are matched by title.
+#[cfg(feature = "ladybug")]
 #[test]
 fn equivalent_to_generic_verb_input_on_ladybug() {
     let dir = tempfile::tempdir().unwrap();
@@ -935,6 +939,7 @@ fn journal_snapshot(i: &Instance) -> (Vec<Iota>, pim_core::Projection, pim_core:
 /// Replacing the handle inside a dispatch (with another memory store or a
 /// LadybugDB store) is refused and rolled back; `store()` / `into_parts()`
 /// keep working on the instance's own store (reviewer probe item 4).
+#[cfg(feature = "ladybug")]
 #[test]
 fn dispatch_handle_swap_is_rolled_back() {
     let mut inst = load(F01);

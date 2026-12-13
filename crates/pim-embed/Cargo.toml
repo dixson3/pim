@@ -10,20 +10,30 @@ repository.workspace = true
 [lib]
 name = "pim_embed"
 
+[features]
+default = ["ladybug"]
+# The LadybugDB engine: `ladybug:` and `ladybug-memory:` stores, the owner
+# subcommands (`owner`), the bundled-owner lookup and native identity
+# (`bundle`), and the `owner` and `owner_dir` open options. Without it the
+# crate serves `edn:` and `offline:` stores and refuses the rest with
+# `unsupported` (see the README's "Without the Ladybug engine").
+ladybug = ["pim-app/ladybug", "dep:pim-owner", "dep:pim-ladybug", "dep:libc"]
+
 [dependencies]
 pim-core = { workspace = true }
-# The application layer (generic verbs, app commands, builtins).
-pim-app = { path = "../pim-app" }
+# The application layer (generic verbs, app commands, builtins). Its
+# `ladybug` feature follows this crate's.
+pim-app = { path = "../pim-app", default-features = false }
 # `graph`: the CLI's `file:` DSN parser.
 pim-document = { path = "../pim-document" }
 # Persistent stores are reached through the bundled, verified owner
 # executable (pim_owner::identity); the linked engine identity is reported
 # by `bundle::native_identity`.
-pim-owner = { path = "../pim-owner" }
-pim-ladybug = { path = "../pim-ladybug" }
+pim-owner = { path = "../pim-owner", optional = true }
+pim-ladybug = { path = "../pim-ladybug", optional = true }
 # dladdr: find the native library this crate is linked into (and so its
 # bundled owner).
-libc = "0.2"
+libc = { version = "0.2", optional = true }
 # `doc`: JSON args are decoded through the `pim doc` clap definition.
 clap = { workspace = true }
 serde = { workspace = true }

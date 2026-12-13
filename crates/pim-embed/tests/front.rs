@@ -48,6 +48,8 @@ fn err_pair<T>(r: pim_core::Result<T>) -> (String, String) {
     }
 }
 
+// Used only by the tests that need the Ladybug engine.
+#[cfg_attr(not(feature = "ladybug"), allow(dead_code))]
 fn json_of(env: &Envelope) -> Value {
     serde_json::from_str(&env.to_json()).unwrap()
 }
@@ -158,6 +160,7 @@ fn the_app_check_matches_the_cli() {
     }
 }
 
+#[cfg(feature = "ladybug")]
 #[test]
 fn init_keeps_the_app_check_on_a_retained_context() {
     // `open_global` on a non-`edn:` store opens its retained context on the
@@ -201,7 +204,12 @@ fn app_commands_and_unknown_verbs_match_the_cli() {
 
     // Unbound (and on `ladybug-memory:`): the same reason, and the same
     // answer for a retired verb as the CLI (`builtins::no_such_verb`).
-    for g in [global(&store, "other"), global("ladybug-memory:", "work")] {
+    #[allow(unused_mut)]
+    let mut unbound = vec![global(&store, "other")];
+    // `ladybug-memory:` needs the Ladybug engine to open.
+    #[cfg(feature = "ladybug")]
+    unbound.push(global("ladybug-memory:", "work"));
+    for g in unbound {
         let reason = front::app_commands(&g, cwd).unwrap_err().reason();
         let cli_reason = pim_app::appcmd::resolve_commands_typed(&g, cwd)
             .unwrap_err()
@@ -234,6 +242,7 @@ fn app_commands_and_unknown_verbs_match_the_cli() {
     assert_eq!(e.code(), "unsupported");
 }
 
+#[cfg(feature = "ladybug")]
 #[test]
 fn envelopes_match_the_cli() {
     let dir = tempfile::tempdir().unwrap();
@@ -410,6 +419,7 @@ fn compress_on_close_matches_the_cli() {
     assert!(pim_app::compress::on_close(&mem, cwd).unwrap().is_none());
 }
 
+#[cfg(feature = "ladybug")]
 #[test]
 fn env_actor_is_opt_in() {
     // `Pim::open` never reads the environment: with no actor option the

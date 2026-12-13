@@ -13,7 +13,8 @@ path = "src/lib.rs"
 
 [dependencies]
 pim-core = { workspace = true }
-pim-app = { path = "../pim-app" }
+# The full build: the adapter sets the owner option.
+pim-app = { path = "../pim-app", default-features = false, features = ["ladybug"] }
 pim-ladybug = { path = "../pim-ladybug" }
 serde = { workspace = true }
 serde_json = { workspace = true }

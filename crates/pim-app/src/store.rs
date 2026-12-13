@@ -22,6 +22,15 @@
 //! Discovery always starts from an explicit `cwd` and never changes the
 //! process working directory (plan-002 R1), so tests can point it at
 //! tempfile directories.
+//!
+//! A build without the `ladybug` feature has no LadybugDB engine, no owner
+//! client and no Git library. It parses every URI above but refuses to open
+//! `ladybug:` and `ladybug-memory:` stores with `unsupported`. Its discovery
+//! cannot find the Git common directory, so inside a Git repository it
+//! refuses instead of choosing a different default store than the full
+//! build ([`enclosing_git`]); outside Git it selects `<cwd>/.pim/store.edn`
+//! and refuses when a LadybugDB `store` entry exists there. It does not
+//! look for data of the retired `git:` backend.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -87,6 +96,7 @@ pub struct GlobalArgs {
     /// front end injects it (the CLI: its own executable, `pim owner
     /// serve`); `None` never starts an owner (a missing owner is then
     /// `owner_unavailable`). Never a PATH lookup.
+    #[cfg(feature = "ladybug")]
     #[arg(skip)]
     pub owner: Option<pim_owner::client::OwnerCommand>,
     /// Whether `gate.resolve` may execute a gate's command conditions on
@@ -364,12 +374,35 @@ impl std::fmt::Display for StoreUri {
 /// The refusal of a `git:` store URI: the Git journal backend is retired.
 /// Raised before any filesystem access; nothing is opened, created or
 /// converted, and no other store is substituted.
+#[cfg(feature = "ladybug")]
 pub fn retired_git_scheme(raw: &str) -> Error {
     Error::Unsupported(format!(
         "store URI {raw:?}: the `git:` journal backend has been retired and is no longer \
          supported (nothing was opened or changed); use `ladybug:PATH`, or omit --store to \
          use project store discovery"
     ))
+}
+
+/// The refusal of a `git:` store URI (see the full build's version). This
+/// build opens neither `ladybug:` stores nor discovers stores inside Git, so
+/// it recommends only `edn:PATH`.
+#[cfg(not(feature = "ladybug"))]
+pub fn retired_git_scheme(raw: &str) -> Error {
+    Error::Unsupported(format!(
+        "store URI {raw:?}: the `git:` journal backend has been retired and is no longer \
+         supported (nothing was opened or changed); use `edn:PATH`"
+    ))
+}
+
+/// The phrase every refusal of a build without the `ladybug` feature ends
+/// with.
+pub const NO_ENGINE: &str =
+    "this build of pim has no Ladybug engine (it was compiled without the `ladybug` feature)";
+
+/// The `unsupported` refusal of `what` by a build without the Ladybug
+/// engine. `what` names the operation or store that was asked for.
+pub fn no_engine(what: impl std::fmt::Display) -> Error {
+    Error::Unsupported(format!("{what}: {NO_ENGINE}"))
 }
 
 fn absolutize(path: &Path, base: &Path) -> PathBuf {
@@ -494,8 +527,8 @@ pub fn check_edn_only(option: &str, uri: &StoreUri) -> Result<()> {
     }
 }
 
-/// Implicit project store resolution (see the module docs).
-fn discover_store(cwd: &Path) -> Result<(StoreUri, StoreSource)> {
+/// Refuse discovery next to an existing `.pim/pim.db`.
+fn refuse_pim_db(cwd: &Path) -> Result<()> {
     let db = cwd.join(PIM_DIR).join("pim.db");
     if entry_exists(&db)? {
         return Err(Error::Unsupported(format!(
@@ -503,6 +536,78 @@ fn discover_store(cwd: &Path) -> Result<(StoreUri, StoreSource)> {
             db.display()
         )));
     }
+    Ok(())
+}
+
+/// Implicit project store resolution without the Ladybug engine (see the
+/// module docs): refused inside Git, `<cwd>/.pim/store.edn` outside it.
+#[cfg(not(feature = "ladybug"))]
+fn discover_store(cwd: &Path) -> Result<(StoreUri, StoreSource)> {
+    refuse_pim_db(cwd)?;
+    if let Some(entry) = enclosing_git(cwd) {
+        let seen = match entry_exists(&entry) {
+            Err(e) => format!("cannot be inspected ({e})"),
+            Ok(_) => "exists".to_string(),
+        };
+        return Err(no_engine(format!(
+            "store discovery from {}: {} {seen}, which suggests that the directory may be \
+             inside a Git repository. Finding the store shared by a repository's worktrees \
+             needs the Ladybug engine's Git support. Name the store with `--store edn:PATH` \
+             or with `store` in .pim/pim.json; refused",
+            cwd.display(),
+            entry.display()
+        )));
+    }
+    let ladybug = cwd.join(PIM_DIR).join("store");
+    if entry_exists(&ladybug)? {
+        return Err(no_engine(format!(
+            "store discovery from {}: it selects the LadybugDB store {}",
+            cwd.display(),
+            ladybug.display()
+        )));
+    }
+    Ok((
+        StoreUri::Edn(ladybug.with_file_name("store.edn")),
+        StoreSource::DefaultEdn,
+    ))
+}
+
+/// The first sign of Git from `cwd` up, without a Git library: the path of
+/// an entry named `.git` (a directory, or the file of a linked worktree or
+/// submodule, even a dangling symlink) or `HEAD` (`cwd` or an ancestor is
+/// itself a Git directory: a bare repository, or the inside of a `.git`
+/// directory). `.git` is checked before `HEAD` in each directory. On a
+/// case-insensitive file system `HEAD` also matches `head`, and the returned
+/// path spells the name `HEAD`. It checks `cwd` as given and every ancestor of both its
+/// lexical absolute path and its canonical path, so a symlink outside any
+/// repository that points into one counts as inside Git. An entry that
+/// cannot be inspected counts as a sign of Git.
+///
+/// This is a superset of what `gix::discover` accepts in the full build: it
+/// requires `HEAD` (plus `objects` and `refs`, possibly through `commondir`)
+/// in a Git directory, while this test refuses on `HEAD` alone. Refusing too
+/// often is safe; refusing too rarely would let two builds pick different
+/// default stores in one repository.
+pub fn enclosing_git(cwd: &Path) -> Option<PathBuf> {
+    let lexical = std::path::absolute(cwd).unwrap_or_else(|_| cwd.to_path_buf());
+    let canonical = std::fs::canonicalize(cwd).ok();
+    let mut dirs: Vec<&Path> = vec![cwd];
+    dirs.extend(lexical.ancestors());
+    if let Some(c) = &canonical {
+        dirs.extend(c.ancestors());
+    }
+    dirs.into_iter().find_map(|dir| {
+        [".git", "HEAD"]
+            .iter()
+            .map(|name| dir.join(name))
+            .find(|entry| !matches!(entry_exists(entry), Ok(false)))
+    })
+}
+
+/// Implicit project store resolution (see the module docs).
+#[cfg(feature = "ladybug")]
+fn discover_store(cwd: &Path) -> Result<(StoreUri, StoreSource)> {
+    refuse_pim_db(cwd)?;
     let located = pim_owner::locate::resolve(&pim_owner::Locator::Project {
         cwd: cwd.to_path_buf(),
         isolated: false,
@@ -551,6 +656,9 @@ fn entry_exists(path: &Path) -> Result<bool> {
 /// backend: the Git repository enclosing `cwd` (its common refs) holds a
 /// reference under `refs/pim/`. Returns the repository's working tree (or
 /// Git directory when bare). Never writes, and never interprets the refs.
+/// A build without the `ladybug` feature has no Git library and does not
+/// look for this data.
+#[cfg(feature = "ladybug")]
 pub fn legacy_git_journal(cwd: &Path) -> Option<PathBuf> {
     let repo = gix::discover(cwd).ok()?;
     let platform = repo.references().ok()?;
@@ -586,8 +694,10 @@ pub enum Opened {
     },
     /// A session on a LadybugDB store owned by this process (memory-only,
     /// or persistent under the exclusive lifetime lock).
+    #[cfg(feature = "ladybug")]
     Ladybug(crate::ladybug::LadybugLocal),
     /// A session served by a persistent LadybugDB store's owner.
+    #[cfg(feature = "ladybug")]
     Owner(crate::ladybug::OwnerSession),
     /// An `edn:PATH` store (ADR 0021): the reference store folded from the
     /// file, journaling to it under the file's lock.
@@ -595,6 +705,11 @@ pub enum Opened {
 }
 
 /// Run `$body` with `$s` bound to the `&mut Store<_>` inside an [`Opened`].
+///
+/// The macro is expanded in the crate that uses it, where a `cfg(feature)`
+/// would test that crate's features, so pim-app selects one of two
+/// definitions here: this one names the LadybugDB variants.
+#[cfg(feature = "ladybug")]
 #[macro_export]
 macro_rules! with_store {
     ($opened:expr, $s:ident => -> $ret:ty $body:block) => {
@@ -614,6 +729,29 @@ macro_rules! with_store {
             | $crate::store::Opened::EdnSnapshot { store: $s, .. } => $body,
             $crate::store::Opened::Ladybug($s) => $body,
             $crate::store::Opened::Owner($s) => $body,
+            $crate::store::Opened::Edn($s) => $body,
+        }
+    };
+}
+
+/// Run `$body` with `$s` bound to the `&mut Store<_>` inside an [`Opened`]
+/// (the definition of a build without the LadybugDB variants).
+#[cfg(not(feature = "ladybug"))]
+#[macro_export]
+macro_rules! with_store {
+    ($opened:expr, $s:ident => -> $ret:ty $body:block) => {
+        match $opened {
+            $crate::store::Opened::Reference($s) => (|| -> $ret { $body })(),
+            $crate::store::Opened::Memory($s)
+            | $crate::store::Opened::EdnSnapshot { store: $s, .. } => (|| -> $ret { $body })(),
+            $crate::store::Opened::Edn($s) => (|| -> $ret { $body })(),
+        }
+    };
+    ($opened:expr, $s:ident => $body:expr) => {
+        match $opened {
+            $crate::store::Opened::Reference($s) => $body,
+            $crate::store::Opened::Memory($s)
+            | $crate::store::Opened::EdnSnapshot { store: $s, .. } => $body,
             $crate::store::Opened::Edn($s) => $body,
         }
     };
@@ -696,7 +834,9 @@ impl Opened {
         match self {
             Opened::Reference(_) => "reference",
             Opened::Memory(_) => "memory",
+            #[cfg(feature = "ladybug")]
             Opened::Ladybug(_) => "ladybug",
+            #[cfg(feature = "ladybug")]
             Opened::Owner(_) => "ladybug",
             Opened::Edn(_) | Opened::EdnSnapshot { .. } => "edn",
         }
@@ -750,6 +890,7 @@ pub fn open_resolved(
         &replica,
         mode,
         &OpenOptions {
+            #[cfg(feature = "ladybug")]
             owner: global.owner.clone(),
             actor: global.actor.clone(),
             sidecar_log: global.sidecar_log,
@@ -777,6 +918,7 @@ pub fn resolved_replica(global: &StoreLocator, local: Option<&FoundConfig>) -> S
 #[derive(Debug, Clone, Default)]
 pub struct OpenOptions {
     /// Owner executable to auto-start (`None`: never start one).
+    #[cfg(feature = "ladybug")]
     pub owner: Option<pim_owner::client::OwnerCommand>,
     /// Default actor of the owner session.
     pub actor: Option<String>,
@@ -797,6 +939,7 @@ pub fn open_uri(uri: &StoreUri, replica: &str, mode: OpenMode) -> Result<Opened>
 /// A retired native-authoritative store is refused with `unsupported`
 /// when opened; it is never converted. Losing a concurrent creation race is not an
 /// error: the winner's store is there.
+#[cfg(feature = "ladybug")]
 pub fn create_ladybug(path: &Path) -> Result<()> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
@@ -811,6 +954,7 @@ pub fn create_ladybug(path: &Path) -> Result<()> {
     }
 }
 
+#[cfg(feature = "ladybug")]
 fn is_exists(e: &pim_ladybug::Error) -> bool {
     match e {
         pim_ladybug::Error::PathExists { .. } => true,
@@ -825,6 +969,9 @@ fn is_exists(e: &pim_ladybug::Error) -> bool {
 /// replica and actor) to the store's private owner, auto-starting
 /// `opts.owner` when no live owner exists. `Existing` never creates
 /// anything; `Create` publishes a new store at an absent path first.
+///
+/// A build without the `ladybug` feature refuses `ladybug:PATH` and
+/// `ladybug-memory:` with `unsupported` ([`no_engine`]) before any I/O.
 pub fn open_uri_with(
     uri: &StoreUri,
     replica: &str,
@@ -836,6 +983,11 @@ pub fn open_uri_with(
         check_sidecar_log(uri)?;
     }
     match uri {
+        #[cfg(not(feature = "ladybug"))]
+        StoreUri::Ladybug(_) | StoreUri::LadybugMemory => {
+            Err(no_engine(format!("opening the store {uri}")))
+        }
+        #[cfg(feature = "ladybug")]
         StoreUri::Ladybug(path) => {
             if std::fs::symlink_metadata(path).is_err() {
                 if mode != OpenMode::Create {
@@ -852,6 +1004,7 @@ pub fn open_uri_with(
                 client.into_session(),
             )))
         }
+        #[cfg(feature = "ladybug")]
         StoreUri::LadybugMemory => Ok(Opened::Ladybug(crate::ladybug::LadybugLocal::memory(
             replica_id,
         )?)),
@@ -1010,6 +1163,7 @@ mod tests {
         assert_eq!(uri, StoreUri::Edn(dir.path().join(".pim/store.edn")));
     }
 
+    #[cfg(feature = "ladybug")]
     #[test]
     fn discovery_missing_store_is_not_found_unless_create() {
         let dir = tempfile::tempdir().unwrap();
@@ -1077,6 +1231,7 @@ mod tests {
         assert!(!dir.path().join(PIM_DIR).join("store.edn").exists());
     }
 
+    #[cfg(feature = "ladybug")]
     #[test]
     fn discovery_uses_the_git_common_dir_for_linked_worktrees() {
         let dir = tempfile::tempdir().unwrap();
@@ -1134,7 +1289,7 @@ mod tests {
         );
     }
 
-    #[cfg(unix)]
+    #[cfg(all(unix, feature = "ladybug"))]
     #[test]
     fn dangling_ladybug_path_keeps_precedence_over_edn() {
         let dir = tempfile::tempdir().unwrap();
@@ -1153,5 +1308,193 @@ mod tests {
     fn discovery_local_config_rejects_unknown_keys() {
         let err = LocalConfig::from_json(r#"{"bogus":1}"#).unwrap_err();
         assert_eq!(err.code(), "invalid_args");
+    }
+
+    #[test]
+    fn enclosing_git_sees_dot_git_entries_and_git_directories() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        assert_eq!(enclosing_git(&root), None);
+        let work = root.join("work/a/b");
+        std::fs::create_dir_all(&work).unwrap();
+        // A `.git` file (linked worktree, submodule) counts like a directory.
+        std::fs::write(root.join("work/.git"), "gitdir: elsewhere\n").unwrap();
+        assert_eq!(enclosing_git(&work), Some(root.join("work/.git")));
+        let bare = root.join("bare.git/refs");
+        std::fs::create_dir_all(&bare).unwrap();
+        std::fs::write(root.join("bare.git/HEAD"), "ref: refs/heads/main\n").unwrap();
+        assert_eq!(enclosing_git(&bare), Some(root.join("bare.git/HEAD")));
+        // A stray `HEAD` entry outside any repository counts too.
+        let stray = root.join("stray/x");
+        std::fs::create_dir_all(&stray).unwrap();
+        std::fs::write(root.join("stray/HEAD"), "").unwrap();
+        assert_eq!(enclosing_git(&stray), Some(root.join("stray/HEAD")));
+    }
+
+    /// A build without the Ladybug engine (`--no-default-features`).
+    #[cfg(not(feature = "ladybug"))]
+    mod without_engine {
+        use super::*;
+
+        fn refused(r: Result<(StoreUri, StoreSource)>) -> Error {
+            match r {
+                Err(e) => e,
+                Ok(found) => panic!("discovery must be refused, selected {found:?}"),
+            }
+        }
+
+        /// The refusal names `entry`, the sign of Git it found.
+        fn assert_git_refusal(e: &Error, entry: &Path) {
+            assert_eq!(e.code(), "unsupported", "{e}");
+            let m = e.to_string();
+            assert!(
+                m.contains(&format!(
+                    "{} exists, which suggests that the directory may be inside a Git repository",
+                    entry.display()
+                )),
+                "{m}"
+            );
+            assert!(m.contains("--store edn:PATH"), "{m}");
+            assert!(m.contains(".pim/pim.json"), "{m}");
+            assert!(m.contains(NO_ENGINE), "{m}");
+        }
+
+        #[test]
+        fn ladybug_uris_parse_but_opening_them_is_unsupported() {
+            let dir = tempfile::tempdir().unwrap();
+            let path = dir.path().join("store");
+            assert_eq!(
+                StoreUri::parse("ladybug:store", dir.path()).unwrap(),
+                StoreUri::Ladybug(path.clone())
+            );
+            for raw in ["ladybug:store", "ladybug-memory:"] {
+                let mut g = args();
+                g.store = Some(raw.into());
+                for mode in [OpenMode::ReadOnly, OpenMode::Existing, OpenMode::Create] {
+                    let e = match open(&g, dir.path(), mode) {
+                        Err(e) => e,
+                        Ok(_) => panic!("{raw} must be refused"),
+                    };
+                    assert_eq!(e.code(), "unsupported", "{raw}: {e}");
+                    let m = e.to_string();
+                    assert!(m.contains("opening the store ladybug"), "{m}");
+                    assert!(m.contains(NO_ENGINE), "{m}");
+                }
+            }
+            assert!(!path.exists(), "nothing is created");
+        }
+
+        #[test]
+        fn retired_git_scheme_recommends_only_edn() {
+            let dir = tempfile::tempdir().unwrap();
+            let e = StoreUri::parse("git:/srv/pim.git", dir.path()).unwrap_err();
+            assert_eq!(e.code(), "unsupported");
+            let m = e.to_string();
+            assert!(m.contains("retired"), "{m}");
+            assert!(m.contains("use `edn:PATH`"), "{m}");
+            assert!(!m.contains("ladybug"), "{m}");
+            assert!(!m.contains("omit --store"), "{m}");
+        }
+
+        #[test]
+        fn discovery_outside_git_refuses_a_ladybug_store_entry() {
+            let dir = tempfile::tempdir().unwrap();
+            let (uri, src) = resolve_from(dir.path(), &args()).unwrap();
+            assert_eq!(src, StoreSource::DefaultEdn);
+            assert_eq!(uri, StoreUri::Edn(dir.path().join(".pim/store.edn")));
+            std::fs::create_dir_all(dir.path().join(".pim/store")).unwrap();
+            let e = refused(resolve_from(dir.path(), &args()));
+            assert_eq!(e.code(), "unsupported");
+            assert!(e.to_string().contains("LadybugDB store"), "{e}");
+            assert!(e.to_string().contains(NO_ENGINE), "{e}");
+            assert!(!dir.path().join(".pim/store.edn").exists());
+        }
+
+        #[test]
+        fn discovery_inside_git_is_refused_in_repos_worktrees_and_bare_repos() {
+            let dir = tempfile::tempdir().unwrap();
+            let root = dir.path().canonicalize().unwrap();
+            let main = root.join("main");
+            std::fs::create_dir_all(&main).unwrap();
+            git(&["init", "-q"], &main);
+            git(&["commit", "-q", "--allow-empty", "-m", "root"], &main);
+            git(&["worktree", "add", "-q", "../wt", "-b", "side"], &main);
+            let sub = main.join("deep/er");
+            std::fs::create_dir_all(&sub).unwrap();
+            let wt_sub = root.join("wt/inner");
+            std::fs::create_dir_all(&wt_sub).unwrap();
+            let bare = root.join("bare.git");
+            std::fs::create_dir_all(&bare).unwrap();
+            git(&["init", "-q", "--bare"], &bare);
+            for (cwd, entry) in [
+                (main.clone(), main.join(".git")),
+                (sub, main.join(".git")),
+                (root.join("wt"), root.join("wt/.git")),
+                (wt_sub, root.join("wt/.git")),
+                (main.join(".git"), main.join(".git/HEAD")),
+                (main.join(".git/refs"), main.join(".git/HEAD")),
+                (bare.clone(), bare.join("HEAD")),
+                (bare.join("refs/heads"), bare.join("HEAD")),
+            ] {
+                assert_git_refusal(&refused(resolve_from(&cwd, &args())), &entry);
+                let e = match open(&args(), &cwd, OpenMode::Create) {
+                    Err(e) => e,
+                    Ok(_) => panic!("open from {} must be refused", cwd.display()),
+                };
+                assert_git_refusal(&e, &entry);
+                assert!(!cwd.join(PIM_DIR).exists(), "{}", cwd.display());
+            }
+            assert!(!main.join(".git/pim").exists());
+            // An explicit store still works inside Git.
+            let mut g = args();
+            g.store = Some("edn:here.edn".into());
+            assert_eq!(
+                resolve_from(&main, &g).unwrap().0,
+                StoreUri::Edn(main.join("here.edn"))
+            );
+        }
+
+        #[cfg(unix)]
+        #[test]
+        fn discovery_through_a_symlink_into_a_repository_is_refused() {
+            let repo = tempfile::tempdir().unwrap();
+            let repo = repo.path().canonicalize().unwrap();
+            git(&["init", "-q"], &repo);
+            let target = repo.join("a/b");
+            std::fs::create_dir_all(&target).unwrap();
+            let outside = tempfile::tempdir().unwrap();
+            let link = outside.path().join("link");
+            std::os::unix::fs::symlink(&target, &link).unwrap();
+            assert_eq!(enclosing_git(outside.path()), None);
+            assert_git_refusal(&refused(resolve_from(&link, &args())), &repo.join(".git"));
+            assert!(!link.join(PIM_DIR).exists());
+            assert!(!outside.path().join(PIM_DIR).exists());
+        }
+
+        #[test]
+        fn discovery_below_a_stray_head_entry_names_the_entry() {
+            let dir = tempfile::tempdir().unwrap();
+            let root = dir.path().canonicalize().unwrap();
+            let cwd = root.join("notes/today");
+            std::fs::create_dir_all(&cwd).unwrap();
+            // A plain file named `HEAD` in an ancestor, not a Git directory.
+            std::fs::write(root.join("notes/HEAD"), "not git\n").unwrap();
+            let e = refused(resolve_from(&cwd, &args()));
+            assert_git_refusal(&e, &root.join("notes/HEAD"));
+            assert!(!cwd.join(PIM_DIR).exists());
+            // On a case-insensitive file system a file named `head` matches
+            // too; the message spells it `HEAD`.
+            std::fs::remove_file(root.join("notes/HEAD")).unwrap();
+            std::fs::write(root.join("notes/head"), "not git\n").unwrap();
+            if root.join("notes/HEAD").exists() {
+                let e = refused(resolve_from(&cwd, &args()));
+                assert_git_refusal(&e, &root.join("notes/HEAD"));
+            } else {
+                assert_eq!(
+                    resolve_from(&cwd, &args()).unwrap().0,
+                    StoreUri::Edn(cwd.join(".pim/store.edn"))
+                );
+            }
+        }
     }
 }

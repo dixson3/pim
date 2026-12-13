@@ -2,11 +2,21 @@
 //! archives. An EDN archive carries one captured store ID, its optional
 //! snapshot, and every retained command, including a live sidecar's suffix.
 //! Its `journal_id` is the genesis hash derived from that store ID.
+//!
+//! A build without the `ladybug` feature exchanges EDN archives with `edn:`
+//! stores and inspects EDN files offline. It refuses with `unsupported`
+//! everything that reads or writes a Ladybug authority backup or store
+//! directory, including every file that is neither an EDN archive nor an EDN
+//! store file: only pim-ladybug's decoding recognises a backup, and an import
+//! is never performed without the root verification the full build runs.
 
 use std::path::{Path, PathBuf};
 
 use pim_core::{Error, Result};
-use pim_document::{instance::print_payload, profile::value_to_json, store_file};
+use pim_document::store_file;
+#[cfg(feature = "ladybug")]
+use pim_document::{instance::print_payload, profile::value_to_json};
+#[cfg(feature = "ladybug")]
 use pim_ladybug::{AuthorityBackup, EngineConfig, LadybugStore};
 use serde_json::{Value, json};
 
@@ -17,6 +27,7 @@ fn invalid(e: impl std::fmt::Display) -> Error {
     Error::InvalidArgs(format!("graph document: {e}"))
 }
 
+#[cfg(feature = "ladybug")]
 fn store_path(global: &GlobalArgs, cwd: &Path) -> Result<PathBuf> {
     let local = store::find_local_config(cwd)?;
     match store::resolve_uri(global, cwd, local.as_ref())?.0 {
@@ -36,6 +47,48 @@ pub fn fork(global: &GlobalArgs, cwd: &Path, file: &Path) -> Result<(Value, Stri
     if let Some(dst) = edn_destination(global, cwd)? {
         return import_edn(global, &dst, &path, true);
     }
+    fork_ladybug(global, cwd, path)
+}
+
+#[cfg(not(feature = "ladybug"))]
+fn fork_ladybug(global: &GlobalArgs, cwd: &Path, _path: PathBuf) -> Result<(Value, String)> {
+    Err(refuse_ladybug_store(
+        global,
+        cwd,
+        "graph import --fork into",
+    ))
+}
+
+/// The refusal of graph interchange with a store that is not `edn:` in a
+/// build without the Ladybug engine.
+#[cfg(not(feature = "ladybug"))]
+fn refuse_ladybug_store(global: &GlobalArgs, cwd: &Path, what: &str) -> Error {
+    let local = match store::find_local_config(cwd) {
+        Ok(local) => local,
+        Err(e) => return e,
+    };
+    match store::resolve_uri(global, cwd, local.as_ref()) {
+        Ok((uri, _)) => store::no_engine(format!(
+            "{what} the store {uri}: graph interchange with a store that is not edn: \
+             reads or writes a Ladybug authority backup"
+        )),
+        Err(e) => e,
+    }
+}
+
+/// The refusal of `file` (neither an EDN archive nor an EDN store file) in a
+/// build without the Ladybug engine.
+#[cfg(not(feature = "ladybug"))]
+fn refuse_backup(what: &str, file: &Path) -> Error {
+    store::no_engine(format!(
+        "{what} {}: it is not an EDN store archive or EDN store file, and only the Ladybug \
+         engine can decode and verify a Ladybug authority backup",
+        file.display()
+    ))
+}
+
+#[cfg(feature = "ladybug")]
+fn fork_ladybug(global: &GlobalArgs, cwd: &Path, path: PathBuf) -> Result<(Value, String)> {
     let backup = decode_for_ladybug(&std::fs::read(&path)?)?;
     let dst = store_path(global, cwd)?;
     if std::fs::symlink_metadata(&dst).is_ok() {
@@ -65,27 +118,33 @@ pub fn fork(global: &GlobalArgs, cwd: &Path, file: &Path) -> Result<(Value, Stri
 }
 
 enum OfflineSource {
+    #[cfg(feature = "ladybug")]
     Events(Vec<pim_core::Iota>),
     Edn(store_file::StoreFile),
 }
 
 /// What an `offline:` path holds: the one classification that
-/// [`offline_source`] and [`store_identity`] share.
-enum OfflineCapture<'a> {
+/// [`offline_source`] and [`store_identity`] share. A build without the
+/// `ladybug` feature has only the two EDN cases: [`classify_offline`]
+/// refuses a directory and every other file with `unsupported`.
+enum OfflineCapture {
     /// A directory, read as a Ladybug store's command journal. Not yet
     /// checked to be one.
-    Journal(&'a Path),
+    #[cfg(feature = "ladybug")]
+    Journal(PathBuf),
     /// An EDN store archive (`graph export` of an `edn:` store).
     Archive(store_file::StoreFile),
     /// A live EDN store file.
     Live(store_file::StoreFile),
     /// A Ladybug authority backup (`graph export` of a `ladybug:` store).
+    #[cfg(feature = "ladybug")]
     Backup(AuthorityBackup),
 }
 
-fn classify_offline(path: &Path) -> Result<OfflineCapture<'_>> {
+/// Classify `path` for `what` (the operation, as a refusal names it).
+fn classify_offline(path: &Path, what: &str) -> Result<OfflineCapture> {
     if path.is_dir() {
-        return Ok(OfflineCapture::Journal(path));
+        return offline_directory(path, what);
     }
     pim_document::check_extension(path).map_err(invalid)?;
     let path = std::fs::canonicalize(path)?;
@@ -104,15 +163,40 @@ fn classify_offline(path: &Path) -> Result<OfflineCapture<'_>> {
     {
         return Ok(OfflineCapture::Live(crate::edn::capture(&path, bytes)?));
     }
-    Ok(OfflineCapture::Backup(decode(&bytes)?))
+    offline_backup(&path, &bytes, what)
+}
+
+#[cfg(feature = "ladybug")]
+fn offline_directory(path: &Path, _what: &str) -> Result<OfflineCapture> {
+    Ok(OfflineCapture::Journal(path.to_path_buf()))
+}
+
+#[cfg(not(feature = "ladybug"))]
+fn offline_directory(path: &Path, what: &str) -> Result<OfflineCapture> {
+    Err(store::no_engine(format!(
+        "{what} the store directory {}: a stopped LadybugDB store needs the Ladybug engine",
+        path.display()
+    )))
+}
+
+#[cfg(feature = "ladybug")]
+fn offline_backup(_path: &Path, bytes: &[u8], _what: &str) -> Result<OfflineCapture> {
+    Ok(OfflineCapture::Backup(decode(bytes)?))
+}
+
+#[cfg(not(feature = "ladybug"))]
+fn offline_backup(path: &Path, _bytes: &[u8], what: &str) -> Result<OfflineCapture> {
+    Err(refuse_backup(what, path))
 }
 
 fn offline_source(path: &Path) -> Result<OfflineSource> {
-    Ok(match classify_offline(path)? {
+    Ok(match classify_offline(path, "offline inspection of")? {
+        #[cfg(feature = "ladybug")]
         OfflineCapture::Journal(dir) => {
-            OfflineSource::Events(LadybugStore::read_journal_export(dir)?.0.events())
+            OfflineSource::Events(LadybugStore::read_journal_export(&dir)?.0.events())
         }
         OfflineCapture::Archive(file) | OfflineCapture::Live(file) => OfflineSource::Edn(file),
+        #[cfg(feature = "ladybug")]
         OfflineCapture::Backup(backup) => OfflineSource::Events(
             backup
                 .commands
@@ -127,6 +211,7 @@ fn offline_source(path: &Path) -> Result<OfflineSource> {
 /// event prefix. Use [`offline_store`] for inspecting a compressed store.
 pub fn offline_events(path: &Path) -> Result<Vec<pim_core::Iota>> {
     match offline_source(path)? {
+        #[cfg(feature = "ladybug")]
         OfflineSource::Events(events) => Ok(events),
         OfflineSource::Edn(file) if file.snapshot.is_none() => Ok(file
             .commands
@@ -141,10 +226,12 @@ pub fn offline_events(path: &Path) -> Result<Vec<pim_core::Iota>> {
 
 /// Load one offline capture into memory, including snapshot records and clock.
 pub fn offline_store(path: &Path) -> Result<pim_core::Store<pim_core::MemoryJournal>> {
+    #[cfg(feature = "ladybug")]
     use pim_core::Journal;
     let replica = pim_core::ReplicaId::new("offline");
     match offline_source(path)? {
         OfflineSource::Edn(file) => crate::edn::replay_file(&file, replica),
+        #[cfg(feature = "ladybug")]
         OfflineSource::Events(events) => {
             let mut journal = pim_core::MemoryJournal::new();
             for event in &events {
@@ -179,16 +266,26 @@ pub fn offline_store(path: &Path) -> Result<pim_core::Store<pim_core::MemoryJour
 /// `opened` is the handle's open store: a store owned by this process
 /// (`ladybug-memory:`, or `ladybug:` under its lifetime lock) is read
 /// through it; every other backend is read from `uri`.
+///
+/// A build without the `ladybug` feature reports the identity of an `edn:`
+/// store and of an `offline:` EDN store file or EDN archive. It refuses a
+/// `ladybug:` store, an `offline:` directory and every other `offline:` file
+/// (a Ladybug authority backup, or a file only the engine could recognise as
+/// one) with `unsupported`.
 pub fn store_identity(uri: &StoreUri, opened: Option<&store::Opened>) -> Result<Value> {
     let backend = uri.backend();
     let edn = |file: &store_file::StoreFile| {
         json!({"backend": backend, "store_id": file.header.id, "journal_id": file.genesis(),
                "head": file.head(), "seq": file.seq()})
     };
+    #[cfg(not(feature = "ladybug"))]
+    let _ = opened;
+    #[cfg(feature = "ladybug")]
     let ladybug = |store_id: &str, journal_id: &str, head: &pim_core::authority::HeadId| {
         json!({"backend": backend, "store_id": store_id, "journal_id": journal_id,
                "head": {"sequence": head.sequence, "id": head.id}, "seq": head.sequence})
     };
+    #[cfg(feature = "ladybug")]
     if let Some(store::Opened::Ladybug(local)) = opened {
         let store = local.store();
         let identity = store.journal_identity()?;
@@ -200,19 +297,24 @@ pub fn store_identity(uri: &StoreUri, opened: Option<&store::Opened>) -> Result<
             let file = crate::edn::capture_committed(path, crate::edn::lock_timeout_from_env()?)?;
             Ok(edn(&file))
         }
+        #[cfg(feature = "ladybug")]
         StoreUri::Ladybug(path) => {
             let b = LadybugStore::backup_authority_at(path)?;
             Ok(ladybug(&b.store_id, &b.journal_id, &b.head))
         }
-        StoreUri::Offline(path) => match classify_offline(path)? {
+        #[cfg(not(feature = "ladybug"))]
+        StoreUri::Ladybug(_) => Err(store::no_engine(format!("store identity of {uri}"))),
+        StoreUri::Offline(path) => match classify_offline(path, "store identity of")? {
+            #[cfg(feature = "ladybug")]
             OfflineCapture::Journal(dir) => {
                 // Refuse a directory that is not a Ladybug store, as reading
                 // its events would; the identity fields stay null.
-                LadybugStore::journal_head_at(dir)?;
+                LadybugStore::journal_head_at(&dir)?;
                 Ok(json!({"backend": backend,
                     "store_id": null, "journal_id": null, "head": null, "seq": null}))
             }
             OfflineCapture::Archive(file) | OfflineCapture::Live(file) => Ok(edn(&file)),
+            #[cfg(feature = "ladybug")]
             OfflineCapture::Backup(b) => Ok(ladybug(&b.store_id, &b.journal_id, &b.head)),
         },
         StoreUri::LadybugMemory | StoreUri::Memory => Err(Error::Unsupported(format!(
@@ -265,10 +367,39 @@ fn import_edn(global: &GlobalArgs, dst: &Path, path: &Path, fork: bool) -> Resul
             ),
         ));
     }
+    import_backup_edn(global, dst, path, &bytes, fork)
+}
+
+/// Without the engine a file that is not an archive is refused before the
+/// full build's `--fork` check, so a fork of a backup is `unsupported` too.
+#[cfg(not(feature = "ladybug"))]
+fn import_backup_edn(
+    _global: &GlobalArgs,
+    _dst: &Path,
+    path: &Path,
+    _bytes: &[u8],
+    fork: bool,
+) -> Result<(Value, String)> {
+    let what = if fork {
+        "graph import --fork of"
+    } else {
+        "graph import of"
+    };
+    Err(refuse_backup(what, path))
+}
+
+#[cfg(feature = "ladybug")]
+fn import_backup_edn(
+    global: &GlobalArgs,
+    dst: &Path,
+    path: &Path,
+    bytes: &[u8],
+    fork: bool,
+) -> Result<(Value, String)> {
     if fork {
         return Err(Error::InvalidArgs("--fork does not apply when importing a Ladybug backup into edn:; this import already assigns a new store ID".into()));
     }
-    let backup = decode(&bytes)?;
+    let backup = decode(bytes)?;
     verify_roots(&backup)?;
     let commands: Vec<Vec<pim_core::Iota>> = backup
         .commands
@@ -301,6 +432,7 @@ fn import_edn(global: &GlobalArgs, dst: &Path, path: &Path, fork: bool) -> Resul
 /// an export's content is to republish it: the export is restored into a
 /// private scratch directory, which is removed again. A changed event,
 /// actor or timestamp anywhere in the export is refused here.
+#[cfg(feature = "ladybug")]
 fn verify_roots(backup: &AuthorityBackup) -> Result<()> {
     let id = crate::document::new_uuid_v4().map_err(|e| Error::Internal(e.to_string()))?;
     let scratch = std::env::temp_dir().join(format!("pim-import-{id}"));
@@ -315,6 +447,7 @@ fn verify_roots(backup: &AuthorityBackup) -> Result<()> {
     Ok(())
 }
 
+#[cfg(feature = "ladybug")]
 fn decode_for_ladybug(bytes: &[u8]) -> Result<AuthorityBackup> {
     if store_file::is_archive(bytes) {
         return Err(Error::Unsupported("an EDN store archive can only be imported into edn:; it has no Ladybug command envelopes or Git heads".into()));
@@ -322,6 +455,7 @@ fn decode_for_ladybug(bytes: &[u8]) -> Result<AuthorityBackup> {
     decode(bytes)
 }
 
+#[cfg(feature = "ladybug")]
 fn decode(bytes: &[u8]) -> Result<AuthorityBackup> {
     let cst = pim_document::parse(bytes).map_err(invalid)?;
     let [root] = *cst.roots() else {
@@ -338,6 +472,7 @@ fn decode(bytes: &[u8]) -> Result<AuthorityBackup> {
     Ok(backup)
 }
 
+#[cfg(feature = "ladybug")]
 fn report(action: &str, backup: &AuthorityBackup, path: &Path) -> (Value, String) {
     let commands = backup.commands.len() - 1; // exclude genesis
     let events: usize = backup
@@ -400,6 +535,17 @@ pub fn export(global: &GlobalArgs, cwd: &Path, file: &Path) -> Result<(Value, St
             ),
         ));
     }
+    export_ladybug(global, cwd, &path)
+}
+
+#[cfg(not(feature = "ladybug"))]
+fn export_ladybug(global: &GlobalArgs, cwd: &Path, _path: &Path) -> Result<(Value, String)> {
+    Err(refuse_ladybug_store(global, cwd, "graph export from"))
+}
+
+#[cfg(feature = "ladybug")]
+fn export_ladybug(global: &GlobalArgs, cwd: &Path, path: &Path) -> Result<(Value, String)> {
+    let path = path.to_path_buf();
     let backup = LadybugStore::backup_authority_at(store_path(global, cwd)?)?;
     let mut text =
         print_payload(&serde_json::to_value(&backup).map_err(invalid)?).map_err(invalid)?;
@@ -433,6 +579,16 @@ pub fn import(global: &GlobalArgs, cwd: &Path, file: &Path) -> Result<(Value, St
     if let Some(dst) = edn_destination(global, cwd)? {
         return import_edn(global, &dst, &path, false);
     }
+    import_ladybug(global, cwd, path)
+}
+
+#[cfg(not(feature = "ladybug"))]
+fn import_ladybug(global: &GlobalArgs, cwd: &Path, _path: PathBuf) -> Result<(Value, String)> {
+    Err(refuse_ladybug_store(global, cwd, "graph import into"))
+}
+
+#[cfg(feature = "ladybug")]
+fn import_ladybug(global: &GlobalArgs, cwd: &Path, path: PathBuf) -> Result<(Value, String)> {
     let backup = decode_for_ladybug(&std::fs::read(&path)?)?;
     let dst = store_path(global, cwd)?;
     match std::fs::symlink_metadata(&dst) {
@@ -451,7 +607,7 @@ pub fn import(global: &GlobalArgs, cwd: &Path, file: &Path) -> Result<(Value, St
     Ok(report("Imported", &backup, &path))
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "ladybug"))]
 mod tests {
     use super::*;
     use pim_core::{Mutation, Namespace, Props, ReplicaId, Transactional};
