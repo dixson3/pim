@@ -97,7 +97,11 @@ fn pim(cwd: &Path, args: &[&str]) -> (Value, i32) {
 
 fn ok(cwd: &Path, args: &[&str]) -> Value {
     let (v, code) = pim(cwd, args);
-    assert_eq!((v["ok"].clone(), code), (json!(true), 0), "pim {args:?}: {v}");
+    assert_eq!(
+        (v["ok"].clone(), code),
+        (json!(true), 0),
+        "pim {args:?}: {v}"
+    );
     v["data"].clone()
 }
 
@@ -154,13 +158,23 @@ fn source(dir: &Path) -> String {
     let store = edn(dir, "src.edn");
     let g = ["--store", store.as_str(), "--namespace", "work"];
     ok(dir, &join(&g, &["namespace", "create", "work"]));
-    let a = ok(dir, &join(&g, &["node", "create", "--kind", "task", "--prop-str", "title=a"]))["node"]
-        ["id"]
+    let a = ok(
+        dir,
+        &join(
+            &g,
+            &["node", "create", "--kind", "task", "--prop-str", "title=a"],
+        ),
+    )["node"]["id"]
         .as_str()
         .unwrap()
         .to_string();
-    let b = ok(dir, &join(&g, &["node", "create", "--kind", "task", "--prop-str", "title=b"]))["node"]
-        ["id"]
+    let b = ok(
+        dir,
+        &join(
+            &g,
+            &["node", "create", "--kind", "task", "--prop-str", "title=b"],
+        ),
+    )["node"]["id"]
         .as_str()
         .unwrap()
         .to_string();
@@ -202,7 +216,10 @@ fn graph_export_import_and_fork_match_the_cli() {
     let (cli_env, _) = pim(&a, &["--store", &sa, "graph", "export", "file:out.edn"]);
     assert!(cli_env.get("command").is_none(), "no receipt on edn:");
     let embed = data(pim_embed::graph_export(&global(&sb), &b, "file:out.edn"));
-    assert_eq!(mask(&embed, GRAPH_MASKED), mask(&cli_env["data"], GRAPH_MASKED));
+    assert_eq!(
+        mask(&embed, GRAPH_MASKED),
+        mask(&cli_env["data"], GRAPH_MASKED)
+    );
     assert!(b.join("out.edn").exists());
 
     // A second export to an existing file is refused as the CLI refuses it
@@ -213,7 +230,10 @@ fn graph_export_import_and_fork_match_the_cli() {
     let e = pim_embed::graph_export(&global(&sb), &b, &taken_dsn).unwrap_err();
     assert_eq!(
         (json!(e.code()), json!(e.to_string())),
-        (cli_err["error"]["code"].clone(), cli_err["error"]["message"].clone())
+        (
+            cli_err["error"]["code"].clone(),
+            cli_err["error"]["message"].clone()
+        )
     );
     assert_eq!(e.code(), "conflict");
     assert_eq!(code, pim_embed::front::error_envelope(&e).exit_code());
@@ -225,16 +245,33 @@ fn graph_export_import_and_fork_match_the_cli() {
     let a_out = format!("file:{}", a.join("out.edn").display());
     let cli_import = ok(&a, &["--store", &ia, "graph", "import", &b_out]);
     let embed_import = data(pim_embed::graph_import(&global(&ib), &b, &a_out));
-    assert_eq!(mask(&embed_import, GRAPH_MASKED), mask(&cli_import, GRAPH_MASKED));
-    assert_eq!(content(&a, &ia), content(&b, &sb), "CLI import of the pim-embed export");
-    assert_eq!(content(&b, &ib), content(&a, &sa), "pim-embed import of the CLI export");
+    assert_eq!(
+        mask(&embed_import, GRAPH_MASKED),
+        mask(&cli_import, GRAPH_MASKED)
+    );
+    assert_eq!(
+        content(&a, &ia),
+        content(&b, &sb),
+        "CLI import of the pim-embed export"
+    );
+    assert_eq!(
+        content(&b, &ib),
+        content(&a, &sa),
+        "pim-embed import of the CLI export"
+    );
     assert_eq!(embed_import["forked"], false);
 
     // Fork: the same content under a fresh identity.
     let (fa, fb) = (edn(&a, "forked.edn"), edn(&b, "forked.edn"));
-    let cli_fork = ok(&a, &["--store", &fa, "graph", "import", "--fork", "file:out.edn"]);
+    let cli_fork = ok(
+        &a,
+        &["--store", &fa, "graph", "import", "--fork", "file:out.edn"],
+    );
     let embed_fork = data(pim_embed::graph_fork(&global(&fb), &b, "file:out.edn"));
-    assert_eq!(mask(&embed_fork, GRAPH_MASKED), mask(&cli_fork, GRAPH_MASKED));
+    assert_eq!(
+        mask(&embed_fork, GRAPH_MASKED),
+        mask(&cli_fork, GRAPH_MASKED)
+    );
     assert_eq!(embed_fork["forked"], true);
     assert_ne!(embed_fork["store_id"], embed_fork["source_store_id"]);
     assert_eq!(content(&b, &fb), content(&b, &sb));
@@ -324,7 +361,11 @@ fn owner_locate_and_identity_match_the_cli() {
     let (_d, d) = tmp();
     let s = d.join("lb");
     let s = s.to_str().unwrap();
-    let (cli, embed) = owner_pair(&["locate", "--store-dir", s], &["locate", "--store-dir", s], &d);
+    let (cli, embed) = owner_pair(
+        &["locate", "--store-dir", s],
+        &["locate", "--store-dir", s],
+        &d,
+    );
     assert_eq!(embed, cli);
     // Identity: the engine and protocol the linked owner code reports; the
     // same in the `pim` executable and in this test binary.

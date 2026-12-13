@@ -114,6 +114,22 @@
 //! option objects cannot set them. The actor is used as given; the CLI's
 //! environment default is opt-in ([`front::env_actor`]).
 //!
+//! [`Pim::open`] opens the store at once (a missing store is refused when
+//! the handle is opened). [`Pim::open_global`] resolves the store and opens
+//! it with the first call, in that call's mode, as the CLI opens a store
+//! once per command. [`Pim::app_commands`] keeps the bound app's spec on
+//! the handle, so a following app command opens an `edn:` store once, in
+//! its row's mode. A handle from [`Pim::open_global`] checks
+//! `--compress-on-close` (refused off `edn:`) but leaves the compression
+//! to the front end ([`front::compress_on_close`], once per command); a
+//! handle from [`Pim::open`] compresses after each successful call.
+//!
+//! [`Pim::call`] is a raw path outside the one-function-per-operation
+//! rule: it hands the open `pim_app::Context` to a closure, for Rust
+//! callers and tests that need a context the typed entries do not offer
+//! (crates/pim-node/tests/app_verbs.rs and verbs_roundtrip.rs). Front ends
+//! do not use it; the CLI does not.
+//!
 //! # Open modes
 //!
 //! An `edn:` store is opened per call, in the mode the CLI uses for the
@@ -123,9 +139,9 @@
 //! (`appcmd::open_mode`); create for `init`; existing (the exclusive lock)
 //! for every other operation (`compress` runs `pim compress` itself). Other
 //! stores (`ladybug:`, `ladybug-memory:`, `offline:`) keep one context,
-//! opened once by [`Pim::open`] or [`Pim::open_global`] (creating a missing
-//! `ladybug:` store when `create` is set, else refusing it as
-//! `not_found`); a per-operation mode does not apply to them.
+//! opened once (by [`Pim::open`], or by the first call of a handle from
+//! [`Pim::open_global`], in that call's mode); only whether a missing
+//! `ladybug:` store is created depends on the mode.
 //!
 //! # Receipts
 //!

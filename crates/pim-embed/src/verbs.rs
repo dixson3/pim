@@ -195,6 +195,12 @@ impl Outcome {
 pub struct Pim {
     // EDN commands open their own context so idle clients hold no lock.
     retained: Option<Context>,
+    /// `Some(create)` for a handle from [`Pim::open_global`]: the retained
+    /// context (non-`edn:` stores) is opened by the first call.
+    deferred: Option<bool>,
+    /// The bound app's spec from [`Pim::app_commands`], for the open mode of
+    /// an app command.
+    app_spec: Option<pim_core::appspec::AppSpec>,
     locator: StoreLocator,
     uri: StoreUri,
     source: store::StoreSource,
@@ -344,7 +350,7 @@ impl Pim {
             sidecar_log: opts.sidecar_log,
             compress_on_close: opts.compress_on_close,
         };
-        Pim::open_located(locator, cwd, opts.create, opts.owner_dir.as_deref())
+        Pim::open_located(locator, cwd, opts.create, opts.owner_dir.as_deref(), false)
     }
 
     /// Open the store the CLI's global options `global` select from `cwd`,
@@ -355,10 +361,16 @@ impl Pim {
     /// `create` opens in create mode. `global.owner` is the owner command
     /// (see [`Pim::open`] for the default when it is `None`). `global.actor`
     /// is used as given: pass [`crate::front::env_actor`] for the CLI's
-    /// environment default.
+    /// environment default. `global.compress_on_close` is checked (refused
+    /// off `edn:`) but not performed by the handle: the front end calls
+    /// [`crate::front::compress_on_close`] once the command is done.
+    ///
+    /// The store is resolved here and opened by the first call, in that
+    /// call's mode (create when `create` is set), as the CLI opens it once
+    /// per command: nothing is opened or created by `open_global` itself.
     pub fn open_global(global: GlobalArgs, cwd: &Path, create: bool) -> Result<Pim> {
         let cwd = absolutize(cwd, &std::env::current_dir()?);
-        Pim::open_located(global, cwd, create, None)
+        Pim::open_located(global, cwd, create, None, true)
     }
 
     fn open_located(
@@ -366,6 +378,7 @@ impl Pim {
         cwd: PathBuf,
         create: bool,
         owner_dir: Option<&Path>,
+        deferred: bool,
     ) -> Result<Pim> {
         let mode = if create {
             OpenMode::Create
@@ -394,7 +407,13 @@ impl Pim {
             source,
             cwd,
             last_command: None,
+            deferred: None,
+            app_spec: None,
         };
+        if deferred {
+            pim.deferred = Some(create);
+            return Ok(pim);
+        }
         let cx = pim.open_context(mode, local)?;
         if !matches!(pim.uri, StoreUri::Edn(_)) {
             pim.retained = Some(cx);
@@ -444,10 +463,24 @@ impl Pim {
         // committed; `f` runs on this thread, so clear before and take after.
         pim_app::clear_last_receipt();
         self.last_command = None;
+        if self.retained.is_none()
+            && !matches!(self.uri, StoreUri::Edn(_))
+            && let Some(create) = self.deferred
+        {
+            // `open_global`: the first call opens the retained context.
+            let mode = if create { OpenMode::Create } else { mode };
+            let cx = self.open_context(mode, store::find_local_config(&self.cwd)?)?;
+            self.retained = Some(cx);
+        }
         let out = match &mut self.retained {
             Some(cx) => f(cx),
             None => {
                 let local = store::find_local_config(&self.cwd)?;
+                let mode = if self.deferred == Some(true) {
+                    OpenMode::Create
+                } else {
+                    mode
+                };
                 let mut cx = self.open_context(mode, local)?;
                 if needs_writer(&cx) {
                     drop(cx);
@@ -479,12 +512,16 @@ impl Pim {
             .as_deref()
     }
 
+    /// Compress-on-close after a successful call, for a handle from
+    /// [`Pim::open`]. A handle from [`Pim::open_global`] leaves it to the
+    /// front end ([`crate::front::compress_on_close`]), which compresses
+    /// once per command, as the CLI does. Both go through
+    /// [`crate::front::compress_on_close`].
     pub(crate) fn compress_after_success(&self) {
-        if self.locator.compress_on_close
-            && let StoreUri::Edn(path) = &self.uri
-            && path.exists()
-            && let Err(e) = pim_app::edn::lock_timeout_from_env()
-                .and_then(|timeout| pim_app::edn::compress(path, timeout, None))
+        if self.deferred.is_none()
+            && self.locator.compress_on_close
+            && matches!(self.uri, StoreUri::Edn(_))
+            && let Err(e) = crate::front::compress_on_close(&self.locator, &self.cwd)
         {
             eprintln!("warning: --compress-on-close: the store was not compressed: {e}");
         }
@@ -574,20 +611,44 @@ impl Pim {
         args: &BTreeMap<String, String>,
         run: impl FnOnce(&mut Context) -> Result<(Value, String)>,
     ) -> Result<Outcome> {
-        let needs_writer = |cx: &Context| {
-            cx.resolve().ok().and_then(|r| r.spec).and_then(|spec| {
-                let row = spec.commands.iter().find(|row| {
-                    if builtin {
-                        row.builtin.as_deref() == Some(name)
-                    } else {
-                        row.name == name
-                    }
-                })?;
-                Some(pim_app::appcmd::open_mode(row, args))
-            }) == Some(OpenMode::Existing)
+        let row_mode = |spec: &pim_core::appspec::AppSpec| {
+            let row = spec.commands.iter().find(|row| {
+                if builtin {
+                    row.builtin.as_deref() == Some(name)
+                } else {
+                    row.name == name
+                }
+            })?;
+            Some(pim_app::appcmd::open_mode(row, args))
         };
-        let (out, receipt) = self.call_with(OpenMode::ReadOnly, needs_writer, run)?;
+        // The spec the front end resolved ([`Pim::app_commands`]) gives the
+        // row's mode without an open; otherwise read it under the reader
+        // lock and reopen under the writer lock when the row writes.
+        let (out, receipt) = match self.app_spec.as_ref().and_then(row_mode) {
+            Some(mode) => self.call_with(mode, |_| false, run)?,
+            None => {
+                let needs_writer = |cx: &Context| {
+                    cx.resolve().ok().and_then(|r| r.spec).as_ref().and_then(row_mode)
+                        == Some(OpenMode::Existing)
+                };
+                self.call_with(OpenMode::ReadOnly, needs_writer, run)?
+            }
+        };
         Ok(Outcome::new(out, receipt))
+    }
+
+    /// The bound app's spec, whose `commands` a front end adds to its
+    /// command tree before parsing arguments (see
+    /// [`crate::front::app_commands`]). The handle keeps it, so a following
+    /// [`Pim::run`] or [`Pim::builtin`] opens an `edn:` store once, in the
+    /// row's mode; the row itself is still resolved inside the command's
+    /// transaction.
+    pub fn app_commands(
+        &mut self,
+    ) -> std::result::Result<pim_core::appspec::AppSpec, pim_app::appcmd::Unresolved> {
+        let spec = pim_app::appcmd::resolve_commands_typed(&self.locator, &self.cwd)?;
+        self.app_spec = Some(spec.clone());
+        Ok(spec)
     }
 }
 

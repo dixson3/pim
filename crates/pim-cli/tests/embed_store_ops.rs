@@ -431,7 +431,7 @@ fn create_mode_ops_on_a_missing_edn_store_match_the_cli() {
         let vb = embed(&b.store, &b.path(), &argv);
         compare(
             &format!("{argv:?}"),
-            (&[va.clone()], &a.path()),
+            (std::slice::from_ref(&va), &a.path()),
             (&[vb], &b.path()),
         );
         assert!(va["data"].is_object(), "{argv:?} creates the store: {va}");

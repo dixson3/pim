@@ -363,15 +363,23 @@ impl Pim {
     }
 }
 
-/// `pim doc ...` with the CLI's global options and working directory:
-/// store-free, so the receipt is always `None`. The error is the CLI's
-/// document error ([`crate::front::doc_command`] builds its envelope).
+/// `pim doc ...` with the CLI's global options and working directory. A
+/// document operation on files commits no store command; a frozen
+/// operation on an admitted LadybugDB store returns the receipt of the
+/// command it committed, as the CLI attaches it. The error is the CLI's
+/// document error ([`crate::front::doc_error_envelope`] builds its
+/// envelope).
 pub fn doc_run(
     args: &DocArgs,
     global: &GlobalArgs,
     cwd: &Path,
 ) -> std::result::Result<Outcome, DocumentError> {
-    pim_app::doccmd::run(args, global, cwd).map(|out| Outcome::new(out, None))
+    pim_app::clear_last_receipt();
+    let out = pim_app::doccmd::run(args, global, cwd);
+    let receipt = pim_app::take_last_receipt();
+    out.map(|out| {
+        Outcome::new(out, receipt.as_ref().map(pim_app::envelope::receipt_json))
+    })
 }
 
 /// `pim status`: the front end's package `version` and the schema version.
@@ -415,8 +423,8 @@ pub fn capabilities_run(args: &CapabilitiesArgs) -> Result<Outcome> {
 /// The store file a `file:` DSN names, relative to `cwd` (the CLI's
 /// parsing: `invalid_args` for anything else).
 fn graph_file(file_dsn: &str, cwd: &Path) -> Result<std::path::PathBuf> {
-    let path = pim_document::parse_file_dsn(file_dsn)
-        .map_err(|e| Error::InvalidArgs(e.to_string()))?;
+    let path =
+        pim_document::parse_file_dsn(file_dsn).map_err(|e| Error::InvalidArgs(e.to_string()))?;
     Ok(cwd.join(path))
 }
 

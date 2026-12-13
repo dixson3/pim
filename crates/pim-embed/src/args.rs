@@ -22,3 +22,42 @@ pub use pim_app::node::{NodeArgs, NodeCommand};
 pub use pim_app::prime::PrimeArgs;
 pub use pim_app::ref_cmd::{RefArgs, RefCommand, RefShowArgs};
 pub use pim_app::store::GlobalArgs;
+
+// ---- pure helpers for building and checking a command tree -----------------
+
+pub use pim_app::ArgDef;
+pub use pim_app::builtins::GENERIC_VERBS;
+pub use pim_app::collect_args;
+pub use pim_core::appspec::commands::CommandSpec;
+
+/// A registry builtin as a front end describes it on its command line:
+/// its id, one-line description and fixed arguments. Descriptive only:
+/// running a builtin goes through [`crate::Pim::builtin`] or an app
+/// command row ([`crate::Pim::run`]).
+#[derive(Debug, Clone)]
+pub struct BuiltinInfo {
+    /// Registry id (`readiness`, `gate.resolve`, ...).
+    pub id: &'static str,
+    /// One-line description.
+    pub about: &'static str,
+    /// The fixed arguments.
+    pub args: Vec<ArgDef>,
+}
+
+fn info(b: &dyn pim_app::builtins::Builtin) -> BuiltinInfo {
+    BuiltinInfo {
+        id: b.id(),
+        about: b.about(),
+        args: b.args(),
+    }
+}
+
+/// The registry builtin `id`, if there is one.
+pub fn builtin_info(id: &str) -> Option<BuiltinInfo> {
+    pim_app::builtins::lookup(id).map(info)
+}
+
+/// Every registry builtin.
+pub fn builtin_registry() -> Vec<BuiltinInfo> {
+    pim_app::builtins::registry().iter().map(|b| info(*b)).collect()
+}

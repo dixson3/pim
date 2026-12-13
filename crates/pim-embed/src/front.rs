@@ -81,7 +81,9 @@ pub fn refused_store(global: &GlobalArgs, cwd: &Path) -> Option<Error> {
 /// [`unknown_command`], [`Unresolved::typed`] a typed store result to
 /// report instead of an unknown verb.
 pub fn app_commands(global: &GlobalArgs, cwd: &Path) -> std::result::Result<AppSpec, Unresolved> {
-    pim_app::appcmd::resolve_commands_typed(global, cwd)
+    crate::Pim::open_global(global.clone(), cwd, false)
+        .map_err(Unresolved::Store)?
+        .app_commands()
 }
 
 /// The CLI's answer for a command name that is neither a generic verb nor
@@ -122,7 +124,7 @@ pub fn doc_command(args: &DocArgs, global: &GlobalArgs, cwd: &Path) -> (Envelope
     match crate::ops::doc_run(args, global, cwd) {
         Ok(out) => (Envelope::success(out.data), out.human),
         Err(err) => (
-            pim_app::document::surface::error_envelope(&err),
+            doc_error_envelope(&err),
             err.to_string(),
         ),
     }
@@ -138,4 +140,10 @@ pub fn doc_command(args: &DocArgs, global: &GlobalArgs, cwd: &Path) -> (Envelope
 /// not call this as well.
 pub fn compress_on_close(global: &GlobalArgs, cwd: &Path) -> Result<Option<Compressed>> {
     pim_app::compress::on_close(global, cwd)
+}
+
+/// The document error envelope the CLI prints for a failed `pim doc`
+/// ([`crate::doc_run`]'s error): a pure conversion.
+pub fn doc_error_envelope(err: &DocumentError) -> Envelope {
+    pim_app::document::surface::error_envelope(err)
 }

@@ -351,10 +351,27 @@ fn compress_on_close_matches_the_cli() {
         .unwrap();
     assert_eq!((a.commands, a.events), (b.commands, b.events));
     assert!(a.commands >= 3, "{a:?}");
-    // A handle opened with compress-on-close compresses after a call.
-    let mut h = Pim::open_global(flagged(&handle), cwd, false).unwrap();
+    // A binding handle opened with compress-on-close compresses after a
+    // call; a front end's handle (`open_global`) leaves it to the front end.
+    let mut h = Pim::open(
+        &format!("edn:{}", handle.display()),
+        Some("work"),
+        OpenOpts {
+            compress_on_close: true,
+            ..Default::default()
+        },
+    )
+    .unwrap();
     h.verb("node_list", json!({})).unwrap();
+    let front_end = copy("front-end.edn");
+    let mut f = Pim::open_global(flagged(&front_end), cwd, false).unwrap();
+    f.verb("node_list", json!({})).unwrap();
     let bytes = |p: &Path| std::fs::read(p).unwrap();
+    assert_eq!(
+        bytes(&front_end),
+        bytes(&base),
+        "open_global does not compress"
+    );
     assert_ne!(bytes(&cli), bytes(&base), "compression rewrote the file");
     assert_eq!(bytes(&embed), bytes(&cli));
     assert_eq!(bytes(&handle), bytes(&cli));
