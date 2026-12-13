@@ -39,6 +39,7 @@ pub mod envelope;
 pub mod graph;
 pub mod init;
 pub mod invoke;
+#[cfg(feature = "ladybug")]
 pub mod ladybug;
 pub mod mount;
 pub mod node;

@@ -168,15 +168,15 @@ impl Context {
     /// it again).
     pub fn new_session(&self, replica: &str, actor: Option<String>) -> Result<Context> {
         let opened = match &self.handle.opened {
+            #[cfg(feature = "ladybug")]
             Opened::Ladybug(l) => {
                 Opened::Ladybug(l.new_session(pim_core::ReplicaId::new(replica))?)
             }
-            other => {
-                return Err(pim_core::Error::Unsupported(format!(
-                    "a new session on the same handle needs an in-process LadybugDB store, not {}",
-                    other.backend()
-                )));
-            }
+            // Without the `ladybug` feature every handle takes this arm.
+            other => Err::<Opened, _>(pim_core::Error::Unsupported(format!(
+                "a new session on the same handle needs an in-process LadybugDB store, not {}",
+                other.backend()
+            )))?,
         };
         let handle = StoreHandle {
             uri: self.handle.uri.clone(),
@@ -331,7 +331,8 @@ impl Context {
     }
 }
 
-#[cfg(test)]
+// The tests open `ladybug-memory:` stores.
+#[cfg(all(test, feature = "ladybug"))]
 mod tests {
     use super::*;
     use crate::app::{AppCommand, BindArgs, NamespaceCommand};

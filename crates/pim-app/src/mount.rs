@@ -51,7 +51,10 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use clap::Args;
-use pim_core::{CommandStore, Error, GraphRead, Namespace, NodeId, Result};
+// Trait methods of the LadybugDB sessions inside `with_store!`.
+#[cfg(feature = "ladybug")]
+use pim_core::CommandStore;
+use pim_core::{Error, GraphRead, Namespace, NodeId, Result};
 use pim_document::profile::{MOUNT_LABEL_PREFIX, is_alias};
 use pim_document::{AppCatalog, Compiled, Definition, mounted_alias, parse_mount_label};
 use serde::Deserialize;

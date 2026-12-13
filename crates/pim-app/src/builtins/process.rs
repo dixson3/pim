@@ -352,7 +352,9 @@ impl Builtin for Process {
             // transaction (writer lock taken at begin, reads current): the
             // operation's checks and writes are serialized against every
             // other client and commit together.
+            #[cfg(feature = "ladybug")]
             Opened::Ladybug(s) => exec(s, u, &a),
+            #[cfg(feature = "ladybug")]
             Opened::Owner(s) => exec(s, u, &a),
             // A caller-supplied reference journal (regression oracles):
             // the command's own reference transaction.
