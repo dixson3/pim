@@ -69,6 +69,24 @@ Every method returns the `data` object `pim --json` prints for the same call, an
   honouring the bound spec's enablement and row `defaults`; disabled or unbound throws
   `[invalid_args]`, as the CLI does. Their `args` is `Record<string, string | boolean>`:
   booleans are coerced to `"true"` / `"false"`, absent = false (unless a row default pins it).
+- **`verb(name, args?)`** runs any generic verb by its snake_case name (`node_create`,
+  `graph_mount`, ...); an unknown name is `[invalid_args]`. **`graphMount({ file, as?, by? })`**
+  and **`graphMounts({ in? })`** mount a `:definition` document and list mounts. `namespace` is
+  the namespace the handle was opened on, or `null`.
+- **Process helpers** match the Python `Pim` methods of the same snake_case name: one positional
+  argument, then one options object whose keys are the camelCase of the Python keywords.
+  `runComplete(occurrence, { attempt, outputs?, result?, resultSha256?, by? })`,
+  `runFail(occurrence, { attempt, reason?, resultSha256?, by? })`,
+  `invoke(process, { owner, hook, ownerNamespace?, plan?, generation?, params?, digest?, retry?, expectAttempt?, by? })`,
+  `runOutcome(run)`, `cancelRun(run, { reason?, by? }?)`,
+  `repeat(process, { owner, hook, subject, ownerNamespace?, plan?, maxRounds?, independent?, params?, by? })`,
+  `rounds(owner, { hook, ownerNamespace?, plan? })`, `invocations(owner, { ownerNamespace? }?)`
+  and `invocationCaller(run)`. An unknown or mistyped option key is `[invalid_args]`. The module
+  function `resultDigest(kind, outputs?, result?, reason?)` returns the digest to pass as
+  `resultSha256`.
+- `lastError()` returns `{ code, message, details, exitCode }` for the last failed call,
+  including an argument the binding refused before reaching the store, and `null` after a
+  success.
 - The handle re-resolves namespace and app per call, so `init` / `appBind` on an open handle
   take effect on the next call. `storeUri` is the envelope `store` field.
 - CLI-only, no method: `prime`, `status`, `app import` / `export` /

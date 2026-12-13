@@ -14,6 +14,7 @@ use napi::Env;
 use napi::bindgen_prelude::{Error, Result, Status};
 use napi_derive::napi;
 use serde_json::Value;
+use std::collections::BTreeMap;
 
 use pim_embed::{self as facade, DocError, Facade, OpenOpts};
 
@@ -256,127 +257,127 @@ impl Pim {
     /// `pim node create`: `{kind, prop?: string[], "prop-str"?: string[], label?: string[], by?}`.
     #[napi]
     pub fn node_create(&mut self, args: Value) -> Result<Value> {
-        self.verb("node_create", args)
+        self.call_verb("node_create", args)
     }
 
     /// `pim node show`: `{id}`.
     #[napi]
     pub fn node_show(&mut self, args: Value) -> Result<Value> {
-        self.verb("node_show", args)
+        self.call_verb("node_show", args)
     }
 
     /// `pim node update`: `{id, set?, "set-str"?, status?, "add-label"?, "rm-label"?, by?}`.
     #[napi]
     pub fn node_update(&mut self, args: Value) -> Result<Value> {
-        self.verb("node_update", args)
+        self.call_verb("node_update", args)
     }
 
     /// `pim node close`: `{id, reason?, by?}`.
     #[napi]
     pub fn node_close(&mut self, args: Value) -> Result<Value> {
-        self.verb("node_close", args)
+        self.call_verb("node_close", args)
     }
 
     /// `pim node reopen`: `{id, by?}`.
     #[napi]
     pub fn node_reopen(&mut self, args: Value) -> Result<Value> {
-        self.verb("node_reopen", args)
+        self.call_verb("node_reopen", args)
     }
 
     /// `pim node rm`: `{id, yes: true, by?}`.
     #[napi]
     pub fn node_rm(&mut self, args: Value) -> Result<Value> {
-        self.verb("node_rm", args)
+        self.call_verb("node_rm", args)
     }
 
     /// `pim node list`: `{kind?, status?, label?, stamp?, open?, closed?, limit?}`.
     #[napi]
     pub fn node_list(&mut self, args: Option<Value>) -> Result<Value> {
-        self.verb("node_list", args.unwrap_or(Value::Null))
+        self.call_verb("node_list", args.unwrap_or(Value::Null))
     }
 
     /// `pim edge add`: `{from, to, type, prop?, "to-namespace"?, by?}`.
     #[napi]
     pub fn edge_add(&mut self, args: Value) -> Result<Value> {
-        self.verb("edge_add", args)
+        self.call_verb("edge_add", args)
     }
 
     /// `pim edge rm`: `{from, edge, by?}`.
     #[napi]
     pub fn edge_rm(&mut self, args: Value) -> Result<Value> {
-        self.verb("edge_rm", args)
+        self.call_verb("edge_rm", args)
     }
 
     /// `pim edge list`: `{id, incoming?}`.
     #[napi]
     pub fn edge_list(&mut self, args: Value) -> Result<Value> {
-        self.verb("edge_list", args)
+        self.call_verb("edge_list", args)
     }
 
     /// `pim label add`: `{id, label, by?}`.
     #[napi]
     pub fn label_add(&mut self, args: Value) -> Result<Value> {
-        self.verb("label_add", args)
+        self.call_verb("label_add", args)
     }
 
     /// `pim label rm`: `{id, label, by?}`.
     #[napi]
     pub fn label_rm(&mut self, args: Value) -> Result<Value> {
-        self.verb("label_rm", args)
+        self.call_verb("label_rm", args)
     }
 
     /// `pim comment`: `{id, text, by?}`.
     #[napi]
     pub fn comment(&mut self, args: Value) -> Result<Value> {
-        self.verb("comment", args)
+        self.call_verb("comment", args)
     }
 
     /// `pim ref add`: `{node, kind, target, role?, by?}`.
     #[napi]
     pub fn ref_add(&mut self, args: Value) -> Result<Value> {
-        self.verb("ref_add", args)
+        self.call_verb("ref_add", args)
     }
 
     /// `pim ref list`: `{node}`.
     #[napi]
     pub fn ref_list(&mut self, args: Value) -> Result<Value> {
-        self.verb("ref_list", args)
+        self.call_verb("ref_list", args)
     }
 
     /// `pim app bind`: `{ns, app, force?, by?}`.
     #[napi]
     pub fn app_bind(&mut self, args: Value) -> Result<Value> {
-        self.verb("app_bind", args)
+        self.call_verb("app_bind", args)
     }
 
     /// `pim app show`: `{app}`.
     #[napi]
     pub fn app_show(&mut self, args: Value) -> Result<Value> {
-        self.verb("app_show", args)
+        self.call_verb("app_show", args)
     }
 
     /// `pim namespace list`.
     #[napi]
     pub fn namespace_list(&mut self) -> Result<Value> {
-        self.verb("namespace_list", Value::Null)
+        self.call_verb("namespace_list", Value::Null)
     }
 
     /// `pim node guard enable`: `{id, by?}` (ADR 0019).
     #[napi]
     pub fn guard_enable(&mut self, args: Value) -> Result<Value> {
-        self.verb("guard_enable", args)
+        self.call_verb("guard_enable", args)
     }
 
     /// `pim node guard seal`: `{id, hook?: string[], none?, by?}`.
     #[napi]
     pub fn guard_seal(&mut self, args: Value) -> Result<Value> {
-        self.verb("guard_seal", args)
+        self.call_verb("guard_seal", args)
     }
 
     /// `pim node guard show`: `{id}`.
     #[napi]
     pub fn guard_show(&mut self, args: Value) -> Result<Value> {
-        self.verb("guard_show", args)
+        self.call_verb("guard_show", args)
     }
 
     /// Run the bound app's command `command` (a `[[commands]]` template or
@@ -389,10 +390,8 @@ impl Pim {
         args: Option<Value>,
         by: Option<String>,
     ) -> Result<Value> {
-        let args = facade::coerce_args(args.unwrap_or(Value::Null)).map_err(to_napi)?;
-        let r = self
-            .inner
-            .run(&command, &args, by.as_deref())
+        let r = facade::coerce_args(args.unwrap_or(Value::Null))
+            .and_then(|args| self.inner.run(&command, &args, by.as_deref()))
             .map(|o| o.data);
         self.done(r)
     }
@@ -404,9 +403,367 @@ impl Pim {
         ts_args_type = "id: 'readiness' | 'gate.resolve' | 'gate.show' | 'process', args?: Record<string, string | boolean>"
     )]
     pub fn builtin(&mut self, id: String, args: Option<Value>) -> Result<Value> {
-        let args = facade::coerce_args(args.unwrap_or(Value::Null)).map_err(to_napi)?;
-        let r = self.inner.builtin(&id, &args).map(|o| o.data);
+        let r = facade::coerce_args(args.unwrap_or(Value::Null))
+            .and_then(|args| self.inner.builtin(&id, &args))
+            .map(|o| o.data);
         self.done(r)
+    }
+
+    /// The namespace this handle was opened on, or `null` when none was
+    /// given (Python `Pim.namespace`).
+    #[napi(getter)]
+    pub fn namespace(&self) -> Option<String> {
+        self.inner.namespace().map(str::to_owned)
+    }
+
+    /// Run generic verb `name` (one of the snake_case verb names:
+    /// `node_create`, `graph_mount`, ...) with its argument object, whose
+    /// keys are the CLI long names. An unknown verb name throws
+    /// `[invalid_args]` (Python `Pim.verb`).
+    #[napi(ts_args_type = "name: string, args?: Record<string, unknown>")]
+    pub fn verb(&mut self, name: String, args: Option<Value>) -> Result<Value> {
+        self.call_verb(&name, args.unwrap_or(Value::Null))
+    }
+
+    /// `pim graph mount FILE [--as NAME]`: `{file, as?, by?}`; `file` is a
+    /// path or `file:` DSN relative to `cwd`. Returns `status` ("mounted" or
+    /// "existing"), `name`, `sha256`, `namespace` and `nodes`.
+    #[napi(ts_args_type = "args: { file: string, as?: string, by?: string }")]
+    pub fn graph_mount(&mut self, args: Value) -> Result<Value> {
+        self.call_verb("graph_mount", args)
+    }
+
+    /// `pim graph mounts [--in NS]`: every mount with its namespace, name and
+    /// digest, read live from the store.
+    #[napi(ts_args_type = "args?: { in?: string }")]
+    pub fn graph_mounts(&mut self, args: Option<Value>) -> Result<Value> {
+        self.call_verb("graph_mounts", args.unwrap_or(Value::Null))
+    }
+
+    /// `run complete OCCURRENCE --attempt ID`: submit an attempt-identified
+    /// success (ADR 0020); returns `ack` and `replayed` (Python
+    /// `run_complete`). `outputs` must be an object.
+    #[napi(
+        ts_args_type = "occurrence: string, opts: { attempt: string, outputs?: Record<string, unknown>, result?: unknown, resultSha256?: string, by?: string }"
+    )]
+    pub fn run_complete(&mut self, occurrence: String, opts: Option<Value>) -> Result<Value> {
+        let prepared = (|| {
+            let o = HelperOpts::new(
+                "runComplete",
+                opts,
+                &["attempt", "outputs", "result", "resultSha256", "by"],
+            )?;
+            let mut args = run_op_args("complete", occurrence);
+            args.insert("attempt".into(), o.required("attempt")?);
+            if let Some(v) = o.object_json("outputs")? {
+                args.insert("outputs".into(), v);
+            }
+            if let Some(v) = o.json("result") {
+                args.insert("result".into(), v);
+            }
+            if let Some(v) = o.string("resultSha256")? {
+                args.insert("result-sha256".into(), v);
+            }
+            Ok((args, o.string("by")?))
+        })();
+        self.run_process(prepared)
+    }
+
+    /// `run fail OCCURRENCE --attempt ID [--reason R]`: submit an
+    /// attempt-identified failure (Python `run_fail`).
+    #[napi(
+        ts_args_type = "occurrence: string, opts: { attempt: string, reason?: string, resultSha256?: string, by?: string }"
+    )]
+    pub fn run_fail(&mut self, occurrence: String, opts: Option<Value>) -> Result<Value> {
+        let prepared = (|| {
+            let o = HelperOpts::new(
+                "runFail",
+                opts,
+                &["attempt", "reason", "resultSha256", "by"],
+            )?;
+            let mut args = run_op_args("fail", occurrence);
+            args.insert("attempt".into(), o.required("attempt")?);
+            if let Some(v) = o.string("reason")? {
+                args.insert("reason".into(), v);
+            }
+            if let Some(v) = o.string("resultSha256")? {
+                args.insert("result-sha256".into(), v);
+            }
+            Ok((args, o.string("by")?))
+        })();
+        self.run_process(prepared)
+    }
+
+    /// `run invoke PROCESS --owner OWNER --hook HOOK`: ensure the one run of
+    /// (plan, owner, hook, generation) in this handle's namespace; returns
+    /// `status` ("created" or "existing"), `run`, `binding` and `run_view`
+    /// (Python `invoke`). `params` must be an object.
+    #[napi(
+        ts_args_type = "process: string, opts: { owner: string, hook: string, ownerNamespace?: string, plan?: string, generation?: number, params?: Record<string, unknown>, digest?: string, retry?: boolean, expectAttempt?: number, by?: string }"
+    )]
+    pub fn invoke(&mut self, process: String, opts: Option<Value>) -> Result<Value> {
+        let prepared = (|| {
+            let o = HelperOpts::new(
+                "invoke",
+                opts,
+                &[
+                    "owner",
+                    "hook",
+                    "ownerNamespace",
+                    "plan",
+                    "generation",
+                    "params",
+                    "digest",
+                    "retry",
+                    "expectAttempt",
+                    "by",
+                ],
+            )?;
+            let mut args = run_op_args("invoke", process);
+            args.insert("owner".into(), o.required("owner")?);
+            args.insert("hook".into(), o.required("hook")?);
+            if let Some(v) = o.string("ownerNamespace")? {
+                args.insert("owner-namespace".into(), v);
+            }
+            if let Some(v) = o.string("plan")? {
+                args.insert("plan".into(), v);
+            }
+            if let Some(v) = o.integer("generation")? {
+                args.insert("generation".into(), v);
+            }
+            if let Some(v) = o.object_json("params")? {
+                args.insert("params".into(), v);
+            }
+            if let Some(v) = o.string("digest")? {
+                args.insert("digest".into(), v);
+            }
+            if o.flag("retry")? {
+                args.insert("retry".into(), "true".into());
+            }
+            if let Some(v) = o.integer("expectAttempt")? {
+                args.insert("expect-attempt".into(), v);
+            }
+            Ok((args, o.string("by")?))
+        })();
+        self.run_process(prepared)
+    }
+
+    /// The run's outcome record: the `outcome` field of `run show RUN`
+    /// (Python `run_outcome`).
+    #[napi]
+    pub fn run_outcome(&mut self, run: String) -> Result<Value> {
+        let data = self.run_process(Ok((run_op_args("show", run), None)))?;
+        Ok(data.get("outcome").cloned().unwrap_or(Value::Null))
+    }
+
+    /// `run cancel RUN [--reason R]`: end a running run with outcome
+    /// `cancelled` (Python `cancel_run`).
+    #[napi(ts_args_type = "run: string, opts?: { reason?: string, by?: string }")]
+    pub fn cancel_run(&mut self, run: String, opts: Option<Value>) -> Result<Value> {
+        let prepared = (|| {
+            let o = HelperOpts::new("cancelRun", opts, &["reason", "by"])?;
+            let mut args = run_op_args("cancel", run);
+            if let Some(v) = o.string("reason")? {
+                args.insert("reason".into(), v);
+            }
+            Ok((args, o.string("by")?))
+        })();
+        self.run_process(prepared)
+    }
+
+    /// `run repeat PROCESS --owner OWNER --hook HOOK --subject REV`: report
+    /// the latest subject revision and advance the bounded review series
+    /// (ADR 0018; Python `repeat`). `params` must be an object.
+    #[napi(
+        ts_args_type = "process: string, opts: { owner: string, hook: string, subject: string, ownerNamespace?: string, plan?: string, maxRounds?: number, independent?: boolean, params?: Record<string, unknown>, by?: string }"
+    )]
+    pub fn repeat(&mut self, process: String, opts: Option<Value>) -> Result<Value> {
+        let prepared = (|| {
+            let o = HelperOpts::new(
+                "repeat",
+                opts,
+                &[
+                    "owner",
+                    "hook",
+                    "subject",
+                    "ownerNamespace",
+                    "plan",
+                    "maxRounds",
+                    "independent",
+                    "params",
+                    "by",
+                ],
+            )?;
+            let mut args = run_op_args("repeat", process);
+            args.insert("owner".into(), o.required("owner")?);
+            args.insert("hook".into(), o.required("hook")?);
+            args.insert("subject".into(), o.required("subject")?);
+            if let Some(v) = o.string("ownerNamespace")? {
+                args.insert("owner-namespace".into(), v);
+            }
+            if let Some(v) = o.string("plan")? {
+                args.insert("plan".into(), v);
+            }
+            if let Some(v) = o.integer("maxRounds")? {
+                args.insert("max-rounds".into(), v);
+            }
+            if o.flag("independent")? {
+                args.insert("independent".into(), "true".into());
+            }
+            if let Some(v) = o.object_json("params")? {
+                args.insert("params".into(), v);
+            }
+            Ok((args, o.string("by")?))
+        })();
+        self.run_process(prepared)
+    }
+
+    /// `run rounds OWNER --hook HOOK [--plan PLAN]`: the review series of the
+    /// owner's current generation in one plan (Python `rounds`).
+    #[napi(
+        ts_args_type = "owner: string, opts: { hook: string, ownerNamespace?: string, plan?: string }"
+    )]
+    pub fn rounds(&mut self, owner: String, opts: Option<Value>) -> Result<Value> {
+        let prepared = (|| {
+            let o = HelperOpts::new("rounds", opts, &["hook", "ownerNamespace", "plan"])?;
+            let mut args = run_op_args("rounds", owner);
+            args.insert("hook".into(), o.required("hook")?);
+            if let Some(v) = o.string("ownerNamespace")? {
+                args.insert("owner-namespace".into(), v);
+            }
+            if let Some(v) = o.string("plan")? {
+                args.insert("plan".into(), v);
+            }
+            Ok((args, None))
+        })();
+        self.run_process(prepared)
+    }
+
+    /// `run invocations OWNER`: the owner's invocations (Python `invocations`).
+    #[napi(ts_args_type = "owner: string, opts?: { ownerNamespace?: string }")]
+    pub fn invocations(&mut self, owner: String, opts: Option<Value>) -> Result<Value> {
+        let prepared = (|| {
+            let o = HelperOpts::new("invocations", opts, &["ownerNamespace"])?;
+            let mut args = run_op_args("invocations", owner);
+            if let Some(v) = o.string("ownerNamespace")? {
+                args.insert("owner-namespace".into(), v);
+            }
+            Ok((args, None))
+        })();
+        self.run_process(prepared)
+    }
+
+    /// `run caller RUN`: the run's invocation binding (`binding` is `null`
+    /// for a run started without one; Python `invocation_caller`).
+    #[napi]
+    pub fn invocation_caller(&mut self, run: String) -> Result<Value> {
+        self.run_process(Ok((run_op_args("caller", run), None)))
+    }
+}
+
+/// The arguments of the bound app's `run` command for `op` on `target`.
+fn run_op_args(op: &str, target: String) -> BTreeMap<String, String> {
+    BTreeMap::from([("op".to_owned(), op.to_owned()), ("target".to_owned(), target)])
+}
+
+/// The options object of a process helper. `null` or absent is `{}`; a key
+/// with a `null` value is absent (Python `None`). An unknown key is refused
+/// with `invalid_args`, as Python refuses an unknown keyword argument.
+struct HelperOpts {
+    method: &'static str,
+    map: serde_json::Map<String, Value>,
+}
+
+impl HelperOpts {
+    fn new(method: &'static str, opts: Option<Value>, allowed: &[&str]) -> pim_core::Result<Self> {
+        let map = match opts.unwrap_or(Value::Null) {
+            Value::Null => serde_json::Map::new(),
+            Value::Object(map) => map,
+            other => {
+                return Err(pim_core::Error::InvalidArgs(format!(
+                    "{method}: options must be an object, got {other}"
+                )));
+            }
+        };
+        if let Some(k) = map.keys().find(|k| !allowed.contains(&k.as_str())) {
+            return Err(pim_core::Error::InvalidArgs(format!(
+                "{method}: unknown option '{k}' (expected one of: {})",
+                allowed.join(", ")
+            )));
+        }
+        Ok(HelperOpts { method, map })
+    }
+
+    fn get(&self, key: &str) -> Option<&Value> {
+        self.map.get(key).filter(|v| !v.is_null())
+    }
+
+    fn invalid(&self, key: &str, what: &str, got: &Value) -> pim_core::Error {
+        pim_core::Error::InvalidArgs(format!(
+            "{}: option '{key}' must be {what}, got {got}",
+            self.method
+        ))
+    }
+
+    fn string(&self, key: &str) -> pim_core::Result<Option<String>> {
+        match self.get(key) {
+            None => Ok(None),
+            Some(Value::String(s)) => Ok(Some(s.clone())),
+            Some(other) => Err(self.invalid(key, "a string", other)),
+        }
+    }
+
+    fn required(&self, key: &str) -> pim_core::Result<String> {
+        self.string(key)?.ok_or_else(|| {
+            pim_core::Error::InvalidArgs(format!(
+                "{}: missing required option '{key}'",
+                self.method
+            ))
+        })
+    }
+
+    /// An integer option, as its decimal text (Python `str(n)`).
+    fn integer(&self, key: &str) -> pim_core::Result<Option<String>> {
+        match self.get(key) {
+            None => Ok(None),
+            Some(Value::Number(n)) => {
+                if let Some(i) = n.as_i64() {
+                    Ok(Some(i.to_string()))
+                } else if let Some(u) = n.as_u64() {
+                    Ok(Some(u.to_string()))
+                } else {
+                    match n.as_f64() {
+                        Some(f) if f.is_finite() && f.fract() == 0.0 && f.abs() < 9.0e15 => {
+                            Ok(Some((f as i64).to_string()))
+                        }
+                        _ => Err(self.invalid(key, "an integer", &Value::Number(n.clone()))),
+                    }
+                }
+            }
+            Some(other) => Err(self.invalid(key, "an integer", other)),
+        }
+    }
+
+    fn flag(&self, key: &str) -> pim_core::Result<bool> {
+        match self.get(key) {
+            None => Ok(false),
+            Some(Value::Bool(b)) => Ok(*b),
+            Some(other) => Err(self.invalid(key, "a boolean", other)),
+        }
+    }
+
+    /// An object option as JSON text (Python `json.dumps(dict(v))`).
+    fn object_json(&self, key: &str) -> pim_core::Result<Option<String>> {
+        match self.get(key) {
+            None => Ok(None),
+            Some(v @ Value::Object(_)) => Ok(Some(v.to_string())),
+            Some(other) => Err(self.invalid(key, "an object", other)),
+        }
+    }
+
+    /// Any JSON value as JSON text (Python `json.dumps(v)`).
+    fn json(&self, key: &str) -> Option<String> {
+        self.get(key).map(Value::to_string)
     }
 }
 
@@ -499,8 +856,20 @@ impl ReadSession {
 }
 
 impl Pim {
-    fn verb(&mut self, name: &str, args: Value) -> Result<Value> {
+    fn call_verb(&mut self, name: &str, args: Value) -> Result<Value> {
         let r = self.inner.verb(name, args).map(|o| o.data);
+        self.done(r)
+    }
+
+    /// Run the bound app's `run` command with prepared arguments and actor,
+    /// recording an argument error as the last error like any other failure.
+    fn run_process(
+        &mut self,
+        prepared: pim_core::Result<(BTreeMap<String, String>, Option<String>)>,
+    ) -> Result<Value> {
+        let r = prepared
+            .and_then(|(args, by)| self.inner.run("run", &args, by.as_deref()))
+            .map(|o| o.data);
         self.done(r)
     }
 
@@ -585,6 +954,33 @@ pub fn doc(env: Env, op: String, args: Option<Value>, opts: Option<Value>) -> Re
 #[napi(ts_return_type = "any")]
 pub fn native_identity() -> Value {
     facade::bundle::native_identity(None)
+}
+
+/// The digest pim records for a submitted result (ADR 0020): `kind`
+/// `"complete"` (with `outputs` / `result`) or `"fail"` (with `reason`).
+/// Pass it as `resultSha256` to have pim refuse a submission that does not
+/// match (Python `result_digest`). `outputs` must be an object or `null`.
+#[napi(
+    ts_args_type = "kind: 'complete' | 'fail', outputs?: Record<string, unknown> | null, result?: unknown, reason?: string | null"
+)]
+pub fn result_digest(
+    kind: String,
+    outputs: Option<Value>,
+    result: Option<Value>,
+    reason: Option<String>,
+) -> Result<String> {
+    let outputs = outputs.unwrap_or(Value::Null);
+    if !matches!(outputs, Value::Null | Value::Object(_)) {
+        return Err(to_napi(pim_core::Error::InvalidArgs(format!(
+            "resultDigest: outputs must be an object, got {outputs}"
+        ))));
+    }
+    Ok(facade::result_digest(
+        &kind,
+        outputs,
+        result.unwrap_or(Value::Null),
+        reason.as_deref(),
+    ))
 }
 
 /// The versioned capability manifest (ADR 0020); `args` =

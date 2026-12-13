@@ -295,6 +295,22 @@ class Pim:
         if replica is not None:
             opts["replica"] = replica
         self._inner = _native.Pim(os.fspath(store), namespace, json.dumps(opts))
+        self._last_error: dict[str, Any] | None = None
+
+    def _call(self, fn: Any, *args: Any) -> Any:
+        """Call native handle method `fn`, recording its outcome for `last_error`."""
+        try:
+            out = fn(*args)
+        except PimError as e:
+            self._last_error = {
+                "code": e.code,
+                "message": e.message,
+                "details": dict(e.details),
+                "exit_code": e.exit_code,
+            }
+            raise
+        self._last_error = None
+        return out
 
     @property
     def store_uri(self) -> str:
@@ -308,7 +324,7 @@ class Pim:
 
     def read_session(self) -> ReadSession:
         """Capture the current EDN view. Open a new session to observe later commits."""
-        return ReadSession(self._inner.read_session())
+        return ReadSession(self._call(self._inner.read_session))
 
     def last_command(self) -> dict[str, Any] | None:
         """Durable receipt of the last mutating command this handle committed on a
@@ -321,18 +337,26 @@ class Pim:
         text = self._inner.last_command()
         return None if text is None else json.loads(text)
 
+    def last_error(self) -> dict[str, Any] | None:
+        """The structured error of this handle's most recent failed call, or None after
+        a success: `code`, `message`, `details` and `exit_code` (the fields of the
+        `PimError` the call raised; Node `lastError()` names the last one `exitCode`).
+        Every call on the handle that raises `PimError` sets it, including an argument
+        refused before the store is reached; the call still raises."""
+        return None if self._last_error is None else dict(self._last_error)
+
     def verb(self, name: str, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
         """Run generic verb `name` (one of `VERBS`)."""
-        return json.loads(self._inner.verb(name, json.dumps(_merge(args, kwargs))))
+        return json.loads(self._call(self._inner.verb, name, json.dumps(_merge(args, kwargs))))
 
     def batch(self, ops: list[dict[str, Any]]) -> dict[str, Any]:
         """Apply a CLI batch atomically and return its ordered results."""
-        return json.loads(self._inner.batch(json.dumps(ops)))
+        return json.loads(self._call(self._inner.batch, json.dumps(ops)))
 
     def compress(self, path: str | os.PathLike[str] | None = None, *, log: str | None = None) -> dict[str, Any]:
         """Compress an EDN store, optionally selecting inline or sidecar logging."""
         args = {"path": None if path is None else os.fspath(path), "log": log}
-        return json.loads(self._inner.compress(json.dumps(args)))
+        return json.loads(self._call(self._inner.compress, json.dumps(args)))
 
     def init(
         self,
@@ -346,15 +370,15 @@ class Pim:
         args: dict[str, Any] = {"force": force}
         if by is not None:
             args["by"] = by
-        return json.loads(self._inner.init(os.fspath(dir), app, json.dumps(args)))
+        return json.loads(self._call(self._inner.init, os.fspath(dir), app, json.dumps(args)))
 
     def run(self, command: str, args: CommandArgs | None = None, by: str | None = None) -> dict[str, Any]:
         """Run the bound app's command `command` (template or builtin row)."""
-        return json.loads(self._inner.run(command, json.dumps(dict(args or {})), by))
+        return json.loads(self._call(self._inner.run, command, json.dumps(dict(args or {})), by))
 
     def builtin(self, id: str, args: CommandArgs | None = None) -> dict[str, Any]:
         """Run builtin `id` (`readiness`, `gate.resolve`, `gate.show`) as the bound app enables it."""
-        return json.loads(self._inner.builtin(id, json.dumps(dict(args or {}))))
+        return json.loads(self._call(self._inner.builtin, id, json.dumps(dict(args or {}))))
 
     # Generic verbs: `args` is a dict (keys = CLI long names); keyword
     # arguments are merged in with `_` -> `-`.

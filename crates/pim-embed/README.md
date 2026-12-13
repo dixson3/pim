@@ -251,8 +251,8 @@ Each row names the one function that the CLI command and the binding entry call.
 | `graph export` | `graph_export` | none |
 | `graph import` | `graph_import` | none |
 | `graph import --fork` | `graph_fork` | none |
-| `graph mount` | `Pim::mount` | `Pim::verb("graph_mount")` (Python `graph_mount`; Node none) |
-| `graph mounts` | `Pim::mounts` | `Pim::verb("graph_mounts")` (Python `graph_mounts`; read sessions) |
+| `graph mount` | `Pim::mount` | `Pim::verb("graph_mount")` (Node `graphMount`, Python `graph_mount`) |
+| `graph mounts` | `Pim::mounts` | `Pim::verb("graph_mounts")` (Node `graphMounts`, Python `graph_mounts`; read sessions) |
 | `node create`, `show`, `update`, `close`, `reopen`, `rm`, `list` | `Pim::node` | `Pim::verb("node_*")` (Node `nodeCreate` ..., Python `node_create` ...; read sessions for show and list) |
 | `node guard enable`, `seal`, `show` | `Pim::node` (`NodeCommand::Guard`) | `Pim::verb("guard_*")` (Node `guardEnable` ..., Python `guard_enable` ...; read sessions for show) |
 | `edge add`, `rm`, `list` | `Pim::edge` | `Pim::verb("edge_*")` |
@@ -276,7 +276,7 @@ Left out of the table:
 
 - `owner serve`, `client`, `maintenance`, `reconcile`, `manifest`, `backup` and `restore-backup` run through `owner::owner`, as the other owner subcommands do. `crates/pim-cli/tests/embed_graph_owner.rs` compares `init`, `start`, `status`, `stop`, `locate` and `identity` with the CLI but not these. The `pim_embed::owner` module documentation gives the reason for each.
 - `ref_show` exists only in read sessions; the CLI has no `ref show`.
-- Three binding-only entries have no CLI command: `bundle::native_identity` (Node `nativeIdentity`, Python `native_identity`), `result_digest` (Python `result_digest`) and the low-level `Facade` store (Node `PimStore`, Python `Store`, described below).
+- Three binding-only entries have no CLI command: `bundle::native_identity` (Node `nativeIdentity`, Python `native_identity`), `result_digest` (Node `resultDigest`, Python `result_digest`) and the low-level `Facade` store (Node `PimStore`, Python `Store`, described below).
 
 `init` is the one operation whose CLI and bindings commit differently. `pim init` runs without a transaction: each write is its own command, and no receipt is reported. The bindings' `init` runs as one command with one receipt. Issue #90 keeps both behaviors unchanged, so `Pim::init_with` takes the choice as `InitCommit`, and `crates/pim-embed/tests/init_commit.rs` pins each one.
 

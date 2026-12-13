@@ -114,6 +114,75 @@ export declare class Pim {
    * `[invalid_args]`, as the CLI does.
    */
   builtin(id: 'readiness' | 'gate.resolve' | 'gate.show' | 'process', args?: Record<string, string | boolean>): any
+  /**
+   * The namespace this handle was opened on, or `null` when none was
+   * given (Python `Pim.namespace`).
+   */
+  get namespace(): string | null
+  /**
+   * Run generic verb `name` (one of the snake_case verb names:
+   * `node_create`, `graph_mount`, ...) with its argument object, whose
+   * keys are the CLI long names. An unknown verb name throws
+   * `[invalid_args]` (Python `Pim.verb`).
+   */
+  verb(name: string, args?: Record<string, unknown>): any
+  /**
+   * `pim graph mount FILE [--as NAME]`: `{file, as?, by?}`; `file` is a
+   * path or `file:` DSN relative to `cwd`. Returns `status` ("mounted" or
+   * "existing"), `name`, `sha256`, `namespace` and `nodes`.
+   */
+  graphMount(args: { file: string, as?: string, by?: string }): any
+  /**
+   * `pim graph mounts [--in NS]`: every mount with its namespace, name and
+   * digest, read live from the store.
+   */
+  graphMounts(args?: { in?: string }): any
+  /**
+   * `run complete OCCURRENCE --attempt ID`: submit an attempt-identified
+   * success (ADR 0020); returns `ack` and `replayed` (Python
+   * `run_complete`). `outputs` must be an object.
+   */
+  runComplete(occurrence: string, opts: { attempt: string, outputs?: Record<string, unknown>, result?: unknown, resultSha256?: string, by?: string }): any
+  /**
+   * `run fail OCCURRENCE --attempt ID [--reason R]`: submit an
+   * attempt-identified failure (Python `run_fail`).
+   */
+  runFail(occurrence: string, opts: { attempt: string, reason?: string, resultSha256?: string, by?: string }): any
+  /**
+   * `run invoke PROCESS --owner OWNER --hook HOOK`: ensure the one run of
+   * (plan, owner, hook, generation) in this handle's namespace; returns
+   * `status` ("created" or "existing"), `run`, `binding` and `run_view`
+   * (Python `invoke`). `params` must be an object.
+   */
+  invoke(process: string, opts: { owner: string, hook: string, ownerNamespace?: string, plan?: string, generation?: number, params?: Record<string, unknown>, digest?: string, retry?: boolean, expectAttempt?: number, by?: string }): any
+  /**
+   * The run's outcome record: the `outcome` field of `run show RUN`
+   * (Python `run_outcome`).
+   */
+  runOutcome(run: string): any
+  /**
+   * `run cancel RUN [--reason R]`: end a running run with outcome
+   * `cancelled` (Python `cancel_run`).
+   */
+  cancelRun(run: string, opts?: { reason?: string, by?: string }): any
+  /**
+   * `run repeat PROCESS --owner OWNER --hook HOOK --subject REV`: report
+   * the latest subject revision and advance the bounded review series
+   * (ADR 0018; Python `repeat`). `params` must be an object.
+   */
+  repeat(process: string, opts: { owner: string, hook: string, subject: string, ownerNamespace?: string, plan?: string, maxRounds?: number, independent?: boolean, params?: Record<string, unknown>, by?: string }): any
+  /**
+   * `run rounds OWNER --hook HOOK [--plan PLAN]`: the review series of the
+   * owner's current generation in one plan (Python `rounds`).
+   */
+  rounds(owner: string, opts: { hook: string, ownerNamespace?: string, plan?: string }): any
+  /** `run invocations OWNER`: the owner's invocations (Python `invocations`). */
+  invocations(owner: string, opts?: { ownerNamespace?: string }): any
+  /**
+   * `run caller RUN`: the run's invocation binding (`binding` is `null`
+   * for a run started without one; Python `invocation_caller`).
+   */
+  invocationCaller(run: string): any
 }
 
 /**
@@ -216,3 +285,11 @@ export interface OpenOptions {
   sidecarLog?: boolean
   compressOnClose?: boolean
 }
+
+/**
+ * The digest pim records for a submitted result (ADR 0020): `kind`
+ * `"complete"` (with `outputs` / `result`) or `"fail"` (with `reason`).
+ * Pass it as `resultSha256` to have pim refuse a submission that does not
+ * match (Python `result_digest`). `outputs` must be an object or `null`.
+ */
+export declare function resultDigest(kind: 'complete' | 'fail', outputs?: Record<string, unknown> | null, result?: unknown, reason?: string | null): string
