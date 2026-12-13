@@ -29,11 +29,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use pim_app::app::{AppCommand, AppShowArgs, BindArgs, NamespaceCommand};
-use pim_app::dag::{EdgeCommand, LabelCommand};
 use pim_app::init::InitArgs;
-use pim_app::node::NodeCommand;
-use pim_app::ref_cmd::RefCommand;
 use pim_app::store::{self, GlobalArgs, StoreUri};
 use pim_app::{Context, OpenMode, StoreLocator, from_value};
 use pim_core::{Error, Result};
@@ -135,7 +131,7 @@ pub fn coerce_args(value: Value) -> Result<BTreeMap<String, String>> {
 }
 
 /// A verb that takes no arguments: `null` or `{}`.
-fn no_args(value: Value) -> Result<()> {
+pub(crate) fn no_args(value: Value) -> Result<()> {
     match value {
         Value::Null => Ok(()),
         Value::Object(map) => match map.keys().next() {
@@ -186,7 +182,7 @@ impl Outcome {
         env
     }
 
-    fn new((data, human): (Value, String), receipt: Option<Value>) -> Outcome {
+    pub(crate) fn new((data, human): (Value, String), receipt: Option<Value>) -> Outcome {
         Outcome {
             data,
             human,
@@ -241,7 +237,7 @@ impl ReadSession {
         }
         let result = match name {
             "readiness" => coerce_args(args)
-                .and_then(|a| pim_app::builtins::run_builtin(&mut cx, "readiness", &a)),
+                .and_then(|a| crate::ops::builtin_in(&mut cx, "readiness", &a)),
             "rounds" | "invocations" | "run_ready" | "run_show" => {
                 coerce_args(args).and_then(|mut a| {
                     let op = name.strip_prefix("run_").unwrap_or(name);
@@ -256,7 +252,7 @@ impl ReadSession {
                             "read session command 'run' must use the process builtin".into(),
                         ));
                     }
-                    pim_app::appcmd::run(&run, &a, None, &mut cx)
+                    crate::ops::app_command_in(&mut cx, "run", &a, None)
                 })
             }
             _ => read_verb(name, args, &mut cx),
@@ -266,15 +262,14 @@ impl ReadSession {
     }
 }
 
+/// The read-session queries: generic read verbs through the same internal
+/// functions as the handle's verbs, and `ref_show`.
 fn read_verb(name: &str, args: Value, cx: &mut Context) -> Result<(Value, String)> {
-    use pim_app::{closeguard, mount, node, ref_cmd};
     match name {
-        "node_show" => node::run_in(&NodeCommand::Show(from_value(args)?), cx),
-        "node_list" => node::run_in(&NodeCommand::List(from_value(args)?), cx),
-        "ref_list" => ref_cmd::run_in(&RefCommand::List(from_value(args)?), cx),
-        "ref_show" => ref_cmd::show_in(&from_value(args)?, cx),
-        "graph_mounts" => mount::run_list_in(&from_value(args)?, cx),
-        "guard_show" => closeguard::run_in(&closeguard::GuardCommand::Show(from_value(args)?), cx),
+        "node_show" | "node_list" | "ref_list" | "graph_mounts" | "guard_show" => {
+            crate::ops::decode_verb(name, args)?.run_in(cx)
+        }
+        "ref_show" => crate::ops::ref_show_in(&from_value(args)?, cx),
         _ => Err(Error::InvalidArgs(format!("unknown read verb {name:?}"))),
     }
 }
@@ -438,7 +433,7 @@ impl Pim {
 
     // App commands are resolved under the reader lock. If the selected row
     // writes, release that lock and resolve/execute again under the writer lock.
-    fn call_with<T>(
+    pub(crate) fn call_with<T>(
         &mut self,
         mode: OpenMode,
         needs_writer: impl FnOnce(&Context) -> bool,
@@ -483,7 +478,7 @@ impl Pim {
             .as_deref()
     }
 
-    fn compress_after_success(&self) {
+    pub(crate) fn compress_after_success(&self) {
         if self.locator.compress_on_close
             && let StoreUri::Edn(path) = &self.uri
             && path.exists()
@@ -494,30 +489,19 @@ impl Pim {
         }
     }
 
-    /// `pim compress` on the handle's `edn:` file (or `args.path`). It
-    /// rewrites the file and commits no command, so the receipt is `None`.
+    /// JSON entry for [`Pim::compress_with`]: `args` = `{path?, log?}`.
     pub fn compress(&mut self, args: Value) -> Result<Outcome> {
         self.last_command = None;
-        let mut args: pim_app::compress::CompressArgs = from_value(args)?;
-        if args.path.is_none() {
-            store::check_edn_only("pim compress", &self.uri)?;
-            args.path = Some(self.uri.path().to_path_buf());
-        }
-        let out = pim_app::compress::run(&args, &self.locator, &self.cwd)?;
-        self.compress_after_success();
-        Ok(Outcome::new(out, None))
+        let args: pim_app::compress::CompressArgs = from_value(args)?;
+        self.compress_with(args)
     }
 
-    /// `pim batch`: the operations run as one command.
+    /// JSON entry for [`Pim::batch_ops`]: `ops` = an array of
+    /// `{verb, args?, by?}`.
     pub fn batch(&mut self, ops: Value) -> Result<Outcome> {
         self.last_command = None;
         let ops = pim_app::batch::parse_ops_value(ops)?;
-        let (out, receipt) = self.call_with(
-            OpenMode::Existing,
-            |_| false,
-            |cx| pim_app::batch::run_in(&ops, cx),
-        )?;
-        Ok(Outcome::new(out, receipt))
+        self.batch_ops(&ops)
     }
 
     /// `pim init --app <app>` in `dir` (relative to the handle's `cwd`):
@@ -525,71 +509,64 @@ impl Pim {
     /// bind the handle's namespace and make it the default. Writes
     /// `.pim/pim.json` under `dir` only when the CLI would (not inside a Git
     /// repository using the discovered shared store). `args` = `{force?: bool, by?: string}`.
+    ///
+    /// JSON entry for [`Pim::init_with`], as one command
+    /// ([`crate::InitCommit::OneCommand`]).
     pub fn init(&mut self, dir: &str, app: &str, args: Value) -> Result<Outcome> {
         let args: InitArgs = from_value(args)?;
-        let dir = absolutize(Path::new(dir), &self.cwd);
-        // `pim init` opens its store in create mode.
-        let (out, receipt) = self.call_with(
-            OpenMode::Create,
-            |_| false,
-            |cx| pim_app::init::run_in(cx, &dir, Some(app), &args),
-        )?;
-        Ok(Outcome::new(out, receipt))
+        self.init_with(
+            Path::new(dir),
+            Some(app),
+            &args,
+            crate::InitCommit::OneCommand,
+        )
     }
 
     /// Run generic verb `name` (one of [`VERBS`]) with its JSON argument
-    /// object.
+    /// object: the JSON entry for the typed functions ([`Pim::node`],
+    /// [`Pim::edge`], [`Pim::label`], [`Pim::comment`], [`Pim::refs`],
+    /// [`Pim::app`], [`Pim::namespaces`], [`Pim::mount`], [`Pim::mounts`]).
     pub fn verb(&mut self, name: &str, args: Value) -> Result<Outcome> {
-        use pim_app::{app, dag, node, ref_cmd};
-        let mode = match name {
-            "node_show" | "node_list" | "edge_list" | "ref_list" | "app_show"
-            | "namespace_list" | "graph_mounts" | "guard_show" => OpenMode::ReadOnly,
-            _ => OpenMode::Existing,
-        };
-        let (out, receipt) = self.call_with(
-            mode,
-            |_| false,
-            |cx| match name {
-                "node_create" => node::run_in(&NodeCommand::Create(from_value(args)?), cx),
-                "node_show" | "node_list" | "ref_list" | "graph_mounts" | "guard_show" => {
-                    read_verb(name, args, cx)
-                }
-                "node_update" => node::run_in(&NodeCommand::Update(from_value(args)?), cx),
-                "node_close" => node::run_in(&NodeCommand::Close(from_value(args)?), cx),
-                "node_reopen" => node::run_in(&NodeCommand::Reopen(from_value(args)?), cx),
-                "node_rm" => node::run_in(&NodeCommand::Rm(from_value(args)?), cx),
-                "edge_add" => dag::run_edge_in(&EdgeCommand::Add(from_value(args)?), cx),
-                "edge_rm" => dag::run_edge_in(&EdgeCommand::Rm(from_value(args)?), cx),
-                "edge_list" => dag::run_edge_in(&EdgeCommand::List(from_value(args)?), cx),
-                "label_add" => dag::run_label_in(&LabelCommand::Add(from_value(args)?), cx),
-                "label_rm" => dag::run_label_in(&LabelCommand::Rm(from_value(args)?), cx),
-                "comment" => dag::run_comment_in(&from_value(args)?, cx),
-                "ref_add" => ref_cmd::run_in(&RefCommand::Add(from_value(args)?), cx),
-                "app_bind" => app::run_in(&AppCommand::Bind(from_value::<BindArgs>(args)?), cx),
-                "app_show" => app::run_in(&AppCommand::Show(from_value::<AppShowArgs>(args)?), cx),
-                "guard_enable" => pim_app::closeguard::run_in(
-                    &pim_app::closeguard::GuardCommand::Enable(from_value(args)?),
-                    cx,
-                ),
-                "guard_seal" => pim_app::closeguard::run_in(
-                    &pim_app::closeguard::GuardCommand::Seal(from_value(args)?),
-                    cx,
-                ),
-                "graph_mount" => pim_app::mount::run_in(&from_value(args)?, cx),
-                "namespace_list" => {
-                    no_args(args)?;
-                    app::run_namespace_in(&NamespaceCommand::List, cx)
-                }
-                other => Err(Error::InvalidArgs(format!(
-                    "unknown verb {other:?} (verbs: {})",
-                    VERBS.join(", ")
-                ))),
-            },
-        )?;
-        Ok(Outcome::new(out, receipt))
+        self.last_command = None;
+        let verb = crate::ops::decode_verb(name, args)?;
+        self.run_verb(&verb)
     }
 
-    fn app_call(
+    pub(crate) fn clear_last_command(&mut self) {
+        self.last_command = None;
+    }
+
+    pub(crate) fn absolute(&self, path: &Path) -> PathBuf {
+        absolutize(path, &self.cwd)
+    }
+
+    pub(crate) fn uri(&self) -> &StoreUri {
+        &self.uri
+    }
+
+    pub(crate) fn locator(&self) -> &StoreLocator {
+        &self.locator
+    }
+
+    pub(crate) fn cwd(&self) -> &Path {
+        &self.cwd
+    }
+
+    /// Run `f` with the handle's `--app` binding check off (`pim init`:
+    /// `--app` names the spec to import), on the per-call and the retained
+    /// context alike.
+    pub(crate) fn without_app_check<T>(&mut self, f: impl FnOnce(&mut Pim) -> T) -> T {
+        let app = self.locator.app.take();
+        let retained = self.retained.as_mut().and_then(|cx| cx.locator.app.take());
+        let out = f(self);
+        self.locator.app = app;
+        if let Some(cx) = self.retained.as_mut() {
+            cx.locator.app = retained;
+        }
+        out
+    }
+
+    pub(crate) fn app_call(
         &mut self,
         name: &str,
         builtin: bool,
@@ -610,28 +587,6 @@ impl Pim {
         };
         let (out, receipt) = self.call_with(OpenMode::ReadOnly, needs_writer, run)?;
         Ok(Outcome::new(out, receipt))
-    }
-
-    /// Run the bound app's `[[commands]]` row `command` (a template or a
-    /// builtin row) with plain-data arguments; `by` is the acting actor.
-    pub fn run(
-        &mut self,
-        command: &str,
-        args: &BTreeMap<String, String>,
-        by: Option<&str>,
-    ) -> Result<Outcome> {
-        self.app_call(command, false, args, |cx| {
-            pim_app::appcmd::run_command(cx, command, args, by)
-        })
-    }
-
-    /// Run registry builtin `id` (`readiness`, `gate.resolve`, `gate.show`)
-    /// as the bound app enables it: the spec row's `defaults` apply, and a
-    /// builtin the bound app does not enable is the CLI's `invalid_args`.
-    pub fn builtin(&mut self, id: &str, args: &BTreeMap<String, String>) -> Result<Outcome> {
-        self.app_call(id, true, args, |cx| {
-            pim_app::builtins::run_builtin(cx, id, args)
-        })
     }
 }
 

@@ -35,9 +35,8 @@ fn env_actor_matches_the_cli() {
     let cwd = dir.path();
     let store = format!("edn:{}", cwd.join("s.edn").display());
     let g = ["--store", store.as_str(), "--namespace", "work"];
-    let with = |rest: &[&str]| -> Vec<String> {
-        g.iter().chain(rest).map(|s| s.to_string()).collect()
-    };
+    let with =
+        |rest: &[&str]| -> Vec<String> { g.iter().chain(rest).map(|s| s.to_string()).collect() };
     pim(&[], cwd, &with(&["namespace", "create", "work"]));
     let id = pim(&[], cwd, &with(&["node", "create", "--kind", "task"]))["node"]["id"]
         .as_str()
@@ -51,7 +50,8 @@ fn env_actor_matches_the_cli() {
         [None, None, Some("n")],
     ];
     for (i, vals) in cases.iter().enumerate() {
-        let env: Vec<(&str, Option<&str>)> = VARS.iter().copied().zip(vals.iter().copied()).collect();
+        let env: Vec<(&str, Option<&str>)> =
+            VARS.iter().copied().zip(vals.iter().copied()).collect();
         // SAFETY: the only test in this binary; no other thread reads the
         // environment while it changes.
         unsafe {
@@ -79,7 +79,12 @@ fn env_actor_matches_the_cli() {
         let out = p
             .verb("comment", json!({"id": id, "text": format!("embed-{i}")}))
             .unwrap();
-        let embed_by = out.data["node"]["comments"].as_array().unwrap().last().unwrap()["by"].clone();
+        let embed_by = out.data["node"]["comments"]
+            .as_array()
+            .unwrap()
+            .last()
+            .unwrap()["by"]
+            .clone();
         assert_eq!(embed_by, cli_by, "{env:?}");
         let expected = vals.iter().flatten().find(|v| !v.is_empty()).unwrap();
         assert_eq!(cli_by, json!(expected), "{env:?}");

@@ -193,6 +193,36 @@ fn run_in_command(
     init_with(ctx, dir, text, args)
 }
 
+/// The app spec `pim init --app APP` imports (a shipped name or a spec
+/// file relative to `dir`), read before any store is opened, as [`run`]
+/// reads it.
+pub struct InitSpec(SpecInput);
+
+/// Read the spec for [`run_on`] (see [`InitSpec`]).
+pub fn read_spec(app: &str, dir: &Path) -> Result<InitSpec> {
+    spec_text(app, dir).map(InitSpec)
+}
+
+/// `pim init` against an open [`Context`] with a spec read by
+/// [`read_spec`]. `one_command` runs it as one command in one transaction,
+/// as [`run_in`] does (one receipt on a journal-authority store); without
+/// it, init runs without a transaction, as [`run`] does (each write is its
+/// own command and no receipt is recorded).
+pub fn run_on(
+    ctx: &mut Context,
+    dir: &Path,
+    spec: Option<InitSpec>,
+    args: &InitArgs,
+    one_command: bool,
+) -> Result<(Value, String)> {
+    let text = spec.map(|s| s.0);
+    if one_command {
+        ctx.transact(|ctx| init_with(ctx, dir, text, args))
+    } else {
+        init_with(ctx, dir, text, args)
+    }
+}
+
 fn init_with(
     ctx: &mut Context,
     cwd: &Path,

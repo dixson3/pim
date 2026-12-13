@@ -12,7 +12,7 @@ use std::path::Path;
 
 use clap::{Parser, Subcommand};
 use pim_app::store::GlobalArgs;
-use pim_app::{OpenMode, appcmd, app, dag, init, node, ref_cmd};
+use pim_app::{OpenMode, app, appcmd, dag, init, node, ref_cmd};
 use pim_embed::{OpenOpts, Pim, coerce_args};
 use serde_json::{Value, json};
 
@@ -112,7 +112,10 @@ fn edn_open_modes_match_the_cli() {
     // issue-bound namespace.
     let mut p = handle(s, "work", cwd);
     let id = p
-        .verb("node_create", json!({"kind": "task", "prop-str": ["title=a"]}))
+        .verb(
+            "node_create",
+            json!({"kind": "task", "prop-str": ["title=a"]}),
+        )
         .unwrap()
         .data["node"]["id"]
         .as_str()
@@ -123,17 +126,24 @@ fn edn_open_modes_match_the_cli() {
 
     let held = hold_reader(&path);
     let g = ["--store", s, "--namespace", "work"];
-    let with = |rest: &[&str]| -> Vec<String> {
-        g.iter().chain(rest).map(|s| s.to_string()).collect()
-    };
+    let with =
+        |rest: &[&str]| -> Vec<String> { g.iter().chain(rest).map(|s| s.to_string()).collect() };
     let cases: Vec<(&str, Value, Vec<String>)> = vec![
         ("node_list", json!({}), with(&["node", "list"])),
         ("node_show", json!({"id": id}), with(&["node", "show", &id])),
         ("edge_list", json!({"id": id}), with(&["edge", "list", &id])),
         ("ref_list", json!({"node": id}), with(&["ref", "list", &id])),
-        ("app_show", json!({"app": "issue"}), with(&["app", "show", "issue"])),
+        (
+            "app_show",
+            json!({"app": "issue"}),
+            with(&["app", "show", "issue"]),
+        ),
         ("namespace_list", Value::Null, with(&["namespace", "list"])),
-        ("guard_show", json!({"id": id}), with(&["node", "guard", "show", &id])),
+        (
+            "guard_show",
+            json!({"id": id}),
+            with(&["node", "guard", "show", &id]),
+        ),
         (
             "node_create",
             json!({"kind": "task"}),
@@ -163,7 +173,11 @@ fn edn_open_modes_match_the_cli() {
             other => panic!("{verb}: unexpected {other}"),
         }
     }
-    assert_eq!((reads, writes), (7, 3), "the lock separates reads and writes");
+    assert_eq!(
+        (reads, writes),
+        (7, 3),
+        "the lock separates reads and writes"
+    );
 
     // App commands: `ready` opens read-only, `create` for writing.
     for (name, args) in [("ready", json!({})), ("create", json!({"title": "t"}))] {
@@ -186,12 +200,38 @@ fn edn_open_modes_match_the_cli() {
     std::fs::remove_file(&p1).unwrap();
     let embed = code(h.init(cwd.to_str().unwrap(), "issue", Value::Null));
     let (u2, p2) = fresh("c.edn");
-    let by_cli = cli(&["--store", &u2, "--namespace", "work", "--app", "issue", "init"], cwd);
+    let by_cli = cli(
+        &[
+            "--store",
+            &u2,
+            "--namespace",
+            "work",
+            "--app",
+            "issue",
+            "init",
+        ],
+        cwd,
+    );
     assert_eq!((embed.as_str(), by_cli.as_str()), ("ok", "ok"));
     assert!(p1.exists() && p2.exists());
     // A generic write on a store that is gone is `not_found` on both.
     std::fs::remove_file(&p1).unwrap();
     let embed = code(h.verb("node_create", json!({"kind": "task"})));
-    let by_cli = cli(&["--store", &u1, "--namespace", "work", "node", "create", "--kind", "task"], cwd);
-    assert_eq!((embed.as_str(), by_cli.as_str()), ("not_found", "not_found"));
+    let by_cli = cli(
+        &[
+            "--store",
+            &u1,
+            "--namespace",
+            "work",
+            "node",
+            "create",
+            "--kind",
+            "task",
+        ],
+        cwd,
+    );
+    assert_eq!(
+        (embed.as_str(), by_cli.as_str()),
+        ("not_found", "not_found")
+    );
 }

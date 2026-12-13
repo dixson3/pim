@@ -34,6 +34,43 @@
 //!   unknown-verb answers, the envelope and the document error envelope,
 //!   and compress-on-close. Its table maps each CLI step to its function.
 //!
+//! # Typed entries
+//!
+//! Each operation has one typed function that takes the argument struct
+//! the CLI parses ([`args`]) and returns an [`Outcome`]; the JSON entry a
+//! binding calls decodes into the same struct and calls it. Each operation
+//! has exactly one `pim-app` call site in this crate (crate-private module
+//! `ops`), shared by the handle and the read session.
+//!
+//! | Operation | Typed function | JSON entry | `pim-app` call |
+//! |---|---|---|---|
+//! | node, guard | [`Pim::node`] (`NodeCommand`, guard = `NodeCommand::Guard`) | [`Pim::verb`] `node_*`, `guard_*` | `node::run_in` |
+//! | edge | [`Pim::edge`] | `edge_*` | `dag::run_edge_in` |
+//! | label | [`Pim::label`] | `label_*` | `dag::run_label_in` |
+//! | comment | [`Pim::comment`] | `comment` | `dag::run_comment_in` |
+//! | ref | [`Pim::refs`] | `ref_add`, `ref_list` | `ref_cmd::run_in` |
+//! | app | [`Pim::app`] | `app_bind`, `app_show` | `app::run_in` |
+//! | namespace | [`Pim::namespaces`] | `namespace_list` | `app::run_namespace_in` |
+//! | graph mount | [`Pim::mount`] | `graph_mount` | `mount::run_in` |
+//! | graph mounts | [`Pim::mounts`] | `graph_mounts` | `mount::run_list_in` |
+//! | init | [`Pim::init_with`] (dir, app name, `InitArgs`, [`InitCommit`]) | [`Pim::init`] | `init::run_on` |
+//! | batch | [`Pim::batch_ops`] (parsed operations) | [`Pim::batch`] | `batch::run_in` |
+//! | compress | [`Pim::compress_with`] | [`Pim::compress`] | `compress::run` |
+//! | app command | [`Pim::run`] (name, argument map, actor) | [`coerce_args`] + [`Pim::run`] | `appcmd::run_command` |
+//! | builtin | [`Pim::builtin`] (id, argument map) | [`coerce_args`] + [`Pim::builtin`] | `builtins::run_builtin` |
+//! | doc | [`doc_run`] (`DocArgs`, global options, cwd) | [`doc`], [`doc_value`] | `doccmd::run` |
+//! | capabilities | [`capabilities_run`] | [`capabilities`] | `capabilities::run` |
+//! | read session `node_show`, `node_list`, `ref_list`, `graph_mounts`, `guard_show` | (the node, ref and mounts functions above) | [`ReadSession::execute`] | as above |
+//! | read session `ref_show` | — | [`ReadSession::execute`] | `ref_cmd::show_in` |
+//! | read session `readiness` | — | [`ReadSession::execute`] | `builtins::run_builtin` (as builtin) |
+//! | read session `rounds`, `invocations`, `run_ready`, `run_show` | — | [`ReadSession::execute`] | `appcmd::run_command` (as app command) |
+//!
+//! Known divergence, kept unchanged: `pim init` runs without a transaction
+//! (each write is its own command and no receipt is reported), while the
+//! bindings' `init` runs as one command with one receipt. [`Pim::init_with`]
+//! takes the choice as [`InitCommit`]: `Steps` for the CLI, `OneCommand`
+//! for the bindings ([`Pim::init`]).
+//!
 //! # Opening a handle
 //!
 //! [`Pim::open`] takes a store string and [`OpenOpts`] (the bindings' path);
@@ -108,13 +145,16 @@ use pim_app::store::{OpenMode, OpenOptions, Opened, StoreUri, with_store};
 use pim_core::{CommandStore, Error, GraphRead, Mutation, Namespace, Node, NodeId, Op, Result};
 use serde_json::{Map, Value, json};
 
+pub mod args;
 pub mod bundle;
 mod doc;
 pub mod front;
+mod ops;
 mod verbs;
 
 pub use doc::{DOC_OPS, DocError, DocOpts, doc, doc_value, parse_args};
 pub use verbs::{OpenOpts, Outcome, Pim, ReadSession, VERBS, coerce_args};
+pub use ops::{InitCommit, capabilities_run, doc_run};
 
 /// The capability manifest (ADR 0020) for `args` = `{"require-contract"?:
 /// N, "require"?: [CAP...]}` (`null` = no requirement); a requirement this
@@ -125,7 +165,7 @@ pub fn capabilities(args: serde_json::Value) -> pim_core::Result<serde_json::Val
     } else {
         pim_app::from_value(args)?
     };
-    Ok(pim_app::capabilities::run(&args)?.0)
+    Ok(ops::capabilities_run(&args)?.data)
 }
 
 /// The digest of one submitted result (ADR 0020): `kind` is `complete`

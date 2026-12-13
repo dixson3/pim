@@ -69,7 +69,11 @@ fn discovery_and_resolution_match_the_cli() {
     let resolved = front::resolve_uri(&implicit, cwd, local.as_ref()).unwrap();
     let resolved_cli = pim_app::store::resolve_uri(&implicit, cwd, local_cli.as_ref()).unwrap();
     assert_eq!(resolved, resolved_cli);
-    assert!(matches!(resolved.0, front::StoreUri::Edn(_)), "{}", resolved.0);
+    assert!(
+        matches!(resolved.0, front::StoreUri::Edn(_)),
+        "{}",
+        resolved.0
+    );
 
     // The handle opened from the same global options lands on that store
     // and namespace, and reads what the CLI wrote.
@@ -84,7 +88,10 @@ fn discovery_and_resolution_match_the_cli() {
         cwd: Some(cwd.to_path_buf()),
         ..Default::default()
     };
-    assert_eq!(Pim::open("", None, opts).unwrap().store_uri(), p.store_uri());
+    assert_eq!(
+        Pim::open("", None, opts).unwrap().store_uri(),
+        p.store_uri()
+    );
 
     // An explicit `ladybug-memory:` store resolves as given.
     let mem = global("ladybug-memory:", "work");
@@ -161,7 +168,12 @@ fn app_commands_and_unknown_verbs_match_the_cli() {
     let bound = global(&store, "work");
     let spec = front::app_commands(&bound, cwd).unwrap();
     let cli = pim_app::appcmd::resolve_commands_typed(&bound, cwd).unwrap();
-    let names = |s: &front::AppSpec| s.commands.iter().map(|c| c.name.clone()).collect::<Vec<_>>();
+    let names = |s: &front::AppSpec| {
+        s.commands
+            .iter()
+            .map(|c| c.name.clone())
+            .collect::<Vec<_>>()
+    };
     assert_eq!(names(&spec), names(&cli));
     assert!(names(&spec).contains(&"ready".to_string()));
 
@@ -189,7 +201,10 @@ fn app_commands_and_unknown_verbs_match_the_cli() {
     let answer = front::unknown_command(&g, cwd, "ready", unresolved).unwrap();
     let mut p = Pim::open_global(g, cwd, false).unwrap();
     let ran = p.run("ready", &coerce_args(Value::Null).unwrap(), None);
-    assert_eq!(err_pair(ran), (answer.code().to_string(), answer.to_string()));
+    assert_eq!(
+        err_pair(ran),
+        (answer.code().to_string(), answer.to_string())
+    );
 
     // A refused store comes first.
     let refused = global("git:/x", "work");
@@ -328,8 +343,12 @@ fn compress_on_close_matches_the_cli() {
         ..global(&format!("edn:{}", path.display()), "work")
     };
     // The CLI's call, and pim-embed's.
-    let a = pim_app::compress::on_close(&flagged(&cli), cwd).unwrap().unwrap();
-    let b = front::compress_on_close(&flagged(&embed), cwd).unwrap().unwrap();
+    let a = pim_app::compress::on_close(&flagged(&cli), cwd)
+        .unwrap()
+        .unwrap();
+    let b = front::compress_on_close(&flagged(&embed), cwd)
+        .unwrap()
+        .unwrap();
     assert_eq!((a.commands, a.events), (b.commands, b.events));
     assert!(a.commands >= 3, "{a:?}");
     // A handle opened with compress-on-close compresses after a call.
@@ -356,8 +375,10 @@ fn env_actor_is_opt_in() {
     let dir = tempfile::tempdir().unwrap();
     let mut p = Pim::open("ladybug-memory:", Some("work"), OpenOpts::default()).unwrap();
     let id = p.verb("node_create", json!({"kind": "task"})).unwrap().data["node"]["id"].clone();
-    let by = p.verb("comment", json!({"id": id, "text": "t"})).unwrap().data["node"]["comments"][0]
-        ["by"]
+    let by = p
+        .verb("comment", json!({"id": id, "text": "t"}))
+        .unwrap()
+        .data["node"]["comments"][0]["by"]
         .clone();
     let mut cx = pim_app::open(
         &GlobalArgs {

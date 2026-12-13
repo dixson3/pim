@@ -45,9 +45,15 @@ fn a_caller_supplied_owner_opens_a_ladybug_store() {
     )
     .unwrap();
     let made = p
-        .verb("node_create", json!({"kind": "task", "prop-str": ["title=e"]}))
+        .verb(
+            "node_create",
+            json!({"kind": "task", "prop-str": ["title=e"]}),
+        )
         .unwrap();
-    assert!(made.receipt.is_some(), "an owner-served commit has a receipt");
+    assert!(
+        made.receipt.is_some(),
+        "an owner-served commit has a receipt"
+    );
 
     // What the CLI does with the same owner command: `node::run` opens the
     // store in `Existing` mode with `global.owner` set.
@@ -72,7 +78,12 @@ fn a_caller_supplied_owner_opens_a_ladybug_store() {
     let mut q = Pim::open_global(global, cwd, false).unwrap();
     let listed = q.verb("node_list", json!({})).unwrap().data;
     assert_eq!(listed["count"], 2, "{listed}");
-    let ids: Vec<_> = listed["nodes"].as_array().unwrap().iter().map(|n| n["id"].clone()).collect();
+    let ids: Vec<_> = listed["nodes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|n| n["id"].clone())
+        .collect();
     assert!(ids.contains(&made.data["node"]["id"]) && ids.contains(&cli["node"]["id"]));
     drop((p, q));
     assert!(stop_owner(&store));
@@ -96,5 +107,8 @@ fn without_an_owner_the_bundled_owner_is_still_required() {
     };
     let text = format!("[{}] {e}", e.code());
     assert!(text.contains("owner_unavailable"), "{text}");
-    assert!(!store.exists(), "nothing is created before the owner is found");
+    assert!(
+        !store.exists(),
+        "nothing is created before the owner is found"
+    );
 }

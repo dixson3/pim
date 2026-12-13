@@ -119,8 +119,8 @@ pub fn error_envelope(err: &Error) -> Envelope {
 /// (success, or the document error envelope) and the text it prints
 /// without (the human rendering, or the error message).
 pub fn doc_command(args: &DocArgs, global: &GlobalArgs, cwd: &Path) -> (Envelope, String) {
-    match pim_app::doccmd::run(args, global, cwd) {
-        Ok((data, human)) => (Envelope::success(data), human),
+    match crate::ops::doc_run(args, global, cwd) {
+        Ok(out) => (Envelope::success(out.data), out.human),
         Err(err) => (
             pim_app::document::surface::error_envelope(&err),
             err.to_string(),
