@@ -1149,7 +1149,7 @@ fn same_id_edge_replacement_has_equal_reads_on_both_backends() {
 }
 
 /// A merged parent-child cycle P <-> C where P is held by an open task Z
-/// and has the lower id. Before #16 the walk entered the cycle at P and
+/// and has the lower id. Before #15 the walk entered the cycle at P and
 /// left C ready, so `claim C` succeeded; C is now blocked through P and
 /// the issue app's `claim` (`:refuse_if {:blocked true}`) refuses it.
 #[test]
