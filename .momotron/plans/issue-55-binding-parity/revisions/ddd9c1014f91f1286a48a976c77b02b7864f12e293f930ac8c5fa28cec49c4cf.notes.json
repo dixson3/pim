@@ -1,0 +1,157 @@
+{
+ "notes": [
+  {
+   "id": "g1-r2-red-team-1",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "node-surface",
+   "text": "last_error can pass its test while the bindings differ. Node `run` and `builtin` return an argument-coercion failure with `map_err(to_napi)?` before `done` runs (crates/pim-node/src/binding.rs:392 and :407), so `pim.run('create', {n: 1})` throws `[invalid_args]` and leaves `lastError()` at its previous value. A Python `last_error()` written in the wrapper (the only Python file in scope) records that same failure, because the native `run` raises PimError for it (crates/pim-py/src/lib.rs, `coerce_args(...).map_err(to_pim_err)`). The required Python test (a refused call, then a successful call) does not show this. Minimum fix: state that every failed call on the handle sets the last error in both bindings, including argument decoding in `run`, `builtin` and the new process helpers, and add one test per binding for a `run` call with a non-string argument."
+  },
+  {
+   "id": "g1-r2-red-team-2",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "node-surface",
+   "text": "The options object of the new Node process helpers has no stated behavior for an unknown or mistyped key. Python raises TypeError for an unknown keyword; a `#[napi(object)]` struct drops unknown keys silently, so `invoke(p, {owner, hook, expect_attempt: 2})` (snake_case by mistake) would run without the option, the same class of defect as issue #47. Minimum fix: add to the acceptance that an unknown option key is refused with `invalid_args`, with one test. Related shape note for the result table: the handle forms `rounds(owner, {hook, plan, ownerNamespace})` and `invocations(owner, {...})` will differ from the existing `ReadSession.rounds({target, hook, plan, 'owner-namespace'})` and `ReadSession.invocations({target, ...})` in the same class file (binding.rs:463-475)."
+  },
+  {
+   "id": "g1-r2-red-team-3",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "node-surface",
+   "text": "Details the executor resolves from the code: (1) the Python `last_error()` key for the exit code is not named; Node returns `exitCode` (binding.rs:526) and PimError uses `exit_code`, so pick one and state it in the result table and README. (2) `result_digest` is not a row of the Operations table; it is in the list under the table (crates/pim-embed/README.md:279), and the `graph mounts` row (README.md:255) also names Python only. (3) The scope sentence omits crates/pim-py/tests and crates/pim-embed/README.md, which the acceptance requires. (4) The Python reference tests run on `ladybug:` stores (test_repeat.py:24, test_invoke.py:33, test_outcome.py:32) and the Node reproductions run on `edn:`; the steps carry over, but `last_command() is None` (test_invoke.py:59) is always true on `edn:`, so the Node test does not show that a retry commits nothing."
+  },
+  {
+   "id": "g1-r2-red-team-4",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "shared-ops",
+   "text": "`status` is listed among the free functions that open the store and take a GlobalArgs, but it reads no store and takes only the version (crates/pim-embed/src/ops.rs:393-396). The bundled-owner attachment for `prime` and the graph functions has no stated home: `Pim::open` does it in the private `open_located` (verbs.rs:388-398), and the scope allows pim-embed changes only for a JSON entry. If each binding builds the GlobalArgs itself, only Python is tested on `ladybug:` (the one required Ladybug test is Python), so Node could omit the owner and still pass. Minimum fix: say the JSON entry in pim-embed resolves the store and attaches the bundled owner, and that both bindings call that entry."
+  },
+  {
+   "id": "g1-r2-red-team-5",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "shared-ops",
+   "text": "Two limits of the CLI-equality tests. (1) `status` and `prime` return the caller's package version; equality with `pim --json` holds only because pim-cli, pim-node and pim-py share the workspace version (Cargo.toml:18, `version.workspace = true` in each) and crates/pim-py/pyproject.toml:7 repeats 0.1.0. Assert `version` against the binding's own version and compare the rest, so the test survives independent versions (#10). (2) The CLI creates a missing store for `app import`, `namespace create` and `namespace default` (ops.rs `app_mode`, `namespace_mode`), while a binding handle must already have opened the store, with `create` for a new one (verbs.rs:414-421). The tests hold on stores prepared the same way; the READMEs and ADR should state the difference."
+  },
+  {
+   "id": "g1-r2-red-team-6",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "shared-ops",
+   "text": "Verification deferred to the last task. shared-ops and identity change pim-embed (identity may change pim-app) but run only `cargo test -p pim-embed -p pim-node`; the tests that compare pim-embed with the CLI live in crates/pim-cli/tests (embed_store_ops.rs, embed_graph_owner.rs) and first run in the record task's workspace run. `cargo fmt --check` and clippy also first run there. Suggested addition to both tasks: `cargo test -p pim-cli --test embed_store_ops --test embed_graph_owner -- --test-threads=2`, plus fmt and clippy. This is also the largest implementation task (12 operations in two bindings with CLI comparison and cross-import tests); it is mechanical and fits one session with a warm build, but it has the least slack."
+  },
+  {
+   "id": "g1-r2-red-team-7",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "identity",
+   "text": "Unstated behavior. (1) Every handle call clears `last_command()` (verbs.rs `call_with`, :465); the plan does not say whether `store_identity()` does. If it does, the `ladybug-memory:` test must read the receipt before calling it, and a consumer that calls it between a write and `last_command()` loses the receipt. State the choice (as a read, it clears) in the docstrings. (2) `offline:` is required to work but has no required test, and the null-field allowance lets an all-null result pass; add one `offline:` case over an `edn:` file. (3) For `ladybug:` the journal head, not the applied head, is the one that matches the receipt and `graph_export` (owner `Heads` request, crates/pim-owner/src/wire.rs:602-607)."
+  },
+  {
+   "id": "g1-r2-red-team-8",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "parity",
+   "text": "Two gaps the acceptance leaves open. (1) Issue #55 notes that the Node contract test runs no JavaScript; item (3) hardens only the Python manifest test, and the Node `.cjs` tests check only `capabilities().contract` (discovery.test.cjs:82). A Node test that `capabilities()` equals `pim --json capabilities` would close it. (2) At a disconnect the Python driver releases its handles before it kills the owner (test_parity.py `disconnect`), while Node kills the owner with sessions still connected; the plan covers the outcome (report a changed transcript), so this is only a pointer to the likely cause if the Ladybug leg differs. Also note that scripts/binding-parity.sh runs `npm ci` and a release addon build (scripts/binding-parity.sh:73-74), which is a second cold build profile in this task and replaces the debug `pim.node`; run it after `npm test`."
+  },
+  {
+   "id": "g1-r2-red-team-9",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "record",
+   "text": "Two statements the ADR text should not carry over from the plan. (1) The conveniences are said to wrap operations both bindings expose, but `model_json_schema` is a native Python function with no pim-embed operation behind it (crates/pim-py/src/lib.rs:437), and `VERBS`, `DOC_OPS` and `SCHEMA_VERSION` (lib.rs:473-476) are values Node cannot obtain except `schema_version` through `status`. Describe them as Python-only entries for the typed models and lists (#11). (2) Error reporting is not equal after this plan: Node handle methods need `lastError()`, the new module functions carry `code`, `details` and `exitCode`, and `Pim.open`, `capabilities` and read-session queries still give only `[code] message` (binding.rs:163, :497, :598), while Python gives PimError fields everywhere. The plan closes the consumer's export and import mapping; the ADR should state the remaining Node difference and not claim one error mapping overall."
+  },
+  {
+   "id": "g1-r2-red-team-10",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "record",
+   "text": "Size and an unbounded loop. The task runs the whole verification list twice (workspace tests, Python tests, Node build and tests, binding-parity.sh with its release build), amends four ADRs, scope.md and two READMEs, reviews and rebuilds the overview, and runs the browser check; a failing test adds three reruns and a cold build in a detached worktree. 'A source or document fix made after the overview pin repeats the two-commit sequence' has no limit. Suggested text: after two repetitions, stop and report the task as failed with the evidence. If the session budget is tight, the first verification pass can be reported and the session ended before the document work, since the task result carries the evidence."
+  },
+  {
+   "id": "g1-r2-review-1",
+   "role": "review",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "node-surface",
+   "text": "The acceptance says to update the `graph mount` and `result_digest` rows of the Operations table in crates/pim-embed/README.md. `graph mount` is a table row; `result_digest` is not: it is named in the third bullet under 'Left out of the table' ('`result_digest` (Python `result_digest`)'). Edit that bullet for `resultDigest`. The README is the crate documentation (crates/pim-embed/src/lib.rs:3 `include_str!`), so its Rust code blocks are doctests of `cargo test -p pim-embed`; this task runs only `-p pim-node`, so keep the edit to the table and bullet text."
+  },
+  {
+   "id": "g1-r2-review-2",
+   "role": "review",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "node-surface",
+   "text": "Python `last_error()` field names are stated two ways: 'the code, message, details and exit code' and 'the fields Node `lastError()` returns'. Node returns `exitCode` (crates/pim-node/src/binding.rs:523-528) while `PimError` uses `exit_code` (crates/pim-py/python/pim/__init__.py:112). The executor has to choose one key for the Python dict and state it in the result table; the later ADR table in `record` should repeat it."
+  },
+  {
+   "id": "g1-r2-review-3",
+   "role": "review",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "node-surface",
+   "text": "The named Python reference tests open `ladybug:` stores (test_repeat.py:24, test_invoke.py:33, test_outcome.py:32); the Node `.cjs` tests are placed on `edn:`. That is constructible: the `edn` backend reports `runs: true` (crates/pim-app/src/capabilities.rs:123) and two live handles on one EDN file coexist (crates/pim-node/tests/edn.test.cjs). An `edn:` store issues no receipts, so the reference assertion `reviews.last_command() is None` (test_invoke.py:59) holds trivially there. `run_complete` and `run_fail` are covered by crates/pim-py/tests/test_parity.py:199-212 (`test_result_digest_matches_the_recorded_ack`); test_process.py covers only the `doc_run_*` helpers. New module functions also need adding to the re-export in crates/pim-node/src/lib.rs:49 if a Rust test uses them."
+  },
+  {
+   "id": "g1-r2-review-4",
+   "role": "review",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "shared-ops",
+   "text": "Facts the executor needs, all consistent with the plan. (a) `GlobalArgs` is `pim_app::store::StoreLocator`; its `owner: None` never starts an owner (crates/pim-app/src/store.rs:85-91). The owner injection `Pim::open` performs is at crates/pim-embed/src/verbs.rs:391-402 (resolve the URI first, then `bundle::owner_command`, only for `StoreUri::Ladybug`); resolve before probing, because a debug napi build has no bundled owner and an `edn:` call must not look for one. (b) The argument structs `ImportArgs`, `ExportArgs`, `UnbindArgs`, `NamespaceCreateArgs`, `NamespaceDefaultArgs` and `ref_cmd::RmArgs` derive `Deserialize` in pim-app (app.rs:42-147, ref_cmd.rs:72) but are not re-exported from `pim_embed::args`, so the JSON entries belong in pim-embed, which the scope allows. (c) `prime` takes `version: &'static str` (ops.rs:413-418); `env!(\"CARGO_PKG_VERSION\")` satisfies it and all three packages use the workspace version. (d) `graph_export`, `graph_import` and `graph_fork` on `ladybug:` read and write the store directory directly (`LadybugStore::backup_authority_at`, crates/pim-app/src/graph.rs:316, 349-363) and do not go through the owner; of the free functions only `prime` opens through it. (e) `DocError::from(pim_core::Error)` already exists (binding.rs:522) for the `throw_doc` shape; the refused export is `conflict` (graph.rs:328-335)."
+  },
+  {
+   "id": "g1-r2-review-5",
+   "role": "review",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "shared-ops",
+   "text": "The CLI-equality tests name scripts/binding-parity.sh as the masking rules. That script masks only 64-hex values under an `id` key, keys ending `_at`, the `store` key and the temp directory (lines 24-31). `graph_export`, `graph_import` and `graph_fork` data also carry `store_id`, `source_store_id`, `journal_id`, `head` and `file` (graph.rs:55-57, 170-172, 262-263, 308-309), which differ between two stores. The acceptance text already lists 'identities', so extend the mask for those keys, or run the read-only operations of the CLI and the binding against the same store."
+  },
+  {
+   "id": "g1-r2-review-6",
+   "role": "review",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "identity",
+   "text": "Sources for each value, without changing the owner wire protocol (pim-owner is outside the stated scope). `edn:`: `capture_committed` gives `header.id`, `head()` and `seq()` (crates/pim-app/src/edn.rs:686-695), and the journal id is `store_file::genesis_head(store_id)` (crates/pim-document/src/store_file.rs:381, as graph.rs:308 reports it), so it is a distinct, non-null value. `ladybug-memory:`: `LadybugStore::journal_identity()` and `journal_head()` (crates/pim-ladybug/src/store/authority.rs:1091-1098). `ladybug:` through the owner: the client has `heads()` (crates/pim-owner/src/client.rs:604) and the welcome's `store_uuid`, but no request returns `journal_id`; `LadybugStore::journal_head_at(path)` and `backup_authority_at(path)` (authority.rs:818, 1157) read it from the store directory without opening the native graph and are documented as valid while an owner serves the store. The Rust `ladybug:` case can open through `OpenOpts.owner_dir = bundle()` as crates/pim-node/tests/ladybug_bindings.rs:36-44 does. `graph_export` reports no `seq` (EDN export has `snapshot_seq`), so only `head` is comparable with the export, as the acceptance says."
+  },
+  {
+   "id": "g1-r2-review-7",
+   "role": "review",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "parity",
+   "text": "Facts for the Node driver. The scenario ops and query ops match the plan (54 steps: init 1, capabilities 1, mount 1, cmd 44, guard enable 2, guard seal 3, disconnect 2; 9 queries: cmd 6, guard show 2, node_show 1), and every one maps to an existing Node method plus `graphMount` from the first task. A thrown Node error carries only `[code] message`, so the driver reads `code` and `details` for the 15 error steps from `lastError()` on the handle that threw; the one module call, `capabilities`, has no error step. The owner and manifest for the Ladybug leg can be produced as crates/pim-py/scripts/build_native.py:85-98 does (`cargo build -p pim-owner --bin pim-owner`, then the owner's `manifest` subcommand); the owner pid for the SIGKILL comes from `pim-owner status --store-dir` as test_parity.py:81-84 does. scripts/binding-parity.sh runs `npm ci` and `npm run build` (a release build) and leaves a release `crates/pim-node/pim.node`; state that order in the README text so `npm test` after it is understood to run the release addon."
+  },
+  {
+   "id": "g1-r2-review-8",
+   "role": "review",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "record",
+   "text": "Verified as written: `grep -rn 'issues/55' docs` finds ADR 0010:13, 0015:3, 0016:3, 0020:61 and docs/overview/scope.md:35; the CLI-only lists are at crates/pim-node/README.md:74 and crates/pim-py/README.md:92; `scripts/build-overview.py` has `--check`, `--check-issues` and `--record-issues`; `.github` is absent. The PR numbers #89 and #99 do not appear in the commit subjects (the raw-tier merge is 52c9e76, 'Merge raw store tier envelope refusals and the props filter (#47, #86)'); cite the ADR 0010 section 'Amendment (2026-12-12): raw store envelope and query (issues #47 and #86)' (line 29) as the plan says. The `sync` command and 'protocol v1' statements that issue #55 lists are already gone from both binding READMEs, so no correction is owed there."
+  },
+  {
+   "id": "g1-r2-review-9",
+   "role": "review",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "plan",
+   "text": "Dependencies are a single chain (node-surface, shared-ops, identity, parity, record), acyclic and complete: identity's tests use `graph_export` and `graph_fork` from shared-ops, and parity's driver uses `graphMount` from node-surface. Each leaf repeats the #90 rule, the test-parallelism rule and its own build commands, so it stands without the epic description. The method lists agree with the code: Node `Pim` lacks exactly `verb`, `namespace`, `graphMount`, `graphMounts` and the nine process helpers that Python `Pim` has (binding.rs:171-411 against __init__.py:263-637), Python lacks `last_error`, and the README Operations rows marked `none` are the twelve operations of shared-ops plus `owner`. No task leaves the workspace uncompiled: each adds methods and tests and keeps `VERBS` at 23 (crates/pim-py/tests/test_verbs.py:106)."
+  }
+ ],
+ "subject": "ddd9c1014f91f1286a48a976c77b02b7864f12e293f930ac8c5fa28cec49c4cf"
+}
