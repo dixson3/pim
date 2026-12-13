@@ -1,0 +1,125 @@
+{
+ "notes": [
+  {
+   "id": "g1-r2-red-team-1",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "query-props",
+   "text": "The limit rule leaves whole-valued floats undefined. The plan says limit must be a non-negative integer and that a negative or fractional number is refused. Today facade.rs:257-260 reads limit with Value::as_u64 and treats anything else as unbounded. Two existing input paths produce a whole-valued float: napi converts a JS integer above u32::MAX to f64 (napi-3.15.0 src/bindgen_runtime/js_values/serde.rs:379-391), so PimStore.query({limit: 2**32}) arrives as a float; and Python Store.query(limit=5.0) serializes as 5.0. A worker who keeps as_u64 will refuse both, a worker who tests fract()==0 will accept both, and either reading satisfies the acceptance text. Minimum fix: add one clause to step 2 stating which it is (suggested: a non-negative number with no fractional part is accepted and saturates at usize::MAX) and one test of it."
+  },
+  {
+   "id": "g1-r2-red-team-2",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "query-props",
+   "text": "One caller changes behavior and the plan does not name it. examples/pi-durable-ext/src/extension.ts:74-90 forwards model-supplied tool arguments into PimStore.query as { limit: 50, ...query }. Its schema declares limit as Type.Number and does not close the object to additional properties, so a negative or fractional limit, or an extra key, that was silently ignored will now return [invalid_args]. The extension already catches the error and returns it as tool text (extension.ts:92-95), and its two tests (test/extension.test.ts:51 and :66) use only kind, label and ids, so nothing breaks. The tool description also does not mention props, which now works if the model sends it. Minimum fix: one sentence in the record task (or query-props step 3) telling the worker to state this change for the example, or to leave the example untouched on purpose."
+  },
+  {
+   "id": "g1-r2-red-team-3",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "plan",
+   "text": "Two scope sentences contradict their own acceptance text. envelope says to keep the change inside parse_mutation and Facade::apply, and then requires an edit to the module doc's wire-format section (facade.rs:23-26) and new tests. query-props says to keep the Rust change inside Facade::query, and step 3 requires an edit to the doc comment in crates/pim-node/src/binding.rs:97, with the module doc at facade.rs:30-31 also describing the query. A literal worker could refuse the doc edits. Separately, envelope names only 'the comment on apply', but the same 'unvalidated raw path (as with #47)' wording is at facade.rs:174-176 and crates/pim-py/src/lib.rs:184-185, and no task owns the second. Minimum fix: reword both scope sentences to 'keep the behavior change inside ...; doc comments and tests are outside this limit', and name crates/pim-py/src/lib.rs:184 beside the facade comment."
+  },
+  {
+   "id": "g1-r2-red-team-4",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "query-props",
+   "text": "Step 5 has two construction traps. First, order: Facade::query returns nodes in id order (facade.rs:31, :262-263) and pim node list sorts by creation time and then id (crates/pim-app/src/node.rs:413-420), so the comparison of node ids has to be on sets or sorted lists. Second, sequence: the Store result has to be collected before close(), because a closed handle refuses query with 'store is closed' (facade.rs:158-160, crates/pim-node/tests/edn.test.cjs:31), and the CLI cannot open the file until close() releases the lock. The plan's 'call close() first' reads correctly only as 'before the CLI runs'. Minimum fix: say 'query through Store, then close(), then run the CLI, and compare the ids as sets'."
+  },
+  {
+   "id": "g1-r2-red-team-5",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "query-props",
+   "text": "Two step 4 cases can be satisfied without testing what they name. 'A property stored as null' is reachable only through create: Op::Create inserts the value as given, while a set op with null removes the key (crates/pim-core/src/merge.rs:192-198, citing #65). A worker who writes the null with a set op tests the missing-property case twice. 'props given as a non-mapping' states no expected outcome; with the pass-through that step 1 requires, the refusal is the existing 'props must be an object' at facade.rs:254, surfaced as ValueError with the [invalid_args] prefix. Minimum fix: say 'created with a null value (assert the key is present on the node)' and 'refused with ValueError [invalid_args]'."
+  },
+  {
+   "id": "g1-r2-red-team-6",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "record",
+   "text": "Verification reporting has three gaps. (a) The task says to record the commit, host, toolchain versions and results 'at the second commit' but names no location; the record cannot be inside that commit, so it belongs in the worker's report (docs/overview/README.md step 5 allows 'the change or implementation log'). (b) The unrelated-failure procedure covers tests only; there is no path for cargo fmt --check or cargo clippy -D warnings failing on code this branch did not touch. (c) The stated reason for two commits is only partly right: build-overview.py pins numbered ADRs and non-Markdown link targets (scripts/build-overview.py:206-216, verify_sources at :121-143); the crate READMEs are rendered library pages, since a local .md link outside the page set raises at :211-212. The ordering in the plan still works. The consequence is that index.html is stale and --check fails from the query-props commit (which edits both READMEs) until the record task rebuilds it; no hook or CI job runs the check in between. Minimum fix: add 'report these in the task result', extend the merge-base comparison to fmt and clippy failures, and note that --check is expected to fail before this task."
+  },
+  {
+   "id": "g1-r2-red-team-7",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "envelope",
+   "text": "Notes for the executor, no plan change needed. Parsing runs before the closed-store and read-only checks (facade.rs:177-190), so a malformed envelope on a closed or offline: handle returns invalid_args, not 'store is closed' or unsupported; keep that order, since it is what makes the refusal precede any write. The three existing refusals (non-object mutation at :288-290, missing op at :297-300, invalid op at :316-317) carry no batch index; the plan requires the index only on the new refusals, and adding it to all three is consistent with the scope. The Rust tests in crates/pim-node/tests/roundtrip.rs drive the napi PimStore class, not Facade, and take owned Values; an edn: store works there without a bundled owner. The checkout has no target/, node_modules or pim.node, so every build is cold, and the CLI path convention to reuse for step 5 of query-props is ROOT/target/debug/pim (crates/pim-py/tests/test_parity.py:30)."
+  },
+  {
+   "id": "g1-r2-review-1",
+   "role": "review",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "envelope",
+   "text": "The edn: byte-equality test is feasible, with one ordering constraint. Opening an edn: store in create mode writes a header-only file and each applied command appends one form (crates/pim-app/src/edn.rs tests at lines 1214 and 1257), and Facade::open always uses OpenMode::Create (facade.rs:132-135). Read the 'before' bytes after open and after any valid write, while the handle is still open (reading the file does not need the lock), then apply the malformed batch, close(), and compare. No change to the plan text is required."
+  },
+  {
+   "id": "g1-r2-review-2",
+   "role": "review",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "envelope",
+   "text": "The scope sentence keeps the change inside parse_mutation and Facade::apply, and the acceptance updates the facade.rs module doc and the comment on apply. A second copy of the same comment, 'unvalidated raw path (as with #47)', sits on the pyo3 Store.apply at crates/pim-py/src/lib.rs:185-186 and no task names it, so it will stay stale. Optional fix: add 'and the matching comment on Store.apply in crates/pim-py/src/lib.rs' to the envelope acceptance, or to the record task."
+  },
+  {
+   "id": "g1-r2-review-3",
+   "role": "review",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "query-props",
+   "text": "Criterion (5) says 'assert the same node ids as the CLI'. The two paths order results differently: `pim node list` sorts by creation time then id (crates/pim-app/src/node.rs:412-419), while Facade::query returns nodes in the store's id order (facade.rs:31, 261-277). Compare the ids as sets or sorted lists, not as ordered lists. The CLI JSON nodes carry the full 64-hex `id` (node.rs:310-316, under data.nodes), so the comparison itself is direct."
+  },
+  {
+   "id": "g1-r2-review-4",
+   "role": "review",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "query-props",
+   "text": "Node numbers above u32::MAX reach Rust as serde_json floats: napi 3.15.0 converts an integral JS number to u32 or i32 when it fits and otherwise to f64 (napi-3.15.0/src/bindgen_runtime/js_values/serde.rs:375-392). Two consequences. (a) For criterion (2), a `limit` check written as `as_u64()` refuses an integral Node limit above 4294967295; either accept an integral non-negative float or state the bound. (b) For criterion (3), a Node query such as {props: {ts: 1700000000000}} does not equal the same integer stored through Python or the CLI, because serde_json compares an integer and a float as unequal. Keep the Node tests to small integers and do not document cross-client equality for large integers in the Node README unless a test shows it."
+  },
+  {
+   "id": "g1-r2-review-5",
+   "role": "review",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "query-props",
+   "text": "Criterion (4) lists '`props` given as a non-mapping' without the expected outcome. With pass-through as specified in (1), a JSON-serialisable non-mapping such as a list reaches Rust and is refused by the existing check 'props must be an object' (facade.rs:252-256), which the pyo3 layer raises as ValueError with the `[invalid_args]` prefix (crates/pim-py/src/lib.rs:101-108). Assert that. A value json.dumps cannot serialise raises TypeError in the wrapper before Rust is reached, so do not use one as the test input."
+  },
+  {
+   "id": "g1-r2-review-6",
+   "role": "review",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "query-props",
+   "text": "Criterion (5) forbids skipping when the CLI binary is absent. The existing pattern in the same test directory does skip (crates/pim-py/tests/test_parity.py:182-183), so do not copy it. The binary is <workspace>/target/debug/pim (test_parity.py:30; bin name `pim` in crates/pim-cli/Cargo.toml:10-12); CARGO_TARGET_DIR is unset on this host, and crates/pim-py/scripts/build_native.py:48 shows the lookup to use if it is set. A null-valued prop can be stored with Store.create(kind, {\"k\": None}): Op::Create inserts props as given (crates/pim-core/src/merge.rs:170-183), and only Op::Set treats null as unset (merge.rs:192-199)."
+  },
+  {
+   "id": "g1-r2-review-7",
+   "role": "review",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "record",
+   "text": "'Record the commit, host, toolchain versions and results' names no location. Put the record in the task report. Writing it to a committed file would change the commit it names, and a new Markdown file under docs/ becomes a library page (scripts/build-overview.py:60), which would require another index.html rebuild. The prosevoice step is also the one host-dependent step without a fallback clause; if its preflight cannot run, report the command and error as the task already requires for --check-issues and the browser check."
+  },
+  {
+   "id": "g1-r2-review-8",
+   "role": "review",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "record",
+   "text": "Two facts about the overview build that confirm the task as written. (a) Only issue links in chapter documents are counted for issues.json (scripts/build-overview.py:36-45, 196); ADR 0010 and the binding READMEs are library pages (build-overview.py:58-59), so replacing the #47 and #62 links in the ADR, or adding #86, does not change the issue inventory. issues.json currently holds 14, 15, 16, 51, 52, 55, 58, 59, 60, 72, 73 and 84. (b) The binding READMEs are rendered into index.html, so `build-overview.py --check` fails from the first README edit in query-props until this task rebuilds index.html. That is expected; neither earlier task runs the check and no Git hook is installed."
+  }
+ ],
+ "subject": "36d81a68cdd54064c51e7fe3de7d8dfc0b1ebba5bc11fd1090c5d6e354453467"
+}
