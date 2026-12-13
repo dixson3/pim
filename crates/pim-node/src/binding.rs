@@ -233,7 +233,10 @@ impl Pim {
 
     #[napi(ts_args_type = "args?: { path?: string, log?: 'inline' | 'sidecar' }")]
     pub fn compress(&mut self, args: Option<Value>) -> Result<Value> {
-        let r = self.inner.compress(args.unwrap_or(Value::Null)).map(|o| o.data);
+        let r = self
+            .inner
+            .compress(args.unwrap_or(Value::Null))
+            .map(|o| o.data);
         self.done(r)
     }
 
@@ -243,7 +246,10 @@ impl Pim {
     /// `args` = `{force?: boolean, by?: string}`.
     #[napi(ts_args_type = "dir: string, app: string, args?: { force?: boolean, by?: string }")]
     pub fn init(&mut self, dir: String, app: String, args: Option<Value>) -> Result<Value> {
-        let r = self.inner.init(&dir, &app, args.unwrap_or(Value::Null)).map(|o| o.data);
+        let r = self
+            .inner
+            .init(&dir, &app, args.unwrap_or(Value::Null))
+            .map(|o| o.data);
         self.done(r)
     }
 
@@ -384,7 +390,10 @@ impl Pim {
         by: Option<String>,
     ) -> Result<Value> {
         let args = facade::coerce_args(args.unwrap_or(Value::Null)).map_err(to_napi)?;
-        let r = self.inner.run(&command, &args, by.as_deref()).map(|o| o.data);
+        let r = self
+            .inner
+            .run(&command, &args, by.as_deref())
+            .map(|o| o.data);
         self.done(r)
     }
 

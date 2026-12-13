@@ -311,12 +311,16 @@ impl Pim {
 
     fn batch(&self, py: Python<'_>, ops_json: &str) -> PyResult<String> {
         let ops = parse_arg(Some(ops_json), "batch operations")?;
-        self.with(py, |p| p.batch(ops)).map(|o| o.data).map(|v| v.to_string())
+        self.with(py, |p| p.batch(ops))
+            .map(|o| o.data)
+            .map(|v| v.to_string())
     }
 
     fn compress(&self, py: Python<'_>, args_json: &str) -> PyResult<String> {
         let args = parse_arg(Some(args_json), "compress arguments")?;
-        self.with(py, |p| p.compress(args)).map(|o| o.data).map(|v| v.to_string())
+        self.with(py, |p| p.compress(args))
+            .map(|o| o.data)
+            .map(|v| v.to_string())
     }
 
     /// Generic verb `name` (one of `VERBS`) with its JSON argument object.
