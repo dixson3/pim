@@ -178,8 +178,14 @@ const store = PimStore.open("/path/pim-store");    // ":memory:" for in-memory; 
 const id = store.create("issue", { title: "hello" });
 store.apply([{ target: id, by: "agent", op: { op: "label_add", label: "mem" } }]); // atomic batch
 store.get(id);                                      // Node JSON | null
-store.query({ kind: "issue", label: "mem" });       // Node JSON[]   ({kind,status,label,ids,limit})
+store.query({ kind: "issue", label: "mem" });       // Node JSON[]   ({kind,status,label,ids,props,limit})
+store.query({ props: { priority: 2 } });            // nodes whose priority equals 2
 ```
+
+`query` returns nodes in id order and every given key must match. Any other key is refused with
+`[invalid_args]`, and `null` means the key is absent. Every listed `props` entry must equal the
+stored property by JSON equality with no coercion, so `{ n: 1 }` does not match the text `"1"`.
+`{ k: null }` matches a node whose `k` is unset or null.
 
 Errors are thrown as JS `Error`s whose message starts with pim's stable code, e.g.
 `[invalid_args] mutation requires a target`.

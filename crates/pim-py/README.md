@@ -51,7 +51,10 @@ nid = store.create("issue", {"title": "hello"})
 store.apply([{"target": nid, "op": {"op": "label_add", "label": "mem"}}])   # atomic batch
 node = store.get(nid)                              # pim.models.Node (pydantic v2) | None
 store.query(kind="issue", label="mem")             # list[Node]
+store.query(kind="issue", props={"priority": 2})   # nodes whose priority equals 2
 ```
+
+`query` returns nodes in id order and every given filter must match. Every listed `props` entry must equal the stored property by JSON equality with no coercion, so `{"n": 1}` does not match the text `"1"`. `{"k": None}` matches a node whose `k` is unset or null. A malformed filter raises `ValueError` with the `[invalid_args]` prefix.
 
 ## `Pim` app commands
 

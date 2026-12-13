@@ -34,6 +34,12 @@
 //! * a **node** is pim-core's [`Node`] JSON.
 //! * a **query** is `{"kind"?, "status"?, "label"?, "ids"?: [..], "props"?: {..}, "limit"?}`;
 //!   every present key must match. The result is an array of nodes in id order.
+//!   Any other key is refused, and JSON `null` for a key means absent.
+//!   `kind`, `status` and `label` are strings; `limit` is a non-negative
+//!   number with no fractional part (larger than the store saturates). Each
+//!   `props` entry must equal the stored property by JSON equality with no
+//!   coercion (`1` does not match `"1"`); `null` matches a property that is
+//!   unset or null.
 
 use std::path::{Path, PathBuf};
 
@@ -240,32 +246,74 @@ impl Facade {
             Some(Value::Object(m)) => m,
             Some(_) => return Err(Error::InvalidArgs("query must be a JSON object".into())),
         };
-        let field = |k: &str| q.get(k).and_then(Value::as_str);
-        let kind = field("kind");
-        let status = field("status");
-        let label = field("label");
+        if let Some(key) = q.keys().find(|k| {
+            !matches!(
+                k.as_str(),
+                "kind" | "status" | "label" | "ids" | "props" | "limit"
+            )
+        }) {
+            return Err(Error::InvalidArgs(format!(
+                "query: unknown key {key:?} (expected \"kind\", \"status\", \"label\", \"ids\", \"props\" or \"limit\")"
+            )));
+        }
+        let field = |k: &str| -> Result<Option<&str>> {
+            match q.get(k) {
+                None | Some(Value::Null) => Ok(None),
+                Some(Value::String(s)) => Ok(Some(s.as_str())),
+                Some(other) => Err(Error::InvalidArgs(format!(
+                    "query: {k:?} must be a string, got {}",
+                    json_type(other)
+                ))),
+            }
+        };
+        let kind = field("kind")?;
+        let status = field("status")?;
+        let label = field("label")?;
         let ids: Option<Vec<NodeId>> = match q.get("ids") {
             None | Some(Value::Null) => None,
             Some(Value::Array(a)) => Some(
                 a.iter()
                     .map(|v| {
                         v.as_str()
-                            .ok_or_else(|| Error::InvalidArgs("ids must be strings".into()))
+                            .ok_or_else(|| {
+                                Error::InvalidArgs("query: \"ids\" must be strings".into())
+                            })
                             .and_then(NodeId::parse)
                     })
                     .collect::<Result<_>>()?,
             ),
-            Some(_) => return Err(Error::InvalidArgs("ids must be an array".into())),
+            Some(_) => return Err(Error::InvalidArgs("query: \"ids\" must be an array".into())),
         };
         let props: Vec<(&String, &Value)> = match q.get("props") {
             None | Some(Value::Null) => Vec::new(),
             Some(Value::Object(m)) => m.iter().collect(),
-            Some(_) => return Err(Error::InvalidArgs("props must be an object".into())),
+            Some(_) => {
+                return Err(Error::InvalidArgs(
+                    "query: \"props\" must be an object".into(),
+                ));
+            }
         };
-        let limit = q
-            .get("limit")
-            .and_then(Value::as_u64)
-            .map_or(usize::MAX, |n| usize::try_from(n).unwrap_or(usize::MAX));
+        // A whole-valued float is accepted: napi sends a JS integer above
+        // u32::MAX as f64, and Python may send `5.0`.
+        let limit = match q.get("limit") {
+            None | Some(Value::Null) => usize::MAX,
+            Some(Value::Number(n)) => match (n.as_u64(), n.as_f64()) {
+                (Some(u), _) => usize::try_from(u).unwrap_or(usize::MAX),
+                // `as` saturates a float that exceeds usize::MAX.
+                (None, Some(f)) if f >= 0.0 && f.fract() == 0.0 => f as usize,
+                _ => {
+                    return Err(Error::InvalidArgs(format!(
+                        "query: \"limit\" must be a non-negative integer, got {n}"
+                    )));
+                }
+            },
+            Some(other) => {
+                return Err(Error::InvalidArgs(format!(
+                    "query: \"limit\" must be a non-negative integer, got {}",
+                    json_type(other)
+                )));
+            }
+        };
         let ns = self.ns_or_default(ns);
         let nodes =
             with_store!(self.store.as_ref().ok_or_else(Self::closed)?, s => s.nodes_in(&ns))?;
