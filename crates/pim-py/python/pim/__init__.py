@@ -203,9 +203,12 @@ def _global_opts(
     raw: bool,
     actor: str | None,
     cwd: str | os.PathLike[str] | None,
+    sidecar_log: bool = False,
+    compress_on_close: bool = False,
 ) -> str:
     """The CLI's global options by flag name, plus `cwd`, as JSON text."""
-    opts: dict[str, Any] = {"raw": raw}
+    opts: dict[str, Any] = {"raw": raw, "sidecar-log": sidecar_log,
+                            "compress-on-close": compress_on_close}
     for key, value in (("store", store), ("namespace", namespace), ("app", app),
                        ("replica", replica), ("actor", actor)):
         if value is not None:
@@ -228,14 +231,20 @@ def prime(
     app: str | None = None,
     replica: str | None = None,
     raw: bool = False,
+    sidecar_log: bool = False,
+    compress_on_close: bool = False,
     actor: str | None = None,
     cwd: str | os.PathLike[str] | None = None,
 ) -> dict[str, Any]:
     """`pim prime`: the agent primer for the store the options select (as the CLI's
-    `--store`, `--namespace`, `--app`, `--replica`, `--raw`; omitted `store` =
-    discover from `cwd`). `version` is this package's version, as for `status`.
+    `--store`, `--namespace`, `--app`, `--replica`, `--raw`,
+    `--compress-on-close`, `--sidecar-log`; omitted `store` = discover from
+    `cwd`). As in the CLI, `compress_on_close` compresses an `edn:` store after
+    a successful call, and `sidecar_log` affects only `graph_import` and
+    `graph_fork` into an `edn:` store. `version` is this package's version, as for `status`.
     Works before any store exists. Raises `PimError`."""
-    return json.loads(_native.prime(_global_opts(store, namespace, app, replica, raw, actor, cwd)))
+    return json.loads(_native.prime(_global_opts(store, namespace, app, replica, raw, actor, cwd,
+                         sidecar_log, compress_on_close)))
 
 
 def _graph(op: str, file_dsn: str, opts: str) -> dict[str, Any]:
@@ -250,13 +259,16 @@ def graph_export(
     app: str | None = None,
     replica: str | None = None,
     raw: bool = False,
+    sidecar_log: bool = False,
+    compress_on_close: bool = False,
     actor: str | None = None,
     cwd: str | os.PathLike[str] | None = None,
 ) -> dict[str, Any]:
     """`pim graph export FILE_DSN`: write the selected store to the new EDN file
     `file_dsn` (`file:PATH`, relative to `cwd`). An existing file raises
     `PimError("conflict")`."""
-    return _graph("export", file_dsn, _global_opts(store, namespace, app, replica, raw, actor, cwd))
+    return _graph("export", file_dsn, _global_opts(store, namespace, app, replica, raw, actor, cwd,
+                         sidecar_log, compress_on_close))
 
 
 def graph_import(
@@ -267,12 +279,15 @@ def graph_import(
     app: str | None = None,
     replica: str | None = None,
     raw: bool = False,
+    sidecar_log: bool = False,
+    compress_on_close: bool = False,
     actor: str | None = None,
     cwd: str | os.PathLike[str] | None = None,
 ) -> dict[str, Any]:
     """`pim graph import FILE_DSN`: restore the EDN archive to the selected store,
     preserving its identity and command chain."""
-    return _graph("import", file_dsn, _global_opts(store, namespace, app, replica, raw, actor, cwd))
+    return _graph("import", file_dsn, _global_opts(store, namespace, app, replica, raw, actor, cwd,
+                         sidecar_log, compress_on_close))
 
 
 def graph_fork(
@@ -283,12 +298,15 @@ def graph_fork(
     app: str | None = None,
     replica: str | None = None,
     raw: bool = False,
+    sidecar_log: bool = False,
+    compress_on_close: bool = False,
     actor: str | None = None,
     cwd: str | os.PathLike[str] | None = None,
 ) -> dict[str, Any]:
     """`pim graph import --fork FILE_DSN`: the same graph state in the selected
     store under a fresh store identity."""
-    return _graph("fork", file_dsn, _global_opts(store, namespace, app, replica, raw, actor, cwd))
+    return _graph("fork", file_dsn, _global_opts(store, namespace, app, replica, raw, actor, cwd,
+                         sidecar_log, compress_on_close))
 
 
 def native_identity() -> dict[str, Any]:

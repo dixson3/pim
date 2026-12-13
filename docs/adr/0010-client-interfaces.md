@@ -31,7 +31,7 @@ An external executor claims work, performs its side effect and reports the outco
 | `compress` | `compress` | `compress` |
 | `graph export`, `graph import`, `graph import --fork` | `graphExport`, `graphImport`, `graphFork` | `graph_export`, `graph_import`, `graph_fork` |
 | `graph mount`, `graph mounts` | `graphMount`, `graphMounts` | `graph_mount`, `graph_mounts` |
-| `doc OP` | `doc(op, args?, opts?)` | `doc(op, args, opts)` |
+| `doc OP` | `doc(op, args?, opts?)` | `doc(op, args=None, /, *, actor, replica, cwd, **kwargs)` |
 | a bound app's commands (`create`, `claim`, `run ...`) | `run(command, args?, by?)` | `run(command, args, by)` |
 | a builtin an app enables (`readiness`, `gate.resolve`, ...) | `builtin(id, args?)` | `builtin(id, args)` |
 | `run complete` / `run fail` with `--attempt` | `runComplete`, `runFail` | `run_complete`, `run_fail` |
@@ -39,7 +39,7 @@ An external executor claims work, performs its side effect and reports the outco
 | `run repeat`, `rounds` | `repeat`, `rounds` | `repeat`, `rounds` |
 | `run show` (its `outcome`), `run cancel` | `runOutcome`, `cancelRun` | `run_outcome`, `cancel_run` |
 
-`status`, `capabilities`, `prime`, `doc` and the three graph export and import functions are module functions that open the store themselves; everything else is a method on the `Pim` handle. `verb(name, args)` runs any generic verb by its snake_case name in both bindings. Arguments use the CLI's names: Node takes one object whose keys are the CLI long names, or for the run helpers the camelCase of the Python keywords. The CLI creates a missing store for `app import`, `namespace create` and `namespace default`; a binding handle has already opened its store, so open it with `create` for a new one.
+`status`, `capabilities`, `prime`, `doc` and the three graph export and import functions are module functions that open the store themselves; everything else is a method on the `Pim` handle. `prime` and the graph functions take the CLI's global options `--store`, `--namespace`, `--app`, `--replica`, `--raw`, `--sidecar-log` and `--compress-on-close`, plus `actor` and `cwd`. As in the CLI, `--sidecar-log` changes only an import or fork into an `edn:` store, and `--compress-on-close` compresses the selected `edn:` store after a successful call. `verb(name, args)` runs any generic verb by its snake_case name in both bindings. Arguments use the CLI's names: Node takes one object whose keys are the CLI long names, or for the run helpers the camelCase of the Python keywords. The CLI creates a missing store for `app import`, `namespace create` and `namespace default`; a binding handle has already opened its store, so open it with `create` for a new one.
 
 Only the `pim owner` subcommands stay CLI-only. A binding starts the owner executable bundled with it after checking its manifest, digest and identity, and gives its callers no control of that process.
 
@@ -53,7 +53,7 @@ Some entries have no CLI command:
 
 Python also has conveniences over the operations above: `require_contract` wraps `capabilities`, and the `doc_*` helpers wrap `doc`. Its `VERBS`, `DOC_OPS`, `SCHEMA_VERSION` and `CONTRACT_VERSION` constants and `model_json_schema` serve its typed models; Node has no equivalents, and `status` reports `schema_version` ([issue #11](https://github.com/dixson3/pim/issues/11)).
 
-Errors differ in shape. Python raises `PimError` with `code`, `message`, `details` and `exit_code` for every failure, and `Pim.last_error()` returns the same fields for the handle's last failed call. Node handle methods throw an `Error` whose message is `[code] message` and record `{code, message, details, exitCode}` in `lastError()`. Node `doc`, `prime`, `graphExport`, `graphImport` and `graphFork` throw an `Error` carrying `code`, `details` and `exitCode`. `Pim.open`, `capabilities`, `resultDigest`, read-session queries and `PimStore` throw only `[code] message`.
+Errors differ in shape. Python raises `PimError` with `code`, `message`, `details` and `exit_code` for every refusal pim makes, including an argument the binding refuses before the call, and `Pim.last_error()` returns the same fields for the handle's last failed call. A Python type error raised before the call, such as a value `json.dumps` cannot serialize or a missing keyword argument, is not a `PimError`, and `last_error()` does not record it. Node handle methods throw an `Error` whose message is `[code] message` and record `{code, message, details, exitCode}` in `lastError()`. Node `doc`, `prime`, `graphExport`, `graphImport` and `graphFork` throw an `Error` carrying `code`, `details` and `exitCode`. `Pim.open`, `capabilities`, `resultDigest`, read-session queries and `PimStore` throw only `[code] message`.
 
 The capability manifest does not list binding methods. A consumer that needs a method tests for it, for example `typeof pim.storeIdentity === 'function'` in Node or `hasattr(pim.Pim, "store_identity")` in Python.
 

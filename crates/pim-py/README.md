@@ -71,9 +71,10 @@ pim.builtin("readiness", {"explain": True})                         # registry b
 pim.node_list(open=True, limit=10)                                  # kwargs: prop_str= -> "prop-str"
 ```
 
-`Pim(store, namespace=None, *, actor=None, raw=False, cwd=None, replica=None, create=False)`
-opens a store through `pim-embed`. Every method returns the `data` dict `pim --json` prints for the same
-call; errors raise `pim.PimError(code, message)`.
+`Pim(store, namespace=None, *, actor=None, raw=False, cwd=None, replica=None, create=False,
+sidecar_log=False, compress_on_close=False, gate_commands=False)` opens a store through
+`pim-embed`. Every method returns the `data` dict `pim --json` prints for the same call; errors
+raise `pim.PimError(code, message)`.
 
 - **Generic verbs**, one snake_case method each (`pim.VERBS`): `node_create`, `node_show`,
   `node_update`, `node_close`, `node_reopen`, `node_rm`, `node_list`, `edge_add`, `edge_rm`,
@@ -97,10 +98,17 @@ call; errors raise `pim.PimError(code, message)`.
 - **Module functions** that open the store themselves: `status()`, `prime(...)`,
   `graph_export(file_dsn, ...)`, `graph_import(file_dsn, ...)` and `graph_fork(file_dsn, ...)`,
   with the CLI's global options as keywords (`store`, `namespace`, `app`, `replica`, `raw`,
-  `actor`, `cwd`). A `ladybug:` store starts the bundled owner as `Pim` does. `status` and `prime`
+  `sidecar_log`, `compress_on_close`, `actor`, `cwd`). A `ladybug:` store starts the bundled
+  owner as `Pim` does. As in the CLI, `sidecar_log` changes only `graph_import` and `graph_fork`
+  into an `edn:` store (the new store records `:log :sidecar`), and `compress_on_close`
+  compresses the selected `edn:` store after a successful call. `status` and `prime`
   report this package's version. Failures raise `PimError`.
 - **`last_error()`** returns `{"code", "message", "details", "exit_code"}` for the handle's last
-  failed call, or None after a success; the call still raises `PimError`.
+  failed call, or None after a success; the call still raises `PimError`. An argument the
+  binding refuses before the call is recorded too and clears `last_command()`, as every call
+  does. A Python type error raised before the call, such as a value `json.dumps` cannot serialize
+  or a missing keyword argument, is a `TypeError`: it changes neither `last_error()` nor
+  `last_command()`.
 - **`store_identity()`** returns `backend`, `store_id`, `journal_id`, `head` and `seq` for the open
   store and has no CLI command. On `edn:` `head` is the chain's hash string and `seq` the last
   committed command's number, as in `read_session().cursor`; on `ladybug:` and `ladybug-memory:`

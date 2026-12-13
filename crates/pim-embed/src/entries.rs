@@ -7,7 +7,7 @@
 //!
 //! Copyright (c) 2026 James Dixson (dixson3). MIT License.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use pim_app::app::{
     AppCommand, ExportArgs, ImportArgs, NamespaceCommand, NamespaceCreateArgs,
@@ -24,9 +24,15 @@ use serde_json::Value;
 use crate::verbs::{Outcome, Pim, absolutize, attach_bundled_owner, no_args};
 
 /// The CLI's global options a module function takes, by flag name:
-/// `{store?, namespace?, app?, replica?, raw?, actor?, cwd?}`. `cwd`
-/// (default: the process's current directory) is where the store is
-/// discovered and relative paths resolve. Unknown keys are `invalid_args`.
+/// `{store?, namespace?, app?, replica?, raw?, sidecar-log?,
+/// compress-on-close?, actor?, cwd?}`. `cwd` (default: the process's
+/// current directory) is where the store is discovered and relative paths
+/// resolve. Unknown keys are `invalid_args`.
+///
+/// As in the CLI, `sidecar-log` affects only `graph import` and `graph
+/// import --fork` into an `edn:` store (the new store records `:log
+/// :sidecar`), and `compress-on-close` compresses the selected `edn:` store
+/// after any successful call (see [`compress_after`]).
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(deny_unknown_fields, default)]
 pub struct GlobalOpts {
@@ -35,6 +41,10 @@ pub struct GlobalOpts {
     pub app: Option<String>,
     pub replica: Option<String>,
     pub raw: bool,
+    #[serde(rename = "sidecar-log")]
+    pub sidecar_log: bool,
+    #[serde(rename = "compress-on-close")]
+    pub compress_on_close: bool,
     pub actor: Option<String>,
     pub cwd: Option<PathBuf>,
 }
@@ -58,6 +68,8 @@ pub fn global_args(opts: Value) -> Result<(GlobalArgs, PathBuf)> {
         app: o.app,
         replica: o.replica,
         raw: o.raw,
+        sidecar_log: o.sidecar_log,
+        compress_on_close: o.compress_on_close,
         actor: o.actor,
         // prime and the graph functions never resolve a gate: keep the Refuse default.
         ..GlobalArgs::default()
@@ -69,34 +81,49 @@ pub fn global_args(opts: Value) -> Result<(GlobalArgs, PathBuf)> {
     Ok((global, cwd))
 }
 
+/// `compress-on-close` for a module function, as the CLI applies it after
+/// a command: once `result` succeeded, compress the `edn:` store `global`
+/// selects from `cwd`. A failed compression is a warning on standard
+/// error; the result stands. The typed functions ([`crate::prime`] and the
+/// graph functions) leave this to their front end, as the CLI does.
+fn compress_after(global: &GlobalArgs, cwd: &Path, result: Result<Outcome>) -> Result<Outcome> {
+    if result.is_ok()
+        && global.compress_on_close
+        && let Err(e) = crate::front::compress_on_close(global, cwd)
+    {
+        eprintln!("warning: --compress-on-close: the store was not compressed: {e}");
+    }
+    result
+}
+
 /// JSON entry for [`crate::prime`]: `args` = `{}` (no options; `null` is
 /// accepted), `opts` = [`GlobalOpts`], `version` = the caller's package
 /// version, reported as `version` in the primer.
 pub fn prime_value(args: Value, opts: Value, version: &'static str) -> Result<Outcome> {
     let args: PrimeArgs = from_value(args)?;
     let (global, cwd) = global_args(opts)?;
-    crate::prime(&args, &global, &cwd, version)
+    compress_after(&global, &cwd, crate::prime(&args, &global, &cwd, version))
 }
 
 /// JSON entry for [`crate::graph_export`]: write the store `opts` selects
 /// to the new EDN file `file_dsn` (a `file:` DSN, relative to `opts.cwd`).
 pub fn graph_export_value(file_dsn: &str, opts: Value) -> Result<Outcome> {
     let (global, cwd) = global_args(opts)?;
-    crate::graph_export(&global, &cwd, file_dsn)
+    compress_after(&global, &cwd, crate::graph_export(&global, &cwd, file_dsn))
 }
 
 /// JSON entry for [`crate::graph_import`]: restore the EDN archive
 /// `file_dsn` to the store `opts` selects, keeping its identity.
 pub fn graph_import_value(file_dsn: &str, opts: Value) -> Result<Outcome> {
     let (global, cwd) = global_args(opts)?;
-    crate::graph_import(&global, &cwd, file_dsn)
+    compress_after(&global, &cwd, crate::graph_import(&global, &cwd, file_dsn))
 }
 
 /// JSON entry for [`crate::graph_fork`]: import `file_dsn` to the store
 /// `opts` selects under a fresh store identity.
 pub fn graph_fork_value(file_dsn: &str, opts: Value) -> Result<Outcome> {
     let (global, cwd) = global_args(opts)?;
-    crate::graph_fork(&global, &cwd, file_dsn)
+    compress_after(&global, &cwd, crate::graph_fork(&global, &cwd, file_dsn))
 }
 
 impl Pim {

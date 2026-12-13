@@ -103,6 +103,72 @@ fn offline_identity_over_an_edn_file_reports_the_file() {
     }
 }
 
+/// A Ladybug store directory with the events of an `edn:` store of two
+/// tasks, built without an owner, in `dir/lb`.
+fn ladybug_journal(dir: &Path) -> std::path::PathBuf {
+    let mut pim = open("edn:work.edn", dir, true);
+    pim.init(dir.to_str().unwrap(), "issue", Value::Null)
+        .unwrap();
+    task(&mut pim, "one");
+    task(&mut pim, "two");
+    let events = pim_app::graph::offline_events(&dir.join("work.edn")).unwrap();
+    let lb = dir.join("lb");
+    pim_ladybug::LadybugStore::create_journal_from_events(
+        &lb,
+        &pim_ladybug::EngineConfig::default(),
+        &events,
+        |_| Ok(()),
+    )
+    .unwrap();
+    lb
+}
+
+#[test]
+fn offline_identity_over_a_ladybug_journal_directory_is_null() {
+    let dir = tempfile::tempdir().unwrap();
+    ladybug_journal(dir.path());
+    let id = open("offline:lb", dir.path(), false)
+        .store_identity()
+        .unwrap();
+    assert_eq!(
+        id,
+        json!({"backend": "offline", "store_id": null, "journal_id": null,
+               "head": null, "seq": null})
+    );
+}
+
+#[test]
+fn offline_identity_refuses_a_directory_that_is_not_a_ladybug_store() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir(dir.path().join("empty")).unwrap();
+    let uri = pim_app::store::StoreUri::Offline(dir.path().join("empty"));
+    let err = pim_app::graph::store_identity(&uri, None).unwrap_err();
+    assert_eq!(err.code(), "unsupported", "{err}");
+    assert!(err.to_string().contains("not a pim-ladybug store"), "{err}");
+}
+
+#[test]
+fn offline_identity_over_a_ladybug_authority_backup_reports_the_backup() {
+    let dir = tempfile::tempdir().unwrap();
+    let lb = ladybug_journal(dir.path());
+    let global = pim_app::store::GlobalArgs {
+        store: Some(format!("ladybug:{}", lb.display())),
+        ..Default::default()
+    };
+    pim_app::graph::export(&global, dir.path(), Path::new("backup.edn")).unwrap();
+    let backup = pim_ladybug::LadybugStore::backup_authority_at(&lb).unwrap();
+    let id = open("offline:backup.edn", dir.path(), false)
+        .store_identity()
+        .unwrap();
+    assert_eq!(
+        id,
+        json!({"backend": "offline", "store_id": backup.store_id,
+               "journal_id": backup.journal_id,
+               "head": {"sequence": backup.head.sequence, "id": backup.head.id},
+               "seq": backup.head.sequence})
+    );
+}
+
 #[test]
 fn ladybug_memory_identity_matches_the_last_receipt() {
     let dir = tempfile::tempdir().unwrap();

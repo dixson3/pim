@@ -180,6 +180,18 @@ def test_binding_and_cli_exports_import_across(tmp_path: Path) -> None:
     assert content(tmp_path, "edn:via-binding.edn") == original
 
 
+def test_graph_import_compress_on_close_compresses_as_the_cli_does(tmp_path: Path) -> None:
+    prepare(tmp_path)
+    pim.graph_export("file:out.edn", store="edn:store.edn", cwd=tmp_path)
+    pim.graph_import("file:out.edn", store="edn:bin.edn", compress_on_close=True, cwd=tmp_path)
+    cli_data(tmp_path, "--compress-on-close", "graph", "import", "file:out.edn", store="edn:cli.edn")
+    pim.graph_import("file:out.edn", store="edn:plain.edn", cwd=tmp_path)
+    assert "(snapshot" in (tmp_path / "cli.edn").read_text()
+    assert "(snapshot" in (tmp_path / "bin.edn").read_text()
+    assert "(snapshot" not in (tmp_path / "plain.edn").read_text()
+    assert content(tmp_path, "edn:bin.edn") == content(tmp_path, "edn:store.edn")
+
+
 def test_refused_graph_export_exposes_the_code_as_a_field(tmp_path: Path) -> None:
     prepare(tmp_path)
     pim.graph_export("file:out.edn", store="edn:store.edn", cwd=tmp_path)

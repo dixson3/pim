@@ -9,7 +9,8 @@ import re
 from pathlib import Path
 
 import pim
-from pim import Pim
+import pytest
+from pim import Pim, PimError
 
 
 def _task(p: Pim, title: str) -> None:
@@ -86,3 +87,28 @@ def test_ladybug_identity_matches_receipt_export_and_fork(tmp_path: Path) -> Non
     pim.graph_fork("file:out.edn", store=forked_store, cwd=tmp_path)
     forked = Pim(forked_store, "work", cwd=tmp_path).store_identity()
     assert forked["store_id"] != ident["store_id"]
+
+
+def test_a_call_refused_before_it_reaches_the_handle_clears_the_receipt(tmp_path: Path) -> None:
+    p = Pim("ladybug-memory:", "work", actor="tester", create=True, cwd=tmp_path)
+    p.init(str(tmp_path), "issue")
+    _task(p, "one")
+    assert p.last_command() is not None
+    with pytest.raises(PimError) as ei:
+        p.run("create", {"title": 1})  # type: ignore[dict-item]
+    assert ei.value.code == "invalid_args"
+    assert p.last_command() is None
+
+
+def test_a_python_type_error_records_nothing(tmp_path: Path) -> None:
+    p = Pim("ladybug-memory:", "work", actor="tester", create=True, cwd=tmp_path)
+    p.init(str(tmp_path), "issue")
+    _task(p, "one")
+    receipt = p.last_command()
+    assert receipt is not None and p.last_error() is None
+    with pytest.raises(TypeError):
+        p.run("create", {"title": object()})  # type: ignore[dict-item]
+    with pytest.raises(TypeError):
+        p.run_complete("occ")  # type: ignore[call-arg]
+    assert p.last_command() == receipt
+    assert p.last_error() is None

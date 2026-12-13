@@ -182,7 +182,7 @@ export declare class Pim {
    * The open store's identity and head (no CLI command). On `edn:` (and
    * `offline:` over an EDN file) `head` is the chain's hash string and
    * `seq` the last committed command's number, as in `readSession().cursor`;
-   * `journalId` is the chain's genesis head. On `ladybug:` and
+   * `journal_id` is the chain's genesis head. On `ladybug:` and
    * `ladybug-memory:` `head` is `{sequence, id}`, as in `lastCommand()`,
    * and `seq` equals `head.sequence`. Over an `offline:` journal export
    * directory every field but `backend` is `null`. A read: it writes
@@ -301,19 +301,19 @@ export declare function doc(op: 'validate' | 'instantiate' | 'show' | 'ready' | 
  * refused as `conflict`). Errors throw an `Error` carrying `code`,
  * `details` and `exitCode`.
  */
-export declare function graphExport(fileDsn: string, opts?: { store?: string, namespace?: string, app?: string, replica?: string, raw?: boolean, actor?: string, cwd?: string }): any
+export declare function graphExport(fileDsn: string, opts?: { store?: string, namespace?: string, app?: string, replica?: string, raw?: boolean, 'sidecar-log'?: boolean, 'compress-on-close'?: boolean, actor?: string, cwd?: string }): any
 
 /**
  * `pim graph import --fork FILE_DSN`: the same graph state in the store
  * `opts` selects, under a fresh store identity.
  */
-export declare function graphFork(fileDsn: string, opts?: { store?: string, namespace?: string, app?: string, replica?: string, raw?: boolean, actor?: string, cwd?: string }): any
+export declare function graphFork(fileDsn: string, opts?: { store?: string, namespace?: string, app?: string, replica?: string, raw?: boolean, 'sidecar-log'?: boolean, 'compress-on-close'?: boolean, actor?: string, cwd?: string }): any
 
 /**
  * `pim graph import FILE_DSN`: restore the EDN archive `fileDsn` to the
  * store `opts` selects, preserving its identity and command chain.
  */
-export declare function graphImport(fileDsn: string, opts?: { store?: string, namespace?: string, app?: string, replica?: string, raw?: boolean, actor?: string, cwd?: string }): any
+export declare function graphImport(fileDsn: string, opts?: { store?: string, namespace?: string, app?: string, replica?: string, raw?: boolean, 'sidecar-log'?: boolean, 'compress-on-close'?: boolean, actor?: string, cwd?: string }): any
 
 /**
  * This binding build's identity: the linked native engine, the owner
@@ -355,7 +355,7 @@ export interface OpenOptions {
  * is this package's version, as for [`status`]). Errors throw an `Error`
  * carrying `code`, `details` and `exitCode`.
  */
-export declare function prime(opts?: { store?: string, namespace?: string, app?: string, replica?: string, raw?: boolean, actor?: string, cwd?: string }): any
+export declare function prime(opts?: { store?: string, namespace?: string, app?: string, replica?: string, raw?: boolean, 'sidecar-log'?: boolean, 'compress-on-close'?: boolean, actor?: string, cwd?: string }): any
 
 /**
  * The digest pim records for a submitted result (ADR 0020): `kind`

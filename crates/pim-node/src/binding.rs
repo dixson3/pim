@@ -666,7 +666,7 @@ impl Pim {
     /// The open store's identity and head (no CLI command). On `edn:` (and
     /// `offline:` over an EDN file) `head` is the chain's hash string and
     /// `seq` the last committed command's number, as in `readSession().cursor`;
-    /// `journalId` is the chain's genesis head. On `ladybug:` and
+    /// `journal_id` is the chain's genesis head. On `ladybug:` and
     /// `ladybug-memory:` `head` is `{sequence, id}`, as in `lastCommand()`,
     /// and `seq` equals `head.sequence`. Over an `offline:` journal export
     /// directory every field but `backend` is `null`. A read: it writes
@@ -959,6 +959,9 @@ impl Pim {
 
     /// Record the outcome of a call: a failure keeps its structured
     /// envelope error ([`Pim::last_error`]) and throws `[code] message`.
+    /// A failure also clears [`Pim::last_command`]: the facade clears it on
+    /// every call, and this covers a failure before the facade call
+    /// (argument coercion, helper options).
     fn done<T>(&mut self, r: pim_core::Result<T>) -> Result<T> {
         match r {
             Ok(v) => {
@@ -966,6 +969,7 @@ impl Pim {
                 Ok(v)
             }
             Err(e) => {
+                self.inner.clear_last_command();
                 let status = match e.untagged() {
                     pim_core::Error::InvalidArgs(_) | pim_core::Error::AppSpecViolation { .. } => {
                         Status::InvalidArg
@@ -1052,7 +1056,7 @@ pub fn status() -> Value {
 /// is this package's version, as for [`status`]). Errors throw an `Error`
 /// carrying `code`, `details` and `exitCode`.
 #[napi(
-    ts_args_type = "opts?: { store?: string, namespace?: string, app?: string, replica?: string, raw?: boolean, actor?: string, cwd?: string }",
+    ts_args_type = "opts?: { store?: string, namespace?: string, app?: string, replica?: string, raw?: boolean, 'sidecar-log'?: boolean, 'compress-on-close'?: boolean, actor?: string, cwd?: string }",
     ts_return_type = "any"
 )]
 pub fn prime(env: Env, opts: Option<Value>) -> Result<Value> {
@@ -1070,7 +1074,7 @@ pub fn prime(env: Env, opts: Option<Value>) -> Result<Value> {
 /// refused as `conflict`). Errors throw an `Error` carrying `code`,
 /// `details` and `exitCode`.
 #[napi(
-    ts_args_type = "fileDsn: string, opts?: { store?: string, namespace?: string, app?: string, replica?: string, raw?: boolean, actor?: string, cwd?: string }",
+    ts_args_type = "fileDsn: string, opts?: { store?: string, namespace?: string, app?: string, replica?: string, raw?: boolean, 'sidecar-log'?: boolean, 'compress-on-close'?: boolean, actor?: string, cwd?: string }",
     ts_return_type = "any"
 )]
 pub fn graph_export(env: Env, file_dsn: String, opts: Option<Value>) -> Result<Value> {
@@ -1082,7 +1086,7 @@ pub fn graph_export(env: Env, file_dsn: String, opts: Option<Value>) -> Result<V
 /// `pim graph import FILE_DSN`: restore the EDN archive `fileDsn` to the
 /// store `opts` selects, preserving its identity and command chain.
 #[napi(
-    ts_args_type = "fileDsn: string, opts?: { store?: string, namespace?: string, app?: string, replica?: string, raw?: boolean, actor?: string, cwd?: string }",
+    ts_args_type = "fileDsn: string, opts?: { store?: string, namespace?: string, app?: string, replica?: string, raw?: boolean, 'sidecar-log'?: boolean, 'compress-on-close'?: boolean, actor?: string, cwd?: string }",
     ts_return_type = "any"
 )]
 pub fn graph_import(env: Env, file_dsn: String, opts: Option<Value>) -> Result<Value> {
@@ -1094,7 +1098,7 @@ pub fn graph_import(env: Env, file_dsn: String, opts: Option<Value>) -> Result<V
 /// `pim graph import --fork FILE_DSN`: the same graph state in the store
 /// `opts` selects, under a fresh store identity.
 #[napi(
-    ts_args_type = "fileDsn: string, opts?: { store?: string, namespace?: string, app?: string, replica?: string, raw?: boolean, actor?: string, cwd?: string }",
+    ts_args_type = "fileDsn: string, opts?: { store?: string, namespace?: string, app?: string, replica?: string, raw?: boolean, 'sidecar-log'?: boolean, 'compress-on-close'?: boolean, actor?: string, cwd?: string }",
     ts_return_type = "any"
 )]
 pub fn graph_fork(env: Env, file_dsn: String, opts: Option<Value>) -> Result<Value> {

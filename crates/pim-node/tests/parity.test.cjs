@@ -9,7 +9,8 @@
 //
 // The Ladybug leg needs the verified owner bundle beside the addon, which a
 // debug napi build does not place. The setup builds it here: `cargo build -p
-// pim-owner --bin pim-owner`, then copies the addon (`../pim.node`, from `npm
+// pim-owner --bin pim-owner` (and `cargo build -p pim-cli`, for the CLI the
+// capability test compares against), then copies the addon (`../pim.node`, from `npm
 // run build:debug` or `npm run build`) and the owner into a temporary
 // directory with the manifest the owner's `manifest` subcommand prints, and
 // loads the addon from there, so nothing is written beside crates/pim-node.
@@ -48,8 +49,17 @@ const ownedStores = new Set();
 /** Stop the owner serving `store`, if this file started one (idempotent). */
 function stopOwner(store) {
   if (OWNER && ownedStores.delete(store)) {
-    spawnSync(OWNER, ['stop', '--store-dir', store], { timeout: 60000 });
+    const r = spawnSync(OWNER, ['stop', '--store-dir', store], { encoding: 'utf8', timeout: 60000 });
+    assert.equal(r.error, undefined, `pim-owner stop ${store}: ${r.error}`);
+    assert.equal(r.status, 0, `pim-owner stop ${store} exited ${r.status}:\n${r.stdout}${r.stderr}`);
   }
+}
+
+/** `pim-owner status` for `store` (never starts one): `running` or `stopped`. */
+function ownerState(store) {
+  const env = JSON.parse(run(OWNER, ['status', '--store-dir', store]));
+  assert.ok(env.ok, `pim-owner status ${store}: ${JSON.stringify(env.error)}`);
+  return env.data.state;
 }
 
 function run(cmd, args, opts = {}) {
@@ -63,6 +73,7 @@ before(() => {
   const addon = path.resolve(__dirname, '../pim.node');
   assert.ok(fs.existsSync(addon), `${addon} is missing: run npm --prefix crates/pim-node run build:debug`);
   run('cargo', ['build', '-q', '-p', 'pim-owner', '--bin', 'pim-owner'], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
+  run('cargo', ['build', '-q', '-p', 'pim-cli'], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
   const bundle = path.join(OWNER_BASE, 'addon');
   fs.mkdirSync(bundle);
   fs.copyFileSync(addon, path.join(bundle, 'pim.node'));
@@ -254,6 +265,32 @@ for (const backend of ['edn', 'ladybug']) {
     }
   });
 }
+
+test('prime and graphExport on a ladybug: store start the bundled owner', (t) => {
+  const tmp = tempDir(t, 'module');
+  const store = path.join(tmp, 'store');
+  const uri = `ladybug:${store}`;
+  ownedStores.add(store);
+  try {
+    const p = pim.Pim.open(uri, 'work', { actor: 'parity', create: true, cwd: tmp });
+    p.init(tmp, 'issue');
+    p.nodeCreate({ kind: 'task', 'prop-str': ['title=t'] });
+    // With the handle's owner stopped, the module functions must start the
+    // bundled one themselves.
+    stopOwner(store);
+    ownedStores.add(store);
+    assert.equal(ownerState(store), 'stopped');
+    const primed = pim.prime({ store: uri, namespace: 'work', cwd: tmp });
+    assert.equal(primed.version, require('../package.json').version);
+    assert.equal(ownerState(store), 'running');
+    const exported = pim.graphExport('file:out.edn', { store: uri, cwd: tmp });
+    assert.ok(exported.store_id);
+    assert.equal(exported.store_id, p.storeIdentity().store_id);
+    assert.ok(fs.existsSync(path.join(tmp, 'out.edn')));
+  } finally {
+    stopOwner(store);
+  }
+});
 
 test('the capability manifest is identical to the CLI', () => {
   assert.ok(fs.existsSync(CLI), `${CLI} is not built (cargo build -p pim-cli)`);

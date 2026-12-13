@@ -240,6 +240,18 @@ impl Pim {
             None => pim_err("internal_error", "pim handle mutex poisoned".into(), 1),
         })
     }
+
+    /// A call's arguments, parsed before the call reaches the handle. A
+    /// parse failure clears the handle's last receipt, as every handle call
+    /// does, so the failed call leaves no `last_command()`.
+    fn args<T>(&self, parsed: PyResult<T>) -> PyResult<T> {
+        if parsed.is_err()
+            && let Ok(mut p) = self.inner.lock()
+        {
+            p.clear_last_command();
+        }
+        parsed
+    }
 }
 
 #[pymethods]
@@ -303,21 +315,21 @@ impl Pim {
         app: String,
         args_json: Option<&str>,
     ) -> PyResult<String> {
-        let args = parse_arg(args_json, "init arguments")?;
+        let args = self.args(parse_arg(args_json, "init arguments"))?;
         self.with(py, |p| p.init(&dir, &app, args))
             .map(|o| o.data)
             .map(|v| v.to_string())
     }
 
     fn batch(&self, py: Python<'_>, ops_json: &str) -> PyResult<String> {
-        let ops = parse_arg(Some(ops_json), "batch operations")?;
+        let ops = self.args(parse_arg(Some(ops_json), "batch operations"))?;
         self.with(py, |p| p.batch(ops))
             .map(|o| o.data)
             .map(|v| v.to_string())
     }
 
     fn compress(&self, py: Python<'_>, args_json: &str) -> PyResult<String> {
-        let args = parse_arg(Some(args_json), "compress arguments")?;
+        let args = self.args(parse_arg(Some(args_json), "compress arguments"))?;
         self.with(py, |p| p.compress(args))
             .map(|o| o.data)
             .map(|v| v.to_string())
@@ -326,7 +338,7 @@ impl Pim {
     /// Generic verb `name` (one of `VERBS`) with its JSON argument object.
     #[pyo3(signature = (name, args_json=None))]
     fn verb(&self, py: Python<'_>, name: String, args_json: Option<&str>) -> PyResult<String> {
-        let args = parse_arg(args_json, "verb arguments")?;
+        let args = self.args(parse_arg(args_json, "verb arguments"))?;
         self.with(py, |p| p.verb(&name, args))
             .map(|o| o.data)
             .map(|v| v.to_string())
@@ -342,7 +354,10 @@ impl Pim {
         args_json: Option<&str>,
         by: Option<String>,
     ) -> PyResult<String> {
-        let args = coerce_args(parse_arg(args_json, "command arguments")?).map_err(to_pim_err)?;
+        let args = self.args(
+            parse_arg(args_json, "command arguments")
+                .and_then(|a| coerce_args(a).map_err(to_pim_err)),
+        )?;
         self.with(py, |p| p.run(&command, &args, by.as_deref()))
             .map(|o| o.data)
             .map(|v| v.to_string())
@@ -356,7 +371,7 @@ impl Pim {
     /// `pim app import`: `{file, name?, by?}`.
     #[pyo3(signature = (args_json=None))]
     fn app_import(&self, py: Python<'_>, args_json: Option<&str>) -> PyResult<String> {
-        let args = parse_arg(args_json, "app import arguments")?;
+        let args = self.args(parse_arg(args_json, "app import arguments"))?;
         self.with(py, |p| p.app_import(args))
             .map(|o| o.data.to_string())
     }
@@ -364,7 +379,7 @@ impl Pim {
     /// `pim app export`: `{app, output?}`.
     #[pyo3(signature = (args_json=None))]
     fn app_export(&self, py: Python<'_>, args_json: Option<&str>) -> PyResult<String> {
-        let args = parse_arg(args_json, "app export arguments")?;
+        let args = self.args(parse_arg(args_json, "app export arguments"))?;
         self.with(py, |p| p.app_export(args))
             .map(|o| o.data.to_string())
     }
@@ -378,7 +393,7 @@ impl Pim {
     /// `pim app unbind`: `{ns, by?}`.
     #[pyo3(signature = (args_json=None))]
     fn app_unbind(&self, py: Python<'_>, args_json: Option<&str>) -> PyResult<String> {
-        let args = parse_arg(args_json, "app unbind arguments")?;
+        let args = self.args(parse_arg(args_json, "app unbind arguments"))?;
         self.with(py, |p| p.app_unbind(args))
             .map(|o| o.data.to_string())
     }
@@ -386,7 +401,7 @@ impl Pim {
     /// `pim namespace create`: `{ns, by?}`.
     #[pyo3(signature = (args_json=None))]
     fn namespace_create(&self, py: Python<'_>, args_json: Option<&str>) -> PyResult<String> {
-        let args = parse_arg(args_json, "namespace create arguments")?;
+        let args = self.args(parse_arg(args_json, "namespace create arguments"))?;
         self.with(py, |p| p.namespace_create(args))
             .map(|o| o.data.to_string())
     }
@@ -394,7 +409,7 @@ impl Pim {
     /// `pim namespace default`: `{ns?, by?}`.
     #[pyo3(signature = (args_json=None))]
     fn namespace_default(&self, py: Python<'_>, args_json: Option<&str>) -> PyResult<String> {
-        let args = parse_arg(args_json, "namespace default arguments")?;
+        let args = self.args(parse_arg(args_json, "namespace default arguments"))?;
         self.with(py, |p| p.namespace_default(args))
             .map(|o| o.data.to_string())
     }
@@ -402,7 +417,7 @@ impl Pim {
     /// `pim ref rm`: `{node, reference, by?}`.
     #[pyo3(signature = (args_json=None))]
     fn ref_rm(&self, py: Python<'_>, args_json: Option<&str>) -> PyResult<String> {
-        let args = parse_arg(args_json, "ref rm arguments")?;
+        let args = self.args(parse_arg(args_json, "ref rm arguments"))?;
         self.with(py, |p| p.ref_rm(args))
             .map(|o| o.data.to_string())
     }
@@ -410,7 +425,10 @@ impl Pim {
     /// Registry builtin `id` as the bound app enables it.
     #[pyo3(signature = (id, args_json=None))]
     fn builtin(&self, py: Python<'_>, id: String, args_json: Option<&str>) -> PyResult<String> {
-        let args = coerce_args(parse_arg(args_json, "builtin arguments")?).map_err(to_pim_err)?;
+        let args = self.args(
+            parse_arg(args_json, "builtin arguments")
+                .and_then(|a| coerce_args(a).map_err(to_pim_err)),
+        )?;
         self.with(py, |p| p.builtin(&id, &args))
             .map(|o| o.data)
             .map(|v| v.to_string())

@@ -655,7 +655,10 @@ impl Pim {
         .map(|(v, _)| v)
     }
 
-    pub(crate) fn clear_last_command(&mut self) {
+    /// Clear [`Pim::last_command`], as every handle call does first. A
+    /// front end calls it when a call fails before it reaches the handle
+    /// (its own argument parsing), so that call too leaves no receipt.
+    pub fn clear_last_command(&mut self) {
         self.last_command = None;
     }
 

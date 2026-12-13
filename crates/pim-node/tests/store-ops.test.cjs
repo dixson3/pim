@@ -9,11 +9,11 @@
 // differs between two stores: the rules of scripts/binding-parity.sh (64-hex
 // `id` values numbered by first appearance, `*_at` keys, `store`, the side's
 // temp dir) plus the store identity keys `store_id`, `source_store_id`,
-// `journal_id`, `head` and `file`. The tests run target/debug/pim (`cargo build
-// -p pim-cli`) and fail when it is missing.
+// `journal_id`, `head` and `file`. The setup builds the CLI they run,
+// target/debug/pim (`cargo build -p pim-cli`); a failed build fails the tests.
 //
 // Author: James Dixson (dixson3). License: MIT.
-const { test } = require('node:test');
+const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -27,6 +27,12 @@ const CLI = path.join(ROOT, 'target/debug/pim');
 const VERSION = require('../package.json').version;
 const IDENTITY = new Set(['store_id', 'source_store_id', 'journal_id', 'head', 'file']);
 const HEX = /^[0-9a-f]{64}$/;
+
+before(() => {
+  const r = spawnSync('cargo', ['build', '-q', '-p', 'pim-cli'], { cwd: ROOT, encoding: 'utf8' });
+  assert.equal(r.error, undefined, `cargo build -p pim-cli: ${r.error}`);
+  assert.equal(r.status, 0, `cargo build -p pim-cli exited ${r.status}:\n${r.stderr}`);
+});
 
 function tempDir(t, tag) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), `pim-node-ops-${tag}-`));
@@ -171,6 +177,19 @@ test('a binding export imports through the CLI and a CLI export through the bind
   assert.ok(original.nodes.length > 0);
   assert.deepEqual(content(dir, 'edn:via-cli.edn'), original);
   assert.deepEqual(content(dir, 'edn:via-binding.edn'), original);
+});
+
+test("graphImport with 'sidecar-log' records a sidecar log as --sidecar-log does", (t) => {
+  const dir = tempDir(t, 'sidecar');
+  prepare(dir);
+  pim.graphExport('file:out.edn', { store: 'edn:store.edn', cwd: dir });
+  const viaBinding = pim.graphImport('file:out.edn', { store: 'edn:bin.edn', 'sidecar-log': true, cwd: dir });
+  const viaCli = cliData(dir, ['--sidecar-log', 'graph', 'import', 'file:out.edn'], 'edn:cli.edn');
+  assert.equal(viaCli.log, 'sidecar');
+  assert.equal(viaBinding.log, 'sidecar');
+  const plain = pim.graphImport('file:out.edn', { store: 'edn:plain.edn', cwd: dir });
+  assert.equal(plain.log, 'inline');
+  assert.match(fs.readFileSync(path.join(dir, 'bin.edn'), 'utf8'), /:log :sidecar/);
 });
 
 test('a refused graphExport carries code, details and exitCode as fields', (t) => {

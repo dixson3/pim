@@ -67,3 +67,26 @@ test('ladybug-memory identity matches the receipt of the last committing call', 
   assert.equal(id.seq, id.head.sequence);
   assert.ok(id.store_id && id.store_id !== id.journal_id);
 });
+
+test('a call refused before it reaches the handle clears the receipt', (t) => {
+  const cwd = tempDir(t);
+  const p = Pim.open('ladybug-memory:', 'work', { cwd, create: true, actor: 'tester' });
+  p.init(cwd, 'issue');
+  task(p, 'one');
+  assert.ok(p.lastCommand());
+  assert.throws(() => p.run('create', { title: 1 }), /\[invalid_args\]/);
+  assert.equal(p.lastCommand(), null, 'an argument coercion failure');
+  task(p, 'two');
+  assert.ok(p.lastCommand());
+  assert.throws(() => p.cancelRun('r', { nope: 'x' }), /\[invalid_args\]/);
+  assert.equal(p.lastCommand(), null, 'a helper-options refusal');
+});
+
+test('appList, namespaceList and status ignore extra arguments', (t) => {
+  const cwd = tempDir(t);
+  const p = Pim.open('edn:work.edn', 'work', { cwd, create: true, actor: 'tester' });
+  p.init(cwd, 'issue');
+  assert.deepEqual(p.appList('extra'), p.appList());
+  assert.deepEqual(p.namespaceList('extra', 1), p.namespaceList());
+  assert.deepEqual(require('../pim.node').status('extra'), require('../pim.node').status());
+});
