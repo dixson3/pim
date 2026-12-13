@@ -1,6 +1,6 @@
 # pim-node
 
-An orchestrator agent running in Node.js can use `Pim` to find an eligible issue and claim it. The orchestrator sends the task, revision and review criteria to a worker agent or external tool, then records the report through the same Rust application runtime as the CLI. `PimStore` provides low-level graph access outside the bound app’s rules. The binding uses napi-rs. [Client interfaces and command coverage](../../docs/adr/0010-client-interfaces.md) · [Offline documentation](../../docs/overview/index.html)
+An orchestrator agent running in Node.js can use `Pim` to find an eligible issue and claim it. The orchestrator sends the task, revision and review criteria to a worker agent or external tool, then records the report. Every call goes through [`pim-embed`](../pim-embed/README.md), the Rust client interface the CLI also runs through. `PimStore` provides low-level graph access outside the bound app’s rules. The binding uses napi-rs. [Client interfaces and command coverage](../../docs/adr/0010-client-interfaces.md) · [Offline documentation](../../docs/overview/index.html)
 
 ## Stores and the bundled owner
 
