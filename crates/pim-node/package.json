@@ -25,7 +25,8 @@
 	},
 	"scripts": {
 		"build": "napi build --platform --release && node scripts/copy-addon.js",
-		"build:debug": "napi build --platform && node scripts/copy-addon.js"
+		"build:debug": "napi build --platform && node scripts/copy-addon.js",
+		"test": "node --test --test-concurrency=1 tests/*.cjs"
 	},
 	"devDependencies": {
 		"@napi-rs/cli": "^3"

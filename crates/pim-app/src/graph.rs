@@ -69,17 +69,29 @@ enum OfflineSource {
     Edn(store_file::StoreFile),
 }
 
-fn offline_source(path: &Path) -> Result<OfflineSource> {
+/// What an `offline:` path holds: the one classification that
+/// [`offline_source`] and [`store_identity`] share.
+enum OfflineCapture<'a> {
+    /// A directory, read as a Ladybug store's command journal. Not yet
+    /// checked to be one.
+    Journal(&'a Path),
+    /// An EDN store archive (`graph export` of an `edn:` store).
+    Archive(store_file::StoreFile),
+    /// A live EDN store file.
+    Live(store_file::StoreFile),
+    /// A Ladybug authority backup (`graph export` of a `ladybug:` store).
+    Backup(AuthorityBackup),
+}
+
+fn classify_offline(path: &Path) -> Result<OfflineCapture<'_>> {
     if path.is_dir() {
-        return Ok(OfflineSource::Events(
-            LadybugStore::read_journal_export(path)?.0.events(),
-        ));
+        return Ok(OfflineCapture::Journal(path));
     }
     pim_document::check_extension(path).map_err(invalid)?;
     let path = std::fs::canonicalize(path)?;
     let bytes = std::fs::read(&path)?;
     if store_file::is_archive(&bytes) {
-        return Ok(OfflineSource::Edn(
+        return Ok(OfflineCapture::Archive(
             store_file::read_archive(&bytes).map_err(invalid)?,
         ));
     }
@@ -90,16 +102,25 @@ fn offline_source(path: &Path) -> Result<OfflineSource> {
         .find(|b| !b.is_ascii_whitespace() && **b != b',')
         == Some(&b'(')
     {
-        return Ok(OfflineSource::Edn(crate::edn::capture(&path, bytes)?));
+        return Ok(OfflineCapture::Live(crate::edn::capture(&path, bytes)?));
     }
-    let backup = decode(&bytes)?;
-    Ok(OfflineSource::Events(
-        backup
-            .commands
-            .into_iter()
-            .flat_map(|c| c.envelope.events.into_iter().map(|e| e.iota))
-            .collect(),
-    ))
+    Ok(OfflineCapture::Backup(decode(&bytes)?))
+}
+
+fn offline_source(path: &Path) -> Result<OfflineSource> {
+    Ok(match classify_offline(path)? {
+        OfflineCapture::Journal(dir) => {
+            OfflineSource::Events(LadybugStore::read_journal_export(dir)?.0.events())
+        }
+        OfflineCapture::Archive(file) | OfflineCapture::Live(file) => OfflineSource::Edn(file),
+        OfflineCapture::Backup(backup) => OfflineSource::Events(
+            backup
+                .commands
+                .into_iter()
+                .flat_map(|c| c.envelope.events.into_iter().map(|e| e.iota))
+                .collect(),
+        ),
+    })
 }
 
 /// All original events, in journal order. A snapshot has no recoverable
@@ -131,6 +152,72 @@ pub fn offline_store(path: &Path) -> Result<pim_core::Store<pim_core::MemoryJour
             }
             pim_core::Store::open(journal, replica)
         }
+    }
+}
+
+/// The identity and head of an open store, read-only and without a
+/// receipt: `{backend, store_id, journal_id, head, seq}`, with the field
+/// names of the EDN read-session cursor, the command receipt and
+/// `graph export`. The head's shape follows the backend:
+///
+/// - `edn:` (and `offline:` over an EDN store file): `head` is the command
+///   chain's hash string and `seq` the number of the last committed command,
+///   as in the cursor and the EDN export. `journal_id` is the chain's genesis
+///   head, a value distinct from `store_id` (`graph export` reports it as
+///   `journal_id`). Read under the shared lock a read takes.
+/// - `ladybug-memory:` and `ladybug:` (and `offline:` over a Ladybug
+///   authority backup): `head` is `{sequence, id}`, as in the receipt and the
+///   Ladybug export, and `seq` is `head.sequence`. A `ladybug:` store served
+///   by its owner is read from the store directory's command journal (the
+///   journal head, which the receipt and `graph export` report), without a
+///   request to the owner.
+/// - `offline:` over a directory (a Ladybug store's command journal, which
+///   `offline:` reads as its events): every field but `backend` is null. A
+///   directory that is not a Ladybug store is refused, as reading its events
+///   is.
+///
+/// `opened` is the handle's open store: a store owned by this process
+/// (`ladybug-memory:`, or `ladybug:` under its lifetime lock) is read
+/// through it; every other backend is read from `uri`.
+pub fn store_identity(uri: &StoreUri, opened: Option<&store::Opened>) -> Result<Value> {
+    let backend = uri.backend();
+    let edn = |file: &store_file::StoreFile| {
+        json!({"backend": backend, "store_id": file.header.id, "journal_id": file.genesis(),
+               "head": file.head(), "seq": file.seq()})
+    };
+    let ladybug = |store_id: &str, journal_id: &str, head: &pim_core::authority::HeadId| {
+        json!({"backend": backend, "store_id": store_id, "journal_id": journal_id,
+               "head": {"sequence": head.sequence, "id": head.id}, "seq": head.sequence})
+    };
+    if let Some(store::Opened::Ladybug(local)) = opened {
+        let store = local.store();
+        let identity = store.journal_identity()?;
+        let head = store.journal_head()?;
+        return Ok(ladybug(&identity.store_id, &identity.journal_id, &head));
+    }
+    match uri {
+        StoreUri::Edn(path) => {
+            let file = crate::edn::capture_committed(path, crate::edn::lock_timeout_from_env()?)?;
+            Ok(edn(&file))
+        }
+        StoreUri::Ladybug(path) => {
+            let b = LadybugStore::backup_authority_at(path)?;
+            Ok(ladybug(&b.store_id, &b.journal_id, &b.head))
+        }
+        StoreUri::Offline(path) => match classify_offline(path)? {
+            OfflineCapture::Journal(dir) => {
+                // Refuse a directory that is not a Ladybug store, as reading
+                // its events would; the identity fields stay null.
+                LadybugStore::journal_head_at(dir)?;
+                Ok(json!({"backend": backend,
+                    "store_id": null, "journal_id": null, "head": null, "seq": null}))
+            }
+            OfflineCapture::Archive(file) | OfflineCapture::Live(file) => Ok(edn(&file)),
+            OfflineCapture::Backup(b) => Ok(ladybug(&b.store_id, &b.journal_id, &b.head)),
+        },
+        StoreUri::LadybugMemory | StoreUri::Memory => Err(Error::Unsupported(format!(
+            "store identity: no open {backend} store on this handle"
+        ))),
     }
 }
 

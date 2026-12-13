@@ -32,7 +32,7 @@ A reviewer agent can cite the applicable rule and source revision in its report.
 
 ## What can an integrating client inspect?
 
-In Python and Node, an EDN read session can list mounts, show a guard, inspect invocations and review rounds, and read the ready steps for a run. Opening another session observes subsequent commits. The live clients support writes, including claims and completion reports. [Client coverage](../adr/0010-client-interfaces.md) · [Binding parity #55](https://github.com/dixson3/pim/issues/55)
+In Python and Node, an EDN read session can list mounts, show a guard, inspect invocations and review rounds, and read the ready steps for a run. Opening another session observes subsequent commits. The live clients support writes, including claims and completion reports. Both bindings expose the same command set, and the parity scenario runs against the CLI, Python and Node. [Client coverage](../adr/0010-client-interfaces.md) · [Binding parity #55](https://github.com/dixson3/pim/issues/55)
 
 Merged history needs two checks when investigating a stalled plan.
 

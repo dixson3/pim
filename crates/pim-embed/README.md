@@ -364,14 +364,14 @@ Each row names the one function that the CLI command and the binding entry call.
 
 | CLI command | pim-embed function | Binding entry |
 | :-- | :-- | :-- |
-| `status` | `status(version)` | none |
+| `status` | `status(version)` | `status` with the binding's package version (Node and Python `status`) |
 | `capabilities` | `capabilities_run` | `capabilities` (Node `capabilities`, Python `capabilities`) |
 | `init` | `Pim::init_with` with `InitCommit::Steps` | `Pim::init`, which calls `Pim::init_with` with `InitCommit::OneCommand` (Node and Python `init`) |
-| `graph export` | `graph_export` | none |
-| `graph import` | `graph_import` | none |
-| `graph import --fork` | `graph_fork` | none |
-| `graph mount` | `Pim::mount` | `Pim::verb("graph_mount")` (Python `graph_mount`; Node none) |
-| `graph mounts` | `Pim::mounts` | `Pim::verb("graph_mounts")` (Python `graph_mounts`; read sessions) |
+| `graph export` | `graph_export` | `graph_export_value` (Node `graphExport`, Python `graph_export`) |
+| `graph import` | `graph_import` | `graph_import_value` (Node `graphImport`, Python `graph_import`) |
+| `graph import --fork` | `graph_fork` | `graph_fork_value` (Node `graphFork`, Python `graph_fork`) |
+| `graph mount` | `Pim::mount` | `Pim::verb("graph_mount")` (Node `graphMount`, Python `graph_mount`) |
+| `graph mounts` | `Pim::mounts` | `Pim::verb("graph_mounts")` (Node `graphMounts`, Python `graph_mounts`; read sessions) |
 | `node create`, `show`, `update`, `close`, `reopen`, `rm`, `list` | `Pim::node` | `Pim::verb("node_*")` (Node `nodeCreate` ..., Python `node_create` ...; read sessions for show and list) |
 | `node guard enable`, `seal`, `show` | `Pim::node` (`NodeCommand::Guard`) | `Pim::verb("guard_*")` (Node `guardEnable` ..., Python `guard_enable` ...; read sessions for show) |
 | `edge add`, `rm`, `list` | `Pim::edge` | `Pim::verb("edge_*")` |
@@ -379,23 +379,34 @@ Each row names the one function that the CLI command and the binding entry call.
 | `comment` | `Pim::comment` | `Pim::verb("comment")` |
 | `batch` | `Pim::batch_ops` | `Pim::batch` (Node and Python `batch`) |
 | `app bind`, `show` | `Pim::app` | `Pim::verb("app_bind")`, `Pim::verb("app_show")` |
-| `app import`, `export`, `list`, `unbind` | `Pim::app` | none |
+| `app import`, `export`, `list`, `unbind` | `Pim::app` | `Pim::app_import`, `app_export`, `app_list`, `app_unbind` (Node `appImport` ..., Python `app_import` ...) |
 | `namespace list` | `Pim::namespaces` | `Pim::verb("namespace_list")` |
-| `namespace create`, `default` | `Pim::namespaces` | none |
+| `namespace create`, `default` | `Pim::namespaces` | `Pim::namespace_create`, `namespace_default` (Node `namespaceCreate`, `namespaceDefault`, Python `namespace_create`, `namespace_default`) |
 | `compress` | `compress_run(args, global, cwd)`. With a path it does not resolve the store. | `Pim::compress`, which calls `Pim::compress_with` with the handle's locator (Node and Python `compress`) |
-| `prime` | `prime(args, global, cwd, version)` | none |
+| `prime` | `prime(args, global, cwd, version)` | `prime_value` with the binding's package version (Node and Python `prime`) |
 | `ref add`, `list` | `Pim::refs` | `Pim::verb("ref_add")`, `Pim::verb("ref_list")` (read sessions for list) |
-| `ref rm` | `Pim::refs` | none |
+| `ref rm` | `Pim::refs` | `Pim::ref_rm` (Node `refRm`, Python `ref_rm`) |
 | `doc ...` | `doc_run` | `doc`, `doc_value` (Node and Python `doc`) |
 | `owner ...` | `owner::owner` | none |
 | a bound app's commands (`create`, `ready`, `claim`, `close`, ...) | `Pim::run` | `coerce_args` + `Pim::run` (Node and Python `run`; read sessions for `rounds`, `invocations`, `run_ready`, `run_show`) |
 | none: the CLI runs a builtin only as an app command row | `Pim::builtin` | `coerce_args` + `Pim::builtin` (Node and Python `builtin`; read sessions for `readiness`) |
+| none: the CLI has no command | `Pim::store_identity` (reads through `pim_app::graph::store_identity`) | `Pim::store_identity` (Node `storeIdentity`, Python `store_identity`) |
+
+The binding entries for `prime` and the graph functions decode the CLI's global options by flag name (`GlobalOpts`: `store`, `namespace`, `app`, `replica`, `raw`, `sidecar-log`, `compress-on-close`, `actor`, `cwd`) into a `GlobalArgs` with `global_args`. As in the CLI, `sidecar-log` changes only an import or fork into an `edn:` store, and the entries compress the selected `edn:` store after a successful call when `compress-on-close` is set. The typed functions `prime` and `graph_*` leave compression to their front end, as the CLI does. These entries keep the default gate-command policy, which refuses; none of them resolves a gate. When the options select a `ladybug:` store, `global_args` attaches the bundled, verified owner as `Pim::open` does, so both bindings start an owner where the CLI starts one. `status` and `prime` report the version the caller passes; each binding passes its own package version, which is the workspace version today. The CLI creates a missing store for `app import`, `namespace create` and `namespace default`; a binding handle has already opened its store, so open it with `create` for a new one.
+
+`Pim::store_identity` returns `{backend, store_id, journal_id, head, seq}` for the open store, with the field names of the read-session cursor, `last_command` and `graph export`. The value formats differ by backend:
+
+- `edn:` and `offline:` over an EDN store file: `head` is the command chain's hash string and `seq` is the number of the last committed command, as in the cursor and the EDN export. `journal_id` is the chain's genesis head, which is derived from `store_id` but is a different value; the EDN export reports it as `journal_id`.
+- `ladybug:`, `ladybug-memory:` and `offline:` over a Ladybug authority backup: `head` is `{sequence, id}`, as in the receipt and the Ladybug export, and `seq` equals `head.sequence`. An owner-served `ladybug:` store is read from its command journal on disk, which gives the journal head that the receipt and `graph export` report; the owner protocol has no request that returns the journal id.
+- `offline:` over a directory, which `offline:` reads as a Ladybug store's command journal: every field but `backend` is null. A directory that is not a Ladybug store is refused.
+
+It writes nothing, takes no lock beyond the read of that store and issues no receipt. Like every handle call, it clears `last_command`.
 
 Left out of the table:
 
 - `owner serve`, `client`, `maintenance`, `reconcile`, `manifest`, `backup` and `restore-backup` run through `owner::owner`, as the other owner subcommands do. `crates/pim-cli/tests/embed_graph_owner.rs` compares `init`, `start`, `status`, `stop`, `locate` and `identity` with the CLI but not these. The `pim_embed::owner` module documentation gives the reason for each.
 - `ref_show` exists only in read sessions; the CLI has no `ref show`.
-- Three binding-only entries have no CLI command: `bundle::native_identity` (Node `nativeIdentity`, Python `native_identity`), `result_digest` (Python `result_digest`) and the low-level `Facade` store (Node `PimStore`, Python `Store`, described below).
+- Binding-only entries with no CLI command: `Pim::store_identity` (the row above), `bundle::native_identity` (Node `nativeIdentity`, Python `native_identity`), `result_digest` (Node `resultDigest`, Python `result_digest`) and the low-level `Facade` store (Node `PimStore`, Python `Store`, described below).
 
 `init` is the one operation whose CLI and bindings commit differently. `pim init` runs without a transaction: each write is its own command, and no receipt is reported. The bindings' `init` runs as one command with one receipt. Issue #90 keeps both behaviors unchanged, so `Pim::init_with` takes the choice as `InitCommit`, and `crates/pim-embed/tests/init_commit.rs` pins each one.
 

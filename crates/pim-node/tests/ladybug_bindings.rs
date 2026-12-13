@@ -435,3 +435,53 @@ fn native_identity_reports_the_pinned_engine_and_the_bundle() {
     assert_eq!(v["owner"]["ok"], false);
     assert_eq!(v["owner"]["code"], "owner_unavailable");
 }
+
+/// `Pim::store_identity` on an owner-served `ladybug:` store: the journal
+/// head matches the receipt of the last committing call and the head
+/// `graph export` records; a fork reports a new store identity.
+#[test]
+fn store_identity_on_a_persistent_store_matches_receipt_and_export() {
+    let dir = tmpdir();
+    let store = dir.path().join("store");
+    let mut pim = open_pim(&store, dir.path(), "rep-a", "alice", true);
+    pim.init(dir.path().to_str().unwrap(), "issue", Value::Null)
+        .unwrap();
+    pim.verb(
+        "node_create",
+        json!({"kind": "task", "prop-str": ["title=one"]}),
+    )
+    .unwrap();
+    let receipt = pim.last_command().cloned().expect("a committing call");
+    let id = pim.store_identity().unwrap();
+    assert!(pim.last_command().is_none(), "a read clears the receipt");
+    assert_eq!(id["backend"], "ladybug");
+    assert_eq!(id["journal_id"], receipt["journal_id"]);
+    assert_eq!(id["head"], receipt["head"]);
+    assert_eq!(id["seq"], id["head"]["sequence"]);
+    assert!(id["store_id"].is_string());
+
+    let global = pim_embed::args::GlobalArgs {
+        store: Some(lb(&store)),
+        ..Default::default()
+    };
+    let exported = pim_embed::graph_export(&global, dir.path(), "file:out.edn").unwrap();
+    assert_eq!(exported.data["head"], id["head"]);
+    assert_eq!(exported.data["store_id"], id["store_id"]);
+    assert_eq!(
+        pim.store_identity().unwrap(),
+        id,
+        "an export writes nothing"
+    );
+
+    let forked = dir.path().join("forked");
+    let fork_global = pim_embed::args::GlobalArgs {
+        store: Some(lb(&forked)),
+        ..Default::default()
+    };
+    pim_embed::graph_fork(&fork_global, dir.path(), "file:out.edn").unwrap();
+    let f = open_pim(&forked, dir.path(), "rep-b", "bob", false)
+        .store_identity()
+        .unwrap();
+    assert_ne!(f["store_id"], id["store_id"]);
+    assert_eq!(f["backend"], "ladybug");
+}

@@ -85,8 +85,13 @@ __all__ = [
     "doc_show",
     "doc_update",
     "doc_validate",
+    "graph_export",
+    "graph_fork",
+    "graph_import",
     "model_json_schema",
     "native_identity",
+    "prime",
+    "status",
 ]
 
 #: The generic verbs, by their snake_case `Pim` method name.
@@ -188,6 +193,120 @@ def result_digest(
         None if result is None else json.dumps(result),
         reason,
     )
+
+
+def _global_opts(
+    store: str | None,
+    namespace: str | None,
+    app: str | None,
+    replica: str | None,
+    raw: bool,
+    actor: str | None,
+    cwd: str | os.PathLike[str] | None,
+    sidecar_log: bool = False,
+    compress_on_close: bool = False,
+) -> str:
+    """The CLI's global options by flag name, plus `cwd`, as JSON text."""
+    opts: dict[str, Any] = {"raw": raw, "sidecar-log": sidecar_log,
+                            "compress-on-close": compress_on_close}
+    for key, value in (("store", store), ("namespace", namespace), ("app", app),
+                       ("replica", replica), ("actor", actor)):
+        if value is not None:
+            opts[key] = value
+    if cwd is not None:
+        opts["cwd"] = os.fspath(cwd)
+    return json.dumps(opts)
+
+
+def status() -> dict[str, Any]:
+    """`pim status`: `version` (this package's version, the crate version the wheel
+    is built from) and `schema_version`. Reads no store."""
+    return json.loads(_native.status())
+
+
+def prime(
+    *,
+    store: str | None = None,
+    namespace: str | None = None,
+    app: str | None = None,
+    replica: str | None = None,
+    raw: bool = False,
+    sidecar_log: bool = False,
+    compress_on_close: bool = False,
+    actor: str | None = None,
+    cwd: str | os.PathLike[str] | None = None,
+) -> dict[str, Any]:
+    """`pim prime`: the agent primer for the store the options select (as the CLI's
+    `--store`, `--namespace`, `--app`, `--replica`, `--raw`,
+    `--compress-on-close`, `--sidecar-log`; omitted `store` = discover from
+    `cwd`). As in the CLI, `compress_on_close` compresses an `edn:` store after
+    a successful call, and `sidecar_log` affects only `graph_import` and
+    `graph_fork` into an `edn:` store. `version` is this package's version, as for `status`.
+    Works before any store exists. Raises `PimError`."""
+    return json.loads(_native.prime(_global_opts(store, namespace, app, replica, raw, actor, cwd,
+                         sidecar_log, compress_on_close)))
+
+
+def _graph(op: str, file_dsn: str, opts: str) -> dict[str, Any]:
+    return json.loads(_native.graph(op, file_dsn, opts))
+
+
+def graph_export(
+    file_dsn: str,
+    *,
+    store: str | None = None,
+    namespace: str | None = None,
+    app: str | None = None,
+    replica: str | None = None,
+    raw: bool = False,
+    sidecar_log: bool = False,
+    compress_on_close: bool = False,
+    actor: str | None = None,
+    cwd: str | os.PathLike[str] | None = None,
+) -> dict[str, Any]:
+    """`pim graph export FILE_DSN`: write the selected store to the new EDN file
+    `file_dsn` (`file:PATH`, relative to `cwd`). An existing file raises
+    `PimError("conflict")`."""
+    return _graph("export", file_dsn, _global_opts(store, namespace, app, replica, raw, actor, cwd,
+                         sidecar_log, compress_on_close))
+
+
+def graph_import(
+    file_dsn: str,
+    *,
+    store: str | None = None,
+    namespace: str | None = None,
+    app: str | None = None,
+    replica: str | None = None,
+    raw: bool = False,
+    sidecar_log: bool = False,
+    compress_on_close: bool = False,
+    actor: str | None = None,
+    cwd: str | os.PathLike[str] | None = None,
+) -> dict[str, Any]:
+    """`pim graph import FILE_DSN`: restore the EDN archive to the selected store,
+    preserving its identity and command chain."""
+    return _graph("import", file_dsn, _global_opts(store, namespace, app, replica, raw, actor, cwd,
+                         sidecar_log, compress_on_close))
+
+
+def graph_fork(
+    file_dsn: str,
+    *,
+    store: str | None = None,
+    namespace: str | None = None,
+    app: str | None = None,
+    replica: str | None = None,
+    raw: bool = False,
+    sidecar_log: bool = False,
+    compress_on_close: bool = False,
+    actor: str | None = None,
+    cwd: str | os.PathLike[str] | None = None,
+) -> dict[str, Any]:
+    """`pim graph import --fork FILE_DSN`: the same graph state in the selected
+    store under a fresh store identity."""
+    return _graph("fork", file_dsn, _global_opts(store, namespace, app, replica, raw, actor, cwd,
+                         sidecar_log, compress_on_close))
 
 
 def native_identity() -> dict[str, Any]:
@@ -304,6 +423,22 @@ class Pim:
         if replica is not None:
             opts["replica"] = replica
         self._inner = _native.Pim(os.fspath(store), namespace, json.dumps(opts))
+        self._last_error: dict[str, Any] | None = None
+
+    def _call(self, fn: Any, *args: Any) -> Any:
+        """Call native handle method `fn`, recording its outcome for `last_error`."""
+        try:
+            out = fn(*args)
+        except PimError as e:
+            self._last_error = {
+                "code": e.code,
+                "message": e.message,
+                "details": dict(e.details),
+                "exit_code": e.exit_code,
+            }
+            raise
+        self._last_error = None
+        return out
 
     @property
     def store_uri(self) -> str:
@@ -317,7 +452,7 @@ class Pim:
 
     def read_session(self) -> ReadSession:
         """Capture the current EDN view. Open a new session to observe later commits."""
-        return ReadSession(self._inner.read_session())
+        return ReadSession(self._call(self._inner.read_session))
 
     def last_command(self) -> dict[str, Any] | None:
         """Durable receipt of the last mutating command this handle committed on a
@@ -330,18 +465,41 @@ class Pim:
         text = self._inner.last_command()
         return None if text is None else json.loads(text)
 
+    def store_identity(self) -> dict[str, Any]:
+        """The open store's identity and head: `backend`, `store_id`, `journal_id`, `head`
+        and `seq` (no CLI command). The head's shape follows the backend:
+
+        - `edn:` (and `offline:` over an EDN file): `head` is the chain's hash string and
+          `seq` the last committed command's number, as in `read_session().cursor`;
+          `journal_id` is the chain's genesis head, distinct from `store_id`.
+        - `ladybug:` and `ladybug-memory:`: `head` is `{"sequence", "id"}`, as in
+          `last_command()`, and `seq` equals `head["sequence"]`.
+        - `offline:` over a journal export directory: every field but `backend` is None.
+
+        A read: it writes nothing and issues no receipt. Like every call it clears
+        `last_command()`, so read a write's receipt first."""
+        return json.loads(self._call(self._inner.store_identity))
+
+    def last_error(self) -> dict[str, Any] | None:
+        """The structured error of this handle's most recent failed call, or None after
+        a success: `code`, `message`, `details` and `exit_code` (the fields of the
+        `PimError` the call raised; Node `lastError()` names the last one `exitCode`).
+        Every call on the handle that raises `PimError` sets it, including an argument
+        refused before the store is reached; the call still raises."""
+        return None if self._last_error is None else dict(self._last_error)
+
     def verb(self, name: str, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
         """Run generic verb `name` (one of `VERBS`)."""
-        return json.loads(self._inner.verb(name, json.dumps(_merge(args, kwargs))))
+        return json.loads(self._call(self._inner.verb, name, json.dumps(_merge(args, kwargs))))
 
     def batch(self, ops: list[dict[str, Any]]) -> dict[str, Any]:
         """Apply a CLI batch atomically and return its ordered results."""
-        return json.loads(self._inner.batch(json.dumps(ops)))
+        return json.loads(self._call(self._inner.batch, json.dumps(ops)))
 
     def compress(self, path: str | os.PathLike[str] | None = None, *, log: str | None = None) -> dict[str, Any]:
         """Compress an EDN store, optionally selecting inline or sidecar logging."""
         args = {"path": None if path is None else os.fspath(path), "log": log}
-        return json.loads(self._inner.compress(json.dumps(args)))
+        return json.loads(self._call(self._inner.compress, json.dumps(args)))
 
     def init(
         self,
@@ -355,15 +513,15 @@ class Pim:
         args: dict[str, Any] = {"force": force}
         if by is not None:
             args["by"] = by
-        return json.loads(self._inner.init(os.fspath(dir), app, json.dumps(args)))
+        return json.loads(self._call(self._inner.init, os.fspath(dir), app, json.dumps(args)))
 
     def run(self, command: str, args: CommandArgs | None = None, by: str | None = None) -> dict[str, Any]:
         """Run the bound app's command `command` (template or builtin row)."""
-        return json.loads(self._inner.run(command, json.dumps(dict(args or {})), by))
+        return json.loads(self._call(self._inner.run, command, json.dumps(dict(args or {})), by))
 
     def builtin(self, id: str, args: CommandArgs | None = None) -> dict[str, Any]:
         """Run builtin `id` (`readiness`, `gate.resolve`, `gate.show`) as the bound app enables it."""
-        return json.loads(self._inner.builtin(id, json.dumps(dict(args or {}))))
+        return json.loads(self._call(self._inner.builtin, id, json.dumps(dict(args or {}))))
 
     # Generic verbs: `args` is a dict (keys = CLI long names); keyword
     # arguments are merged in with `_` -> `-`.
@@ -421,6 +579,41 @@ class Pim:
 
     def namespace_list(self) -> dict[str, Any]:
         return self.verb("namespace_list")
+
+    # Operations with their own entry (not generic verbs): same argument objects.
+
+    def _op(self, fn: Any, args: VerbArgs | None, kwargs: dict[str, Any]) -> dict[str, Any]:
+        return json.loads(self._call(fn, json.dumps(_merge(args, kwargs))))
+
+    def app_import(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
+        """`pim app import FILE [--name N]`: keys `file` (relative to `cwd`), `name`, `by`.
+        Unlike the CLI, the handle does not create a missing store here: open it with
+        `create=True` for a new one."""
+        return self._op(self._inner.app_import, args, kwargs)
+
+    def app_export(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
+        """`pim app export APP [-o OUTPUT]`: keys `app`, `output`."""
+        return self._op(self._inner.app_export, args, kwargs)
+
+    def app_list(self) -> dict[str, Any]:
+        """`pim app list`."""
+        return json.loads(self._call(self._inner.app_list))
+
+    def app_unbind(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
+        """`pim app unbind NS`: keys `ns`, `by`."""
+        return self._op(self._inner.app_unbind, args, kwargs)
+
+    def namespace_create(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
+        """`pim namespace create NS`: keys `ns`, `by`."""
+        return self._op(self._inner.namespace_create, args, kwargs)
+
+    def namespace_default(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
+        """`pim namespace default [NS]`: keys `ns` (omit to report the default), `by`."""
+        return self._op(self._inner.namespace_default, args, kwargs)
+
+    def ref_rm(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
+        """`pim ref rm NODE REFERENCE`: keys `node`, `reference`, `by`."""
+        return self._op(self._inner.ref_rm, args, kwargs)
 
     def run_complete(
         self,

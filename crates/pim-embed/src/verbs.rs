@@ -146,6 +146,28 @@ impl OpenOpts {
     }
 }
 
+/// Give `locator` the bundled, verified owner when it resolves to a
+/// `ladybug:` store `uri` and names no owner, as [`Pim::open`] does. An
+/// explicit `--store` with no usable bundle is an error; an implicit
+/// (discovered) Ladybug store can still use an already-running owner when a
+/// development binding has no verified bundle to launch. Any other store is
+/// left without an owner, so an `edn:` call never looks for one.
+pub(crate) fn attach_bundled_owner(
+    locator: &mut StoreLocator,
+    uri: &StoreUri,
+    owner_dir: Option<&Path>,
+) -> Result<()> {
+    if matches!(uri, StoreUri::Ladybug(_)) && locator.owner.is_none() {
+        let owner = crate::bundle::owner_command(owner_dir);
+        locator.owner = if locator.store.is_none() {
+            owner.ok()
+        } else {
+            Some(owner?)
+        };
+    }
+    Ok(())
+}
+
 /// Coerce a JSON object of `string | boolean` values into the plain-data
 /// argument map app commands and builtins take: booleans become
 /// `"true"` / `"false"`, `null` (the whole object) is the empty map. Any
@@ -187,7 +209,7 @@ pub(crate) fn no_args(value: Value) -> Result<()> {
     }
 }
 
-fn absolutize(path: &Path, base: &Path) -> PathBuf {
+pub(crate) fn absolutize(path: &Path, base: &Path) -> PathBuf {
     if path.is_absolute() {
         path.to_path_buf()
     } else {
@@ -432,16 +454,7 @@ impl Pim {
         // concurrent config or directory change cannot switch backends at open.
         let local = store::find_local_config(&cwd)?;
         let (uri, source) = store::resolve_uri(&locator, &cwd, local.as_ref())?;
-        if matches!(uri, StoreUri::Ladybug(_)) && locator.owner.is_none() {
-            let owner = crate::bundle::owner_command(owner_dir);
-            // An implicit Ladybug store can also use an already-running owner
-            // when a development binding has no verified bundle to launch.
-            locator.owner = if locator.store.is_none() {
-                owner.ok()
-            } else {
-                Some(owner?)
-            };
-        }
+        attach_bundled_owner(&mut locator, &uri, owner_dir)?;
         let mut pim = Pim {
             retained: None,
             locator,
@@ -613,7 +626,39 @@ impl Pim {
         self.run_verb(&verb)
     }
 
-    pub(crate) fn clear_last_command(&mut self) {
+    /// The open store's identity and head: `{backend, store_id, journal_id,
+    /// head, seq}` (no CLI command; see [`pim_app::graph::store_identity`]
+    /// for the per-backend shapes and null fields). `backend` is the store
+    /// URI's scheme (`edn`, `offline`, `ladybug`, `ladybug-memory`).
+    ///
+    /// - `edn:` / `offline:` over an EDN file: `head` is a hash string and
+    ///   `seq` the last committed command's number; `journal_id` is the
+    ///   chain's genesis head (distinct from `store_id`).
+    /// - `ladybug:` / `ladybug-memory:`: `head` is `{sequence, id}` and `seq`
+    ///   equals `head.sequence`.
+    ///
+    /// A read: it writes nothing, takes no lock beyond the store's read and
+    /// issues no receipt. Like every call, it clears [`Pim::last_command`],
+    /// so read the receipt of a write before calling this.
+    pub fn store_identity(&mut self) -> Result<Value> {
+        self.last_command = None;
+        if matches!(self.uri, StoreUri::Edn(_) | StoreUri::Offline(_)) {
+            // Read the file directly: no context, no replay.
+            return pim_app::graph::store_identity(&self.uri, None);
+        }
+        let uri = self.uri.clone();
+        self.call_with(
+            OpenMode::ReadOnly,
+            |_| false,
+            |cx| pim_app::graph::store_identity(&uri, Some(&cx.handle.opened)),
+        )
+        .map(|(v, _)| v)
+    }
+
+    /// Clear [`Pim::last_command`], as every handle call does first. A
+    /// front end calls it when a call fails before it reaches the handle
+    /// (its own argument parsing), so that call too leaves no receipt.
+    pub fn clear_last_command(&mut self) {
         self.last_command = None;
     }
 

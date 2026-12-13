@@ -71,9 +71,10 @@ pim.builtin("readiness", {"explain": True})                         # registry b
 pim.node_list(open=True, limit=10)                                  # kwargs: prop_str= -> "prop-str"
 ```
 
-`Pim(store, namespace=None, *, actor=None, raw=False, cwd=None, replica=None, create=False)`
-opens a store through `pim-embed`. Every method returns the `data` dict `pim --json` prints for the same
-call; errors raise `pim.PimError(code, message)`.
+`Pim(store, namespace=None, *, actor=None, raw=False, cwd=None, replica=None, create=False,
+sidecar_log=False, compress_on_close=False, gate_commands=False)` opens a store through
+`pim-embed`. Every method returns the `data` dict `pim --json` prints for the same call; errors
+raise `pim.PimError(code, message)`.
 
 - **Generic verbs**, one snake_case method each (`pim.VERBS`): `node_create`, `node_show`,
   `node_update`, `node_close`, `node_reopen`, `node_rm`, `node_list`, `edge_add`, `edge_rm`,
@@ -89,8 +90,31 @@ call; errors raise `pim.PimError(code, message)`.
   absent = false (unless a row default pins it).
 - The handle re-resolves namespace and app per call, so `init` / `app_bind` on an open handle take
   effect on the next call.
-- CLI-only, no method: `prime`, `status`, `app import` / `export` /
-  `list` / `unbind`, `namespace create` / `default`, `ref rm`.
+- **Store and app administration** on the handle: `app_import`, `app_export`, `app_list`,
+  `app_unbind`, `namespace_create`, `namespace_default` and `ref_rm`, taking the CLI's argument
+  names as a dict or keyword arguments (`app_import(file="app.toml")`). The CLI creates a missing
+  store for `app import` and `namespace create` / `default`; open the handle with `create=True`
+  instead.
+- **Module functions** that open the store themselves: `status()`, `prime(...)`,
+  `graph_export(file_dsn, ...)`, `graph_import(file_dsn, ...)` and `graph_fork(file_dsn, ...)`,
+  with the CLI's global options as keywords (`store`, `namespace`, `app`, `replica`, `raw`,
+  `sidecar_log`, `compress_on_close`, `actor`, `cwd`). A `ladybug:` store starts the bundled
+  owner as `Pim` does. As in the CLI, `sidecar_log` changes only `graph_import` and `graph_fork`
+  into an `edn:` store (the new store records `:log :sidecar`), and `compress_on_close`
+  compresses the selected `edn:` store after a successful call. `status` and `prime`
+  report this package's version. Failures raise `PimError`.
+- **`last_error()`** returns `{"code", "message", "details", "exit_code"}` for the handle's last
+  failed call, or None after a success; the call still raises `PimError`. An argument the
+  binding refuses before the call is recorded too and clears `last_command()`, as every call
+  does. A Python type error raised before the call, such as a value `json.dumps` cannot serialize
+  or a missing keyword argument, is a `TypeError`: it changes neither `last_error()` nor
+  `last_command()`.
+- **`store_identity()`** returns `backend`, `store_id`, `journal_id`, `head` and `seq` for the open
+  store and has no CLI command. On `edn:` `head` is the chain's hash string and `seq` the last
+  committed command's number, as in `read_session().cursor`; on `ladybug:` and `ladybug-memory:`
+  `head` is `{"sequence", "id"}`, as in `last_command()`. It writes nothing and, like every call,
+  clears `last_command()`.
+- CLI-only, no method: the `owner` subcommands.
 
 ## Gate commands
 
