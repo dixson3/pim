@@ -192,9 +192,13 @@ anything is written, so a refused batch leaves the store unchanged.
 `query` accepts the keys `kind`, `status`, `label`, `ids`, `props` and `limit`, returns nodes in
 id order and requires every given key to match. `null` means the key is absent. Any other key, a
 non-string `kind`, `status` or `label`, and a negative or fractional `limit` are refused with
-`[invalid_args]` naming the key. Every listed `props` entry must equal the stored property by JSON
-equality with no coercion, so `{ n: 1 }` does not match the text `"1"`. `{ k: null }` matches a
-node whose `k` is unset or null. [Raw store contract](../../docs/adr/0010-client-interfaces.md#amendment-2026-12-12-raw-store-envelope-and-query-issues-47-and-86)
+`[invalid_args]` naming the key. A caller that forwards arguments it did not build, as
+`examples/pi-durable-ext` does for its query tool, now receives `[invalid_args]` for an unknown key
+or a negative or fractional `limit` that was ignored before. Every listed `props` entry must equal
+the stored property by JSON equality with no coercion, so `{ n: 1 }` does not match the text `"1"`.
+`{ k: null }` matches a node whose `k` is unset or null. A JavaScript integer above 2^32-1 reaches
+the store as a float, so it does not equal the same integer stored through Python or the CLI.
+[Raw store contract](../../docs/adr/0010-client-interfaces.md#amendment-2026-12-12-raw-store-envelope-and-query-issues-47-and-86)
 
 Errors are thrown as JS `Error`s whose message starts with pim's stable code, e.g.
 `[invalid_args] invalid arguments: mutation requires a target`.

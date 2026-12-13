@@ -79,7 +79,7 @@ fn envelope_refuses_unknown_keys_and_wrong_types() {
     let id = store.create("issue".into(), None, None).unwrap();
     let label = json!({"op": "label_add", "label": "x"});
     let cases = [
-        (json!({"op": label, "unknown": 1}), "unknown"),
+        (json!({"op": label, "extra": 1}), "unknown key \"extra\""),
         (json!({"by": 42, "op": label}), "\"by\""),
         (json!({"target": 42, "op": label}), "\"target\""),
         (json!({"target": "zz", "op": label}), "\"target\""),

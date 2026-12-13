@@ -120,7 +120,7 @@ def test_regular_file_is_refused_unchanged(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("bad", "key"),
     [
-        ({"op": {"op": "label_add", "label": "x"}, "unknown": 1}, "unknown"),
+        ({"op": {"op": "label_add", "label": "x"}, "extra": 1}, 'unknown key "extra"'),
         ({"by": 42, "op": {"op": "label_add", "label": "x"}}, '"by"'),
         ({"target": 42, "op": {"op": "label_add", "label": "x"}}, '"target"'),
         ({"target": "zz", "op": {"op": "label_add", "label": "x"}}, '"target"'),

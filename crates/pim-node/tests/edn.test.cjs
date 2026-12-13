@@ -38,7 +38,7 @@ test('PimStore.apply refuses a malformed mutation envelope (#47)', () => {
   const b = store.create('issue');
   const label = { op: 'label_add', label: 'x' };
   const cases = [
-    [{ op: label, unknown: 1 }, /\[invalid_args\].*mutation 1.*unknown/],
+    [{ op: label, extra: 1 }, /\[invalid_args\].*mutation 1.*unknown key "extra"/],
     [{ by: 42, op: label }, /\[invalid_args\].*mutation 1.*"by"/],
     [{ target: 42, op: label }, /\[invalid_args\].*mutation 1.*"target"/],
     [{ target: 'zz', op: label }, /\[invalid_args\].*mutation 1.*"target"/],
