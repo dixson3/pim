@@ -628,7 +628,11 @@ impl Pim {
             Some(mode) => self.call_with(mode, |_| false, run)?,
             None => {
                 let needs_writer = |cx: &Context| {
-                    cx.resolve().ok().and_then(|r| r.spec).as_ref().and_then(row_mode)
+                    cx.resolve()
+                        .ok()
+                        .and_then(|r| r.spec)
+                        .as_ref()
+                        .and_then(row_mode)
                         == Some(OpenMode::Existing)
                 };
                 self.call_with(OpenMode::ReadOnly, needs_writer, run)?

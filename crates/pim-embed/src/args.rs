@@ -59,5 +59,8 @@ pub fn builtin_info(id: &str) -> Option<BuiltinInfo> {
 
 /// Every registry builtin.
 pub fn builtin_registry() -> Vec<BuiltinInfo> {
-    pim_app::builtins::registry().iter().map(|b| info(*b)).collect()
+    pim_app::builtins::registry()
+        .iter()
+        .map(|b| info(*b))
+        .collect()
 }

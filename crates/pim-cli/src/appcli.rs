@@ -114,10 +114,7 @@ pub fn builtin_command(
 pub fn clap_command(app: &str, spec: &CommandSpec) -> Option<clap::Command> {
     if let Some(id) = &spec.builtin {
         let b = builtin_info(id)?;
-        let about = format!(
-            "[{app}] {}",
-            spec.description.as_deref().unwrap_or(b.about)
-        );
+        let about = format!("[{app}] {}", spec.description.as_deref().unwrap_or(b.about));
         return Some(builtin_command(&b, &spec.name, about, &spec.defaults));
     }
     let about = format!(
@@ -440,12 +437,7 @@ mod tests {
                 let mut argv = vec!["x".to_string()];
                 // One value per positional (readiness has none, the gate
                 // builtins one, `process` two: OP and TARGET).
-                argv.extend(
-                    b.args
-                        .iter()
-                        .filter(|a| !a.long)
-                        .map(|_| "abc".to_string()),
-                );
+                argv.extend(b.args.iter().filter(|a| !a.long).map(|_| "abc".to_string()));
                 argv.push(format!("--{}", d.name));
                 if !d.switch {
                     argv.push("v".into());

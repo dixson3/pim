@@ -123,10 +123,7 @@ pub fn error_envelope(err: &Error) -> Envelope {
 pub fn doc_command(args: &DocArgs, global: &GlobalArgs, cwd: &Path) -> (Envelope, String) {
     match crate::ops::doc_run(args, global, cwd) {
         Ok(out) => (Envelope::success(out.data), out.human),
-        Err(err) => (
-            doc_error_envelope(&err),
-            err.to_string(),
-        ),
+        Err(err) => (doc_error_envelope(&err), err.to_string()),
     }
 }
 

@@ -104,7 +104,6 @@ enum GraphCommand {
     Mounts(a::MountsArgs),
 }
 
-
 /// Outcome of running a command: a JSON envelope plus its human rendering.
 struct Outcome {
     envelope: Envelope,
@@ -154,7 +153,9 @@ fn run(command: &Command, global: &GlobalArgs) -> pim_core::Result<Outcome> {
         Command::Graph(command) => {
             let cwd = cwd()?;
             Outcome::of(match command {
-                GraphCommand::Export { file_dsn } => pim_embed::graph_export(global, &cwd, file_dsn),
+                GraphCommand::Export { file_dsn } => {
+                    pim_embed::graph_export(global, &cwd, file_dsn)
+                }
                 GraphCommand::Import {
                     file_dsn,
                     fork: false,
@@ -402,9 +403,7 @@ fn owner_command() -> Option<OwnerCommand> {
 fn owner(cmd: &OwnerCmd, json: bool) -> ExitCode {
     let exe = std::env::current_exe()
         .map_err(|e| pim_core::Error::Internal(format!("cannot locate the pim executable: {e}")))
-        .and_then(|exe| {
-            OwnerCommand::new(exe, &["owner", "serve"]).map_err(pim_core::Error::from)
-        });
+        .and_then(|exe| OwnerCommand::new(exe, &["owner", "serve"]).map_err(pim_core::Error::from));
     let owner_cmd = match exe {
         Ok(o) => o,
         Err(err) => return emit(failure(err), json),

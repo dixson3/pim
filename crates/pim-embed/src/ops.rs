@@ -377,9 +377,7 @@ pub fn doc_run(
     pim_app::clear_last_receipt();
     let out = pim_app::doccmd::run(args, global, cwd);
     let receipt = pim_app::take_last_receipt();
-    out.map(|out| {
-        Outcome::new(out, receipt.as_ref().map(pim_app::envelope::receipt_json))
-    })
+    out.map(|out| Outcome::new(out, receipt.as_ref().map(pim_app::envelope::receipt_json)))
 }
 
 /// `pim status`: the front end's package `version` and the schema version.
