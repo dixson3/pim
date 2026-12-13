@@ -1,0 +1,133 @@
+{
+ "notes": [
+  {
+   "id": "g2-r1-red-team-1",
+   "role": "red-team",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "cli",
+   "text": "Verification gap for the 'no second path' objective. Evidence (4) classifies each pim-app item pim-embed makes public as type, constant, pure helper or function, and only the function class must be empty. A re-exported type passes as 'type' while its associated functions are a store path: `pim_app::Context` (`Context::open`, crates/pim-app/src/context.rs:76; `Context::transact`, context.rs:264) and the `with_store!` macro (crates/pim-app/src/store.rs:550) reach the store without a `pim_app::` token in crates/pim-cli/src, so grep (3) and `cargo tree` (2) stay clean. `Pim::call` (crates/pim-node/src/facade/verbs.rs:347) already hands out `&mut Context`, and the task allows keeping it public. An honest executor will not use this, so the plan is executable; the criteria do not exclude it. Minimum fix: in evidence (4) classify a re-exported type by its associated functions (a type with a function that opens a store or runs a transaction counts in the last class unless pim-cli does not name it), and add a check that crates/pim-cli/src contains no `Context`, `with_store!` or `Pim::call` use."
+  },
+  {
+   "id": "g2-r1-red-team-2",
+   "role": "red-team",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "entries",
+   "text": "The `init` test as written needs a pim-app change the task does not mention. The CLI behavior is `pim_app::init::run` (crates/pim-app/src/init.rs:157), which opens its own store at line 168 and calls the private `init_with` (line 196) without `transact`; the handle behavior is `run_in` (line 177). The test must pin both on a `ladybug-memory:` store, which is private to the context that opened it, so calling `init::run` with the handle's locator would initialise a different store than the handle's and its journal could not be read afterwards. The executor has to expose the non-transactional body on an open `Context` in pim-app (or give `run_in` the parameter). Nothing forbids that, so this is a note: say that a minimal pim-app addition is allowed for this, and that the command count can be read from the `head.sequence` of a following receipt."
+  },
+  {
+   "id": "g2-r1-red-team-3",
+   "role": "red-team",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "crate",
+   "text": "Two statements in the acceptance do not match the code; neither blocks. (a) 'pim-node keeps its dependencies on pim-app and pim-owner where binding.rs and the test owner binary need them': crates/pim-node/src/binding.rs has no `pim_app` or `pim_owner` use (grep returns only `crate::facade` and `pim_core`). After the move pim-app is needed by tests only (crates/pim-node/tests/contract_manifest.rs:11, verbs_roundtrip.rs:98) and can be a dev-dependency; pim-owner is needed by src/bin/pim-node-test-owner.rs and tests/support; pim-ladybug, libc and clap are no longer used by pim-node. (b) Only the ADR 0010 link is deferred 'because the overview check compares ADR bytes', but scripts/build-overview.py also takes `crates/*/README.md` as reader inputs (LIBRARY, line 58) and the task edits crates/pim-node/README.md and crates/pim-py/README.md (path references at README lines 60, 159, 191, 194 and 192). `uv run scripts/build-overview.py --check` is therefore expected to fail from this task until `record` re-pins; no test runs it, and intermediate tasks should neither run it nor repair it. `description` is not in `[workspace.package]` (Cargo.toml:16-21), so pim-embed needs its own."
+  },
+  {
+   "id": "g2-r1-red-team-4",
+   "role": "red-team",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "cli",
+   "text": "Largest task of the plan and the one most likely to exceed one session: two cold builds (the baseline in a separate `CARGO_TARGET_DIR` fetches the native engine again), a rewrite of main.rs (576 lines) and appcli.rs (469 lines), four evidence tables, the whole crates/pim-cli/tests suite (31 files, several owner-backed) at `--test-threads=2`, Python tests and workspace clippy, plus the open clause 'if an operation the CLI needs is missing from pim-embed, add it in this task'. Executable as written if tasks `open` through `graph-owner-ops` delivered their lists; if more than a few functions are missing the executor should report the task as failed with the list instead of absorbing the work. The 10 percent timing threshold is measured on debug builds of a per-process command: take the median of repeated runs, or the comparison reports noise."
+  },
+  {
+   "id": "g2-r1-red-team-5",
+   "role": "red-team",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "cli",
+   "text": "Compress-on-close can run twice. The handle compresses after a successful call when `compress_on_close` is set in its locator (crates/pim-node/src/facade/verbs.rs:393-405), and the CLI compresses in `emit` through `pim_app::compress::on_close` (crates/pim-cli/src/main.rs:323-333). The task keeps 'compress-on-close wiring' in the CLI and the `open` task adds a pim-embed function or option for it; when the CLI passes its `GlobalArgs` to the handle unchanged both fire. crates/pim-cli/tests/edn_compress_cli.rs should catch a visible difference, but the executor should pick one owner for it."
+  },
+  {
+   "id": "g2-r1-red-team-6",
+   "role": "red-team",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "outcome",
+   "text": "Changing the return value of handle calls is a source change for every Rust caller: crates/pim-node/src/binding.rs, crates/pim-py/src/lib.rs, the moved tests in pim-embed and the owner-backed tests kept in pim-node (for example crates/pim-node/tests/ladybug_bindings.rs:139-149). The acceptance implies it ('Node and Python methods keep returning data') and the listed commands cover it, except the Node `.cjs` tests, which tasks `outcome` through `cli` do not run although each edits the napi glue or the functions under it. `cargo test -p pim-node` drives the napi classes from Rust, so the risk is small; a failure in the built addon would first appear in `record`. Running `node --test` on the three `.cjs` files in `outcome`, `entries` and `cli` would localise it."
+  },
+  {
+   "id": "g2-r1-red-team-7",
+   "role": "red-team",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "open",
+   "text": "A test that needs an owner goes in crates/pim-node/tests or crates/pim-cli/tests; the second needs pim-embed as a dev-dependency of pim-cli, which this task does not say (the `store-ops` task says it later). The caller-supplied owner command is the CLI's form, `OwnerCommand::new(exe, &[\"owner\", \"serve\"])` (crates/pim-cli/src/main.rs:488-491), while the bundled path verifies the owner's identity first (`identity::verify_bundled`, crates/pim-node/src/facade/bundle.rs:61-66). The task should state in the crate documentation whether a caller-supplied command is verified, since the CLI path is not."
+  },
+  {
+   "id": "g2-r1-red-team-8",
+   "role": "red-team",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "store-ops",
+   "text": "`status` has no argument struct (`Command::Status` is a unit variant, crates/pim-cli/src/main.rs:44) and `prime::run` takes the version as `&'static str` (crates/pim-app/src/prime.rs:391-396); 'takes the typed argument struct' applies to the other operations. The typed functions of the `entries` task that take a whole command enum (`AppCommand`, `NamespaceCommand`, `RefCommand`) already accept the variants listed here (`app::run_in`, crates/pim-app/src/app.rs:267), so this task mostly adds open-mode selection (`Create` for `app import`, `namespace create` and `namespace default`, app.rs:255-262 and 417-420) and tests; it should extend those functions and not add a second call site."
+  },
+  {
+   "id": "g2-r1-red-team-9",
+   "role": "red-team",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "graph-owner-ops",
+   "text": "`ladybug-memory:` does not offer graph export (crates/pim-app/src/capabilities.rs:118-124 lists `graph_export` false for it), so the graph comparisons run on `edn:` and, where wanted, a temporary `ladybug:` store. `pim_app::graph::{export, import, fork}` take `(global, cwd, file)` and open stores themselves (crates/pim-app/src/graph.rs:33, 272, 343), so the pim-embed entries are free functions over a locator, not handle methods; 'an export from the handle' in the acceptance means the pim-embed function."
+  },
+  {
+   "id": "g2-r1-red-team-10",
+   "role": "red-team",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "record",
+   "text": "The two-commit order is consistent with scripts/build-overview.py (`verify_sources`, lines 121-143: numbered ADRs and cited files must equal their bytes at `revision`; guides are editable). One path is not stated: if the final verification finds a regression and the fix touches a cited source file or an ADR, the pin taken at the first commit is stale and the sequence (commit, set `revision`, rebuild index.html, `--check`) has to be repeated. `cargo test --workspace` here includes `many_client_processes_share_one_owner_with_their_own_identities` (crates/pim-owner/tests/owner_contract.rs:390), which the description already declares pre-existing; the worktree procedure in the acceptance is for other failures."
+  },
+  {
+   "id": "g2-r1-review-1",
+   "role": "review",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "entries",
+   "text": "The test that pins the CLI's init behavior (journal command count and receipt presence on a `ladybug-memory:` store) cannot observe the store through `pim_app::init::run`: that function opens its own context (crates/pim-app/src/init.rs:157-168), and a `ladybug-memory:` store opened there is dropped when it returns. The only entry on an open context is `init::run_in`, which always transacts (init.rs:177-184); the non-transactional body `init_with` is private (init.rs:197). The executor needs a small public pim-app entry that runs init on an open context without a transaction, or an equivalent. The plan does not forbid a pim-app change in this task, so this does not contradict it."
+  },
+  {
+   "id": "g2-r1-review-2",
+   "role": "review",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "open",
+   "text": "Item (2) says `Pim::open` requires the bundled owner next to the loaded image. `OpenOpts::owner_dir` already lets a Rust caller name the bundle directory (crates/pim-node/src/facade/verbs.rs:79-84, `#[serde(skip)]`, verified by `bundle::owner_command`). The new caller-supplied owner command should sit beside it and also be `#[serde(skip)]`: `OpenOpts` has `deny_unknown_fields` (verbs.rs:63), which keeps the Node and Python option objects from gaining the field as the task requires. The crate documentation should describe both options."
+  },
+  {
+   "id": "g2-r1-review-3",
+   "role": "review",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "crate",
+   "text": "Details for the move: doc_facade.rs imports `clap`, `pim_app::doccmd`, `pim_app::document::surface` and `pim_app::store::GlobalArgs` (crates/pim-node/tests/doc_facade.rs:13-16), and the unit tests in verbs.rs use `tempfile`, so pim-embed needs clap and pim-app as normal dependencies and tempfile as a dev-dependency. `libc` moves with bundle.rs. pim-node's root re-export `pub use facade::Facade` (crates/pim-node/src/lib.rs:54) is used by safe_open_facade.rs:5 and ladybug_bindings.rs:21; it falls under the instruction to change imports to `pim_embed::`. The `[[test]]` entries with `required-features = [\"napi\"]` in crates/pim-node/Cargo.toml stay as they are."
+  },
+  {
+   "id": "g2-r1-review-4",
+   "role": "review",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "store-ops",
+   "text": "Only the first task says to commit Cargo.lock. This task adds pim-embed as a dev-dependency of pim-cli and the cli task changes pim-cli's dependencies; both change Cargo.lock, and crates/pim-regression/tests/shared_store.rs:19-31 and scripts/ladybug-packages/package.py:379-380 build with `--locked`. Commit Cargo.lock with each task that changes a manifest. The phrase \"operations that behave differently on Ladybug stores\" is not enumerated: name in the result which operations were also run on a `ladybug:` store and why."
+  },
+  {
+   "id": "g2-r1-review-5",
+   "role": "review",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "cli",
+   "text": "Three details. (1) The two tests that use `Pim::call` are crates/pim-node/tests/app_verbs.rs:78 and verbs_roundtrip.rs:91; the second takes a `Context` out of the closure and reads `fresh.handle.opened` with `pim_app::with_store!` (verbs_roundtrip.rs:98), so making `call` non-public needs a replacement way to get a second session, and keeping it documented as a raw path is the smaller change. The first task's \"stay unchanged\" for app_verbs.rs applies to that task only. (2) Bound app commands are added to the clap tree only when the invocation resolves a store with a bound app (crates/pim-cli/src/main.rs:381-401), so capture their `--help` in both builds from a directory holding an initialised issue-app store. (3) The description says the crate documentation lists the functions; the entries task puts its operation table in the task result, not in a file, so rebuild the table from the code."
+  },
+  {
+   "id": "g2-r1-review-6",
+   "role": "review",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "record",
+   "text": "Time budget: scripts/binding-parity.sh runs `npm --prefix crates/pim-node run build` (binding-parity.sh:74), which is the release napi build (crates/pim-node/package.json:27), a second cold build of the native engine beside the debug build, in the same session as `cargo test --workspace`, the Python and Node tests and the overview rebuild. Start it early. `cargo test --workspace` includes `many_client_processes_share_one_owner_with_their_own_identities` (crates/pim-owner/tests/owner_contract.rs:390), which the description says to report by name."
+  }
+ ],
+ "subject": "0a57af11a92ca8b66d83d300805f5e7ccd91c9972aa4271aedddb9b73d423e26"
+}
