@@ -305,17 +305,18 @@ impl Pim {
     ) -> PyResult<String> {
         let args = parse_arg(args_json, "init arguments")?;
         self.with(py, |p| p.init(&dir, &app, args))
+            .map(|o| o.data)
             .map(|v| v.to_string())
     }
 
     fn batch(&self, py: Python<'_>, ops_json: &str) -> PyResult<String> {
         let ops = parse_arg(Some(ops_json), "batch operations")?;
-        self.with(py, |p| p.batch(ops)).map(|v| v.to_string())
+        self.with(py, |p| p.batch(ops)).map(|o| o.data).map(|v| v.to_string())
     }
 
     fn compress(&self, py: Python<'_>, args_json: &str) -> PyResult<String> {
         let args = parse_arg(Some(args_json), "compress arguments")?;
-        self.with(py, |p| p.compress(args)).map(|v| v.to_string())
+        self.with(py, |p| p.compress(args)).map(|o| o.data).map(|v| v.to_string())
     }
 
     /// Generic verb `name` (one of `VERBS`) with its JSON argument object.
@@ -323,6 +324,7 @@ impl Pim {
     fn verb(&self, py: Python<'_>, name: String, args_json: Option<&str>) -> PyResult<String> {
         let args = parse_arg(args_json, "verb arguments")?;
         self.with(py, |p| p.verb(&name, args))
+            .map(|o| o.data)
             .map(|v| v.to_string())
     }
 
@@ -338,6 +340,7 @@ impl Pim {
     ) -> PyResult<String> {
         let args = coerce_args(parse_arg(args_json, "command arguments")?).map_err(to_pim_err)?;
         self.with(py, |p| p.run(&command, &args, by.as_deref()))
+            .map(|o| o.data)
             .map(|v| v.to_string())
     }
 
@@ -346,6 +349,7 @@ impl Pim {
     fn builtin(&self, py: Python<'_>, id: String, args_json: Option<&str>) -> PyResult<String> {
         let args = coerce_args(parse_arg(args_json, "builtin arguments")?).map_err(to_pim_err)?;
         self.with(py, |p| p.builtin(&id, &args))
+            .map(|o| o.data)
             .map(|v| v.to_string())
     }
 }
@@ -419,9 +423,7 @@ fn result_digest(
 ) -> PyResult<String> {
     let outputs = parse_arg(outputs_json, "outputs")?;
     let result = parse_arg(result_json, "result")?;
-    Ok(pim_embed::result_digest(
-        kind, outputs, result, reason,
-    ))
+    Ok(pim_embed::result_digest(kind, outputs, result, reason))
 }
 
 /// JSON Schema (draft 2020-12, from pim-core's `schemars` derive) with one

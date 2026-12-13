@@ -1,10 +1,19 @@
 //! [`Pim`]: the binding-neutral handle over `pim-app` (plan-005 Epic 2).
 //!
 //! One handle = one opened [`Context`] (store, namespace, actor, `raw`,
-//! `cwd`). Every method takes plain data and returns the envelope `data`
-//! value the CLI's `--json` would print (the human rendering is dropped);
-//! errors are [`pim_core::Error`]s, which a binding shapes as
+//! `cwd`). Every method that executes a command takes plain data and
+//! returns an [`Outcome`]: the envelope `data` value the CLI's `--json`
+//! would print, the human rendering the CLI would print without `--json`,
+//! and the durable receipt of the command when the call committed one.
+//! Errors are [`pim_core::Error`]s, which a binding shapes as
 //! `[code] message`.
+//!
+//! Receipts: only journal-authority LadybugDB stores issue one
+//! (`ladybug:` through its owner, and `ladybug-memory:`). An `edn:` store
+//! and `offline:` inspection commit through pim-core's journal-less store,
+//! whose commit report carries no receipt, so [`Outcome::receipt`] is
+//! always `None` there (the capability manifest's `receipts` flag says the
+//! same per backend). A read, or a call that fails, returns no receipt.
 //!
 //! * Generic verbs ([`Pim::verb`], names in [`VERBS`]) take one JSON object
 //!   deserialized into the `pim-app` argument struct: field names are the
@@ -139,6 +148,33 @@ fn absolutize(path: &Path, base: &Path) -> PathBuf {
         path.to_path_buf()
     } else {
         base.join(path)
+    }
+}
+
+/// What one handle call that executes a command returned.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct Outcome {
+    /// The envelope `data` value (what the CLI's `--json` prints as `data`).
+    pub data: Value,
+    /// The human rendering pim-app produced for this call (what the CLI
+    /// prints without `--json`).
+    pub human: String,
+    /// The durable receipt of the command this call committed (the CLI
+    /// envelope's `command` member, the same value [`Pim::last_command`]
+    /// reports afterwards), or `None` when the call committed nothing
+    /// durable: a read, or a store that issues no receipts (`edn:`,
+    /// `offline:`).
+    pub receipt: Option<Value>,
+}
+
+impl Outcome {
+    fn new((data, human): (Value, String), receipt: Option<Value>) -> Outcome {
+        Outcome {
+            data,
+            human,
+            receipt,
+        }
     }
 }
 
@@ -343,9 +379,14 @@ impl Pim {
         self.last_command.as_ref()
     }
 
-    /// Run `f` as one front-end call, recording its receipt.
+    /// Run `f` as one front-end call on the handle's context, recording its
+    /// receipt for [`Pim::last_command`]. A raw path for Rust callers and
+    /// tests: `f` returns what it likes, so the receipt is reported only
+    /// through [`Pim::last_command`]; the typed methods return it in their
+    /// [`Outcome`].
     pub fn call<T>(&mut self, f: impl FnOnce(&mut Context) -> Result<T>) -> Result<T> {
         self.call_with(OpenMode::Existing, |_| false, f)
+            .map(|(v, _)| v)
     }
 
     // App commands are resolved under the reader lock. If the selected row
@@ -355,7 +396,9 @@ impl Pim {
         mode: OpenMode,
         needs_writer: impl FnOnce(&Context) -> bool,
         f: impl FnOnce(&mut Context) -> Result<T>,
-    ) -> Result<T> {
+    ) -> Result<(T, Option<Value>)> {
+        // pim-app records the receipt in a thread-local of the thread that
+        // committed; `f` runs on this thread, so clear before and take after.
         pim_app::clear_last_receipt();
         self.last_command = None;
         let out = match &mut self.retained {
@@ -372,11 +415,11 @@ impl Pim {
             }
         };
         let receipt = pim_app::take_last_receipt();
-        if out.is_ok() {
-            self.last_command = receipt.as_ref().map(pim_app::envelope::receipt_json);
-            self.compress_after_success();
-        }
-        out
+        let out = out?;
+        let receipt = receipt.as_ref().map(pim_app::envelope::receipt_json);
+        self.last_command = receipt.clone();
+        self.compress_after_success();
+        Ok((out, receipt))
     }
 
     /// The store URI (the envelope `store` field).
@@ -404,22 +447,28 @@ impl Pim {
         }
     }
 
-    pub fn compress(&mut self, args: Value) -> Result<Value> {
+    /// `pim compress` on the handle's `edn:` file (or `args.path`). It
+    /// rewrites the file and commits no command, so the receipt is `None`.
+    pub fn compress(&mut self, args: Value) -> Result<Outcome> {
         self.last_command = None;
         let mut args: pim_app::compress::CompressArgs = from_value(args)?;
         if args.path.is_none() {
             store::check_edn_only("pim compress", &self.uri)?;
             args.path = Some(self.uri.path().to_path_buf());
         }
-        let (data, _) = pim_app::compress::run(&args, &self.locator, &self.cwd)?;
+        let out = pim_app::compress::run(&args, &self.locator, &self.cwd)?;
         self.compress_after_success();
-        Ok(data)
+        Ok(Outcome::new(out, None))
     }
 
-    pub fn batch(&mut self, ops: Value) -> Result<Value> {
+    /// `pim batch`: the operations run as one command.
+    pub fn batch(&mut self, ops: Value) -> Result<Outcome> {
         self.last_command = None;
         let ops = pim_app::batch::parse_ops_value(ops)?;
-        self.call(|cx| pim_app::batch::run_in(&ops, cx).map(|r| r.0))
+        let (out, receipt) = self.call_with(OpenMode::Existing, |_| false, |cx| {
+            pim_app::batch::run_in(&ops, cx)
+        })?;
+        Ok(Outcome::new(out, receipt))
     }
 
     /// `pim init --app <app>` in `dir` (relative to the handle's `cwd`):
@@ -427,23 +476,25 @@ impl Pim {
     /// bind the handle's namespace and make it the default. Writes
     /// `.pim/pim.json` under `dir` only when the CLI would (not inside a Git
     /// repository using the discovered shared store). `args` = `{force?: bool, by?: string}`.
-    pub fn init(&mut self, dir: &str, app: &str, args: Value) -> Result<Value> {
+    pub fn init(&mut self, dir: &str, app: &str, args: Value) -> Result<Outcome> {
         let args: InitArgs = from_value(args)?;
         let dir = absolutize(Path::new(dir), &self.cwd);
-        let (data, _human) = self.call(|cx| pim_app::init::run_in(cx, &dir, Some(app), &args))?;
-        Ok(data)
+        let (out, receipt) = self.call_with(OpenMode::Existing, |_| false, |cx| {
+            pim_app::init::run_in(cx, &dir, Some(app), &args)
+        })?;
+        Ok(Outcome::new(out, receipt))
     }
 
     /// Run generic verb `name` (one of [`VERBS`]) with its JSON argument
     /// object.
-    pub fn verb(&mut self, name: &str, args: Value) -> Result<Value> {
+    pub fn verb(&mut self, name: &str, args: Value) -> Result<Outcome> {
         use pim_app::{app, dag, node, ref_cmd};
         let mode = match name {
             "node_show" | "node_list" | "edge_list" | "ref_list" | "app_show"
             | "namespace_list" | "graph_mounts" | "guard_show" => OpenMode::ReadOnly,
             _ => OpenMode::Existing,
         };
-        let (data, _human) = self.call_with(
+        let (out, receipt) = self.call_with(
             mode,
             |_| false,
             |cx| match name {
@@ -483,7 +534,7 @@ impl Pim {
                 ))),
             },
         )?;
-        Ok(data)
+        Ok(Outcome::new(out, receipt))
     }
 
     fn app_call(
@@ -492,7 +543,7 @@ impl Pim {
         builtin: bool,
         args: &BTreeMap<String, String>,
         run: impl FnOnce(&mut Context) -> Result<(Value, String)>,
-    ) -> Result<Value> {
+    ) -> Result<Outcome> {
         let needs_writer = |cx: &Context| {
             cx.resolve().ok().and_then(|r| r.spec).and_then(|spec| {
                 let row = spec.commands.iter().find(|row| {
@@ -505,8 +556,8 @@ impl Pim {
                 Some(pim_app::appcmd::open_mode(row, args))
             }) == Some(OpenMode::Existing)
         };
-        self.call_with(OpenMode::ReadOnly, needs_writer, run)
-            .map(|r| r.0)
+        let (out, receipt) = self.call_with(OpenMode::ReadOnly, needs_writer, run)?;
+        Ok(Outcome::new(out, receipt))
     }
 
     /// Run the bound app's `[[commands]]` row `command` (a template or a
@@ -516,7 +567,7 @@ impl Pim {
         command: &str,
         args: &BTreeMap<String, String>,
         by: Option<&str>,
-    ) -> Result<Value> {
+    ) -> Result<Outcome> {
         self.app_call(command, false, args, |cx| {
             pim_app::appcmd::run_command(cx, command, args, by)
         })
@@ -525,7 +576,7 @@ impl Pim {
     /// Run registry builtin `id` (`readiness`, `gate.resolve`, `gate.show`)
     /// as the bound app enables it: the spec row's `defaults` apply, and a
     /// builtin the bound app does not enable is the CLI's `invalid_args`.
-    pub fn builtin(&mut self, id: &str, args: &BTreeMap<String, String>) -> Result<Value> {
+    pub fn builtin(&mut self, id: &str, args: &BTreeMap<String, String>) -> Result<Outcome> {
         self.app_call(id, true, args, |cx| {
             pim_app::builtins::run_builtin(cx, id, args)
         })

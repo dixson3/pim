@@ -226,13 +226,13 @@ impl Pim {
         ts_args_type = "ops: Array<{ verb: string, args?: Record<string, unknown>, by?: string }>"
     )]
     pub fn batch(&mut self, ops: Value) -> Result<Value> {
-        let r = self.inner.batch(ops);
+        let r = self.inner.batch(ops).map(|o| o.data);
         self.done(r)
     }
 
     #[napi(ts_args_type = "args?: { path?: string, log?: 'inline' | 'sidecar' }")]
     pub fn compress(&mut self, args: Option<Value>) -> Result<Value> {
-        let r = self.inner.compress(args.unwrap_or(Value::Null));
+        let r = self.inner.compress(args.unwrap_or(Value::Null)).map(|o| o.data);
         self.done(r)
     }
 
@@ -242,7 +242,7 @@ impl Pim {
     /// `args` = `{force?: boolean, by?: string}`.
     #[napi(ts_args_type = "dir: string, app: string, args?: { force?: boolean, by?: string }")]
     pub fn init(&mut self, dir: String, app: String, args: Option<Value>) -> Result<Value> {
-        let r = self.inner.init(&dir, &app, args.unwrap_or(Value::Null));
+        let r = self.inner.init(&dir, &app, args.unwrap_or(Value::Null)).map(|o| o.data);
         self.done(r)
     }
 
@@ -383,7 +383,7 @@ impl Pim {
         by: Option<String>,
     ) -> Result<Value> {
         let args = facade::coerce_args(args.unwrap_or(Value::Null)).map_err(to_napi)?;
-        let r = self.inner.run(&command, &args, by.as_deref());
+        let r = self.inner.run(&command, &args, by.as_deref()).map(|o| o.data);
         self.done(r)
     }
 
@@ -395,7 +395,7 @@ impl Pim {
     )]
     pub fn builtin(&mut self, id: String, args: Option<Value>) -> Result<Value> {
         let args = facade::coerce_args(args.unwrap_or(Value::Null)).map_err(to_napi)?;
-        let r = self.inner.builtin(&id, &args);
+        let r = self.inner.builtin(&id, &args).map(|o| o.data);
         self.done(r)
     }
 }
@@ -490,7 +490,7 @@ impl ReadSession {
 
 impl Pim {
     fn verb(&mut self, name: &str, args: Value) -> Result<Value> {
-        let r = self.inner.verb(name, args);
+        let r = self.inner.verb(name, args).map(|o| o.data);
         self.done(r)
     }
 

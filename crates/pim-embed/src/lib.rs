@@ -10,8 +10,25 @@
 //! * [`Pim`] (in `verbs`) — the envelope mirror over `pim-app`: generic
 //!   verbs, app commands and builtins against LadybugDB stores (`ladybug:`,
 //!   `ladybug-memory:`), an `edn:` file store or read-only `offline:`
-//!   inspection,
-//!   each returning the CLI's `--json` `data` value.
+//!   inspection. Each call that executes a command returns an [`Outcome`]:
+//!   the CLI's `--json` `data` value, the human rendering the CLI prints
+//!   without `--json`, and the receipt of the command the call committed.
+//!   [`ReadSession::execute`] returns `data` only: it reads a captured view
+//!   and never commits.
+//! * [`doc`] and [`capabilities`] return `data` only (their human rendering
+//!   is dropped, as before). Neither opens a store handle, so neither has a
+//!   receipt to report; [`doc_value`] keeps the CLI's error body.
+//!
+//! Receipts. Only journal-authority LadybugDB stores issue one: `ladybug:`
+//! (through its owner) and `ladybug-memory:`. An `edn:` store and
+//! `offline:` inspection commit through pim-core's journal-less store, whose
+//! commit report carries no receipt, so [`Outcome::receipt`] is always
+//! `None` there (the capability manifest's per-backend `receipts` flag says
+//! the same). A read or a failed call returns no receipt, and
+//! [`Pim::last_command`] is cleared by it. The receipt is handed back by
+//! the call itself; this crate does not expose pim-app's thread-local
+//! receipt slot.
+//!
 //! * [`doc`] (in `doc`) — PIM EDN document operations, the mirror of
 //!   `pim --json doc ...`: strict JSON arguments, the CLI's `data`, and the
 //!   CLI's error envelope body ([`DocError`]). Store-free (files only).
@@ -57,7 +74,7 @@ mod doc;
 mod verbs;
 
 pub use doc::{DOC_OPS, DocError, DocOpts, doc, doc_value, parse_args};
-pub use verbs::{OpenOpts, Pim, ReadSession, VERBS, coerce_args};
+pub use verbs::{OpenOpts, Outcome, Pim, ReadSession, VERBS, coerce_args};
 
 /// The capability manifest (ADR 0020) for `args` = `{"require-contract"?:
 /// N, "require"?: [CAP...]}` (`null` = no requirement); a requirement this

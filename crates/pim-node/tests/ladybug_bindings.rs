@@ -78,7 +78,8 @@ fn memory_mode_is_ladybug_owned_by_the_handle() {
             "node_create",
             json!({"kind": "task", "prop-str": ["title=x"]}),
         )
-        .unwrap();
+        .unwrap()
+        .data;
     assert_eq!(v["node"]["props"]["title"], "x");
 }
 
@@ -147,6 +148,12 @@ fn persistent_clients_share_one_owner_with_their_own_identities() {
         )
         .unwrap();
     assert!(p.last_command().is_some(), "create committed a command");
+    assert_eq!(
+        created.receipt.as_ref(),
+        p.last_command(),
+        "the owner-served call returns its own receipt"
+    );
+    let created = created.data;
     assert_eq!(p.read_session().err().unwrap().code(), "unsupported");
     assert!(
         p.last_command().is_none(),
@@ -156,7 +163,7 @@ fn persistent_clients_share_one_owner_with_their_own_identities() {
     let mut q = open_pim(&store, &cwd, "rep-d", "dave", false);
     q.verb("comment", json!({"id": tid, "text": "dave was here"}))
         .unwrap();
-    let shown = p.verb("node_show", json!({"id": tid})).unwrap();
+    let shown = p.verb("node_show", json!({"id": tid})).unwrap().data;
     let text = shown.to_string();
     assert!(text.contains("dave was here"), "{shown}");
     assert!(text.contains("rep-d"), "{shown}");
