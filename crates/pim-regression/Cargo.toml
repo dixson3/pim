@@ -21,3 +21,5 @@ tempfile = { workspace = true }
 [dev-dependencies]
 # Native storage read-failure injection for the ladybug_parity target only.
 pim-ladybug = { path = "../pim-ladybug", features = ["fault-injection"] }
+# The shipped issue app for the merged-cycle and edge-replace parity cases.
+pim-document = { path = "../pim-document" }

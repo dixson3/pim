@@ -2353,6 +2353,7 @@ version = "0.1.0"
 dependencies = [
  "pim-app",
  "pim-core",
+ "pim-document",
  "pim-ladybug",
  "serde",
  "serde_json",

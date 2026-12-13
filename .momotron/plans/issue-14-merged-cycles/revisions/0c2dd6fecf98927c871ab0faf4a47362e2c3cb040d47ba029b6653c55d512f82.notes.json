@@ -1,0 +1,101 @@
+{
+ "notes": [
+  {
+   "id": "g1-r2-red-team-1",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "cycle-rule",
+   "text": "Criterion (b) defines the detection edge set as 'the edges the evaluation already reads', but on Ladybug the bulk adjacency holds rows the evaluation never consults. crates/pim-ladybug/src/repo.rs:893 and :906 select every PimNode row with n.ns = $ns, and repo.rs:992 sets n.ns on every record including skeletons (EdgeAdd folded with no Create), while Eval::outgoing/incoming use the bulk map only for ids in the visible `nodes` map (crates/pim-core/src/appspec/readiness.rs:408-425) and the reference store has no bulk read (crates/pim-core/src/read.rs:112 returns None). Graph: live A in the namespace, skeletons S1 and S2 tagged with that namespace, issue app edges A -waits-for-> S1, S1 -blocks-> S2, S2 -blocks-> A. Neither skeleton is passed to `satisfied`, so both count as live under (b). An implementation that iterates the bulk map sees S1->S2 on Ladybug and lists {A,S1,S2}; the reference store never reads S1->S2 and lists nothing. Blocked states are unaffected and no listed test covers it. Minimum fix: add to (b) 'build the detection graph from the edges returned by Eval::outgoing and Eval::incoming for the ids the evaluation calls them on; do not iterate the bulk NamespaceAdjacency map'."
+  },
+  {
+   "id": "g1-r2-red-team-2",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "cycle-rule",
+   "text": "Criterion (b) enumerates the read set as the edges of in-namespace nodes and of out-of-namespace parents, but the evaluation makes a third point read: the Children arm calls `self.incoming(&e.to)` (readiness.rs:485), which for an out-of-namespace `to` reads that node's incoming edges. The text does not say whether those edges are in the detection set, so two conforming implementations can list different cycles (for example N -waits-for-> T with C -parent-child-> T, both C and T outside the namespace, and the cycle closed through edges incident to N). Minimum fix: name this read in (b) and say its edges are included, since the evaluation reads them."
+  },
+  {
+   "id": "g1-r2-red-team-3",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "cycle-rule",
+   "text": "The test 'outside node tombstoned but unread (still listed)' is satisfiable only with specific roles, which the task does not name. `satisfied` is never called on the `to` of a Blocker or Children edge or on the `from` of a Dependency or Parent edge (readiness.rs:472-512); it is called on a Dependency `to`, a Blocker `from` and a Parent `to`. With the issue app the working shape is A -waits-for-> X, X -blocks-> A; a blocks/blocks or parent-child cycle through X reads X, drops it as tombstoned and is not listed. Construction limits from crates/pim-core/src/store.rs:857-890: the edge owner must be in the namespace passed to `apply`, and an EdgeAdd on or to a tombstoned node is refused, so add the edges before the tombstone."
+  },
+  {
+   "id": "g1-r2-red-team-4",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "cycle-rule",
+   "text": "The statement that `cycles` is 'a structural defect that admission would refuse at write' holds only when the store's blocking set equals the evaluated app's blocking types (store.rs:891 checks `blocking.contains(&edge.ty)`; store.rs:371 and :383 take the set from the spec). A store opened without a spec uses {\"blocks\"} (store.rs:274, :387), and an app whose edge type became blocking later can hold such a cycle from local writes. The module doc and the record task should state the condition instead of the unconditional claim."
+  },
+  {
+   "id": "g1-r2-red-team-5",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "edge-replace",
+   "text": "Tests (2), (3) and (4) fail before the fix only when the losing (older-stamp) EdgeAdd is folded first: the EdgeAdd arm returns early for a losing iota (merge.rs:234-237), so folding winner then loser never creates the stale entry (the probe ei004 measured stale counts (1, 0) for the two orders). The task says these must fail on the old code but does not fix the order; state that the assertions are made on the loser-then-winner fold."
+  },
+  {
+   "id": "g1-r2-red-team-6",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "backends",
+   "text": "Check (2) detects #14 on the reference store only if the crafted loser is journaled before the winner: `Store::rebuild` folds in journal replay order (store.rs:475-477), so a file written winner-first has no stale entry on either backend and the cross-backend comparison passes on unfixed code. Ladybug never had the stale entry: it deletes and recreates the EdgeTo relationship, not the edge row, on replacement (crates/pim-ladybug/src/repo.rs:1122-1140). Say that the import lists the losing EdgeAdd first."
+  },
+  {
+   "id": "g1-r2-red-team-7",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "record",
+   "text": "`uv run scripts/build-overview.py --check` fails on its own when the set of cited issues differs from issues.json (scripts/build-overview.py:165-166), and the only repair is `--record-issues`, which calls `gh api` (line 149). Rewriting the scope.md paragraph and the ADR 0001 defect list can drop the #14, #15 and #16 citations, and the task gives a failure path for `--check-issues` and the browser check but not for this case on a host without an authenticated gh. Minimum fix: tell the worker to keep the three issue links in the rewritten text (the pins then stay valid and the reader shows them as open at review until the issues are closed), or to report `--check` as failing with the reason."
+  },
+  {
+   "id": "g1-r2-review-1",
+   "role": "review",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "cycle-rule",
+   "text": "The 'tombstoned but unread' outside-node test is only constructible with specific role pairings, which the plan does not name. `satisfied()` reads the far endpoint of an outgoing Dependency edge, of an outgoing Parent edge and of an incoming Blocker edge (readiness.rs:472, 499, 510), and a node read as tombstoned is dropped under (a). The outside node X stays unread only when the in-namespace node n reaches it by an outgoing Blocker or Children edge and X returns by a Dependency, Parent or Children edge. Working shapes: with apps/compat/provenance.toml, n -supports-> X and X -derived-from-> n; with apps/compat/issue.toml, n -waits-for-> X and X -blocks-> n. A plain Dependency or Parent cycle n<->X with X tombstoned is not listed, by rule (a). Build it on a store without an app spec and with an empty blocking set, add the edges before tombstoning X (admission refuses an edge to a tombstoned node, store.rs:885-890), and write X's edge through `apply` in X's namespace (store.rs:857-863)."
+  },
+  {
+   "id": "g1-r2-review-2",
+   "role": "review",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "cycle-rule",
+   "text": "'A node whose record the evaluation has read as tombstoned or absent' depends on when detection runs. The record reads happen inside the blocker pass (`satisfied`, readiness.rs:434-459), so run detection after every blocker has been computed, or collect the reads first; detection run before the pass would treat an outside tombstoned Dependency target as unread and list a cycle that rule (a) excludes. No listed test separates the two orders, so add one (outside node tombstoned and read through a Dependency edge: not listed). A skeleton endpoint (edges folded, no create; read.rs:79-80) is absent from `nodes_in` whatever namespace its iotas carried, so treat it as an outside endpoint: dropped if `satisfied` read it as absent, live otherwise."
+  },
+  {
+   "id": "g1-r2-review-3",
+   "role": "review",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "cycle-rule",
+   "text": "The enumeration in (b) of the edges the evaluation reads names two sources (in-namespace nodes, out-of-namespace unsatisfied parents) but the code has a third: the Children arm reads `self.incoming(&e.to)` for a Children target that can be outside the namespace or absent (readiness.rs:480-482). Those edges decide one corner: n -waits-for-> X, n -blocks-> Y, Y -parent-child-> X, X -blocks-> n is a stored-direction cycle n -> Y -> X -> n whose edge Y -> X is read only by that call. The governing sentence ('detection uses only the edges the evaluation already reads') includes it; follow that sentence, and name all three sources in the module doc. No listed test depends on the choice."
+  },
+  {
+   "id": "g1-r2-review-4",
+   "role": "review",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "record",
+   "text": "The statements 'a structural defect that admission would refuse at write' and 'a subset of what admission refuses' hold relative to the blocking set of the app bound to the evaluated namespace, not absolutely. The blocking set is per-request context taken from the bound app, or {\"blocks\"} with no app (pim-core store.rs:369-389, pim-ladybug store.rs:1222-1233, pim-owner owner.rs:1278-1282), and admission checks only the source node's namespace (store.rs:857-863) while readiness applies the evaluated namespace's roles to every edge it reads. A cycle that crosses namespaces written under different blocking sets can therefore be produced by ordinary local writes, with no merge or replay. The plan already tells the documentation task to state how a cycle arises from the code; include this case in the readiness module doc, the `cycles` field doc (which today says 'only possible after a merge', readiness.rs:92-93) and the ADR text, rather than attributing every listed cycle to a merge."
+  },
+  {
+   "id": "g1-r2-review-5",
+   "role": "review",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "edge-replace",
+   "text": "`Projection` derives PartialEq over the private `edges_in` map and `from_records` never creates an empty set (merge.rs:344-357), so the removal for the old destination must delete an emptied set, as the existing Remove arm of `apply_adjacency` does (merge.rs:479-486); routing the removal through that arm satisfies tests (1), (2) and (6). Test (3) asserted through the public `edges_in` fails before the fix only in the order old destination then new destination, because the reversed order drops the losing EdgeAdd at the stamp check; use that order for the 'fails before the fix' evidence."
+  }
+ ],
+ "subject": "0c2dd6fecf98927c871ab0faf4a47362e2c3cb040d47ba029b6653c55d512f82"
+}

@@ -127,6 +127,8 @@ impl NodeRecord {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum AdjacencyChange {
     /// Live edge `from -> to` with id `id` was inserted (or replaced).
+    /// When a replacement moves the edge to a new `to`, it is preceded by a
+    /// [`AdjacencyChange::Remove`] for the old destination.
     Insert {
         /// Owning (source) node.
         from: NodeId,
@@ -149,8 +151,12 @@ pub enum AdjacencyChange {
 /// What [`reduce`] did.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Reduction {
-    /// Adjacency change to apply to the incoming-edge index, if any.
-    pub adjacency: Option<AdjacencyChange>,
+    /// Adjacency changes to apply to the incoming-edge index, in order.
+    /// Empty when the index is unchanged; one change for an insert or a
+    /// removal; a `Remove` of the old destination followed by an `Insert`
+    /// of the new one when a winning `EdgeAdd` replaces a live edge with a
+    /// different `to` (#14).
+    pub adjacency: Vec<AdjacencyChange>,
 }
 
 /// The deterministic, backend-independent reducer: fold `iota` into the
@@ -237,10 +243,21 @@ pub fn reduce(record: &mut NodeRecord, iota: &Iota, policy: &MergeTable) -> Redu
             }
             meta.edges.insert(edge.id, (stamp, true));
             match node.edges_out.binary_search_by(|e| e.id.cmp(&edge.id)) {
-                Ok(i) => node.edges_out[i] = edge.clone(),
+                Ok(i) => {
+                    let old = std::mem::replace(&mut node.edges_out[i], edge.clone());
+                    // A replacement that moves the edge leaves no entry
+                    // under the old destination (#14).
+                    if old.to != edge.to {
+                        out.adjacency.push(AdjacencyChange::Remove {
+                            from: iota.target,
+                            to: old.to,
+                            id: edge.id,
+                        });
+                    }
+                }
                 Err(i) => node.edges_out.insert(i, edge.clone()),
             }
-            out.adjacency = Some(AdjacencyChange::Insert {
+            out.adjacency.push(AdjacencyChange::Insert {
                 from: iota.target,
                 to: edge.to,
                 id: edge.id,
@@ -254,7 +271,7 @@ pub fn reduce(record: &mut NodeRecord, iota: &Iota, policy: &MergeTable) -> Redu
             meta.edges.insert(*id, (stamp, false));
             if let Ok(i) = node.edges_out.binary_search_by(|e| e.id.cmp(id)) {
                 let edge = node.edges_out.remove(i);
-                out.adjacency = Some(AdjacencyChange::Remove {
+                out.adjacency.push(AdjacencyChange::Remove {
                     from: iota.target,
                     to: edge.to,
                     id: *id,
@@ -536,7 +553,7 @@ impl Materializer for Projection {
             .records
             .entry(iota.target)
             .or_insert_with(|| NodeRecord::skeleton(iota.target, iota.ns.clone()));
-        if let Some(change) = reduce(record, iota, policy).adjacency {
+        for change in reduce(record, iota, policy).adjacency {
             self.apply_adjacency(change);
         }
     }
@@ -728,6 +745,88 @@ mod tests {
         // Replaying the stale add does not resurrect the edge.
         p.fold(&add, &policy);
         assert_eq!(p.edges_out(&a.target).count(), 0);
+    }
+
+    /// #14: an `EdgeAdd` iota for edge `id` on `from`, stamped
+    /// `(lamport, replica)`, pointing at `to`.
+    fn edge_add(lamport: u64, replica: &str, from: NodeId, to: NodeId, id: EdgeId) -> Iota {
+        iota(
+            lamport,
+            replica,
+            from,
+            Op::EdgeAdd(Edge {
+                id,
+                from,
+                to,
+                ty: "blocks".into(),
+                props: Props::new(),
+            }),
+        )
+    }
+
+    /// #14: a same-id replacement that moves an edge keeps no entry for it
+    /// under the old destination in the private index, in either fold
+    /// order, and a later remove leaves no entry under either destination.
+    #[test]
+    fn edge_replacement_moves_the_incoming_entry() {
+        let policy = MergeTable::new();
+        let (a, b, c) = (create(1, "a"), create(2, "a"), create(3, "a"));
+        let id = EdgeId::from_bytes([7; 32]);
+        let old = edge_add(4, "a", a.target, b.target, id);
+        let new = edge_add(5, "b", a.target, c.target, id);
+        let fold = |order: &[&Iota]| {
+            let mut p = Projection::new();
+            for i in [&a, &b, &c].into_iter().chain(order.iter().copied()) {
+                p.fold(i, &policy);
+            }
+            p
+        };
+        let p1 = fold(&[&old, &new]);
+        let p2 = fold(&[&new, &old]);
+        for p in [&p1, &p2] {
+            assert!(!p.edges_in.contains_key(&b.target));
+            assert_eq!(
+                p.edges_in.get(&c.target),
+                Some(&BTreeSet::from([(a.target, id)]))
+            );
+            assert_eq!(p, &Projection::from_records(p.records().cloned()));
+        }
+        assert_eq!(p1, p2);
+
+        // The reduction reports the removal, then the insertion.
+        let mut rec = NodeRecord::skeleton(a.target, Namespace::default());
+        reduce(&mut rec, &a, &policy);
+        assert_eq!(
+            reduce(&mut rec, &old, &policy).adjacency,
+            vec![AdjacencyChange::Insert {
+                from: a.target,
+                to: b.target,
+                id
+            }]
+        );
+        assert_eq!(
+            reduce(&mut rec, &new, &policy).adjacency,
+            vec![
+                AdjacencyChange::Remove {
+                    from: a.target,
+                    to: b.target,
+                    id
+                },
+                AdjacencyChange::Insert {
+                    from: a.target,
+                    to: c.target,
+                    id
+                },
+            ]
+        );
+        // A losing replay changes nothing in the index.
+        assert!(reduce(&mut rec, &old, &policy).adjacency.is_empty());
+
+        let mut p = p1;
+        p.fold(&iota(6, "a", a.target, Op::EdgeRemove { id }), &policy);
+        assert!(!p.edges_in.contains_key(&b.target));
+        assert!(!p.edges_in.contains_key(&c.target));
+        assert_eq!(p, Projection::from_records(p.records().cloned()));
     }
 
     #[test]
