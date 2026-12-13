@@ -19,7 +19,7 @@
 //! | the bound app's commands, before argument parsing | [`app_commands`] |
 //! | the retired-verb and no-such-verb answers | [`unknown_command`] |
 //! | the `--json` envelope | [`Envelope`], [`crate::Outcome::envelope`], [`error_envelope`] |
-//! | `pim doc` and its error envelope | [`doc_command`] |
+//! | `pim doc` and its error envelope | [`crate::doc_run`], [`crate::Outcome::envelope`], [`doc_error_envelope`] |
 //! | `--compress-on-close` | [`compress_on_close`] |
 //!
 //! The actor default is opt-in: no binding reads the environment for its
@@ -115,16 +115,6 @@ pub fn unknown_command(
 /// The error envelope the CLI prints for `err`.
 pub fn error_envelope(err: &Error) -> Envelope {
     Envelope::from_error(err)
-}
-
-/// `pim doc` as the CLI runs it: the envelope it prints with `--json`
-/// (success, or the document error envelope) and the text it prints
-/// without (the human rendering, or the error message).
-pub fn doc_command(args: &DocArgs, global: &GlobalArgs, cwd: &Path) -> (Envelope, String) {
-    match crate::ops::doc_run(args, global, cwd) {
-        Ok(out) => (Envelope::success(out.data), out.human),
-        Err(err) => (doc_error_envelope(&err), err.to_string()),
-    }
 }
 
 /// `--compress-on-close`: compress the `edn:` store `global` resolves to

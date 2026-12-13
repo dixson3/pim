@@ -263,7 +263,7 @@ Each row names the one function that the CLI command and the binding entry call.
 | `app import`, `export`, `list`, `unbind` | `Pim::app` | none |
 | `namespace list` | `Pim::namespaces` | `Pim::verb("namespace_list")` |
 | `namespace create`, `default` | `Pim::namespaces` | none |
-| `compress` | `Pim::compress_with` | `Pim::compress` (Node and Python `compress`) |
+| `compress` | `compress_run(args, global, cwd)`. With a path it does not resolve the store. | `Pim::compress`, which calls `Pim::compress_with` with the handle's locator (Node and Python `compress`) |
 | `prime` | `prime(args, global, cwd, version)` | none |
 | `ref add`, `list` | `Pim::refs` | `Pim::verb("ref_add")`, `Pim::verb("ref_list")` (read sessions for list) |
 | `ref rm` | `Pim::refs` | none |
@@ -293,7 +293,7 @@ Left out of the table:
 
 A front end opens its handle with `Pim::open_global(global, cwd, create)`. `open_global` resolves the store immediately but does not open it. The first call opens it, in the mode that call needs. The CLI does the same: it opens a store once per command.
 
-- **Open modes:** an `edn:` store is opened for each call. Reads take a shared file lock, `init` opens in create mode, and every other write takes the exclusive lock. Other stores keep one context.
+- **Open modes:** an `edn:` store is opened for each call. Reads take a shared file lock and writes take the exclusive lock. `init`, `app import`, `namespace create` and `namespace default` open in create mode, which creates a missing store. Other stores keep one context.
 - **App commands:** `Pim::app_commands` keeps the bound app's definition on the handle, so the next app command opens an `edn:` store once.
 - **Compress-on-close:** an `open_global` handle checks `--compress-on-close` but does not compress. The front end compresses, once per command. A `Pim::open` handle compresses after each successful call.
 

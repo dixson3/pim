@@ -186,7 +186,8 @@ fn run(command: &Command, global: &GlobalArgs) -> pim_core::Result<Outcome> {
         }
         Command::App(args) => Outcome::of(handle(global)?.app(&args.command)),
         Command::Namespace(args) => Outcome::of(handle(global)?.namespaces(&args.command)),
-        Command::Compress(args) => Outcome::of(handle(global)?.compress_with(args.clone())),
+        // No handle: with a path, `pim compress` does not resolve the store.
+        Command::Compress(args) => Outcome::of(pim_embed::compress_run(args, global, &cwd()?)),
         Command::Prime(args) => Outcome::of(pim_embed::prime(args, global, &cwd()?, VERSION)),
         Command::Ref(args) => Outcome::of(handle(global)?.refs(&args.command)),
         Command::Owner(_) => Err(pim_core::Error::Internal(

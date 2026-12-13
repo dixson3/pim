@@ -18,8 +18,8 @@ mod verbs;
 
 pub use doc::{DOC_OPS, DocError, DocOpts, doc, doc_value, parse_args};
 pub use ops::{
-    InitCommit, app_open_mode, capabilities_run, doc_run, graph_export, graph_fork, graph_import,
-    namespace_open_mode, prime, status,
+    InitCommit, app_open_mode, capabilities_run, compress_run, doc_run, graph_export, graph_fork,
+    graph_import, namespace_open_mode, prime, status,
 };
 pub use verbs::{OpenOpts, Outcome, Pim, ReadSession, VERBS, coerce_args};
 
