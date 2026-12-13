@@ -7,7 +7,7 @@ Momotron and other consumers drive PIM through the CLI or the Python binding. Th
 - `format` (`pim-capabilities`).
 - `contract`: `name` (`pim-plan-contract`), `version` and `compatible`.
 - `build`: `pim_version`, `schema_version`, `source_revision` (the Git commit the build came from), `source_dirty` (the working tree differed from that commit; false when packaging sets `PIM_SOURCE_REVISION`) and `native` (the owner and engine identity).
-- `backends`: `edn`, `ladybug`, `ladybug-memory` and `offline`. Each entry has `uri`, `writable`, `owner` and `runs`. The backend list is part of the contract, so removing a backend needs a new contract version.
+- `backends`: `edn`, `ladybug`, `ladybug-memory` and `offline`. Each entry has `uri`, `writable`, `owner` and `runs`. The backend list is part of the contract, so removing a backend needs a new contract version. The list is what a full build serves; a build without the LadybugDB engine omits the Ladybug backends under the same version ([amendment](#amendment-2026-12-13-builds-without-the-ladybugdb-engine-issue-91)).
 - `apps`: the current hash of each shipped app and its historical hashes.
 - `capabilities`: entries for `graph_mount`, `invoke`, `run_outcomes`, `run_cancel`, `repeat_rounds`, `guarded_close`, `attempt_identity`, `export_restore` and `offline_inspection`. Each entry has a `version` and its ADR, and may carry descriptive fields such as `operations`, `errors` and `outcomes`.
 - `sha256` over the canonical JSON of the rest.
@@ -77,3 +77,15 @@ ADR 0021 adds a backend and two fields to the manifest. These additions shipped 
 An `edn:` store has no command receipt and no request-identity replay. Idempotency recorded in graph state is unaffected: attempt identity and invocation keys work as on other backends. Importing a Ladybug export into a fresh `edn:` destination assigns a new store identity. Importing an EDN archive preserves its identity by default and accepts `--fork` for a new identity.
 
 `compress` joins `batch` as a reserved generic verb name: an app that defines a command with either name is refused when it is imported or bound. No shipped or historical app defines one. Python and Node also expose batch, compression and the EDN options. `capabilities.export_restore.backends` and `capabilities.offline_inspection.backends` list the persistent source backends. `owner_reconcile_backends` in the export/restore entry identifies Ladybug as the backend with owner takeover. [Capabilities](../../crates/pim-app/src/capabilities.rs) · [Backend test](../../crates/pim-cli/tests/capabilities_cli.rs)
+
+## Amendment (2026-12-13): builds without the LadybugDB engine (issue #91)
+
+The backend list in `backends` is what a full build serves. A build compiled without the engine (`pim-embed` with `default-features = false`, ADR 0010) serves contract version 3 with `compatible: [3]`, the same as a full build, and omits the Ladybug backends:
+
+- `backends` has `edn` and `offline` only; `ladybug` and `ladybug-memory` are absent.
+- `capabilities.export_restore.backends` and `capabilities.offline_inspection.backends` list only `edn`. `owner_reconcile_backends` is empty, `owner reconcile` is not among the operations, and `stopped store directory` is not among the offline sources.
+- `build.native` is `null`.
+
+Every manifest now carries `build.features`, with `ladybug` true in a full build and false in a build without the engine. A consumer checks `backends` for the backend it needs instead of assuming the full list, and reads `build.features.ladybug` to learn which build it has. The CLI and both bindings are full builds.
+
+Adding `build.features` changed the manifest digest of a full build. Built at one fixed source revision, the full build's manifest differs from the one before this change only in `build.features` and `sha256`. [Capabilities](../../crates/pim-app/src/capabilities.rs) · [Manifest test without the engine](../../crates/pim-app/tests/no_engine.rs)
