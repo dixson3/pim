@@ -30,7 +30,9 @@ use crate::store::{self, OpenMode, Opened, StoreHandle, StoreLocator, with_store
 pub struct Context {
     /// Store, namespace and app selection (the global options).
     pub locator: StoreLocator,
-    /// Working directory (discovery, relative paths, gate commands).
+    /// Working directory (discovery, relative paths). Gate commands do not
+    /// use it: they run in the `gate.resolve` `cwd` argument when given,
+    /// otherwise in the process's working directory.
     pub cwd: PathBuf,
     /// Default actor when a verb gets no `by` (never read from the env here).
     pub actor: Option<String>,
@@ -93,8 +95,9 @@ impl Context {
     /// Wrap a private in-memory store (plan P2): the same verb, command and
     /// builtin dispatch as an opened LadybugDB store, over
     /// [`Opened::Memory`]. Nothing is discovered or read from disk: the
-    /// locator's `store` is ignored, `cwd` is only what gate commands see,
-    /// and the replica is the store's own.
+    /// locator's `store` is ignored, `cwd` only resolves relative paths,
+    /// and the replica is the store's own. Gate commands follow the
+    /// locator's [`crate::GateCommandPolicy`] (default: refuse).
     pub fn in_memory(
         store: pim_core::Store<pim_core::MemoryJournal>,
         locator: &StoreLocator,

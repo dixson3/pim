@@ -419,6 +419,8 @@ pub fn doc(op: &str, args: Value, opts: DocOpts) -> Result<Value, DocError> {
         owner: None,
         sidecar_log: false,
         compress_on_close: false,
+        // No document operation runs a gate command.
+        gate_commands: pim_app::GateCommandPolicy::Refuse,
     };
     let cwd = base.unwrap_or(here);
     match crate::ops::doc_run(&parsed, &global, &cwd) {

@@ -211,6 +211,25 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 `OpenOpts::owner` and `OpenOpts::owner_dir` are Rust-only: the Node and Python option objects cannot set them.
 
+### Gate commands
+
+A gate can hold `command` conditions, which `gate.resolve` executes. Whoever opens a handle decides whether the handle executes them, through the `GateCommandPolicy` in the store locator (`StoreLocator::gate_commands`). The policy has three states:
+
+| Policy | Who runs a gate command |
+| :-- | :-- |
+| `Refuse` (the default) | nobody: no process is spawned |
+| `Shell` | `sh -c` (`cmd /C` on Windows), as the `pim` CLI does |
+| `Runner` | the `CommandRunner` the embedder supplies |
+
+`OpenOpts::gate_commands = true` selects `Shell`, and `OpenOpts::gate_runner` (Rust only) selects `Runner`. When both are set, the supplied runner is used. A supplied runner receives each command, and the `cwd` argument of `gate.resolve`, through `CommandRunner::run_in`. Its outcome resolves the condition exactly as the shell's would. The default applies to every handle that does not choose a policy: `Pim::open` with default options, `Pim::open_global` with a `GlobalArgs` that sets none, `Context::from_handle` and `Context::in_memory`. Before this policy existed, each of these executed gate commands. The CLI sets `Shell`, so `pim resolve` behaves as before.
+
+On a refusing handle, `gate.resolve` behaves as follows:
+
+- With `run`, the call fails with code `unsupported` when at least one command condition would run. It writes nothing, and the gate stays unchanged. `details.reason` is `gate_command_refused`, `details.gate` is the gate's id and `details.commands` lists each such condition as `{condition, command, cwd}`. `cwd` is the directory the command would have used: the `cwd` argument when given, otherwise the process's working directory (`OpenOpts::cwd` does not apply to gate commands). When no command condition would run, the call proceeds as under any policy.
+- Without `run`, on a gate whose only open conditions are commands, the call does not fail. It re-checks the gate instead, so a timer can still close it, and adds `commands_not_run` to the data, with the same entries.
+
+Unknown gates and conditions, a node that is not a gate, a resolved gate and a non-command `condition` are reported as before, ahead of any refusal. Reporting a condition by hand and `gate.show` do not depend on the policy. A document `Instance` builds its locator from the default and so refuses; no document operation runs a gate command today.
+
 ### EDN read sessions
 
 `Pim::read_session` captures one view of an `edn:` store. A `ReadSession` answers a fixed set of read queries from that capture and never sees later writes. The queries are `node_show`, `node_list`, `ref_list`, `ref_show`, `graph_mounts`, `guard_show`, `readiness`, `rounds`, `invocations`, `run_ready` and `run_show`. `cursor` identifies the capture (store id, head and sequence):

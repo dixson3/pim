@@ -122,6 +122,9 @@ pub struct OpenOptions {
     pub create: Option<bool>,
     pub sidecar_log: Option<bool>,
     pub compress_on_close: Option<bool>,
+    /// Allow `gate.resolve` to execute gate command conditions with the
+    /// shell. Default `false`: gate commands are refused.
+    pub gate_commands: Option<bool>,
 }
 
 impl From<OpenOptions> for OpenOpts {
@@ -134,6 +137,8 @@ impl From<OpenOptions> for OpenOpts {
             create: o.create.unwrap_or(false),
             sidecar_log: o.sidecar_log.unwrap_or(false),
             compress_on_close: o.compress_on_close.unwrap_or(false),
+            gate_commands: o.gate_commands.unwrap_or(false),
+            gate_runner: None,
             owner_dir: None,
             owner: None,
         }

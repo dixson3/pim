@@ -18,6 +18,8 @@ fn open(store: &str, ns: &str, create: bool) -> Pim {
         Some(OpenOptions {
             actor: Some("agent".into()),
             create: Some(create),
+            // `app_verbs_gate_resolve_run_switch` runs a gate command.
+            gate_commands: Some(true),
             ..Default::default()
         }),
     )

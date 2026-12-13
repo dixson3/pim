@@ -119,6 +119,10 @@ impl Envelope {
 /// `details` member naming the contract reason of a refusal.
 pub const CONTRACT_CODE: &str = "contract_code";
 
+/// `details.reason` of a gate command refused by the handle's policy
+/// ([`Error::GateCommandRefused`]).
+pub const GATE_COMMAND_REFUSED: &str = "gate_command_refused";
+
 /// Structured `details` of a core error.
 ///
 /// * a command outcome (`command_rejected`, `authority_outcome_unknown`,
@@ -133,6 +137,10 @@ pub const CONTRACT_CODE: &str = "contract_code";
 /// * a refusal under a consumer contract ([`Error::Contract`]; the attempt
 ///   contract of ADR 0020): `{"contract_code": <reason>}` added to the
 ///   details of the refusal it tags.
+/// * a refused gate command ([`Error::GateCommandRefused`], code
+///   `unsupported`): `{"reason": "gate_command_refused", "gate": <full hex
+///   id>, "commands": [{"condition", "command", "cwd"}, ...]}`, one entry
+///   per command condition that would have run.
 /// * anything else: empty.
 pub fn error_details(err: &Error) -> Map<String, Value> {
     let mut m = Map::new();
@@ -154,6 +162,14 @@ pub fn error_details(err: &Error) -> Map<String, Value> {
         Error::NotCurrent { journal, applied } => {
             m.insert("journal_head".into(), Value::from(*journal));
             m.insert("applied_head".into(), Value::from(*applied));
+        }
+        Error::GateCommandRefused(r) => {
+            m.insert("reason".into(), Value::from(GATE_COMMAND_REFUSED));
+            m.insert("gate".into(), Value::from(r.gate.to_hex()));
+            m.insert(
+                "commands".into(),
+                serde_json::to_value(&r.commands).unwrap_or(Value::Null),
+            );
         }
         _ => {}
     }

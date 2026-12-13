@@ -94,6 +94,25 @@ pub enum Error {
         contract_code: &'static str,
         error: Box<Error>,
     },
+
+    /// A request to run gate commands that the handle's gate-command
+    /// policy refuses: nothing was spawned and nothing was written. The
+    /// refusal names the gate and every command condition that would have
+    /// run, with its command text and working directory, so a harness can
+    /// route it to a human or to its own executor. Envelope code
+    /// `unsupported` (exit 1) with `details.reason = gate_command_refused`.
+    #[error("{}", describe_refusal(.0))]
+    GateCommandRefused(Box<crate::gate::CommandRefusal>),
+}
+
+fn describe_refusal(r: &crate::gate::CommandRefusal) -> String {
+    let names: Vec<&str> = r.commands.iter().map(|c| c.condition.as_str()).collect();
+    format!(
+        "unsupported: gate command execution is not allowed on this handle: gate {} would run \
+         command condition(s) {}",
+        r.gate.short(),
+        names.join(", ")
+    )
 }
 
 fn describe_outcome(o: &crate::authority::CommandOutcome) -> String {
@@ -142,6 +161,7 @@ impl Error {
             Error::NotCurrent { .. } => "not_current",
             Error::StoreRefused { code, .. } => code,
             Error::Contract { error, .. } => error.code(),
+            Error::GateCommandRefused(_) => "unsupported",
         }
     }
 
@@ -185,6 +205,15 @@ impl Error {
         }
     }
 
+    /// The refused gate commands, if this is an [`Error::GateCommandRefused`].
+    pub fn gate_command_refusal(&self) -> Option<&crate::gate::CommandRefusal> {
+        match self {
+            Error::GateCommandRefused(r) => Some(r),
+            Error::Contract { error, .. } => error.gate_command_refusal(),
+            _ => None,
+        }
+    }
+
     /// Process exit code for this error.
     pub fn exit_code(&self) -> i32 {
         match self {
@@ -200,6 +229,7 @@ impl Error {
             | Error::Wal(_)
             | Error::Internal(_)
             | Error::StoreRefused { .. }
+            | Error::GateCommandRefused(_)
             | Error::Unsupported(_) => 1,
             Error::CommandOutcome(o) => match o.as_ref() {
                 crate::authority::CommandOutcome::Rejected { .. } => 4,
@@ -279,6 +309,14 @@ mod tests {
                     message: "x".into(),
                 },
                 "rebuild_required",
+                1,
+            ),
+            (
+                Error::GateCommandRefused(Box::new(crate::gate::CommandRefusal {
+                    gate: crate::NodeId::ZERO,
+                    commands: Vec::new(),
+                })),
+                "unsupported",
                 1,
             ),
         ];
