@@ -179,6 +179,27 @@ export declare class Pim {
   /** `run invocations OWNER`: the owner's invocations (Python `invocations`). */
   invocations(owner: string, opts?: { ownerNamespace?: string }): any
   /**
+   * `pim app import FILE [--name N]`: `{file, name?, by?}`, `file`
+   * relative to `cwd`. Unlike the CLI, the handle does not create a
+   * missing store here: open it with `create` for a new one.
+   */
+  appImport(args: { file: string, name?: string, by?: string }): any
+  /** `pim app export APP [-o OUTPUT]`: `{app, output?}`. */
+  appExport(args: { app: string, output?: string }): any
+  /** `pim app list`. */
+  appList(): any
+  /** `pim app unbind NS`: `{ns, by?}`. */
+  appUnbind(args: { ns: string, by?: string }): any
+  /** `pim namespace create NS`: `{ns, by?}`. */
+  namespaceCreate(args: { ns: string, by?: string }): any
+  /**
+   * `pim namespace default [NS]`: `{ns?, by?}`; without `ns`, report
+   * the default.
+   */
+  namespaceDefault(args?: { ns?: string, by?: string }): any
+  /** `pim ref rm NODE REFERENCE`: `{node, reference, by?}`. */
+  refRm(args: { node: string, reference: string, by?: string }): any
+  /**
    * `run caller RUN`: the run's invocation binding (`binding` is `null`
    * for a run started without one; Python `invocation_caller`).
    */
@@ -264,6 +285,26 @@ export declare function capabilities(args?: Record<string, unknown>): any
 export declare function doc(op: 'validate' | 'instantiate' | 'show' | 'ready' | 'claim' | 'close' | 'reopen' | 'set' | 'update' | 'edit' | 'export' | 'format' | 'freeze' | 'restore' | 'app-compile' | 'app-export' | 'run-start' | 'run-ready' | 'run-show' | 'run-claim' | 'run-complete' | 'run-fail', args?: Record<string, unknown>, opts?: { actor?: string, replica?: string, cwd?: string }): any
 
 /**
+ * `pim graph export FILE_DSN`: write the store `opts` selects to the new
+ * EDN file `fileDsn` (`file:PATH`, relative to `cwd`; an existing file is
+ * refused as `conflict`). Errors throw an `Error` carrying `code`,
+ * `details` and `exitCode`.
+ */
+export declare function graphExport(fileDsn: string, opts?: { store?: string, namespace?: string, app?: string, replica?: string, raw?: boolean, actor?: string, cwd?: string }): any
+
+/**
+ * `pim graph import --fork FILE_DSN`: the same graph state in the store
+ * `opts` selects, under a fresh store identity.
+ */
+export declare function graphFork(fileDsn: string, opts?: { store?: string, namespace?: string, app?: string, replica?: string, raw?: boolean, actor?: string, cwd?: string }): any
+
+/**
+ * `pim graph import FILE_DSN`: restore the EDN archive `fileDsn` to the
+ * store `opts` selects, preserving its identity and command chain.
+ */
+export declare function graphImport(fileDsn: string, opts?: { store?: string, namespace?: string, app?: string, replica?: string, raw?: boolean, actor?: string, cwd?: string }): any
+
+/**
  * This binding build's identity: the linked native engine, the owner
  * identity it requires, its native library path and SHA-256, the bundled
  * owner's verification outcome and the supported owner platforms.
@@ -287,9 +328,23 @@ export interface OpenOptions {
 }
 
 /**
+ * `pim prime`: the agent primer for the store `opts` selects (`version`
+ * is this package's version, as for [`status`]). Errors throw an `Error`
+ * carrying `code`, `details` and `exitCode`.
+ */
+export declare function prime(opts?: { store?: string, namespace?: string, app?: string, replica?: string, raw?: boolean, actor?: string, cwd?: string }): any
+
+/**
  * The digest pim records for a submitted result (ADR 0020): `kind`
  * `"complete"` (with `outputs` / `result`) or `"fail"` (with `reason`).
  * Pass it as `resultSha256` to have pim refuse a submission that does not
  * match (Python `result_digest`). `outputs` must be an object or `null`.
  */
 export declare function resultDigest(kind: 'complete' | 'fail', outputs?: Record<string, unknown> | null, result?: unknown, reason?: string | null): string
+
+/**
+ * `pim status`: `{version, schema_version}`. `version` is this package's
+ * version (`@dixson3/pim-node`'s `package.json` version, which is the
+ * crate version it is built from). Reads no store.
+ */
+export declare function status(): { version: string, schema_version: number }

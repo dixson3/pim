@@ -653,6 +653,61 @@ impl Pim {
         self.run_process(prepared)
     }
 
+    /// `pim app import FILE [--name N]`: `{file, name?, by?}`, `file`
+    /// relative to `cwd`. Unlike the CLI, the handle does not create a
+    /// missing store here: open it with `create` for a new one.
+    #[napi(ts_args_type = "args: { file: string, name?: string, by?: string }")]
+    pub fn app_import(&mut self, args: Value) -> Result<Value> {
+        let r = self.inner.app_import(args).map(|o| o.data);
+        self.done(r)
+    }
+
+    /// `pim app export APP [-o OUTPUT]`: `{app, output?}`.
+    #[napi(ts_args_type = "args: { app: string, output?: string }")]
+    pub fn app_export(&mut self, args: Value) -> Result<Value> {
+        let r = self.inner.app_export(args).map(|o| o.data);
+        self.done(r)
+    }
+
+    /// `pim app list`.
+    #[napi]
+    pub fn app_list(&mut self) -> Result<Value> {
+        let r = self.inner.app_list(Value::Null).map(|o| o.data);
+        self.done(r)
+    }
+
+    /// `pim app unbind NS`: `{ns, by?}`.
+    #[napi(ts_args_type = "args: { ns: string, by?: string }")]
+    pub fn app_unbind(&mut self, args: Value) -> Result<Value> {
+        let r = self.inner.app_unbind(args).map(|o| o.data);
+        self.done(r)
+    }
+
+    /// `pim namespace create NS`: `{ns, by?}`.
+    #[napi(ts_args_type = "args: { ns: string, by?: string }")]
+    pub fn namespace_create(&mut self, args: Value) -> Result<Value> {
+        let r = self.inner.namespace_create(args).map(|o| o.data);
+        self.done(r)
+    }
+
+    /// `pim namespace default [NS]`: `{ns?, by?}`; without `ns`, report
+    /// the default.
+    #[napi(ts_args_type = "args?: { ns?: string, by?: string }")]
+    pub fn namespace_default(&mut self, args: Option<Value>) -> Result<Value> {
+        let r = self
+            .inner
+            .namespace_default(args.unwrap_or(Value::Null))
+            .map(|o| o.data);
+        self.done(r)
+    }
+
+    /// `pim ref rm NODE REFERENCE`: `{node, reference, by?}`.
+    #[napi(ts_args_type = "args: { node: string, reference: string, by?: string }")]
+    pub fn ref_rm(&mut self, args: Value) -> Result<Value> {
+        let r = self.inner.ref_rm(args).map(|o| o.data);
+        self.done(r)
+    }
+
     /// `run caller RUN`: the run's invocation binding (`binding` is `null`
     /// for a run started without one; Python `invocation_caller`).
     #[napi]
@@ -663,7 +718,10 @@ impl Pim {
 
 /// The arguments of the bound app's `run` command for `op` on `target`.
 fn run_op_args(op: &str, target: String) -> BTreeMap<String, String> {
-    BTreeMap::from([("op".to_owned(), op.to_owned()), ("target".to_owned(), target)])
+    BTreeMap::from([
+        ("op".to_owned(), op.to_owned()),
+        ("target".to_owned(), target),
+    ])
 }
 
 /// The options object of a process helper. `null` or absent is `{}`; a key
@@ -954,6 +1012,69 @@ pub fn doc(env: Env, op: String, args: Option<Value>, opts: Option<Value>) -> Re
 #[napi(ts_return_type = "any")]
 pub fn native_identity() -> Value {
     facade::bundle::native_identity(None)
+}
+
+/// `pim status`: `{version, schema_version}`. `version` is this package's
+/// version (`@dixson3/pim-node`'s `package.json` version, which is the
+/// crate version it is built from). Reads no store.
+#[napi(ts_return_type = "{ version: string, schema_version: number }")]
+pub fn status() -> Value {
+    facade::status(env!("CARGO_PKG_VERSION")).data
+}
+
+/// `pim prime`: the agent primer for the store `opts` selects (`version`
+/// is this package's version, as for [`status`]). Errors throw an `Error`
+/// carrying `code`, `details` and `exitCode`.
+#[napi(
+    ts_args_type = "opts?: { store?: string, namespace?: string, app?: string, replica?: string, raw?: boolean, actor?: string, cwd?: string }",
+    ts_return_type = "any"
+)]
+pub fn prime(env: Env, opts: Option<Value>) -> Result<Value> {
+    facade::prime_value(
+        Value::Null,
+        opts.unwrap_or(Value::Null),
+        env!("CARGO_PKG_VERSION"),
+    )
+    .map(|o| o.data)
+    .map_err(|e| throw_doc(&env, DocError::from(e)))
+}
+
+/// `pim graph export FILE_DSN`: write the store `opts` selects to the new
+/// EDN file `fileDsn` (`file:PATH`, relative to `cwd`; an existing file is
+/// refused as `conflict`). Errors throw an `Error` carrying `code`,
+/// `details` and `exitCode`.
+#[napi(
+    ts_args_type = "fileDsn: string, opts?: { store?: string, namespace?: string, app?: string, replica?: string, raw?: boolean, actor?: string, cwd?: string }",
+    ts_return_type = "any"
+)]
+pub fn graph_export(env: Env, file_dsn: String, opts: Option<Value>) -> Result<Value> {
+    facade::graph_export_value(&file_dsn, opts.unwrap_or(Value::Null))
+        .map(|o| o.data)
+        .map_err(|e| throw_doc(&env, DocError::from(e)))
+}
+
+/// `pim graph import FILE_DSN`: restore the EDN archive `fileDsn` to the
+/// store `opts` selects, preserving its identity and command chain.
+#[napi(
+    ts_args_type = "fileDsn: string, opts?: { store?: string, namespace?: string, app?: string, replica?: string, raw?: boolean, actor?: string, cwd?: string }",
+    ts_return_type = "any"
+)]
+pub fn graph_import(env: Env, file_dsn: String, opts: Option<Value>) -> Result<Value> {
+    facade::graph_import_value(&file_dsn, opts.unwrap_or(Value::Null))
+        .map(|o| o.data)
+        .map_err(|e| throw_doc(&env, DocError::from(e)))
+}
+
+/// `pim graph import --fork FILE_DSN`: the same graph state in the store
+/// `opts` selects, under a fresh store identity.
+#[napi(
+    ts_args_type = "fileDsn: string, opts?: { store?: string, namespace?: string, app?: string, replica?: string, raw?: boolean, actor?: string, cwd?: string }",
+    ts_return_type = "any"
+)]
+pub fn graph_fork(env: Env, file_dsn: String, opts: Option<Value>) -> Result<Value> {
+    facade::graph_fork_value(&file_dsn, opts.unwrap_or(Value::Null))
+        .map(|o| o.data)
+        .map_err(|e| throw_doc(&env, DocError::from(e)))
 }
 
 /// The digest pim records for a submitted result (ADR 0020): `kind`

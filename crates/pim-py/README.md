@@ -89,8 +89,17 @@ call; errors raise `pim.PimError(code, message)`.
   absent = false (unless a row default pins it).
 - The handle re-resolves namespace and app per call, so `init` / `app_bind` on an open handle take
   effect on the next call.
-- CLI-only, no method: `prime`, `status`, `app import` / `export` /
-  `list` / `unbind`, `namespace create` / `default`, `ref rm`.
+- **Store and app administration** on the handle: `app_import`, `app_export`, `app_list`,
+  `app_unbind`, `namespace_create`, `namespace_default` and `ref_rm`, taking the CLI's argument
+  names as a dict or keyword arguments (`app_import(file="app.toml")`). The CLI creates a missing
+  store for `app import` and `namespace create` / `default`; open the handle with `create=True`
+  instead.
+- **Module functions** that open the store themselves: `status()`, `prime(...)`,
+  `graph_export(file_dsn, ...)`, `graph_import(file_dsn, ...)` and `graph_fork(file_dsn, ...)`,
+  with the CLI's global options as keywords (`store`, `namespace`, `app`, `replica`, `raw`,
+  `actor`, `cwd`). A `ladybug:` store starts the bundled owner as `Pim` does. `status` and `prime`
+  report this package's version. Failures raise `PimError`.
+- CLI-only, no method: the `owner` subcommands.
 
 ## Reading one committed EDN view
 

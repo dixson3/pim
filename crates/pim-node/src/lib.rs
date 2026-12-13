@@ -47,5 +47,6 @@ mod binding;
 
 #[cfg(feature = "napi")]
 pub use binding::{
-    OpenOptions, Pim, PimStore, capabilities, doc, native_identity, result_digest,
+    OpenOptions, Pim, PimStore, capabilities, doc, graph_export, graph_fork, graph_import,
+    native_identity, prime, result_digest, status,
 };

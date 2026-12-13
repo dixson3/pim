@@ -11,12 +11,16 @@ use serde_json::{Map, Value, json};
 pub mod args;
 pub mod bundle;
 mod doc;
+mod entries;
 pub mod front;
 mod ops;
 pub mod owner;
 mod verbs;
 
 pub use doc::{DOC_OPS, DocError, DocOpts, doc, doc_value, parse_args};
+pub use entries::{
+    GlobalOpts, global_args, graph_export_value, graph_fork_value, graph_import_value, prime_value,
+};
 pub use ops::{
     InitCommit, app_open_mode, capabilities_run, compress_run, doc_run, graph_export, graph_fork,
     graph_import, namespace_open_mode, prime, status,

@@ -89,8 +89,18 @@ Every method returns the `data` object `pim --json` prints for the same call, an
   success.
 - The handle re-resolves namespace and app per call, so `init` / `appBind` on an open handle
   take effect on the next call. `storeUri` is the envelope `store` field.
-- CLI-only, no method: `prime`, `status`, `app import` / `export` /
-  `list` / `unbind`, `namespace create` / `default`, `ref rm`.
+- **Store and app administration** on the handle: `appImport({ file, name?, by? })`,
+  `appExport({ app, output? })`, `appList()`, `appUnbind({ ns, by? })`,
+  `namespaceCreate({ ns, by? })`, `namespaceDefault({ ns?, by? }?)` and
+  `refRm({ node, reference, by? })`, with the CLI's argument names. The CLI creates a missing
+  store for `app import` and `namespace create` / `default`; open the handle with `create` instead.
+- **Module functions** that open the store themselves: `status()`, `prime(opts?)`,
+  `graphExport(fileDsn, opts?)`, `graphImport(fileDsn, opts?)` and `graphFork(fileDsn, opts?)`.
+  `opts` is the CLI's global options by flag name plus `cwd`:
+  `{ store?, namespace?, app?, replica?, raw?, actor?, cwd? }`; a `ladybug:` store starts the
+  bundled owner as `Pim.open` does. `status` and `prime` report this package's version. A
+  failure throws an `Error` carrying `code`, `details` and `exitCode`, as `doc` does.
+- CLI-only, no method: the `owner` subcommands.
 
 ## Repeatable reads from an EDN store
 

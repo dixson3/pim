@@ -106,6 +106,28 @@ impl OpenOpts {
     }
 }
 
+/// Give `locator` the bundled, verified owner when it resolves to a
+/// `ladybug:` store `uri` and names no owner, as [`Pim::open`] does. An
+/// explicit `--store` with no usable bundle is an error; an implicit
+/// (discovered) Ladybug store can still use an already-running owner when a
+/// development binding has no verified bundle to launch. Any other store is
+/// left without an owner, so an `edn:` call never looks for one.
+pub(crate) fn attach_bundled_owner(
+    locator: &mut StoreLocator,
+    uri: &StoreUri,
+    owner_dir: Option<&Path>,
+) -> Result<()> {
+    if matches!(uri, StoreUri::Ladybug(_)) && locator.owner.is_none() {
+        let owner = crate::bundle::owner_command(owner_dir);
+        locator.owner = if locator.store.is_none() {
+            owner.ok()
+        } else {
+            Some(owner?)
+        };
+    }
+    Ok(())
+}
+
 /// Coerce a JSON object of `string | boolean` values into the plain-data
 /// argument map app commands and builtins take: booleans become
 /// `"true"` / `"false"`, `null` (the whole object) is the empty map. Any
@@ -147,7 +169,7 @@ pub(crate) fn no_args(value: Value) -> Result<()> {
     }
 }
 
-fn absolutize(path: &Path, base: &Path) -> PathBuf {
+pub(crate) fn absolutize(path: &Path, base: &Path) -> PathBuf {
     if path.is_absolute() {
         path.to_path_buf()
     } else {
@@ -390,16 +412,7 @@ impl Pim {
         // concurrent config or directory change cannot switch backends at open.
         let local = store::find_local_config(&cwd)?;
         let (uri, source) = store::resolve_uri(&locator, &cwd, local.as_ref())?;
-        if matches!(uri, StoreUri::Ladybug(_)) && locator.owner.is_none() {
-            let owner = crate::bundle::owner_command(owner_dir);
-            // An implicit Ladybug store can also use an already-running owner
-            // when a development binding has no verified bundle to launch.
-            locator.owner = if locator.store.is_none() {
-                owner.ok()
-            } else {
-                Some(owner?)
-            };
-        }
+        attach_bundled_owner(&mut locator, &uri, owner_dir)?;
         let mut pim = Pim {
             retained: None,
             locator,

@@ -245,12 +245,12 @@ Each row names the one function that the CLI command and the binding entry call.
 
 | CLI command | pim-embed function | Binding entry |
 | :-- | :-- | :-- |
-| `status` | `status(version)` | none |
+| `status` | `status(version)` | `status` with the binding's package version (Node and Python `status`) |
 | `capabilities` | `capabilities_run` | `capabilities` (Node `capabilities`, Python `capabilities`) |
 | `init` | `Pim::init_with` with `InitCommit::Steps` | `Pim::init`, which calls `Pim::init_with` with `InitCommit::OneCommand` (Node and Python `init`) |
-| `graph export` | `graph_export` | none |
-| `graph import` | `graph_import` | none |
-| `graph import --fork` | `graph_fork` | none |
+| `graph export` | `graph_export` | `graph_export_value` (Node `graphExport`, Python `graph_export`) |
+| `graph import` | `graph_import` | `graph_import_value` (Node `graphImport`, Python `graph_import`) |
+| `graph import --fork` | `graph_fork` | `graph_fork_value` (Node `graphFork`, Python `graph_fork`) |
 | `graph mount` | `Pim::mount` | `Pim::verb("graph_mount")` (Node `graphMount`, Python `graph_mount`) |
 | `graph mounts` | `Pim::mounts` | `Pim::verb("graph_mounts")` (Node `graphMounts`, Python `graph_mounts`; read sessions) |
 | `node create`, `show`, `update`, `close`, `reopen`, `rm`, `list` | `Pim::node` | `Pim::verb("node_*")` (Node `nodeCreate` ..., Python `node_create` ...; read sessions for show and list) |
@@ -260,17 +260,19 @@ Each row names the one function that the CLI command and the binding entry call.
 | `comment` | `Pim::comment` | `Pim::verb("comment")` |
 | `batch` | `Pim::batch_ops` | `Pim::batch` (Node and Python `batch`) |
 | `app bind`, `show` | `Pim::app` | `Pim::verb("app_bind")`, `Pim::verb("app_show")` |
-| `app import`, `export`, `list`, `unbind` | `Pim::app` | none |
+| `app import`, `export`, `list`, `unbind` | `Pim::app` | `Pim::app_import`, `app_export`, `app_list`, `app_unbind` (Node `appImport` ..., Python `app_import` ...) |
 | `namespace list` | `Pim::namespaces` | `Pim::verb("namespace_list")` |
-| `namespace create`, `default` | `Pim::namespaces` | none |
+| `namespace create`, `default` | `Pim::namespaces` | `Pim::namespace_create`, `namespace_default` (Node `namespaceCreate`, `namespaceDefault`, Python `namespace_create`, `namespace_default`) |
 | `compress` | `compress_run(args, global, cwd)`. With a path it does not resolve the store. | `Pim::compress`, which calls `Pim::compress_with` with the handle's locator (Node and Python `compress`) |
-| `prime` | `prime(args, global, cwd, version)` | none |
+| `prime` | `prime(args, global, cwd, version)` | `prime_value` with the binding's package version (Node and Python `prime`) |
 | `ref add`, `list` | `Pim::refs` | `Pim::verb("ref_add")`, `Pim::verb("ref_list")` (read sessions for list) |
-| `ref rm` | `Pim::refs` | none |
+| `ref rm` | `Pim::refs` | `Pim::ref_rm` (Node `refRm`, Python `ref_rm`) |
 | `doc ...` | `doc_run` | `doc`, `doc_value` (Node and Python `doc`) |
 | `owner ...` | `owner::owner` | none |
 | a bound app's commands (`create`, `ready`, `claim`, `close`, ...) | `Pim::run` | `coerce_args` + `Pim::run` (Node and Python `run`; read sessions for `rounds`, `invocations`, `run_ready`, `run_show`) |
 | none: the CLI runs a builtin only as an app command row | `Pim::builtin` | `coerce_args` + `Pim::builtin` (Node and Python `builtin`; read sessions for `readiness`) |
+
+The binding entries for `prime` and the graph functions decode the CLI's global options by flag name (`GlobalOpts`: `store`, `namespace`, `app`, `replica`, `raw`, `actor`, `cwd`) into a `GlobalArgs` with `global_args`. When the options select a `ladybug:` store, `global_args` attaches the bundled, verified owner as `Pim::open` does, so both bindings start an owner where the CLI starts one. `status` and `prime` report the version the caller passes; each binding passes its own package version, which is the workspace version today. The CLI creates a missing store for `app import`, `namespace create` and `namespace default`; a binding handle has already opened its store, so open it with `create` for a new one.
 
 Left out of the table:
 

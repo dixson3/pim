@@ -85,8 +85,13 @@ __all__ = [
     "doc_show",
     "doc_update",
     "doc_validate",
+    "graph_export",
+    "graph_fork",
+    "graph_import",
     "model_json_schema",
     "native_identity",
+    "prime",
+    "status",
 ]
 
 #: The generic verbs, by their snake_case `Pim` method name.
@@ -188,6 +193,102 @@ def result_digest(
         None if result is None else json.dumps(result),
         reason,
     )
+
+
+def _global_opts(
+    store: str | None,
+    namespace: str | None,
+    app: str | None,
+    replica: str | None,
+    raw: bool,
+    actor: str | None,
+    cwd: str | os.PathLike[str] | None,
+) -> str:
+    """The CLI's global options by flag name, plus `cwd`, as JSON text."""
+    opts: dict[str, Any] = {"raw": raw}
+    for key, value in (("store", store), ("namespace", namespace), ("app", app),
+                       ("replica", replica), ("actor", actor)):
+        if value is not None:
+            opts[key] = value
+    if cwd is not None:
+        opts["cwd"] = os.fspath(cwd)
+    return json.dumps(opts)
+
+
+def status() -> dict[str, Any]:
+    """`pim status`: `version` (this package's version, the crate version the wheel
+    is built from) and `schema_version`. Reads no store."""
+    return json.loads(_native.status())
+
+
+def prime(
+    *,
+    store: str | None = None,
+    namespace: str | None = None,
+    app: str | None = None,
+    replica: str | None = None,
+    raw: bool = False,
+    actor: str | None = None,
+    cwd: str | os.PathLike[str] | None = None,
+) -> dict[str, Any]:
+    """`pim prime`: the agent primer for the store the options select (as the CLI's
+    `--store`, `--namespace`, `--app`, `--replica`, `--raw`; omitted `store` =
+    discover from `cwd`). `version` is this package's version, as for `status`.
+    Works before any store exists. Raises `PimError`."""
+    return json.loads(_native.prime(_global_opts(store, namespace, app, replica, raw, actor, cwd)))
+
+
+def _graph(op: str, file_dsn: str, opts: str) -> dict[str, Any]:
+    return json.loads(_native.graph(op, file_dsn, opts))
+
+
+def graph_export(
+    file_dsn: str,
+    *,
+    store: str | None = None,
+    namespace: str | None = None,
+    app: str | None = None,
+    replica: str | None = None,
+    raw: bool = False,
+    actor: str | None = None,
+    cwd: str | os.PathLike[str] | None = None,
+) -> dict[str, Any]:
+    """`pim graph export FILE_DSN`: write the selected store to the new EDN file
+    `file_dsn` (`file:PATH`, relative to `cwd`). An existing file raises
+    `PimError("conflict")`."""
+    return _graph("export", file_dsn, _global_opts(store, namespace, app, replica, raw, actor, cwd))
+
+
+def graph_import(
+    file_dsn: str,
+    *,
+    store: str | None = None,
+    namespace: str | None = None,
+    app: str | None = None,
+    replica: str | None = None,
+    raw: bool = False,
+    actor: str | None = None,
+    cwd: str | os.PathLike[str] | None = None,
+) -> dict[str, Any]:
+    """`pim graph import FILE_DSN`: restore the EDN archive to the selected store,
+    preserving its identity and command chain."""
+    return _graph("import", file_dsn, _global_opts(store, namespace, app, replica, raw, actor, cwd))
+
+
+def graph_fork(
+    file_dsn: str,
+    *,
+    store: str | None = None,
+    namespace: str | None = None,
+    app: str | None = None,
+    replica: str | None = None,
+    raw: bool = False,
+    actor: str | None = None,
+    cwd: str | os.PathLike[str] | None = None,
+) -> dict[str, Any]:
+    """`pim graph import --fork FILE_DSN`: the same graph state in the selected
+    store under a fresh store identity."""
+    return _graph("fork", file_dsn, _global_opts(store, namespace, app, replica, raw, actor, cwd))
 
 
 def native_identity() -> dict[str, Any]:
@@ -436,6 +537,41 @@ class Pim:
 
     def namespace_list(self) -> dict[str, Any]:
         return self.verb("namespace_list")
+
+    # Operations with their own entry (not generic verbs): same argument objects.
+
+    def _op(self, fn: Any, args: VerbArgs | None, kwargs: dict[str, Any]) -> dict[str, Any]:
+        return json.loads(self._call(fn, json.dumps(_merge(args, kwargs))))
+
+    def app_import(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
+        """`pim app import FILE [--name N]`: keys `file` (relative to `cwd`), `name`, `by`.
+        Unlike the CLI, the handle does not create a missing store here: open it with
+        `create=True` for a new one."""
+        return self._op(self._inner.app_import, args, kwargs)
+
+    def app_export(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
+        """`pim app export APP [-o OUTPUT]`: keys `app`, `output`."""
+        return self._op(self._inner.app_export, args, kwargs)
+
+    def app_list(self) -> dict[str, Any]:
+        """`pim app list`."""
+        return json.loads(self._call(self._inner.app_list))
+
+    def app_unbind(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
+        """`pim app unbind NS`: keys `ns`, `by`."""
+        return self._op(self._inner.app_unbind, args, kwargs)
+
+    def namespace_create(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
+        """`pim namespace create NS`: keys `ns`, `by`."""
+        return self._op(self._inner.namespace_create, args, kwargs)
+
+    def namespace_default(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
+        """`pim namespace default [NS]`: keys `ns` (omit to report the default), `by`."""
+        return self._op(self._inner.namespace_default, args, kwargs)
+
+    def ref_rm(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
+        """`pim ref rm NODE REFERENCE`: keys `node`, `reference`, `by`."""
+        return self._op(self._inner.ref_rm, args, kwargs)
 
     def run_complete(
         self,
