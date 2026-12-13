@@ -218,6 +218,8 @@ fn run_without_open_commands_proceeds_and_earlier_answers_come_first() {
         assert_eq!(e.code(), "not_found", "{e}");
         let e = resolve(&mut pim, json!({"gate": g, "run": true, "reject": true})).unwrap_err();
         assert_eq!(e.code(), "invalid_args", "{e}");
+        let e = resolve(&mut pim, json!({"gate": "ffffffffffff", "run": true})).unwrap_err();
+        assert_eq!(e.code(), "not_found", "{e}");
 
         // Report by hand is unaffected; then the gate is resolved: `conflict`.
         let other = create_gate(
