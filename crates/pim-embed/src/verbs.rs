@@ -24,7 +24,8 @@
 //!   and booleans into it (`true` -> `"true"`), which is how switches such
 //!   as `explain` / `run` / `reject` cross the boundary.
 //!
-//! No napi here: `pim-py` uses this module with `default-features = false`.
+//! No napi or pyo3 here: pim-cli, pim-node and pim-py all use this module
+//! as it is, and pim-embed has no features.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -592,15 +593,19 @@ impl Pim {
 
     /// Run `f` with the handle's `--app` binding check off (`pim init`:
     /// `--app` names the spec to import), on the per-call and the retained
-    /// context alike.
+    /// context alike. Afterwards the retained context gets the handle's
+    /// `--app` back, including a context `f` opened (the first call on an
+    /// [`Pim::open_global`] handle).
     pub(crate) fn without_app_check<T>(&mut self, f: impl FnOnce(&mut Pim) -> T) -> T {
         let app = self.locator.app.take();
-        let retained = self.retained.as_mut().and_then(|cx| cx.locator.app.take());
-        let out = f(self);
-        self.locator.app = app;
         if let Some(cx) = self.retained.as_mut() {
-            cx.locator.app = retained;
+            cx.locator.app = None;
         }
+        let out = f(self);
+        if let Some(cx) = self.retained.as_mut() {
+            cx.locator.app.clone_from(&app);
+        }
+        self.locator.app = app;
         out
     }
 

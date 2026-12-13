@@ -719,6 +719,25 @@ fn a_failed_compress_on_close_is_a_warning_and_the_command_stands() {
 }
 
 #[test]
+fn compress_with_a_path_does_not_resolve_the_store() {
+    // With a path, `pim compress` acts on that file and does not resolve
+    // the store, so a `--store` that does not resolve (the retired `git:`
+    // scheme) is not an error.
+    let dir = tempfile::tempdir().unwrap();
+    let p = dir.path();
+    ok(p, &["--store", EDN, "namespace", "create", "work"]);
+    assert_eq!(
+        refused(p, &["--store", "git:/nowhere", "compress"]),
+        "unsupported"
+    );
+    let v = ok(p, &["--store", "git:/nowhere", "compress", "notes.edn"]);
+    let file = fs::canonicalize(files(p).0).unwrap();
+    let store = format!("edn:{}", file.display());
+    assert_eq!(v["data"]["store"], store.as_str(), "{v}");
+    assert_state_only(p);
+}
+
+#[test]
 fn compress_is_refused_where_it_does_not_apply() {
     let dir = tempfile::tempdir().unwrap();
     let p = dir.path();
