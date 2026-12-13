@@ -85,6 +85,14 @@
 //! | `app unbind` | [`Pim::app`] | handle method; existing store |
 //! | `namespace create`, `namespace default` | [`Pim::namespaces`] | handle method; create mode ([`namespace_open_mode`]) |
 //! | `ref rm` | [`Pim::refs`] (`RefCommand::Rm`) | handle method; existing store |
+//! | `graph export` | [`graph_export`] (global options, cwd, `file:` DSN) | free function; opens the store itself; an existing file is refused |
+//! | `graph import` | [`graph_import`] | free function; restores identity and command chain |
+//! | `graph import --fork` | [`graph_fork`] | free function; a fresh store identity |
+//! | `owner ...` | [`owner::owner`] (`OwnerCmd`, owner command) | free function over a store directory or project discovery; returns the envelope, human text and exit code the CLI prints ([`owner::OwnerOutput`]); the variants without a data comparison are listed in [`owner`] |
+//!
+//! The graph functions return the receipt of the command they committed,
+//! as the CLI attaches it to the envelope (`ladybug-memory:` serves no
+//! graph export; on `edn:` there is no receipt).
 //!
 //! The handle methods are the typed entries above: the operations are
 //! variants of the command enums they already take, so each still has one
@@ -169,11 +177,13 @@ pub mod bundle;
 mod doc;
 pub mod front;
 mod ops;
+pub mod owner;
 mod verbs;
 
 pub use doc::{DOC_OPS, DocError, DocOpts, doc, doc_value, parse_args};
 pub use ops::{
-    InitCommit, app_open_mode, capabilities_run, doc_run, namespace_open_mode, prime, status,
+    InitCommit, app_open_mode, capabilities_run, doc_run, graph_export, graph_fork, graph_import,
+    namespace_open_mode, prime, status,
 };
 pub use verbs::{OpenOpts, Outcome, Pim, ReadSession, VERBS, coerce_args};
 

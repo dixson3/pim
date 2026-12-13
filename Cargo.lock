@@ -2291,6 +2291,7 @@ dependencies = [
  "libc",
  "pim-app",
  "pim-core",
+ "pim-document",
  "pim-ladybug",
  "pim-owner",
  "serde",

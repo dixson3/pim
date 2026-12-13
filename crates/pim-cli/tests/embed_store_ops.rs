@@ -154,7 +154,9 @@ fn is_hex64(s: &str) -> bool {
 fn is_uuid(s: &str) -> bool {
     let parts: Vec<&str> = s.split('-').collect();
     parts.iter().map(|p| p.len()).eq([8, 4, 4, 4, 12])
-        && parts.iter().all(|p| p.bytes().all(|b| b.is_ascii_hexdigit()))
+        && parts
+            .iter()
+            .all(|p| p.bytes().all(|b| b.is_ascii_hexdigit()))
 }
 
 struct Masker {
@@ -222,7 +224,9 @@ fn compare(name: &str, cli: (&[Value], &Path), embed: (&[Value], &Path)) {
     let (mut a, mut b) = (Masker::new(cli.1), Masker::new(embed.1));
     assert_eq!(cli.0.len(), embed.0.len());
     for (i, (x, y)) in cli.0.iter().zip(embed.0).enumerate() {
-        let outcome = x.get("error").map_or("ok".to_string(), |e| e["code"].to_string());
+        let outcome = x
+            .get("error")
+            .map_or("ok".to_string(), |e| e["code"].to_string());
         eprintln!("{name} step {i}: {outcome}");
         assert_eq!(a.mask(x, None), b.mask(y, None), "{name} step {i}");
     }
@@ -279,7 +283,15 @@ impl Side {
             .as_str()
             .unwrap()
             .to_string();
-        ok(&["ref", "add", &node, "--kind", "url", "--target", "https://example.org/a"]);
+        ok(&[
+            "ref",
+            "add",
+            &node,
+            "--kind",
+            "url",
+            "--target",
+            "https://example.org/a",
+        ]);
         let r = ok(&["ref", "list", &node])["refs"][0]["id"]
             .as_str()
             .unwrap()
@@ -322,7 +334,11 @@ fn prime_before_any_store_matches_the_cli() {
         ..Default::default()
     };
     let embed_v = embedded(pim_embed::prime(&PrimeArgs {}, &g, b.path(), VERSION));
-    compare("prime, no store", (&[cli_v], a.path()), (&[embed_v], b.path()));
+    compare(
+        "prime, no store",
+        (&[cli_v], a.path()),
+        (&[embed_v], b.path()),
+    );
     assert!(!a.path().join(".pim").exists() && !b.path().join(".pim").exists());
 }
 
@@ -374,8 +390,15 @@ fn store_ops_match_the_cli_on_edn() {
     // The steps did what they say (on the CLI side; the sides are equal).
     assert!(va[3]["data"].is_object(), "app import: {}", va[3]);
     assert!(va[9]["data"].is_object(), "ref rm: {}", va[9]);
-    assert!(va[10]["error"].is_object(), "a second ref rm fails: {}", va[10]);
-    assert!(va[11]["error"].is_object(), "export of an unknown app fails");
+    assert!(
+        va[10]["error"].is_object(),
+        "a second ref rm fails: {}",
+        va[10]
+    );
+    assert!(
+        va[11]["error"].is_object(),
+        "export of an unknown app fails"
+    );
 
     // `prime` lists the bound app's commands: the same names.
     let names = |v: &Value| -> Vec<String> {
@@ -394,7 +417,11 @@ fn store_ops_match_the_cli_on_edn() {
 fn create_mode_ops_on_a_missing_edn_store_match_the_cli() {
     env();
     for argv in [
-        vec!["app".to_string(), "import".into(), app_file("issue.app.edn")],
+        vec![
+            "app".to_string(),
+            "import".into(),
+            app_file("issue.app.edn"),
+        ],
         vec!["namespace".into(), "create".into(), "work".into()],
         vec!["namespace".into(), "default".into(), "work".into()],
     ] {
@@ -402,7 +429,11 @@ fn create_mode_ops_on_a_missing_edn_store_match_the_cli() {
         let (a, b) = (Side::new("edn"), Side::new("edn"));
         let va = cli(&a.path(), &a.globals(), &argv);
         let vb = embed(&b.store, &b.path(), &argv);
-        compare(&format!("{argv:?}"), (&[va.clone()], &a.path()), (&[vb], &b.path()));
+        compare(
+            &format!("{argv:?}"),
+            (&[va.clone()], &a.path()),
+            (&[vb], &b.path()),
+        );
         assert!(va["data"].is_object(), "{argv:?} creates the store: {va}");
         assert!(a.path().join("s.edn").exists() && b.path().join("s.edn").exists());
     }
@@ -429,6 +460,10 @@ fn create_mode_ops_and_prime_on_a_ladybug_store_match_the_cli() {
     a.stop_owner();
     b.stop_owner();
     compare("ladybug", (&va, &a.path()), (&vb, &b.path()));
-    assert!(va[0]["data"].is_object(), "app import creates the store: {}", va[0]);
+    assert!(
+        va[0]["data"].is_object(),
+        "app import creates the store: {}",
+        va[0]
+    );
     assert!(a.path().join("store").exists() && b.path().join("store").exists());
 }

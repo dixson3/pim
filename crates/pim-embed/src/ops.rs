@@ -409,3 +409,49 @@ pub fn prime(
 pub fn capabilities_run(args: &CapabilitiesArgs) -> Result<Outcome> {
     pim_app::capabilities::run(args).map(|out| Outcome::new(out, None))
 }
+
+// ---- graph export and import ------------------------------------------------
+
+/// The store file a `file:` DSN names, relative to `cwd` (the CLI's
+/// parsing: `invalid_args` for anything else).
+fn graph_file(file_dsn: &str, cwd: &Path) -> Result<std::path::PathBuf> {
+    let path = pim_document::parse_file_dsn(file_dsn)
+        .map_err(|e| Error::InvalidArgs(e.to_string()))?;
+    Ok(cwd.join(path))
+}
+
+/// Run `f`, a command that opens its own store, and return its result with
+/// the receipt of the command it committed (what the CLI attaches to the
+/// envelope from pim-app's thread-local).
+fn own_store(f: impl FnOnce() -> Run) -> Result<Outcome> {
+    pim_app::clear_last_receipt();
+    let out = f();
+    let receipt = pim_app::take_last_receipt();
+    let out = out?;
+    Ok(Outcome::new(
+        out,
+        receipt.as_ref().map(pim_app::envelope::receipt_json),
+    ))
+}
+
+/// `pim graph export FILE_DSN`: write the store the CLI's global options
+/// select from `cwd` to a new EDN file (an existing file is refused). A
+/// free function: it opens the store itself (no handle).
+pub fn graph_export(global: &GlobalArgs, cwd: &Path, file_dsn: &str) -> Result<Outcome> {
+    let file = graph_file(file_dsn, cwd)?;
+    own_store(|| pim_app::graph::export(global, cwd, &file))
+}
+
+/// `pim graph import FILE_DSN`: restore an EDN archive to the selected
+/// store, preserving its identity and command chain. A free function.
+pub fn graph_import(global: &GlobalArgs, cwd: &Path, file_dsn: &str) -> Result<Outcome> {
+    let file = graph_file(file_dsn, cwd)?;
+    own_store(|| pim_app::graph::import(global, cwd, &file))
+}
+
+/// `pim graph import --fork FILE_DSN`: the same graph state under a fresh
+/// store identity. A free function.
+pub fn graph_fork(global: &GlobalArgs, cwd: &Path, file_dsn: &str) -> Result<Outcome> {
+    let file = graph_file(file_dsn, cwd)?;
+    own_store(|| pim_app::graph::fork(global, cwd, &file))
+}

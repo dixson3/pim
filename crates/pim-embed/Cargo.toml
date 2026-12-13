@@ -14,6 +14,8 @@ name = "pim_embed"
 pim-core = { workspace = true }
 # The application layer (generic verbs, app commands, builtins).
 pim-app = { path = "../pim-app" }
+# `graph`: the CLI's `file:` DSN parser.
+pim-document = { path = "../pim-document" }
 # Persistent stores are reached through the bundled, verified owner
 # executable (pim_owner::identity); the linked engine identity is reported
 # by `bundle::native_identity`.
