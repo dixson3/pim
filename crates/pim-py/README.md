@@ -193,7 +193,8 @@ pim.doc("show", {"file": "run.edn", "alias": "decide"})  # the generic form
 the process-run wrappers `doc_run_start`, `doc_run_ready`, `doc_run_show`, `doc_run_claim`,
 `doc_run_complete` (`outputs=` mapping, `result=` any JSON value) and `doc_run_fail`.
 Each returns the `data` dict that `pim --json doc <op>` prints, as a plain dict; no pydantic
-model is generated for document shapes. Keyword arguments are merged into the arguments with `_` changed to `-` (a key given both ways is
+model is generated for document shapes, and they have no result type (the typed shapes are in
+[Result types](#result-types)). Keyword arguments are merged into the arguments with `_` changed to `-` (a key given both ways is
 `invalid_args`),
 and `os.PathLike` values become strings. A failure raises `PimError(code, message, details, exit_code)`,
 where `details` is the CLI envelope's `details` and can include `document_code`, `rule`, `diagnostics` and the attempt settlement reason `contract_code`.
@@ -265,8 +266,11 @@ ships `py.typed`.
 | `status()` | `StatusResult` |
 | `ReadSession.node_show`, `node_list`, `ref_list`, `ref_show`, `readiness` | `NodeResult`, `NodeListResult`, `RefResult`, `RefRecord`, `ReadinessResult` |
 
-`run` and every other method still return `dict[str, Any]`; issue #113 tracks those shapes. The
-low-level `Store` keeps returning the pydantic models `ApplyReport` and `Node`.
+Every other method still returns `dict[str, Any]`: `run`, the process-run helpers (`invoke`,
+`repeat`, `rounds`, ...), the other builtins, the app, namespace, graph and guard methods, `batch`,
+`compress`, `init`, `capabilities`, `prime`, `native_identity`, `doc` and the `doc_*` wrappers.
+[Issue #113](https://github.com/dixson3/pim/issues/113) tracks those shapes. The low-level `Store`
+keeps returning the pydantic models `ApplyReport` and `Node`.
 `PimError.details` stays `dict[str, Any]`. To read one of its variants, narrow by the
 discriminator key and cast:
 `ErrorDetailsContract` (`contract_code`), `ErrorDetailsGateCommandRefused`

@@ -8,6 +8,8 @@ Author: James Dixson (dixson3). License: MIT.
 
 from __future__ import annotations
 
+from typing import Any
+
 import pim
 from pim import Pim
 
@@ -20,3 +22,11 @@ def wrong(p: Pim) -> list[object]:
         p.builtin("readiness")["store"],  # expect-error
         pim.status()["store"],  # expect-error
     ]
+
+
+def not_a_plain_dict(p: Pim) -> dict[str, Any]:
+    return p.node_create({"kind": "task"})  # expect-error
+
+
+def omitted_when_empty(p: Pim) -> list[str]:
+    return p.node_create({"kind": "task"})["node"]["labels"]  # expect-error

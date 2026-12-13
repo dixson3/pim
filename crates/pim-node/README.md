@@ -113,6 +113,49 @@ Every method returns the `data` object `pim --json` prints for the same call, an
   outcome, where Python `run_outcome` raises `KeyError`. `appList()`, `namespaceList()` and
   `status()` ignore extra arguments, where Python raises `TypeError`.
 
+## Result types
+
+The methods of the stable operation families return declared types, so TypeScript knows each result's keys. The values are the same plain objects as before; the types check nothing at run time.
+
+```ts
+import { Pim, type NodeResult } from "@dixson3/pim-node";
+
+const pim = Pim.open("edn:work.edn", "work", { actor: "me", create: true });
+const made: NodeResult = pim.nodeCreate({ kind: "task", "prop-str": ["title=hi"] });
+made.node.effective_status;        // string: the node verbs add the app-derived status
+pim.labelAdd({ id: made.node.id, label: "l" }).node.status;  // PlainNodeResult: no effective_status
+const ready = pim.builtin("readiness", { explain: true });   // ReadinessResult, through an overload
+const shown = pim.builtin("gate.show", { gate: "g" });       // any: gate.show is untyped
+const err = pim.lastError();       // ErrorNode | null: { code, message, details, exitCode }
+```
+
+| Method | Result type |
+| :-- | :-- |
+| `nodeCreate`, `nodeShow`, `nodeUpdate`, `nodeClose`, `nodeReopen`, `nodeRm` | `NodeResult` |
+| `nodeList` | `NodeListResult` |
+| `edgeAdd`, `edgeRm`, `edgeList` | `EdgeAddResult`, `EdgeRmResult`, `EdgeListResult` |
+| `labelAdd`, `labelRm`, `comment` | `PlainNodeResult` |
+| `refAdd`, `refList`, `refRm` | `RefResult` |
+| `verb(name)` for those verb names, `builtin("readiness")` | the same types; any other name returns `any` |
+| `lastCommand()`, `lastError()` | `CommandReceipt \| null`, `ErrorNode \| null` |
+| `storeIdentity()` | `StoreIdentity`: `StoreIdentityEdn`, `StoreIdentityLadybug` or `StoreIdentityOfflineJournal` |
+| `status()` | `StatusResult` |
+| `ReadSession` `nodeShow`, `nodeList`, `refList`, `refShow`, `readiness` | `NodeResult`, `NodeListResult`, `RefResult`, `RefRecord`, `ReadinessResult` |
+| `PimStore` `apply`, `get`, `query` | `ApplyResult`, `NodeRecord \| null`, `NodeRecord[]` |
+
+Keys that a result omits when empty, such as a node's `labels`, `props`, `refs` and `comments`, are optional. An open map, such as `props` or an error's `details`, has `unknown` values; narrow one before you use it. The `ErrorDetails*` interfaces describe the `details` variants. Narrow by their discriminator key: `contract_code`, `reason === "gate_command_refused"`, `command_status` or `journal_head`.
+
+Every other method still returns `any`: `run`, the process-run helpers (`invoke`, `repeat`, `rounds`, ...), the other builtins, the app, namespace, graph and guard methods, `batch`, `compress`, `init`, `capabilities`, `prime`, `nativeIdentity` and `doc`. [Issue #113](https://github.com/dixson3/pim/issues/113) tracks them.
+
+The types are generated from `docs/contract/data.schema.json` into `dts-header.d.ts`, which `napi build` puts at the top of `index.d.ts` (the `dtsHeaderFile` key in `package.json`). After a schema change, run from the repository root:
+
+```sh
+uv run scripts/gen_result_types.py typescript
+npm --prefix crates/pim-node run build:debug
+```
+
+`npm test` first compiles `tests/types/results.ts` with `tsc` (`npm run test:types`). `tests/result-types.test.cjs` then checks that the header is current, that every method is typed from the schema's table or on its untyped list, and that one operation of each family on an `edn:` store returns exactly the keys its type lists.
+
 ## Gate commands
 
 A gate can hold `command` conditions, which `gate.resolve` executes. A `Pim` executes them only when it is opened with `gateCommands: true`, which runs them with the shell (`sh -c`), as the `pim` CLI does. The default is `false`. Before this option existed, every `Pim` executed gate commands; now a handle opened without it never spawns one:
@@ -284,5 +327,5 @@ Run from the repository root. `npm ci` needs network access; the build writes `p
 cargo test -p pim-node                      # Rust tests, no addon needed
 npm --prefix crates/pim-node ci
 npm --prefix crates/pim-node run build:debug  # or `run build` for a release addon
-node --test crates/pim-node/tests/*.cjs
+npm --prefix crates/pim-node test         # tsc type check, then every tests/*.cjs file
 ```

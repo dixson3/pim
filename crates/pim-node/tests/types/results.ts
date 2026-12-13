@@ -114,3 +114,14 @@ export function storeless(): Array<string | number> {
   s.store
   return [s.version, s.schema_version]
 }
+
+export function openMaps(p: Pim): number[] {
+  const made = p.nodeCreate({ kind: 'task' })
+  // @ts-expect-error `labels` is omitted when empty, so it may be undefined
+  made.node.labels.length
+  const props = made.node.props ?? {}
+  // @ts-expect-error an open map's values are unknown until narrowed
+  props.title.length
+  const title = props.title
+  return [typeof title === 'string' ? title.length : 0]
+}

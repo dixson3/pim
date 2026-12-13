@@ -51,11 +51,11 @@ Some entries have no CLI command:
 - EDN read sessions (`readSession` / `read_session`), the last receipt (`lastCommand` / `last_command`) and the last error (`lastError` / `last_error`);
 - the low-level store (`PimStore` / `Store`), a raw path documented in the [raw store amendment](#amendment-2026-12-12-raw-store-envelope-and-query-issues-47-and-86).
 
-Python also has conveniences over the operations above: `require_contract` wraps `capabilities`, and the `doc_*` helpers wrap `doc`. Its `VERBS`, `DOC_OPS`, `SCHEMA_VERSION` and `CONTRACT_VERSION` constants and `model_json_schema` serve its typed models; Node has no equivalents, and `status` reports `schema_version` ([issue #11](https://github.com/dixson3/pim/issues/11)).
+Python also has conveniences over the operations above: `require_contract` wraps `capabilities`, and the `doc_*` helpers wrap `doc`. Its `VERBS`, `DOC_OPS`, `SCHEMA_VERSION` and `CONTRACT_VERSION` constants and `model_json_schema` serve its typed models; Node has no equivalents, and `status` reports `schema_version`. Both bindings declare result types for the stable operation families ([typed results](#amendment-2026-12-13-typed-results-issue-11)).
 
 Errors differ in shape. Python raises `PimError` with `code`, `message`, `details` and `exit_code` for every refusal pim makes, including an argument the binding refuses before the call, and `Pim.last_error()` returns the same fields for the handle's last failed call. A Python type error raised before the call, such as a value `json.dumps` cannot serialize or a missing keyword argument, is not a `PimError`, and `last_error()` does not record it. Node handle methods throw an `Error` whose message is `[code] message` and record `{code, message, details, exitCode}` in `lastError()`. Node `doc`, `prime`, `graphExport`, `graphImport` and `graphFork` throw an `Error` carrying `code`, `details` and `exitCode`. `Pim.open`, `capabilities`, `resultDigest`, read-session queries and `PimStore` throw only `[code] message`.
 
-The capability manifest does not list binding methods. A consumer that needs a method tests for it, for example `typeof pim.storeIdentity === 'function'` in Node or `hasattr(pim.Pim, "store_identity")` in Python.
+The capability manifest does not list binding methods or describe result shapes. A consumer that needs a method tests for it, for example `typeof pim.storeIdentity === 'function'` in Node or `hasattr(pim.Pim, "store_identity")` in Python.
 
 ## Amendment (2026-12-09): batch, prop filter and last-modified time
 
@@ -149,3 +149,44 @@ A gate is a node that holds back the work it blocks until its conditions pass. A
 On a handle that executes, PIM records each command's result on the gate: a pass for exit status 0, otherwise a failure with the exit code and an excerpt of the output. It closes the gate when the conditions are satisfied. A supplied runner's reported outcome goes through the same recording, and the Rust tests show a passing outcome closing the gate and a failing one leaving it open.
 
 **Where approval belongs.** The refusal is the point where a harness puts a human gate or a sandboxed executor. It can show the command text and directory to an operator, or send them to an executor it controls. A command condition cannot be reported by hand, because its exit code decides it. To record the outcome, the harness calls `resolve` with `run` on a handle that allows execution: a Node or Python handle opened with the option, or a Rust handle with a runner that performs the approved execution. [Rust tests](../../crates/pim-embed/tests/gate_commands.rs) · [Node tests](../../crates/pim-node/tests/gate-commands.test.cjs) · [Python tests](../../crates/pim-py/tests/test_verbs.py)
+
+## Amendment (2026-12-13): typed results (issue #11)
+
+An integrator who picks Node or Python gets the same result types for the stable operations. The type names the keys a result carries, which keys are always present and which values a key can take. Before this change Python declared every one of these results `dict[str, Any]`, and Node declared all of them `any` except `storeIdentity()` and `status()`. [Issue #11](https://github.com/dixson3/pim/issues/11)
+
+| Operation family | Node type | Python type |
+| :-- | :-- | :-- |
+| node create, show, update, close, reopen, rm | `NodeResult` | `NodeResult` |
+| node list | `NodeListResult` | `NodeListResult` |
+| edge add, rm, list | `EdgeAddResult`, `EdgeRmResult`, `EdgeListResult` | the same names |
+| label add and rm, comment | `PlainNodeResult` | `PlainNodeResult` |
+| ref add, list, rm; the read session's ref show | `RefResult`; `RefRecord` | `RefResult`; `RefRecord` |
+| `readiness` builtin and read-session query | `ReadinessResult` | `ReadinessResult` |
+| store identity | `StoreIdentity`, one variant per backend | `StoreIdentity` |
+| last receipt | `CommandReceipt \| null` | `CommandReceipt \| None` |
+| last error | `ErrorNode \| null`, with `exitCode` | `ErrorPython \| None`, with `exit_code` |
+| `status` | `StatusResult` | `StatusResult` |
+| low-level store `apply`, `get`, `query` | `ApplyResult`, `NodeRecord \| null`, `NodeRecord[]` | unchanged pydantic models `ApplyReport`, `Node \| None`, `list[Node]` |
+
+The node verbs return the node with `effective_status`, the status the bound app derives. Label and comment results return the plain node without it, so they have their own type. The read-session methods return the same types as the handle methods. `verb(name)` with one of the typed verb names and `builtin("readiness")` return the typed result through an overload. Every other name returns `any` or `dict[str, Any]`.
+
+One committed schema defines every shape, [docs/contract/data.schema.json](../contract/data.schema.json). Each definition names the Rust function that builds the value. The schema's operation table maps each Node and Python method to its definition, and its untyped list names every other public method. [scripts/gen_result_types.py](../../scripts/gen_result_types.py) generates the Node declarations, which `napi build` puts at the top of `index.d.ts`, and the Python module `pim.shapes`. A test in each binding fails when a generated file is stale or a method names a different type than the table assigns.
+
+The tests check the types against real output:
+
+- The Python schema test runs every operation in the table on `edn:`, `ladybug-memory:`, `ladybug:` and `offline:` stores. It validates each result against the schema and fails on a key the schema does not list or a missing required key. [Schema test](../../crates/pim-py/tests/test_data_schema.py)
+- The Node test checks the keys of one operation of each family on an `edn:` store, including `lastError()` after a failed call. The receipt and the Ladybug store-identity variant do not occur on `edn:`. The Python test covers them, and both bindings return the same pim-embed value for them. [Node test](../../crates/pim-node/tests/result-types.test.cjs)
+- No test can produce two error-details variants, the typed command outcome (`command_status`) and `not_current` (`journal_head`). Their definitions come from the code that builds them and have not been checked against output.
+
+The types are for the type checker. Both bindings still return plain JavaScript objects and Python dicts, and nothing validates a result at run time. A Python caller who wants a checked result passes it to pydantic: `pydantic.TypeAdapter(pim.NodeResult).validate_python(result)` refuses a key the schema does not list, at every level, and returns an equal dict. Node offers no validator.
+
+The Python package now ships `py.typed`, so a type checker reads these annotations. Code that passes a result where `dict[str, Any]` is declared gets a report, because a `TypedDict` is not assignable to `dict[str, Any]`. Some keys are omitted when empty, such as a node's `labels`, `props`, `refs` and `comments`. Subscripting one of them without a check is reported, so read it with `.get()`. In Node, the methods that returned `any` now return interfaces. Reading a field the interface lacks is a compile error, and an open map's values, such as a node's `props`, are `unknown`, which TypeScript requires you to narrow before use. Nothing changes at run time. `examples/pi-durable-ext` is unaffected: it loads the addon through `createRequire` and a cast, so these types do not reach its type check.
+
+The other results stay untyped:
+
+- app, namespace, graph, guard, batch, compress and init results;
+- process runs (`run`, `invoke`, `repeat`, `rounds`, ...) and the other builtins (`gate.resolve`, `gate.show`);
+- `capabilities`, `prime`, `nativeIdentity` / `native_identity`, the documents (`doc` and Python's `doc_*`);
+- the read session's mounts, guard and run queries, and its cursor, which Node types by hand.
+
+[Issue #113](https://github.com/dixson3/pim/issues/113) tracks them. The capability manifest does not describe result shapes; a consumer reads them from the installed package's types.
