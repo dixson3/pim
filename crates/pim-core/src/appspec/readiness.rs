@@ -28,18 +28,86 @@
 //! * `Blocker`: `n` is `to` and `from` is unsatisfied.
 //! * `Children`: `n` is `from` and some child of `to` (a node with a
 //!   `Parent`-role edge into `to`) is unsatisfied.
-//! * `Parent`: `n` is `from` and `to` is itself blocked (transitively).
-//!   An unfinished parent does not block its children and unfinished
-//!   children do not block their parent.
+//! * `Parent`: `n` is `from`, `to` is unsatisfied and `to` is itself
+//!   blocked. An unfinished parent does not block its children,
+//!   unfinished children do not block their parent, and a satisfied
+//!   parent passes nothing down.
 //!
 //! These match `bd ready` (bd 1.3.1) on the issue app; see the
 //! `readiness_beads_parity_*` tests.
 //!
-//! Blocking cycles are rejected at write, but a merge of two replicas can
-//! still produce one (ADR 0001: replicas merge by folding journals). Parent propagation is cycle-safe: a node
-//! reached again while its own blocked state is being computed contributes
-//! nothing, and every node on such a cycle is reported in
-//! [`ReadinessReport::cycles`].
+//! The `Parent` rule refers to itself, so blocked state is defined as its
+//! **least fixed point**: the directly blocked nodes (the first three
+//! roles) are blocked, and a node is blocked through a `Parent` edge only
+//! when the parent is unsatisfied and blocked in that fixed point. Each
+//! `Parent` blocker entry names the node's own parent. On an acyclic graph
+//! this is the transitive rule above. On a `Parent` cycle whose members
+//! are all unsatisfied every member has the same blocked state, and a
+//! descendant reached through unsatisfied parents is blocked whenever the
+//! members are (it can also be blocked on its own account). The result
+//! depends on the graph alone, not on node ids or evaluation order.
+//!
+//! # Cycles
+//!
+//! [`ReadinessReport::cycles`] lists every node on a directed cycle, in
+//! stored direction (`from` to `to`), of live edges whose type has a
+//! readiness role in the bound app. All four roles are followed, a cycle
+//! may mix edge types, and a self-edge is a cycle. A role is allowed only
+//! on an edge type flagged `blocking`, so such a cycle is a structural
+//! defect that admission refuses at write ([`crate::Projection::would_cycle`])
+//! when the writing store's blocking set holds the app's blocking types.
+//! Two replicas can still produce one by merging (ADR 0001: replicas merge
+//! by folding journals), and so can ordinary writes made under different
+//! blocking sets: a store opened without an app spec uses `{"blocks"}`,
+//! admission checks the source node's namespace only, and an edge type
+//! can become blocking after its edges were written.
+//!
+//! A listed cycle is not a deadlock. With mixed `Dependency` and `Blocker`
+//! roles a stored-direction cycle need not block every member, and two
+//! nodes that wait on each other through edges pointing the same way are
+//! both blocked without being a cycle. Membership is structural: a closed
+//! node on a cycle is listed. A node whose record the evaluation has read
+//! as tombstoned or absent is dropped before detection, with its edges,
+//! and a removed edge is never read, so a cycle that exists only through
+//! one of them is not listed. Both backends can return the edges of a
+//! tombstoned node, so the filter is on node state. `would_cycle` does
+//! traverse tombstoned nodes, so the listed cycles are a subset of what
+//! admission refuses.
+//!
+//! Detection adds no store reads. Its edge set is the edges the
+//! evaluation already reads, from three sources: the outgoing and incoming
+//! edges of every live node of the evaluated namespace; the outgoing and
+//! incoming edges of every out-of-namespace parent reached through a
+//! `Parent` edge while that parent is unsatisfied; and the incoming edges
+//! of the target of every `Children` edge read, wherever that target
+//! lives. The bulk namespace adjacency is consulted only for those ids,
+//! never iterated. An endpoint outside the evaluated namespace whose
+//! record the evaluation has not read is treated as live. `cycles` lists
+//! every node, in the evaluated namespace or not, on a cycle all of whose
+//! edges are in that set, and no other node. A cycle through an edge
+//! outside the set is not listed; because an out-of-namespace parent's
+//! edges are read only while it is unsatisfied, closing that parent can
+//! remove such a cycle from the report.
+//!
+//! # Algorithms
+//!
+//! Evaluation runs in three iterative passes and terminates on any merged
+//! graph; no pass recurses, so a long chain of edges cannot exhaust the
+//! stack. With `V` the nodes visited and `E` the edges read:
+//!
+//! 1. A worklist visits every live node of the namespace and every
+//!    unsatisfied parent reached through a `Parent` edge, once each,
+//!    recording its direct blockers, its `Parent` edges into unsatisfied
+//!    parents and every role-bearing edge returned by a read. This is the
+//!    read cost evaluation had before cycle reporting.
+//! 2. The least fixed point of the `Parent` rule: a breadth-first pass
+//!    from the directly blocked nodes down the recorded `Parent` edges,
+//!    adding one entry per edge and enqueuing each node once; `O(V + E)`.
+//! 3. Cycle detection: Tarjan's strongly connected components, with an
+//!    explicit stack, over the recorded edges whose endpoints were not
+//!    dropped; a node is on a cycle when its component has more than one
+//!    node or it has a self-edge. `O(V + E)`, the only cost cycle
+//!    reporting adds.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -47,8 +115,8 @@ use serde::{Deserialize, Serialize};
 
 use super::{AppSpec, ReadinessRole};
 use crate::Result;
-use crate::ids::{Namespace, NodeId};
-use crate::model::Node;
+use crate::ids::{EdgeId, Namespace, NodeId};
+use crate::model::{Edge, Node};
 use crate::read::GraphRead;
 
 /// Why a node is blocked: one unsatisfied node reached through one edge.
@@ -89,8 +157,15 @@ pub struct NodeReadiness {
 pub struct ReadinessReport {
     /// Per-node readiness, keyed by id.
     pub nodes: BTreeMap<NodeId, NodeReadiness>,
-    /// Nodes found on a blocking `Parent` cycle (only possible after a
-    /// merge). Empty in a healthy graph.
+    /// Every node on a directed cycle, in stored direction, of live edges
+    /// whose type has a readiness role, in the evaluated namespace or not.
+    /// A structural defect that admission refuses at write when the
+    /// writer's blocking set holds the app's blocking types; it arises from
+    /// a merge or from writes made under a different blocking set. Not a
+    /// deadlock: a member need not be blocked, and a closed member is
+    /// listed. Nodes read as tombstoned or absent are dropped first, and
+    /// only edges the evaluation reads are considered (see the module
+    /// documentation). Empty in a healthy graph.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub cycles: BTreeSet<NodeId>,
 }
@@ -346,13 +421,22 @@ fn evaluate<R: GraphRead + ?Sized>(
         adjacency,
         outside: BTreeMap::new(),
         satisfied: BTreeMap::new(),
-        memo: BTreeMap::new(),
-        visiting: BTreeSet::new(),
-        cycles: BTreeSet::new(),
+        direct: BTreeMap::new(),
+        children: BTreeMap::new(),
+        edges: BTreeMap::new(),
     };
-    let mut report = ReadinessReport::default();
+    eval.visit_all()?;
+    let mut blockers = eval.fixed_point();
+    let mut report = ReadinessReport {
+        cycles: eval.cycles(),
+        ..ReadinessReport::default()
+    };
     for node in nodes.values().filter(|n| !n.tombstoned) {
-        let blockers = eval.blockers(&node.id)?;
+        let blockers: Vec<Blocker> = blockers
+            .remove(&node.id)
+            .unwrap_or_default()
+            .into_iter()
+            .collect();
         let status = AppSpec::effective_status(node).to_string();
         let blocked = !blockers.is_empty();
         let ready = !blocked
@@ -370,7 +454,6 @@ fn evaluate<R: GraphRead + ?Sized>(
             },
         );
     }
-    report.cycles = std::mem::take(&mut eval.cycles);
     let outside = std::mem::take(&mut eval.outside);
     Ok((report, nodes, outside))
 }
@@ -388,9 +471,13 @@ struct Eval<'a, R: ?Sized> {
     outside: BTreeMap<NodeId, Option<Node>>,
     /// Memoised `satisfied` results.
     satisfied: BTreeMap<NodeId, bool>,
-    memo: BTreeMap<NodeId, Vec<Blocker>>,
-    visiting: BTreeSet<NodeId>,
-    cycles: BTreeSet<NodeId>,
+    /// Direct (non-`Parent`) blockers of every visited node.
+    direct: BTreeMap<NodeId, BTreeSet<Blocker>>,
+    /// Unsatisfied parent -> (child, edge type) for every `Parent` edge
+    /// read from a visited child.
+    children: BTreeMap<NodeId, Vec<(NodeId, String)>>,
+    /// Every role-bearing live edge a read returned: `(from, id) -> to`.
+    edges: BTreeMap<(NodeId, EdgeId), NodeId>,
 }
 
 impl<R: GraphRead + ?Sized> Eval<'_, R> {
@@ -403,25 +490,38 @@ impl<R: GraphRead + ?Sized> Eval<'_, R> {
         r.gate_kinds.contains(&node.kind) || node.labels.iter().any(|l| r.gate_labels.contains(l))
     }
 
-    /// Live outgoing edges of `id`: from the bulk adjacency for a node of
-    /// the namespace, else a point read.
-    fn outgoing(&self, id: &NodeId) -> Result<Vec<crate::model::Edge>> {
-        match &self.adjacency {
-            Some(a) if self.nodes.contains_key(id) => {
-                Ok(a.outgoing.get(id).cloned().unwrap_or_default())
+    /// Record the role-bearing edges of a read for cycle detection.
+    fn note(&mut self, edges: &[Edge]) {
+        for e in edges {
+            if self.roles.contains_key(&e.ty) {
+                self.edges.insert((e.from, e.id), e.to);
             }
-            _ => self.read.outgoing(id),
         }
     }
 
-    /// Live incoming edges of `id` (bulk for a node of the namespace).
-    fn incoming(&self, id: &NodeId) -> Result<Vec<crate::model::Edge>> {
-        match &self.adjacency {
+    /// Live outgoing edges of `id`: from the bulk adjacency for a node of
+    /// the namespace, else a point read.
+    fn outgoing(&mut self, id: &NodeId) -> Result<Vec<Edge>> {
+        let out = match &self.adjacency {
             Some(a) if self.nodes.contains_key(id) => {
-                Ok(a.incoming.get(id).cloned().unwrap_or_default())
+                a.outgoing.get(id).cloned().unwrap_or_default()
             }
-            _ => self.read.incoming(id),
-        }
+            _ => self.read.outgoing(id)?,
+        };
+        self.note(&out);
+        Ok(out)
+    }
+
+    /// Live incoming edges of `id` (bulk for a node of the namespace).
+    fn incoming(&mut self, id: &NodeId) -> Result<Vec<Edge>> {
+        let out = match &self.adjacency {
+            Some(a) if self.nodes.contains_key(id) => {
+                a.incoming.get(id).cloned().unwrap_or_default()
+            }
+            _ => self.read.incoming(id)?,
+        };
+        self.note(&out);
+        Ok(out)
     }
 
     /// `Ok(false)` for a genuinely absent node (conservative); a read
@@ -458,15 +558,27 @@ impl<R: GraphRead + ?Sized> Eval<'_, R> {
         Ok(s)
     }
 
-    fn blockers(&mut self, id: &NodeId) -> Result<Vec<Blocker>> {
-        if let Some(b) = self.memo.get(id) {
-            return Ok(b.clone());
+    /// Pass 1: visit every live node of the namespace and every unsatisfied
+    /// parent reached through a `Parent` edge, once each, with a worklist.
+    fn visit_all(&mut self) -> Result<()> {
+        let mut work: Vec<NodeId> = self
+            .nodes
+            .values()
+            .rev()
+            .filter(|n| !n.tombstoned)
+            .map(|n| n.id)
+            .collect();
+        while let Some(id) = work.pop() {
+            if !self.direct.contains_key(&id) {
+                self.visit(&id, &mut work)?;
+            }
         }
-        if !self.visiting.insert(*id) {
-            // Parent cycle: record it, contribute nothing.
-            self.cycles.insert(*id);
-            return Ok(Vec::new());
-        }
+        Ok(())
+    }
+
+    /// Direct blockers of `id`, and its `Parent` edges into unsatisfied
+    /// parents (queued on `work`).
+    fn visit(&mut self, id: &NodeId, work: &mut Vec<NodeId>) -> Result<()> {
         let mut out = BTreeSet::new();
         let mut parents = Vec::new();
         for e in self.outgoing(id)? {
@@ -510,22 +622,147 @@ impl<R: GraphRead + ?Sized> Eval<'_, R> {
             }
         }
         for (parent, ty) in parents {
-            // A done parent passes nothing down.
+            // A done parent passes nothing down and is not visited.
             if self.satisfied(&parent)? {
                 continue;
             }
-            if !self.blockers(&parent)?.is_empty() {
-                out.insert(Blocker {
+            self.children.entry(parent).or_default().push((*id, ty));
+            work.push(parent);
+        }
+        self.direct.insert(*id, out);
+        Ok(())
+    }
+
+    /// Pass 2: the least fixed point of the `Parent` rule. Breadth-first
+    /// from the directly blocked nodes down the recorded `Parent` edges.
+    fn fixed_point(&self) -> BTreeMap<NodeId, BTreeSet<Blocker>> {
+        let mut out = self.direct.clone();
+        let mut blocked: BTreeSet<NodeId> = out
+            .iter()
+            .filter(|(_, b)| !b.is_empty())
+            .map(|(id, _)| *id)
+            .collect();
+        let mut queue: std::collections::VecDeque<NodeId> = blocked.iter().copied().collect();
+        while let Some(parent) = queue.pop_front() {
+            for (child, ty) in self.children.get(&parent).into_iter().flatten() {
+                out.entry(*child).or_default().insert(Blocker {
                     node: parent,
-                    edge_type: ty,
+                    edge_type: ty.clone(),
                     role: ReadinessRole::Parent,
                     via: None,
                 });
+                if blocked.insert(*child) {
+                    queue.push_back(*child);
+                }
             }
         }
-        self.visiting.remove(id);
-        let out: Vec<Blocker> = out.into_iter().collect();
-        self.memo.insert(*id, out.clone());
-        Ok(out)
+        out
     }
+
+    /// True if the evaluation read `id` as tombstoned or absent.
+    fn dropped(&self, id: &NodeId) -> bool {
+        match self.nodes.get(id) {
+            Some(n) => n.tombstoned,
+            None => match self.outside.get(id) {
+                Some(Some(n)) => n.tombstoned,
+                Some(None) => true,
+                // Outside the namespace and never read: treated as live.
+                None => false,
+            },
+        }
+    }
+
+    /// Pass 3: every node on a cycle of the recorded edges between nodes
+    /// that were not dropped.
+    fn cycles(&self) -> BTreeSet<NodeId> {
+        let mut index: BTreeMap<NodeId, usize> = BTreeMap::new();
+        let mut ids: Vec<NodeId> = Vec::new();
+        let mut adj: Vec<Vec<usize>> = Vec::new();
+        let mut slot = |id: NodeId, ids: &mut Vec<NodeId>, adj: &mut Vec<Vec<usize>>| {
+            *index.entry(id).or_insert_with(|| {
+                ids.push(id);
+                adj.push(Vec::new());
+                ids.len() - 1
+            })
+        };
+        for (&(from, _), &to) in &self.edges {
+            if self.dropped(&from) || self.dropped(&to) {
+                continue;
+            }
+            let f = slot(from, &mut ids, &mut adj);
+            let t = slot(to, &mut ids, &mut adj);
+            adj[f].push(t);
+        }
+        on_cycle(&adj)
+            .into_iter()
+            .zip(ids)
+            .filter_map(|(on, id)| on.then_some(id))
+            .collect()
+    }
+}
+
+/// Tarjan's strongly connected components with an explicit call stack:
+/// `out[v]` is true when `v`'s component has more than one node or `v` has
+/// a self-edge. `O(V + E)`.
+fn on_cycle(adj: &[Vec<usize>]) -> Vec<bool> {
+    const UNSEEN: usize = usize::MAX;
+    let n = adj.len();
+    let mut index = vec![UNSEEN; n];
+    let mut low = vec![0; n];
+    let mut on_stack = vec![false; n];
+    let mut stack: Vec<usize> = Vec::new();
+    let mut out = vec![false; n];
+    let mut next = 0;
+    for root in 0..n {
+        if index[root] != UNSEEN {
+            continue;
+        }
+        index[root] = next;
+        low[root] = next;
+        next += 1;
+        stack.push(root);
+        on_stack[root] = true;
+        // (node, position of the next edge to follow)
+        let mut call: Vec<(usize, usize)> = vec![(root, 0)];
+        while let Some(&(v, i)) = call.last() {
+            if let Some(&w) = adj[v].get(i) {
+                if let Some(top) = call.last_mut() {
+                    top.1 += 1;
+                }
+                if w == v {
+                    out[v] = true;
+                } else if index[w] == UNSEEN {
+                    index[w] = next;
+                    low[w] = next;
+                    next += 1;
+                    stack.push(w);
+                    on_stack[w] = true;
+                    call.push((w, 0));
+                } else if on_stack[w] {
+                    low[v] = low[v].min(index[w]);
+                }
+                continue;
+            }
+            call.pop();
+            if let Some(&(u, _)) = call.last() {
+                low[u] = low[u].min(low[v]);
+            }
+            if low[v] == index[v] {
+                let mut component = Vec::new();
+                while let Some(w) = stack.pop() {
+                    on_stack[w] = false;
+                    component.push(w);
+                    if w == v {
+                        break;
+                    }
+                }
+                if component.len() > 1 {
+                    for w in component {
+                        out[w] = true;
+                    }
+                }
+            }
+        }
+    }
+    out
 }

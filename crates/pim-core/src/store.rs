@@ -1090,10 +1090,50 @@ mod tests {
 
     #[test]
     fn shuffled_fold_order_converges() {
-        let (s, _) = mixed_stream();
+        let (s, ids) = mixed_stream();
         let policy = s.policy().clone();
-        let expected = s.projection().clone();
-        let iotas = s.journal().replay(&ns()).unwrap();
+        let mut iotas = s.journal().replay(&ns()).unwrap();
+        // #14: a same-id replacement that moves an edge from b to c. Apply
+        // derives fresh edge ids, so the two iotas are crafted; the loser
+        // goes first so the replayed order is the one that left a stale
+        // incoming entry before the fix.
+        let (a, b, c) = (ids[0], ids[1], ids[2]);
+        let l = s.clock().lamport();
+        let add = |lamport: u64, replica: &str, to: NodeId, id: EdgeId| Iota {
+            lamport,
+            replica: ReplicaId::new(replica),
+            at: 5_000 + lamport as i64,
+            ns: ns(),
+            target: a,
+            by: None,
+            op: Op::EdgeAdd(Edge {
+                id,
+                from: a,
+                to,
+                ty: "related".into(),
+                props: Props::new(),
+            }),
+        };
+        let mut loser = add(l + 1, "r1", b, EdgeId::ZERO);
+        let id = loser.derived_edge_id();
+        if let Op::EdgeAdd(e) = &mut loser.op {
+            e.id = id;
+        }
+        iotas.push(loser);
+        iotas.push(add(l + 2, "r9", c, id));
+        let mut expected = Projection::new();
+        for i in &iotas {
+            expected.fold(i, &policy);
+        }
+        assert_eq!(
+            expected,
+            Projection::from_records(expected.records().cloned())
+        );
+        assert!(expected.edges_in(&c).any(|e| e.id == id));
+        assert!(!expected.edges_in(&b).any(|e| e.id == id));
+        // `(i * 7 + 3) % n` below is a permutation only when 7 does not
+        // divide n.
+        assert_ne!(iotas.len() % 7, 0, "adjust the stream length");
 
         let orders: Vec<Vec<usize>> = {
             let n = iotas.len();

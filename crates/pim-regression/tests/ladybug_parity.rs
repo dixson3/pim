@@ -24,7 +24,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use pim_core::ids::{Namespace, NodeId, ReplicaId};
-use pim_core::{GraphRead, Iota, Mutation, NodeRecord, Props, Store};
+use pim_core::{GraphRead, Iota, Journal, Mutation, NodeRecord, Props, Store};
 use pim_ladybug::{EngineConfig, Fault, LadybugStore};
 use pim_regression::adapter::{self, Labels};
 use pim_regression::fixture::{Fixture, Oracle};
@@ -794,13 +794,14 @@ fn multi_replica_merged_history_matches_reference() {
     let nr = pim_core::appspec::readiness::readiness(&spec, &session, &ns("work")).unwrap();
     let rr =
         pim_core::appspec::readiness::readiness(&spec, rstore.projection(), &ns("work")).unwrap();
-    assert_eq!(nr.cycles, rr.cycles);
+    assert_eq!(nr, rr, "merged readiness: native vs reference");
     // Merged blocking cycles (blocks t1<->t2 and parent-child t1<->t2): valid
-    // history, stored and reported, not rejected or repaired.
-    assert!(
-        nr.cycles.contains(&tid(&t1)) || nr.cycles.contains(&tid(&t2)),
-        "merged parent cycle reported: {:?}",
-        nr.cycles
+    // history, stored and reported, not rejected or repaired. Every member
+    // is listed (#15).
+    assert_eq!(
+        nr.cycles,
+        BTreeSet::from([tid(&t1), tid(&t2)]),
+        "merged cycle members"
     );
     assert!(
         nr.is_blocked(&tid(&t1)) && nr.is_blocked(&tid(&t2)),
@@ -901,6 +902,311 @@ fn multi_replica_merged_history_matches_reference() {
         json!({"events": events.len(), "replicas": replicas, "records": truth.len(),
                "comparisons": a.compared + b.compared})
     );
+}
+
+// ---------------------------------------------------------------------------
+// Merged cycles and same-id edge replacement (#14, #15, #16): both backends
+// fold the same history to the same readiness.
+
+fn issue_spec() -> pim_core::AppSpec {
+    let app = pim_document::shipped_app("issue").unwrap();
+    pim_core::AppSpec::from_toml(&app.toml).unwrap()
+}
+
+/// A reference writer with no blocking set: it accepts the cycle-closing
+/// edges a merge would bring in, so its journal is merged history.
+fn merged_writer() -> Store<pim_core::MemoryJournal> {
+    Store::new(pim_core::MemoryJournal::new(), ReplicaId::new("r1"))
+        .with_blocking_edge_types(BTreeSet::new())
+}
+
+fn task_node(s: &mut Store<pim_core::MemoryJournal>, n: &Namespace, title: &str) -> NodeId {
+    let p = Props::from([("title".to_string(), json!(title))]);
+    s.apply(n, vec![Mutation::create("task", p)])
+        .unwrap()
+        .created[0]
+}
+
+fn link(s: &mut Store<pim_core::MemoryJournal>, n: &Namespace, from: NodeId, to: NodeId, ty: &str) {
+    s.apply(n, vec![Mutation::edge_add(from, to, ty, Props::new())])
+        .unwrap();
+}
+
+/// The reference store folded from `events`.
+fn reference_store(events: &[Iota]) -> Store<pim_core::MemoryJournal> {
+    let mut j = pim_core::MemoryJournal::new();
+    adapter::append_grouped(&mut j, events).unwrap();
+    Store::open(j, ReplicaId::new("reference")).unwrap()
+}
+
+/// Readiness of `ns` on the reference store, on a native Ladybug store
+/// importing the same events (bulk adjacency path), and on the projection
+/// rebuilt from the reference records; all three must be equal.
+fn readiness_parity(
+    label: &str,
+    events: &[Iota],
+    ns: &Namespace,
+) -> pim_core::appspec::readiness::ReadinessReport {
+    use pim_core::appspec::readiness::readiness;
+    let spec = issue_spec();
+    let rs = reference_store(events);
+    let rr = readiness(&spec, rs.projection(), ns).unwrap();
+    let native = LadybugStore::memory(&cfg()).unwrap();
+    native.import_events(events).unwrap();
+    assert!(
+        record_diff(
+            &native.records().unwrap(),
+            &reference_records(events).unwrap()
+        )
+        .is_empty(),
+        "{label}: records"
+    );
+    let session = native.session(ReplicaId::new("r")).unwrap();
+    assert!(
+        session.namespace_adjacency(ns).unwrap().is_some(),
+        "{label}: native reads adjacency in bulk"
+    );
+    let nr = readiness(&spec, &session, ns).unwrap();
+    assert_eq!(nr, rr, "{label}: native vs reference readiness");
+    let rebuilt = pim_core::Projection::from_records(rs.projection().records().cloned());
+    assert_eq!(
+        readiness(&spec, &rebuilt, ns).unwrap(),
+        rr,
+        "{label}: from_records readiness"
+    );
+    rr
+}
+
+#[test]
+fn merged_cycles_have_equal_readiness_on_both_backends() {
+    let n = Namespace::new("work");
+
+    // A merged parent-child cycle under a blocked member.
+    let mut s = merged_writer();
+    let (x, y, z) = (
+        task_node(&mut s, &n, "x"),
+        task_node(&mut s, &n, "y"),
+        task_node(&mut s, &n, "z"),
+    );
+    link(&mut s, &n, x, y, "parent-child");
+    link(&mut s, &n, y, x, "parent-child");
+    link(&mut s, &n, y, z, "blocks");
+    let events = s.journal().replay(&n).unwrap();
+    let r = readiness_parity("parent cycle", &events, &n);
+    assert_eq!(r.cycles, BTreeSet::from([x, y]));
+    assert!(r.is_blocked(&x) && r.is_blocked(&y) && !r.is_blocked(&z));
+
+    // A merged blocks cycle.
+    let mut s = merged_writer();
+    let (a, b) = (task_node(&mut s, &n, "a"), task_node(&mut s, &n, "b"));
+    link(&mut s, &n, a, b, "blocks");
+    link(&mut s, &n, b, a, "blocks");
+    let events = s.journal().replay(&n).unwrap();
+    let r = readiness_parity("blocks cycle", &events, &n);
+    assert_eq!(r.cycles, BTreeSet::from([a, b]));
+    assert!(r.is_blocked(&a) && r.is_blocked(&b));
+
+    // A cycle only through a tombstoned node: both backends return the
+    // tombstoned node's edges (Ladybug from its bulk adjacency), and
+    // readiness drops it.
+    let mut s = merged_writer();
+    let (a, t) = (task_node(&mut s, &n, "a"), task_node(&mut s, &n, "t"));
+    link(&mut s, &n, a, t, "blocks");
+    link(&mut s, &n, t, a, "blocks");
+    s.apply(&n, vec![Mutation::on(t, pim_core::Op::Tombstone)])
+        .unwrap();
+    let events = s.journal().replay(&n).unwrap();
+    let native = LadybugStore::memory(&cfg()).unwrap();
+    native.import_events(&events).unwrap();
+    let session = native.session(ReplicaId::new("r")).unwrap();
+    let bulk = session.namespace_adjacency(&n).unwrap().unwrap();
+    assert!(
+        bulk.incoming
+            .get(&a)
+            .is_some_and(|es| es.iter().any(|e| e.from == t)),
+        "native bulk adjacency returns the tombstoned node's edge"
+    );
+    drop(session);
+    let r = readiness_parity("tombstoned cycle", &events, &n);
+    assert!(r.cycles.is_empty(), "{:?}", r.cycles);
+    assert!(r.is_ready(&a));
+}
+
+/// Incoming edges of `ids` through a `GraphRead`, sorted by edge id.
+fn incoming_of<G: GraphRead + ?Sized>(g: &G, ids: &[NodeId]) -> Vec<Vec<pim_core::Edge>> {
+    ids.iter()
+        .map(|id| {
+            let mut v = g.incoming(id).unwrap();
+            v.sort_by_key(|a| a.id);
+            v
+        })
+        .collect()
+}
+
+/// #14: a same-id `EdgeAdd` that moves E's parent-child edge from K1 to K2,
+/// with W waiting for K1's children. The losing iota is listed (and
+/// journaled) first, the order that left a stale incoming entry under K1
+/// in the reference fold; Ladybug recreates the relationship row and never
+/// had one. The EDN store goes through `pim_app::edn::import`, the on-disk
+/// Ladybug store through `import_events`; both are compared with each other
+/// and with `Projection::from_records`, then again after a cold reopen.
+#[test]
+fn same_id_edge_replacement_has_equal_reads_on_both_backends() {
+    use pim_core::appspec::readiness::readiness;
+    use pim_core::{Edge, EdgeId, Op};
+    let n = Namespace::new("work");
+    let spec = issue_spec();
+    let mut s = merged_writer();
+    let (w, k1, k2, e) = (
+        task_node(&mut s, &n, "W"),
+        task_node(&mut s, &n, "K1"),
+        task_node(&mut s, &n, "K2"),
+        task_node(&mut s, &n, "E"),
+    );
+    link(&mut s, &n, w, k1, "waits-for");
+    let mut events = s.journal().replay(&n).unwrap();
+    let l = s.clock().lamport();
+    let add = |lamport: u64, replica: &str, to: NodeId, id: EdgeId| Iota {
+        lamport,
+        replica: ReplicaId::new(replica),
+        at: 2_000_000_000_000 + lamport as i64,
+        ns: n.clone(),
+        target: e,
+        by: None,
+        op: Op::EdgeAdd(Edge {
+            id,
+            from: e,
+            to,
+            ty: "parent-child".into(),
+            props: Props::new(),
+        }),
+    };
+    let mut loser = add(l + 1, "r1", k1, EdgeId::ZERO);
+    let id = loser.derived_edge_id();
+    if let Op::EdgeAdd(edge) = &mut loser.op {
+        edge.id = id;
+    }
+    let winner = add(l + 2, "r2", k2, id);
+    events.push(loser);
+    events.push(winner);
+
+    let truth =
+        pim_core::Projection::from_records(reference_records(&events).unwrap().into_values());
+    let ids = [w, k1, k2, e];
+    let want_in = incoming_of(&truth, &ids);
+    assert!(want_in[1].iter().all(|x| x.id != id), "no entry under K1");
+    assert_eq!(want_in[2].iter().filter(|x| x.id == id).count(), 1);
+    let want_r = readiness(&spec, &truth, &n).unwrap();
+    // E is no longer K1's child: W waits for nothing.
+    assert!(!want_r.is_blocked(&w), "{:?}", want_r.nodes[&w].blockers);
+
+    let dir = tempfile::tempdir().unwrap();
+    let timeout = std::time::Duration::from_secs(5);
+    let edn_path = dir.path().join("graph.edn");
+    let commands: Vec<Vec<Iota>> = events.iter().map(|i| vec![i.clone()]).collect();
+    pim_app::edn::import(&edn_path, timeout, false, &commands).unwrap();
+    let lb_path = dir.path().join("graph.lbug");
+    {
+        let lb = LadybugStore::create_detached(&lb_path, &cfg()).unwrap();
+        lb.import_events(&events).unwrap();
+        let session = lb.session(ReplicaId::new("r")).unwrap();
+        assert_eq!(incoming_of(&session, &ids), want_in, "ladybug incoming");
+        assert_eq!(
+            readiness(&spec, &session, &n).unwrap(),
+            want_r,
+            "ladybug readiness"
+        );
+    }
+    for pass in ["first open", "cold reopen"] {
+        let edn = pim_app::edn::open(
+            &edn_path,
+            ReplicaId::new("r"),
+            pim_app::OpenMode::ReadOnly,
+            timeout,
+            false,
+        )
+        .unwrap();
+        assert_eq!(incoming_of(&edn, &ids), want_in, "edn incoming ({pass})");
+        assert_eq!(
+            readiness(&spec, &edn, &n).unwrap(),
+            want_r,
+            "edn readiness ({pass})"
+        );
+        drop(edn);
+        let lb = LadybugStore::open_detached(&lb_path, &cfg()).unwrap();
+        let session = lb.session(ReplicaId::new("r")).unwrap();
+        assert_eq!(
+            incoming_of(&session, &ids),
+            want_in,
+            "ladybug incoming ({pass})"
+        );
+        assert_eq!(
+            readiness(&spec, &session, &n).unwrap(),
+            want_r,
+            "ladybug readiness ({pass})"
+        );
+    }
+}
+
+/// A merged parent-child cycle P <-> C where P is held by an open task Z
+/// and has the lower id. Before #15 the walk entered the cycle at P and
+/// left C ready, so `claim C` succeeded; C is now blocked through P and
+/// the issue app's `claim` (`:refuse_if {:blocked true}`) refuses it.
+#[test]
+fn claim_refuses_a_node_blocked_under_a_merged_parent_cycle() {
+    if !pim_regression::isolation::reexec_hermetic(
+        "claim_refuses_a_node_blocked_under_a_merged_parent_cycle",
+    ) {
+        return;
+    }
+    let (_p, scratch) = scratch();
+    let fa = base_fixture("MCA", "replica-a", "alice");
+    let na = LadybugStore::memory(&cfg()).unwrap();
+    let mut a = Driver::open(&fa, &scratch, &na, &[]).unwrap();
+    let create = |d: &mut Driver<'_>, title: &str| {
+        node_id(&ok(
+            d.command("work", "create", &[("title", title)], None)
+                .unwrap(),
+            title,
+        ))
+    };
+    let z = create(&mut a, "Z open blocker");
+    let u = create(&mut a, "U");
+    let v = create(&mut a, "V");
+    let (parent, child) = if u < v { (u, v) } else { (v, u) };
+    let edge = |d: &mut Driver<'_>, from: &str, to: &str, ty: &str| {
+        ok(
+            d.verb(
+                "work",
+                "edge_add",
+                json!({"from": from, "to": to, "type": ty}),
+            )
+            .unwrap(),
+            ty,
+        );
+    };
+    edge(&mut a, &parent, &z, "blocks");
+    let prefix = a.events().unwrap();
+    let fb = base_fixture("MCB", "replica-b", "bob");
+    let nb = LadybugStore::memory(&cfg()).unwrap();
+    let mut b = Driver::open(&fb, &scratch, &nb, &prefix).unwrap();
+    edge(&mut a, &child, &parent, "parent-child");
+    edge(&mut b, &parent, &child, "parent-child");
+    let mut merged: BTreeMap<(String, u64, String), Iota> = BTreeMap::new();
+    for i in a.events().unwrap().into_iter().chain(b.events().unwrap()) {
+        merged.insert(stamp(&i), i);
+    }
+    let events: Vec<Iota> = merged.into_values().collect();
+
+    let fc = base_fixture("MCC", "replica-c", "carol");
+    let nc = LadybugStore::memory(&cfg()).unwrap();
+    let mut c = Driver::open(&fc, &scratch, &nc, &events).unwrap();
+    let err = c
+        .command("work", "claim", &[("id", &child)], None)
+        .unwrap()
+        .unwrap_err();
+    assert!(err.contains("not_ready"), "{err}");
+    assert!(c.mismatches.is_empty(), "{}", c.mismatches.join("\n"));
 }
 
 // ---------------------------------------------------------------------------
