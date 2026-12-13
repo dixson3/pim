@@ -211,6 +211,125 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 `OpenOpts::owner` and `OpenOpts::owner_dir` are Rust-only: the Node and Python option objects cannot set them.
 
+### Gate commands
+
+A gate can hold `command` conditions, which `gate.resolve` executes. Whoever opens a handle decides whether the handle executes them, through the `GateCommandPolicy` in the store locator (`StoreLocator::gate_commands`). The policy has three states:
+
+| Policy | Who runs a gate command |
+| :-- | :-- |
+| `Refuse` (the default) | nobody: no process is spawned |
+| `Shell` | `sh -c` (`cmd /C` on Windows), as the `pim` CLI does |
+| `Runner` | the `CommandRunner` the embedder supplies |
+
+`OpenOpts::gate_commands = true` selects `Shell`, and `OpenOpts::gate_runner` (Rust only) selects `Runner`. When both are set, the supplied runner is used. A supplied runner receives each command, and the `cwd` argument of `gate.resolve`, through `CommandRunner::run_in`. Its outcome resolves the condition exactly as the shell's would. The default applies to every handle that does not choose a policy: `Pim::open` with default options, `Pim::open_global` with a `GlobalArgs` that sets none, `Context::from_handle` and `Context::in_memory`, and the pim-app document `Instance` (`run_command`, `run_builtin`). Before this policy existed, each of these executed gate commands, so this is a behavior change for Rust callers as well as for the Node and Python handles. The CLI sets `Shell`, so `pim resolve` behaves as before.
+
+On a refusing handle, `gate.resolve` behaves as follows:
+
+- With `run`, the call fails with code `unsupported` when at least one command condition would run. It writes nothing, and the gate stays unchanged. `details.reason` is `gate_command_refused`, `details.gate` is the gate's id, `details.alias` is its alias or `null` when it has none, and `details.commands` lists each such condition as `{condition, command, cwd}`. `cwd` is the absolute path of the directory the command would have used. That is the `cwd` argument when given, joined to the process's working directory when it is relative, otherwise the process's working directory (`OpenOpts::cwd` does not apply to gate commands). When no command condition would run, the call proceeds as under any policy.
+- Without `run`, when the call has nothing this actor can report by hand and a command condition is open, the call does not fail. It checks the gate instead, so a timer can still close it, and adds `commands_not_run` to the data, with the same entries. This also applies when the gate has another approver's pending condition or a timer that has not expired.
+
+Unknown gates and conditions, a node that is not a gate, a resolved gate and a non-command `condition` are reported as before, ahead of any refusal. Reporting a condition by hand and `gate.show` do not depend on the policy. A document `Instance` builds its locator from the default and so refuses. No `pim doc` operation runs a gate command.
+
+Handling a refusal. The error is a `pim_core::Error`. `gate_command_refusal` returns the gate and the commands it would have run, which is what an approval prompt shows:
+
+```rust
+use pim_embed::{OpenOpts, Pim, coerce_args};
+use serde_json::{Value, json};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let dir = tempfile::tempdir()?;
+    let store = format!("edn:{}", dir.path().join("work.edn").display());
+    let marker = dir.path().join("built");
+    let spec = json!({"composition": {"mode": "all"}, "conditions": [
+        {"id": "build", "kind": "command", "command": format!("touch '{}'", marker.display())}]});
+    let opts = OpenOpts { create: true, ..OpenOpts::default() };
+    let mut pim = Pim::open(&store, Some("work"), opts)?;
+    pim.init(dir.path().to_str().unwrap(), "issue", Value::Null)?;
+    let node = pim.verb("node_create", json!({"kind": "gate", "prop": [format!("gate={spec}")], "prop-str": ["title=build"]}))?;
+    let args = coerce_args(json!({"gate": node.data["node"]["id"], "run": true}))?;
+    let err = pim.builtin("gate.resolve", &args).unwrap_err();
+    assert_eq!(err.code(), "unsupported");
+    let refusal = err.gate_command_refusal().expect("a gate-command refusal");
+    for c in &refusal.commands {
+        println!("approve {:?} in {} for condition {}?", c.command, c.cwd, c.condition);
+    }
+    assert_eq!(refusal.commands[0].condition, "build");
+    assert!(!marker.exists());
+    Ok(())
+}
+```
+
+Opting in to the shell policy, as the CLI does:
+
+```rust
+use pim_embed::{OpenOpts, Pim, coerce_args};
+use serde_json::{Value, json};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let dir = tempfile::tempdir()?;
+    let store = format!("edn:{}", dir.path().join("work.edn").display());
+    let marker = dir.path().join("built");
+    let spec = json!({"composition": {"mode": "all"}, "conditions": [
+        {"id": "build", "kind": "command", "command": format!("touch '{}'", marker.display())}]});
+    let opts = OpenOpts { create: true, gate_commands: true, ..OpenOpts::default() };
+    let mut pim = Pim::open(&store, Some("work"), opts)?;
+    pim.init(dir.path().to_str().unwrap(), "issue", Value::Null)?;
+    let node = pim.verb("node_create", json!({"kind": "gate", "prop": [format!("gate={spec}")], "prop-str": ["title=build"]}))?;
+    let args = coerce_args(json!({"gate": node.data["node"]["id"], "run": true}))?;
+    let out = pim.builtin("gate.resolve", &args)?;
+    assert_eq!(out.data["closed_now"], true);
+    assert!(marker.exists());
+    Ok(())
+}
+```
+
+Supplying a runner. It receives each command and the call's `cwd` argument through `run_in`, and its `CommandOutcome` decides the condition. This runner stands in for a sandbox or an approval step: it records the command and reports a pass without spawning anything:
+
+```rust
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+
+use pim_core::gate::CommandOutcome;
+use pim_embed::{CommandRunner, GateRunner, OpenOpts, Pim, coerce_args};
+use serde_json::{Value, json};
+
+struct Sandbox(Arc<Mutex<Vec<(String, Option<PathBuf>)>>>);
+
+impl CommandRunner for Sandbox {
+    fn run(&self, command: &str) -> CommandOutcome {
+        self.run_in(command, None)
+    }
+
+    fn run_in(&self, command: &str, cwd: Option<&Path>) -> CommandOutcome {
+        self.0.lock().unwrap().push((command.to_string(), cwd.map(Path::to_path_buf)));
+        CommandOutcome { exit_code: Some(0), stdout: String::new(), stderr: String::new() }
+    }
+}
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let dir = tempfile::tempdir()?;
+    let store = format!("edn:{}", dir.path().join("work.edn").display());
+    let marker = dir.path().join("built");
+    let spec = json!({"composition": {"mode": "all"}, "conditions": [
+        {"id": "build", "kind": "command", "command": format!("touch '{}'", marker.display())}]});
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let opts = OpenOpts {
+        create: true,
+        gate_runner: Some(GateRunner::new(Sandbox(seen.clone()))),
+        ..OpenOpts::default()
+    };
+    let mut pim = Pim::open(&store, Some("work"), opts)?;
+    pim.init(dir.path().to_str().unwrap(), "issue", Value::Null)?;
+    let node = pim.verb("node_create", json!({"kind": "gate", "prop": [format!("gate={spec}")], "prop-str": ["title=build"]}))?;
+    let args = coerce_args(json!({"gate": node.data["node"]["id"], "run": true}))?;
+    let out = pim.builtin("gate.resolve", &args)?;
+    assert_eq!(out.data["closed_now"], true);
+    assert_eq!(seen.lock().unwrap()[0].0, format!("touch '{}'", marker.display()));
+    assert!(!marker.exists());
+    Ok(())
+}
+```
+
 ### EDN read sessions
 
 `Pim::read_session` captures one view of an `edn:` store. A `ReadSession` answers a fixed set of read queries from that capture and never sees later writes. The queries are `node_show`, `node_list`, `ref_list`, `ref_show`, `graph_mounts`, `guard_show`, `readiness`, `rounds`, `invocations`, `run_ready` and `run_show`. `cursor` identifies the capture (store id, head and sequence):

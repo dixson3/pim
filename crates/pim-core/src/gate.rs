@@ -57,7 +57,7 @@
 
 use std::collections::BTreeSet;
 use std::fmt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::str::FromStr;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -581,6 +581,45 @@ impl CommandOutcome {
 pub trait CommandRunner {
     /// Run `command` to completion.
     fn run(&self, command: &str) -> CommandOutcome;
+
+    /// Run `command` to completion in `cwd` (`None`: the runner's own
+    /// choice). A caller that has a per-call working directory, such as
+    /// the `gate.resolve` builtin's `cwd` argument, calls this method. The
+    /// default ignores `cwd` and calls [`CommandRunner::run`], so an
+    /// implementor that defines only `run` keeps compiling and behaving as
+    /// before.
+    fn run_in(&self, command: &str, cwd: Option<&Path>) -> CommandOutcome {
+        let _ = cwd;
+        self.run(command)
+    }
+}
+
+/// One command condition that a gate-command policy did not let run: the
+/// condition id, the command text and the working directory the command
+/// would have used.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct PendingCommand {
+    /// Condition id.
+    pub condition: String,
+    /// The command text, as the gate defines it.
+    pub command: String,
+    /// Working directory the command would have run in, as an absolute
+    /// path.
+    pub cwd: String,
+}
+
+/// A refused request to run gate commands ([`crate::Error::GateCommandRefused`]):
+/// the gate and every command condition that would have run. Nothing was
+/// spawned and nothing was written.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CommandRefusal {
+    /// The gate node.
+    pub gate: NodeId,
+    /// The gate's alias, when the node carries one (its `pim-alias:` label
+    /// without the prefix).
+    pub alias: Option<String>,
+    /// The command conditions that would have run, in definition order.
+    pub commands: Vec<PendingCommand>,
 }
 
 /// Runs commands with `sh -c` (`cmd /C` on Windows), capturing output.
@@ -592,6 +631,11 @@ pub struct ShellRunner {
 
 impl CommandRunner for ShellRunner {
     fn run(&self, command: &str) -> CommandOutcome {
+        self.run_in(command, None)
+    }
+
+    /// Runs in `cwd` when given, else in [`ShellRunner::cwd`].
+    fn run_in(&self, command: &str, cwd: Option<&Path>) -> CommandOutcome {
         let mut cmd = if cfg!(windows) {
             let mut c = Command::new("cmd");
             c.arg("/C").arg(command);
@@ -602,7 +646,7 @@ impl CommandRunner for ShellRunner {
             c
         };
         cmd.stdin(Stdio::null());
-        if let Some(dir) = &self.cwd {
+        if let Some(dir) = cwd.or(self.cwd.as_deref()) {
             cmd.current_dir(dir);
         }
         match cmd.output() {
@@ -822,21 +866,33 @@ pub fn resolve<S: CommandStore>(
     record_and_maybe_close(store, ns, gate, &by, muts, recorded, now_ms())
 }
 
-/// Run every `command` condition of `gate` that is not already passing
-/// (or only `only` when given) through `runner`, record each result
-/// (pass iff exit code 0), then close the gate iff the composition holds.
-/// A failing command is recorded as [`Outcome::Fail`] and the gate stays
-/// open.
-pub fn run_commands<S: CommandStore>(
-    store: &mut S,
-    ns: &Namespace,
+/// The command conditions [`run_commands`] would run for `gate` and `only`,
+/// without running them: every `command` condition that is not already
+/// passing with exit code 0, or only `only` when given (run even when it
+/// already passed). Returns the errors `run_commands` returns before it
+/// runs anything, in the same order: `not_found` for an unknown gate,
+/// `invalid_args` for a node that is not a gate, `conflict` for a resolved
+/// gate, `not_found` for an unknown `only` and `invalid_args` for an
+/// `only` that is not a command condition.
+pub fn pending_commands<S: CommandStore>(
+    store: &S,
+    gate: &NodeId,
+    only: Option<&str>,
+) -> Result<Vec<Condition>> {
+    let (node, spec) = open_gate(store, gate)?;
+    Ok(command_targets(&node, &spec, *gate, only)?
+        .into_iter()
+        .cloned()
+        .collect())
+}
+
+fn command_targets<'a>(
+    node: &Node,
+    spec: &'a GateSpec,
     gate: NodeId,
     only: Option<&str>,
-    runner: &dyn CommandRunner,
-    by: ActorId,
-) -> Result<ResolveReport> {
-    let (node, spec) = open_gate(store, &gate)?;
-    let targets: Vec<&Condition> = match only {
+) -> Result<Vec<&'a Condition>> {
+    Ok(match only {
         Some(id) => {
             let c = spec.condition(id).ok_or_else(|| {
                 Error::NotFound(format!("gate {} has no condition {id:?}", gate.short()))
@@ -854,11 +910,29 @@ pub fn run_commands<S: CommandStore>(
             .iter()
             .filter(|c| c.kind == GateKind::Command)
             .filter(|c| {
-                GateResult::from_node(&node, &c.id)
+                GateResult::from_node(node, &c.id)
                     .is_none_or(|r| !(r.outcome == Outcome::Pass && r.exit_code == Some(0)))
             })
             .collect(),
-    };
+    })
+}
+
+/// Run every `command` condition of `gate` that is not already passing
+/// (or only `only` when given) through `runner`, record each result
+/// (pass iff exit code 0), then close the gate iff the composition holds.
+/// A failing command is recorded as [`Outcome::Fail`] and the gate stays
+/// open. [`pending_commands`] lists the same conditions without running
+/// them.
+pub fn run_commands<S: CommandStore>(
+    store: &mut S,
+    ns: &Namespace,
+    gate: NodeId,
+    only: Option<&str>,
+    runner: &dyn CommandRunner,
+    by: ActorId,
+) -> Result<ResolveReport> {
+    let (node, spec) = open_gate(store, &gate)?;
+    let targets = command_targets(&node, &spec, gate, only)?;
     let mut muts = Vec::new();
     let mut recorded = Vec::new();
     for c in targets {

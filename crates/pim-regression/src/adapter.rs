@@ -105,6 +105,7 @@ pub fn locator(uri: &str, fx: &Fixture) -> StoreLocator {
         owner: None,
         sidecar_log: false,
         compress_on_close: false,
+        gate_commands: Default::default(),
     }
 }
 
