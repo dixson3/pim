@@ -68,7 +68,7 @@ impl PimStore {
     }
 
     /// Apply an array of mutations atomically; returns `{created, iotas}`.
-    #[napi]
+    #[napi(ts_return_type = "ApplyResult")]
     pub fn apply(&mut self, mutations: Value, namespace: Option<String>) -> Result<Value> {
         self.inner
             .apply(&mutations, namespace.as_deref())
@@ -89,7 +89,7 @@ impl PimStore {
     }
 
     /// Fetch a node by its 64-hex id, or `null`.
-    #[napi]
+    #[napi(ts_return_type = "NodeRecord | null")]
     pub fn get(&self, id: String) -> Result<Option<Value>> {
         self.inner.get(&id).map_err(to_napi)
     }
@@ -99,7 +99,7 @@ impl PimStore {
     /// (`invalid_args`) and `null` means absent. Every `props` entry must
     /// equal the stored property by JSON equality with no coercion (`1` does
     /// not match `"1"`); `null` matches a property that is unset or null.
-    #[napi]
+    #[napi(ts_return_type = "NodeRecord[]")]
     pub fn query(&self, query: Option<Value>, namespace: Option<String>) -> Result<Value> {
         self.inner
             .query(query.as_ref(), namespace.as_deref())
@@ -209,7 +209,7 @@ impl Pim {
     /// "committed_applied", journal_id, command_id, head: {sequence, id},
     /// request, event_count}`, or `null` when the last call committed
     /// nothing (a read, a failure, a store without a command journal).
-    #[napi]
+    #[napi(ts_return_type = "CommandReceipt | null")]
     pub fn last_command(&self) -> Option<Value> {
         self.inner.last_command().cloned()
     }
@@ -223,7 +223,7 @@ impl Pim {
     /// with `details.command_status` and the complete typed outcome in
     /// `details.command`; `not_current` (5) carries `details.journal_head`
     /// and `details.applied_head`.
-    #[napi]
+    #[napi(ts_return_type = "ErrorNode | null")]
     pub fn last_error(&self) -> Option<Value> {
         self.last_error.clone()
     }
@@ -265,91 +265,91 @@ impl Pim {
     }
 
     /// `pim node create`: `{kind, prop?: string[], "prop-str"?: string[], label?: string[], by?}`.
-    #[napi]
+    #[napi(ts_return_type = "NodeResult")]
     pub fn node_create(&mut self, args: Value) -> Result<Value> {
         self.call_verb("node_create", args)
     }
 
     /// `pim node show`: `{id}`.
-    #[napi]
+    #[napi(ts_return_type = "NodeResult")]
     pub fn node_show(&mut self, args: Value) -> Result<Value> {
         self.call_verb("node_show", args)
     }
 
     /// `pim node update`: `{id, set?, "set-str"?, status?, "add-label"?, "rm-label"?, by?}`.
-    #[napi]
+    #[napi(ts_return_type = "NodeResult")]
     pub fn node_update(&mut self, args: Value) -> Result<Value> {
         self.call_verb("node_update", args)
     }
 
     /// `pim node close`: `{id, reason?, by?}`.
-    #[napi]
+    #[napi(ts_return_type = "NodeResult")]
     pub fn node_close(&mut self, args: Value) -> Result<Value> {
         self.call_verb("node_close", args)
     }
 
     /// `pim node reopen`: `{id, by?}`.
-    #[napi]
+    #[napi(ts_return_type = "NodeResult")]
     pub fn node_reopen(&mut self, args: Value) -> Result<Value> {
         self.call_verb("node_reopen", args)
     }
 
     /// `pim node rm`: `{id, yes: true, by?}`.
-    #[napi]
+    #[napi(ts_return_type = "NodeResult")]
     pub fn node_rm(&mut self, args: Value) -> Result<Value> {
         self.call_verb("node_rm", args)
     }
 
     /// `pim node list`: `{kind?, status?, label?, stamp?, open?, closed?, limit?}`.
-    #[napi]
+    #[napi(ts_return_type = "NodeListResult")]
     pub fn node_list(&mut self, args: Option<Value>) -> Result<Value> {
         self.call_verb("node_list", args.unwrap_or(Value::Null))
     }
 
     /// `pim edge add`: `{from, to, type, prop?, "to-namespace"?, by?}`.
-    #[napi]
+    #[napi(ts_return_type = "EdgeAddResult")]
     pub fn edge_add(&mut self, args: Value) -> Result<Value> {
         self.call_verb("edge_add", args)
     }
 
     /// `pim edge rm`: `{from, edge, by?}`.
-    #[napi]
+    #[napi(ts_return_type = "EdgeRmResult")]
     pub fn edge_rm(&mut self, args: Value) -> Result<Value> {
         self.call_verb("edge_rm", args)
     }
 
     /// `pim edge list`: `{id, incoming?}`.
-    #[napi]
+    #[napi(ts_return_type = "EdgeListResult")]
     pub fn edge_list(&mut self, args: Value) -> Result<Value> {
         self.call_verb("edge_list", args)
     }
 
     /// `pim label add`: `{id, label, by?}`.
-    #[napi]
+    #[napi(ts_return_type = "PlainNodeResult")]
     pub fn label_add(&mut self, args: Value) -> Result<Value> {
         self.call_verb("label_add", args)
     }
 
     /// `pim label rm`: `{id, label, by?}`.
-    #[napi]
+    #[napi(ts_return_type = "PlainNodeResult")]
     pub fn label_rm(&mut self, args: Value) -> Result<Value> {
         self.call_verb("label_rm", args)
     }
 
     /// `pim comment`: `{id, text, by?}`.
-    #[napi]
+    #[napi(ts_return_type = "PlainNodeResult")]
     pub fn comment(&mut self, args: Value) -> Result<Value> {
         self.call_verb("comment", args)
     }
 
     /// `pim ref add`: `{node, kind, target, role?, by?}`.
-    #[napi]
+    #[napi(ts_return_type = "RefResult")]
     pub fn ref_add(&mut self, args: Value) -> Result<Value> {
         self.call_verb("ref_add", args)
     }
 
     /// `pim ref list`: `{node}`.
-    #[napi]
+    #[napi(ts_return_type = "RefResult")]
     pub fn ref_list(&mut self, args: Value) -> Result<Value> {
         self.call_verb("ref_list", args)
     }
@@ -671,9 +671,7 @@ impl Pim {
     /// and `seq` equals `head.sequence`. Over an `offline:` journal export
     /// directory every field but `backend` is `null`. A read: it writes
     /// nothing, issues no receipt and, like every call, clears `lastCommand()`.
-    #[napi(
-        ts_return_type = "{ backend: 'edn' | 'offline' | 'ladybug' | 'ladybug-memory', store_id: string | null, journal_id: string | null, head: string | { sequence: number, id: string } | null, seq: number | null }"
-    )]
+    #[napi(ts_return_type = "StoreIdentity")]
     pub fn store_identity(&mut self) -> Result<Value> {
         let r = self.inner.store_identity();
         self.done(r)
@@ -728,7 +726,10 @@ impl Pim {
     }
 
     /// `pim ref rm NODE REFERENCE`: `{node, reference, by?}`.
-    #[napi(ts_args_type = "args: { node: string, reference: string, by?: string }")]
+    #[napi(
+        ts_args_type = "args: { node: string, reference: string, by?: string }",
+        ts_return_type = "RefResult"
+    )]
     pub fn ref_rm(&mut self, args: Value) -> Result<Value> {
         let r = self.inner.ref_rm(args).map(|o| o.data);
         self.done(r)
@@ -870,23 +871,33 @@ impl ReadSession {
     }
 
     #[napi(
-        ts_args_type = "args?: { kind?: string, status?: string, label?: string[], prop?: string[], 'prop-str'?: string[], stamp?: string, open?: boolean, closed?: boolean, limit?: number, namespace?: string }"
+        ts_args_type = "args?: { kind?: string, status?: string, label?: string[], prop?: string[], 'prop-str'?: string[], stamp?: string, open?: boolean, closed?: boolean, limit?: number, namespace?: string }",
+        ts_return_type = "NodeListResult"
     )]
     pub fn node_list(&self, args: Option<Value>) -> Result<Value> {
         self.execute("node_list", args)
     }
 
-    #[napi(ts_args_type = "args: { id: string, namespace?: string }")]
+    #[napi(
+        ts_args_type = "args: { id: string, namespace?: string }",
+        ts_return_type = "NodeResult"
+    )]
     pub fn node_show(&self, args: Value) -> Result<Value> {
         self.execute("node_show", Some(args))
     }
 
-    #[napi(ts_args_type = "args: { node: string, namespace?: string }")]
+    #[napi(
+        ts_args_type = "args: { node: string, namespace?: string }",
+        ts_return_type = "RefResult"
+    )]
     pub fn ref_list(&self, args: Value) -> Result<Value> {
         self.execute("ref_list", Some(args))
     }
 
-    #[napi(ts_args_type = "args: { node: string, reference: string, namespace?: string }")]
+    #[napi(
+        ts_args_type = "args: { node: string, reference: string, namespace?: string }",
+        ts_return_type = "RefRecord"
+    )]
     pub fn ref_show(&self, args: Value) -> Result<Value> {
         self.execute("ref_show", Some(args))
     }
@@ -925,7 +936,10 @@ impl ReadSession {
         self.execute("run_ready", Some(args))
     }
 
-    #[napi(ts_args_type = "args?: { explain?: boolean | string, namespace?: string }")]
+    #[napi(
+        ts_args_type = "args?: { explain?: boolean | string, namespace?: string }",
+        ts_return_type = "ReadinessResult"
+    )]
     pub fn readiness(&self, args: Option<Value>) -> Result<Value> {
         self.execute("readiness", args)
     }
@@ -1047,7 +1061,7 @@ pub fn native_identity() -> Value {
 /// `pim status`: `{version, schema_version}`. `version` is this package's
 /// version (`@dixson3/pim-node`'s `package.json` version, which is the
 /// crate version it is built from). Reads no store.
-#[napi(ts_return_type = "{ version: string, schema_version: number }")]
+#[napi(ts_return_type = "StatusResult")]
 pub fn status() -> Value {
     facade::status(env!("CARGO_PKG_VERSION")).data
 }

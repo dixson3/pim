@@ -1,0 +1,14 @@
+{
+	"//": "Type test of the generated result types (issue #11): `npm run test:types`. Options are explicit because TypeScript 6 changed several defaults.",
+	"compilerOptions": {
+		"target": "es2022",
+		"module": "esnext",
+		"moduleResolution": "bundler",
+		"strict": true,
+		"noEmit": true,
+		"types": [],
+		"skipLibCheck": false,
+		"isolatedModules": true
+	},
+	"files": ["results.ts"]
+}
