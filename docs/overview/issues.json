@@ -51,7 +51,7 @@
   },
   "https://github.com/dixson3/pim/issues/73": {
     "title": "Read session for EDN stores: answer many queries from one load",
-    "state": "open",
+    "state": "closed",
     "body_sha256": "4e7f47e5ef751977690a0f1efb05176a796ae0f305727b7bfca7e1e08e80f42e"
   },
   "https://github.com/dixson3/pim/issues/84": {
