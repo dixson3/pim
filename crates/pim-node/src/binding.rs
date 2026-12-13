@@ -114,7 +114,9 @@ pub struct OpenOptions {
     pub actor: Option<String>,
     /// Bypass AppSpec validation; the actor is recorded as `raw:<actor>`.
     pub raw: Option<bool>,
-    /// Working directory (discovery, relative paths, gate commands).
+    /// Working directory (discovery, relative paths). Gate commands do not
+    /// use it: they run in the `gate.resolve` `cwd` argument when given,
+    /// otherwise in the process's working directory.
     pub cwd: Option<String>,
     /// Replica id stamped on new iotas.
     pub replica: Option<String>,
@@ -123,7 +125,10 @@ pub struct OpenOptions {
     pub sidecar_log: Option<bool>,
     pub compress_on_close: Option<bool>,
     /// Allow `gate.resolve` to execute gate command conditions with the
-    /// shell. Default `false`: gate commands are refused.
+    /// shell, as the CLI does. Default `false`: no gate command is spawned;
+    /// `run: true` throws `[unsupported]` (details on `lastError()`, with
+    /// `reason: 'gate_command_refused'`) and the implicit run re-checks the
+    /// gate and lists the skipped commands in `commands_not_run`.
     pub gate_commands: Option<bool>,
 }
 

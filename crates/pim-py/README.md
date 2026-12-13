@@ -92,6 +92,21 @@ call; errors raise `pim.PimError(code, message)`.
 - CLI-only, no method: `prime`, `status`, `app import` / `export` /
   `list` / `unbind`, `namespace create` / `default`, `ref rm`.
 
+## Gate commands
+
+A gate can hold `command` conditions, which `gate.resolve` executes. A `Pim` executes them only when it is constructed with `gate_commands=True`, which runs them with the shell (`sh -c`), as the `pim` CLI does. The default is `False`. Before this option existed, every `Pim` executed gate commands; now a handle constructed without it never spawns one:
+
+```python
+client = Pim("edn:work.edn", "work", cwd=cwd, gate_commands=True)
+```
+
+On a handle without the option, `builtin("gate.resolve", ...)` and `run("resolve", ...)` behave as follows:
+
+- With `run=True`, the call raises `PimError` with code `unsupported` when at least one command condition would run. It writes nothing. `err.details["reason"]` is `"gate_command_refused"`, `err.details["gate"]` is the gate's id and `err.details["commands"]` lists `{"condition", "command", "cwd"}` for each command that would have run.
+- Without `run`, on a gate whose only open conditions are commands, the call returns normally. It re-checks the gate, so a timer can still close it, and the returned data has `commands_not_run`, with the same entries.
+
+Earlier errors (an unknown gate or condition, a resolved gate, `run` with `reject`) are reported first, as before. A gate command runs in the process's working directory unless `gate.resolve` gets a `cwd` argument; the `cwd` option does not apply to it. An unknown keyword argument is a `TypeError`. A `ReadSession` has no `run` or `builtin` method, so it cannot reach `gate.resolve`.
+
 ## Reading one committed EDN view
 
 Use `read_session()` on a live `edn:` handle when several decisions depend on the same store state. PIM holds a shared lock only while copying the main file and any sidecar. It releases the lock before replay and answers every session query from that one graph. The `cursor` gives the store UUID (`store_id`), journal digest (`head`) and command sequence number (`seq`).

@@ -270,6 +270,13 @@ class Pim:
 
     Mirrors the CLI: each method returns the `data` dict of the `--json`
     envelope; failures raise `PimError(code, message)`.
+
+    `gate_commands=True` lets `gate.resolve` execute a gate's command
+    conditions with the shell, as the CLI does. By default no gate command
+    is spawned: `run=True` raises `PimError("unsupported", ...)` with
+    `details["reason"] == "gate_command_refused"`, and the implicit run
+    re-checks the gate and lists the skipped commands in
+    `commands_not_run`.
     """
 
     def __init__(
@@ -284,9 +291,11 @@ class Pim:
         create: bool = False,
         sidecar_log: bool = False,
         compress_on_close: bool = False,
+        gate_commands: bool = False,
     ) -> None:
         opts: dict[str, Any] = {
             "raw": raw, "create": create, "sidecar_log": sidecar_log, "compress_on_close": compress_on_close,
+            "gate_commands": gate_commands,
         }
         if actor is not None:
             opts["actor"] = actor

@@ -207,7 +207,11 @@ export interface OpenOptions {
   actor?: string
   /** Bypass AppSpec validation; the actor is recorded as `raw:<actor>`. */
   raw?: boolean
-  /** Working directory (discovery, relative paths, gate commands). */
+  /**
+   * Working directory (discovery, relative paths). Gate commands do not
+   * use it: they run in the `gate.resolve` `cwd` argument when given,
+   * otherwise in the process's working directory.
+   */
   cwd?: string
   /** Replica id stamped on new iotas. */
   replica?: string
@@ -215,4 +219,12 @@ export interface OpenOptions {
   create?: boolean
   sidecarLog?: boolean
   compressOnClose?: boolean
+  /**
+   * Allow `gate.resolve` to execute gate command conditions with the
+   * shell, as the CLI does. Default `false`: no gate command is spawned;
+   * `run: true` throws `[unsupported]` (details on `lastError()`, with
+   * `reason: 'gate_command_refused'`) and the implicit run re-checks the
+   * gate and lists the skipped commands in `commands_not_run`.
+   */
+  gateCommands?: boolean
 }
