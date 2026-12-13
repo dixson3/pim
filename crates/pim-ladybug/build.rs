@@ -32,17 +32,33 @@ fn main() {
 
     println!("cargo:rerun-if-env-changed=LBUG_VERSION");
     println!("cargo:rerun-if-env-changed=LBUG_LINUX_VARIANT");
+    let target = env::var("TARGET").expect("cargo sets TARGET");
+    let pinned_variant = lock["targets"]
+        .get(&target)
+        .and_then(|entry| entry["linux_variant"].as_str());
     let mut problems = Vec::new();
     match env::var("LBUG_VERSION") {
         Ok(v) if v.strip_prefix('v').unwrap_or(&v) == version => {}
         Ok(v) => problems.push(format!(
             "LBUG_VERSION={v:?} but the native lock pins {version}"
         )),
-        Err(_) => problems.push(format!(
-            "LBUG_VERSION is unset, so lbug would download the mutable `latest` engine; \
-             build from the pim workspace (its .cargo/config.toml pins {version}) or export \
-             LBUG_VERSION={version}"
-        )),
+        Err(_) => {
+            // What a consumer outside the pim workspace adds to the `[env]`
+            // table of its own .cargo/config.toml (the workspace's file
+            // applies only to builds started inside the pim checkout).
+            let mut entries = format!("LBUG_VERSION = {{ value = \"{version}\", force = true }}");
+            if let Some(variant) = pinned_variant {
+                entries.push_str(&format!(
+                    "\n      LBUG_LINUX_VARIANT = {{ value = \"{variant}\", force = true }}  # for {target}"
+                ));
+            }
+            problems.push(format!(
+                "LBUG_VERSION is unset, so lbug would download the mutable `latest` engine. \
+                 Pin the engine in an `[env]` table of your own project's .cargo/config.toml \
+                 (the pim workspace's .cargo/config.toml does this for builds inside it):\n    \
+                 [env]\n      {entries}"
+            ));
+        }
     }
     for var in lock["forbidden_build_overrides"]
         .as_array()
@@ -57,9 +73,8 @@ fn main() {
         }
     }
 
-    let target = env::var("TARGET").expect("cargo sets TARGET");
-    if let Some(entry) = lock["targets"].get(&target) {
-        if let Some(variant) = entry["linux_variant"].as_str() {
+    if lock["targets"].get(&target).is_some() {
+        if let Some(variant) = pinned_variant {
             match env::var("LBUG_LINUX_VARIANT") {
                 Ok(v) if v == variant => {}
                 other => problems.push(format!(
