@@ -59,6 +59,7 @@ pub fn global_args(opts: Value) -> Result<(GlobalArgs, PathBuf)> {
         replica: o.replica,
         raw: o.raw,
         actor: o.actor,
+        // prime and the graph functions never resolve a gate: keep the Refuse default.
         ..GlobalArgs::default()
     };
     let local = store::find_local_config(&cwd)?;

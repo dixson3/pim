@@ -386,8 +386,10 @@ mod tests {
             ],
         )
         .unwrap();
+        // `builtin_envelope_gate_resolve` runs a gate command: opt in.
         let locator = crate::StoreLocator {
             namespace: Some("local".into()),
+            gate_commands: crate::GateCommandPolicy::Shell,
             ..Default::default()
         };
         let cx = crate::Context::in_memory(s, &locator, dir.path()).unwrap();

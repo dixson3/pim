@@ -25,7 +25,9 @@ pub use ops::{
     InitCommit, app_open_mode, capabilities_run, compress_run, doc_run, graph_export, graph_fork,
     graph_import, namespace_open_mode, prime, status,
 };
-pub use verbs::{OpenOpts, Outcome, Pim, ReadSession, VERBS, coerce_args};
+pub use pim_app::GateCommandPolicy;
+pub use pim_core::gate::CommandRunner;
+pub use verbs::{GateRunner, OpenOpts, Outcome, Pim, ReadSession, VERBS, coerce_args};
 
 /// The capability manifest (ADR 0020) for `args` = `{"require-contract"?:
 /// N, "require"?: [CAP...]}` (`null` = no requirement); a requirement this

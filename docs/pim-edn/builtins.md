@@ -29,6 +29,8 @@ For a builtin row, the author chooses the public name, description and optional 
 | `--by ACTOR` | Set acting identity | CLI actor, first nonempty of `PIM_ACTOR`, `USER`, `USERNAME`, then `cli` |
 | `--cwd DIR` | Set the working directory for command conditions | Inherit the runner's working directory |
 
+The CLI always executes command conditions. A handle opened through `pim-embed`, Node or Python executes them only when its opener allows it. Otherwise `--run` fails with `unsupported` and records nothing when a command would run, and the implicit run checks the gate and lists the commands it skipped in `commands_not_run`. [Who executes gate commands](../adr/0010-client-interfaces.md#amendment-2026-12-13-who-executes-gate-commands-issue-96)
+
 ## `process`
 
 `run OP TARGET` takes two required positional arguments. A process target is an alias or node ID, a run target is a run ID, and an occurrence target is an occurrence ID or `RUN:ELEMENT` where `ELEMENT` is the qualified element alias. An owner target identifies the calling task, epic or occurrence. A mounted process can be addressed as `MOUNT#ALIAS`. The operations below are values of `OP` handled by one registry entry. A flag supplied for the wrong operation is rejected. [Handler, argument definitions and dispatch](../../crates/pim-app/src/builtins/process.rs)

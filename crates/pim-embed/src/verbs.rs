@@ -32,10 +32,12 @@ use std::path::{Path, PathBuf};
 
 use pim_app::init::InitArgs;
 use pim_app::store::{self, GlobalArgs, StoreUri};
-use pim_app::{Context, OpenMode, StoreLocator, from_value};
+use pim_app::{Context, GateCommandPolicy, OpenMode, StoreLocator, from_value};
+use pim_core::gate::CommandRunner;
 use pim_core::{Error, Result};
 use serde::Deserialize;
 use serde_json::Value;
+use std::sync::Arc;
 
 /// The generic verbs a binding exposes, by their snake_case facade name
 /// (napi methods are the camelCase form: `node_create` -> `nodeCreate`).
@@ -73,8 +75,10 @@ pub struct OpenOpts {
     pub actor: Option<String>,
     /// Bypass AppSpec validation; the actor is recorded as `raw:<actor>`.
     pub raw: bool,
-    /// Working directory (discovery, relative paths, gate commands);
-    /// default: the process's current directory.
+    /// Working directory for store discovery and relative paths; default:
+    /// the process's current directory. Gate commands do not use it: they
+    /// run in the `gate.resolve` `cwd` argument when given, otherwise in
+    /// the process's working directory.
     pub cwd: Option<PathBuf>,
     /// Replica id stamped on new iotas (default: `.pim/pim.json`, else `local`).
     pub replica: Option<String>,
@@ -83,6 +87,15 @@ pub struct OpenOpts {
     pub create: bool,
     pub sidecar_log: bool,
     pub compress_on_close: bool,
+    /// Allow `gate.resolve` to execute gate command conditions with the
+    /// shell (`sh -c`), as the CLI does. Default `false`: the handle never
+    /// spawns a gate command (see [`GateCommandPolicy`]).
+    pub gate_commands: bool,
+    /// Rust callers only (never deserialized from a binding's options): a
+    /// runner that executes gate command conditions instead of the shell.
+    /// Takes precedence over `gate_commands`.
+    #[serde(skip)]
+    pub gate_runner: Option<GateRunner>,
     /// Rust callers only (never deserialized from a binding's options):
     /// the directory holding the bundled `pim-owner` and its manifest.
     /// Default: the loaded native library's directory (see
@@ -98,7 +111,34 @@ pub struct OpenOpts {
     pub owner: Option<pim_owner::client::OwnerCommand>,
 }
 
+/// A gate-command runner supplied by a Rust embedder ([`OpenOpts::gate_runner`]).
+#[derive(Clone)]
+pub struct GateRunner(pub Arc<dyn CommandRunner + Send + Sync>);
+
+impl GateRunner {
+    /// Wrap `runner`.
+    pub fn new(runner: impl CommandRunner + Send + Sync + 'static) -> GateRunner {
+        GateRunner(Arc::new(runner))
+    }
+}
+
+impl std::fmt::Debug for GateRunner {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("GateRunner(..)")
+    }
+}
+
 impl OpenOpts {
+    /// The gate-command policy these options select: the supplied runner,
+    /// else the shell when `gate_commands` is set, else refuse.
+    pub fn gate_command_policy(&self) -> GateCommandPolicy {
+        match (&self.gate_runner, self.gate_commands) {
+            (Some(r), _) => GateCommandPolicy::Runner(r.0.clone()),
+            (None, true) => GateCommandPolicy::Shell,
+            (None, false) => GateCommandPolicy::Refuse,
+        }
+    }
+
     /// Deserialize from a JSON object (`null` = defaults); `invalid_args`
     /// on an unknown key or a mistyped value.
     pub fn from_value(value: Value) -> Result<OpenOpts> {
@@ -358,6 +398,7 @@ impl Pim {
     /// `pim-owner serve`), built from the same engine.
     pub fn open(store: &str, namespace: Option<&str>, opts: OpenOpts) -> Result<Pim> {
         let here = std::env::current_dir()?;
+        let gate_commands = opts.gate_command_policy();
         let cwd = match opts.cwd {
             Some(c) => absolutize(&c, &here),
             None => here,
@@ -372,6 +413,7 @@ impl Pim {
             owner: opts.owner,
             sidecar_log: opts.sidecar_log,
             compress_on_close: opts.compress_on_close,
+            gate_commands,
         };
         Pim::open_located(locator, cwd, opts.create, opts.owner_dir.as_deref(), false)
     }

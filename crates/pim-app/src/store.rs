@@ -89,6 +89,54 @@ pub struct GlobalArgs {
     /// `owner_unavailable`). Never a PATH lookup.
     #[arg(skip)]
     pub owner: Option<pim_owner::client::OwnerCommand>,
+    /// Whether `gate.resolve` may execute a gate's command conditions on
+    /// this handle. Not a flag: the opener chooses it. The default refuses
+    /// (nothing is spawned); the CLI sets [`GateCommandPolicy::Shell`].
+    #[arg(skip)]
+    pub gate_commands: GateCommandPolicy,
+}
+
+/// Who executes a gate's command conditions for `gate.resolve`, chosen by
+/// the opener of a handle ([`GlobalArgs::gate_commands`]).
+///
+/// * [`GateCommandPolicy::Refuse`] (the default): no command is spawned.
+///   `gate.resolve` with `run` fails with
+///   [`Error::GateCommandRefused`] when a command condition would run;
+///   without `run`, where today's call would run pending commands, it
+///   re-checks the gate instead and lists the commands it did not run in
+///   `data.commands_not_run`.
+/// * [`GateCommandPolicy::Shell`]: commands run with `sh -c` (`cmd /C` on
+///   Windows), as the CLI always has.
+/// * [`GateCommandPolicy::Runner`]: commands go to a runner the embedder
+///   supplies, through [`pim_core::gate::CommandRunner::run_in`] with the
+///   builtin's `cwd` argument; its outcome resolves the condition exactly
+///   as the shell runner's would.
+#[derive(Clone, Default)]
+pub enum GateCommandPolicy {
+    /// Never spawn a gate command.
+    #[default]
+    Refuse,
+    /// Run gate commands with the shell.
+    Shell,
+    /// Run gate commands through this runner.
+    Runner(std::sync::Arc<dyn pim_core::gate::CommandRunner + Send + Sync>),
+}
+
+impl GateCommandPolicy {
+    /// True unless the policy is [`GateCommandPolicy::Refuse`].
+    pub fn allows(&self) -> bool {
+        !matches!(self, GateCommandPolicy::Refuse)
+    }
+}
+
+impl std::fmt::Debug for GateCommandPolicy {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            GateCommandPolicy::Refuse => "Refuse",
+            GateCommandPolicy::Shell => "Shell",
+            GateCommandPolicy::Runner(_) => "Runner(..)",
+        })
+    }
 }
 
 /// Where a store is and how to resolve the namespace/app in it: the global

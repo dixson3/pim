@@ -165,8 +165,10 @@ pub struct InstantiateOptions {
     /// Writer-session replica id. `None`: a fresh [`new_replica_id`].
     /// Inject one only for reproducible ids (tests, C4.8).
     pub replica: Option<String>,
-    /// Working directory the instance's app dispatch sees (gate commands).
-    /// `None`: `.`. Nothing is read from it during instantiation.
+    /// Working directory the instance's app dispatch sees (relative
+    /// paths). `None`: `.`. Nothing is read from it during instantiation.
+    /// An instance's locator has the default gate-command policy, so it
+    /// never spawns a gate command.
     pub cwd: Option<PathBuf>,
     /// Instance id written to the instance header. `None`: a fresh
     /// [`new_uuid_v4`]. Inject one only for reproducible exports (tests).
