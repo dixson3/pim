@@ -321,17 +321,18 @@ impl Pim {
         self.exec(OpenMode::Existing, |cx| batch_in(ops, cx))
     }
 
-    /// `pim compress` on `args.path`, else the handle's `edn:` file. It
-    /// rewrites the file and commits no command, so the receipt is `None`.
+    /// `pim compress` on `args.path`, else the handle's `edn:` file, through
+    /// [`crate::compress_run`]. It rewrites the file and commits no command,
+    /// so the receipt is `None`.
     pub fn compress_with(&mut self, mut args: CompressArgs) -> Result<Outcome> {
         self.clear_last_command();
         if args.path.is_none() {
             pim_app::store::check_edn_only("pim compress", self.uri())?;
             args.path = Some(self.uri().path().to_path_buf());
         }
-        let out = pim_app::compress::run(&args, self.locator(), self.cwd())?;
+        let out = compress_run(&args, self.locator(), self.cwd())?;
         self.compress_after_success();
-        Ok(Outcome::new(out, None))
+        Ok(out)
     }
 
     /// Run the bound app's `[[commands]]` row `command` (a template or a
@@ -378,6 +379,15 @@ pub fn doc_run(
     let out = pim_app::doccmd::run(args, global, cwd);
     let receipt = pim_app::take_last_receipt();
     out.map(|out| Outcome::new(out, receipt.as_ref().map(pim_app::envelope::receipt_json)))
+}
+
+/// `pim compress`: rewrite the `edn:` store file `args.path` (relative to
+/// `cwd`) as its current state, else the `edn:` store the CLI's global
+/// options select from `cwd`. A free function: it opens no handle, and with
+/// `args.path` it does not resolve the store, so `--store` need not name a
+/// store that resolves. It commits no command, so the receipt is `None`.
+pub fn compress_run(args: &CompressArgs, global: &GlobalArgs, cwd: &Path) -> Result<Outcome> {
+    pim_app::compress::run(args, global, cwd).map(|out| Outcome::new(out, None))
 }
 
 /// `pim status`: the front end's package `version` and the schema version.
