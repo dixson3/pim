@@ -584,6 +584,35 @@ impl Pim {
         self.run_verb(&verb)
     }
 
+    /// The open store's identity and head: `{backend, store_id, journal_id,
+    /// head, seq}` (no CLI command; see [`pim_app::graph::store_identity`]
+    /// for the per-backend shapes and null fields). `backend` is the store
+    /// URI's scheme (`edn`, `offline`, `ladybug`, `ladybug-memory`).
+    ///
+    /// - `edn:` / `offline:` over an EDN file: `head` is a hash string and
+    ///   `seq` the last committed command's number; `journal_id` is the
+    ///   chain's genesis head (distinct from `store_id`).
+    /// - `ladybug:` / `ladybug-memory:`: `head` is `{sequence, id}` and `seq`
+    ///   equals `head.sequence`.
+    ///
+    /// A read: it writes nothing, takes no lock beyond the store's read and
+    /// issues no receipt. Like every call, it clears [`Pim::last_command`],
+    /// so read the receipt of a write before calling this.
+    pub fn store_identity(&mut self) -> Result<Value> {
+        self.last_command = None;
+        if matches!(self.uri, StoreUri::Edn(_) | StoreUri::Offline(_)) {
+            // Read the file directly: no context, no replay.
+            return pim_app::graph::store_identity(&self.uri, None);
+        }
+        let uri = self.uri.clone();
+        self.call_with(
+            OpenMode::ReadOnly,
+            |_| false,
+            |cx| pim_app::graph::store_identity(&uri, Some(&cx.handle.opened)),
+        )
+        .map(|(v, _)| v)
+    }
+
     pub(crate) fn clear_last_command(&mut self) {
         self.last_command = None;
     }

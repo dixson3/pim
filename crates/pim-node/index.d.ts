@@ -179,6 +179,17 @@ export declare class Pim {
   /** `run invocations OWNER`: the owner's invocations (Python `invocations`). */
   invocations(owner: string, opts?: { ownerNamespace?: string }): any
   /**
+   * The open store's identity and head (no CLI command). On `edn:` (and
+   * `offline:` over an EDN file) `head` is the chain's hash string and
+   * `seq` the last committed command's number, as in `readSession().cursor`;
+   * `journalId` is the chain's genesis head. On `ladybug:` and
+   * `ladybug-memory:` `head` is `{sequence, id}`, as in `lastCommand()`,
+   * and `seq` equals `head.sequence`. Over an `offline:` journal export
+   * directory every field but `backend` is `null`. A read: it writes
+   * nothing, issues no receipt and, like every call, clears `lastCommand()`.
+   */
+  storeIdentity(): { backend: 'edn' | 'offline' | 'ladybug' | 'ladybug-memory', store_id: string | null, journal_id: string | null, head: string | { sequence: number, id: string } | null, seq: number | null }
+  /**
    * `pim app import FILE [--name N]`: `{file, name?, by?}`, `file`
    * relative to `cwd`. Unlike the CLI, the handle does not create a
    * missing store here: open it with `create` for a new one.

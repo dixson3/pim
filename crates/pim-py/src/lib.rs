@@ -348,6 +348,11 @@ impl Pim {
             .map(|v| v.to_string())
     }
 
+    /// The open store's identity and head as JSON text (`Pim::store_identity`).
+    fn store_identity(&self, py: Python<'_>) -> PyResult<String> {
+        self.with(py, |p| p.store_identity()).map(|v| v.to_string())
+    }
+
     /// `pim app import`: `{file, name?, by?}`.
     #[pyo3(signature = (args_json=None))]
     fn app_import(&self, py: Python<'_>, args_json: Option<&str>) -> PyResult<String> {

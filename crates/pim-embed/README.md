@@ -271,14 +271,23 @@ Each row names the one function that the CLI command and the binding entry call.
 | `owner ...` | `owner::owner` | none |
 | a bound app's commands (`create`, `ready`, `claim`, `close`, ...) | `Pim::run` | `coerce_args` + `Pim::run` (Node and Python `run`; read sessions for `rounds`, `invocations`, `run_ready`, `run_show`) |
 | none: the CLI runs a builtin only as an app command row | `Pim::builtin` | `coerce_args` + `Pim::builtin` (Node and Python `builtin`; read sessions for `readiness`) |
+| none: the CLI has no command | `Pim::store_identity` (reads through `pim_app::graph::store_identity`) | `Pim::store_identity` (Node `storeIdentity`, Python `store_identity`) |
 
 The binding entries for `prime` and the graph functions decode the CLI's global options by flag name (`GlobalOpts`: `store`, `namespace`, `app`, `replica`, `raw`, `actor`, `cwd`) into a `GlobalArgs` with `global_args`. When the options select a `ladybug:` store, `global_args` attaches the bundled, verified owner as `Pim::open` does, so both bindings start an owner where the CLI starts one. `status` and `prime` report the version the caller passes; each binding passes its own package version, which is the workspace version today. The CLI creates a missing store for `app import`, `namespace create` and `namespace default`; a binding handle has already opened its store, so open it with `create` for a new one.
+
+`Pim::store_identity` returns `{backend, store_id, journal_id, head, seq}` for the open store, with the field names of the read-session cursor, `last_command` and `graph export`. The value formats differ by backend:
+
+- `edn:` and `offline:` over an EDN store file: `head` is the command chain's hash string and `seq` is the number of the last committed command, as in the cursor and the EDN export. `journal_id` is the chain's genesis head, which is derived from `store_id` but is a different value; the EDN export reports it as `journal_id`.
+- `ladybug:` and `ladybug-memory:`: `head` is `{sequence, id}`, as in the receipt and the Ladybug export, and `seq` equals `head.sequence`. An owner-served `ladybug:` store is read from its command journal on disk, which gives the journal head that the receipt and `graph export` report; the owner protocol has no request that returns the journal id.
+- `offline:` over a journal export directory: the export records events only, so every field but `backend` is null.
+
+It writes nothing, takes no lock beyond the read of that store and issues no receipt. Like every handle call, it clears `last_command`.
 
 Left out of the table:
 
 - `owner serve`, `client`, `maintenance`, `reconcile`, `manifest`, `backup` and `restore-backup` run through `owner::owner`, as the other owner subcommands do. `crates/pim-cli/tests/embed_graph_owner.rs` compares `init`, `start`, `status`, `stop`, `locate` and `identity` with the CLI but not these. The `pim_embed::owner` module documentation gives the reason for each.
 - `ref_show` exists only in read sessions; the CLI has no `ref show`.
-- Three binding-only entries have no CLI command: `bundle::native_identity` (Node `nativeIdentity`, Python `native_identity`), `result_digest` (Node `resultDigest`, Python `result_digest`) and the low-level `Facade` store (Node `PimStore`, Python `Store`, described below).
+- Binding-only entries with no CLI command: `Pim::store_identity` (the row above), `bundle::native_identity` (Node `nativeIdentity`, Python `native_identity`), `result_digest` (Node `resultDigest`, Python `result_digest`) and the low-level `Facade` store (Node `PimStore`, Python `Store`, described below).
 
 `init` is the one operation whose CLI and bindings commit differently. `pim init` runs without a transaction: each write is its own command, and no receipt is reported. The bindings' `init` runs as one command with one receipt. Issue #90 keeps both behaviors unchanged, so `Pim::init_with` takes the choice as `InitCommit`, and `crates/pim-embed/tests/init_commit.rs` pins each one.
 

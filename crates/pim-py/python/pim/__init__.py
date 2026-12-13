@@ -438,6 +438,21 @@ class Pim:
         text = self._inner.last_command()
         return None if text is None else json.loads(text)
 
+    def store_identity(self) -> dict[str, Any]:
+        """The open store's identity and head: `backend`, `store_id`, `journal_id`, `head`
+        and `seq` (no CLI command). The head's shape follows the backend:
+
+        - `edn:` (and `offline:` over an EDN file): `head` is the chain's hash string and
+          `seq` the last committed command's number, as in `read_session().cursor`;
+          `journal_id` is the chain's genesis head, distinct from `store_id`.
+        - `ladybug:` and `ladybug-memory:`: `head` is `{"sequence", "id"}`, as in
+          `last_command()`, and `seq` equals `head["sequence"]`.
+        - `offline:` over a journal export directory: every field but `backend` is None.
+
+        A read: it writes nothing and issues no receipt. Like every call it clears
+        `last_command()`, so read a write's receipt first."""
+        return json.loads(self._call(self._inner.store_identity))
+
     def last_error(self) -> dict[str, Any] | None:
         """The structured error of this handle's most recent failed call, or None after
         a success: `code`, `message`, `details` and `exit_code` (the fields of the

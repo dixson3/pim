@@ -134,6 +134,78 @@ pub fn offline_store(path: &Path) -> Result<pim_core::Store<pim_core::MemoryJour
     }
 }
 
+/// The identity and head of an open store, read-only and without a
+/// receipt: `{backend, store_id, journal_id, head, seq}`, with the field
+/// names of the EDN read-session cursor, the command receipt and
+/// `graph export`. The head's shape follows the backend:
+///
+/// - `edn:` (and `offline:` over an EDN store file): `head` is the command
+///   chain's hash string and `seq` the number of the last committed command,
+///   as in the cursor and the EDN export. `journal_id` is the chain's genesis
+///   head, a value distinct from `store_id` (`graph export` reports it as
+///   `journal_id`). Read under the shared lock a read takes.
+/// - `ladybug-memory:` and `ladybug:` (and `offline:` over a Ladybug
+///   authority backup): `head` is `{sequence, id}`, as in the receipt and the
+///   Ladybug export, and `seq` is `head.sequence`. A `ladybug:` store served
+///   by its owner is read from the store directory's command journal (the
+///   journal head, which the receipt and `graph export` report), without a
+///   request to the owner.
+/// - `offline:` over a journal export directory: the export records events
+///   only, so every field but `backend` is null.
+///
+/// `opened` is the handle's open store: a store owned by this process
+/// (`ladybug-memory:`, or `ladybug:` under its lifetime lock) is read
+/// through it; every other backend is read from `uri`.
+pub fn store_identity(uri: &StoreUri, opened: Option<&store::Opened>) -> Result<Value> {
+    let backend = uri.backend();
+    let edn = |file: &store_file::StoreFile| {
+        json!({"backend": backend, "store_id": file.header.id, "journal_id": file.genesis(),
+               "head": file.head(), "seq": file.seq()})
+    };
+    let ladybug = |store_id: &str, journal_id: &str, head: &pim_core::authority::HeadId| {
+        json!({"backend": backend, "store_id": store_id, "journal_id": journal_id,
+               "head": {"sequence": head.sequence, "id": head.id}, "seq": head.sequence})
+    };
+    if let Some(store::Opened::Ladybug(local)) = opened {
+        let store = local.store();
+        let identity = store.journal_identity()?;
+        let head = store.journal_head()?;
+        return Ok(ladybug(&identity.store_id, &identity.journal_id, &head));
+    }
+    match uri {
+        StoreUri::Edn(path) => {
+            let file = crate::edn::capture_committed(path, crate::edn::lock_timeout_from_env()?)?;
+            Ok(edn(&file))
+        }
+        StoreUri::Ladybug(path) => {
+            let b = LadybugStore::backup_authority_at(path)?;
+            Ok(ladybug(&b.store_id, &b.journal_id, &b.head))
+        }
+        StoreUri::Offline(path) if path.is_dir() => Ok(json!({"backend": backend,
+            "store_id": null, "journal_id": null, "head": null, "seq": null})),
+        StoreUri::Offline(path) => {
+            pim_document::check_extension(path).map_err(invalid)?;
+            let path = std::fs::canonicalize(path)?;
+            let bytes = std::fs::read(&path)?;
+            let is_live = bytes
+                .iter()
+                .find(|b| !b.is_ascii_whitespace() && **b != b',')
+                == Some(&b'(');
+            if store_file::is_archive(&bytes) {
+                Ok(edn(&store_file::read_archive(&bytes).map_err(invalid)?))
+            } else if is_live {
+                Ok(edn(&crate::edn::capture(&path, bytes)?))
+            } else {
+                let b = decode(&bytes)?;
+                Ok(ladybug(&b.store_id, &b.journal_id, &b.head))
+            }
+        }
+        StoreUri::LadybugMemory | StoreUri::Memory => Err(Error::Unsupported(format!(
+            "store identity: no open {backend} store on this handle"
+        ))),
+    }
+}
+
 /// The store file of an `edn:` destination, if the resolved store is one.
 fn edn_destination(global: &GlobalArgs, cwd: &Path) -> Result<Option<PathBuf>> {
     let local = store::find_local_config(cwd)?;
