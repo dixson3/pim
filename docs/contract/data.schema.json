@@ -1,0 +1,2811 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dixson3/pim/docs/contract/data.schema.json",
+  "title": "PIM binding result shapes",
+  "description": "The `data` values the Node and Python bindings return for the stable operation families (issue #11). Each definition names the code that builds the value. The schema uses a subset of JSON Schema: `type`, `properties`, `required`, `additionalProperties`, `items`, `enum`, `const`, `oneOf`, `$ref` and null as a type, plus `description` and the `x-` annotation keys. `x-operations` maps each typed operation to its definition per binding call (with whether the result may be null and whether it is an array of the definition); `x-untyped` lists every other public method and module function. A definition with `x-binding` is returned by that binding only. crates/pim-py/tests/test_data_schema.py checks the schema against real output.",
+  "x-operations": {
+    "node_create": {
+      "embed": "Pim::verb(\"node_create\")",
+      "python": [
+        {
+          "method": "Pim.node_create",
+          "definition": "NodeResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ]
+        },
+        {
+          "method": "Pim.verb",
+          "definition": "NodeResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ],
+          "argument": {
+            "name": "node_create"
+          }
+        }
+      ],
+      "node": [
+        {
+          "method": "Pim.nodeCreate",
+          "definition": "NodeResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ]
+        },
+        {
+          "method": "Pim.verb",
+          "definition": "NodeResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ],
+          "argument": {
+            "name": "node_create"
+          }
+        }
+      ]
+    },
+    "node_update": {
+      "embed": "Pim::verb(\"node_update\")",
+      "python": [
+        {
+          "method": "Pim.node_update",
+          "definition": "NodeResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ]
+        },
+        {
+          "method": "Pim.verb",
+          "definition": "NodeResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ],
+          "argument": {
+            "name": "node_update"
+          }
+        }
+      ],
+      "node": [
+        {
+          "method": "Pim.nodeUpdate",
+          "definition": "NodeResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ]
+        },
+        {
+          "method": "Pim.verb",
+          "definition": "NodeResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ],
+          "argument": {
+            "name": "node_update"
+          }
+        }
+      ]
+    },
+    "node_close": {
+      "embed": "Pim::verb(\"node_close\")",
+      "python": [
+        {
+          "method": "Pim.node_close",
+          "definition": "NodeResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ]
+        },
+        {
+          "method": "Pim.verb",
+          "definition": "NodeResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ],
+          "argument": {
+            "name": "node_close"
+          }
+        }
+      ],
+      "node": [
+        {
+          "method": "Pim.nodeClose",
+          "definition": "NodeResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ]
+        },
+        {
+          "method": "Pim.verb",
+          "definition": "NodeResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ],
+          "argument": {
+            "name": "node_close"
+          }
+        }
+      ]
+    },
+    "node_reopen": {
+      "embed": "Pim::verb(\"node_reopen\")",
+      "python": [
+        {
+          "method": "Pim.node_reopen",
+          "definition": "NodeResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ]
+        },
+        {
+          "method": "Pim.verb",
+          "definition": "NodeResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ],
+          "argument": {
+            "name": "node_reopen"
+          }
+        }
+      ],
+      "node": [
+        {
+          "method": "Pim.nodeReopen",
+          "definition": "NodeResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ]
+        },
+        {
+          "method": "Pim.verb",
+          "definition": "NodeResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ],
+          "argument": {
+            "name": "node_reopen"
+          }
+        }
+      ]
+    },
+    "node_rm": {
+      "embed": "Pim::verb(\"node_rm\")",
+      "python": [
+        {
+          "method": "Pim.node_rm",
+          "definition": "NodeResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ]
+        },
+        {
+          "method": "Pim.verb",
+          "definition": "NodeResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ],
+          "argument": {
+            "name": "node_rm"
+          }
+        }
+      ],
+      "node": [
+        {
+          "method": "Pim.nodeRm",
+          "definition": "NodeResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ]
+        },
+        {
+          "method": "Pim.verb",
+          "definition": "NodeResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ],
+          "argument": {
+            "name": "node_rm"
+          }
+        }
+      ]
+    },
+    "node_show": {
+      "embed": "Pim::verb(\"node_show\")",
+      "python": [
+        {
+          "method": "Pim.node_show",
+          "definition": "NodeResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug",
+            "offline"
+          ]
+        },
+        {
+          "method": "Pim.verb",
+          "definition": "NodeResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug",
+            "offline"
+          ],
+          "argument": {
+            "name": "node_show"
+          }
+        },
+        {
+          "method": "ReadSession.node_show",
+          "definition": "NodeResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn"
+          ]
+        }
+      ],
+      "node": [
+        {
+          "method": "Pim.nodeShow",
+          "definition": "NodeResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug",
+            "offline"
+          ]
+        },
+        {
+          "method": "Pim.verb",
+          "definition": "NodeResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug",
+            "offline"
+          ],
+          "argument": {
+            "name": "node_show"
+          }
+        },
+        {
+          "method": "ReadSession.nodeShow",
+          "definition": "NodeResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn"
+          ]
+        }
+      ]
+    },
+    "node_list": {
+      "embed": "Pim::verb(\"node_list\")",
+      "python": [
+        {
+          "method": "Pim.node_list",
+          "definition": "NodeListResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug",
+            "offline"
+          ]
+        },
+        {
+          "method": "Pim.verb",
+          "definition": "NodeListResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug",
+            "offline"
+          ],
+          "argument": {
+            "name": "node_list"
+          }
+        },
+        {
+          "method": "ReadSession.node_list",
+          "definition": "NodeListResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn"
+          ]
+        }
+      ],
+      "node": [
+        {
+          "method": "Pim.nodeList",
+          "definition": "NodeListResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug",
+            "offline"
+          ]
+        },
+        {
+          "method": "Pim.verb",
+          "definition": "NodeListResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug",
+            "offline"
+          ],
+          "argument": {
+            "name": "node_list"
+          }
+        },
+        {
+          "method": "ReadSession.nodeList",
+          "definition": "NodeListResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn"
+          ]
+        }
+      ]
+    },
+    "edge_add": {
+      "embed": "Pim::verb(\"edge_add\")",
+      "python": [
+        {
+          "method": "Pim.edge_add",
+          "definition": "EdgeAddResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ]
+        },
+        {
+          "method": "Pim.verb",
+          "definition": "EdgeAddResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ],
+          "argument": {
+            "name": "edge_add"
+          }
+        }
+      ],
+      "node": [
+        {
+          "method": "Pim.edgeAdd",
+          "definition": "EdgeAddResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ]
+        },
+        {
+          "method": "Pim.verb",
+          "definition": "EdgeAddResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ],
+          "argument": {
+            "name": "edge_add"
+          }
+        }
+      ]
+    },
+    "edge_rm": {
+      "embed": "Pim::verb(\"edge_rm\")",
+      "python": [
+        {
+          "method": "Pim.edge_rm",
+          "definition": "EdgeRmResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ]
+        },
+        {
+          "method": "Pim.verb",
+          "definition": "EdgeRmResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ],
+          "argument": {
+            "name": "edge_rm"
+          }
+        }
+      ],
+      "node": [
+        {
+          "method": "Pim.edgeRm",
+          "definition": "EdgeRmResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ]
+        },
+        {
+          "method": "Pim.verb",
+          "definition": "EdgeRmResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ],
+          "argument": {
+            "name": "edge_rm"
+          }
+        }
+      ]
+    },
+    "edge_list": {
+      "embed": "Pim::verb(\"edge_list\")",
+      "python": [
+        {
+          "method": "Pim.edge_list",
+          "definition": "EdgeListResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug",
+            "offline"
+          ]
+        },
+        {
+          "method": "Pim.verb",
+          "definition": "EdgeListResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug",
+            "offline"
+          ],
+          "argument": {
+            "name": "edge_list"
+          }
+        }
+      ],
+      "node": [
+        {
+          "method": "Pim.edgeList",
+          "definition": "EdgeListResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug",
+            "offline"
+          ]
+        },
+        {
+          "method": "Pim.verb",
+          "definition": "EdgeListResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug",
+            "offline"
+          ],
+          "argument": {
+            "name": "edge_list"
+          }
+        }
+      ]
+    },
+    "label_add": {
+      "embed": "Pim::verb(\"label_add\")",
+      "python": [
+        {
+          "method": "Pim.label_add",
+          "definition": "PlainNodeResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ]
+        },
+        {
+          "method": "Pim.verb",
+          "definition": "PlainNodeResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ],
+          "argument": {
+            "name": "label_add"
+          }
+        }
+      ],
+      "node": [
+        {
+          "method": "Pim.labelAdd",
+          "definition": "PlainNodeResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ]
+        },
+        {
+          "method": "Pim.verb",
+          "definition": "PlainNodeResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ],
+          "argument": {
+            "name": "label_add"
+          }
+        }
+      ]
+    },
+    "label_rm": {
+      "embed": "Pim::verb(\"label_rm\")",
+      "python": [
+        {
+          "method": "Pim.label_rm",
+          "definition": "PlainNodeResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ]
+        },
+        {
+          "method": "Pim.verb",
+          "definition": "PlainNodeResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ],
+          "argument": {
+            "name": "label_rm"
+          }
+        }
+      ],
+      "node": [
+        {
+          "method": "Pim.labelRm",
+          "definition": "PlainNodeResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ]
+        },
+        {
+          "method": "Pim.verb",
+          "definition": "PlainNodeResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ],
+          "argument": {
+            "name": "label_rm"
+          }
+        }
+      ]
+    },
+    "comment": {
+      "embed": "Pim::verb(\"comment\")",
+      "python": [
+        {
+          "method": "Pim.comment",
+          "definition": "PlainNodeResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ]
+        },
+        {
+          "method": "Pim.verb",
+          "definition": "PlainNodeResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ],
+          "argument": {
+            "name": "comment"
+          }
+        }
+      ],
+      "node": [
+        {
+          "method": "Pim.comment",
+          "definition": "PlainNodeResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ]
+        },
+        {
+          "method": "Pim.verb",
+          "definition": "PlainNodeResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ],
+          "argument": {
+            "name": "comment"
+          }
+        }
+      ]
+    },
+    "ref_add": {
+      "embed": "Pim::verb(\"ref_add\")",
+      "python": [
+        {
+          "method": "Pim.ref_add",
+          "definition": "RefResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ]
+        },
+        {
+          "method": "Pim.verb",
+          "definition": "RefResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ],
+          "argument": {
+            "name": "ref_add"
+          }
+        }
+      ],
+      "node": [
+        {
+          "method": "Pim.refAdd",
+          "definition": "RefResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ]
+        },
+        {
+          "method": "Pim.verb",
+          "definition": "RefResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ],
+          "argument": {
+            "name": "ref_add"
+          }
+        }
+      ]
+    },
+    "ref_list": {
+      "embed": "Pim::verb(\"ref_list\")",
+      "python": [
+        {
+          "method": "Pim.ref_list",
+          "definition": "RefResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug",
+            "offline"
+          ]
+        },
+        {
+          "method": "Pim.verb",
+          "definition": "RefResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug",
+            "offline"
+          ],
+          "argument": {
+            "name": "ref_list"
+          }
+        },
+        {
+          "method": "ReadSession.ref_list",
+          "definition": "RefResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn"
+          ]
+        }
+      ],
+      "node": [
+        {
+          "method": "Pim.refList",
+          "definition": "RefResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug",
+            "offline"
+          ]
+        },
+        {
+          "method": "Pim.verb",
+          "definition": "RefResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug",
+            "offline"
+          ],
+          "argument": {
+            "name": "ref_list"
+          }
+        },
+        {
+          "method": "ReadSession.refList",
+          "definition": "RefResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn"
+          ]
+        }
+      ]
+    },
+    "ref_rm": {
+      "embed": "Pim::ref_rm",
+      "python": [
+        {
+          "method": "Pim.ref_rm",
+          "definition": "RefResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ]
+        }
+      ],
+      "node": [
+        {
+          "method": "Pim.refRm",
+          "definition": "RefResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ]
+        }
+      ]
+    },
+    "ref_show": {
+      "embed": "ReadSession::execute(\"ref_show\")",
+      "python": [
+        {
+          "method": "ReadSession.ref_show",
+          "definition": "RefRecord",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn"
+          ]
+        }
+      ],
+      "node": [
+        {
+          "method": "ReadSession.refShow",
+          "definition": "RefRecord",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn"
+          ]
+        }
+      ]
+    },
+    "readiness": {
+      "embed": "Pim::builtin(\"readiness\"); ReadSession::execute(\"readiness\")",
+      "python": [
+        {
+          "method": "Pim.builtin",
+          "definition": "ReadinessResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ],
+          "argument": {
+            "id": "readiness"
+          }
+        },
+        {
+          "method": "ReadSession.readiness",
+          "definition": "ReadinessResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn"
+          ]
+        }
+      ],
+      "node": [
+        {
+          "method": "Pim.builtin",
+          "definition": "ReadinessResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ],
+          "argument": {
+            "id": "readiness"
+          }
+        },
+        {
+          "method": "ReadSession.readiness",
+          "definition": "ReadinessResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn"
+          ]
+        }
+      ]
+    },
+    "store_identity": {
+      "embed": "Pim::store_identity",
+      "python": [
+        {
+          "method": "Pim.store_identity",
+          "definition": "StoreIdentity",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug",
+            "offline"
+          ]
+        }
+      ],
+      "node": [
+        {
+          "method": "Pim.storeIdentity",
+          "definition": "StoreIdentity",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug",
+            "offline"
+          ]
+        }
+      ]
+    },
+    "last_command": {
+      "embed": "Pim::last_command",
+      "python": [
+        {
+          "method": "Pim.last_command",
+          "definition": "CommandReceipt",
+          "nullable": true,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ]
+        }
+      ],
+      "node": [
+        {
+          "method": "Pim.lastCommand",
+          "definition": "CommandReceipt",
+          "nullable": true,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ]
+        }
+      ]
+    },
+    "last_error": {
+      "embed": "none: each binding builds the error object",
+      "python": [
+        {
+          "method": "Pim.last_error",
+          "definition": "ErrorPython",
+          "nullable": true,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ]
+        }
+      ],
+      "node": [
+        {
+          "method": "Pim.lastError",
+          "definition": "ErrorNode",
+          "nullable": true,
+          "array": false,
+          "backends": [
+            "edn",
+            "ladybug-memory",
+            "ladybug"
+          ]
+        }
+      ]
+    },
+    "status": {
+      "embed": "status",
+      "python": [
+        {
+          "method": "status",
+          "definition": "StatusResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "storeless"
+          ]
+        }
+      ],
+      "node": [
+        {
+          "method": "status",
+          "definition": "StatusResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "storeless"
+          ]
+        }
+      ]
+    },
+    "store_apply": {
+      "embed": "Facade::apply",
+      "python": [
+        {
+          "method": "Store.apply",
+          "definition": "ApplyResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "ladybug-memory",
+            "ladybug",
+            "edn"
+          ],
+          "model": "ApplyReport"
+        }
+      ],
+      "node": [
+        {
+          "method": "PimStore.apply",
+          "definition": "ApplyResult",
+          "nullable": false,
+          "array": false,
+          "backends": [
+            "ladybug-memory",
+            "ladybug",
+            "edn"
+          ]
+        }
+      ]
+    },
+    "store_get": {
+      "embed": "Facade::get",
+      "python": [
+        {
+          "method": "Store.get",
+          "definition": "NodeRecord",
+          "nullable": true,
+          "array": false,
+          "backends": [
+            "ladybug-memory",
+            "ladybug",
+            "edn"
+          ],
+          "model": "Node"
+        }
+      ],
+      "node": [
+        {
+          "method": "PimStore.get",
+          "definition": "NodeRecord",
+          "nullable": true,
+          "array": false,
+          "backends": [
+            "ladybug-memory",
+            "ladybug",
+            "edn"
+          ]
+        }
+      ]
+    },
+    "store_query": {
+      "embed": "Facade::query",
+      "python": [
+        {
+          "method": "Store.query",
+          "definition": "NodeRecord",
+          "nullable": false,
+          "array": true,
+          "backends": [
+            "ladybug-memory",
+            "ladybug",
+            "edn"
+          ],
+          "model": "Node"
+        }
+      ],
+      "node": [
+        {
+          "method": "PimStore.query",
+          "definition": "NodeRecord",
+          "nullable": false,
+          "array": true,
+          "backends": [
+            "ladybug-memory",
+            "ladybug",
+            "edn"
+          ]
+        }
+      ]
+    }
+  },
+  "x-untyped": [
+    {
+      "python": "Pim.verb",
+      "node": "Pim.verb",
+      "reason": "only the verb names listed in x-operations are typed; the other verbs' results (app_bind, app_show, namespace_list, graph_mount, graph_mounts, guard_*) are not",
+      "issue": "issue #113"
+    },
+    {
+      "python": "Pim.builtin",
+      "node": "Pim.builtin",
+      "reason": "only id `readiness` is typed; `gate.resolve`, `gate.show` and `process` are not",
+      "issue": "issue #113"
+    },
+    {
+      "python": "Pim.run",
+      "node": "Pim.run",
+      "reason": "app command results depend on the bound app's command rows",
+      "issue": "issue #113"
+    },
+    {
+      "python": "Pim.app_bind",
+      "node": "Pim.appBind",
+      "reason": "outside the stable families of this schema",
+      "issue": "issue #113"
+    },
+    {
+      "python": "Pim.app_show",
+      "node": "Pim.appShow",
+      "reason": "outside the stable families of this schema",
+      "issue": "issue #113"
+    },
+    {
+      "python": "Pim.namespace_list",
+      "node": "Pim.namespaceList",
+      "reason": "outside the stable families of this schema",
+      "issue": "issue #113"
+    },
+    {
+      "python": "Pim.graph_mount",
+      "node": "Pim.graphMount",
+      "reason": "outside the stable families of this schema",
+      "issue": "issue #113"
+    },
+    {
+      "python": "Pim.graph_mounts",
+      "node": "Pim.graphMounts",
+      "reason": "outside the stable families of this schema",
+      "issue": "issue #113"
+    },
+    {
+      "python": "Pim.guard_enable",
+      "node": "Pim.guardEnable",
+      "reason": "outside the stable families of this schema",
+      "issue": "issue #113"
+    },
+    {
+      "python": "Pim.guard_seal",
+      "node": "Pim.guardSeal",
+      "reason": "outside the stable families of this schema",
+      "issue": "issue #113"
+    },
+    {
+      "python": "Pim.guard_show",
+      "node": "Pim.guardShow",
+      "reason": "outside the stable families of this schema",
+      "issue": "issue #113"
+    },
+    {
+      "python": "Pim.batch",
+      "node": "Pim.batch",
+      "reason": "outside the stable families of this schema",
+      "issue": "issue #113"
+    },
+    {
+      "python": "Pim.compress",
+      "node": "Pim.compress",
+      "reason": "outside the stable families of this schema",
+      "issue": "issue #113"
+    },
+    {
+      "python": "Pim.init",
+      "node": "Pim.init",
+      "reason": "outside the stable families of this schema",
+      "issue": "issue #113"
+    },
+    {
+      "python": "Pim.app_import",
+      "node": "Pim.appImport",
+      "reason": "outside the stable families of this schema",
+      "issue": "issue #113"
+    },
+    {
+      "python": "Pim.app_export",
+      "node": "Pim.appExport",
+      "reason": "outside the stable families of this schema",
+      "issue": "issue #113"
+    },
+    {
+      "python": "Pim.app_list",
+      "node": "Pim.appList",
+      "reason": "outside the stable families of this schema",
+      "issue": "issue #113"
+    },
+    {
+      "python": "Pim.app_unbind",
+      "node": "Pim.appUnbind",
+      "reason": "outside the stable families of this schema",
+      "issue": "issue #113"
+    },
+    {
+      "python": "Pim.namespace_create",
+      "node": "Pim.namespaceCreate",
+      "reason": "outside the stable families of this schema",
+      "issue": "issue #113"
+    },
+    {
+      "python": "Pim.namespace_default",
+      "node": "Pim.namespaceDefault",
+      "reason": "outside the stable families of this schema",
+      "issue": "issue #113"
+    },
+    {
+      "python": "Pim.run_complete",
+      "node": "Pim.runComplete",
+      "reason": "process-run result, outside the stable families of this schema",
+      "issue": "issue #113"
+    },
+    {
+      "python": "Pim.run_fail",
+      "node": "Pim.runFail",
+      "reason": "process-run result, outside the stable families of this schema",
+      "issue": "issue #113"
+    },
+    {
+      "python": "Pim.invoke",
+      "node": "Pim.invoke",
+      "reason": "process-run result, outside the stable families of this schema",
+      "issue": "issue #113"
+    },
+    {
+      "python": "Pim.run_outcome",
+      "node": "Pim.runOutcome",
+      "reason": "process-run result, outside the stable families of this schema",
+      "issue": "issue #113"
+    },
+    {
+      "python": "Pim.cancel_run",
+      "node": "Pim.cancelRun",
+      "reason": "process-run result, outside the stable families of this schema",
+      "issue": "issue #113"
+    },
+    {
+      "python": "Pim.repeat",
+      "node": "Pim.repeat",
+      "reason": "process-run result, outside the stable families of this schema",
+      "issue": "issue #113"
+    },
+    {
+      "python": "Pim.rounds",
+      "node": "Pim.rounds",
+      "reason": "process-run result, outside the stable families of this schema",
+      "issue": "issue #113"
+    },
+    {
+      "python": "Pim.invocations",
+      "node": "Pim.invocations",
+      "reason": "process-run result, outside the stable families of this schema",
+      "issue": "issue #113"
+    },
+    {
+      "python": "Pim.invocation_caller",
+      "node": "Pim.invocationCaller",
+      "reason": "process-run result, outside the stable families of this schema",
+      "issue": "issue #113"
+    },
+    {
+      "python": "Pim.read_session",
+      "node": "Pim.readSession",
+      "reason": "not a result shape: returns no `data` object (a ReadSession handle)"
+    },
+    {
+      "python": "Pim.store_uri",
+      "node": "Pim.storeUri",
+      "reason": "not a result shape: returns no `data` object (a string property)"
+    },
+    {
+      "python": "Pim.namespace",
+      "node": "Pim.namespace",
+      "reason": "not a result shape: returns no `data` object (a string property)"
+    },
+    {
+      "python": "ReadSession.cursor",
+      "node": "ReadSession.cursor",
+      "reason": "the capture cursor `{store_id, head, seq}`, outside the stable families of this schema",
+      "issue": "issue #113"
+    },
+    {
+      "python": "ReadSession.graph_mounts",
+      "node": "ReadSession.graphMounts",
+      "reason": "outside the stable families of this schema",
+      "issue": "issue #113"
+    },
+    {
+      "python": "ReadSession.guard_show",
+      "node": "ReadSession.guardShow",
+      "reason": "outside the stable families of this schema",
+      "issue": "issue #113"
+    },
+    {
+      "python": "ReadSession.rounds",
+      "node": "ReadSession.rounds",
+      "reason": "outside the stable families of this schema",
+      "issue": "issue #113"
+    },
+    {
+      "python": "ReadSession.invocations",
+      "node": "ReadSession.invocations",
+      "reason": "outside the stable families of this schema",
+      "issue": "issue #113"
+    },
+    {
+      "python": "ReadSession.run_show",
+      "node": "ReadSession.runShow",
+      "reason": "outside the stable families of this schema",
+      "issue": "issue #113"
+    },
+    {
+      "python": "ReadSession.run_ready",
+      "node": "ReadSession.runReady",
+      "reason": "outside the stable families of this schema",
+      "issue": "issue #113"
+    },
+    {
+      "python": "Store.close",
+      "node": "PimStore.close",
+      "reason": "not a result shape: returns no `data` object"
+    },
+    {
+      "python": "Store.create",
+      "node": "PimStore.create",
+      "reason": "not a result shape: returns no `data` object (the new node's id)"
+    },
+    {
+      "python": "Store.namespace",
+      "node": "PimStore.namespace",
+      "reason": "not a result shape: returns no `data` object (a string property)"
+    },
+    {
+      "python": "Store.backend",
+      "node": "PimStore.backend",
+      "reason": "not a result shape: returns no `data` object (a string property)"
+    },
+    {
+      "python": "capabilities",
+      "node": "capabilities",
+      "reason": "outside the stable families of this schema",
+      "issue": "issue #113"
+    },
+    {
+      "python": "prime",
+      "node": "prime",
+      "reason": "outside the stable families of this schema",
+      "issue": "issue #113"
+    },
+    {
+      "python": "graph_export",
+      "node": "graphExport",
+      "reason": "outside the stable families of this schema",
+      "issue": "issue #113"
+    },
+    {
+      "python": "graph_import",
+      "node": "graphImport",
+      "reason": "outside the stable families of this schema",
+      "issue": "issue #113"
+    },
+    {
+      "python": "graph_fork",
+      "node": "graphFork",
+      "reason": "outside the stable families of this schema",
+      "issue": "issue #113"
+    },
+    {
+      "python": "native_identity",
+      "node": "nativeIdentity",
+      "reason": "outside the stable families of this schema",
+      "issue": "issue #113"
+    },
+    {
+      "python": "doc",
+      "node": "doc",
+      "reason": "outside the stable families of this schema",
+      "issue": "issue #113"
+    },
+    {
+      "python": "require_contract",
+      "node": null,
+      "reason": "the capability manifest, as `capabilities`; outside the stable families",
+      "issue": "issue #113"
+    },
+    {
+      "python": "doc_app_compile",
+      "node": null,
+      "reason": "document operation (Node calls `doc` with the operation name); outside the stable families",
+      "issue": "issue #113"
+    },
+    {
+      "python": "doc_app_export",
+      "node": null,
+      "reason": "document operation (Node calls `doc` with the operation name); outside the stable families",
+      "issue": "issue #113"
+    },
+    {
+      "python": "doc_claim",
+      "node": null,
+      "reason": "document operation (Node calls `doc` with the operation name); outside the stable families",
+      "issue": "issue #113"
+    },
+    {
+      "python": "doc_close",
+      "node": null,
+      "reason": "document operation (Node calls `doc` with the operation name); outside the stable families",
+      "issue": "issue #113"
+    },
+    {
+      "python": "doc_edit",
+      "node": null,
+      "reason": "document operation (Node calls `doc` with the operation name); outside the stable families",
+      "issue": "issue #113"
+    },
+    {
+      "python": "doc_export",
+      "node": null,
+      "reason": "document operation (Node calls `doc` with the operation name); outside the stable families",
+      "issue": "issue #113"
+    },
+    {
+      "python": "doc_format",
+      "node": null,
+      "reason": "document operation (Node calls `doc` with the operation name); outside the stable families",
+      "issue": "issue #113"
+    },
+    {
+      "python": "doc_freeze",
+      "node": null,
+      "reason": "document operation (Node calls `doc` with the operation name); outside the stable families",
+      "issue": "issue #113"
+    },
+    {
+      "python": "doc_instantiate",
+      "node": null,
+      "reason": "document operation (Node calls `doc` with the operation name); outside the stable families",
+      "issue": "issue #113"
+    },
+    {
+      "python": "doc_ready",
+      "node": null,
+      "reason": "document operation (Node calls `doc` with the operation name); outside the stable families",
+      "issue": "issue #113"
+    },
+    {
+      "python": "doc_reopen",
+      "node": null,
+      "reason": "document operation (Node calls `doc` with the operation name); outside the stable families",
+      "issue": "issue #113"
+    },
+    {
+      "python": "doc_restore",
+      "node": null,
+      "reason": "document operation (Node calls `doc` with the operation name); outside the stable families",
+      "issue": "issue #113"
+    },
+    {
+      "python": "doc_run_claim",
+      "node": null,
+      "reason": "document operation (Node calls `doc` with the operation name); outside the stable families",
+      "issue": "issue #113"
+    },
+    {
+      "python": "doc_run_complete",
+      "node": null,
+      "reason": "document operation (Node calls `doc` with the operation name); outside the stable families",
+      "issue": "issue #113"
+    },
+    {
+      "python": "doc_run_fail",
+      "node": null,
+      "reason": "document operation (Node calls `doc` with the operation name); outside the stable families",
+      "issue": "issue #113"
+    },
+    {
+      "python": "doc_run_ready",
+      "node": null,
+      "reason": "document operation (Node calls `doc` with the operation name); outside the stable families",
+      "issue": "issue #113"
+    },
+    {
+      "python": "doc_run_show",
+      "node": null,
+      "reason": "document operation (Node calls `doc` with the operation name); outside the stable families",
+      "issue": "issue #113"
+    },
+    {
+      "python": "doc_run_start",
+      "node": null,
+      "reason": "document operation (Node calls `doc` with the operation name); outside the stable families",
+      "issue": "issue #113"
+    },
+    {
+      "python": "doc_set",
+      "node": null,
+      "reason": "document operation (Node calls `doc` with the operation name); outside the stable families",
+      "issue": "issue #113"
+    },
+    {
+      "python": "doc_show",
+      "node": null,
+      "reason": "document operation (Node calls `doc` with the operation name); outside the stable families",
+      "issue": "issue #113"
+    },
+    {
+      "python": "doc_update",
+      "node": null,
+      "reason": "document operation (Node calls `doc` with the operation name); outside the stable families",
+      "issue": "issue #113"
+    },
+    {
+      "python": "doc_validate",
+      "node": null,
+      "reason": "document operation (Node calls `doc` with the operation name); outside the stable families",
+      "issue": "issue #113"
+    },
+    {
+      "python": "result_digest",
+      "node": "resultDigest",
+      "reason": "not a result shape: returns no `data` object (a digest string)"
+    },
+    {
+      "python": "model_json_schema",
+      "node": null,
+      "reason": "not a result shape: returns no `data` object (the pim-core model JSON Schema text)"
+    }
+  ],
+  "$defs": {
+    "StampRecord": {
+      "type": "object",
+      "description": "Logical timestamp. Built by serializing pim-core `Stamp` (crates/pim-core/src/model.rs).",
+      "properties": {
+        "lamport": {
+          "type": "integer"
+        },
+        "replica": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "lamport",
+        "replica"
+      ],
+      "additionalProperties": false
+    },
+    "CommentRecord": {
+      "type": "object",
+      "description": "A comment on a node. Built by serializing pim-core `Comment` (crates/pim-core/src/model.rs). `by` is omitted when the comment has no actor.",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/StampRecord"
+        },
+        "at": {
+          "type": "integer"
+        },
+        "by": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "stamp",
+        "at",
+        "body"
+      ],
+      "additionalProperties": false
+    },
+    "RefKind": {
+      "description": "What an external reference points at. Built by serializing pim-core `RefKind` (crates/pim-core/src/model.rs): a string for the named kinds, `{\"custom\": name}` for any other kind.",
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "url",
+            "path",
+            "node",
+            "commit",
+            "blob"
+          ]
+        },
+        {
+          "type": "object",
+          "description": "A custom reference kind.",
+          "properties": {
+            "custom": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "custom"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "RefRecord": {
+      "type": "object",
+      "description": "An external reference. Built by serializing pim-core `ExternalRef` (crates/pim-core/src/model.rs). `role` is omitted when the reference has none.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/RefKind"
+        },
+        "target": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "target"
+      ],
+      "additionalProperties": false
+    },
+    "EdgeRecord": {
+      "type": "object",
+      "description": "An edge inside a node's `edges_out`. Built by serializing pim-core `Edge` (crates/pim-core/src/model.rs). `props` is omitted when empty.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "props": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Open map by design: free-form edge properties."
+        }
+      },
+      "required": [
+        "id",
+        "from",
+        "to",
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "NodeRecord": {
+      "type": "object",
+      "description": "A node as the low-level store and the label and comment results return it: pim-core `Node` serialized as is (crates/pim-embed/src/lib.rs `Facade::get` / `query`; crates/pim-app/src/dag.rs `node_out`). `labels`, `props`, `edges_out`, `refs`, `comments` and `gate_resolved_by` are omitted when empty, `closed_at` and `close_reason` when the node is open or was closed without a reason (`skip_serializing_if` in crates/pim-core/src/model.rs).",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "ns": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "labels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "props": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Open map by design: free-form node properties."
+        },
+        "edges_out": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EdgeRecord"
+          }
+        },
+        "refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RefRecord"
+          }
+        },
+        "comments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CommentRecord"
+          }
+        },
+        "created_at": {
+          "type": "integer"
+        },
+        "updated_at": {
+          "type": "integer"
+        },
+        "closed_at": {
+          "type": "integer"
+        },
+        "close_reason": {
+          "type": "string"
+        },
+        "tombstoned": {
+          "type": "boolean"
+        },
+        "gate_resolved_by": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "ns",
+        "kind",
+        "status",
+        "created_at",
+        "updated_at",
+        "tombstoned"
+      ],
+      "additionalProperties": false
+    },
+    "StatusNodeRecord": {
+      "type": "object",
+      "description": "A node as the node verbs return it: pim-core `Node` plus `effective_status`, the app-level status (crates/pim-app/src/node.rs `node_json`). `labels`, `props`, `edges_out`, `refs`, `comments` and `gate_resolved_by` are omitted when empty, `closed_at` and `close_reason` when the node is open or was closed without a reason (`skip_serializing_if` in crates/pim-core/src/model.rs).",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "ns": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "labels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "props": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Open map by design: free-form node properties."
+        },
+        "edges_out": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EdgeRecord"
+          }
+        },
+        "refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RefRecord"
+          }
+        },
+        "comments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CommentRecord"
+          }
+        },
+        "created_at": {
+          "type": "integer"
+        },
+        "updated_at": {
+          "type": "integer"
+        },
+        "closed_at": {
+          "type": "integer"
+        },
+        "close_reason": {
+          "type": "string"
+        },
+        "tombstoned": {
+          "type": "boolean"
+        },
+        "gate_resolved_by": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "effective_status": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "ns",
+        "kind",
+        "status",
+        "created_at",
+        "updated_at",
+        "tombstoned",
+        "effective_status"
+      ],
+      "additionalProperties": false
+    },
+    "NodeResult": {
+      "type": "object",
+      "description": "Result of node create, show, update, close, reopen and rm. Built by crates/pim-app/src/node.rs `done` (`show_read` for a read session). `store`, `ns` and `app` come from `UserInfo::head` (crates/pim-app/src/config.rs); `app` is null on a namespace with no bound app.",
+      "properties": {
+        "store": {
+          "type": "string"
+        },
+        "ns": {
+          "type": "string"
+        },
+        "app": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "node": {
+          "$ref": "#/$defs/StatusNodeRecord"
+        }
+      },
+      "required": [
+        "store",
+        "ns",
+        "app",
+        "node"
+      ],
+      "additionalProperties": false
+    },
+    "NodeListResult": {
+      "type": "object",
+      "description": "Result of node list. Built by crates/pim-app/src/node.rs `list_output`. `store`, `ns` and `app` come from `UserInfo::head` (crates/pim-app/src/config.rs); `app` is null on a namespace with no bound app.",
+      "properties": {
+        "store": {
+          "type": "string"
+        },
+        "ns": {
+          "type": "string"
+        },
+        "app": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StatusNodeRecord"
+          }
+        },
+        "count": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "store",
+        "ns",
+        "app",
+        "nodes",
+        "count"
+      ],
+      "additionalProperties": false
+    },
+    "PlainNodeResult": {
+      "type": "object",
+      "description": "Result of label add, label rm and comment: the plain node, without `effective_status`. Built by crates/pim-app/src/dag.rs `node_out`. `store`, `ns` and `app` come from `UserInfo::head` (crates/pim-app/src/config.rs); `app` is null on a namespace with no bound app.",
+      "properties": {
+        "store": {
+          "type": "string"
+        },
+        "ns": {
+          "type": "string"
+        },
+        "app": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "node": {
+          "$ref": "#/$defs/NodeRecord"
+        }
+      },
+      "required": [
+        "store",
+        "ns",
+        "app",
+        "node"
+      ],
+      "additionalProperties": false
+    },
+    "EdgeEnd": {
+      "type": "object",
+      "description": "Summary of one end of a verb edge. Built in crates/pim-app/src/dag.rs `edge_json`; `title` is `title_of` (the `title`, `text` or `name` prop, else \"\").",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "ns": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "ns",
+        "title"
+      ],
+      "additionalProperties": false
+    },
+    "EdgeView": {
+      "type": "object",
+      "description": "An edge as the edge verbs return it. Built by crates/pim-app/src/dag.rs `edge_json`: `props` is always present (possibly empty), and `from_node` / `to_node` are null when that node is not readable.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "props": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Open map by design: free-form edge properties."
+        },
+        "from_node": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/EdgeEnd"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "to_node": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/EdgeEnd"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "from",
+        "to",
+        "props",
+        "from_node",
+        "to_node"
+      ],
+      "additionalProperties": false
+    },
+    "EdgeAddResult": {
+      "type": "object",
+      "description": "Result of edge add. Built in crates/pim-app/src/dag.rs `run_edge_in_command` (`EdgeCommand::Add`). `store`, `ns` and `app` come from `UserInfo::head` (crates/pim-app/src/config.rs); `app` is null on a namespace with no bound app.",
+      "properties": {
+        "store": {
+          "type": "string"
+        },
+        "ns": {
+          "type": "string"
+        },
+        "app": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "edge": {
+          "$ref": "#/$defs/EdgeView"
+        }
+      },
+      "required": [
+        "store",
+        "ns",
+        "app",
+        "edge"
+      ],
+      "additionalProperties": false
+    },
+    "EdgeRmResult": {
+      "type": "object",
+      "description": "Result of edge rm. Built in crates/pim-app/src/dag.rs `run_edge_in_command` (`EdgeCommand::Rm`): `removed` is the edge id, `from` its source node. `store`, `ns` and `app` come from `UserInfo::head` (crates/pim-app/src/config.rs); `app` is null on a namespace with no bound app.",
+      "properties": {
+        "store": {
+          "type": "string"
+        },
+        "ns": {
+          "type": "string"
+        },
+        "app": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "removed": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "store",
+        "ns",
+        "app",
+        "removed",
+        "from"
+      ],
+      "additionalProperties": false
+    },
+    "EdgeListResult": {
+      "type": "object",
+      "description": "Result of edge list. Built in crates/pim-app/src/dag.rs `run_edge_in_command` (`EdgeCommand::List`). `store`, `ns` and `app` come from `UserInfo::head` (crates/pim-app/src/config.rs); `app` is null on a namespace with no bound app.",
+      "properties": {
+        "store": {
+          "type": "string"
+        },
+        "ns": {
+          "type": "string"
+        },
+        "app": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "node": {
+          "type": "string"
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "incoming",
+            "outgoing"
+          ]
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EdgeView"
+          }
+        }
+      },
+      "required": [
+        "store",
+        "ns",
+        "app",
+        "node",
+        "direction",
+        "edges"
+      ],
+      "additionalProperties": false
+    },
+    "RefResult": {
+      "type": "object",
+      "description": "Result of ref add, ref list and ref rm. Built by serializing crates/pim-app/src/ref_cmd.rs `RefData`. It has no `store` or `app` key. `backend` is `Opened::backend()` (crates/pim-app/src/store.rs), not the URI scheme: `edn` for `edn:` and read sessions, `ladybug` for `ladybug:` and `ladybug-memory:`, `memory` for `offline:` (opened as `Opened::Memory`, store.rs `open`), `reference` for the regression-only reference journal (`Context::with_reference`), which no binding opens. `added` is present on ref add when the call attached a reference; `removed` is present on ref rm.",
+      "properties": {
+        "backend": {
+          "type": "string",
+          "enum": [
+            "edn",
+            "ladybug",
+            "reference",
+            "memory"
+          ]
+        },
+        "ns": {
+          "type": "string"
+        },
+        "node": {
+          "type": "string"
+        },
+        "added": {
+          "$ref": "#/$defs/RefRecord"
+        },
+        "removed": {
+          "type": "string"
+        },
+        "refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RefRecord"
+          }
+        }
+      },
+      "required": [
+        "backend",
+        "ns",
+        "node",
+        "refs"
+      ],
+      "additionalProperties": false
+    },
+    "ApplyResult": {
+      "type": "object",
+      "description": "What one low-level `apply` did (Node `PimStore.apply`, Python `Store.apply`, which wraps it in the pydantic `ApplyReport`). Built by serializing pim-core `ApplyReport` (crates/pim-embed/src/lib.rs `Facade::apply`).",
+      "properties": {
+        "created": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "iotas": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "created",
+        "iotas"
+      ],
+      "additionalProperties": false
+    },
+    "ReceiptHead": {
+      "type": "object",
+      "description": "A journal head: sequence number and root id. Built in crates/pim-app/src/envelope.rs `receipt_json` and crates/pim-app/src/graph.rs `store_identity` from pim-core `HeadId`.",
+      "properties": {
+        "sequence": {
+          "type": "integer"
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "sequence",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "RequestIdentity": {
+      "type": "object",
+      "description": "The idempotency identity of a request. Built by serializing pim-core `RequestIdentity` (crates/pim-core/src/authority.rs).",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "digest_version": {
+          "type": "string"
+        },
+        "digest": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "digest_version",
+        "digest"
+      ],
+      "additionalProperties": false
+    },
+    "CommandReceipt": {
+      "type": "object",
+      "description": "The receipt of the command the handle's last call committed (`lastCommand()` / `last_command()`). Built by crates/pim-app/src/envelope.rs `receipt_json`. Only `ladybug:` and `ladybug-memory:` stores issue one; the accessor returns null on `edn:` and `offline:` and after a read or a failed call. `request` is null when the command carried no request identity.",
+      "properties": {
+        "status": {
+          "type": "string",
+          "const": "committed_applied"
+        },
+        "journal_id": {
+          "type": "string"
+        },
+        "command_id": {
+          "type": "string"
+        },
+        "head": {
+          "$ref": "#/$defs/ReceiptHead"
+        },
+        "request": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/RequestIdentity"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "event_count": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "status",
+        "journal_id",
+        "command_id",
+        "head",
+        "request",
+        "event_count"
+      ],
+      "additionalProperties": false
+    },
+    "ErrorDetails": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "The error's `details`. Built by crates/pim-app/src/envelope.rs `error_details`; empty for most errors. Open map by design: `contract_code` is merged into the details of the error it tags, and document errors add their own keys. A caller narrows it by its discriminator key to one of the variants listed in `x-variants`.",
+      "x-variants": [
+        {
+          "definition": "ErrorDetailsContract",
+          "discriminator": {
+            "key": "contract_code"
+          }
+        },
+        {
+          "definition": "ErrorDetailsGateCommandRefused",
+          "discriminator": {
+            "key": "reason",
+            "const": "gate_command_refused"
+          }
+        },
+        {
+          "definition": "ErrorDetailsCommandOutcome",
+          "discriminator": {
+            "key": "command_status"
+          }
+        },
+        {
+          "definition": "ErrorDetailsNotCurrent",
+          "discriminator": {
+            "key": "journal_head"
+          }
+        },
+        {
+          "definition": "ErrorDetailsEmpty",
+          "discriminator": null
+        }
+      ]
+    },
+    "ErrorDetailsEmpty": {
+      "type": "object",
+      "description": "Details of an error that carries none (the `_` arm of crates/pim-app/src/envelope.rs `error_details`).",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "ErrorDetailsContract": {
+      "type": "object",
+      "description": "Details of a refusal under a consumer contract (`Error::Contract`, ADR 0020): `contract_code` added to the details of the refusal it tags (crates/pim-app/src/envelope.rs `error_details`). Additional properties stay open because the tagged error's own details are merged in.",
+      "properties": {
+        "contract_code": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "contract_code"
+      ],
+      "additionalProperties": true
+    },
+    "GatePendingCommand": {
+      "type": "object",
+      "description": "A gate command condition that would have run. Built by serializing pim-core `gate::PendingCommand` (crates/pim-core/src/gate.rs); `cwd` is absolute.",
+      "properties": {
+        "condition": {
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "condition",
+        "command",
+        "cwd"
+      ],
+      "additionalProperties": false
+    },
+    "ErrorDetailsGateCommandRefused": {
+      "type": "object",
+      "description": "Details of a gate command refused by the handle's policy (`Error::GateCommandRefused`, code `unsupported`). Built by crates/pim-app/src/envelope.rs `error_details`; `alias` is null when the gate has none.",
+      "properties": {
+        "reason": {
+          "type": "string",
+          "const": "gate_command_refused"
+        },
+        "gate": {
+          "type": "string"
+        },
+        "alias": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "commands": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GatePendingCommand"
+          }
+        }
+      },
+      "required": [
+        "reason",
+        "gate",
+        "alias",
+        "commands"
+      ],
+      "additionalProperties": false
+    },
+    "ErrorDetailsCommandOutcome": {
+      "type": "object",
+      "description": "Details of a typed command outcome (`Error::CommandOutcome`: codes `command_rejected`, `authority_outcome_unknown`, `committed_pending`). Built by crates/pim-app/src/envelope.rs `error_details`; `command_status` is `CommandOutcome::code` (crates/pim-core/src/authority.rs). Derived from the code only: no test produces this error.",
+      "properties": {
+        "command_status": {
+          "type": "string",
+          "enum": [
+            "rejected",
+            "authority_outcome_unknown",
+            "committed_applied",
+            "committed_pending"
+          ]
+        },
+        "command": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Open map by design: the complete serialized pim-core `CommandOutcome`, whose shape depends on the outcome; untyped here (issue #113)."
+        }
+      },
+      "required": [
+        "command_status",
+        "command"
+      ],
+      "additionalProperties": false
+    },
+    "ErrorDetailsNotCurrent": {
+      "type": "object",
+      "description": "Details of `not_current` (`Error::NotCurrent`). Built by crates/pim-app/src/envelope.rs `error_details`. Derived from the code only: no test produces this error.",
+      "properties": {
+        "journal_head": {
+          "type": "integer"
+        },
+        "applied_head": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "journal_head",
+        "applied_head"
+      ],
+      "additionalProperties": false
+    },
+    "ErrorPython": {
+      "type": "object",
+      "description": "The Python handle's last error (`Pim.last_error()`), built in crates/pim-py/python/pim/__init__.py `Pim._call` from the raised `PimError`. Null after a success.",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "details": {
+          "$ref": "#/$defs/ErrorDetails"
+        },
+        "exit_code": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "details",
+        "exit_code"
+      ],
+      "additionalProperties": false,
+      "x-binding": "python"
+    },
+    "ErrorNode": {
+      "type": "object",
+      "description": "The Node handle's last error (`Pim.lastError()`), built in crates/pim-node/src/binding.rs from `DocError`. Null after a success. Checked against Node output by the TypeScript task.",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "details": {
+          "$ref": "#/$defs/ErrorDetails"
+        },
+        "exitCode": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "details",
+        "exitCode"
+      ],
+      "additionalProperties": false,
+      "x-binding": "node"
+    },
+    "StoreIdentityEdn": {
+      "type": "object",
+      "description": "Store identity of an `edn:` store and of `offline:` over an EDN store file or archive. Built by crates/pim-app/src/graph.rs `store_identity` (the `edn` closure): `head` is the command chain's hash, `seq` the last command's number, `journal_id` the chain's genesis head.",
+      "properties": {
+        "backend": {
+          "type": "string",
+          "enum": [
+            "edn",
+            "offline"
+          ]
+        },
+        "store_id": {
+          "type": "string"
+        },
+        "journal_id": {
+          "type": "string"
+        },
+        "head": {
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "backend",
+        "store_id",
+        "journal_id",
+        "head",
+        "seq"
+      ],
+      "additionalProperties": false
+    },
+    "StoreIdentityLadybug": {
+      "type": "object",
+      "description": "Store identity of a `ladybug:` or `ladybug-memory:` store and of `offline:` over a Ladybug authority backup. Built by crates/pim-app/src/graph.rs `store_identity` (the `ladybug` closure): `seq` equals `head.sequence`.",
+      "properties": {
+        "backend": {
+          "type": "string",
+          "enum": [
+            "ladybug",
+            "ladybug-memory",
+            "offline"
+          ]
+        },
+        "store_id": {
+          "type": "string"
+        },
+        "journal_id": {
+          "type": "string"
+        },
+        "head": {
+          "$ref": "#/$defs/ReceiptHead"
+        },
+        "seq": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "backend",
+        "store_id",
+        "journal_id",
+        "head",
+        "seq"
+      ],
+      "additionalProperties": false
+    },
+    "StoreIdentityOfflineJournal": {
+      "type": "object",
+      "description": "Store identity of `offline:` over a Ladybug store directory. Built by crates/pim-app/src/graph.rs `store_identity` (`OfflineCapture::Journal`): every field but `backend` is null.",
+      "properties": {
+        "backend": {
+          "type": "string",
+          "const": "offline"
+        },
+        "store_id": {
+          "type": "null"
+        },
+        "journal_id": {
+          "type": "null"
+        },
+        "head": {
+          "type": "null"
+        },
+        "seq": {
+          "type": "null"
+        }
+      },
+      "required": [
+        "backend",
+        "store_id",
+        "journal_id",
+        "head",
+        "seq"
+      ],
+      "additionalProperties": false
+    },
+    "StoreIdentity": {
+      "description": "The open store's identity and head; one variant per backend family.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/StoreIdentityEdn"
+        },
+        {
+          "$ref": "#/$defs/StoreIdentityLadybug"
+        },
+        {
+          "$ref": "#/$defs/StoreIdentityOfflineJournal"
+        }
+      ]
+    },
+    "StatusResult": {
+      "type": "object",
+      "description": "Result of `status`. Built by crates/pim-embed/src/ops.rs `status`.",
+      "properties": {
+        "version": {
+          "type": "string"
+        },
+        "schema_version": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "version",
+        "schema_version"
+      ],
+      "additionalProperties": false
+    },
+    "ReadinessBlocker": {
+      "type": "object",
+      "description": "What blocks a node. Built by serializing pim-core `Blocker` (crates/pim-core/src/appspec/readiness.rs); `via` is present only for a `children` blocker.",
+      "properties": {
+        "node": {
+          "type": "string"
+        },
+        "edge_type": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "dependency",
+            "blocker",
+            "parent",
+            "children"
+          ]
+        },
+        "via": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "node",
+        "edge_type",
+        "role"
+      ],
+      "additionalProperties": false
+    },
+    "NodeReadinessRecord": {
+      "type": "object",
+      "description": "Readiness of one node. Built by serializing pim-core `NodeReadiness` (crates/pim-core/src/appspec/readiness.rs); `blockers` is omitted when empty.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "ready": {
+          "type": "boolean"
+        },
+        "blocked": {
+          "type": "boolean"
+        },
+        "blockers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ReadinessBlocker"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "status",
+        "ready",
+        "blocked"
+      ],
+      "additionalProperties": false
+    },
+    "ReadinessResult": {
+      "type": "object",
+      "description": "Result of the `readiness` builtin and the read-session `readiness`. Built by serializing crates/pim-app/src/builtins/readiness.rs `ReadyData`. It has no `store` key, and `app` is never null (the builtin needs a bound app). `blocked` is present only with the `explain` option; `cycles` only when the graph has a readiness cycle.",
+      "properties": {
+        "app": {
+          "type": "string"
+        },
+        "ns": {
+          "type": "string"
+        },
+        "ready": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NodeReadinessRecord"
+          }
+        },
+        "blocked": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NodeReadinessRecord"
+          }
+        },
+        "cycles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "app",
+        "ns",
+        "ready"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
