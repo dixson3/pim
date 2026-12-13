@@ -115,3 +115,62 @@ def test_regular_file_is_refused_unchanged(tmp_path: Path) -> None:
         Store(db)
     assert ei.value.code == "unsupported"
     assert db.read_bytes() == before
+
+
+@pytest.mark.parametrize(
+    ("bad", "key"),
+    [
+        ({"op": {"op": "label_add", "label": "x"}, "unknown": 1}, "unknown"),
+        ({"by": 42, "op": {"op": "label_add", "label": "x"}}, '"by"'),
+        ({"target": 42, "op": {"op": "label_add", "label": "x"}}, '"target"'),
+        ({"target": "zz", "op": {"op": "label_add", "label": "x"}}, '"target"'),
+    ],
+)
+def test_envelope_is_refused(bad: dict, key: str) -> None:
+    # #47: the envelope accepts exactly op, target and by.
+    store = Store()
+    a = store.create("issue")
+    before = store.query()
+    with pytest.raises(ValueError, match=r"^\[invalid_args\]") as ei:
+        store.apply([{"target": a, "op": {"op": "label_add", "label": "x"}}, bad])
+    assert "mutation 1" in str(ei.value) and key in str(ei.value)
+    assert store.query() == before
+
+
+def test_envelope_valid_forms() -> None:
+    store = Store()
+    a = store.create("issue")
+    b = store.create("issue")
+    report = store.apply(
+        [
+            {"op": {"op": "create", "kind": "rule"}},
+            {"target": a, "op": {"op": "label_add", "label": "t"}},
+            {"target": a, "by": "alice", "op": {"op": "label_add", "label": "b"}},
+            {"target": None, "by": None, "op": {"op": "create", "kind": "rule"}},
+            {"target": a, "op": {"op": "edge_add", "to": b, "type": "blocks"}},
+            {"target": a, "op": {"op": "ref_add", "kind": "url", "target": "https://example.com"}},
+        ]
+    )
+    assert len(report.created) == 2
+    node = store.get(a)
+    assert node is not None and node.labels == ["b", "t"]
+    assert node.edges_out is not None and node.edges_out[0].to.root == b
+    assert node.refs is not None and node.refs[0].target == "https://example.com"
+
+
+def test_malformed_last_mutation_writes_nothing(tmp_path: Path) -> None:
+    store = Store()
+    a = store.create("issue")
+    before = store.query()
+    with pytest.raises(ValueError, match=r"^\[invalid_args\].*mutation 1"):
+        store.apply([{"op": {"op": "create", "kind": "issue"}}, {"target": a, "by": 7, "op": {"op": "close"}}])
+    assert store.query() == before
+
+    file = tmp_path / "s.edn"
+    store = Store(f"edn:{file}")
+    a = store.create("issue")
+    data = file.read_bytes()
+    with pytest.raises(ValueError, match=r"^\[invalid_args\].*mutation 1"):
+        store.apply([{"op": {"op": "create", "kind": "issue"}}, {"target": a, "op": {"op": "close"}, "x": 1}])
+    store.close()
+    assert file.read_bytes() == data

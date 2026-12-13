@@ -24,7 +24,12 @@
 //! * a **mutation** is `{"target"?: "<64 hex>", "by"?: "<actor>", "op": <Op>}`
 //!   where `<Op>` is pim-core's `"op"`-tagged [`Op`] JSON. For `edge_add` and
 //!   `ref_add` the derived `id` (and the edge's `from`) may be omitted; the
-//!   store fills them in.
+//!   store fills them in. The envelope accepts exactly the keys `op`,
+//!   `target` and `by`: any other key is refused, `target` must be a string
+//!   that parses as a node id and `by` must be a string. An absent key and
+//!   JSON `null` mean the same thing (no target, default actor). A refusal is
+//!   `invalid_args` and names the key and the mutation's zero-based index in
+//!   the batch.
 //! * an **apply report** is `{"created": ["<hex>", ...], "iotas": n}`.
 //! * a **node** is pim-core's [`Node`] JSON.
 //! * a **query** is `{"kind"?, "status"?, "label"?, "ids"?: [..], "props"?: {..}, "limit"?}`;
@@ -171,16 +176,20 @@ impl Facade {
 
     /// Apply a JSON array of mutations atomically. Returns the apply report.
     ///
-    /// This low-level facade is an unvalidated raw path (as with #47): it
-    /// bypasses the app layer, so process run state (runs, occurrences,
-    /// attempts and their links) written through it is not guarded.
+    /// The whole batch is parsed before the store is touched, so a malformed
+    /// mutation anywhere in it (including an envelope refused by
+    /// [`parse_mutation`]) writes nothing. Only the envelope is checked here:
+    /// this low-level facade bypasses the app layer, so app rules and process
+    /// run state (runs, occurrences, attempts and their links) written through
+    /// it are not guarded.
     pub fn apply(&mut self, mutations: &Value, ns: Option<&str>) -> Result<Value> {
         let items = mutations
             .as_array()
             .ok_or_else(|| Error::InvalidArgs("mutations must be a JSON array".into()))?;
         let muts = items
             .iter()
-            .map(parse_mutation)
+            .enumerate()
+            .map(|(i, v)| parse_mutation(i, v))
             .collect::<Result<Vec<_>>>()?;
         let ns = self.ns_or_default(ns);
         let store = self.store.as_mut().ok_or_else(Self::closed)?;
@@ -283,21 +292,48 @@ fn node_json(n: &Node) -> Result<Value> {
     serde_json::to_value(n).map_err(|e| Error::Internal(format!("serialize node: {e}")))
 }
 
-/// Parse one wire-format mutation (see module docs).
-pub fn parse_mutation(v: &Value) -> Result<Mutation> {
+/// Parse one wire-format mutation (see module docs). `index` is the
+/// mutation's zero-based position in its batch; every refusal names it.
+pub fn parse_mutation(index: usize, v: &Value) -> Result<Mutation> {
+    let refuse = |msg: String| Error::InvalidArgs(format!("mutation {index}: {msg}"));
     let obj = v
         .as_object()
-        .ok_or_else(|| Error::InvalidArgs("mutation must be a JSON object".into()))?;
-    let target = obj
-        .get("target")
-        .and_then(Value::as_str)
-        .map(NodeId::parse)
-        .transpose()?;
-    let by = obj.get("by").and_then(Value::as_str).map(str::to_owned);
+        .ok_or_else(|| refuse("mutation must be a JSON object".into()))?;
+    if let Some(key) = obj
+        .keys()
+        .find(|k| !matches!(k.as_str(), "op" | "target" | "by"))
+    {
+        return Err(refuse(format!(
+            "unknown key {key:?} (expected \"op\", \"target\" or \"by\")"
+        )));
+    }
+    let target =
+        match obj.get("target") {
+            None | Some(Value::Null) => None,
+            Some(Value::String(s)) => Some(NodeId::parse(s).map_err(|e| {
+                refuse(format!("\"target\" is not a node id: {}", error_message(e)))
+            })?),
+            Some(other) => {
+                return Err(refuse(format!(
+                    "\"target\" must be a string, got {}",
+                    json_type(other)
+                )));
+            }
+        };
+    let by = match obj.get("by") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(s)) => Some(s.clone()),
+        Some(other) => {
+            return Err(refuse(format!(
+                "\"by\" must be a string, got {}",
+                json_type(other)
+            )));
+        }
+    };
     let mut op = obj
         .get("op")
         .cloned()
-        .ok_or_else(|| Error::InvalidArgs("mutation is missing \"op\"".into()))?;
+        .ok_or_else(|| refuse("mutation is missing \"op\"".into()))?;
     // Fill the store-derived fields so callers need not send placeholders.
     if let Some(o) = op.as_object_mut() {
         let zero = NodeId::ZERO.to_hex();
@@ -313,11 +349,30 @@ pub fn parse_mutation(v: &Value) -> Result<Mutation> {
             _ => {}
         }
     }
-    let op: Op =
-        serde_json::from_value(op).map_err(|e| Error::InvalidArgs(format!("invalid op: {e}")))?;
+    let op: Op = serde_json::from_value(op).map_err(|e| refuse(format!("invalid op: {e}")))?;
     Ok(Mutation {
         target,
         by: by.map(Into::into),
         op,
     })
+}
+
+/// The message of an `InvalidArgs` error without its variant, for nesting.
+fn error_message(e: Error) -> String {
+    match e {
+        Error::InvalidArgs(m) => m,
+        other => other.to_string(),
+    }
+}
+
+/// The JSON type name of `v`, for refusal messages.
+fn json_type(v: &Value) -> &'static str {
+    match v {
+        Value::Null => "null",
+        Value::Bool(_) => "a boolean",
+        Value::Number(_) => "a number",
+        Value::String(_) => "a string",
+        Value::Array(_) => "an array",
+        Value::Object(_) => "an object",
+    }
 }

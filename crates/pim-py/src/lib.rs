@@ -181,8 +181,9 @@ impl Store {
     }
 
     /// Apply a JSON array of mutations atomically; returns the report JSON.
-    /// This low-level facade is an unvalidated raw path (as with #47):
-    /// process run state written through it is not guarded.
+    /// The envelope is checked (only `op`, `target` and `by`; see the
+    /// facade's wire format), but this low-level facade bypasses the app
+    /// layer: process run state written through it is not guarded.
     #[pyo3(signature = (mutations_json, namespace=None))]
     fn apply(&self, mutations_json: &str, namespace: Option<&str>) -> PyResult<String> {
         let muts = parse(mutations_json, "mutations")?;

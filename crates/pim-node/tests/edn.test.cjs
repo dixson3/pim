@@ -31,3 +31,54 @@ test('EDN operations use one lock per call', (t) => {
   assert.throws(() => raw.query(), /store is closed/);
   assert.equal(reader.nodeList().count, 3);
 });
+
+test('PimStore.apply refuses a malformed mutation envelope (#47)', () => {
+  const store = PimStore.open(':memory:');
+  const a = store.create('issue');
+  const b = store.create('issue');
+  const label = { op: 'label_add', label: 'x' };
+  const cases = [
+    [{ op: label, unknown: 1 }, /\[invalid_args\].*mutation 1.*unknown/],
+    [{ by: 42, op: label }, /\[invalid_args\].*mutation 1.*"by"/],
+    [{ target: 42, op: label }, /\[invalid_args\].*mutation 1.*"target"/],
+    [{ target: 'zz', op: label }, /\[invalid_args\].*mutation 1.*"target"/],
+  ];
+  for (const [bad, re] of cases) {
+    const before = store.query();
+    assert.throws(() => store.apply([{ target: a, op: label }, bad]), re);
+    assert.deepEqual(store.query(), before);
+  }
+  // Valid forms behave as before.
+  const r = store.apply([
+    { op: { op: 'create', kind: 'rule' } },
+    { target: a, op: { op: 'label_add', label: 't' } },
+    { target: a, by: 'alice', op: { op: 'label_add', label: 'b' } },
+    { target: null, by: null, op: { op: 'create', kind: 'rule' } },
+    { target: a, op: { op: 'edge_add', to: b, type: 'blocks' } },
+    { target: a, op: { op: 'ref_add', kind: 'url', target: 'https://example.com' } },
+  ]);
+  assert.equal(r.created.length, 2);
+  const node = store.get(a);
+  assert.deepEqual(node.labels, ['b', 't']);
+  assert.equal(node.edges_out[0].to, b);
+  assert.equal(node.refs[0].target, 'https://example.com');
+  store.close();
+});
+
+test('a batch whose last mutation is malformed writes nothing to an edn: store', (t) => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'pim-node-env-'));
+  t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
+  const file = path.join(cwd, 's.edn');
+  const store = PimStore.open(`edn:${file}`);
+  const a = store.create('issue');
+  const bytes = fs.readFileSync(file);
+  assert.throws(
+    () => store.apply([
+      { op: { op: 'create', kind: 'issue' } },
+      { target: a, op: { op: 'label_add', label: 'y' }, extra: true },
+    ]),
+    /\[invalid_args\].*mutation 1/,
+  );
+  store.close();
+  assert.deepEqual(fs.readFileSync(file), bytes);
+});
