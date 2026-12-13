@@ -54,7 +54,9 @@ store.query(kind="issue", label="mem")             # list[Node]
 store.query(kind="issue", props={"priority": 2})   # nodes whose priority equals 2
 ```
 
-`query` returns nodes in id order and every given filter must match. Every listed `props` entry must equal the stored property by JSON equality with no coercion, so `{"n": 1}` does not match the text `"1"`. `{"k": None}` matches a node whose `k` is unset or null. A malformed filter raises `ValueError` with the `[invalid_args]` prefix.
+Each mutation passed to `apply` has exactly the keys `op`, `target` and `by`. `target` is a 64-hex node id string and `by` is an actor string; omit either or pass `None` for the default. Any other key, a non-string `target` or `by`, or a `target` that is not a node id raises `ValueError` with the `[invalid_args]` prefix. The message names the key and the mutation's zero-based position in the batch, for example `mutation 1: unknown key "unknown"`. The whole batch is checked before anything is written, so a refused batch leaves the store unchanged.
+
+`query` returns nodes in id order and every given filter must match. Every listed `props` entry must equal the stored property by JSON equality with no coercion, so `{"n": 1}` does not match the text `"1"`. `{"k": None}` matches a node whose `k` is unset or null. A malformed filter, such as `props` that is not a mapping, raises `ValueError` with the `[invalid_args]` prefix. [Raw store contract](../../docs/adr/0010-client-interfaces.md#amendment-2026-12-12-raw-store-envelope-and-query-issues-47-and-86)
 
 ## `Pim` app commands
 

@@ -182,13 +182,22 @@ store.query({ kind: "issue", label: "mem" });       // Node JSON[]   ({kind,stat
 store.query({ props: { priority: 2 } });            // nodes whose priority equals 2
 ```
 
-`query` returns nodes in id order and every given key must match. Any other key is refused with
-`[invalid_args]`, and `null` means the key is absent. Every listed `props` entry must equal the
-stored property by JSON equality with no coercion, so `{ n: 1 }` does not match the text `"1"`.
-`{ k: null }` matches a node whose `k` is unset or null.
+Each mutation passed to `apply` has exactly the keys `op`, `target` and `by`. `target` is a
+64-hex node id string and `by` is an actor string; omit either or pass `null` for the default.
+Any other key, a non-string `target` or `by`, or a `target` that is not a node id is refused with
+`[invalid_args]`. The message names the key and the mutation's position in the batch, for example
+`[invalid_args] invalid arguments: mutation 1: unknown key "unknown" ...`. The whole batch is checked before
+anything is written, so a refused batch leaves the store unchanged.
+
+`query` accepts the keys `kind`, `status`, `label`, `ids`, `props` and `limit`, returns nodes in
+id order and requires every given key to match. `null` means the key is absent. Any other key, a
+non-string `kind`, `status` or `label`, and a negative or fractional `limit` are refused with
+`[invalid_args]` naming the key. Every listed `props` entry must equal the stored property by JSON
+equality with no coercion, so `{ n: 1 }` does not match the text `"1"`. `{ k: null }` matches a
+node whose `k` is unset or null. [Raw store contract](../../docs/adr/0010-client-interfaces.md#amendment-2026-12-12-raw-store-envelope-and-query-issues-47-and-86)
 
 Errors are thrown as JS `Error`s whose message starts with pim's stable code, e.g.
-`[invalid_args] mutation requires a target`.
+`[invalid_args] invalid arguments: mutation requires a target`.
 
 ## Design
 
@@ -202,7 +211,20 @@ Errors are thrown as JS `Error`s whose message starts with pim's stable code, e.
 - **Features.** The default `napi` feature builds the addon. The `dyn-symbols` feature resolves
   N-API symbols at load time, so Rust tests can link the `#[napi]` glue.
 - **Build.** The crate produces a `cdylib` and an `rlib`. `build.rs` calls `napi_build::setup()`.
-- **Test.** `tests/roundtrip.rs::roundtrip` creates a node through `PimStore` (the `#[napi]` class,
-  called as plain Rust), applies a label, reopens the file-backed store and reads it back, then
-  queries. `roundtrip_edge_and_bad_input` covers `edge_add` and batch atomicity.
-  The JS side is exercised by `examples/pi-durable-ext` (vitest, real pi-durable `Harness`).
+- **Test.** `tests/roundtrip.rs` drives `PimStore` (the `#[napi]` class, called as plain Rust) on
+  a `:memory:` store: create, apply, get and query, `edge_add`, batch atomicity, and the envelope
+  refusals with an `edn:` byte check. The `tests/*.test.cjs` files load the built addon and cover
+  `Pim`, read sessions, discovery, the envelope and `query`. `examples/pi-durable-ext` also
+  exercises the addon (vitest, real pi-durable `Harness`).
+
+## Building and testing
+
+Run from the repository root. `npm ci` needs network access; the build writes `pim.node` into
+`crates/pim-node`, where the tests load it.
+
+```sh
+cargo test -p pim-node                      # Rust tests, no addon needed
+npm --prefix crates/pim-node ci
+npm --prefix crates/pim-node run build:debug  # or `run build` for a release addon
+node --test crates/pim-node/tests/*.cjs
+```
