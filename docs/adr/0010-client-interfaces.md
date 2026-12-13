@@ -125,6 +125,8 @@ A Rust program that depends on `pim-embed` with `default-features = false` gets 
 
 `capabilities` reports the backends compiled in: a build without the engine lists `edn` and `offline` only and reports `build.features.ladybug` as false (ADR 0020).
 
+In a build without the engine, `Pim::store_identity` reports `edn:` stores, `offline:` EDN store files and EDN archives. It refuses a `ladybug:` store, an `offline:` directory and any other `offline:` file with `unsupported`. The entries for `prime` and the graph functions attach no owner, so `pim-app` refuses a `ladybug:` store they select with `unsupported`. The gate-command policy does not depend on the engine, and an `edn:` handle refuses gate commands by default in both builds. [Tests without the engine](../../crates/pim-embed/tests/no_engine.rs) · [Gate-command tests](../../crates/pim-embed/tests/gate_commands.rs)
+
 This updates **Not yet possible** in the amendment above. A crate outside this workspace builds and runs an `edn:`-only consumer with no engine variables and no native engine; `scripts/check-edn-only-consumer.sh` checks it. A full-engine build outside the workspace needs the engine pin in that project's own `.cargo/config.toml`. Without it, the build fails with pim-ladybug's instruction. In the check run on macOS arm64 the instruction appeared only after the `lbug` build script had already downloaded the mutable `latest` engine; Cargo does not order the two build scripts. Registry publication still waits on versioned internal dependencies. [Crate README](../../crates/pim-embed/README.md#not-yet-possible)
 
 ## Amendment (2026-12-13): who executes gate commands (issue #96)
