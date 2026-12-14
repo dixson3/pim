@@ -271,8 +271,8 @@ Every other method still returns `dict[str, Any]`: `run`, the process-run helper
 `compress`, `init`, `capabilities`, `prime`, `native_identity`, `doc` and the `doc_*` wrappers.
 [Issue #113](https://github.com/dixson3/pim/issues/113) tracks those shapes. The low-level `Store`
 keeps returning the pydantic models `ApplyReport` and `Node`.
-`PimError.details` stays `dict[str, Any]`. To read one of its variants, narrow by the
-discriminator key and cast:
+`PimError.details` stays `dict[str, Any]`. To read one of its variants, check the
+discriminator key, then cast:
 `ErrorDetailsContract` (`contract_code`), `ErrorDetailsGateCommandRefused`
 (`reason == "gate_command_refused"`), `ErrorDetailsCommandOutcome` (`command_status`),
 `ErrorDetailsNotCurrent` (`journal_head`) or `ErrorDetailsEmpty`.

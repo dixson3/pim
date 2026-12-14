@@ -174,9 +174,9 @@ One committed schema defines every shape, [docs/contract/data.schema.json](../co
 
 The tests check the types against real output:
 
-- The Python schema test runs every operation in the table on `edn:`, `ladybug-memory:`, `ladybug:` and `offline:` stores. It validates each result against the schema and fails on a key the schema does not list or a missing required key. [Schema test](../../crates/pim-py/tests/test_data_schema.py)
+- The Python schema test runs every operation in the table on each backend its row names. The read-session rows name `edn:` only, and only read rows name `offline:`. It validates each result against the schema and fails on a key the schema does not list or a missing required key. [Schema test](../../crates/pim-py/tests/test_data_schema.py)
 - The Node test checks the keys of one operation of each family on an `edn:` store, including `lastError()` after a failed call. The receipt and the Ladybug store-identity variant do not occur on `edn:`. The Python test covers them, and both bindings return the same pim-embed value for them. [Node test](../../crates/pim-node/tests/result-types.test.cjs)
-- No test can produce two error-details variants, the typed command outcome (`command_status`) and `not_current` (`journal_head`). Their definitions come from the code that builds them and have not been checked against output.
+- No test can produce two error-details variants, the typed command outcome (`command_status`) and `not_current` (`journal_head`). Their definitions come from the code that builds them and have not been checked against output. The Ladybug store-identity variant with `backend: "offline"` also comes from the code only. An `offline:` open of a Ladybug authority backup returns it, and the tests open `offline:` only over an EDN store file and a Ladybug store directory.
 
 The types are for the type checker. Both bindings still return plain JavaScript objects and Python dicts, and nothing validates a result at run time. A Python caller who wants a checked result passes it to pydantic: `pydantic.TypeAdapter(pim.NodeResult).validate_python(result)` refuses a key the schema does not list, at every level, and returns an equal dict. Node offers no validator.
 

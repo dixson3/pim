@@ -6,6 +6,7 @@
   carry one `@overload` per typed argument value and a `dict[str, Any]` fallback.
 - The `Store` rows keep their pydantic models.
 - Every result type is exported from the package.
+- The generator refuses a `type` list of several types with `enum` or `const`.
 
 Author: James Dixson (dixson3). License: MIT.
 """
@@ -13,6 +14,7 @@ Author: James Dixson (dixson3). License: MIT.
 from __future__ import annotations
 
 import ast
+import importlib.util
 import json
 import subprocess
 import sys
@@ -101,6 +103,32 @@ def test_every_result_type_is_exported() -> None:
 def test_the_python_error_definition_is_exported_not_the_node_one() -> None:
     assert "ErrorPython" in shapes.__all__ and "ErrorNode" not in shapes.__all__
     assert pim.Pim.last_error.__annotations__["return"] == "ErrorPython | None"
+
+
+def _generator() -> Any:
+    spec = importlib.util.spec_from_file_location("gen_result_types", GENERATOR)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.mark.parametrize("value", [{"enum": ["a", "b"]}, {"const": "a"}])
+def test_the_generator_refuses_a_type_list_with_a_value_set(value: dict[str, Any]) -> None:
+    gen = _generator()
+    schema = {"type": ["string", "null"], **value}
+    with pytest.raises(gen.SchemaError, match="type list"):
+        gen.TypeScript({}).type_of(schema, "T.k", "")
+    with pytest.raises(gen.SchemaError, match="type list"):
+        gen.Python({}).type_of(schema, "T.k", "TK")
+
+
+def test_the_generator_keeps_null_in_a_type_list_and_a_single_type_enum() -> None:
+    gen = _generator()
+    assert gen.TypeScript({}).type_of({"type": ["string", "null"]}, "T.k", "") == "string | null"
+    assert gen.Python({}).type_of({"type": ["string", "null"]}, "T.k", "TK") == "str | None"
+    assert gen.TypeScript({}).type_of({"type": "string", "enum": ["a", "b"]}, "T.k", "") == '"a" | "b"'
+    assert gen.Python({}).type_of({"type": "string", "enum": ["a", "b"]}, "T.k", "TK") == 'Literal["a", "b"]'
 
 
 def test_the_package_is_marked_typed() -> None:

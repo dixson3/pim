@@ -31,7 +31,8 @@ open, so `pydantic.TypeAdapter` refuses keys the schema does not list.
 The schema subset is `type`, `properties`, `required`, `additionalProperties`, `items`,
 `enum`, `const`, `oneOf`, `$ref` and null as a type, plus `description`, `x-binding` and
 `x-variants`. Any other construct is refused: the script exits with an error instead of
-emitting `any`.
+emitting `any`. So is a `type` list of several types with `enum` or `const`, such as
+`["string", "null"]` with an enum: write it as a `oneOf`.
 
 Author: James Dixson (dixson3). License: MIT.
 """
@@ -116,6 +117,15 @@ def _doc(text: str | None, indent: str) -> list[str]:
     return [f"{indent}/**", *[f"{indent} * {line}".rstrip() for line in lines], f"{indent} */"]
 
 
+def _type_names(schema: dict[str, Any], path: str) -> list[str]:
+    """The names in `type`. A list of several types with `enum` or `const` is refused: the
+    value set would apply to every listed type, and a `null` member would be lost."""
+    names = schema["type"] if isinstance(schema["type"], list) else [schema["type"]]
+    if len(names) > 1 and ("enum" in schema or "const" in schema):
+        raise SchemaError(f"{path}: a type list {names} with enum or const is not supported; use oneOf")
+    return names
+
+
 def _key(name: str) -> str:
     return name if re.fullmatch(r"[A-Za-z_$][A-Za-z0-9_$]*", name) else json.dumps(name)
 
@@ -153,7 +163,7 @@ class TypeScript:
             return " | ".join(alts)
         if "type" not in schema:
             raise SchemaError(f"{path}: a schema without type, $ref or oneOf")
-        names = schema["type"] if isinstance(schema["type"], list) else [schema["type"]]
+        names = _type_names(schema, path)
         parts = [self._one_type(schema, name, path, indent) for name in names]
         return " | ".join(parts)
 
@@ -202,7 +212,11 @@ class TypeScript:
         doc = schema.get("description", "")
         if "x-variants" in schema:
             names = ", ".join(f"`{v['definition']}`" for v in schema["x-variants"])
-            doc += f"\n\nNamed variants a caller can narrow to by their discriminator key: {names}."
+            first = schema["x-variants"][0]["definition"]
+            doc += (
+                f"\n\nNamed variants: {names}. A key check does not narrow this type to a variant:"
+                f" check the variant's discriminator key, then cast, for example `value as {first}`."
+            )
         lines = _doc(doc, "")
         is_object = schema.get("type") == "object" and "oneOf" not in schema and "$ref" not in schema
         if is_object and schema.get("properties"):
@@ -345,7 +359,11 @@ class Python:
         doc = schema.get("description", "")
         if "x-variants" in schema:
             names = ", ".join(f"`{v['definition']}`" for v in schema["x-variants"])
-            doc += f" Named variants a caller can narrow to by their discriminator key: {names}."
+            first = schema["x-variants"][0]["definition"]
+            doc += (
+                f" Named variants: {names}. A key check does not narrow this type to a variant:"
+                f" check the variant's discriminator key, then cast, for example `cast({first}, value)`."
+            )
             for v in schema["x-variants"]:
                 self.emit(v["definition"])
         is_object = schema.get("type") == "object" and "oneOf" not in schema and "$ref" not in schema
@@ -398,7 +416,7 @@ class Python:
             return " | ".join(alts)
         if "type" not in schema:
             raise SchemaError(f"{path}: a schema without type, $ref or oneOf")
-        names = schema["type"] if isinstance(schema["type"], list) else [schema["type"]]
+        names = _type_names(schema, path)
         return " | ".join(self._one_type(schema, n, path, inline_name) for n in names)
 
     def _one_type(self, schema: dict[str, Any], name: str, path: str, inline_name: str) -> str:

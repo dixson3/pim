@@ -362,10 +362,11 @@ class ErrorDetailsEmpty(TypedDict):
 
 # The error's `details`. Built by crates/pim-app/src/envelope.rs `error_details`; empty for most
 # errors. Open map by design: `contract_code` is merged into the details of the error it tags,
-# and document errors add their own keys. A caller narrows it by its discriminator key to one of
-# the variants listed in `x-variants`. Named variants a caller can narrow to by their
-# discriminator key: `ErrorDetailsContract`, `ErrorDetailsGateCommandRefused`,
-# `ErrorDetailsCommandOutcome`, `ErrorDetailsNotCurrent`, `ErrorDetailsEmpty`.
+# and document errors add their own keys. Its named variants are listed in `x-variants`. Named
+# variants: `ErrorDetailsContract`, `ErrorDetailsGateCommandRefused`,
+# `ErrorDetailsCommandOutcome`, `ErrorDetailsNotCurrent`, `ErrorDetailsEmpty`. A key check does
+# not narrow this type to a variant: check the variant's discriminator key, then cast, for
+# example `cast(ErrorDetailsContract, value)`.
 ErrorDetails = dict[str, Any]
 
 

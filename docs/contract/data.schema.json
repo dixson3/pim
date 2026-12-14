@@ -2378,7 +2378,7 @@
     "ErrorDetails": {
       "type": "object",
       "additionalProperties": true,
-      "description": "The error's `details`. Built by crates/pim-app/src/envelope.rs `error_details`; empty for most errors. Open map by design: `contract_code` is merged into the details of the error it tags, and document errors add their own keys. A caller narrows it by its discriminator key to one of the variants listed in `x-variants`.",
+      "description": "The error's `details`. Built by crates/pim-app/src/envelope.rs `error_details`; empty for most errors. Open map by design: `contract_code` is merged into the details of the error it tags, and document errors add their own keys. Its named variants are listed in `x-variants`.",
       "x-variants": [
         {
           "definition": "ErrorDetailsContract",

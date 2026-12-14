@@ -143,7 +143,7 @@ const err = pim.lastError();       // ErrorNode | null: { code, message, details
 | `ReadSession` `nodeShow`, `nodeList`, `refList`, `refShow`, `readiness` | `NodeResult`, `NodeListResult`, `RefResult`, `RefRecord`, `ReadinessResult` |
 | `PimStore` `apply`, `get`, `query` | `ApplyResult`, `NodeRecord \| null`, `NodeRecord[]` |
 
-Keys that a result omits when empty, such as a node's `labels`, `props`, `refs` and `comments`, are optional. An open map, such as `props` or an error's `details`, has `unknown` values; narrow one before you use it. The `ErrorDetails*` interfaces describe the `details` variants. Narrow by their discriminator key: `contract_code`, `reason === "gate_command_refused"`, `command_status` or `journal_head`.
+Keys that a result omits when empty, such as a node's `labels`, `props`, `refs` and `comments`, are optional. An open map, such as `props` or an error's `details`, has `unknown` values; narrow one before you use it. The `ErrorDetails*` interfaces describe the `details` variants. Because `details` is not a union of the variants, a key check does not narrow it. Check the discriminator key (`contract_code`, `reason === "gate_command_refused"`, `command_status` or `journal_head`), then cast, for example `details as ErrorDetailsContract`.
 
 Every other method still returns `any`: `run`, the process-run helpers (`invoke`, `repeat`, `rounds`, ...), the other builtins, the app, namespace, graph and guard methods, `batch`, `compress`, `init`, `capabilities`, `prime`, `nativeIdentity` and `doc`. [Issue #113](https://github.com/dixson3/pim/issues/113) tracks them.
 
@@ -321,7 +321,8 @@ Errors are thrown as JS `Error`s whose message starts with pim's stable code, e.
 ## Building and testing
 
 Run from the repository root. `npm ci` needs network access; the build writes `pim.node` into
-`crates/pim-node`, where the tests load it.
+`crates/pim-node`, where the tests load it. `npm test` needs `uv` on `PATH`, because
+`tests/result-types.test.cjs` runs the type generator's `--check` with `uv run`.
 
 ```sh
 cargo test -p pim-node                      # Rust tests, no addon needed

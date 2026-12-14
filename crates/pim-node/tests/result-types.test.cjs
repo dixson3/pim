@@ -35,6 +35,9 @@ const returnType = (f) => `${f.definition}${f.array ? '[]' : ''}${f.nullable ? '
 test('the committed dts header is current', () => {
   const script = path.join(ROOT, 'scripts', 'gen_result_types.py');
   const r = spawnSync('uv', ['run', '--no-project', script, 'typescript', '--check'], { encoding: 'utf8' });
+  if (r.error && r.error.code === 'ENOENT') {
+    assert.fail('`uv` is not on PATH: this test runs `uv run scripts/gen_result_types.py typescript --check`. Install uv (https://docs.astral.sh/uv/).');
+  }
   assert.ifError(r.error);
   assert.equal(r.status, 0, r.stderr || 'run `uv run scripts/gen_result_types.py typescript`');
   const header = fs.readFileSync(path.join(__dirname, '..', 'dts-header.d.ts'), 'utf8');

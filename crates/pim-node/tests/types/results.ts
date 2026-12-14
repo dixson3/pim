@@ -4,7 +4,7 @@
 // read of a field the type does not have proves the call is not `any`.
 //
 // Author: James Dixson (dixson3). License: MIT.
-import type { Pim, PimStore, ReadSession } from '../../index'
+import type { ErrorDetailsContract, Pim, PimStore, ReadSession } from '../../index'
 import { status } from '../../index'
 
 export function nodes(p: Pim): string[] {
@@ -62,6 +62,15 @@ export function handle(p: Pim): Array<string | number> {
   error?.exit_code
   const head = typeof identity.head === 'string' ? identity.head : identity.head?.id ?? ''
   return [receipt?.head.sequence ?? 0, error?.exitCode ?? 0, error?.code ?? '', identity.backend, head]
+}
+
+export function errorDetails(p: Pim): string {
+  const details = p.lastError()?.details ?? {}
+  if (!('contract_code' in details)) return ''
+  // @ts-expect-error checking the discriminator key does not narrow the open map
+  const uncast: ErrorDetailsContract = details
+  const contract = details as ErrorDetailsContract
+  return contract.contract_code + String(uncast)
 }
 
 export function readiness(p: Pim, s: ReadSession): Array<string | number> {
