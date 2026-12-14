@@ -15,6 +15,7 @@
 	"napi": {
 		"binaryName": "pim",
 		"packageName": "@dixson3/pim-node",
+		"dtsHeaderFile": "dts-header.d.ts",
 		"targets": [
 			"aarch64-apple-darwin",
 			"x86_64-apple-darwin",
@@ -26,9 +27,11 @@
 	"scripts": {
 		"build": "napi build --platform --release && node scripts/copy-addon.js",
 		"build:debug": "napi build --platform && node scripts/copy-addon.js",
-		"test": "node --test --test-concurrency=1 tests/*.cjs"
+		"test": "npm run test:types && node --test --test-concurrency=1 tests/*.cjs",
+		"test:types": "tsc -p tests/types/tsconfig.json"
 	},
 	"devDependencies": {
-		"@napi-rs/cli": "^3"
+		"@napi-rs/cli": "^3",
+		"typescript": "^6.0.3"
 	}
 }

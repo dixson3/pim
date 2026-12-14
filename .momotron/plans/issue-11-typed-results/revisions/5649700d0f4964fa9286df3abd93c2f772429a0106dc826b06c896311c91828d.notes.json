@@ -1,0 +1,117 @@
+{
+ "notes": [
+  {
+   "id": "g1-r3-red-team-1",
+   "role": "red-team",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "python",
+   "text": "Acceptance (2) and (3)(a2) conflict with (1) for the low-level Store. The schema task puts the Python Store methods in the x-operations table: its (3) runs each operation through `Pim`, `ReadSession` or `Store`, its (4) requires every public Store method to be in the table or on x-untyped, and the apply report is returned in Python only by `Store.apply`. Python (2) then says to annotate every Python method the table lists, and (a2) fails unless each listed method's annotation names exactly the table's definition. But (1) says Store methods are not re-annotated with the TypedDicts and Store returns stay unchanged. Evidence: crates/pim-py/python/pim/__init__.py:1074 `apply(...) -> ApplyReport`, :1082 `get(...) -> Node | None`, :1096 `query(...) -> list[Node]` return pydantic models, so a TypedDict annotation there would be wrong for real output (attribute access would be flagged, subscripting would pass the checker and fail at run time). A worker can resolve it from (1) and the code, so it is not blocking, but the wrong resolution publishes a false type. Minimum fix: in python (2) and (a2) add 'except the `Store` methods, whose annotations stay the pydantic models; the test asserts those are unchanged', and in (c) say the apply-report and plain-node families are validated from the Store's raw JSON."
+  },
+  {
+   "id": "g1-r3-red-team-2",
+   "role": "red-team",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "schema",
+   "text": "The table's contract with later tasks is underspecified in two places. (a) Later tasks check annotations 'allowing `| null` / `| None` where the table says so', but schema (1) does not say the table records nullable or array results. They exist: `last_command()` and `last_error()` return None (crates/pim-py/python/pim/__init__.py:457, 483), `Store.get` returns `Node | None` (:1082), `Store.query` and Node `PimStore.query` return arrays (:1096, crates/pim-node/index.d.ts:253). Fix: add to schema (1) that each table entry records whether the result may be null and whether it is an array of the definition. (b) Schema (4) requires every public method and module function to be in the table or on x-untyped 'with a reference to issue #113', but several return no result shape: `Store.close` -> None (:1062), `Store.create` -> str (:1078), `Pim.read_session` -> ReadSession (:453), `result_digest` -> str, the re-exported `model_json_schema`. Listing them as untyped shapes tracked by #113 is false and would be copied into the READMEs by the record task. Fix: scope (4) to methods whose return annotation is a `data` dict (as the Node check does with 'no other method returning `any`'), or allow an x-untyped reason 'not a result shape' without the #113 reference."
+  },
+  {
+   "id": "g1-r3-red-team-3",
+   "role": "red-team",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "schema",
+   "text": "The validation matrix names `edn:` and a Ladybug store for every family and `offline:` only for store identity, but a handle on `offline:` also returns node show, node list, edge list and ref list. The ref result's `backend` is `Opened::backend()`, not the URI scheme: `reference` for `offline:`, `ladybug` for both `ladybug:` and `ladybug-memory:`, `edn` for a live store and a read session (crates/pim-app/src/store.rs:833-843, ref_cmd.rs:117). An enum derived from the two tested backends would exclude real output on `offline:`. Acceptance (2) (derive from the code, not from tests) covers this; the executor should take the value set from store.rs or type the key as a string. Same care for the edge result: `from_node` and `to_node` can be null and `props` is always present, unlike the nested edge where empty props are omitted (crates/pim-app/src/dag.rs:157-171, crates/pim-core/src/model.rs:79-80). `ref rm` is a dedicated entry, not a member of VERBS (crates/pim-embed/src/verbs.rs:44-68, entries.rs:179), which the table's 'verb or entry name' wording already allows."
+  },
+  {
+   "id": "g1-r3-red-team-4",
+   "role": "red-team",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "typescript",
+   "text": "Two gaps the worker has to close itself. (a) If declaration merging does not give working overloads, (3) says to keep `builtin` and `verb` as `any`, but the second index.d.ts check in (4) requires every method the table lists to name its definition; the table lists `builtin` with id `readiness` and `verb` with each verb name. Fix: say the check skips argument-valued entries when the fallback is taken. (b) The first index.d.ts check requires every `any` method to be on x-untyped, but the schema task builds x-untyped from the Python surface only ('its Node name where Node has the entry'), so a Node method without a Python counterpart, or a wrong Node name, first shows up here. The task already permits a schema edit followed by the Python tests; the executor should expect to use it. For (4)(c), `PimStore` is documented as LadybugDB only (crates/pim-node/index.d.ts:222-233) while `facade_uri` passes an explicit scheme URI through (crates/pim-embed/src/lib.rs:73-91); if `edn:` does not open there, run the apply-report family on `:memory:` and say so, since the plan's list of families not reachable on `edn:` names only the receipt and the Ladybug identity variant."
+  },
+  {
+   "id": "g1-r3-red-team-5",
+   "role": "red-team",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "python",
+   "text": "Details that fail late if missed. The (a2) test reads `@overload` signatures at run time; `typing.get_overloads` exists from Python 3.11, so on the 3.10 run it needs `typing_extensions.overload` and `get_overloads`, or (a2) must be excluded from the 3.10 run (the plan asks for 3.10 only for (c)). `__pydantic_config__` cannot be written inside a functional `TypedDict`, which the edge shape needs for the key `from`; set it as an attribute after creation or use the documented wrapper. The package will import `typing_extensions` directly while declaring only pydantic (crates/pim-py/pyproject.toml:12); the plan accepts the transitive dependency, so say so in the result. The conftest returns early when `pim` is already importable (crates/pim-py/tests/conftest.py:27-28) and build_native.py rebuilds one shared `target/pim-py/site` for whichever interpreter runs it, so run the 3.10 pass and the default pass one after the other, not concurrently. A pyright overload-consistency error inside pim/__init__.py is not reported when only the sample file is checked; annotate the `verb`, `builtin` and `run` implementations so the package itself is clean."
+  },
+  {
+   "id": "g1-r3-red-team-6",
+   "role": "red-team",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "record",
+   "text": "The record worker is told to state that the types are 'checked against real output on `edn:` and Ladybug stores', but the exceptions are reported only in earlier task results, which this worker does not receive: error details variants derived from code only, the receipt and Ladybug identity variant checked through Python only, and the list of open maps. The instruction 'do not claim behavior that no executed test showed' cannot be applied without that information. Minimum fix: have the schema task record 'not validated against output' in the definition's description in data.schema.json (and the typescript task record the Python-only coverage in a test comment or README), and tell the record task to read them. Also add to the ADR text the Node counterpart of the py.typed note: methods that returned `any` now return interfaces, so a TypeScript consumer that reads a field the type lacks or uses an open-map value (`unknown`) without narrowing gets a compile error; examples/pi-durable-ext is unaffected because it loads the addon through `createRequire` and a cast (examples/pi-durable-ext/src/extension.ts:45-46)."
+  },
+  {
+   "id": "g1-r3-red-team-7",
+   "role": "red-team",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "record",
+   "text": "Size and overview mechanics. The verification list runs twice and includes `cargo test --workspace --no-fail-fast -- --test-threads=2` and scripts/binding-parity.sh, which runs `npm ci` (network) and a release build of the addon (scripts/binding-parity.sh:73-74) on a checkout with no `target` directory; with the failing-test protocol (three reruns plus a detached worktree build at the merge base) this can exceed one session. If time runs short, the second run can be limited to what the document commits can affect (`cargo fmt --check`, the overview `--check`, `git status`) with that stated in the result. For the overview build: a link from a rendered page to a local file that is not a reader page becomes a pinned source compared with the pinned revision, and a link to a local `.md` outside the reader fails the build (scripts/build-overview.py:137-143, 211-214), so link the schema only after it exists at the pinned commit (it does, from the first task). ADR 0010 is not a chapter document: issue #11 is linked there and is absent from docs/overview/issues.json, so linking #113 from the ADR does not change the issue inventory and `--record-issues` should not be needed unless a chapter document gains an issue link."
+  },
+  {
+   "id": "g1-r3-review-1",
+   "role": "review",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "python",
+   "text": "Acceptance (2) and (a2) say every Python method the `x-operations` table lists is annotated with, and must name exactly, the Python definition the table assigns, while (1) says `Store` methods are not re-annotated with the `TypedDict`s. The schema task puts the `Store` methods in the table (its (3) validates their raw JSON and its (4) requires every public `Store` method in the table or in `x-untyped`), and they return pydantic models today: crates/pim-py/python/pim/__init__.py:1074 `apply -> ApplyReport`, :1082 `get -> Node | None`, :1086 `query -> list[Node]`. The specific rule in (1) resolves it: exempt the `Store` rows from (2) and (a2) and have (a2) assert instead that they still name the pydantic models, and say so in the result. Suggested plan text if revised for another reason: add 'except the `Store` rows, whose annotations stay the pydantic models' to (2) and (a2)."
+  },
+  {
+   "id": "g1-r3-review-2",
+   "role": "review",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "typescript",
+   "text": "The second index.d.ts check ('for every Node method the `x-operations` table lists, the declared return type names exactly the Node definition') does not say how argument-dependent rows are checked. `builtin` (crates/pim-node/src/binding.rs:415) and `verb` (:434) are in the table for one argument value and on `x-untyped` for the rest, and (3) allows them to stay `any` if the overload cannot be proven. Check those rows against the overload in the header declarations when one was added, and skip them when the fallback was taken; the first check already passes because the method is on `x-untyped`. `run` (binding.rs:397, __init__.py:518) takes an app-defined command name, and the schema task names no table row for it, so expect no `run` overload in either binding unless the schema task lists one; report that under 'Say which was done for `builtin`, `verb` and `run`'."
+  },
+  {
+   "id": "g1-r3-review-3",
+   "role": "review",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "schema",
+   "text": "The later tasks check declared types 'allowing `| null` where the table says so', but the schema task does not ask the table to record nullability or list results. Record them when writing `x-operations`: `lastCommand`/`last_command` and `lastError`/`last_error` are a definition or null (binding.rs:213 and :227 return `Option<Value>`), `PimStore.get`/`Store.get` is the plain node or null (binding.rs:93), and `PimStore.query`/`Store.query` is an array of plain nodes (crates/pim-embed/src/lib.rs:248), which needs either a named array definition (`items` is in the subset) or a list marker on the row. Otherwise the typescript or python worker has to amend the table, which the typescript task permits and the python task does not mention."
+  },
+  {
+   "id": "g1-r3-review-4",
+   "role": "review",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "schema",
+   "text": "Two statements in the task are slightly off; neither changes the work. (a) crates/pim-py/schema/pim-model.schema.json does set `additionalProperties: false` on `Edge` and `ExternalRef` (from `deny_unknown_fields`, crates/pim-core/src/model.rs:50 and :67); `Node`, `Comment` and `Stamp` do not, and the file uses `anyOf`, `format`, `minimum`, `uniqueItems` and `default`, so the copy still has to be normalized and the comparison test has to resolve `$ref` and `anyOf` before comparing property types. (b) The description limits error details to the variants with a discriminator, while acceptance (1) also asks for named definitions of the ones without (`command_status`/`command` and `journal_head`/`applied_head` in crates/pim-app/src/envelope.rs:157-165); follow the acceptance. The `command` member is a whole serialized command outcome, so declare it an open map with its reason or define it, and list it with the open maps. The verb edge result is built by dag.rs:157 `edge_json` (`props` always present, plus `from_node` and `to_node`), which is a different shape from the model `Edge` inside a node's `edges_out`."
+  },
+  {
+   "id": "g1-r3-review-5",
+   "role": "review",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "python",
+   "text": "Path and packaging details for (2). The build helper is crates/pim-py/scripts/build_native.py; there is no scripts/build_native.py at the repository root. It runs `maturin build` on crates/pim-py/Cargo.toml and unpacks the wheel into target/pim-py/site, and scripts/ladybug-packages/package.py:405 also runs `maturin build`; with `python-source = \"python\"` (crates/pim-py/pyproject.toml:30) maturin packages every file under python/pim that git does not ignore, and crates/pim-py/.gitignore ignores only `__pycache__/`, `.pytest_cache/` and `*.so`, so no manifest change is expected for `py.typed` or shapes.py. The tests import the unpacked wheel copy of the package, not crates/pim-py/python, so confirm the marker by listing the wheel or target/pim-py/site/pim. Running `uv run` from crates/pim-py uses that directory's project: it creates crates/pim-py/.venv (which carries its own ignore file) and can rewrite uv.lock, so check `git status --short` afterwards or pass `--no-project`."
+  },
+  {
+   "id": "g1-r3-review-6",
+   "role": "review",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "python",
+   "text": "Python 3.10 details for (a2), (b) and (c). `typing.get_overloads` exists from 3.11, so if the suite is run under `uv run --python 3.10` the annotation test must read overloads another way: declare them with `typing_extensions.overload` and read them with `typing_extensions.get_overloads`, or parse the source with `ast`. __init__.py:36 has `from __future__ import annotations`, so return annotations are strings; compare the names, or resolve them with `typing.get_type_hints`. In a generated module that also uses the future import, `typing_extensions.TypedDict` cannot see `NotRequired` inside a string annotation when it computes `__required_keys__`; pydantic and pyright resolve it correctly, so do not base a test on `__required_keys__`, or omit the future import from shapes.py. `__pydantic_config__` can be a plain dict (`{\"extra\": \"forbid\"}`), which keeps shapes.py free of a pydantic import; for the functional form (the edge, key `from`) it has to be assigned after the definition. A `TypedDict` return type on an overload is not assignable to an implementation annotated `dict[str, Any]`; pyright reports that only for files it is asked to check, so either keep the check to the sample files as the plan says or annotate the implementations `Any`."
+  },
+  {
+   "id": "g1-r3-review-7",
+   "role": "review",
+   "round": 3,
+   "severity": "nonblocking",
+   "subject": "typescript",
+   "text": "Confirmed for (2) and (4), from the napi CLI source at the pinned version 3.10.9 (crates/pim-node/package-lock.json:397): `dtsHeaderFile` is a key of the `napi` config (src/utils/config.ts:92), is read relative to the package directory (src/api/build.ts:3277-3282) and wins over `dtsHeader`; the default header is the two lines `/* auto-generated by NAPI-RS */` and `/* eslint-disable */` (src/utils/typegen.ts:24), and the CLI adds the `__napiBindingTarget` declaration seen at index.d.ts:10 itself, so the header file needs only the two default lines plus the generated declarations. crates/pim-node has no node_modules in this checkout, so `npm ci` comes first. `typescript` ^6.0.3 is already in the lock file as a dependency of the CLI (package-lock.json:414), so adding it as a devDependency changes little; TypeScript 6 changed several compiler defaults, so give the type test an explicit tsconfig. index.js and `*.node` are ignored by git, so the type test resolves the package through index.d.ts only. The low-level store accepts explicit scheme URIs (crates/pim-embed/src/lib.rs:76 `facade_uri`), so try `PimStore.open('edn:...')` for the apply-report family in the runtime check and fall back to `':memory:'` if it is refused, saying which was used. The release package's package.json is derived from this one (scripts/ladybug-packages/package.py:425), so the new `napi` key is copied into it; that is harmless."
+  }
+ ],
+ "subject": "5649700d0f4964fa9286df3abd93c2f772429a0106dc826b06c896311c91828d"
+}
