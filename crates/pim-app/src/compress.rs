@@ -50,17 +50,17 @@ pub struct CompressArgs {
         deserialize_with = "redact_value_field"
     )]
     pub redact_value: Vec<String>,
-    /// Like --redact-value, with one literal per line of FILE (UTF-8; LF
-    /// or CRLF line ends; a leading byte order mark and empty lines are
-    /// ignored; every other character, spaces included, is part of the
-    /// literal).
+    /// Like --redact-value, with one literal per line of FILE (repeatable).
+    /// FILE is UTF-8 with LF or CRLF line ends. A leading byte order mark
+    /// and empty lines are ignored. Every other character, including
+    /// spaces, is part of the literal.
     #[arg(long = "redact-values-file", value_name = "FILE")]
     #[serde(
         default,
         rename = "redact-values-file",
         deserialize_with = "redact_values_file_field"
     )]
-    pub redact_values_file: Option<PathBuf>,
+    pub redact_values_file: Vec<PathBuf>,
 }
 
 /// `redact-value` of the JSON form: a list of strings; absent and `null`
@@ -88,15 +88,15 @@ where
 
 /// `redact-values-file` of the JSON form: a path string; absent and `null`
 /// mean none. See [`redact_value_field`] for the error.
-fn redact_values_file_field<'de, D>(d: D) -> std::result::Result<Option<PathBuf>, D::Error>
+fn redact_values_file_field<'de, D>(d: D) -> std::result::Result<Vec<PathBuf>, D::Error>
 where
     D: serde::Deserializer<'de>,
 {
     use serde::Deserialize;
     use serde::de::Error as _;
     match Value::deserialize(d)? {
-        Value::Null => Ok(None),
-        Value::String(s) => Ok(Some(PathBuf::from(s))),
+        Value::Null => Ok(Vec::new()),
+        Value::String(s) => Ok(vec![PathBuf::from(s)]),
         _ => Err(D::Error::custom(
             "redact-values-file: expected a string (a file path)",
         )),
@@ -109,49 +109,45 @@ where
 fn file_literals(text: &str) -> Vec<String> {
     text.strip_prefix('\u{feff}')
         .unwrap_or(text)
-        .split('\n')
-        .map(|line| line.strip_suffix('\r').unwrap_or(line))
+        .lines()
         .filter(|line| !line.is_empty())
         .map(str::to_string)
         .collect()
 }
 
-/// The literals `args` name, command-line values first and then the lines
-/// of the values file; `None` when no redaction was requested.
+/// The literals `args` name, command-line values first and then each file
+/// in flag order. `None` means no redaction was requested.
 fn literals(args: &CompressArgs, cwd: &Path) -> Result<Option<Literals>> {
-    let Some(file) = args.redact_values_file.as_deref() else {
-        if args.redact_value.is_empty() {
-            return Ok(None);
-        }
-        return Literals::new(args.redact_value.clone()).map(Some);
-    };
     let mut values = args.redact_value.clone();
-    // Validate what is known first, so the errors below can be scrubbed.
-    let known = if values.is_empty() {
-        None
-    } else {
-        Some(Literals::new(values.clone())?)
-    };
-    let scrub = |m: String| known.as_ref().map_or(m.clone(), |k| k.scrub(&m));
-    let path = cwd.join(file);
-    let bytes = std::fs::read(&path).map_err(|e| {
-        Error::InvalidArgs(scrub(format!(
-            "--redact-values-file {}: the file cannot be read: {e}",
-            path.display()
-        )))
-    })?;
-    let text = String::from_utf8(bytes).map_err(|_| {
-        Error::InvalidArgs(scrub(format!(
-            "--redact-values-file {}: the file is not valid UTF-8",
-            path.display()
-        )))
-    })?;
-    values.extend(file_literals(&text));
+    if args.redact_values_file.is_empty() && values.is_empty() {
+        return Ok(None);
+    }
+    for (index, file) in args.redact_values_file.iter().enumerate() {
+        let number = index + 1;
+        let path = cwd.join(file);
+        let read = std::fs::read(&path)
+            .map_err(|e| format!("--redact-values-file #{number}: the file cannot be read: {e}"))
+            .and_then(|bytes| {
+                String::from_utf8(bytes).map_err(|_| {
+                    format!("--redact-values-file #{number}: the file is not valid UTF-8")
+                })
+            });
+        match read {
+            Ok(text) => values.extend(file_literals(&text)),
+            Err(message) => {
+                let message = if values.is_empty() {
+                    message
+                } else {
+                    Literals::new(values)?.scrub(&message)
+                };
+                return Err(Error::InvalidArgs(message));
+            }
+        }
+    }
     if values.is_empty() {
-        return Err(Error::InvalidArgs(format!(
-            "--redact-values-file {}: the file names no literal",
-            path.display()
-        )));
+        return Err(Error::InvalidArgs(
+            "--redact-values-file: no literal was supplied".into(),
+        ));
     }
     Literals::new(values).map(Some)
 }

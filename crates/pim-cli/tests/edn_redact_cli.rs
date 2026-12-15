@@ -398,10 +398,16 @@ fn literals_come_from_a_values_file() {
         "zqother 5512 without the spaces around"
     );
 
-    // Command-line values are numbered first, then the file's lines; a
-    // relative file path resolves from the working directory.
+    // Command-line values are numbered first, then the files in flag order.
+    // Relative paths resolve from the working directory. The last file
+    // ends with a literal CR without an LF terminator.
     ok(p, &["comment", &a, "zqthird-991"]);
+    let trailing_cr = "zqfourth-988\r";
+    ok(p, &["comment", &a, trailing_cr]);
+    ok(p, &["comment", &a, "zqfourth-988"]);
     fs::write(p.join("more.txt"), format!("{SECRET}\nzqnever\n")).unwrap();
+    let last = outside.path().join("last.txt");
+    fs::write(&last, trailing_cr).unwrap();
     let v = ok(
         p,
         &[
@@ -410,13 +416,19 @@ fn literals_come_from_a_values_file() {
             "zqthird-991",
             "--redact-values-file",
             "more.txt",
+            "--redact-values-file",
+            last.to_str().unwrap(),
         ],
     );
-    assert_eq!(v["data"]["matched"], json!([1, 0, 0]), "{v}");
+    assert_eq!(v["data"]["matched"], json!([1, 0, 0, 1]), "{v}");
     // The values file itself is the caller's: it still names its literals.
-    assert_eq!(v["data"]["present_before"], json!([true, false, false]));
+    assert_eq!(
+        v["data"]["present_before"],
+        json!([true, false, false, true])
+    );
     fs::remove_file(p.join("more.txt")).unwrap();
     assert_absent(p, "zqthird-991");
+    assert_absent(p, trailing_cr);
 }
 
 /// A run of digits that the snapshot line of the compressed store holds
