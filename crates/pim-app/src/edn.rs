@@ -1013,6 +1013,30 @@ pub fn compress(path: &Path, timeout: Duration, log: Option<LogMode>) -> Result<
     compress_redacting(path, timeout, log, None)
 }
 
+/// The definition digest of every live process node of `base`, in any
+/// namespace, computed as a run's load computes it
+/// ([`crate::process::read_definition`], then the graph's digest). A
+/// definition that does not read is recorded by its error, so a redaction
+/// that changes how it fails is caught as well.
+fn definition_digests(
+    base: &pim_core::BaseState,
+    replica: &ReplicaId,
+) -> Result<std::collections::BTreeMap<pim_core::NodeId, std::result::Result<String, String>>> {
+    let store = Store::open_with_base(MemoryJournal::new(), replica.clone(), base.clone())?;
+    let mut out = std::collections::BTreeMap::new();
+    for record in &base.records {
+        let node = &record.node;
+        if node.tombstoned || node.kind != pim_document::process::PROCESS_KIND {
+            continue;
+        }
+        let digest = crate::process::read_definition(&store, node.id)
+            .map(|d| d.graph.digest())
+            .map_err(|e| e.to_string());
+        out.insert(node.id, digest);
+    }
+    Ok(out)
+}
+
 /// [`compress`], and with `literals` a redaction (#76): every value
 /// position of the records that contains a literal is written as
 /// [`crate::redact::REDACTION_MARKER`] (see [`crate::redact`]).
@@ -1046,10 +1070,25 @@ pub fn compress_redacting(
     let replaced = match literals {
         None => None,
         Some(literals) => {
+            let digests = definition_digests(&base, &replica)?;
             let replaced = redact::redact_records(&mut base.records, literals);
             let found = redact::scan_records(&base.records, literals)?;
-            if !found.is_empty() {
-                return Err(redact::refuse_structure(&found, literals));
+            if !found.is_empty() || !replaced.protected.is_empty() {
+                return Err(redact::refuse_structure(
+                    &found,
+                    &replaced.protected,
+                    literals,
+                ));
+            }
+            // Second line of defence: no definition digest may differ.
+            let after = definition_digests(&base, &replica)?;
+            let changed: Vec<String> = digests
+                .iter()
+                .filter(|(id, digest)| after.get(*id) != Some(*digest))
+                .map(|(id, _)| id.to_hex())
+                .collect();
+            if !changed.is_empty() || digests.len() != after.len() {
+                return Err(redact::refuse_digest(&changed, literals));
             }
             Some(replaced)
         }
@@ -1094,7 +1133,7 @@ pub fn compress_redacting(
             let records = read.snapshot.map(|s| s.base.records).unwrap_or_default();
             let found = redact::scan_records(&records, literals)?;
             if !found.is_empty() {
-                return Err(redact::refuse_structure(&found, literals));
+                return Err(redact::refuse_structure(&found, &[], literals));
             }
             let still = literals.in_bytes(text.as_bytes());
             if still.contains(&true) {
@@ -1263,6 +1302,105 @@ mod tests {
         v
     }
 
+    /// The second line of defence of a redaction: the digest of every
+    /// live process, mounted or not, pinned by a run or not, is the one
+    /// `process::read_definition` gives, and any change to what it reads
+    /// shows.
+    #[test]
+    fn definition_digests_follow_what_the_run_load_reads() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("defs.edn");
+        let mut s = open_at(&path, OpenMode::Create).unwrap();
+        let ns = Namespace::new("work");
+        let mut make = |kind: &str, title: &str| {
+            let props = Props::from([("title".into(), json!(title))]);
+            s.apply(&ns, vec![Mutation::create(kind, props)])
+                .unwrap()
+                .created[0]
+        };
+        let process = make("process", "a process");
+        let (start, task, end) = (
+            make("start-event", "begin"),
+            make("task", "the step"),
+            make("end-event", "done"),
+        );
+        let other = make("process", "no elements");
+        let gone = make("process", "tombstoned");
+        let mut muts: Vec<Mutation> = [start, task, end]
+            .iter()
+            .map(|e| Mutation::edge_add(*e, process, "element-of", Props::new()))
+            .collect();
+        let flow = Props::from([("outcome".into(), json!("ok"))]);
+        muts.push(Mutation::edge_add(
+            start,
+            task,
+            "sequence-flow",
+            Props::new(),
+        ));
+        muts.push(Mutation::edge_add(task, end, "sequence-flow", flow));
+        muts.push(Mutation::on(gone, Op::Tombstone));
+        s.apply(&ns, muts).unwrap();
+        let base = s.base_state();
+        let before = definition_digests(&base, &replica()).unwrap();
+        assert_eq!(
+            before.keys().copied().collect::<Vec<_>>(),
+            {
+                let mut ids = vec![process, other];
+                ids.sort();
+                ids
+            },
+            "every live process, and no tombstoned one"
+        );
+        let expected = crate::process::read_definition(&s, process)
+            .unwrap()
+            .graph
+            .digest();
+        assert_eq!(before[&process], Ok(expected));
+
+        let changed = |edit: &dyn Fn(&mut pim_core::Node)| {
+            let mut base = base.clone();
+            for r in &mut base.records {
+                edit(&mut r.node);
+            }
+            let after = definition_digests(&base, &replica()).unwrap();
+            (
+                after[&process] != before[&process],
+                after[&other] != before[&other],
+            )
+        };
+        // An element prop and a flow's outcome are covered.
+        assert_eq!(
+            changed(&|n| {
+                if n.id == task {
+                    n.props.insert("title".into(), json!("[pim:redacted]"));
+                }
+            }),
+            (true, false)
+        );
+        assert_eq!(
+            changed(&|n| {
+                for e in &mut n.edges_out {
+                    if e.props.contains_key("outcome") {
+                        e.props.insert("outcome".into(), json!("[pim:redacted]"));
+                    }
+                }
+            }),
+            (true, false)
+        );
+        // The process node's own props and the excluded stamps are not.
+        assert_eq!(
+            changed(&|n| {
+                if n.id == process {
+                    n.props.insert("title".into(), json!("[pim:redacted]"));
+                }
+                if n.id == task {
+                    n.props.insert("status".into(), json!("[pim:redacted]"));
+                }
+            }),
+            (false, false)
+        );
+    }
+
     #[test]
     fn a_redacting_compress_replaces_values_and_refuses_structure() {
         let dir = tempfile::tempdir().unwrap();
@@ -1271,7 +1409,7 @@ mod tests {
         let id = create(&mut s, "holds zqsecret7781xv here");
         create(&mut s, "plain");
         drop(s);
-        let stale = dir.path().join(".redact-log.edn.tmp-1-ab");
+        let stale = dir.path().join(".redact-log.edn.tmp-1-00000000000000ab");
         std::fs::write(&stale, "zqsecret7781xv").unwrap();
         let before = std::fs::read(&path).unwrap();
         let lits = |v: &[&str]| Literals::new(v.iter().map(|s| s.to_string()).collect()).unwrap();

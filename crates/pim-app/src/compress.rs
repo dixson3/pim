@@ -39,8 +39,10 @@ pub struct CompressArgs {
     /// case-sensitively: an encoded copy of a value (base64, URL-encoded,
     /// or split across two values) is a different literal and is not
     /// found. For TEXT that starts with a dash use --redact-value=TEXT or
-    /// the values file. A literal in a name, an id, a label or a `_config`
-    /// node refuses the command.
+    /// the values file. A literal in a name, an id, a label, a `_config`
+    /// node, a process definition or a value PIM reads back (a digest, a
+    /// status, an assignee, run state, a gate's commands) refuses the
+    /// command.
     #[arg(long = "redact-value", value_name = "TEXT")]
     #[serde(
         default,

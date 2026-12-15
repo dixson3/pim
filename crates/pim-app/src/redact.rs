@@ -18,15 +18,27 @@
 //!   replicas, times and stamps), and every node of the `_config`
 //!   namespace as a whole. A literal found there is not replaced: the
 //!   caller refuses the command.
+//! * **Protected values** ([`guard`]) are prop values in a value position
+//!   that a process definition digest covers or that PIM reads back as an
+//!   identifier, a compared string, a command or a number. They are left
+//!   as they are and refuse the command like a structure position.
+//!
+//! Digests of replaced content (`result_sha256`, `params_sha256`,
+//! `key_sha256`) and content-derived ids are not recomputed: they stay as
+//! commitments to the removed value.
 //!
 //! Author: James Dixson (`dixson3`). License: MIT.
 
 use pim_core::merge::NodeRecord;
-use pim_core::{Error, Result};
+use pim_core::{Edge, Error, Node, Result};
 use pim_document::profile::{print_number, print_string};
 use serde_json::Value;
 
 use crate::config::CONFIG_NS;
+
+pub mod guard;
+
+use guard::{Guard, Why};
 
 /// What a redacting `pim compress` writes in place of a value that
 /// contained a named literal. It is fixed and carries no digest of the
@@ -192,7 +204,8 @@ pub struct Position {
     pub field: String,
 }
 
-/// What [`redact_records`] replaced.
+/// What [`redact_records`] replaced, and what it left because a rule of
+/// [`guard`] protects it.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Replaced {
     /// Replaced values per literal, in literal order. A value that
@@ -200,10 +213,21 @@ pub struct Replaced {
     pub matched: Vec<u64>,
     /// One entry per replaced value, in record order.
     pub positions: Vec<Position>,
+    /// Values that contain a literal and were not replaced, with the
+    /// reason. The caller refuses the command when there is one.
+    pub protected: Vec<Found>,
+}
+
+/// Which props a leaf belongs to.
+#[derive(Clone, Copy)]
+enum Owner<'a> {
+    Node(&'a Node),
+    Edge(&'a Node, &'a Edge),
 }
 
 struct Pass<'a> {
     literals: &'a Literals,
+    guard: &'a Guard,
     node: String,
     out: Replaced,
 }
@@ -223,34 +247,91 @@ impl Pass<'_> {
         true
     }
 
-    fn text(&mut self, s: &mut String, field: &str) {
+    fn protect(&mut self, hits: &[usize], path: &[String], why: Why) {
+        for i in hits {
+            self.out.protected.push(Found {
+                literal: i + 1,
+                node: self.node.clone(),
+                path: path.to_vec(),
+                name: false,
+                why: Some(why),
+            });
+        }
+    }
+
+    /// A comment body, close reason or ref target, at record path `path`.
+    fn text(&mut self, s: &mut String, field: &str, path: &[&str]) {
         let hits = self.literals.hits(s);
-        if self.replaced(&hits, field) {
+        if hits.is_empty() {
+            return;
+        }
+        if self.guard.is_id(s) {
+            let path: Vec<String> = path.iter().map(|p| p.to_string()).collect();
+            self.protect(&hits, &path, Why::Id);
+        } else if self.replaced(&hits, field) {
             *s = REDACTION_MARKER.to_string();
         }
     }
 
-    fn value(&mut self, v: &mut Value, field: &str) {
+    /// A prop value. `field` names it in a [`Position`]; `path` is its
+    /// place in the record form, of which the last `depth` segments are
+    /// the prop name and what is below it.
+    fn value(
+        &mut self,
+        owner: Owner<'_>,
+        v: &mut Value,
+        field: &str,
+        path: &mut Vec<String>,
+        depth: usize,
+    ) {
         match v {
-            Value::String(s) => self.text(s, field),
-            Value::Number(n) => {
-                let hits = self.literals.hits(&number_text(n));
-                if self.replaced(&hits, field) {
-                    *v = Value::String(REDACTION_MARKER.to_string());
+            Value::String(_) | Value::Number(_) => {
+                let text = match &*v {
+                    Value::Number(n) => number_text(n),
+                    other => other.as_str().unwrap_or_default().to_string(),
+                };
+                let hits = self.literals.hits(&text);
+                if hits.is_empty() {
+                    return;
+                }
+                let below = &path[path.len() - depth..];
+                let why = match owner {
+                    Owner::Node(node) => self.guard.node_leaf(node, below, v),
+                    Owner::Edge(node, edge) => self.guard.edge_leaf(node, edge, below, v),
+                };
+                match why {
+                    Some(why) => self.protect(&hits, path, why),
+                    None => {
+                        self.replaced(&hits, field);
+                        *v = Value::String(REDACTION_MARKER.to_string());
+                    }
                 }
             }
             Value::Array(items) => {
                 for (i, item) in items.iter_mut().enumerate() {
-                    self.value(item, &format!("{field}[{i}]"));
+                    path.push(index_label(item, i));
+                    self.value(owner, item, &format!("{field}[{i}]"), path, depth + 1);
+                    path.pop();
                 }
             }
             Value::Object(map) => {
                 for (k, item) in map.iter_mut() {
-                    self.value(item, &format!("{field}.{k}"));
+                    path.push(k.clone());
+                    self.value(owner, item, &format!("{field}.{k}"), path, depth + 1);
+                    path.pop();
                 }
             }
             Value::Null | Value::Bool(_) => {}
         }
+    }
+}
+
+/// How the record form's path names item `i` of a list: by the item's
+/// `id` when it has one.
+fn index_label(item: &Value, i: usize) -> String {
+    match item.get("id").and_then(Value::as_str) {
+        Some(id) => format!("[{id}]"),
+        None => format!("[{i}]"),
     }
 }
 
@@ -260,40 +341,79 @@ fn number_text(n: &serde_json::Number) -> String {
 }
 
 /// Replace every value position of `records` that contains a literal by
-/// [`REDACTION_MARKER`]. Records of the `_config` namespace are not
-/// touched: [`scan_records`] reports a literal there.
+/// [`REDACTION_MARKER`], except where a rule of [`guard`] protects the
+/// value: those are returned as [`Replaced::protected`]. Records of the
+/// `_config` namespace are not touched: [`scan_records`] reports a literal
+/// there.
 pub fn redact_records(records: &mut [NodeRecord], literals: &Literals) -> Replaced {
+    let guard = Guard::new(records);
     let mut pass = Pass {
         literals,
+        guard: &guard,
         node: String::new(),
         out: Replaced {
             matched: vec![0; literals.len()],
             positions: Vec::new(),
+            protected: Vec::new(),
         },
     };
     for record in records {
-        let node = &mut record.node;
-        if node.ns.as_str() == CONFIG_NS {
+        if record.node.ns.as_str() == CONFIG_NS {
             continue;
         }
+        // The rules read the node as it was; the replacement works on a
+        // copy of its props.
+        let before = record.node.clone();
+        let node = &mut record.node;
         pass.node = node.id.to_hex();
         for (name, value) in node.props.iter_mut() {
-            pass.value(value, &format!("props.{name}"));
+            let mut path = vec!["node".to_string(), "props".to_string(), name.clone()];
+            pass.value(
+                Owner::Node(&before),
+                value,
+                &format!("props.{name}"),
+                &mut path,
+                1,
+            );
         }
         for (i, comment) in node.comments.iter_mut().enumerate() {
-            pass.text(&mut comment.body, &format!("comments[{i}]"));
+            let index = format!("[{i}]");
+            pass.text(
+                &mut comment.body,
+                &format!("comments[{i}]"),
+                &["node", "comments", &index, "body"],
+            );
         }
         if let Some(reason) = node.close_reason.as_mut() {
-            pass.text(reason, "close_reason");
+            pass.text(reason, "close_reason", &["node", "close_reason"]);
         }
-        for edge in &mut node.edges_out {
+        for (edge, edge_before) in node.edges_out.iter_mut().zip(&before.edges_out) {
             let id = edge.id.to_hex();
             for (name, value) in edge.props.iter_mut() {
-                pass.value(value, &format!("edges[{id}].props.{name}"));
+                let mut path = vec![
+                    "node".to_string(),
+                    "edges_out".to_string(),
+                    format!("[{id}]"),
+                    "props".to_string(),
+                    name.clone(),
+                ];
+                pass.value(
+                    Owner::Edge(&before, edge_before),
+                    value,
+                    &format!("edges[{id}].props.{name}"),
+                    &mut path,
+                    1,
+                );
             }
         }
         for r in &mut node.refs {
-            pass.text(&mut r.target, &format!("refs[{}].target", r.id.to_hex()));
+            let id = r.id.to_hex();
+            let index = format!("[{id}]");
+            pass.text(
+                &mut r.target,
+                &format!("refs[{id}].target"),
+                &["node", "refs", &index, "target"],
+            );
         }
     }
     pass.out
@@ -310,6 +430,9 @@ pub struct Found {
     path: Vec<String>,
     /// The literal is in the name at the end of `path`, not in a value.
     name: bool,
+    /// The rule of [`guard`] that protects the value, for a prop value
+    /// that would otherwise be replaced.
+    pub why: Option<Why>,
 }
 
 struct Scan<'a> {
@@ -327,6 +450,7 @@ impl Scan<'_> {
                 node: self.node.clone(),
                 path: self.path.clone(),
                 name,
+                why: None,
             });
         }
     }
@@ -337,11 +461,7 @@ impl Scan<'_> {
             Value::Number(n) => self.check(&number_text(n), false),
             Value::Array(items) => {
                 for (i, item) in items.iter().enumerate() {
-                    let label = match item.get("id").and_then(Value::as_str) {
-                        Some(id) => format!("[{id}]"),
-                        None => format!("[{i}]"),
-                    };
-                    self.path.push(label);
+                    self.path.push(index_label(item, i));
                     self.walk(item);
                     self.path.pop();
                 }
@@ -411,18 +531,30 @@ fn field(found: &Found, literals: &Literals) -> String {
     out
 }
 
-/// The refusal for literals found in structure positions: each position as
-/// its literal's number, the node id and the field. Nothing was written.
-pub fn refuse_structure(found: &[Found], literals: &Literals) -> Error {
+/// The refusal for literals found where they cannot be replaced: each
+/// position as its literal's number, the node id and the field, and for a
+/// value that a rule of [`guard`] protects (`protected`, from
+/// [`Replaced::protected`]) the reason. Nothing was written.
+pub fn refuse_structure(found: &[Found], protected: &[Found], literals: &Literals) -> Error {
+    let same =
+        |a: &Found, b: &Found| a.literal == b.literal && a.node == b.node && a.path == b.path;
     let mut lines: Vec<String> = Vec::new();
-    for f in found {
+    let unseen = protected
+        .iter()
+        .filter(|p| !found.iter().any(|f| same(f, p)));
+    for f in found.iter().chain(unseen) {
         let node = if literals.any(&f.node) {
             WITHHELD
         } else {
             f.node.as_str()
         };
+        let why = f
+            .why
+            .or_else(|| protected.iter().find(|p| !f.name && same(f, p))?.why)
+            .map(|w| format!(" ({})", w.as_str()))
+            .unwrap_or_default();
         let line = format!(
-            "literal {} in node {node} {}",
+            "literal {} in node {node} {}{why}",
             f.literal,
             field(f, literals)
         );
@@ -432,8 +564,18 @@ pub fn refuse_structure(found: &[Found], literals: &Literals) -> Error {
     }
     Error::InvalidArgs(literals.scrub(&format!(
         "a literal occurs where it cannot be replaced (a name, an id, a label, a kind, another \
-         structure field, or a node of the {CONFIG_NS} namespace): {}; nothing was written",
+         structure field, a node of the {CONFIG_NS} namespace, or a value PIM reads back or \
+         covers with a digest): {}; nothing was written",
         lines.join("; ")
+    )))
+}
+
+/// The refusal for a redaction after which a process definition would no
+/// longer have the digest it had: `changed` names the process nodes.
+pub fn refuse_digest(changed: &[String], literals: &Literals) -> Error {
+    Error::InvalidArgs(literals.scrub(&format!(
+        "the redaction would change the definition digest of process {}; nothing was written",
+        changed.join(", ")
     )))
 }
 

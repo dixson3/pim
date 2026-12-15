@@ -154,8 +154,8 @@ const COMMANDS: &[(&str, &str)] = &[
         "edn: stores only: rewrite the store file as its current state and remove the sidecar \
          log; history (events, actors, command boundaries) is dropped. --redact-value / \
          --redact-values-file (one literal per line) also replace every value that contains \
-         the exact text by a fixed marker; a literal in a name, id, label or _config node \
-         refuses the command",
+         the exact text by a fixed marker; a literal in a name, id, label, _config node, \
+         process definition or value PIM reads back refuses the command",
     ),
     (
         "node create --kind K [--prop k=v] [--label L]",
