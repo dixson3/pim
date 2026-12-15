@@ -967,7 +967,10 @@ fn an_overwritten_value_is_gone_and_counts_zero() {
 #[test]
 fn stale_temporary_files_are_removed() {
     let stale = |p: &Path| {
-        let names = [".notes.edn.tmp-4242-00ff", ".notes-log.edn.tmp-4242-00ff"];
+        let names = [
+            ".notes.edn.tmp-4242-00000000000000ff",
+            ".notes-log.edn.tmp-4242-00000000000000ff",
+        ];
         for n in names {
             fs::write(p.join(n), format!("partial {SECRET}")).unwrap();
         }
@@ -979,6 +982,18 @@ fn stale_temporary_files_are_removed() {
     let dir = tempfile::tempdir().unwrap();
     let p = dir.path();
     build(p, true, SECRET);
+    let neighbor = p.join(".notes.edn.tmp-neighbor.edn");
+    ok(
+        p,
+        &[
+            "init",
+            "--store",
+            "edn:.notes.edn.tmp-neighbor.edn",
+            "--app",
+            "issue",
+        ],
+    );
+    let neighbor_before = fs::read(&neighbor).unwrap();
     let names = stale(p);
     let v = ok(p, &["compress", "--redact-value", SECRET]);
     assert_eq!(v["data"]["rewritten"], json!(true));
@@ -986,6 +1001,7 @@ fn stale_temporary_files_are_removed() {
         assert!(!p.join(n).exists(), "{n} remains");
     }
     assert!(p.join(".other.edn.tmp-1-aa").exists());
+    assert_eq!(fs::read(&neighbor).unwrap(), neighbor_before);
     assert_absent(p, SECRET);
 
     // Already compressed, nothing matches.
@@ -999,6 +1015,7 @@ fn stale_temporary_files_are_removed() {
         assert!(!p.join(n).exists(), "{n} remains");
     }
     assert_eq!(fs::read(files(p).0).unwrap(), file);
+    assert_eq!(fs::read(&neighbor).unwrap(), neighbor_before);
     assert_absent(p, SECRET);
 }
 

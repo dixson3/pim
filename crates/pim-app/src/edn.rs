@@ -148,17 +148,26 @@ fn clean_temps(path: &Path) {
     }
 }
 
-/// [`clean_temps`] for a redacting compression: a temporary file under
-/// `path`'s name can hold a redacted value, so one that cannot be removed
-/// is an error that names it.
+/// [`clean_temps`] for a redacting compression. Match the names written
+/// by the journal and compress so a neighboring store is left alone.
 fn clean_temps_checked(path: &Path) -> Result<()> {
     let prefix = temp_prefix(path)?;
     for e in std::fs::read_dir(parent(path))? {
         let e = e?;
-        if e.file_name()
+        let name = e.file_name();
+        let is_temp = name
             .to_str()
-            .is_some_and(|n| n.starts_with(&prefix))
-        {
+            .and_then(|name| name.strip_prefix(&prefix))
+            .and_then(|suffix| suffix.split_once('-'))
+            .is_some_and(|(pid, nonce)| {
+                !pid.is_empty()
+                    && pid.bytes().all(|byte| byte.is_ascii_digit())
+                    && nonce.len() == 16
+                    && nonce
+                        .bytes()
+                        .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+            });
+        if is_temp {
             match std::fs::remove_file(e.path()) {
                 Ok(()) => {}
                 Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
@@ -1107,10 +1116,13 @@ pub fn compress_redacting(
         _ => None,
     };
     let redacting = redaction.is_some();
+    let dir = parent(&path);
     // A temporary file under either name can hold a literal.
     let clean_all = || -> Result<()> {
         clean_temps_checked(&path)?;
-        clean_temps_checked(&sidecar_path)
+        clean_temps_checked(&sidecar_path)?;
+        sync_dir(&dir)?;
+        Ok(())
     };
     let mut report = Compressed {
         path: path.clone(),
@@ -1157,8 +1169,9 @@ pub fn compress_redacting(
         Ok(())
     };
 
-    let dir = parent(&path);
-    clean_temps(&path);
+    if !redacting {
+        clean_temps(&path);
+    }
     let mut rnd = [0u8; 8];
     getrandom::fill(&mut rnd).map_err(|e| Error::Internal(format!("temp name: {e}")))?;
     let hex: String = rnd.iter().map(|b| format!("{b:02x}")).collect();
