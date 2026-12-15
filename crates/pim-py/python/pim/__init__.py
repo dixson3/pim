@@ -46,7 +46,7 @@ from typing_extensions import (
 )
 
 from . import _native
-from ._native import SCHEMA_VERSION, model_json_schema
+from ._native import REDACTION_MARKER, SCHEMA_VERSION, model_json_schema
 from .models import Edge, ExternalRef, Node
 from .shapes import (
     ApplyResult,
@@ -91,6 +91,7 @@ from .shapes import (
 __all__ = [
     "CONTRACT_VERSION",
     "DOC_OPS",
+    "REDACTION_MARKER",
     "SCHEMA_VERSION",
     "VERBS",
     "ApplyReport",
@@ -619,9 +620,28 @@ class Pim:
         """Apply a CLI batch atomically and return its ordered results."""
         return json.loads(self._call(self._inner.batch, json.dumps(ops)))
 
-    def compress(self, path: str | os.PathLike[str] | None = None, *, log: str | None = None) -> dict[str, Any]:
-        """Compress an EDN store, optionally selecting inline or sidecar logging."""
-        args = {"path": None if path is None else os.fspath(path), "log": log}
+    def compress(
+        self,
+        path: str | os.PathLike[str] | None = None,
+        *,
+        log: str | None = None,
+        redact_value: list[str] | None = None,
+        redact_values_file: str | os.PathLike[str] | None = None,
+    ) -> dict[str, Any]:
+        """Compress an EDN store, optionally selecting inline or sidecar logging.
+
+        `redact_value` (a list of literals) and `redact_values_file` (a file with
+        one literal per line) also replace each named literal with
+        `REDACTION_MARKER`. The file keeps the literal out of this process's
+        arguments. A literal in a position PIM does not replace raises
+        `PimError("invalid_args")` and leaves the store unchanged."""
+        args: dict[str, Any] = {"path": None if path is None else os.fspath(path), "log": log}
+        if redact_value is not None:
+            # A tuple is a list here; any other shape goes to the engine, which
+            # refuses it without quoting it.
+            args["redact-value"] = list(redact_value) if isinstance(redact_value, tuple) else redact_value
+        if redact_values_file is not None:
+            args["redact-values-file"] = os.fspath(redact_values_file)
         return json.loads(self._call(self._inner.compress, json.dumps(args)))
 
     def init(

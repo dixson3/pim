@@ -448,7 +448,14 @@ export declare class Pim {
   /** The store URI (the envelope `store` field). */
   get storeUri(): string
   batch(ops: Array<{ verb: string, args?: Record<string, unknown>, by?: string }>): any
-  compress(args?: { path?: string, log?: 'inline' | 'sidecar' }): any
+  /**
+   * `pim compress`: fold the journal of an `edn:` store into its
+   * snapshot. `'redact-value'` (a list of literals) and
+   * `'redact-values-file'` (the path of a file with one literal per
+   * line) also replace each named literal with `REDACTION_MARKER`;
+   * the file keeps the literal out of this process's arguments.
+   */
+  compress(args?: { path?: string, log?: 'inline' | 'sidecar', 'redact-value'?: string[], 'redact-values-file'?: string }): any
   /**
    * `pim init --app <app>` in `dir`: import the app, bind the handle's
    * namespace and make it the default. Writes `dir/.pim/pim.json` only when
@@ -752,6 +759,9 @@ export interface OpenOptions {
  * carrying `code`, `details` and `exitCode`.
  */
 export declare function prime(opts?: { store?: string, namespace?: string, app?: string, replica?: string, raw?: boolean, 'sidecar-log'?: boolean, 'compress-on-close'?: boolean, actor?: string, cwd?: string }): any
+
+/** The text a redacting `compress` writes in place of a named literal. */
+export declare const REDACTION_MARKER: string
 
 /**
  * The digest pim records for a submitted result (ADR 0020): `kind`

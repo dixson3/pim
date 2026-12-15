@@ -1,6 +1,7 @@
 """Types for the compiled PyO3 module."""
 
 SCHEMA_VERSION: int
+REDACTION_MARKER: str
 VERBS: list[str]
 DOC_OPS: list[str]
 

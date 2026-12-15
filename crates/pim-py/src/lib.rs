@@ -597,5 +597,6 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("DOC_OPS", DOC_OPS.to_vec())?;
     m.add("PimError", m.py().get_type::<PimError>())?;
     m.add("SCHEMA_VERSION", pim_core::SCHEMA_VERSION)?;
+    m.add("REDACTION_MARKER", pim_embed::REDACTION_MARKER)?;
     Ok(())
 }
