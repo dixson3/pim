@@ -247,7 +247,7 @@ PIM replaces the whole value that contains the literal. A literal matches as exa
 | A number PIM reads back, such as an attempt number or an output the process definition declares as a number or integer. When the records do not show the declared types, this covers every number in an attempt's `outputs` and `result` and in a run's `outputs`. | Refuses |
 | A string that equals the full ID of a node, edge or reference in the store | Refuses |
 
-A refusal changes nothing. PIM checks every position before it writes, so one refused position leaves the store file and its sidecar as they were. The error has the code `invalid_args`. Its message names each position by node ID and field and refers to a literal by its number in the order you gave, never by its text.
+A match in a protected position returns `invalid_args` and leaves the store file and its sidecar as they were. PIM refers to each literal by its number in the order you supplied it. For matches in record fields, the message identifies the node ID and field where it can show them without exposing the literal.
 
 A refused call throws an `Error` whose message starts with `[invalid_args]`, and `pim.lastError()` returns the code `invalid_args` with that message.
 
@@ -266,7 +266,7 @@ A redaction has limits you need to plan around:
 
 - PIM matches only the exact text. It does not find the secret in another encoding or split across two values.
 - The rewrite drops history, as any compression does. A value that an earlier update overwrote is gone from the file afterwards, but it is not counted in `matched`.
-- PIM changes only the store file and its sidecar. Earlier exports, backups and copies of the file still hold the value. Find and replace or delete them yourself.
+- PIM rewrites the store file and removes its sidecar and temporary journal files left by interrupted writes. Earlier exports, backups, and copies of the file can still hold the value.
 - PIM does not recompute IDs or stored digests. A node, edge or reference ID is a SHA-256 hash over the event that created it, including props given at creation. `result_sha256` on an attempt, `invocation.params_sha256` on a run and the digest PIM records when you mount a definition are hashes over content that may have held the value. Someone who can guess a short or predictable secret can test the guess against these hashes.
 - Redaction covers `edn:` stores. It does not cover `ladybug:` stores: `compress` on one throws `[unsupported]`.
 
