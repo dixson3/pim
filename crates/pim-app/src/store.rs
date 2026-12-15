@@ -83,14 +83,17 @@ pub struct GlobalArgs {
     /// warning; the command's result stands.
     #[arg(long = "compress-on-close", global = true)]
     pub compress_on_close: bool,
-    /// `edn:` stores only: the longest one call waits for the store's
-    /// locks, in whole milliseconds, summed over the call's acquisitions
-    /// (see [`crate::edn::lock_wait`] for the precedence and
-    /// [`crate::edn::LockBudget`] for the budget). `None`: the
-    /// [`crate::edn::LOCK_TIMEOUT_ENV`] value, else 10 seconds. Accepted
-    /// and without effect on any other store. Not a flag yet: the front
-    /// end sets it.
-    #[arg(skip)]
+    /// The longest this command waits for locks, in milliseconds, in
+    /// total: the `edn:` store lock (default `$PIM_EDN_LOCK_TIMEOUT_MS`,
+    /// else 10000; 0 = one attempt), and on a `pim doc` subcommand that
+    /// takes this flag, the instance-file lock. Accepted with no effect
+    /// elsewhere.
+    // The same id and type as the flag of the `pim doc` write subcommands,
+    // so clap shares one value between them: the global is not propagated
+    // into a subcommand that defines the id, and a value given at either
+    // level fills both. See `crate::edn::lock_wait` for the precedence and
+    // `crate::edn::LockBudget` for the budget.
+    #[arg(long = "lock-timeout-ms", global = true, value_name = "MS")]
     pub lock_timeout_ms: Option<u64>,
     /// Default actor when a verb gets no `--by`. Not a flag: the front end
     /// injects it (the CLI from `$PIM_ACTOR`/`$USER`/`$USERNAME`, a binding

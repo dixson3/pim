@@ -18,13 +18,21 @@ use clap::{Arg, ArgAction, ArgMatches};
 use pim_embed::args::{ArgDef, BuiltinInfo, CommandSpec, GlobalArgs, builtin_info};
 
 /// Global options that take a value.
-const VALUE_GLOBALS: &[&str] = &["store", "namespace", "app", "replica"];
+const VALUE_GLOBALS: &[&str] = &["store", "namespace", "app", "replica", "lock-timeout-ms"];
+
+/// What [`prescan`] found: the global options, the first subcommand token,
+/// and the text of a `--lock-timeout-ms` value that is not a whole
+/// non-negative number (`Some("")` when the value is missing).
+pub type Prescan = (GlobalArgs, Option<String>, Option<String>);
 
 /// Pre-scan `argv` (without the program name) for the global options and
-/// the first subcommand token.
-pub fn prescan(argv: &[String]) -> (GlobalArgs, Option<String>) {
+/// the first subcommand token. An unparsable `--lock-timeout-ms` is not
+/// refused here: the caller refuses it with [`lock_timeout_error`] before
+/// it opens a store, and leaves a generic verb to clap.
+pub fn prescan(argv: &[String]) -> Prescan {
     let mut g = GlobalArgs::default();
     let mut sub = None;
+    let mut bad_lock = None;
     let mut i = 0;
     while i < argv.len() {
         let a = &argv[i];
@@ -48,6 +56,13 @@ pub fn prescan(argv: &[String]) -> (GlobalArgs, Option<String>) {
                     "store" => g.store = value,
                     "namespace" => g.namespace = value,
                     "app" => g.app = value,
+                    "lock-timeout-ms" => match value.as_deref().map(str::parse::<u64>) {
+                        Some(Ok(ms)) => {
+                            g.lock_timeout_ms = Some(ms);
+                            bad_lock = None;
+                        }
+                        _ => bad_lock = Some(value.unwrap_or_default()),
+                    },
                     _ => g.replica = value,
                 }
             } else if key == "raw" {
@@ -62,7 +77,31 @@ pub fn prescan(argv: &[String]) -> (GlobalArgs, Option<String>) {
         }
         i += 1;
     }
-    (g, sub)
+    (g, sub, bad_lock)
+}
+
+/// The usage error for an unparsable `--lock-timeout-ms` value `raw`
+/// (`""`: no value), as clap reports it for the flag's `u64` parser.
+pub fn lock_timeout_error(raw: &str) -> clap::Error {
+    let flag = Arg::new("lock_timeout_ms")
+        .long("lock-timeout-ms")
+        .value_name("MS")
+        .value_parser(clap::value_parser!(u64));
+    let cmd = clap::Command::new("pim")
+        .override_usage("pim [OPTIONS] <COMMAND>")
+        .arg(flag);
+    let arg = if raw.is_empty() {
+        "--lock-timeout-ms".to_string()
+    } else {
+        format!("--lock-timeout-ms={raw}")
+    };
+    match cmd.try_get_matches_from(["pim", arg.as_str()]) {
+        Err(e) => e,
+        Ok(_) => clap::Error::raw(
+            clap::error::ErrorKind::InvalidValue,
+            format!("invalid value '{raw}' for '--lock-timeout-ms <MS>'\n"),
+        ),
+    }
 }
 
 /// A `clap::Arg` from a builtin's plain [`ArgDef`].
@@ -192,22 +231,50 @@ mod tests {
 
     #[test]
     fn dynamic_help_prescan_finds_globals_anywhere() {
-        let (g, sub) = prescan(&argv(
+        let (g, sub, _) = prescan(&argv(
             "--json claim abc --namespace work --store=ladybug:x --raw",
         ));
         assert_eq!(sub.as_deref(), Some("claim"));
         assert_eq!(g.namespace.as_deref(), Some("work"));
         assert_eq!(g.store.as_deref(), Some("ladybug:x"));
         assert!(g.raw);
-        let (g, sub) = prescan(&argv("--app=issue --replica r2 ready"));
+        let (g, sub, _) = prescan(&argv("--app=issue --replica r2 ready"));
         assert_eq!(sub.as_deref(), Some("ready"));
         assert_eq!(g.app.as_deref(), Some("issue"));
         assert_eq!(g.replica.as_deref(), Some("r2"));
         // Nothing after `--` is an option.
-        let (g, _) = prescan(&argv("remember -- --namespace x"));
+        let (g, _, _) = prescan(&argv("remember -- --namespace x"));
         assert_eq!(g.namespace, None);
-        let (_, sub) = prescan(&argv("--help"));
+        let (_, sub, _) = prescan(&argv("--help"));
         assert_eq!(sub, None);
+    }
+
+    #[test]
+    fn prescan_reads_the_lock_wait_in_both_forms() {
+        for line in [
+            "--lock-timeout-ms 200 ready",
+            "ready --lock-timeout-ms 200",
+            "--lock-timeout-ms=200 ready",
+            "ready --lock-timeout-ms=200",
+        ] {
+            let (g, sub, bad) = prescan(&argv(line));
+            assert_eq!(sub.as_deref(), Some("ready"), "{line}");
+            assert_eq!(g.lock_timeout_ms, Some(200), "{line}");
+            assert_eq!(bad, None, "{line}");
+        }
+        for (line, raw) in [
+            ("--lock-timeout-ms abc ready", "abc"),
+            ("ready --lock-timeout-ms=-5", "-5"),
+            ("ready --lock-timeout-ms=1.5", "1.5"),
+            ("ready --lock-timeout-ms", ""),
+        ] {
+            let (g, sub, bad) = prescan(&argv(line));
+            assert_eq!(sub.as_deref(), Some("ready"), "{line}");
+            assert_eq!(g.lock_timeout_ms, None, "{line}");
+            assert_eq!(bad.as_deref(), Some(raw), "{line}");
+            let e = lock_timeout_error(raw);
+            assert!(e.to_string().contains("--lock-timeout-ms"), "{e}");
+        }
     }
 
     // ---- argdef_roundtrip_*: clap args rebuilt from ArgDef parse argv
