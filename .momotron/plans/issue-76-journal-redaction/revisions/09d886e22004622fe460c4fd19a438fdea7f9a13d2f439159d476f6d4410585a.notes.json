@@ -1,0 +1,117 @@
+{
+ "notes": [
+  {
+   "id": "g2-r1-red-team-1",
+   "role": "red-team",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "Integrity acceptance (2) should exercise historical occurrence snapshots in addition to live definitions",
+   "text": null
+  },
+  {
+   "id": "g2-r1-red-team-2",
+   "role": "red-team",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "Redact acceptance (5) requires checked removal of stale temporary files",
+   "text": null
+  },
+  {
+   "id": "g2-r1-review-1",
+   "role": "review",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "redact",
+   "text": "Temporary-file cleanup is new code on both paths. Today edn::compress returns early at edn.rs:1003-1006 before its only clean_temps call (edn.rs:1031), it never cleans under the sidecar's name, and open() of an existing store cleans nothing (only EdnJournal::prepare does, on a first write, edn.rs:308-310). Sidecar temporaries are named `.NAME-log.edn.tmp-*` (create_whole, edn.rs:154-166, called for the sidecar at edn.rs:367). Acceptance (5) and test (8)(i) therefore need clean_temps for both names on the rewriting path and on the early-return path."
+  },
+  {
+   "id": "g2-r1-review-2",
+   "role": "review",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "redact",
+   "text": "The `=` form needs no prescan or clap setting. clap_builder 4.6.10 takes an attached value without a hyphen check (parser/parser.rs:1060), so `--redact-value=-x` parses with the default settings, and the prescan splits at the first `=` (appcli.rs:35-38), so `--redact-value=--store` has key `redact-value` and is not read as a global. The JSON key convention is hyphenated serde renames (node.rs:62-70, `prop-str`, `add-label`), giving `redact-value` and `redact-values-file`."
+  },
+  {
+   "id": "g2-r1-review-3",
+   "role": "review",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "redact",
+   "text": "The no-leak rule is achievable but only with a field-level decoder: from_value returns serde's message unchanged (args.rs:57), and serde's invalid-type text quotes the value. Decode the two new fields through serde_json::Value (serde `deserialize_with`) and build the message from the field name and expected type. clap's own parse errors still echo argv (a dash-leading literal in the two-token form, a second positional); the plan documents that limit in the help text, and it is the caller's own command line."
+  },
+  {
+   "id": "g2-r1-review-4",
+   "role": "review",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "redact",
+   "text": "A leftover sidecar after a kill between the rename and the removal is classified Sidecar::Folded (store_file.rs:1505-1512): a reader ignores it, a writer removes it on its first write (edn.rs:311-314), and the next compress sees sidecar_len.is_some(), does not take the early return and removes it (edn.rs:1003, 1055-1058). The existing test a_sidecar_left_by_a_crash_after_the_rename_is_ignored_then_removed (edn_compress_cli.rs:456) shows how to construct the state for the rerun test of (5)."
+  },
+  {
+   "id": "g2-r1-review-5",
+   "role": "review",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "integrity",
+   "text": "Add the occurrence's start-time snapshot to the table. Each occurrence carries a `definition` prop ({kind, props}, process.rs:755-764) copied from its element at run start. For a completed run whose definition was revised, historical_definition reads it back (process.rs:770-826): `kind` through ElementKind::of and the occurrence's `element` key, failing with malformed_run when either is unreadable. The snapshot's `props` are not digest-checked and, for such a run, are the only remaining copy of the old element props, so they can stay replaceable; `kind`, `element`, the occurrence's `selection` (process.rs:924) and the run's `process`, `end` and `outcome` props are strings PIM reads back."
+  },
+  {
+   "id": "g2-r1-review-6",
+   "role": "review",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "integrity",
+   "text": "The description says an attempt's `n` and an occurrence's `cycles` are both reported as malformed_run. Only `n` is: a non-number `n` reads as 0 and fails the 1..N numbering check (process.rs:904-922). `cycles` uses unwrap_or(0) (process.rs:925), so a marker string would silently reset the rework count. The refusal rule is right for both; do not write a test that expects malformed_run for `cycles`."
+  },
+  {
+   "id": "g2-r1-review-7",
+   "role": "review",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "integrity",
+   "text": "Gate recognition from the records: a gate is any node with the prop `gate` (is_gate, gate.rs:491), not only kind `gate`, and each result is a prop named `gate_result:<condition id>` (gate.rs:77, 84), so a condition id is also a prop name. GateResult::from_node drops a result that fails to decode (`.ok()`, gate.rs:443-447) instead of erroring, so test (k) should compare `gate.show` output before and after, not wait for an error. The CLI sets GateCommandPolicy::Shell (main.rs:313, 388), so the command-condition test is constructible through the CLI (gate_cli.rs:48-95)."
+  },
+  {
+   "id": "g2-r1-review-8",
+   "role": "review",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "integrity",
+   "text": "The before/after definition digest comparison is implementable without an app context: read_definition takes any GraphRead (process.rs:546), compress already holds the opened store and builds a Store over the new base with Store::open_with_base(MemoryJournal::new(), ..) (edn.rs:1022). read_definition can fail for a process that is not live or has two elements with one key (process.rs:547-566); compare the error state before and after the same way as a digest. The rule that a string leaf equal to a stored id is refused is already implied by redact (3): a literal contained in such a leaf is contained in the id itself, which the record carries, so test (h)'s refusal already holds after the first task."
+  },
+  {
+   "id": "g2-r1-review-9",
+   "role": "review",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "integrity",
+   "text": "Declared output types can be decided from the records: the contract is read from the success end element's props (profile::output_contract, process.rs:1400-1402) and checks only the top-level value of each named output (OutputType::accepts, pim-document process.rs:227-237). A string leaf replaced inside an output declared string, object, array or any keeps its type; only a top-level output declared number or integer needs the number refusal. The run node's `outputs` prop holds a copy of each checked value with `element`, `occurrence`, `attempt` and `n` (process.rs:1426-1436), so a redacted attempt output is replaced there too."
+  },
+  {
+   "id": "g2-r1-review-10",
+   "role": "review",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "bindings",
+   "text": "The description lists the result fields as `redacted`, `matched` and `positions` and omits `present_before`, which redact (6) adds; the delivered result is the authority. A module constant does not touch the typed-surface checks: result-types.test.cjs parses only class members and `export declare function` lines (lines 49-64), test_data_schema.py counts only routines and class methods (lines 553-563, 588-603). pim-py already exports constants with m.add (lib.rs:596-599); pim-node has no `#[napi] pub const` yet (napi 3.15.0 is the resolved version), so the plan's README fallback applies if the export does not build. The `ts_args_type` string for compress is hand-written at binding.rs:245."
+  },
+  {
+   "id": "g2-r1-review-11",
+   "role": "review",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "record",
+   "text": "docs/overview/baseline.json has only `revision` and `impact` today; `adr_no_change` is optional (build-overview.py:406). A numbered ADR is accounted for when a rendered page links to it (document_link adds it to `paths`, lines 207-209), so adding 0022 to the decision guide in docs/adr/README.md satisfies lines 131-136, and `adr_no_change` is needed only if no page links to it. The ADR inventory check (lines 127-130) requires 0022 to exist in the commit `revision` names, which the two-commit order gives. Chapter documents such as scope.md are not byte-pinned; earlier pin commits (6241591, e2604a6) changed only baseline.json and index.html."
+  },
+  {
+   "id": "g2-r1-review-12",
+   "role": "review",
+   "round": 1,
+   "severity": "nonblocking",
+   "subject": "plan",
+   "text": "`git log main..HEAD`, which three tasks use to find earlier commits, also lists three plan-revision commits already on the branch (13ba866, 5fe2f22, 9619f85) before any task commit. No test or manifest pins compress's argument list or the primer's compress line to a committed document (prime.rs:153 is the only copy), and CompressArgs is built only by clap and serde (no struct literal in crates/), so adding fields in the first task does not break pim-node or pim-py before the third."
+  }
+ ],
+ "subject": "09d886e22004622fe460c4fd19a438fdea7f9a13d2f439159d476f6d4410585a"
+}
