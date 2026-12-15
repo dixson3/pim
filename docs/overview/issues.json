@@ -1,4 +1,19 @@
 {
+  "https://github.com/dixson3/pim/issues/117": {
+    "title": "Sanitized graph export: a non-authoritative archive with named values removed",
+    "state": "open",
+    "body_sha256": "92a539963ee75399c1b3d5a20a43963f5325c3a037d3b3ecd6d629335005b3ca"
+  },
+  "https://github.com/dixson3/pim/issues/118": {
+    "title": "Opt-in write-time refusal of values that match a configured pattern",
+    "state": "open",
+    "body_sha256": "04899ea72862a380a893991e63833676331fae06994a6a8bc7a8e5508e83095d"
+  },
+  "https://github.com/dixson3/pim/issues/119": {
+    "title": "Remove a journal value from a ladybug: store",
+    "state": "open",
+    "body_sha256": "060763df2add790f51d47baa742c332e78a8b5ceb34a45f59d8dc9ba4de2407b"
+  },
   "https://github.com/dixson3/pim/issues/14": {
     "title": "plan-006 follow-up F1: Same-ID EdgeAdd replay with changed destination leaves stale incoming index (S-EI-004)",
     "state": "closed",
