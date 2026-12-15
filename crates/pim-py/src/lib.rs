@@ -28,12 +28,12 @@ use std::sync::Mutex;
 
 use pim_core::{Edge, ExternalRef, Node};
 use pim_embed::Facade;
-use pim_embed::{DOC_OPS, DocError, OpenOpts, Pim as FacadePim, VERBS, coerce_args};
+use pim_embed::{DOC_OPS, DocError, LockBudget, OpenOpts, Pim as FacadePim, VERBS, coerce_args};
 use pyo3::create_exception;
 use pyo3::exceptions::{PyException, PyValueError};
 use pyo3::prelude::*;
 use pyo3::sync::PyOnceLock;
-use pyo3::types::PyType;
+use pyo3::types::{PyBool, PyInt, PyType};
 use serde_json::Value;
 
 create_exception!(
@@ -115,6 +115,29 @@ fn parse_arg(json: Option<&str>, what: &str) -> PyResult<Value> {
             serde_json::from_str(j).map_err(|e| pim_err("invalid_args", format!("{what}: {e}"), 2))
         }
     }
+}
+
+/// A per-call lock wait (`lock_timeout_ms`): `None`, or a whole
+/// non-negative `int` of milliseconds. Anything else (a negative or
+/// fractional value, a `bool`, a string) is `invalid_args`.
+fn lock_bound(value: Option<&Bound<'_, PyAny>>) -> PyResult<Option<u64>> {
+    let Some(v) = value.filter(|v| !v.is_none()) else {
+        return Ok(None);
+    };
+    if v.is_instance_of::<PyInt>()
+        && !v.is_instance_of::<PyBool>()
+        && let Ok(ms) = v.extract::<u64>()
+    {
+        return Ok(Some(ms));
+    }
+    let shown = v.repr().map(|r| r.to_string()).unwrap_or_default();
+    Err(pim_err(
+        "invalid_args",
+        format!(
+            "lock_timeout_ms: expected a whole non-negative number of milliseconds, got {shown}"
+        ),
+        2,
+    ))
 }
 
 fn parse(json: &str, what: &str) -> PyResult<Value> {
@@ -262,7 +285,7 @@ impl Pim {
     /// `offline:PATH` = read-only;
     /// omitted or `""` = discover from `cwd`) on `namespace`. A persistent store
     /// auto-starts the wheel's bundled, verified owner when none is live. `opts_json` is the `OpenOpts` object
-    /// (`actor`, `raw`, `cwd`, `replica`, `create`).
+    /// (`actor`, `raw`, `cwd`, `replica`, `create`, `lock_timeout_ms`, ...).
     #[new]
     #[pyo3(signature = (store="", namespace=None, opts_json=None))]
     fn new(
@@ -281,8 +304,20 @@ impl Pim {
         })
     }
 
-    fn read_session(&self, py: Python<'_>) -> PyResult<ReadSession> {
-        self.with(py, |p| p.read_session()).map(ReadSession)
+    /// Capture an EDN view. `lock_timeout_ms` bounds this call's lock waits
+    /// only ([`LockBudget`]); the handle's setting is unchanged.
+    #[pyo3(signature = (*, lock_timeout_ms=None))]
+    fn read_session(
+        &self,
+        py: Python<'_>,
+        lock_timeout_ms: Option<Bound<'_, PyAny>>,
+    ) -> PyResult<ReadSession> {
+        let bound = self.args(lock_bound(lock_timeout_ms.as_ref()))?;
+        self.with(py, move |p| {
+            let _budget = LockBudget::enter(bound);
+            p.read_session()
+        })
+        .map(ReadSession)
     }
 
     /// The durable receipt of the last mutating command this handle
@@ -336,31 +371,48 @@ impl Pim {
     }
 
     /// Generic verb `name` (one of `VERBS`) with its JSON argument object.
-    #[pyo3(signature = (name, args_json=None))]
-    fn verb(&self, py: Python<'_>, name: String, args_json: Option<&str>) -> PyResult<String> {
+    /// `lock_timeout_ms` bounds this call's lock waits only.
+    #[pyo3(signature = (name, args_json=None, *, lock_timeout_ms=None))]
+    fn verb(
+        &self,
+        py: Python<'_>,
+        name: String,
+        args_json: Option<&str>,
+        lock_timeout_ms: Option<Bound<'_, PyAny>>,
+    ) -> PyResult<String> {
+        let bound = self.args(lock_bound(lock_timeout_ms.as_ref()))?;
         let args = self.args(parse_arg(args_json, "verb arguments"))?;
-        self.with(py, |p| p.verb(&name, args))
-            .map(|o| o.data)
-            .map(|v| v.to_string())
+        self.with(py, move |p| {
+            let _budget = LockBudget::enter(bound);
+            p.verb(&name, args)
+        })
+        .map(|o| o.data)
+        .map(|v| v.to_string())
     }
 
     /// The bound app's command `command`; `args_json` is an object of
-    /// strings and booleans.
-    #[pyo3(signature = (command, args_json=None, by=None))]
+    /// strings and booleans. `lock_timeout_ms` bounds this call's lock
+    /// waits only.
+    #[pyo3(signature = (command, args_json=None, by=None, *, lock_timeout_ms=None))]
     fn run(
         &self,
         py: Python<'_>,
         command: String,
         args_json: Option<&str>,
         by: Option<String>,
+        lock_timeout_ms: Option<Bound<'_, PyAny>>,
     ) -> PyResult<String> {
+        let bound = self.args(lock_bound(lock_timeout_ms.as_ref()))?;
         let args = self.args(
             parse_arg(args_json, "command arguments")
                 .and_then(|a| coerce_args(a).map_err(to_pim_err)),
         )?;
-        self.with(py, |p| p.run(&command, &args, by.as_deref()))
-            .map(|o| o.data)
-            .map(|v| v.to_string())
+        self.with(py, move |p| {
+            let _budget = LockBudget::enter(bound);
+            p.run(&command, &args, by.as_deref())
+        })
+        .map(|o| o.data)
+        .map(|v| v.to_string())
     }
 
     /// The open store's identity and head as JSON text (`Pim::store_identity`).
@@ -423,15 +475,26 @@ impl Pim {
     }
 
     /// Registry builtin `id` as the bound app enables it.
-    #[pyo3(signature = (id, args_json=None))]
-    fn builtin(&self, py: Python<'_>, id: String, args_json: Option<&str>) -> PyResult<String> {
+    /// `lock_timeout_ms` bounds this call's lock waits only.
+    #[pyo3(signature = (id, args_json=None, *, lock_timeout_ms=None))]
+    fn builtin(
+        &self,
+        py: Python<'_>,
+        id: String,
+        args_json: Option<&str>,
+        lock_timeout_ms: Option<Bound<'_, PyAny>>,
+    ) -> PyResult<String> {
+        let bound = self.args(lock_bound(lock_timeout_ms.as_ref()))?;
         let args = self.args(
             parse_arg(args_json, "builtin arguments")
                 .and_then(|a| coerce_args(a).map_err(to_pim_err)),
         )?;
-        self.with(py, |p| p.builtin(&id, &args))
-            .map(|o| o.data)
-            .map(|v| v.to_string())
+        self.with(py, move |p| {
+            let _budget = LockBudget::enter(bound);
+            p.builtin(&id, &args)
+        })
+        .map(|o| o.data)
+        .map(|v| v.to_string())
     }
 }
 

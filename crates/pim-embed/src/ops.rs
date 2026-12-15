@@ -440,6 +440,7 @@ fn graph_file(file_dsn: &str, cwd: &Path) -> Result<std::path::PathBuf> {
 /// the receipt of the command it committed (what the CLI attaches to the
 /// envelope from pim-app's thread-local).
 fn own_store(f: impl FnOnce() -> Run) -> Result<Outcome> {
+    let _budget = pim_app::edn::LockBudget::enter(None);
     pim_app::clear_last_receipt();
     let out = f();
     let receipt = pim_app::take_last_receipt();

@@ -134,6 +134,10 @@ pub const GATE_COMMAND_REFUSED: &str = "gate_command_refused";
 ///   materialization has not completed; `authority_outcome_unknown` is
 ///   neither a rejection nor a success.
 /// * `not_current`: `{"journal_head": n, "applied_head": m}`.
+/// * `db_busy` from an `edn:` store lock wait ([`Error::LockWait`]):
+///   `{"waited_ms": n, "lock_timeout_ms": m}`, the time this call waited
+///   for the store's locks and the wait in force. Every other `db_busy`
+///   has no details.
 /// * a refusal under a consumer contract ([`Error::Contract`]; the attempt
 ///   contract of ADR 0020): `{"contract_code": <reason>}` added to the
 ///   details of the refusal it tags.
@@ -159,6 +163,14 @@ pub fn error_details(err: &Error) -> Map<String, Value> {
                 "command".into(),
                 serde_json::to_value(o.as_ref()).unwrap_or(Value::Null),
             );
+        }
+        Error::LockWait {
+            waited_ms,
+            lock_timeout_ms,
+            ..
+        } => {
+            m.insert("waited_ms".into(), Value::from(*waited_ms));
+            m.insert("lock_timeout_ms".into(), Value::from(*lock_timeout_ms));
         }
         Error::NotCurrent { journal, applied } => {
             m.insert("journal_head".into(), Value::from(*journal));
@@ -332,5 +344,23 @@ mod tests {
             Value::Object(error_details(&nc)),
             json!({"journal_head": 4, "applied_head": 2, "contract_code": "x"})
         );
+    }
+
+    #[test]
+    fn a_lock_wait_reports_its_numbers_and_other_db_busy_none() {
+        let wait = Error::LockWait {
+            message: "s.edn is in use".into(),
+            waited_ms: 210,
+            lock_timeout_ms: 200,
+        };
+        let env = Envelope::from_error(&wait);
+        let v: Value = serde_json::from_str(&env.to_json()).unwrap();
+        assert_eq!(v["error"]["code"], "db_busy");
+        assert_eq!(env.exit_code(), 5);
+        assert_eq!(
+            v["error"]["details"],
+            json!({"waited_ms": 210, "lock_timeout_ms": 200})
+        );
+        assert!(error_details(&Error::DbBusy("owner busy".into())).is_empty());
     }
 }

@@ -16,7 +16,7 @@ use napi_derive::napi;
 use serde_json::Value;
 use std::collections::BTreeMap;
 
-use pim_embed::{self as facade, DocError, Facade, OpenOpts};
+use pim_embed::{self as facade, DocError, Facade, LockBudget, OpenOpts};
 
 fn to_napi(e: pim_core::Error) -> Error {
     let status = match e.untagged() {
@@ -131,11 +131,46 @@ pub struct OpenOptions {
     /// `reason: 'gate_command_refused'`) and the implicit run re-checks the
     /// gate and lists the skipped commands in `commands_not_run`.
     pub gate_commands: Option<bool>,
+    /// `edn:` stores only: the longest one call waits for the store's
+    /// locks, in whole milliseconds, summed over the call's acquisitions
+    /// (default: `PIM_EDN_LOCK_TIMEOUT_MS`, else 10000; 0 = one attempt).
+    /// A negative or fractional value throws `[invalid_args]`.
+    pub lock_timeout_ms: Option<f64>,
 }
 
-impl From<OpenOptions> for OpenOpts {
-    fn from(o: OpenOptions) -> Self {
-        OpenOpts {
+/// A JS number as whole non-negative milliseconds, else `invalid_args`.
+/// napi would truncate or wrap an integer type, so the number is checked here.
+fn whole_ms(what: &str, v: f64) -> pim_core::Result<u64> {
+    if v.is_finite() && v >= 0.0 && v.fract() == 0.0 && v <= 9_007_199_254_740_991.0 {
+        Ok(v as u64)
+    } else {
+        Err(pim_core::Error::InvalidArgs(format!(
+            "{what}: expected a whole non-negative number of milliseconds, got {v}"
+        )))
+    }
+}
+
+/// The lock wait of one call from its `opts` (`{lockTimeoutMs?}`, the
+/// per-call options of `run`, `builtin`, `verb` and `readSession`): a
+/// wait for this call only, in whole milliseconds; the handle's
+/// `lockTimeoutMs` is unchanged for later calls. An unknown key throws
+/// `[invalid_args]`.
+fn call_bound(method: &'static str, opts: Option<Value>) -> pim_core::Result<Option<u64>> {
+    let o = HelperOpts::new(method, opts, &["lockTimeoutMs"])?;
+    match o.get("lockTimeoutMs") {
+        None => Ok(None),
+        Some(Value::Number(n)) => n
+            .as_f64()
+            .map(|f| whole_ms(&format!("{method}: option 'lockTimeoutMs'"), f))
+            .transpose(),
+        Some(other) => Err(o.invalid("lockTimeoutMs", "a number", other)),
+    }
+}
+
+impl TryFrom<OpenOptions> for OpenOpts {
+    type Error = pim_core::Error;
+    fn try_from(o: OpenOptions) -> pim_core::Result<Self> {
+        Ok(OpenOpts {
             actor: o.actor,
             raw: o.raw.unwrap_or(false),
             cwd: o.cwd.map(Into::into),
@@ -143,11 +178,15 @@ impl From<OpenOptions> for OpenOpts {
             create: o.create.unwrap_or(false),
             sidecar_log: o.sidecar_log.unwrap_or(false),
             compress_on_close: o.compress_on_close.unwrap_or(false),
+            lock_timeout_ms: o
+                .lock_timeout_ms
+                .map(|v| whole_ms("open option 'lockTimeoutMs'", v))
+                .transpose()?,
             gate_commands: o.gate_commands.unwrap_or(false),
             gate_runner: None,
             owner_dir: None,
             owner: None,
-        }
+        })
     }
 }
 
@@ -170,7 +209,7 @@ impl Pim {
         namespace: Option<String>,
         opts: Option<OpenOptions>,
     ) -> Result<Self> {
-        let opts = opts.unwrap_or_default().into();
+        let opts = OpenOpts::try_from(opts.unwrap_or_default()).map_err(to_napi)?;
         let inner = facade::Pim::open(&store, namespace.as_deref(), opts).map_err(to_napi)?;
         Ok(Pim {
             inner,
@@ -198,9 +237,16 @@ impl Pim {
     }
 
     /// Capture the current committed EDN view. Call again after a write to refresh.
-    #[napi]
-    pub fn read_session(&mut self) -> Result<ReadSession> {
-        let r = self.inner.read_session();
+    /// `opts.lockTimeoutMs` bounds this call's lock waits only.
+    #[napi(
+        js_name = "readSession",
+        ts_args_type = "opts?: { lockTimeoutMs?: number }"
+    )]
+    pub fn read_session_js(&mut self, opts: Option<Value>) -> Result<ReadSession> {
+        let r = call_bound("readSession", opts).and_then(|bound| {
+            let _budget = LockBudget::enter(bound);
+            self.inner.read_session()
+        });
         self.done(r).map(|inner| ReadSession { inner })
     }
 
@@ -393,15 +439,24 @@ impl Pim {
     /// Run the bound app's command `command` (a `[[commands]]` template or
     /// builtin row), e.g. `run("create", {title: "t"})`. Switches are
     /// `true`/`false` (or `"true"`/`"false"`), absent = the row default.
-    #[napi(ts_args_type = "command: string, args?: Record<string, string | boolean>, by?: string")]
-    pub fn run(
+    /// `opts.lockTimeoutMs` bounds this call's lock waits only.
+    #[napi(
+        js_name = "run",
+        ts_args_type = "command: string, args?: Record<string, string | boolean>, by?: string, opts?: { lockTimeoutMs?: number }"
+    )]
+    pub fn run_js(
         &mut self,
         command: String,
         args: Option<Value>,
         by: Option<String>,
+        opts: Option<Value>,
     ) -> Result<Value> {
-        let r = facade::coerce_args(args.unwrap_or(Value::Null))
-            .and_then(|args| self.inner.run(&command, &args, by.as_deref()))
+        let r = call_bound("run", opts)
+            .and_then(|bound| Ok((bound, facade::coerce_args(args.unwrap_or(Value::Null))?)))
+            .and_then(|(bound, args)| {
+                let _budget = LockBudget::enter(bound);
+                self.inner.run(&command, &args, by.as_deref())
+            })
             .map(|o| o.data);
         self.done(r)
     }
@@ -410,11 +465,21 @@ impl Pim {
     /// `defaults` apply); a builtin the app does not enable throws
     /// `[invalid_args]`, as the CLI does.
     #[napi(
-        ts_args_type = "id: 'readiness' | 'gate.resolve' | 'gate.show' | 'process', args?: Record<string, string | boolean>"
+        js_name = "builtin",
+        ts_args_type = "id: 'readiness' | 'gate.resolve' | 'gate.show' | 'process', args?: Record<string, string | boolean>, opts?: { lockTimeoutMs?: number }"
     )]
-    pub fn builtin(&mut self, id: String, args: Option<Value>) -> Result<Value> {
-        let r = facade::coerce_args(args.unwrap_or(Value::Null))
-            .and_then(|args| self.inner.builtin(&id, &args))
+    pub fn builtin_js(
+        &mut self,
+        id: String,
+        args: Option<Value>,
+        opts: Option<Value>,
+    ) -> Result<Value> {
+        let r = call_bound("builtin", opts)
+            .and_then(|bound| Ok((bound, facade::coerce_args(args.unwrap_or(Value::Null))?)))
+            .and_then(|(bound, args)| {
+                let _budget = LockBudget::enter(bound);
+                self.inner.builtin(&id, &args)
+            })
             .map(|o| o.data);
         self.done(r)
     }
@@ -429,10 +494,25 @@ impl Pim {
     /// Run generic verb `name` (one of the snake_case verb names:
     /// `node_create`, `graph_mount`, ...) with its argument object, whose
     /// keys are the CLI long names. An unknown verb name throws
-    /// `[invalid_args]` (Python `Pim.verb`).
-    #[napi(ts_args_type = "name: string, args?: Record<string, unknown>")]
-    pub fn verb(&mut self, name: String, args: Option<Value>) -> Result<Value> {
-        self.call_verb(&name, args.unwrap_or(Value::Null))
+    /// `[invalid_args]` (Python `Pim.verb`). `opts.lockTimeoutMs` bounds
+    /// this call's lock waits only.
+    #[napi(
+        js_name = "verb",
+        ts_args_type = "name: string, args?: Record<string, unknown>, opts?: { lockTimeoutMs?: number }"
+    )]
+    pub fn verb_js(
+        &mut self,
+        name: String,
+        args: Option<Value>,
+        opts: Option<Value>,
+    ) -> Result<Value> {
+        let r = call_bound("verb", opts).and_then(|bound| {
+            let _budget = LockBudget::enter(bound);
+            self.inner
+                .verb(&name, args.unwrap_or(Value::Null))
+                .map(|o| o.data)
+        });
+        self.done(r)
     }
 
     /// `pim graph mount FILE [--as NAME]`: `{file, as?, by?}`; `file` is a
@@ -953,6 +1033,31 @@ impl ReadSession {
     }
 }
 
+/// The Rust signatures of the generic entries, without per-call options
+/// (Rust callers and tests); JavaScript calls the `*_js` methods.
+impl Pim {
+    pub fn read_session(&mut self) -> Result<ReadSession> {
+        self.read_session_js(None)
+    }
+
+    pub fn run(
+        &mut self,
+        command: String,
+        args: Option<Value>,
+        by: Option<String>,
+    ) -> Result<Value> {
+        self.run_js(command, args, by, None)
+    }
+
+    pub fn builtin(&mut self, id: String, args: Option<Value>) -> Result<Value> {
+        self.builtin_js(id, args, None)
+    }
+
+    pub fn verb(&mut self, name: String, args: Option<Value>) -> Result<Value> {
+        self.verb_js(name, args, None)
+    }
+}
+
 impl Pim {
     fn call_verb(&mut self, name: &str, args: Value) -> Result<Value> {
         let r = self.inner.verb(name, args).map(|o| o.data);
@@ -1070,7 +1175,7 @@ pub fn status() -> Value {
 /// is this package's version, as for [`status`]). Errors throw an `Error`
 /// carrying `code`, `details` and `exitCode`.
 #[napi(
-    ts_args_type = "opts?: { store?: string, namespace?: string, app?: string, replica?: string, raw?: boolean, 'sidecar-log'?: boolean, 'compress-on-close'?: boolean, actor?: string, cwd?: string }",
+    ts_args_type = "opts?: { store?: string, namespace?: string, app?: string, replica?: string, raw?: boolean, 'sidecar-log'?: boolean, 'compress-on-close'?: boolean, 'lock-timeout-ms'?: number, actor?: string, cwd?: string }",
     ts_return_type = "any"
 )]
 pub fn prime(env: Env, opts: Option<Value>) -> Result<Value> {
@@ -1088,7 +1193,7 @@ pub fn prime(env: Env, opts: Option<Value>) -> Result<Value> {
 /// refused as `conflict`). Errors throw an `Error` carrying `code`,
 /// `details` and `exitCode`.
 #[napi(
-    ts_args_type = "fileDsn: string, opts?: { store?: string, namespace?: string, app?: string, replica?: string, raw?: boolean, 'sidecar-log'?: boolean, 'compress-on-close'?: boolean, actor?: string, cwd?: string }",
+    ts_args_type = "fileDsn: string, opts?: { store?: string, namespace?: string, app?: string, replica?: string, raw?: boolean, 'sidecar-log'?: boolean, 'compress-on-close'?: boolean, 'lock-timeout-ms'?: number, actor?: string, cwd?: string }",
     ts_return_type = "any"
 )]
 pub fn graph_export(env: Env, file_dsn: String, opts: Option<Value>) -> Result<Value> {
@@ -1100,7 +1205,7 @@ pub fn graph_export(env: Env, file_dsn: String, opts: Option<Value>) -> Result<V
 /// `pim graph import FILE_DSN`: restore the EDN archive `fileDsn` to the
 /// store `opts` selects, preserving its identity and command chain.
 #[napi(
-    ts_args_type = "fileDsn: string, opts?: { store?: string, namespace?: string, app?: string, replica?: string, raw?: boolean, 'sidecar-log'?: boolean, 'compress-on-close'?: boolean, actor?: string, cwd?: string }",
+    ts_args_type = "fileDsn: string, opts?: { store?: string, namespace?: string, app?: string, replica?: string, raw?: boolean, 'sidecar-log'?: boolean, 'compress-on-close'?: boolean, 'lock-timeout-ms'?: number, actor?: string, cwd?: string }",
     ts_return_type = "any"
 )]
 pub fn graph_import(env: Env, file_dsn: String, opts: Option<Value>) -> Result<Value> {
@@ -1112,7 +1217,7 @@ pub fn graph_import(env: Env, file_dsn: String, opts: Option<Value>) -> Result<V
 /// `pim graph import --fork FILE_DSN`: the same graph state in the store
 /// `opts` selects, under a fresh store identity.
 #[napi(
-    ts_args_type = "fileDsn: string, opts?: { store?: string, namespace?: string, app?: string, replica?: string, raw?: boolean, 'sidecar-log'?: boolean, 'compress-on-close'?: boolean, actor?: string, cwd?: string }",
+    ts_args_type = "fileDsn: string, opts?: { store?: string, namespace?: string, app?: string, replica?: string, raw?: boolean, 'sidecar-log'?: boolean, 'compress-on-close'?: boolean, 'lock-timeout-ms'?: number, actor?: string, cwd?: string }",
     ts_return_type = "any"
 )]
 pub fn graph_fork(env: Env, file_dsn: String, opts: Option<Value>) -> Result<Value> {

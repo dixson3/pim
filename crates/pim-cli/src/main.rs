@@ -307,7 +307,11 @@ fn main() -> ExitCode {
     // App commands depend on the namespace binding, which depends on the
     // global options: pre-scan them (any position) and, unless the
     // subcommand is a built-in, resolve the bound spec first.
-    let (mut global, sub) = appcli::prescan(&raw[1..]);
+    let (mut global, sub, bad_lock_timeout) = appcli::prescan(&raw[1..]);
+    // One lock-wait budget for every store call of this command:
+    // `app_commands`, the command itself and `--compress-on-close` in
+    // [`emit`]. The wait is `--lock-timeout-ms`, else the environment.
+    let _budget = pim_embed::LockBudget::enter(None);
     global.actor = front::env_actor();
     global.owner = owner_command();
     global.gate_commands = pim_embed::GateCommandPolicy::Shell;
@@ -323,6 +327,11 @@ fn main() -> ExitCode {
     // the command opens the store once, in its row's mode.
     let mut session = None;
     if sub.as_ref().is_none_or(|s| !generic.contains(s)) {
+        // The store is opened before clap validates: refuse an unparsable
+        // wait here, before any lock is taken. A generic verb is left to clap.
+        if let Some(raw) = &bad_lock_timeout {
+            return clap_failure(appcli::lock_timeout_error(raw), wants_json);
+        }
         let resolved = Pim::open_global(global.clone(), &here, false)
             .map_err(Unresolved::Store)
             .and_then(|mut p| {
@@ -433,6 +442,37 @@ fn exit(code: i32) -> ExitCode {
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeSet;
+
+    /// The global `--lock-timeout-ms` and the flag of the `pim doc` write
+    /// subcommands share the id `lock_timeout_ms` and the type `u64`: clap
+    /// accepts the tree, does not propagate the global into those
+    /// subcommands, and copies a value given at either level to both.
+    #[test]
+    fn one_lock_timeout_flag_serves_the_globals_and_pim_doc() {
+        use clap::{CommandFactory, FromArgMatches};
+        super::Cli::command().debug_assert();
+        let parse = |line: &str| {
+            let m = super::Cli::command()
+                .try_get_matches_from(line.split_whitespace())
+                .unwrap();
+            let doc = m.subcommand_matches("doc").unwrap();
+            let set = doc.subcommand_matches("set").unwrap();
+            let cli = super::Cli::from_arg_matches(&m).unwrap();
+            (
+                cli.global.lock_timeout_ms,
+                set.get_one::<u64>("lock_timeout_ms").copied(),
+            )
+        };
+        assert_eq!(
+            parse("pim --lock-timeout-ms 7 doc set f.edn a"),
+            (Some(7), Some(7))
+        );
+        assert_eq!(
+            parse("pim doc set f.edn a --lock-timeout-ms 7"),
+            (Some(7), Some(7))
+        );
+        assert_eq!(parse("pim doc set f.edn a"), (None, None));
+    }
 
     /// The generic-verb list app specs are validated against must equal
     /// the list derived from this clap tree.

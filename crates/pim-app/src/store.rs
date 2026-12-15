@@ -83,6 +83,18 @@ pub struct GlobalArgs {
     /// warning; the command's result stands.
     #[arg(long = "compress-on-close", global = true)]
     pub compress_on_close: bool,
+    /// The longest this command waits for locks, in milliseconds, in
+    /// total: the `edn:` store lock (default `$PIM_EDN_LOCK_TIMEOUT_MS`,
+    /// else 10000; 0 = one attempt), and on a `pim doc` subcommand that
+    /// takes this flag, the instance-file lock. Accepted with no effect
+    /// elsewhere.
+    // The same id and type as the flag of the `pim doc` write subcommands,
+    // so clap shares one value between them: the global is not propagated
+    // into a subcommand that defines the id, and a value given at either
+    // level fills both. See `crate::edn::lock_wait` for the precedence and
+    // `crate::edn::LockBudget` for the budget.
+    #[arg(long = "lock-timeout-ms", global = true, value_name = "MS")]
+    pub lock_timeout_ms: Option<u64>,
     /// Default actor when a verb gets no `--by`. Not a flag: the front end
     /// injects it (the CLI from `$PIM_ACTOR`/`$USER`/`$USERNAME`, a binding
     /// from its `actor` option). `pim-app` reads the environment in one
@@ -894,6 +906,7 @@ pub fn open_resolved(
             owner: global.owner.clone(),
             actor: global.actor.clone(),
             sidecar_log: global.sidecar_log,
+            lock_timeout_ms: global.lock_timeout_ms,
         },
     )?;
     Ok(StoreHandle {
@@ -925,6 +938,9 @@ pub struct OpenOptions {
     /// `--sidecar-log`: journal to the sidecar log of an `edn:` store.
     /// Refused with `unsupported` on any other backend.
     pub sidecar_log: bool,
+    /// The lock wait of an `edn:` store in whole milliseconds
+    /// ([`GlobalArgs::lock_timeout_ms`]); ignored by any other backend.
+    pub lock_timeout_ms: Option<u64>,
 }
 
 /// Open the store at `uri` ([`open_uri_with`] without an
@@ -1010,12 +1026,14 @@ pub fn open_uri_with(
         )?)),
         StoreUri::Offline(path) => Ok(Opened::Memory(crate::graph::offline_store(path)?)),
         // The lock wait is the one value `pim-app` reads from the
-        // environment (ADR 0021, Locking).
+        // environment (ADR 0021, Locking), and only when no option
+        // decides it. Resolved on this arm only, so an invalid variable
+        // never fails another backend.
         StoreUri::Edn(path) => Ok(Opened::Edn(crate::edn::open(
             path,
             replica_id,
             mode,
-            crate::edn::lock_timeout_from_env()?,
+            crate::edn::lock_wait(opts.lock_timeout_ms)?,
             opts.sidecar_log,
         )?)),
         StoreUri::Memory => Err(Error::Unsupported(

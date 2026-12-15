@@ -77,7 +77,8 @@ const NO_FAULT: usize = usize::MAX;
 
 /// The lock wait: [`LOCK_TIMEOUT_ENV`] if set, else
 /// [`DEFAULT_LOCK_TIMEOUT`]. A value that is not a whole number of
-/// milliseconds is `invalid_args`.
+/// milliseconds is `invalid_args`. Read only by [`lock_wait`], when no
+/// option decides the wait.
 pub fn lock_timeout_from_env() -> Result<Duration> {
     match std::env::var(LOCK_TIMEOUT_ENV) {
         Ok(raw) => raw
@@ -91,6 +92,116 @@ pub fn lock_timeout_from_env() -> Result<Duration> {
             }),
         Err(std::env::VarError::NotPresent) => Ok(DEFAULT_LOCK_TIMEOUT),
         Err(e) => Err(Error::InvalidArgs(format!("{LOCK_TIMEOUT_ENV}: {e}"))),
+    }
+}
+
+/// The lock wait in force for one open of an `edn:` store, in this order:
+/// the bound of this thread's active [`LockBudget`] (a value given for one
+/// call), then `configured` (the value the handle or locator was opened
+/// with, `lock_timeout_ms`), then [`LOCK_TIMEOUT_ENV`], then
+/// [`DEFAULT_LOCK_TIMEOUT`]. The environment is not read when an option
+/// decides, so an invalid value of the variable is `invalid_args` only when
+/// no option overrides it. 0 means one attempt per acquisition.
+pub fn lock_wait(configured: Option<u64>) -> Result<Duration> {
+    if let Some(ms) = BUDGET.with(|b| b.borrow().as_ref().and_then(|s| s.bound)) {
+        return Ok(Duration::from_millis(ms));
+    }
+    match configured {
+        Some(ms) => Ok(Duration::from_millis(ms)),
+        None => lock_timeout_from_env(),
+    }
+}
+
+/// The waiting done so far by the call that owns this thread's budget.
+#[derive(Debug, Default)]
+struct BudgetState {
+    /// A wait given for this call: overrides the handle's value and the
+    /// environment ([`lock_wait`]).
+    bound: Option<u64>,
+    /// Time spent waiting for store locks, summed over the acquisitions.
+    waited: Duration,
+}
+
+impl BudgetState {
+    /// What is left of `wait` for the next acquisition (zero: one attempt).
+    fn remaining(&self, wait: Duration) -> Duration {
+        wait.saturating_sub(self.waited)
+    }
+
+    fn charge(&mut self, waited: Duration) {
+        self.waited += waited;
+    }
+}
+
+thread_local! {
+    static BUDGET: std::cell::RefCell<Option<BudgetState>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// One call's budget for waiting on `edn:` store locks.
+///
+/// While the guard lives, the lock acquisitions on this thread share one
+/// wait: each may wait only for what the earlier ones left of the wait in
+/// force ([`lock_wait`]), and one that starts with nothing left makes one
+/// attempt. The guard is per thread and not `Send`.
+///
+/// Scopes nest: [`LockBudget::enter`] inside a live budget joins it, and
+/// the outermost scope's `bound` decides (an inner `bound` is ignored). So
+/// every pim-app and pim-embed entry opens its own scope, and a front end
+/// that opens one around several calls places them under one budget, or
+/// bounds one call with `bound` without changing the handle's setting.
+///
+/// Two acquisitions are outside the budget: the re-acquire after a gate
+/// child command ([`with_child_access`]) waits up to the full configured
+/// wait again and is not charged, because the child's run time is not lock
+/// waiting. Without a live budget each acquisition waits the full wait,
+/// as the public [`open`], [`import`] and [`compress`] did before.
+#[derive(Debug)]
+#[must_use = "the budget ends when the guard is dropped"]
+pub struct LockBudget {
+    outermost: bool,
+    _not_send: std::marker::PhantomData<*const ()>,
+}
+
+impl LockBudget {
+    /// Open a budget on this thread, or join the live one. `bound`: a wait
+    /// in whole milliseconds for this call only (highest precedence);
+    /// ignored when joining.
+    pub fn enter(bound: Option<u64>) -> LockBudget {
+        let outermost = BUDGET.with(|b| {
+            let mut b = b.borrow_mut();
+            if b.is_some() {
+                return false;
+            }
+            *b = Some(BudgetState {
+                bound,
+                waited: Duration::ZERO,
+            });
+            true
+        });
+        LockBudget {
+            outermost,
+            _not_send: std::marker::PhantomData,
+        }
+    }
+
+    /// Run `f` under a budget ([`LockBudget::enter`]).
+    pub fn scope<T>(bound: Option<u64>, f: impl FnOnce() -> T) -> T {
+        let _budget = LockBudget::enter(bound);
+        f()
+    }
+
+    /// The time this thread's live budget has spent waiting so far.
+    pub fn waited() -> Option<Duration> {
+        BUDGET.with(|b| b.borrow().as_ref().map(|s| s.waited))
+    }
+}
+
+impl Drop for LockBudget {
+    fn drop(&mut self) {
+        if self.outermost {
+            BUDGET.with(|b| *b.borrow_mut() = None);
+        }
     }
 }
 
@@ -184,7 +295,15 @@ impl Drop for Lock {
     }
 }
 
+/// Take the store's lock, waiting up to the wait in force `timeout`, less
+/// what this thread's [`LockBudget`] has already spent.
 fn lock(store: &Path, timeout: Duration, shared: bool) -> Result<Lock> {
+    lock_charged(store, timeout, shared, true)
+}
+
+/// [`lock`], waiting the full `timeout` and charging nothing to the budget
+/// when `budgeted` is false.
+fn lock_charged(store: &Path, timeout: Duration, shared: bool, budgeted: bool) -> Result<Lock> {
     let path = store_file::lock_path(store);
     let file = OpenOptions::new()
         .create(true)
@@ -192,28 +311,68 @@ fn lock(store: &Path, timeout: Duration, shared: bool) -> Result<Lock> {
         .read(true)
         .write(true)
         .open(&path)?;
+    let budgeted = budgeted && BUDGET.with(|b| b.borrow().is_some());
+    let remaining = if budgeted {
+        BUDGET.with(|b| {
+            b.borrow()
+                .as_ref()
+                .map_or(timeout, |s| s.remaining(timeout))
+        })
+    } else {
+        timeout
+    };
     let start = Instant::now();
-    loop {
+    let outcome = loop {
         let attempt = if shared {
             file.try_lock_shared()
         } else {
             file.try_lock()
         };
         match attempt {
-            Ok(()) => return Ok(Lock { file }),
-            Err(TryLockError::WouldBlock) if start.elapsed() < timeout => {
-                std::thread::sleep(Duration::from_millis(5));
-            }
+            Ok(()) => break Ok(()),
             Err(TryLockError::WouldBlock) => {
-                return Err(Error::DbBusy(format!(
-                    "{} is in use by another process (waited {} ms for {})",
-                    store.display(),
-                    timeout.as_millis(),
-                    path.display()
-                )));
+                let elapsed = start.elapsed();
+                if elapsed >= remaining {
+                    break Err(None);
+                }
+                std::thread::sleep((remaining - elapsed).min(Duration::from_millis(5)));
             }
-            Err(TryLockError::Error(e)) => return Err(e.into()),
+            Err(TryLockError::Error(e)) => break Err(Some(e)),
         }
+    };
+    let elapsed = start.elapsed();
+    let waited = if budgeted {
+        BUDGET.with(|b| {
+            let mut b = b.borrow_mut();
+            let s = b.as_mut().expect("live budget");
+            s.charge(elapsed);
+            s.waited
+        })
+    } else {
+        elapsed
+    };
+    match outcome {
+        Ok(()) => Ok(Lock { file }),
+        Err(Some(e)) => Err(e.into()),
+        Err(None) => Err(lock_wait_error(store, &path, waited, timeout)),
+    }
+}
+
+/// The `db_busy` of a lock wait that ran out: the message and
+/// `waited_ms` give the time this call actually waited, `lock_timeout_ms`
+/// the wait in force.
+fn lock_wait_error(store: &Path, lock: &Path, waited: Duration, timeout: Duration) -> Error {
+    let waited_ms = u64::try_from(waited.as_millis()).unwrap_or(u64::MAX);
+    let lock_timeout_ms = u64::try_from(timeout.as_millis()).unwrap_or(u64::MAX);
+    Error::LockWait {
+        message: format!(
+            "{} is in use by another process (waited {waited_ms} ms for {}; lock wait \
+             {lock_timeout_ms} ms)",
+            store.display(),
+            lock.display()
+        ),
+        waited_ms,
+        lock_timeout_ms,
     }
 }
 
@@ -406,7 +565,9 @@ pub(crate) fn with_child_access<T>(
     drop(held);
     let result = run(store);
     let journal = store.journal();
-    let guard = lock(&journal.path, journal.timeout, false)?;
+    // Not charged to the call's budget: the child's run time was not lock
+    // waiting, and failing here would lose the child's result.
+    let guard = lock_charged(&journal.path, journal.timeout, false, false)?;
     if journal.file_digests()? != before {
         return Err(Error::Conflict(
             "EDN store changed during gate execution; gate result discarded".into(),
@@ -1077,6 +1238,74 @@ mod tests {
 
     fn open_at(path: &Path, mode: OpenMode) -> Result<Store<EdnJournal>> {
         open(path, replica(), mode, quick(), false)
+    }
+
+    /// The budget arithmetic, without sleeping: what is left after each
+    /// charge, the call bound's precedence over a handle value, nesting,
+    /// and an acquisition that starts with nothing left (one attempt, the
+    /// total reported). Uses options only, so the environment is not read.
+    #[test]
+    fn one_budget_bounds_the_sum_of_a_calls_waits() {
+        let wait = Duration::from_secs(10);
+        let mut s = BudgetState::default();
+        assert_eq!(s.remaining(wait), wait);
+        s.charge(Duration::from_secs(4));
+        assert_eq!(s.remaining(wait), Duration::from_secs(6));
+        s.charge(Duration::from_secs(7));
+        assert_eq!(s.remaining(wait), Duration::ZERO, "never negative");
+
+        assert_eq!(lock_wait(Some(300)).unwrap(), Duration::from_millis(300));
+        {
+            let _outer = LockBudget::enter(Some(0));
+            assert_eq!(lock_wait(Some(300)).unwrap(), Duration::ZERO, "call first");
+            let _inner = LockBudget::enter(Some(900));
+            assert_eq!(
+                lock_wait(None).unwrap(),
+                Duration::ZERO,
+                "outermost decides"
+            );
+        }
+        assert_eq!(
+            LockBudget::waited(),
+            None,
+            "the budget ended with its guard"
+        );
+
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("s.edn");
+        drop(open_at(&path, OpenMode::Create).unwrap());
+        let holder = std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(store_file::lock_path(&path))
+            .unwrap();
+        holder.lock().unwrap();
+        let _budget = LockBudget::enter(None);
+        BUDGET.with(|b| b.borrow_mut().as_mut().unwrap().charge(wait));
+        let start = Instant::now();
+        let err = lock(&path, wait, true).unwrap_err();
+        assert!(start.elapsed() < Duration::from_secs(1), "one attempt");
+        match err {
+            Error::LockWait {
+                waited_ms,
+                lock_timeout_ms,
+                ..
+            } => {
+                assert!((10_000..10_100).contains(&waited_ms), "{waited_ms}");
+                assert_eq!(lock_timeout_ms, 10_000);
+            }
+            other => panic!("{other:?}"),
+        }
+        assert_eq!(err_code(&path, wait), "db_busy");
+        drop(holder);
+        assert!(
+            lock(&path, wait, false).is_ok(),
+            "free: one attempt succeeds"
+        );
+    }
+
+    fn err_code(path: &Path, wait: Duration) -> &'static str {
+        lock(path, wait, false).unwrap_err().code()
     }
 
     fn create(s: &mut Store<EdnJournal>, title: &str) -> pim_core::NodeId {

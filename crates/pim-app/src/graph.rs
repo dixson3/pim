@@ -42,6 +42,8 @@ fn store_path(global: &GlobalArgs, cwd: &Path) -> Result<PathBuf> {
 /// under a new journal identity. EDN forks keep the snapshot base, command
 /// boundaries and event identities and build a chain under a new store ID.
 pub fn fork(global: &GlobalArgs, cwd: &Path, file: &Path) -> Result<(Value, String)> {
+    // One lock-wait budget for every open this function makes.
+    let _budget = crate::edn::LockBudget::enter(None);
     let path = cwd.join(file);
     pim_document::check_extension(&path).map_err(invalid)?;
     if let Some(dst) = edn_destination(global, cwd)? {
@@ -273,6 +275,17 @@ pub fn offline_store(path: &Path) -> Result<pim_core::Store<pim_core::MemoryJour
 /// (a Ladybug authority backup, or a file only the engine could recognise as
 /// one) with `unsupported`.
 pub fn store_identity(uri: &StoreUri, opened: Option<&store::Opened>) -> Result<Value> {
+    store_identity_with(uri, opened, None)
+}
+
+/// [`store_identity`] with the lock wait of the handle or locator
+/// (`lock_timeout_ms`, see [`crate::edn::lock_wait`]) for an `edn:` store.
+pub fn store_identity_with(
+    uri: &StoreUri,
+    opened: Option<&store::Opened>,
+    lock_timeout_ms: Option<u64>,
+) -> Result<Value> {
+    let _budget = crate::edn::LockBudget::enter(None);
     let backend = uri.backend();
     let edn = |file: &store_file::StoreFile| {
         json!({"backend": backend, "store_id": file.header.id, "journal_id": file.genesis(),
@@ -294,7 +307,8 @@ pub fn store_identity(uri: &StoreUri, opened: Option<&store::Opened>) -> Result<
     }
     match uri {
         StoreUri::Edn(path) => {
-            let file = crate::edn::capture_committed(path, crate::edn::lock_timeout_from_env()?)?;
+            let file =
+                crate::edn::capture_committed(path, crate::edn::lock_wait(lock_timeout_ms)?)?;
             Ok(edn(&file))
         }
         #[cfg(feature = "ladybug")]
@@ -349,7 +363,7 @@ fn import_edn(global: &GlobalArgs, dst: &Path, path: &Path, fork: bool) -> Resul
         let source_id = file.header.id.clone();
         let made = crate::edn::import_archive(
             dst,
-            crate::edn::lock_timeout_from_env()?,
+            crate::edn::lock_wait(global.lock_timeout_ms)?,
             global.sidecar_log,
             file,
             fork,
@@ -408,7 +422,7 @@ fn import_backup_edn(
         .collect();
     let made = crate::edn::import(
         dst,
-        crate::edn::lock_timeout_from_env()?,
+        crate::edn::lock_wait(global.lock_timeout_ms)?,
         global.sidecar_log,
         &commands,
     )?;
@@ -492,6 +506,8 @@ fn report(action: &str, backup: &AuthorityBackup, path: &Path) -> (Value, String
 
 /// Export one captured head to a new EDN file with atomic no-clobber publication.
 pub fn export(global: &GlobalArgs, cwd: &Path, file: &Path) -> Result<(Value, String)> {
+    // One lock-wait budget for every open this function makes.
+    let _budget = crate::edn::LockBudget::enter(None);
     let path = cwd.join(file);
     pim_document::check_extension(&path).map_err(invalid)?;
     if let Some(src) = edn_destination(global, cwd)? {
@@ -517,7 +533,8 @@ pub fn export(global: &GlobalArgs, cwd: &Path, file: &Path) -> Result<(Value, St
                 path.display()
             )));
         }
-        let file = crate::edn::capture_committed(&src, crate::edn::lock_timeout_from_env()?)?;
+        let file =
+            crate::edn::capture_committed(&src, crate::edn::lock_wait(global.lock_timeout_ms)?)?;
         crate::edn::replay_file(&file, pim_core::ReplicaId::new("export"))?;
         let text = store_file::print_archive(&file).map_err(|e| invalid(e.message))?;
         if store_file::read_archive(text.as_bytes()).map_err(invalid)? != file {
@@ -574,6 +591,8 @@ fn publish(path: &Path, bytes: &[u8]) -> Result<()> {
 /// With an `edn:` destination the import instead creates a new store file
 /// from the export ([`import_edn`]).
 pub fn import(global: &GlobalArgs, cwd: &Path, file: &Path) -> Result<(Value, String)> {
+    // One lock-wait budget for every open this function makes.
+    let _budget = crate::edn::LockBudget::enter(None);
     let path = cwd.join(file);
     pim_document::check_extension(&path).map_err(invalid)?;
     if let Some(dst) = edn_destination(global, cwd)? {

@@ -9,7 +9,7 @@ An orchestrator agent running in Python can use `Pim` to mount a reusable review
 | `ladybug:DIR` (high-level `Pim`), or a directory path / `ladybug:DIR` (low-level store) | persistent LadybugDB store, always reached through its **per-store owner** process (private Unix socket, protocol v3). Several handles, processes and the CLI share one owner per store; each handle has its own writer replica and actor; reads are current (owner-coherent). |
 | `ladybug-memory:` (`Pim`), `":memory:"` (low-level) | memory-only LadybugDB store owned by the handle; no owner, no durability. |
 | `offline:PATH` (`Pim`) | read-only inspection of a graph export, live EDN store file or Ladybug store directory. |
-| `edn:PATH` (`Pim`) | Each call opens the file for the duration of the operation. `Pim(...)` accepts `sidecar_log` and `compress_on_close`. Use `client.batch(ops)` for an atomic write and `client.compress(log="inline")` to compact the store. `last_command` stays empty. |
+| `edn:PATH` (`Pim`) | Each call opens the file for the duration of the operation. `Pim(...)` accepts `sidecar_log`, `compress_on_close` and `lock_timeout_ms` ([Lock waits](#lock-waits-on-an-edn-store)). Use `client.batch(ops)` for an atomic write and `client.compress(log="inline")` to compact the store. `last_command` stays empty. |
 
 `Pim()` discovers the store from the process working directory. To create a missing store in a particular directory, use `Pim(cwd=project, create=True)`. An empty store string also requests discovery.
 
@@ -72,7 +72,7 @@ pim.node_list(open=True, limit=10)                                  # kwargs: pr
 ```
 
 `Pim(store, namespace=None, *, actor=None, raw=False, cwd=None, replica=None, create=False,
-sidecar_log=False, compress_on_close=False, gate_commands=False)` opens a store through
+sidecar_log=False, compress_on_close=False, gate_commands=False, lock_timeout_ms=None)` opens a store through
 `pim-embed`. Every method returns the `data` dict `pim --json` prints for the same call; errors
 raise `pim.PimError(code, message)`.
 
@@ -83,11 +83,13 @@ raise `pim.PimError(code, message)`.
   one dict whose keys are the CLI long names (`prop-str`, `to-namespace`) or the positional's id
   (`id`, `from`, `node`); repeatable flags are lists, switches are Python **bools**, unknown keys
   raise `PimError("invalid_args", ...)`.
-- **`run(command, args=None, by=None)`** runs the bound app's `[[commands]]` row `command`.
-  **`builtin(id, args=None)`** runs `readiness`, `gate.resolve` or `gate.show` honouring the bound
+- **`run(command, args=None, by=None, *, lock_timeout_ms=None)`** runs the bound app's `[[commands]]` row `command`.
+  **`builtin(id, args=None, *, lock_timeout_ms=None)`** runs `readiness`, `gate.resolve` or `gate.show` honouring the bound
   spec's enablement and row `defaults`; disabled or unbound raises `invalid_args`, as the CLI
   does. Their `args` map is `str -> str | bool`: bools are coerced to `"true"` / `"false"`,
-  absent = false (unless a row default pins it).
+  absent = false (unless a row default pins it). `lock_timeout_ms` here and on
+  `verb(name, args, *, lock_timeout_ms=None, **kwargs)` and `read_session(*, lock_timeout_ms=None)`
+  is a lock wait for that call only ([Lock waits](#lock-waits-on-an-edn-store)).
 - The handle re-resolves namespace and app per call, so `init` / `app_bind` on an open handle take
   effect on the next call.
 - **Store and app administration** on the handle: `app_import`, `app_export`, `app_list`,
@@ -98,7 +100,7 @@ raise `pim.PimError(code, message)`.
 - **Module functions** that open the store themselves: `status()`, `prime(...)`,
   `graph_export(file_dsn, ...)`, `graph_import(file_dsn, ...)` and `graph_fork(file_dsn, ...)`,
   with the CLI's global options as keywords (`store`, `namespace`, `app`, `replica`, `raw`,
-  `sidecar_log`, `compress_on_close`, `actor`, `cwd`). A `ladybug:` store starts the bundled
+  `sidecar_log`, `compress_on_close`, `lock_timeout_ms`, `actor`, `cwd`). A `ladybug:` store starts the bundled
   owner as `Pim` does. As in the CLI, `sidecar_log` changes only `graph_import` and `graph_fork`
   into an `edn:` store (the new store records `:log :sidecar`), and `compress_on_close`
   compresses the selected `edn:` store after a successful call. `status` and `prime`
@@ -115,6 +117,33 @@ raise `pim.PimError(code, message)`.
   `head` is `{"sequence", "id"}`, as in `last_command()`. It writes nothing and, like every call,
   clears `last_command()`.
 - CLI-only, no method: the `owner` subcommands.
+
+### Lock waits on an `edn:` store
+
+An `edn:` store is guarded by a file lock. A call that finds it held by another process waits, then raises `PimError` with code `db_busy`. The wait applies to the whole call: a writing app command opens the store once to read its row and again to write, and both opens, plus the compression of `compress_on_close`, share one wait. An open that starts with no time left makes one attempt. Two cases fall outside it: after a gate command's child process ends, the handle may wait the full wait again to take the lock back, because the child's run time is not lock waiting; and compress-on-close gets what is left of the wait, at least one attempt, and stays a warning if it fails. No test exercises either case.
+
+The wait in force for a call is, in order:
+
+1. the keyword `lock_timeout_ms` of `run`, `builtin`, `verb` or `read_session`, for that call only;
+2. `lock_timeout_ms` of `Pim(...)`, or of a module function (`prime`, `graph_export`, `graph_import`, `graph_fork`);
+3. the `PIM_EDN_LOCK_TIMEOUT_MS` environment variable, read at each call;
+4. 10 seconds.
+
+Values are whole milliseconds as an `int`; 0 means one attempt. A negative value, a `float`, a `bool` or a string raises `PimError("invalid_args")`. The environment variable is read only when no option sets the wait, so an invalid value of it is `invalid_args` only then. A per-call bound does not change the handle's wait for later calls. `verb` takes `lock_timeout_ms` out before it merges the other keywords into the verb's arguments; no verb has an argument of that name. The convenience verb methods (`node_list`, `graph_mount`, ...) and the process helpers take no per-call bound and use the handle's wait: on them every keyword is still a verb argument, so `pim.node_list(lock_timeout_ms=200)` is `invalid_args`, as before. On a store other than `edn:` the option is accepted and has no effect. The `lock-timeout-ms` argument of a document operation (`doc`, `doc_set`, ...) is a different wait: the instance-file lock of a document, which fails with `lock_unavailable`.
+
+When the wait runs out, the `PimError` has `exit_code` 5 and `details` `{"waited_ms": N, "lock_timeout_ms": M}`: the milliseconds this call actually waited, summed over its opens, and the wait in force. The message states the time waited. Every other `db_busy`, for example a busy owner, has empty details. The type is `pim.ErrorDetailsLockWait`.
+
+```python
+from pim import Pim, PimError
+
+client = Pim("edn:work.edn", "work", create=True, lock_timeout_ms=2000)
+try:
+    client.verb("node_list", lock_timeout_ms=200)   # this call waits at most 200 ms
+except PimError as e:
+    if e.code == "db_busy" and "waited_ms" in e.details:
+        print(e.details["waited_ms"], e.details["lock_timeout_ms"])
+client.node_list()                                  # back to the handle's 2000 ms
+```
 
 ## Gate commands
 
@@ -275,7 +304,7 @@ keeps returning the pydantic models `ApplyReport` and `Node`.
 discriminator key, then cast:
 `ErrorDetailsContract` (`contract_code`), `ErrorDetailsGateCommandRefused`
 (`reason == "gate_command_refused"`), `ErrorDetailsCommandOutcome` (`command_status`),
-`ErrorDetailsNotCurrent` (`journal_head`) or `ErrorDetailsEmpty`.
+`ErrorDetailsNotCurrent` (`journal_head`), `ErrorDetailsLockWait` (`waited_ms`) or `ErrorDetailsEmpty`.
 
 ```python
 from typing import cast

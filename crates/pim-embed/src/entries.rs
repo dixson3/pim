@@ -25,7 +25,7 @@ use crate::verbs::{Outcome, Pim, absolutize, attach_bundled_owner, no_args};
 
 /// The CLI's global options a module function takes, by flag name:
 /// `{store?, namespace?, app?, replica?, raw?, sidecar-log?,
-/// compress-on-close?, actor?, cwd?}`. `cwd` (default: the process's
+/// compress-on-close?, lock-timeout-ms?, actor?, cwd?}`. `cwd` (default: the process's
 /// current directory) is where the store is discovered and relative paths
 /// resolve. Unknown keys are `invalid_args`.
 ///
@@ -45,6 +45,10 @@ pub struct GlobalOpts {
     pub sidecar_log: bool,
     #[serde(rename = "compress-on-close")]
     pub compress_on_close: bool,
+    /// The lock wait of an `edn:` store in whole milliseconds, for all of
+    /// the call's acquisitions together (see [`crate::OpenOpts::lock_timeout_ms`]).
+    #[serde(rename = "lock-timeout-ms")]
+    pub lock_timeout_ms: Option<u64>,
     pub actor: Option<String>,
     pub cwd: Option<PathBuf>,
 }
@@ -72,6 +76,7 @@ pub fn global_args(opts: Value) -> Result<(GlobalArgs, PathBuf)> {
         raw: o.raw,
         sidecar_log: o.sidecar_log,
         compress_on_close: o.compress_on_close,
+        lock_timeout_ms: o.lock_timeout_ms,
         actor: o.actor,
         // prime and the graph functions never resolve a gate: keep the Refuse default.
         ..GlobalArgs::default()
@@ -89,6 +94,8 @@ pub fn global_args(opts: Value) -> Result<(GlobalArgs, PathBuf)> {
 /// error; the result stands. The typed functions ([`crate::prime`] and the
 /// graph functions) leave this to their front end, as the CLI does.
 fn compress_after(global: &GlobalArgs, cwd: &Path, result: Result<Outcome>) -> Result<Outcome> {
+    // Joins the budget of the function the result came from.
+    let _budget = pim_app::edn::LockBudget::enter(None);
     if result.is_ok()
         && global.compress_on_close
         && let Err(e) = crate::front::compress_on_close(global, cwd)
@@ -104,6 +111,7 @@ fn compress_after(global: &GlobalArgs, cwd: &Path, result: Result<Outcome>) -> R
 pub fn prime_value(args: Value, opts: Value, version: &'static str) -> Result<Outcome> {
     let args: PrimeArgs = from_value(args)?;
     let (global, cwd) = global_args(opts)?;
+    let _budget = pim_app::edn::LockBudget::enter(None);
     compress_after(&global, &cwd, crate::prime(&args, &global, &cwd, version))
 }
 
@@ -111,6 +119,7 @@ pub fn prime_value(args: Value, opts: Value, version: &'static str) -> Result<Ou
 /// to the new EDN file `file_dsn` (a `file:` DSN, relative to `opts.cwd`).
 pub fn graph_export_value(file_dsn: &str, opts: Value) -> Result<Outcome> {
     let (global, cwd) = global_args(opts)?;
+    let _budget = pim_app::edn::LockBudget::enter(None);
     compress_after(&global, &cwd, crate::graph_export(&global, &cwd, file_dsn))
 }
 
@@ -118,6 +127,7 @@ pub fn graph_export_value(file_dsn: &str, opts: Value) -> Result<Outcome> {
 /// `file_dsn` to the store `opts` selects, keeping its identity.
 pub fn graph_import_value(file_dsn: &str, opts: Value) -> Result<Outcome> {
     let (global, cwd) = global_args(opts)?;
+    let _budget = pim_app::edn::LockBudget::enter(None);
     compress_after(&global, &cwd, crate::graph_import(&global, &cwd, file_dsn))
 }
 
@@ -125,6 +135,7 @@ pub fn graph_import_value(file_dsn: &str, opts: Value) -> Result<Outcome> {
 /// `opts` selects under a fresh store identity.
 pub fn graph_fork_value(file_dsn: &str, opts: Value) -> Result<Outcome> {
     let (global, cwd) = global_args(opts)?;
+    let _budget = pim_app::edn::LockBudget::enter(None);
     compress_after(&global, &cwd, crate::graph_fork(&global, &cwd, file_dsn))
 }
 

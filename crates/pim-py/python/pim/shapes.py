@@ -42,6 +42,7 @@ __all__ = [
     "ErrorDetailsGateCommandRefused",
     "ErrorDetailsCommandOutcome",
     "ErrorDetailsNotCurrent",
+    "ErrorDetailsLockWait",
     "ErrorDetailsEmpty",
     "ErrorDetails",
     "ErrorPython",
@@ -354,6 +355,16 @@ class ErrorDetailsNotCurrent(TypedDict):
     applied_head: int
 
 
+class ErrorDetailsLockWait(TypedDict):
+    """Details of a `db_busy` from the lock wait of an `edn:` store (`Error::LockWait`):
+    `waited_ms` is the time the call waited for the store's locks, summed over its acquisitions,
+    and `lock_timeout_ms` the wait in force. Built by crates/pim-app/src/envelope.rs
+    `error_details`. Every other `db_busy` has no details.
+    """
+    waited_ms: int
+    lock_timeout_ms: int
+
+
 class ErrorDetailsEmpty(TypedDict):
     """Details of an error that carries none (the `_` arm of crates/pim-app/src/envelope.rs
     `error_details`).
@@ -364,9 +375,9 @@ class ErrorDetailsEmpty(TypedDict):
 # errors. Open map by design: `contract_code` is merged into the details of the error it tags,
 # and document errors add their own keys. Its named variants are listed in `x-variants`. Named
 # variants: `ErrorDetailsContract`, `ErrorDetailsGateCommandRefused`,
-# `ErrorDetailsCommandOutcome`, `ErrorDetailsNotCurrent`, `ErrorDetailsEmpty`. A key check does
-# not narrow this type to a variant: check the variant's discriminator key, then cast, for
-# example `cast(ErrorDetailsContract, value)`.
+# `ErrorDetailsCommandOutcome`, `ErrorDetailsNotCurrent`, `ErrorDetailsLockWait`,
+# `ErrorDetailsEmpty`. A key check does not narrow this type to a variant: check the variant's
+# discriminator key, then cast, for example `cast(ErrorDetailsContract, value)`.
 ErrorDetails = dict[str, Any]
 
 
@@ -488,6 +499,7 @@ for _shape in (
     ErrorDetailsGateCommandRefused,
     ErrorDetailsCommandOutcome,
     ErrorDetailsNotCurrent,
+    ErrorDetailsLockWait,
     ErrorDetailsEmpty,
     ErrorPython,
     StoreIdentityEdn,

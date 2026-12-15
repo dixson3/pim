@@ -1,0 +1,149 @@
+{
+ "notes": [
+  {
+   "id": "g1-r2-red-team-1",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "budget",
+   "text": "The plan does not state that PIM_EDN_LOCK_TIMEOUT_MS is still read at each call on an already open handle, and no existing or required test shows it. Today the variable is read at each open (crates/pim-app/src/store.rs:1018, inside open_uri_with, which an edn: handle calls per call from crates/pim-embed/src/verbs.rs:558), and issue #74 says the external tool sets the variable around every call. Existing tests set the variable before the handle is opened (crates/pim-py/tests/test_edn.py:33,171; crates/pim-embed/tests/open_modes.rs:104), and test (f) can be written with a new handle per case. An implementation that resolved the value at Pim::open would pass every check and change that consumer's waits. The literal reading of (1) ('every place that calls lock_timeout_from_env() today takes the wait from this precedence') keeps it per call, so this is a note. Suggested addition to (5)(f): a handle opened without the option honours a value of the variable set after the handle was opened."
+  },
+  {
+   "id": "g1-r2-red-team-2",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "cli",
+   "text": "The plan calls the instance-file lock error `lock_unavailable`. That is the document code; the envelope code is `db_busy` with exit code 5 (crates/pim-app/src/document/surface.rs:32; crates/pim-cli/tests/ladybug_cli.rs:625-626 asserts code `db_busy` and details.document_code `lock_unavailable`). The `pim doc` test in (4) should assert details.document_code. The same WriteArgs value also bounds the frozen store's owner-protocol lock (crates/pim-app/src/doccmd.rs:483-530), which 'keeps its existing meaning' covers. Consequence for the bindings and record tasks: `db_busy` then has two details shapes, {waited_ms, lock_timeout_ms} for an EDN store lock and {document_code, diagnostics} for a document lock; the READMEs and ADR 0021 should say which is which."
+  },
+  {
+   "id": "g1-r2-red-team-3",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "cli",
+   "text": "The prescan (crates/pim-cli/src/appcli.rs:25) runs for every invocation, so a prescan that refuses an unparsable --lock-timeout-ms also intercepts `pim doc set F a --lock-timeout-ms abc`, which clap reports today. Code and exit status stay invalid_args and 2 and no CLI test pins that message, so nothing fails; to keep (2) 'behaves as before' exactly, refuse in the prescan only when the subcommand is not a generic verb, and leave generic verbs to clap. Two facts for the executor: prescan is infallible today and its unit test at appcli.rs:194-209 destructures the tuple; and the third pim-embed call (front::compress_on_close) is made only with --compress-on-close (crates/pim-cli/src/main.rs:314-316, 260-271), from emit(), so the budget has to live from before app_commands (main.rs:326-329) until emit returns."
+  },
+  {
+   "id": "g1-r2-red-team-4",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "cli",
+   "text": "Confirmed in the locked clap_builder 4.6.7: _propagate_global_args skips a global whose id the subcommand already defines (builder/command.rs:4754-4769) and fill_in_global_values copies the matched value by id up and down the subcommand chain (parser/arg_matcher.rs), so WriteArgs, Edit and Freeze can stay and `pim --lock-timeout-ms N doc set ...` bounds the instance-file lock. Side effect to state in the result: `pim doc set ... --lock-timeout-ms N` also fills GlobalArgs.lock_timeout_ms; it has no effect because no `pim doc` subcommand opens an edn: store. The test parsers that flatten GlobalArgs beside DocArgs (crates/pim-embed/tests/doc_facade.rs:26, front.rs:290, typed_entries.rs:32) gain the global flag in this task; the task's `cargo test -p pim-embed` covers them. For `pim doc set --help` the diff in (5) is empty, which satisfies 'the only differences'."
+  },
+  {
+   "id": "g1-r2-red-team-5",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "budget",
+   "text": "Timing margins. Test (c) has about 700 ms of slack in process (expected 1500 ms, limit 2200 ms). The CLI shared-budget test separates the two cases only while the child process starts within about 1000 ms of the test taking the lock (shared budget ends at about 2500 ms plus start time, limit 3500 ms; if the child starts after the holder converts at 1500 ms the writer waits a full 2500 ms and a correct implementation fails the test). Both are constructible: a second descriptor in the same process conflicts under flock, and crates/pim-cli/tests/edn_cli.rs:568-573 already holds the lock that way. With other builds on the host, rerun a failure of these tests alone before treating it as a defect; the task text names that rule for timeouts only."
+  },
+  {
+   "id": "g1-r2-red-team-6",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "budget",
+   "text": "Two implementation facts the acceptance leaves to the worker. (a) EdnJournal stores the open's timeout (crates/pim-app/src/edn.rs:269, 605) and with_child_access reuses it (edn.rs:409); once an open receives what is left of a budget through the unchanged edn::open(Duration) signature, that field must still hold the configured wait, or the stated exception ('up to the full configured wait again') and details.lock_timeout_ms report the remainder instead. (b) Tests (b) to (e) and (g) to (i) share one test binary and each must have the variable removed; std::env::remove_var is unsafe in edition 2024 and the suite runs with two threads, so remove it once (for example behind std::sync::Once) before any store is opened, as open_modes.rs:104 does for its single test. Also: resolve the wait only on the edn: arm, as today (store.rs:1012-1020), so an invalid value of the variable does not start failing calls on ladybug stores."
+  },
+  {
+   "id": "g1-r2-red-team-7",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "bindings",
+   "text": "Two Python methods that forward keywords to verb sit outside the block of convenience methods at crates/pim-py/python/pim/__init__.py:661-710: graph_mount (line 837) and graph_mounts (line 971). They need the same private helper, or `pim.graph_mount(lock_timeout_ms=5)` becomes a per-call bound while the README says the convenience methods take none. The process helpers call self.run and self.verb without forwarding keywords (lines 774-967) and need no change. The module function doc() already accepts lock_timeout_ms as a document argument for the instance-file lock and takes DocOpts, not GlobalOpts (crates/pim-embed/src/doc.rs:101, 394-401), so (3) does not apply to it; the READMEs should say that this keyword on doc() is the document lock. A db_busy tagged with a contract code carries contract_code beside the two numbers (crates/pim-app/src/envelope.rs:149-155); the Contract variant is first in x-variants (docs/contract/data.schema.json:2382-2388), so placing the new closed variant anywhere after it and before the empty variant is correct."
+  },
+  {
+   "id": "g1-r2-red-team-8",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "plan",
+   "text": "Size and failure triage. The first task is the largest: a new error case in pim-core, the budget through four pim-app files, a per-call mechanism in pim-embed, nine test groups, a cold build and seven verification commands; it fits one session only if the mechanism is chosen early. The last task runs the whole verification list twice (workspace tests at two threads, both binding builds, the parity script) and repeats the two-commit pin up to twice. Issue #69 records that many_client_processes_share_one_owner_with_their_own_identities fails when run alone on macOS; only the last task has the procedure for that (compare at the merge base in a detached worktree). The first three tasks say only 'rerun a timed-out test alone', and `cargo test -p pim-app` and `-p pim-cli` include owner-backed suites; an executor that meets a failure that persists alone should apply the last task's comparison and report it as pre-existing with both outputs. The second task changes pim-embed but does not run its feature-off tests or feature-off clippy; the last task's list does."
+  },
+  {
+   "id": "g1-r2-red-team-9",
+   "role": "red-team",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "record",
+   "text": "The search pattern in the acceptance (`PIM_EDN_LOCK_TIMEOUT_MS`, `lock-timeout`, `lock_timeout`) finds only text that already mentions the wait. Lists of the global options that do not mention it are missed: the front-end table in crates/pim-embed/src/front.rs:13, the GlobalOpts comment in crates/pim-embed/src/entries.rs:27-29, the Python docstring at crates/pim-py/python/pim/__init__.py:322 and any README list of open options. Add a search for `compress-on-close` and `compress_on_close` over the same paths to find them. The pin check is not run by any cargo, pytest or npm test (only scripts/build-overview.py and docs/overview/README.md refer to it), so the expected `--check` failure between the first task and the re-pin does not fail an earlier task's suite."
+  },
+  {
+   "id": "g1-r2-review-1",
+   "role": "review",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "budget",
+   "text": "The budget has to reach a free function, not only the handle. `front::compress_on_close(&GlobalArgs, &Path)` (crates/pim-embed/src/front.rs:129) is called by the CLI with a clone of the prescanned globals (crates/pim-cli/src/main.rs:314-316, 267), by `Pim::compress_after_success` (crates/pim-embed/src/verbs.rs:595-603) and by `compress_after` for the module functions (crates/pim-embed/src/entries.rs:91-99). `Pim::app_commands` also opens through the locator (`resolve_commands_typed(&self.locator, &self.cwd)`, verbs.rs:761-768). A mechanism that only overrides a value on the `Pim` handle covers `app_commands` and `run` but not compress-on-close; a scope guard or a budget carried by the locator covers all three. Acceptance (3) names all three calls but its test spans only two, so choose the mechanism with the third in mind. No change to the plan text is required."
+  },
+  {
+   "id": "g1-r2-review-2",
+   "role": "review",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "budget",
+   "text": "The re-acquire in `with_child_access` reads `journal.timeout` (crates/pim-app/src/edn.rs:409), which is the `timeout` argument stored at open (edn.rs:269, 605). If the writing open is handed the remaining budget as its `timeout`, the re-acquire silently waits only the remainder and `lock_timeout_ms` in the details reports the remainder instead of the wait in force. Store the configured wait separately from the remaining budget. Acceptance (2) states this exception but no test in (5) exercises it; a test with a gate runner (`OpenOpts::gate_runner`) that holds the lock briefly would show it."
+  },
+  {
+   "id": "g1-r2-review-3",
+   "role": "review",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "budget",
+   "text": "Store identity is the handle method `Pim::store_identity` (crates/pim-embed/src/verbs.rs:662), not a module function: for `edn:` it calls `pim_app::graph::store_identity(&self.uri, None)` (verbs.rs:666), which reaches `capture_committed` at crates/pim-app/src/graph.rs:297. Read acceptance (2) and test (5)(g) as the handle's value applying to that method; no per-call bound is required for it by (3). Verified otherwise: the eight callers of `lock_timeout_from_env()` are exactly the ones listed (store.rs:1018; graph.rs:297, 352, 411, 520; compress.rs:74, 109; pim-embed verbs.rs:375), the four non-test `lock()` call sites are edn.rs:409, 546, 670 and 903, the only exhaustive `OpenOpts` and `StoreLocator` literals outside pim-app and pim-embed are crates/pim-node/src/binding.rs:138 and crates/pim-regression/src/adapter.rs:98, and the only exhaustive matches on `pim_core::Error` are in crates/pim-core/src/error.rs (crates/pim-owner/src/wire.rs:375-383 has a wildcard arm), so a new variant compiles everywhere."
+  },
+  {
+   "id": "g1-r2-review-4",
+   "role": "review",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "cli",
+   "text": "On the CLI envelope the instance-file lock timeout has code `db_busy`, with `lock_unavailable` in `details.document_code` (crates/pim-app/src/document/surface.rs:32; asserted at crates/pim-cli/tests/ladybug_cli.rs:625-626). The `pim doc` test in acceptance (4) should assert `error.code == \"db_busy\"` and `details.document_code == \"lock_unavailable\"`, and that this `db_busy` carries no `waited_ms`: it is one of the other `db_busy` producers the first task leaves unchanged."
+  },
+  {
+   "id": "g1-r2-review-5",
+   "role": "review",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "cli",
+   "text": "`prescan` returns `(GlobalArgs, Option<String>)` (crates/pim-cli/src/appcli.rs:25) and has no way to report an unparsable value, and its value match ends in `_ => g.replica = value` (appcli.rs:47-52), so a new entry in `VALUE_GLOBALS` (appcli.rs:21) needs its own arm or it is stored as the replica. Changing the return type means editing the call sites of the unit tests in appcli.rs, not their assertions. For a generic command the handle is built from the clap-parsed `cli.global` (main.rs:385-391) while compress-on-close uses the prescanned clone (main.rs:314-316): both must carry the flag and share the budget."
+  },
+  {
+   "id": "g1-r2-review-6",
+   "role": "review",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "cli",
+   "text": "The expected clap behavior holds in the pinned clap_builder 4.6.7 (Cargo.lock): `_propagate_global_args` skips a subcommand that already has the id (src/builder/command.rs:4754-4762) and `fill_in_global_values` writes the matched value by id at every level (src/parser/arg_matcher.rs:53-91); a second id with the same long name fails the debug assertion at src/builder/debug_asserts.rs:111. So `pim --lock-timeout-ms N doc set ...` bounds the instance-file lock, and `pim doc set ... --lock-timeout-ms N` also sets `cli.global.lock_timeout_ms`. That is harmless: `pim doc` takes only the actor and replica from the globals (crates/pim-app/src/doccmd.rs:491-498, 550) and opens no `edn:` store. `doc_command()` in crates/pim-embed/src/doc.rs:176-180 is built from `DocArgs` alone, so JSON `lock-timeout-ms` keeps decoding through `WriteArgs`, `Edit` and `Freeze`. The test command lines in crates/pim-embed/tests (doc_facade.rs:26, front.rs:290, typed_entries.rs:32, open_modes.rs:22) and crates/pim-cli/tests/embed_store_ops.rs:54 flatten `GlobalArgs` and gain the flag too."
+  },
+  {
+   "id": "g1-r2-review-7",
+   "role": "review",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "bindings",
+   "text": "Node: `From<OpenOptions> for OpenOpts` is infallible (crates/pim-node/src/binding.rs:136-152), so refusing a negative or fractional `lockTimeoutMs` needs a fallible step in `Pim::open` (binding.rs:168-180); `Opts::new(method, opts, allowed)` (binding.rs:763) is the existing pattern for an options object that refuses unknown keys. Python: `test_every_result_type_is_exported` (crates/pim-py/tests/test_result_types.py:96-100) requires the new generated details type in `pim.__all__`, and `test_argument_valued_methods_end_with_the_untyped_fallback` (test_result_types.py:78-86) reads the first annotation of the last overload, so `name` and `id` stay the first parameters. Both READMEs already document `lock-timeout-ms` on document operations as the instance-file lock (crates/pim-py/README.md:208-234, crates/pim-node/README.md:227-253): keep the two waits distinct in the new text. Confirmed: no generic verb has an argument named `lock-timeout-ms`, the low-level store opens `edn:` in create mode and holds the exclusive lock until `close()` (crates/pim-embed/src/lib.rs:146-173), and no existing binding test asserts the details of a `db_busy`."
+  },
+  {
+   "id": "g1-r2-review-8",
+   "role": "review",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "record",
+   "text": "A gate child command is a separate process started with the shell; it takes its lock wait from its own environment, not from the parent's flag, handle option or per-call bound. ADR 0021 should say so or stay silent, since no test in this plan shows otherwise. All files, scripts and flags the task names exist (docs/overview/baseline.json `revision`, scripts/build-overview.py `--check`, `--check-issues`, `--record-issues`, scripts/binding-parity.sh, crates/pim-py/scripts/check_types.py)."
+  },
+  {
+   "id": "g1-r2-review-9",
+   "role": "review",
+   "round": 2,
+   "severity": "nonblocking",
+   "subject": "plan",
+   "text": "Dependencies are a chain (budget, cli, bindings, record), acyclic and complete, and the four tasks cover every point of issue #74. The checkout has no `target` directory and no crates/pim-node/node_modules, so the first cargo command is a cold build and the bindings task needs network access for `npm ci`; `~/.cache/pim-lbug-prebuilt` is populated. No existing test asserts the old EDN `db_busy` message text, and docs/contract/parity.expected.json does not contain the primer's option list, so neither is affected."
+  }
+ ],
+ "subject": "d166b292e6fbf94fb7968a12c1ebb421f6ea177e7579f483633f91f42bb613bb"
+}

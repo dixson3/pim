@@ -458,7 +458,12 @@ fn live<R: GraphRead + ?Sized>(store: &R, id: &NodeId) -> Result<Option<Node>> {
 fn is_storage_error(e: &Error) -> bool {
     matches!(
         e,
-        Error::Internal(_) | Error::DbBusy(_) | Error::Io(_) | Error::Git { .. } | Error::Wal(_)
+        Error::Internal(_)
+            | Error::DbBusy(_)
+            | Error::LockWait { .. }
+            | Error::Io(_)
+            | Error::Git { .. }
+            | Error::Wal(_)
     )
 }
 

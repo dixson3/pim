@@ -110,6 +110,12 @@ const GLOBAL_OPTIONS: &[(&str, &str)] = &[
         "--compress-on-close",
         "edn: stores only: after the command succeeds, compress the store to its current state",
     ),
+    (
+        "--lock-timeout-ms <MS>",
+        "the longest the command waits for locks in total, in milliseconds: the edn: store lock \
+         (default $PIM_EDN_LOCK_TIMEOUT_MS, else 10000) and, on a pim doc subcommand that takes \
+         the flag, the instance-file lock; accepted with no effect anywhere else",
+    ),
 ];
 
 const RESOLUTION_STORE: &[&str] = &[
@@ -394,6 +400,8 @@ pub fn run(
     cwd: &Path,
     version: &'static str,
 ) -> Result<(Value, String)> {
+    // One lock-wait budget for every open the primer makes.
+    let _budget = crate::edn::LockBudget::enter(None);
     let exit_codes = [
         ("ok", 0),
         ("invalid_args", 2),

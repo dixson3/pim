@@ -9,7 +9,7 @@ An orchestrator agent running in Node.js can use `Pim` to find an eligible issue
 | `ladybug:DIR` (high-level `Pim`), or a directory path / `ladybug:DIR` (low-level store) | persistent LadybugDB store, always reached through its **per-store owner** process (private Unix socket, protocol v3). Several handles, processes and the CLI share one owner per store; each handle has its own writer replica and actor; reads are current (owner-coherent). |
 | `ladybug-memory:` (`Pim`), `":memory:"` (low-level) | memory-only LadybugDB store owned by the handle; no owner, no durability. |
 | `offline:PATH` (`Pim`) | read-only inspection of a graph export, live EDN store file or Ladybug store directory. |
-| `edn:PATH` (`Pim`) | Each call opens the file for the duration of the operation. `Pim.open` accepts `sidecarLog` and `compressOnClose`. Use `pim.batch(ops)` for an atomic write and `pim.compress({log: 'inline'})` to compact the store. `lastCommand` stays empty. |
+| `edn:PATH` (`Pim`) | Each call opens the file for the duration of the operation. `Pim.open` accepts `sidecarLog`, `compressOnClose` and `lockTimeoutMs` ([Lock waits](#lock-waits-on-an-edn-store)). Use `pim.batch(ops)` for an atomic write and `pim.compress({log: 'inline'})` to compact the store. `lastCommand` stays empty. |
 
 `Pim.open()` discovers the store from the process working directory. To create a missing store in a particular directory, use `Pim.open(undefined, undefined, { cwd, create: true })`. An empty store string also requests discovery.
 
@@ -44,7 +44,7 @@ are refused (`package.py` exit 3; npm `EBADPLATFORM`; wheel platform tag).
 ```js
 const { Pim } = require("@dixson3/pim-node");
 const pim = Pim.open("ladybug:/tmp/pim-store", "work", { actor: "me", create: true });
-// opts: {actor?, raw?, cwd?, replica?, create?}; store "" = discover from cwd;
+// opts: {actor?, raw?, cwd?, replica?, create?, lockTimeoutMs?}; store "" = discover from cwd;
 // also "ladybug-memory:", "edn:PATH", "offline:PATH"
 pim.init("/tmp", "issue");                                    // writes /tmp/.pim/pim.json
 // For a local EDN app definition, use pim.init("/tmp", "file:apps/my%20issue.edn").
@@ -64,12 +64,13 @@ Every method returns the `data` object `pim --json` prints for the same call, an
   whose keys are the CLI long names (`prop-str`, `to-namespace`, `add-label`) or the positional's
   id (`id`, `from`, `node`); repeatable flags are arrays, switches are **JSON booleans**, unknown
   keys are `[invalid_args]`.
-- **`run(command, args?, by?)`** runs the bound app's `[[commands]]` row `command` (template or
-  builtin row). **`builtin(id, args?)`** runs `readiness`, `gate.resolve` or `gate.show`
+- **`run(command, args?, by?, opts?)`** runs the bound app's `[[commands]]` row `command` (template or
+  builtin row). **`builtin(id, args?, opts?)`** runs `readiness`, `gate.resolve` or `gate.show`
   honouring the bound spec's enablement and row `defaults`; disabled or unbound throws
   `[invalid_args]`, as the CLI does. Their `args` is `Record<string, string | boolean>`:
   booleans are coerced to `"true"` / `"false"`, absent = false (unless a row default pins it).
-- **`verb(name, args?)`** runs any generic verb by its snake_case name (`node_create`,
+  `opts` is `{ lockTimeoutMs? }`, a lock wait for that call only ([Lock waits](#lock-waits-on-an-edn-store)).
+- **`verb(name, args?, opts?)`** runs any generic verb by its snake_case name (`node_create`,
   `graph_mount`, ...); an unknown name is `[invalid_args]`. **`graphMount({ file, as?, by? })`**
   and **`graphMounts({ in? })`** mount a `:definition` document and list mounts. `namespace` is
   the namespace the handle was opened on, or `null`.
@@ -97,7 +98,7 @@ Every method returns the `data` object `pim --json` prints for the same call, an
 - **Module functions** that open the store themselves: `status()`, `prime(opts?)`,
   `graphExport(fileDsn, opts?)`, `graphImport(fileDsn, opts?)` and `graphFork(fileDsn, opts?)`.
   `opts` is the CLI's global options by flag name plus `cwd`:
-  `{ store?, namespace?, app?, replica?, raw?, 'sidecar-log'?, 'compress-on-close'?, actor?, cwd? }`;
+  `{ store?, namespace?, app?, replica?, raw?, 'sidecar-log'?, 'compress-on-close'?, 'lock-timeout-ms'?, actor?, cwd? }`;
   a `ladybug:` store starts the bundled owner as `Pim.open` does. As in the CLI, `'sidecar-log'`
   changes only `graphImport` and `graphFork` into an `edn:` store (the new store records
   `:log :sidecar`), and `'compress-on-close'` compresses the selected `edn:` store after a
@@ -112,6 +113,31 @@ Every method returns the `data` object `pim --json` prints for the same call, an
 - Two differences from Python remain. `runOutcome(run)` returns `null` when the run has no
   outcome, where Python `run_outcome` raises `KeyError`. `appList()`, `namespaceList()` and
   `status()` ignore extra arguments, where Python raises `TypeError`.
+
+### Lock waits on an `edn:` store
+
+An `edn:` store is guarded by a file lock. A call that finds it held by another process waits, then fails with `db_busy`. The wait applies to the whole call: a writing app command opens the store once to read its row and again to write, and both opens, plus the compression of `compressOnClose`, share one wait. An open that starts with no time left makes one attempt. Two cases fall outside it: after a gate command's child process ends, the handle may wait the full wait again to take the lock back, because the child's run time is not lock waiting; and compress-on-close gets what is left of the wait, at least one attempt, and stays a warning if it fails. No test exercises either case.
+
+The wait in force for a call is, in order:
+
+1. `opts.lockTimeoutMs` on `run`, `builtin`, `verb` or `readSession`, for that call only;
+2. `lockTimeoutMs` in the `Pim.open` options, or `'lock-timeout-ms'` in a module function's options;
+3. the `PIM_EDN_LOCK_TIMEOUT_MS` environment variable, read at each call;
+4. 10 seconds.
+
+Values are whole milliseconds; 0 means one attempt. A negative or fractional value throws `[invalid_args]`, and so does an unknown key in `opts`. The environment variable is read only when no option sets the wait, so an invalid value of it is `[invalid_args]` only then. A per-call bound does not change the handle's wait for later calls. The generic verb methods (`nodeList`, `graphMount`, ...) and the process helpers take no per-call bound; they use the handle's wait. On a store other than `edn:` the options are accepted and have no effect. The `lock-timeout-ms` argument of a `doc` operation is a different wait: the instance-file lock of a document, which fails with `lock_unavailable`.
+
+When the wait runs out, `lastError()` (or the thrown error of a module function) has `code: 'db_busy'`, `exitCode: 5`, and `details: { waited_ms, lock_timeout_ms }`: the milliseconds this call actually waited, summed over its opens, and the wait in force. The message states the time waited. Every other `db_busy`, for example a busy owner, has no details. The details type is `ErrorDetailsLockWait`, a closed variant of `ErrorDetails` selected by the key `waited_ms`; check the key, then cast through `unknown`.
+
+```js
+const pim = Pim.open("edn:work.edn", "work", { lockTimeoutMs: 2000 });
+try {
+  pim.verb("node_list", {}, { lockTimeoutMs: 200 }); // this call waits at most 200 ms
+} catch (e) {
+  const { code, details } = pim.lastError();      // "db_busy", { waited_ms: 201, lock_timeout_ms: 200 }
+}
+pim.nodeList();                                      // back to the handle's 2000 ms
+```
 
 ## Result types
 
