@@ -14,7 +14,7 @@ An external executor claims work, performs its side effect and reports the outco
 
 | CLI command | Node | Python |
 | :-- | :-- | :-- |
-| the global options `--store`, `--namespace`, `--replica`, `--raw`, `--sidecar-log`, `--compress-on-close`; the CLI executes gate commands | `Pim.open(store?, namespace?, {actor, raw, cwd, replica, create, sidecarLog, compressOnClose, gateCommands})` | `Pim(store, namespace, *, actor, raw, cwd, replica, create, sidecar_log, compress_on_close, gate_commands)` |
+| the global options `--store`, `--namespace`, `--replica`, `--raw`, `--sidecar-log`, `--compress-on-close`, `--lock-timeout-ms`; the CLI executes gate commands | `Pim.open(store?, namespace?, {actor, raw, cwd, replica, create, sidecarLog, compressOnClose, gateCommands, lockTimeoutMs})` | `Pim(store, namespace, *, actor, raw, cwd, replica, create, sidecar_log, compress_on_close, gate_commands, lock_timeout_ms)` |
 | `status` | `status()` | `status()` |
 | `capabilities` | `capabilities(args?)` | `capabilities(require_contract=, require=)` |
 | `prime` | `prime(opts?)` | `prime(store=, ...)` |
@@ -32,14 +32,14 @@ An external executor claims work, performs its side effect and reports the outco
 | `graph export`, `graph import`, `graph import --fork` | `graphExport`, `graphImport`, `graphFork` | `graph_export`, `graph_import`, `graph_fork` |
 | `graph mount`, `graph mounts` | `graphMount`, `graphMounts` | `graph_mount`, `graph_mounts` |
 | `doc OP` | `doc(op, args?, opts?)` | `doc(op, args=None, /, *, actor, replica, cwd, **kwargs)` |
-| a bound app's commands (`create`, `claim`, `run ...`) | `run(command, args?, by?)` | `run(command, args, by)` |
-| a builtin an app enables (`readiness`, `gate.resolve`, ...) | `builtin(id, args?)` | `builtin(id, args)` |
+| a bound app's commands (`create`, `claim`, `run ...`) | `run(command, args?, by?, opts?)` | `run(command, args, by, *, lock_timeout_ms)` |
+| a builtin an app enables (`readiness`, `gate.resolve`, ...) | `builtin(id, args?, opts?)` | `builtin(id, args, *, lock_timeout_ms)` |
 | `run complete` / `run fail` with `--attempt` | `runComplete`, `runFail` | `run_complete`, `run_fail` |
 | `run invoke`, `invocations`, `caller` | `invoke`, `invocations`, `invocationCaller` | `invoke`, `invocations`, `invocation_caller` |
 | `run repeat`, `rounds` | `repeat`, `rounds` | `repeat`, `rounds` |
 | `run show` (its `outcome`), `run cancel` | `runOutcome`, `cancelRun` | `run_outcome`, `cancel_run` |
 
-`status`, `capabilities`, `prime`, `doc` and the three graph export and import functions are module functions that open the store themselves; everything else is a method on the `Pim` handle. `prime` and the graph functions take the CLI's global options `--store`, `--namespace`, `--app`, `--replica`, `--raw`, `--sidecar-log` and `--compress-on-close`, plus `actor` and `cwd`. As in the CLI, `--sidecar-log` changes only an import or fork into an `edn:` store, and `--compress-on-close` compresses the selected `edn:` store after a successful call. `verb(name, args)` runs any generic verb by its snake_case name in both bindings. Arguments use the CLI's names: Node takes one object whose keys are the CLI long names, or for the run helpers the camelCase of the Python keywords. The CLI creates a missing store for `app import`, `namespace create` and `namespace default`; a binding handle has already opened its store, so open it with `create` for a new one.
+`status`, `capabilities`, `prime`, `doc` and the three graph export and import functions are module functions that open the store themselves; everything else is a method on the `Pim` handle. `prime` and the graph functions take the CLI's global options `--store`, `--namespace`, `--app`, `--replica`, `--raw`, `--sidecar-log`, `--compress-on-close` and `--lock-timeout-ms`, plus `actor` and `cwd`. As in the CLI, `--sidecar-log` changes only an import or fork into an `edn:` store, and `--compress-on-close` compresses the selected `edn:` store after a successful call. `verb(name, args)` runs any generic verb by its snake_case name in both bindings. For an `edn:` store, `run`, `builtin`, `verb` and the read session's opener also take a lock wait for that call only (Node `opts.lockTimeoutMs`, Python `lock_timeout_ms=`), and `lockTimeoutMs` / `lock_timeout_ms` on the handle sets it for every call ([lock waits](0021-edn-file-stores.md#amendment-for-the-lock-wait-option-issue-74)). Arguments use the CLI's names: Node takes one object whose keys are the CLI long names, or for the run helpers the camelCase of the Python keywords. The CLI creates a missing store for `app import`, `namespace create` and `namespace default`; a binding handle has already opened its store, so open it with `create` for a new one.
 
 Only the `pim owner` subcommands stay CLI-only. A binding starts the owner executable bundled with it after checking its manifest, digest and identity, and gives its callers no control of that process.
 
@@ -176,7 +176,7 @@ The tests check the types against real output:
 
 - The Python schema test runs every operation in the table on each backend its row names. The read-session rows name `edn:` only, and only read rows name `offline:`. It validates each result against the schema and fails on a key the schema does not list or a missing required key. [Schema test](../../crates/pim-py/tests/test_data_schema.py)
 - The Node test checks the keys of one operation of each family on an `edn:` store, including `lastError()` after a failed call. The receipt and the Ladybug store-identity variant do not occur on `edn:`. The Python test covers them, and both bindings return the same pim-embed value for them. [Node test](../../crates/pim-node/tests/result-types.test.cjs)
-- No test can produce two error-details variants, the typed command outcome (`command_status`) and `not_current` (`journal_head`). Their definitions come from the code that builds them and have not been checked against output. The Ladybug store-identity variant with `backend: "offline"` also comes from the code only. An `offline:` open of a Ladybug authority backup returns it, and the tests open `offline:` only over an EDN store file and a Ladybug store directory.
+- No test can produce two error-details variants, the typed command outcome (`command_status`) and `not_current` (`journal_head`). The lock-wait variant (`waited_ms`, issue #74) is checked against a real `db_busy` the schema test produces. Their definitions come from the code that builds them and have not been checked against output. The Ladybug store-identity variant with `backend: "offline"` also comes from the code only. An `offline:` open of a Ladybug authority backup returns it, and the tests open `offline:` only over an EDN store file and a Ladybug store directory.
 
 The types are for the type checker. Both bindings still return plain JavaScript objects and Python dicts, and nothing validates a result at run time. A Python caller who wants a checked result passes it to pydantic: `pydantic.TypeAdapter(pim.NodeResult).validate_python(result)` refuses a key the schema does not list, at every level, and returns an equal dict. Node offers no validator.
 

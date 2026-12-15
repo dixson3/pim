@@ -116,7 +116,7 @@ Every method returns the `data` object `pim --json` prints for the same call, an
 
 ### Lock waits on an `edn:` store
 
-An `edn:` store is guarded by a file lock. A call that finds it held by another process waits, then fails with `db_busy`. The wait applies to the whole call: a writing app command opens the store once to read its row and again to write, and both opens, plus the compression of `compressOnClose`, share one wait. An open that starts with no time left makes one attempt. Two cases fall outside it: after a gate command's child process ends, the handle may wait the full wait again to take the lock back, because the child's run time is not lock waiting; and compress-on-close gets what is left of the wait, at least one attempt, and stays a warning if it fails.
+An `edn:` store is guarded by a file lock. A call that finds it held by another process waits, then fails with `db_busy`. The wait applies to the whole call: a writing app command opens the store once to read its row and again to write, and both opens, plus the compression of `compressOnClose`, share one wait. An open that starts with no time left makes one attempt. Two cases fall outside it: after a gate command's child process ends, the handle may wait the full wait again to take the lock back, because the child's run time is not lock waiting; and compress-on-close gets what is left of the wait, at least one attempt, and stays a warning if it fails. No test exercises either case.
 
 The wait in force for a call is, in order:
 

@@ -18,13 +18,52 @@ Contract 3 (`compatible: [3]`) selects `edn:<git-common-dir>/pim/store.edn` in G
 
 ## Amendment for committed read sessions (issue #73)
 
-A Python or Node client can open a read-only session on a live `edn:` store. Opening the session waits for any active writer, takes a shared lock on `NAME.edn.lock` and copies the main file and any sidecar together. PIM releases the lock as soon as it has those bytes, before it validates the files, replays the snapshot and retained commands, or answers a query. A writer can therefore append or compress during replay and throughout the session’s lifetime. The usual `PIM_EDN_LOCK_TIMEOUT_MS` wait applies at capture. [EDN capture](../../crates/pim-app/src/edn.rs) · [Client API and examples](0010-client-interfaces.md#amendment-for-committed-edn-read-sessions-issue-73)
+A Python or Node client can open a read-only session on a live `edn:` store. Opening the session waits for any active writer, takes a shared lock on `NAME.edn.lock` and copies the main file and any sidecar together. PIM releases the lock as soon as it has those bytes, before it validates the files, replays the snapshot and retained commands, or answers a query. A writer can therefore append or compress during replay and throughout the session’s lifetime. The capture waits as any call does: up to the bound given to `read_session` or `readSession`, else the handle's option, else `PIM_EDN_LOCK_TIMEOUT_MS`, else 10 seconds ([lock-wait amendment](#amendment-for-the-lock-wait-option-issue-74)). [EDN capture](../../crates/pim-app/src/edn.rs) · [Client API and examples](0010-client-interfaces.md#amendment-for-committed-edn-read-sessions-issue-73)
 
 PIM replays the captured graph once. The cursor’s `store_id`, `head` and `seq` identify the graph used for every query, including a first lookup in another namespace after the files have changed. Compression alone preserves all three fields. A subsequent commit advances the head and sequence for the next session.
 
 In five paired Python trials on a store with 1,024 commands, ten queries across two namespaces returned identical results on both paths. The live path loaded the store 12 times, once for each of two handles and once per query. The session path loaded it twice, once to open the parent handle and once to capture the graph. All ten session queries used that graph. Median time from opening the first handle through the last reply was 351.16 ms for live reads and 56.47 ms for the session path. Opening the session on its parent took a median of 26.79 ms, included in the session path’s total. [Read-session measurements and reproduction](../observation/read-session-measurements.md)
 
 `offline:PATH` reads a live EDN file and its sidecar without taking the writer’s lock. It can see a complete command before the writer has synced it to disk. For a durable view of a live store, use a read session or `graph export`. An exported EDN archive can be inspected offline at the head captured by the export. [Store tutorial](../tutorial/edn-store.md#export-inspect-and-restore)
+
+## Amendment for the lock-wait option (issue #74)
+
+An orchestrator that holds a lease on a task can keep a PIM call from waiting past the lease. It gives the call a lock wait in milliseconds. When another process holds the `edn:` store's lock longer than that, the call stops waiting and fails with `db_busy` (exit code 5), and PIM writes nothing for it. The orchestrator then decides: retry while the lease lasts, or give the task back. The budget counts only the time the call spends waiting for the lock, not the time the command takes once it holds the lock. [Budget](../../crates/pim-app/src/edn.rs) · [Issue #74](https://github.com/dixson3/pim/issues/74)
+
+**Where the wait is set.** The client that makes the call sets it. A controller that drives PIM through Python, for example, could pass the time left on its lease to each call.
+
+| Client | For every call of a handle or command | For one call |
+| :-- | :-- | :-- |
+| CLI | `--lock-timeout-ms N`, before or after the command | the same flag: a command is one call |
+| Node | `Pim.open(store, ns, { lockTimeoutMs })`; `'lock-timeout-ms'` in the options of `prime` and the graph functions | `{ lockTimeoutMs }` as the last argument of `run`, `builtin`, `verb` and `readSession` |
+| Python | `Pim(store, ns, lock_timeout_ms=N)`; `lock_timeout_ms=` on `prime` and the graph functions | the keyword `lock_timeout_ms=` on `run`, `builtin`, `verb` and `read_session` |
+| Rust (`pim-embed`) | `OpenOpts::lock_timeout_ms`; `lock-timeout-ms` in `GlobalOpts` | a `LockBudget::enter(Some(ms))` guard around the call |
+
+The wait in force is the first of these that is set:
+
+1. the bound for one call;
+2. the handle's option, or the CLI flag;
+3. the `PIM_EDN_LOCK_TIMEOUT_MS` environment variable;
+4. 10 seconds.
+
+The variable stays the default for every client. PIM reads it at each call, also on a handle opened before it was set, and only when no option decides. An invalid value of the variable is therefore `invalid_args` only when no option overrides it.
+
+Values are whole milliseconds, and 0 means one attempt. A negative or fractional value is `invalid_args` in the CLI, both bindings and `pim-embed`. A bound for one call leaves the handle's option unchanged for later calls. The convenience verb methods, such as Node `nodeList` and Python `node_list`, and the process helpers take no bound of their own; they use the handle's option. [Precedence test](../../crates/pim-embed/tests/edn_lock_wait_env.rs) · [CLI tests](../../crates/pim-cli/tests/lock_timeout_cli.rs) · [Node tests](../../crates/pim-node/tests/lock-wait.test.cjs) · [Python tests](../../crates/pim-py/tests/test_lock_wait.py)
+
+**One budget per call.** The wait bounds the sum of all the lock waits of one call, not each one. A writing app command takes the lock twice: once read-only to find its command row, once for writing. The CLI also reads the bound app's commands before it parses the arguments. Before this amendment each of those opens could wait the full time, so a writing command could wait about twice the configured value. Now the opens share the wait, and an open that starts with nothing left makes one attempt. The tests show it with a holder that keeps the exclusive lock for a while and then converts it to a shared lock. The reader open waits for the conversion and the writer open fails. Through `pim-embed`, a writing command given 1500 ms failed in under 2200 ms; two full waits take about 2500 ms. Through the CLI, one given 2500 ms failed in under 3500 ms; two full waits take about 4000 ms. The budget does not depend on where the value came from, so a writing command under the environment variable alone now also waits at most that value; the tests set the value with an option. [Rust tests](../../crates/pim-embed/tests/edn_lock_wait.rs)
+
+Two lock acquisitions fall outside the budget, by design:
+
+- After a gate's child command finishes, the parent takes its lock back and may wait the full configured time again. The child's run time is not lock waiting, and giving up there would discard the child's result.
+- `--compress-on-close` gets what is left of the budget, and at least one attempt. Its failure stays a warning, and the command's result stands.
+
+No test exercises either case.
+
+**What `db_busy` reports.** The message states how long the call waited. The details are `{"waited_ms": N, "lock_timeout_ms": M}`: N is the time the call actually waited, summed over its opens, and M is the wait in force. They reach the CLI envelope, Python `PimError.details` and Node `lastError().details`. The binding tests hold the exclusive lock on another file descriptor, with a low-level `PimStore` in Node and `fcntl.flock` in Python, and leave the environment variable unset. A call with a 200 ms option then failed after at least 200 ms and in under 2 seconds, with `waited_ms` of at least 200 and `lock_timeout_ms` 200. A later call on the same handle that found the lock free listed no new node, so the failed write had recorded nothing. Every other `db_busy`, such as a busy owner, keeps its message and has no details. The data schema names the details `ErrorDetailsLockWait`, selected by the key `waited_ms`. [Data schema](../contract/data.schema.json)
+
+**`pim doc`.** The mutating `pim doc` subcommands already had `--lock-timeout-ms` for the lock on an instance file. The global flag shares that option's name and type, so before or after the subcommand it bounds the instance-file lock, and the error is still `db_busy` with `details.document_code` `lock_unavailable` and no `waited_ms`. A `pim doc` subcommand without that lock accepts the flag and ignores it.
+
+**Not covered.** The low-level store (Node `PimStore`, Python `Store`) keeps the environment variable as its only setting. On Ladybug stores the option is accepted and has no effect, and this change leaves an owner's waits and messages as they were. A test shows a `ladybug-memory:` handle opened with the option working as before.
 
 ## Original decision
 
@@ -63,7 +102,7 @@ NAME-log.edn
 
 **Torn tail.** Only the final line can be torn, and only when it has no terminating newline. If that line is a complete command that is valid and chains from the head, it is committed and a writer adds the newline. Otherwise it was never acknowledged: a writer holding the lock truncates it and a reader ignores it. Every other defect is refused and nothing is dropped or repaired: a newline-terminated line that is not a valid form, a bad digest, a broken chain, a sequence gap, an unknown form, a sidecar for another store or another head.
 
-**Locking.** On a local filesystem, read-only opens share the advisory lock on `NAME.edn.lock` and commits take it exclusively. The CLI acquires access per command and the high-level bindings per call. Waiting defaults to 10 seconds. Set `PIM_EDN_LOCK_TIMEOUT_MS` to change the wait before `db_busy`. See the concurrency amendment above for gate child commands.
+**Locking.** On a local filesystem, read-only opens share the advisory lock on `NAME.edn.lock` and commits take it exclusively. The CLI acquires access per command and the high-level bindings per call. A call waits up to 10 seconds in total for the lock before `db_busy`. The `PIM_EDN_LOCK_TIMEOUT_MS` environment variable, the CLI flag `--lock-timeout-ms`, the bindings' handle options and a bound on one call change that wait; the [lock-wait amendment](#amendment-for-the-lock-wait-option-issue-74) gives the precedence and the budget. See the concurrency amendment above for gate child commands.
 
 **Compress.** `pim compress [PATH]` rewrites the store file as header, records and snapshot, with no commands, and removes the sidecar. `--compress-on-close` does the same after a successful command; if that compression fails, the command's result stands and the failure is a warning on standard error. `pim compress --log inline|sidecar` also changes the header's `:log` setting. Compression acts on the canonical path, so a symlink to a store file is followed and not replaced. The new file is written beside the old one, read back and checked to load to the same state, synced and renamed over it, and the directory is synced before the sidecar is removed. A writer removes temporary files left by an interrupted creation or compression. If a crash leaves a sidecar whose last command equals the snapshot's head, the sidecar was already folded: a writer removes it and a reader ignores it.
 
