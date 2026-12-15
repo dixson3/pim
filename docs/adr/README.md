@@ -22,4 +22,8 @@ A success end can require the revision and decision record and identify the atte
 
 The store selection decision describes how a client finds its store and which backend needs an owner. It also records which stores a Rust build without the LadybugDB engine serves and how that build refuses the rest. The EDN store decision covers command replay, export, restore and the history that compression discards. The consumer contract specifies backend guarantees for retries, offline inspection and owner takeover. [ADR 0006 · Store selection](0006-store-selection-and-ownership.md) · [ADR 0021 · EDN file stores](0021-edn-file-stores.md) · [ADR 0020 · Consumer contract](0020-consumer-contract.md)
 
+## Can a leaked secret be removed?
+
+A worker's report can carry an API key into the journal, and from there into every export. On an `edn:` store the operator can replace the value with a fixed marker while compressing, which discards the store's history. The decision record lists the positions PIM replaces and the ones it refuses, what a recipient of each kind of file can still verify, and the copies the operator must find outside the store. `ladybug:` stores have no remedy today. [ADR 0022 · Removing journal values](0022-removing-journal-values.md)
+
 For earlier proposals and their dispositions, see the [plan history](../plan-history.md).

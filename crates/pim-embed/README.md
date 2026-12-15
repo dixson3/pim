@@ -386,7 +386,7 @@ Each row names the one function that the CLI command and the binding entry call.
 | `app import`, `export`, `list`, `unbind` | `Pim::app` | `Pim::app_import`, `app_export`, `app_list`, `app_unbind` (Node `appImport` ..., Python `app_import` ...) |
 | `namespace list` | `Pim::namespaces` | `Pim::verb("namespace_list")` |
 | `namespace create`, `default` | `Pim::namespaces` | `Pim::namespace_create`, `namespace_default` (Node `namespaceCreate`, `namespaceDefault`, Python `namespace_create`, `namespace_default`) |
-| `compress` | `compress_run(args, global, cwd)`. With a path it does not resolve the store. | `Pim::compress`, which calls `Pim::compress_with` with the handle's locator (Node and Python `compress`) |
+| `compress` | `compress_run(args, global, cwd)`. With a path it does not resolve the store. The arguments `redact-value` and `redact-values-file` replace named values with `REDACTION_MARKER`, which this crate re-exports. | `Pim::compress`, which calls `Pim::compress_with` with the handle's locator (Node and Python `compress`) |
 | `prime` | `prime(args, global, cwd, version)` | `prime_value` with the binding's package version (Node and Python `prime`) |
 | `ref add`, `list` | `Pim::refs` | `Pim::verb("ref_add")`, `Pim::verb("ref_list")` (read sessions for list) |
 | `ref rm` | `Pim::refs` | `Pim::ref_rm` (Node `refRm`, Python `ref_rm`) |

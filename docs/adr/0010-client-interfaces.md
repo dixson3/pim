@@ -28,7 +28,7 @@ An external executor claims work, performs its side effect and reports the outco
 | `batch` | `batch` | `batch` |
 | `app import`, `export`, `list`, `show`, `bind`, `unbind` | `appImport`, `appExport`, `appList`, `appShow`, `appBind`, `appUnbind` | `app_import`, `app_export`, `app_list`, `app_show`, `app_bind`, `app_unbind` |
 | `namespace list`, `create`, `default` | `namespaceList`, `namespaceCreate`, `namespaceDefault` | `namespace_list`, `namespace_create`, `namespace_default` |
-| `compress` | `compress` | `compress` |
+| `compress`, with `--redact-value` and `--redact-values-file` ([ADR 0022](0022-removing-journal-values.md)) | `compress`, with `'redact-value'` and `'redact-values-file'`; constant `REDACTION_MARKER` | `compress`, with `redact_value` and `redact_values_file`; constant `REDACTION_MARKER` |
 | `graph export`, `graph import`, `graph import --fork` | `graphExport`, `graphImport`, `graphFork` | `graph_export`, `graph_import`, `graph_fork` |
 | `graph mount`, `graph mounts` | `graphMount`, `graphMounts` | `graph_mount`, `graph_mounts` |
 | `doc OP` | `doc(op, args?, opts?)` | `doc(op, args=None, /, *, actor, replica, cwd, **kwargs)` |

@@ -117,3 +117,44 @@ i node show "$task" | jq -e '.data.node.status == "closed" and .data.node.props.
 ! i graph import file:team.graph.edn > exists.json
 jq -e '.error.code == "conflict"' exists.json
 ```
+
+## Remove a leaked value
+
+Suppose a comment on the publication task quoted a deployment key. The key is now a journal value, and every later export would carry it. `pim compress --redact-values-file FILE` replaces each value that contains the named text, called a literal, with the marker `[pim:redacted]`. Write the literal to a file outside the store directory so it stays off the command line, and delete the file afterward.
+
+This is a compression. It discards the store's history, so removing a value is the operator's decision. PIM refuses the command and writes nothing when the literal is in a name, a label, an ID, a process definition or a value PIM reads back. [Removing journal values](../adr/0022-removing-journal-values.md)
+
+```bash
+secret='zq-example-key-1'
+p comment "$second" "Deploy with $secret" | jq -e '.ok'
+grep -rq "$secret" .pim
+values=$(mktemp)
+printf '%s\n' "$secret" > "$values"
+p compress --redact-values-file "$values" > redacted.json
+rm "$values"
+jq -e '.data.redacted == 1 and .data.matched == [1] and .data.present_before == [true]' redacted.json
+jq -e --arg id "$second" '.data.positions == [{node: $id, field: "comments[0]"}]' redacted.json
+! grep -rq "$secret" .pim
+p node show "$second" | jq -e '.data.node.comments[0].body == "[pim:redacted]"'
+p graph export file:clean.graph.edn | jq -e '.ok'
+! grep -q "$secret" clean.graph.edn
+```
+
+The result names each replaced value by node and field. The store file, its sidecar and a new export no longer hold the key. An export made before the redaction would still hold it, and so would any backup or Git history of the store file. Revoke the key as well.
+
+`pim compress` applies to `edn:` stores only. To clean work that lives in a `ladybug:` store, import an export of it into a new `edn:` store and redact there. The `ladybug:` directory and the export file still hold the value until you delete them.
+
+```bash
+ladybug comment "$task" "Deploy with $secret" | jq -e '.ok'
+! ladybug compress > refused.json
+jq -e '.error.code == "unsupported"' refused.json
+ladybug graph export file:leaked.graph.edn | jq -e '.ok'
+grep -q "$secret" leaked.graph.edn
+m() { "$PIM" --json --store "edn:$WORK/moved.edn" "$@"; }
+m graph import file:leaked.graph.edn | jq -e '.ok'
+m compress --redact-value "$secret" | jq -e '.data.redacted == 1'
+! grep -q "$secret" moved.edn
+m node show "$task" | jq -e '.data.node.comments[0].body == "[pim:redacted]"'
+```
+
+The last redaction passes the literal on the command line to keep the example short. A value on a command line is visible in the process list and in shell history, so prefer the values file.
