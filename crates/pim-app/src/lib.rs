@@ -45,6 +45,7 @@ pub mod mount;
 pub mod node;
 pub mod prime;
 pub mod process;
+pub mod redact;
 pub mod ref_cmd;
 pub mod repeat;
 pub mod store;

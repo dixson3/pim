@@ -35,6 +35,7 @@ pub use ops::{
     graph_import, namespace_open_mode, prime, status,
 };
 pub use pim_app::GateCommandPolicy;
+pub use pim_app::compress::REDACTION_MARKER;
 pub use pim_core::gate::CommandRunner;
 pub use verbs::{GateRunner, OpenOpts, Outcome, Pim, ReadSession, VERBS, coerce_args};
 

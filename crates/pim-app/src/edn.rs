@@ -63,6 +63,7 @@ use pim_document::store_file::{
     print_store_header_checked,
 };
 
+use crate::redact::{self, Literals, Position};
 use crate::store::OpenMode;
 
 /// Default wait for the store lock.
@@ -145,6 +146,36 @@ fn clean_temps(path: &Path) {
             let _ = std::fs::remove_file(e.path());
         }
     }
+}
+
+/// [`clean_temps`] for a redacting compression: a temporary file under
+/// `path`'s name can hold a redacted value, so one that cannot be removed
+/// is an error that names it.
+fn clean_temps_checked(path: &Path) -> Result<()> {
+    let prefix = temp_prefix(path)?;
+    for e in std::fs::read_dir(parent(path))? {
+        let e = e?;
+        if e.file_name()
+            .to_str()
+            .is_some_and(|n| n.starts_with(&prefix))
+        {
+            match std::fs::remove_file(e.path()) {
+                Ok(()) => {}
+                Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+                Err(err) => {
+                    return Err(Error::Io(std::io::Error::new(
+                        err.kind(),
+                        format!(
+                            "{}: the temporary file could not be removed and may hold a \
+                             redacted value: {err}",
+                            e.path().display()
+                        ),
+                    )));
+                }
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Create `path` with `bytes`, whole or not at all: a temporary file in the
@@ -938,6 +969,20 @@ pub struct Compressed {
     /// False when the store file was already exactly its compressed form
     /// and had no sidecar: nothing was written.
     pub rewritten: bool,
+    /// What a redaction did; `None` when none was requested.
+    pub redaction: Option<Redaction>,
+}
+
+/// What the redaction of a [`compress_redacting`] did.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Redaction {
+    /// Replaced values per literal, in literal order.
+    pub matched: Vec<u64>,
+    /// Per literal: whether its bytes (raw or in the printed form) were in
+    /// the store file or its sidecar before the rewrite.
+    pub present_before: Vec<bool>,
+    /// One entry per replaced value.
+    pub positions: Vec<Position>,
 }
 
 /// Rewrite the `edn:` store at `path` as its current state (ADR 0021,
@@ -956,12 +1001,50 @@ pub struct Compressed {
 /// the directory synced again. A store that fails validation is refused
 /// and nothing is changed.
 pub fn compress(path: &Path, timeout: Duration, log: Option<LogMode>) -> Result<Compressed> {
+    compress_redacting(path, timeout, log, None)
+}
+
+/// [`compress`], and with `literals` a redaction (#76): every value
+/// position of the records that contains a literal is written as
+/// [`crate::redact::REDACTION_MARKER`] (see [`crate::redact`]).
+///
+/// The command is refused with `invalid_args`, and nothing is written, when
+/// a literal occurs in a structure position, when the records read back
+/// from the text to be written still hold one, or when the bytes of that
+/// text contain one (raw or in the printed form). The byte search is the
+/// authority: it also covers the header, the snapshot line and a literal
+/// given in the file's escaped form. It runs on the existing file when
+/// that already equals its compressed form.
+///
+/// Before success is reported, every temporary file left beside the store
+/// under the store file's or the sidecar's name is removed, since one left
+/// by an interrupted run can hold a literal. A process killed between the
+/// rename and the removal of the sidecar leaves the sidecar with the
+/// values in it: a reader ignores it, the next write removes it, and so
+/// does the next compression.
+pub fn compress_redacting(
+    path: &Path,
+    timeout: Duration,
+    log: Option<LogMode>,
+    literals: Option<&Literals>,
+) -> Result<Compressed> {
     let replica = ReplicaId::new("compress");
     let store = open(path, replica.clone(), OpenMode::Existing, timeout, false)?;
     let journal = store.journal();
     let path = journal.path.clone();
     let sidecar_path = journal.sidecar_path.clone();
-    let base = store.base_state();
+    let mut base = store.base_state();
+    let replaced = match literals {
+        None => None,
+        Some(literals) => {
+            let replaced = redact::redact_records(&mut base.records, literals);
+            let found = redact::scan_records(&base.records, literals)?;
+            if !found.is_empty() {
+                return Err(redact::refuse_structure(&found, literals));
+            }
+            Some(replaced)
+        }
+    };
     let header = StoreHeader {
         id: journal.header.id.clone(),
         log: log.unwrap_or(journal.header.log),
@@ -990,6 +1073,45 @@ pub fn compress(path: &Path, timeout: Duration, log: Option<LogMode>) -> Result<
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
         Err(e) => return Err(e.into()),
     };
+    let redaction = match (literals, replaced) {
+        (Some(literals), Some(replaced)) => {
+            // The records as the new file holds them, then the file's bytes.
+            let read = store_file::read_store_file(text.as_bytes()).map_err(|e| {
+                Error::Internal(format!(
+                    "{}: the compressed text does not read back ({e}); the store was not changed",
+                    path.display()
+                ))
+            })?;
+            let records = read.snapshot.map(|s| s.base.records).unwrap_or_default();
+            let found = redact::scan_records(&records, literals)?;
+            if !found.is_empty() {
+                return Err(redact::refuse_structure(&found, literals));
+            }
+            let still = literals.in_bytes(text.as_bytes());
+            if still.contains(&true) {
+                return Err(redact::refuse_bytes(&still, literals));
+            }
+            let mut present_before = literals.in_bytes(&before);
+            if sidecar_len.is_some() {
+                let in_sidecar = literals.in_bytes(&std::fs::read(&sidecar_path)?);
+                for (p, s) in present_before.iter_mut().zip(in_sidecar) {
+                    *p |= s;
+                }
+            }
+            Some(Redaction {
+                matched: replaced.matched,
+                present_before,
+                positions: replaced.positions,
+            })
+        }
+        _ => None,
+    };
+    let redacting = redaction.is_some();
+    // A temporary file under either name can hold a literal.
+    let clean_all = || -> Result<()> {
+        clean_temps_checked(&path)?;
+        clean_temps_checked(&sidecar_path)
+    };
     let mut report = Compressed {
         path: path.clone(),
         log: header.log,
@@ -1000,9 +1122,15 @@ pub fn compress(path: &Path, timeout: Duration, log: Option<LogMode>) -> Result<
         bytes_after: text.len() as u64,
         sidecar_removed: sidecar_len.is_some(),
         rewritten: true,
+        redaction,
     };
     if before == text.as_bytes() && sidecar_len.is_none() {
+        // With a redaction: no value was replaced (the text would differ),
+        // and the byte search above ran on this very text.
         report.rewritten = false;
+        if redacting {
+            clean_all()?;
+        }
         return Ok(report);
     }
 
@@ -1054,8 +1182,26 @@ pub fn compress(path: &Path, timeout: Duration, log: Option<LogMode>) -> Result<
     }
     sync_dir(&dir)?;
     if sidecar_len.is_some() {
-        std::fs::remove_file(&sidecar_path)?;
+        std::fs::remove_file(&sidecar_path).map_err(|e| {
+            std::io::Error::new(
+                e.kind(),
+                format!(
+                    "{}: the store file was compressed, but its sidecar log could not be \
+                     removed and still holds the history{}; it is ignored by readers and \
+                     removed by the next write or `pim compress`: {e}",
+                    sidecar_path.display(),
+                    if redacting {
+                        ", redacted values included"
+                    } else {
+                        ""
+                    }
+                ),
+            )
+        })?;
         sync_dir(&dir)?;
+    }
+    if redacting {
+        clean_all()?;
     }
     drop(store);
     Ok(report)
@@ -1102,6 +1248,65 @@ mod tests {
             .collect();
         v.sort();
         v
+    }
+
+    #[test]
+    fn a_redacting_compress_replaces_values_and_refuses_structure() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("redact.edn");
+        let mut s = open_at(&path, OpenMode::Create).unwrap();
+        let id = create(&mut s, "holds zqsecret7781xv here");
+        create(&mut s, "plain");
+        drop(s);
+        let stale = dir.path().join(".redact-log.edn.tmp-1-ab");
+        std::fs::write(&stale, "zqsecret7781xv").unwrap();
+        let before = std::fs::read(&path).unwrap();
+        let lits = |v: &[&str]| Literals::new(v.iter().map(|s| s.to_string()).collect()).unwrap();
+
+        // A literal in a kind, or in the file's syntax: nothing is written,
+        // not even the stale temporary file is touched.
+        for literal in ["issue", "snapshot"] {
+            let e = compress_redacting(&path, quick(), None, Some(&lits(&[literal]))).unwrap_err();
+            assert!(
+                matches!(&e, Error::InvalidArgs(m) if !m.contains(literal)),
+                "{e}"
+            );
+            assert_eq!(std::fs::read(&path).unwrap(), before);
+            assert!(stale.exists());
+        }
+
+        let literals = lits(&["never-there", "zqsecret7781xv"]);
+        let c = compress_redacting(&path, quick(), None, Some(&literals)).unwrap();
+        let r = c.redaction.clone().unwrap();
+        assert_eq!(r.matched, [0, 1]);
+        assert_eq!(r.present_before, [false, true]);
+        assert_eq!(
+            r.positions,
+            [Position {
+                node: id.to_hex(),
+                field: "props.title".into()
+            }]
+        );
+        assert!(c.rewritten);
+        assert!(!stale.exists());
+        assert_eq!(names(dir.path()), ["redact.edn", "redact.edn.lock"]);
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert!(!text.contains("zqsecret7781xv"));
+        assert!(text.contains(redact::REDACTION_MARKER));
+        assert_eq!(
+            validate(&path).head(),
+            store_file::read_store_file(&before).unwrap().head()
+        );
+
+        // Already compressed: nothing to write, the stale file still goes.
+        std::fs::write(&stale, "zqsecret7781xv").unwrap();
+        let again = compress_redacting(&path, quick(), None, Some(&literals)).unwrap();
+        assert!(!again.rewritten);
+        assert_eq!(again.redaction.unwrap().matched, [0, 0]);
+        assert!(!stale.exists());
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), text);
+        // A plain compress reports no redaction.
+        assert_eq!(compress(&path, quick(), None).unwrap().redaction, None);
     }
 
     #[test]

@@ -602,7 +602,8 @@ impl Pim {
         }
     }
 
-    /// JSON entry for [`Pim::compress_with`]: `args` = `{path?, log?}`.
+    /// JSON entry for [`Pim::compress_with`]: `args` = `{path?, log?,
+    /// redact-value?, redact-values-file?}`.
     pub fn compress(&mut self, args: Value) -> Result<Outcome> {
         self.last_command = None;
         let args: pim_app::compress::CompressArgs = from_value(args)?;
