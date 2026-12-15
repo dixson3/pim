@@ -394,6 +394,8 @@ pub fn run(
     cwd: &Path,
     version: &'static str,
 ) -> Result<(Value, String)> {
+    // One lock-wait budget for every open the primer makes.
+    let _budget = crate::edn::LockBudget::enter(None);
     let exit_codes = [
         ("ok", 0),
         ("invalid_args", 2),

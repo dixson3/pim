@@ -135,7 +135,7 @@ pub(crate) fn one(code: Code, msg: impl Into<String>, at: &Path) -> DocumentErro
 /// Map a writer-lock wait onto the document code (§D: `db_busy`).
 pub(crate) fn busy(e: Error, db: &Path) -> DocumentError {
     match e {
-        Error::DbBusy(m) => one(
+        Error::DbBusy(m) | Error::LockWait { message: m, .. } => one(
             Code::LockUnavailable,
             format!("{} is locked by another writer: {m}", db.display()),
             db,

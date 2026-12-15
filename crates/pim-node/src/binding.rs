@@ -143,6 +143,7 @@ impl From<OpenOptions> for OpenOpts {
             create: o.create.unwrap_or(false),
             sidecar_log: o.sidecar_log.unwrap_or(false),
             compress_on_close: o.compress_on_close.unwrap_or(false),
+            lock_timeout_ms: None,
             gate_commands: o.gate_commands.unwrap_or(false),
             gate_runner: None,
             owner_dir: None,

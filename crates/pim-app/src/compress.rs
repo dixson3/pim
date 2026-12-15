@@ -71,7 +71,8 @@ pub fn run(args: &CompressArgs, global: &GlobalArgs, cwd: &Path) -> Result<(Valu
             )));
         }
     };
-    let c = edn::compress(&path, edn::lock_timeout_from_env()?, log)?;
+    let _budget = edn::LockBudget::enter(None);
+    let c = edn::compress(&path, edn::lock_wait(global.lock_timeout_ms)?, log)?;
     let human = format!(
         "compressed {}: {} commands ({} events) folded into {} records, {} -> {} bytes{}",
         c.path.display(),
@@ -106,5 +107,8 @@ pub fn on_close(global: &GlobalArgs, cwd: &Path) -> Result<Option<Compressed>> {
     if !path.exists() {
         return Ok(None);
     }
-    edn::compress(&path, edn::lock_timeout_from_env()?, None).map(Some)
+    // Under the command's budget when the caller holds one: what is left
+    // of it, at least one attempt.
+    let _budget = edn::LockBudget::enter(None);
+    edn::compress(&path, edn::lock_wait(global.lock_timeout_ms)?, None).map(Some)
 }

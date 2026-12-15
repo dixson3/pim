@@ -21,6 +21,7 @@
 //! | the `--json` envelope | [`Envelope`], [`crate::Outcome::envelope`], [`error_envelope`] |
 //! | `pim doc` and its error envelope | [`crate::doc_run`], [`crate::Outcome::envelope`], [`doc_error_envelope`] |
 //! | `--compress-on-close` | [`compress_on_close`] |
+//! | one `edn:` lock-wait budget for the calls of one command | [`crate::LockBudget`] around [`app_commands`], [`crate::Pim::run`] and [`compress_on_close`]; the wait is [`GlobalArgs::lock_timeout_ms`] |
 //!
 //! The actor default is opt-in: no binding reads the environment for its
 //! actor, and [`crate::Pim::open`] never does. A front end that wants the

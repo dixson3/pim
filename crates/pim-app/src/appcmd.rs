@@ -67,6 +67,7 @@ impl Unresolved {
                         | Error::StoreRefused { .. }
                         | Error::Wal(_)
                         | Error::DbBusy(_)
+                        | Error::LockWait { .. }
                 ) =>
             {
                 Some(e)

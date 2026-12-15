@@ -420,6 +420,9 @@ pub fn doc(op: &str, args: Value, opts: DocOpts) -> Result<Value, DocError> {
         owner: None,
         sidecar_log: false,
         compress_on_close: false,
+        // A document operation opens no `edn:` store; its instance-file
+        // lock wait is the document argument `lock_timeout_ms`.
+        lock_timeout_ms: None,
         // No document operation runs a gate command.
         gate_commands: pim_app::GateCommandPolicy::Refuse,
     };

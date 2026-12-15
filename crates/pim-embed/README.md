@@ -362,6 +362,35 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 A store other than `edn:` refuses `read_session` with `unsupported`.
 
+### EDN lock waits
+
+An `edn:` store is guarded by an advisory lock on `NAME.edn.lock`. A call waits for that lock when another process holds it. `OpenOpts::lock_timeout_ms` (whole milliseconds; `lock-timeout-ms` in `GlobalOpts`) sets the longest time one call waits. The wait in force comes from, in order: a value given for one call with `LockBudget`, the handle's `lock_timeout_ms`, the `PIM_EDN_LOCK_TIMEOUT_MS` environment variable, and 10 seconds. The environment variable is read at each call, and only when no option sets the wait, so an invalid value of it is `invalid_args` only then. 0 means one attempt per acquisition. On a store other than `edn:` the option is accepted and has no effect.
+
+The wait is a budget for the whole call, not for each acquisition. A writing app command opens the store read-only to find its row and again for writing; both opens, and the compression of `compress_on_close`, share one wait. An acquisition that starts with nothing left makes one attempt. The re-acquire after a gate command's child process is the exception: it may wait the full wait again, because the child's run time is not lock waiting.
+
+A wait that runs out is `db_busy` (exit code 5). Its message gives the milliseconds the call actually waited, and its details are `{"waited_ms": N, "lock_timeout_ms": M}`, where M is the wait in force. Other `db_busy` errors, such as a busy owner, have no such details.
+
+`LockBudget::enter(bound)` returns a guard. While it lives, every pim-embed call on the same thread shares its budget, and `Some(ms)` replaces the handle's wait for those calls only. A front end uses it to place several calls under one budget, such as `Pim::app_commands`, `Pim::run` and `front::compress_on_close` for one CLI command. A binding uses it to bound one call. Scopes nest: an inner guard joins the outer one, and its bound is ignored. The guard is per thread and cannot be sent to another thread.
+
+```rust
+use pim_embed::{LockBudget, OpenOpts, Pim};
+use serde_json::json;
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let dir = tempfile::tempdir()?;
+    let store = format!("edn:{}", dir.path().join("s.edn").display());
+    let opts = OpenOpts { create: true, lock_timeout_ms: Some(5000), ..OpenOpts::default() };
+    let mut pim = Pim::open(&store, Some("work"), opts)?;
+    {
+        // This call waits at most 50 ms in total; later calls wait up to 5000 ms.
+        let _bound = LockBudget::enter(Some(50));
+        pim.verb("node_create", json!({"kind": "task"}))?;
+    }
+    assert_eq!(pim.verb("node_list", json!({}))?.data["count"], 1);
+    Ok(())
+}
+```
+
 ## Operations
 
 Each row names the one function that the CLI command and the binding entry call. The binding entry is the pim-embed function a binding calls. It decodes the JSON arguments into the argument struct the CLI parses (`pim_embed::args`) and then calls the function in the middle column. Python's convenience methods (`node_create`, `graph_mount`, ...) call `verb`.
@@ -396,7 +425,7 @@ Each row names the one function that the CLI command and the binding entry call.
 | none: the CLI runs a builtin only as an app command row | `Pim::builtin` | `coerce_args` + `Pim::builtin` (Node and Python `builtin`; read sessions for `readiness`) |
 | none: the CLI has no command | `Pim::store_identity` (reads through `pim_app::graph::store_identity`) | `Pim::store_identity` (Node `storeIdentity`, Python `store_identity`) |
 
-The binding entries for `prime` and the graph functions decode the CLI's global options by flag name (`GlobalOpts`: `store`, `namespace`, `app`, `replica`, `raw`, `sidecar-log`, `compress-on-close`, `actor`, `cwd`) into a `GlobalArgs` with `global_args`. As in the CLI, `sidecar-log` changes only an import or fork into an `edn:` store, and the entries compress the selected `edn:` store after a successful call when `compress-on-close` is set. The typed functions `prime` and `graph_*` leave compression to their front end, as the CLI does. These entries keep the default gate-command policy, which refuses; none of them resolves a gate. When the options select a `ladybug:` store, `global_args` attaches the bundled, verified owner as `Pim::open` does, so both bindings start an owner where the CLI starts one. A build without the `ladybug` feature attaches none ([Without the Ladybug engine](#without-the-ladybug-engine)). `status` and `prime` report the version the caller passes; each binding passes its own package version, which is the workspace version today. The CLI creates a missing store for `app import`, `namespace create` and `namespace default`; a binding handle has already opened its store, so open it with `create` for a new one.
+The binding entries for `prime` and the graph functions decode the CLI's global options by flag name (`GlobalOpts`: `store`, `namespace`, `app`, `replica`, `raw`, `sidecar-log`, `compress-on-close`, `lock-timeout-ms`, `actor`, `cwd`) into a `GlobalArgs` with `global_args`. As in the CLI, `sidecar-log` changes only an import or fork into an `edn:` store, and the entries compress the selected `edn:` store after a successful call when `compress-on-close` is set. The typed functions `prime` and `graph_*` leave compression to their front end, as the CLI does. These entries keep the default gate-command policy, which refuses; none of them resolves a gate. When the options select a `ladybug:` store, `global_args` attaches the bundled, verified owner as `Pim::open` does, so both bindings start an owner where the CLI starts one. A build without the `ladybug` feature attaches none ([Without the Ladybug engine](#without-the-ladybug-engine)). `status` and `prime` report the version the caller passes; each binding passes its own package version, which is the workspace version today. The CLI creates a missing store for `app import`, `namespace create` and `namespace default`; a binding handle has already opened its store, so open it with `create` for a new one.
 
 `Pim::store_identity` returns `{backend, store_id, journal_id, head, seq}` for the open store, with the field names of the read-session cursor, `last_command` and `graph export`. The value formats differ by backend:
 
@@ -423,7 +452,8 @@ Left out of the table:
 - the opt-in environment actor (`env_actor`), which the bindings never use;
 - the bound app's commands before argument parsing (`app_commands`) and the unknown-verb answers (`unknown_command`);
 - the envelopes (`Envelope`, `error_envelope`, `doc_error_envelope`);
-- `--compress-on-close` (`compress_on_close`).
+- `--compress-on-close` (`compress_on_close`);
+- one lock-wait budget across the calls of one command (`LockBudget`, see [EDN lock waits](#edn-lock-waits)).
 
 A front end opens its handle with `Pim::open_global(global, cwd, create)`. `open_global` resolves the store immediately but does not open it. The first call opens it, in the mode that call needs. The CLI does the same: it opens a store once per command.
 

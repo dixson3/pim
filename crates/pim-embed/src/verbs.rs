@@ -87,6 +87,14 @@ pub struct OpenOpts {
     pub create: bool,
     pub sidecar_log: bool,
     pub compress_on_close: bool,
+    /// `edn:` stores only: the longest one call on this handle waits for
+    /// the store's locks, in whole milliseconds, summed over the call's
+    /// acquisitions (default absent: `PIM_EDN_LOCK_TIMEOUT_MS`, else 10
+    /// seconds; 0 = one attempt per acquisition). A negative or
+    /// fractional value is `invalid_args`. Accepted and without effect on
+    /// any other store. One call can be bounded differently with
+    /// [`crate::LockBudget`].
+    pub lock_timeout_ms: Option<u64>,
     /// Allow `gate.resolve` to execute gate command conditions with the
     /// shell (`sh -c`), as the CLI does. Default `false`: the handle never
     /// spawns a gate command (see [`GateCommandPolicy`]).
@@ -362,6 +370,7 @@ impl Pim {
     /// Capture one EDN view using this handle's namespace and resolution options.
     pub fn read_session(&mut self) -> Result<ReadSession> {
         self.last_command = None;
+        let _budget = pim_app::edn::LockBudget::enter(None);
         let StoreUri::Edn(path) = &self.uri else {
             return Err(Error::Unsupported(
                 "read sessions require an edn: store".into(),
@@ -372,7 +381,7 @@ impl Pim {
         let view = pim_app::edn::ReadSession::open(
             path,
             pim_core::ReplicaId::new(&replica),
-            pim_app::edn::lock_timeout_from_env()?,
+            pim_app::edn::lock_wait(self.locator.lock_timeout_ms)?,
         )?;
         let cursor = serde_json::json!({"store_id":view.store_id,"head":view.head,"seq":view.seq});
         let handle = store::StoreHandle {
@@ -428,6 +437,7 @@ impl Pim {
             owner: opts.owner,
             sidecar_log: opts.sidecar_log,
             compress_on_close: opts.compress_on_close,
+            lock_timeout_ms: opts.lock_timeout_ms,
             gate_commands,
         };
         #[cfg(feature = "ladybug")]
@@ -464,6 +474,7 @@ impl Pim {
         owner_dir: Option<&Path>,
         deferred: bool,
     ) -> Result<Pim> {
+        let _budget = pim_app::edn::LockBudget::enter(None);
         let mode = if create {
             OpenMode::Create
         } else {
@@ -534,6 +545,9 @@ impl Pim {
         needs_writer: impl FnOnce(&Context) -> bool,
         f: impl FnOnce(&mut Context) -> Result<T>,
     ) -> Result<(T, Option<Value>)> {
+        // One lock-wait budget for the reader open, the writer open and
+        // compress-on-close of this call.
+        let _budget = pim_app::edn::LockBudget::enter(None);
         // pim-app records the receipt in a thread-local of the thread that
         // committed; `f` runs on this thread, so clear before and take after.
         pim_app::clear_last_receipt();
@@ -661,9 +675,14 @@ impl Pim {
     /// so read the receipt of a write before calling this.
     pub fn store_identity(&mut self) -> Result<Value> {
         self.last_command = None;
+        let _budget = pim_app::edn::LockBudget::enter(None);
         if matches!(self.uri, StoreUri::Edn(_) | StoreUri::Offline(_)) {
             // Read the file directly: no context, no replay.
-            return pim_app::graph::store_identity(&self.uri, None);
+            return pim_app::graph::store_identity_with(
+                &self.uri,
+                None,
+                self.locator.lock_timeout_ms,
+            );
         }
         let uri = self.uri.clone();
         self.call_with(
@@ -761,6 +780,7 @@ impl Pim {
     pub fn app_commands(
         &mut self,
     ) -> std::result::Result<pim_core::appspec::AppSpec, pim_app::appcmd::Unresolved> {
+        let _budget = pim_app::edn::LockBudget::enter(None);
         let spec = pim_app::appcmd::resolve_commands_typed(&self.locator, &self.cwd)?;
         self.app_spec = Some(spec.clone());
         Ok(spec)

@@ -30,6 +30,19 @@ pub enum Error {
     #[error("database busy: {0}")]
     DbBusy(String),
 
+    /// A store lock wait that ran out: code `db_busy`, exit 5, like
+    /// [`Error::DbBusy`], with the wait as numbers. `waited_ms` is the time
+    /// the call actually spent waiting for the store's locks, summed over
+    /// its acquisitions; `lock_timeout_ms` is the wait in force for the
+    /// call. Raised by the lock of an `edn:` store; every other `db_busy`
+    /// is [`Error::DbBusy`].
+    #[error("database busy: {message}")]
+    LockWait {
+        message: String,
+        waited_ms: u64,
+        lock_timeout_ms: u64,
+    },
+
     /// An I/O failure.
     #[error("io error: {0}")]
     Io(#[from] std::io::Error),
@@ -153,7 +166,7 @@ impl Error {
             Error::InvalidArgs(_) => "invalid_args",
             Error::NotFound(_) => "not_found",
             Error::Conflict(_) => "conflict",
-            Error::DbBusy(_) => "db_busy",
+            Error::DbBusy(_) | Error::LockWait { .. } => "db_busy",
             Error::Io(_) => "io_error",
             Error::Git { .. } => "git_error",
             Error::Wal(_) => "wal_error",
@@ -226,7 +239,7 @@ impl Error {
             Error::InvalidArgs(_) | Error::AppSpecViolation { .. } => 2,
             Error::NotFound(_) => 3,
             Error::Conflict(_) => 4,
-            Error::DbBusy(_) => 5,
+            Error::DbBusy(_) | Error::LockWait { .. } => 5,
             Error::Git {
                 environment: true, ..
             } => 5,
@@ -294,6 +307,15 @@ mod tests {
             (Error::NotFound("x".into()), "not_found", 3),
             (Error::Conflict("x".into()), "conflict", 4),
             (Error::DbBusy("x".into()), "db_busy", 5),
+            (
+                Error::LockWait {
+                    message: "x".into(),
+                    waited_ms: 1,
+                    lock_timeout_ms: 1,
+                },
+                "db_busy",
+                5,
+            ),
             (Error::Io(std::io::Error::other("x")), "io_error", 1),
             (Error::git("x"), "git_error", 1),
             (Error::git_environment("not a git repo"), "git_error", 5),
