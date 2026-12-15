@@ -4,8 +4,8 @@
 // read of a field the type does not have proves the call is not `any`.
 //
 // Author: James Dixson (dixson3). License: MIT.
-import type { ErrorDetailsContract, Pim, PimStore, ReadSession } from '../../index'
-import { status } from '../../index'
+import type { ErrorDetailsContract, ErrorDetailsLockWait, Pim, PimStore, ReadSession } from '../../index'
+import { Pim as PimClass, graphExport, status } from '../../index'
 
 export function nodes(p: Pim): string[] {
   const made = p.nodeCreate({ kind: 'task' })
@@ -133,4 +133,21 @@ export function openMaps(p: Pim): number[] {
   props.title.length
   const title = props.title
   return [typeof title === 'string' ? title.length : 0]
+}
+
+export function lockWait(p: Pim): number[] {
+  const bounded = PimClass.open('edn:s.edn', 'work', { lockTimeoutMs: 200 })
+  const made = p.verb('node_create', { kind: 'task' }, { lockTimeoutMs: 200 })
+  // @ts-expect-error the typed overload still applies with per-call options
+  made.nodes
+  const ready = p.builtin('readiness', {}, { lockTimeoutMs: 0 })
+  p.run('create', { title: 't' }, undefined, { lockTimeoutMs: 200 })
+  const session = p.readSession({ lockTimeoutMs: 200 })
+  // @ts-expect-error the per-call options have one key
+  p.verb('node_list', {}, { lockTimeout: 5 })
+  graphExport('file:out.edn', { store: 'edn:s.edn', 'lock-timeout-ms': 200 })
+  const details = p.lastError()?.details ?? {}
+  // A closed variant: check the discriminator key, then cast through `unknown`.
+  const wait = 'waited_ms' in details ? (details as unknown as ErrorDetailsLockWait) : null
+  return [wait?.waited_ms ?? 0, wait?.lock_timeout_ms ?? 0, ready.ready.length, session.cursor.seq, bounded.storeUri.length]
 }

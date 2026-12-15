@@ -64,8 +64,8 @@ TS_TYPES = {"string": "string", "integer": "number", "number": "number", "boolea
 #: declares them (crates/pim-node/src/binding.rs `ts_args_type`). An argument-valued call
 #: form on a method not listed here is refused.
 NODE_REST_PARAMS = {
-    "Pim.builtin": "args?: Record<string, string | boolean>",
-    "Pim.verb": "args?: Record<string, unknown>",
+    "Pim.builtin": "args?: Record<string, string | boolean>, opts?: { lockTimeoutMs?: number }",
+    "Pim.verb": "args?: Record<string, unknown>, opts?: { lockTimeoutMs?: number }",
 }
 
 #: The binding the TypeScript output is for.

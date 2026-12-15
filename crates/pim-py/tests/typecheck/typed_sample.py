@@ -8,7 +8,7 @@ Author: James Dixson (dixson3). License: MIT.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 import pim
 from pim import Pim, ReadSession, Store
@@ -74,6 +74,23 @@ def argument_valued(p: Pim) -> list[object]:
     untyped: dict[str, Any] = p.verb("app_show", {"app": "issue"})
     ran: dict[str, Any] = p.run("create", {"title": "t"})
     return [ready["ready"][0]["id"], other, made["node"]["effective_status"], labelled["node"]["kind"], untyped, ran]
+
+
+def lock_wait(p: Pim) -> list[object]:
+    bounded = Pim("edn:s.edn", "work", lock_timeout_ms=200)
+    made = p.verb("node_create", {"kind": "task"}, lock_timeout_ms=200)
+    ready = p.builtin("readiness", {}, lock_timeout_ms=0)
+    ran: dict[str, Any] = p.run("create", {"title": "t"}, lock_timeout_ms=200)
+    session = p.read_session(lock_timeout_ms=200)
+    exported = pim.graph_export("file:out.edn", store="edn:s.edn", lock_timeout_ms=200)
+    primer = pim.prime(lock_timeout_ms=200)
+    error = p.last_error()
+    details: pim.ErrorDetails = {} if error is None else error["details"]
+    wait = cast(pim.ErrorDetailsLockWait, details) if "waited_ms" in details else None
+    return [
+        bounded.store_uri, made["node"]["kind"], ready["ready"], ran, session.cursor, exported, primer,
+        None if wait is None else wait["waited_ms"] + wait["lock_timeout_ms"],
+    ]
 
 
 def session(s: ReadSession) -> list[object]:

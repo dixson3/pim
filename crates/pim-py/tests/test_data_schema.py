@@ -428,6 +428,18 @@ def _exercise_store(rec: Recorder, path: str) -> None:
     st.close()
 
 
+def _exercise_lock_wait(rec: Recorder, cwd: Path) -> None:
+    """A real `db_busy` of an `edn:` lock wait, with its details (`ErrorDetailsLockWait`)."""
+    fcntl = pytest.importorskip("fcntl")
+    p = Pim("edn:work.edn", "work", cwd=cwd, lock_timeout_ms=0)
+    with (cwd / "work.edn.lock").open("rb") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            rec.error(p, lambda: p.node_list())
+        finally:
+            fcntl.flock(lock, fcntl.LOCK_UN)
+
+
 @pytest.fixture(scope="module")
 def outputs(tmp_path_factory: pytest.TempPathFactory) -> list[Record]:
     records: list[Record] = []
@@ -436,6 +448,7 @@ def outputs(tmp_path_factory: pytest.TempPathFactory) -> list[Record]:
     rec = Recorder("edn")
     _exercise_pim(rec, "edn:work.edn", d, "edn:reviews.edn")
     _exercise_session(rec, Pim("edn:work.edn", "work", cwd=d))
+    _exercise_lock_wait(rec, d)
     records += rec.records
     off = Recorder("offline")
     _exercise_reads(off, Pim("offline:work.edn", "work", cwd=d), *_ids(rec))
@@ -524,6 +537,7 @@ def test_the_required_cases_were_produced(outputs: list[Record]) -> None:
     assert {} in errors
     assert any("contract_code" in d for d in errors)
     assert any(d.get("reason") == "gate_command_refused" for d in errors)
+    assert any("waited_ms" in d for d in errors), "no lock-wait db_busy"
     receipts = [(b, v) for o, _m, b, v, _f in outputs if o == "last_command"]
     assert any(v is not None for b, v in receipts if b in ("ladybug-memory", "ladybug"))
     assert all(v is None for b, v in receipts if b == "edn")

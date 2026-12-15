@@ -64,6 +64,7 @@ from .shapes import (
     ErrorDetailsEmpty,
     ErrorDetailsGateCommandRefused,
     ErrorDetailsNotCurrent,
+    ErrorDetailsLockWait,
     ErrorPython,
     GatePendingCommand,
     NodeListResult,
@@ -151,6 +152,7 @@ __all__ = [
     "ErrorDetailsEmpty",
     "ErrorDetailsGateCommandRefused",
     "ErrorDetailsNotCurrent",
+    "ErrorDetailsLockWait",
     "ErrorPython",
     "GatePendingCommand",
     "NodeListResult",
@@ -286,10 +288,13 @@ def _global_opts(
     cwd: str | os.PathLike[str] | None,
     sidecar_log: bool = False,
     compress_on_close: bool = False,
+    lock_timeout_ms: int | None = None,
 ) -> str:
     """The CLI's global options by flag name, plus `cwd`, as JSON text."""
     opts: dict[str, Any] = {"raw": raw, "sidecar-log": sidecar_log,
                             "compress-on-close": compress_on_close}
+    if lock_timeout_ms is not None:
+        opts["lock-timeout-ms"] = lock_timeout_ms
     for key, value in (("store", store), ("namespace", namespace), ("app", app),
                        ("replica", replica), ("actor", actor)):
         if value is not None:
@@ -314,18 +319,19 @@ def prime(
     raw: bool = False,
     sidecar_log: bool = False,
     compress_on_close: bool = False,
+    lock_timeout_ms: int | None = None,
     actor: str | None = None,
     cwd: str | os.PathLike[str] | None = None,
 ) -> dict[str, Any]:
     """`pim prime`: the agent primer for the store the options select (as the CLI's
     `--store`, `--namespace`, `--app`, `--replica`, `--raw`,
-    `--compress-on-close`, `--sidecar-log`; omitted `store` = discover from
+    `--compress-on-close`, `--sidecar-log`, `--lock-timeout-ms`; omitted `store` = discover from
     `cwd`). As in the CLI, `compress_on_close` compresses an `edn:` store after
     a successful call, and `sidecar_log` affects only `graph_import` and
     `graph_fork` into an `edn:` store. `version` is this package's version, as for `status`.
     Works before any store exists. Raises `PimError`."""
     return json.loads(_native.prime(_global_opts(store, namespace, app, replica, raw, actor, cwd,
-                         sidecar_log, compress_on_close)))
+                         sidecar_log, compress_on_close, lock_timeout_ms)))
 
 
 def _graph(op: str, file_dsn: str, opts: str) -> dict[str, Any]:
@@ -342,6 +348,7 @@ def graph_export(
     raw: bool = False,
     sidecar_log: bool = False,
     compress_on_close: bool = False,
+    lock_timeout_ms: int | None = None,
     actor: str | None = None,
     cwd: str | os.PathLike[str] | None = None,
 ) -> dict[str, Any]:
@@ -349,7 +356,7 @@ def graph_export(
     `file_dsn` (`file:PATH`, relative to `cwd`). An existing file raises
     `PimError("conflict")`."""
     return _graph("export", file_dsn, _global_opts(store, namespace, app, replica, raw, actor, cwd,
-                         sidecar_log, compress_on_close))
+                         sidecar_log, compress_on_close, lock_timeout_ms))
 
 
 def graph_import(
@@ -362,13 +369,14 @@ def graph_import(
     raw: bool = False,
     sidecar_log: bool = False,
     compress_on_close: bool = False,
+    lock_timeout_ms: int | None = None,
     actor: str | None = None,
     cwd: str | os.PathLike[str] | None = None,
 ) -> dict[str, Any]:
     """`pim graph import FILE_DSN`: restore the EDN archive to the selected store,
     preserving its identity and command chain."""
     return _graph("import", file_dsn, _global_opts(store, namespace, app, replica, raw, actor, cwd,
-                         sidecar_log, compress_on_close))
+                         sidecar_log, compress_on_close, lock_timeout_ms))
 
 
 def graph_fork(
@@ -381,13 +389,14 @@ def graph_fork(
     raw: bool = False,
     sidecar_log: bool = False,
     compress_on_close: bool = False,
+    lock_timeout_ms: int | None = None,
     actor: str | None = None,
     cwd: str | os.PathLike[str] | None = None,
 ) -> dict[str, Any]:
     """`pim graph import --fork FILE_DSN`: the same graph state in the selected
     store under a fresh store identity."""
     return _graph("fork", file_dsn, _global_opts(store, namespace, app, replica, raw, actor, cwd,
-                         sidecar_log, compress_on_close))
+                         sidecar_log, compress_on_close, lock_timeout_ms))
 
 
 def native_identity() -> dict[str, Any]:
@@ -492,6 +501,7 @@ class Pim:
         sidecar_log: bool = False,
         compress_on_close: bool = False,
         gate_commands: bool = False,
+        lock_timeout_ms: int | None = None,
     ) -> None:
         opts: dict[str, Any] = {
             "raw": raw, "create": create, "sidecar_log": sidecar_log, "compress_on_close": compress_on_close,
@@ -503,6 +513,8 @@ class Pim:
             opts["cwd"] = os.fspath(cwd)
         if replica is not None:
             opts["replica"] = replica
+        if lock_timeout_ms is not None:
+            opts["lock_timeout_ms"] = lock_timeout_ms
         self._inner = _native.Pim(os.fspath(store), namespace, json.dumps(opts))
         self._last_error: ErrorPython | None = None
 
@@ -531,9 +543,10 @@ class Pim:
         """The namespace this handle was opened on, if one was given."""
         return self._inner.namespace
 
-    def read_session(self) -> ReadSession:
-        """Capture the current EDN view. Open a new session to observe later commits."""
-        return ReadSession(self._call(self._inner.read_session))
+    def read_session(self, *, lock_timeout_ms: int | None = None) -> ReadSession:
+        """Capture the current EDN view. Open a new session to observe later commits.
+        `lock_timeout_ms` bounds this call's lock waits only."""
+        return ReadSession(self._call(lambda: self._inner.read_session(lock_timeout_ms=lock_timeout_ms)))
 
     def last_command(self) -> CommandReceipt | None:
         """Durable receipt of the last mutating command this handle committed on a
@@ -573,46 +586,53 @@ class Pim:
     # name selects its result type, every other name the fallback.
     @overload
     def verb(  # pyright: ignore[reportOverlappingOverload]
-        self, name: Literal["node_create", "node_show", "node_update", "node_close", "node_reopen", "node_rm"], args: VerbArgs | None = None, /, **kwargs: Any
+        self, name: Literal["node_create", "node_show", "node_update", "node_close", "node_reopen", "node_rm"], args: VerbArgs | None = None, /, *, lock_timeout_ms: int | None = None, **kwargs: Any
     ) -> NodeResult: ...
 
     @overload
     def verb(
-        self, name: Literal["node_list"], args: VerbArgs | None = None, /, **kwargs: Any
+        self, name: Literal["node_list"], args: VerbArgs | None = None, /, *, lock_timeout_ms: int | None = None, **kwargs: Any
     ) -> NodeListResult: ...
 
     @overload
     def verb(
-        self, name: Literal["edge_add"], args: VerbArgs | None = None, /, **kwargs: Any
+        self, name: Literal["edge_add"], args: VerbArgs | None = None, /, *, lock_timeout_ms: int | None = None, **kwargs: Any
     ) -> EdgeAddResult: ...
 
     @overload
     def verb(
-        self, name: Literal["edge_rm"], args: VerbArgs | None = None, /, **kwargs: Any
+        self, name: Literal["edge_rm"], args: VerbArgs | None = None, /, *, lock_timeout_ms: int | None = None, **kwargs: Any
     ) -> EdgeRmResult: ...
 
     @overload
     def verb(
-        self, name: Literal["edge_list"], args: VerbArgs | None = None, /, **kwargs: Any
+        self, name: Literal["edge_list"], args: VerbArgs | None = None, /, *, lock_timeout_ms: int | None = None, **kwargs: Any
     ) -> EdgeListResult: ...
 
     @overload
     def verb(
-        self, name: Literal["label_add", "label_rm", "comment"], args: VerbArgs | None = None, /, **kwargs: Any
+        self, name: Literal["label_add", "label_rm", "comment"], args: VerbArgs | None = None, /, *, lock_timeout_ms: int | None = None, **kwargs: Any
     ) -> PlainNodeResult: ...
 
     @overload
     def verb(
-        self, name: Literal["ref_add", "ref_list"], args: VerbArgs | None = None, /, **kwargs: Any
+        self, name: Literal["ref_add", "ref_list"], args: VerbArgs | None = None, /, *, lock_timeout_ms: int | None = None, **kwargs: Any
     ) -> RefResult: ...
 
     @overload
-    def verb(self, name: str, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]: ...
+    def verb(self, name: str, args: VerbArgs | None = None, /, *, lock_timeout_ms: int | None = None, **kwargs: Any) -> dict[str, Any]: ...
 
-    def verb(self, name: str, args: VerbArgs | None = None, /, **kwargs: Any) -> Any:
+    def verb(self, name: str, args: VerbArgs | None = None, /, *, lock_timeout_ms: int | None = None, **kwargs: Any) -> Any:
         """Run generic verb `name` (one of `VERBS`). The verbs of the stable families return
         their result types (`NodeResult`, `PlainNodeResult`, ...); every other verb returns
-        `dict[str, Any]`."""
+        `dict[str, Any]`. `lock_timeout_ms` bounds this call's lock waits only (it is taken out
+        before the other keywords become verb arguments)."""
+        return json.loads(self._call(
+            lambda: self._inner.verb(name, json.dumps(_merge(args, kwargs)), lock_timeout_ms=lock_timeout_ms)))
+
+    def _verb(self, name: str, args: VerbArgs | None, kwargs: dict[str, Any]) -> Any:
+        """`verb` for the convenience methods: every keyword is a verb argument, so they
+        take no per-call lock wait (`lock_timeout_ms=` is refused as an unknown argument)."""
         return json.loads(self._call(self._inner.verb, name, json.dumps(_merge(args, kwargs))))
 
     def batch(self, ops: list[dict[str, Any]]) -> dict[str, Any]:
@@ -638,76 +658,86 @@ class Pim:
             args["by"] = by
         return json.loads(self._call(self._inner.init, os.fspath(dir), app, json.dumps(args)))
 
-    def run(self, command: str, args: CommandArgs | None = None, by: str | None = None) -> dict[str, Any]:
-        """Run the bound app's command `command` (template or builtin row)."""
-        return json.loads(self._call(self._inner.run, command, json.dumps(dict(args or {})), by))
+    def run(
+        self, command: str, args: CommandArgs | None = None, by: str | None = None, *,
+        lock_timeout_ms: int | None = None,
+    ) -> dict[str, Any]:
+        """Run the bound app's command `command` (template or builtin row). `lock_timeout_ms`
+        bounds this call's lock waits only."""
+        return json.loads(self._call(lambda: self._inner.run(
+            command, json.dumps(dict(args or {})), by, lock_timeout_ms=lock_timeout_ms)))
 
     @overload
     def builtin(  # pyright: ignore[reportOverlappingOverload]
-        self, id: Literal["readiness"], args: CommandArgs | None = None
+        self, id: Literal["readiness"], args: CommandArgs | None = None, *, lock_timeout_ms: int | None = None
     ) -> ReadinessResult: ...
 
     @overload
-    def builtin(self, id: str, args: CommandArgs | None = None) -> dict[str, Any]: ...
+    def builtin(
+        self, id: str, args: CommandArgs | None = None, *, lock_timeout_ms: int | None = None
+    ) -> dict[str, Any]: ...
 
-    def builtin(self, id: str, args: CommandArgs | None = None) -> Any:
+    def builtin(self, id: str, args: CommandArgs | None = None, *, lock_timeout_ms: int | None = None) -> Any:
         """Run builtin `id` (`readiness`, `gate.resolve`, `gate.show`) as the bound app enables it.
-        `readiness` returns `ReadinessResult`; the others return `dict[str, Any]`."""
-        return json.loads(self._call(self._inner.builtin, id, json.dumps(dict(args or {}))))
+        `readiness` returns `ReadinessResult`; the others return `dict[str, Any]`. `lock_timeout_ms`
+        bounds this call's lock waits only."""
+        return json.loads(self._call(lambda: self._inner.builtin(
+            id, json.dumps(dict(args or {})), lock_timeout_ms=lock_timeout_ms)))
 
     # Generic verbs: `args` is a dict (keys = CLI long names); keyword
-    # arguments are merged in with `_` -> `-`.
+    # arguments are merged in with `_` -> `-`. They take no per-call lock
+    # wait: `lock_timeout_ms=` here is a verb argument, refused as unknown.
 
     def node_create(self, args: VerbArgs | None = None, /, **kwargs: Any) -> NodeResult:
-        return self.verb("node_create", args, **kwargs)
+        return self._verb("node_create", args, kwargs)
 
     def node_show(self, args: VerbArgs | None = None, /, **kwargs: Any) -> NodeResult:
-        return self.verb("node_show", args, **kwargs)
+        return self._verb("node_show", args, kwargs)
 
     def node_update(self, args: VerbArgs | None = None, /, **kwargs: Any) -> NodeResult:
-        return self.verb("node_update", args, **kwargs)
+        return self._verb("node_update", args, kwargs)
 
     def node_close(self, args: VerbArgs | None = None, /, **kwargs: Any) -> NodeResult:
-        return self.verb("node_close", args, **kwargs)
+        return self._verb("node_close", args, kwargs)
 
     def node_reopen(self, args: VerbArgs | None = None, /, **kwargs: Any) -> NodeResult:
-        return self.verb("node_reopen", args, **kwargs)
+        return self._verb("node_reopen", args, kwargs)
 
     def node_rm(self, args: VerbArgs | None = None, /, **kwargs: Any) -> NodeResult:
-        return self.verb("node_rm", args, **kwargs)
+        return self._verb("node_rm", args, kwargs)
 
     def node_list(self, args: VerbArgs | None = None, /, **kwargs: Any) -> NodeListResult:
-        return self.verb("node_list", args, **kwargs)
+        return self._verb("node_list", args, kwargs)
 
     def edge_add(self, args: VerbArgs | None = None, /, **kwargs: Any) -> EdgeAddResult:
-        return self.verb("edge_add", args, **kwargs)
+        return self._verb("edge_add", args, kwargs)
 
     def edge_rm(self, args: VerbArgs | None = None, /, **kwargs: Any) -> EdgeRmResult:
-        return self.verb("edge_rm", args, **kwargs)
+        return self._verb("edge_rm", args, kwargs)
 
     def edge_list(self, args: VerbArgs | None = None, /, **kwargs: Any) -> EdgeListResult:
-        return self.verb("edge_list", args, **kwargs)
+        return self._verb("edge_list", args, kwargs)
 
     def label_add(self, args: VerbArgs | None = None, /, **kwargs: Any) -> PlainNodeResult:
-        return self.verb("label_add", args, **kwargs)
+        return self._verb("label_add", args, kwargs)
 
     def label_rm(self, args: VerbArgs | None = None, /, **kwargs: Any) -> PlainNodeResult:
-        return self.verb("label_rm", args, **kwargs)
+        return self._verb("label_rm", args, kwargs)
 
     def comment(self, args: VerbArgs | None = None, /, **kwargs: Any) -> PlainNodeResult:
-        return self.verb("comment", args, **kwargs)
+        return self._verb("comment", args, kwargs)
 
     def ref_add(self, args: VerbArgs | None = None, /, **kwargs: Any) -> RefResult:
-        return self.verb("ref_add", args, **kwargs)
+        return self._verb("ref_add", args, kwargs)
 
     def ref_list(self, args: VerbArgs | None = None, /, **kwargs: Any) -> RefResult:
-        return self.verb("ref_list", args, **kwargs)
+        return self._verb("ref_list", args, kwargs)
 
     def app_bind(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
-        return self.verb("app_bind", args, **kwargs)
+        return self._verb("app_bind", args, kwargs)
 
     def app_show(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
-        return self.verb("app_show", args, **kwargs)
+        return self._verb("app_show", args, kwargs)
 
     def namespace_list(self) -> dict[str, Any]:
         return self.verb("namespace_list")
@@ -834,7 +864,7 @@ class Pim:
         ("mounted" or "existing"), `name`, `sha256` (content digest), `namespace`
         and `nodes`. A conflicting binding raises `PimError("conflict")` and writes
         nothing."""
-        return self.verb("graph_mount", args, **kwargs)
+        return self._verb("graph_mount", args, kwargs)
 
     def invoke(
         self,
@@ -968,7 +998,7 @@ class Pim:
 
     def graph_mounts(self, args: VerbArgs | None = None, /, **kwargs: Any) -> dict[str, Any]:
         """`pim graph mounts [--in NS]`: every mount with its namespace, name and digest."""
-        return self.verb("graph_mounts", args, **kwargs)
+        return self._verb("graph_mounts", args, kwargs)
 
 # ---- PIM EDN documents ------------------------------------------------------
 

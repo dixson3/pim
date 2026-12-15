@@ -234,7 +234,7 @@ export interface CommandReceipt {
 /**
  * The error's `details`. Built by crates/pim-app/src/envelope.rs `error_details`; empty for most errors. Open map by design: `contract_code` is merged into the details of the error it tags, and document errors add their own keys. Its named variants are listed in `x-variants`.
  *
- * Named variants: `ErrorDetailsContract`, `ErrorDetailsGateCommandRefused`, `ErrorDetailsCommandOutcome`, `ErrorDetailsNotCurrent`, `ErrorDetailsEmpty`. A key check does not narrow this type to a variant: check the variant's discriminator key, then cast, for example `value as ErrorDetailsContract`.
+ * Named variants: `ErrorDetailsContract`, `ErrorDetailsGateCommandRefused`, `ErrorDetailsCommandOutcome`, `ErrorDetailsNotCurrent`, `ErrorDetailsLockWait`, `ErrorDetailsEmpty`. A key check does not narrow this type to a variant: check the variant's discriminator key, then cast, for example `value as ErrorDetailsContract`.
  */
 export type ErrorDetails = { [key: string]: unknown }
 
@@ -279,6 +279,14 @@ export interface ErrorDetailsCommandOutcome {
    * Open map by design: the complete serialized pim-core `CommandOutcome`, whose shape depends on the outcome; untyped here (issue #113).
    */
   command: { [key: string]: unknown }
+}
+
+/**
+ * Details of a `db_busy` from the lock wait of an `edn:` store (`Error::LockWait`): `waited_ms` is the time the call waited for the store's locks, summed over its acquisitions, and `lock_timeout_ms` the wait in force. Built by crates/pim-app/src/envelope.rs `error_details`. Every other `db_busy` has no details.
+ */
+export interface ErrorDetailsLockWait {
+  waited_ms: number
+  lock_timeout_ms: number
 }
 
 /**
@@ -379,22 +387,22 @@ export interface ReadinessResult {
  * `x-operations`. Any other value resolves to the class's own signature.
  */
 export interface Pim {
-  verb(name: "node_create", args?: Record<string, unknown>): NodeResult
-  verb(name: "node_update", args?: Record<string, unknown>): NodeResult
-  verb(name: "node_close", args?: Record<string, unknown>): NodeResult
-  verb(name: "node_reopen", args?: Record<string, unknown>): NodeResult
-  verb(name: "node_rm", args?: Record<string, unknown>): NodeResult
-  verb(name: "node_show", args?: Record<string, unknown>): NodeResult
-  verb(name: "node_list", args?: Record<string, unknown>): NodeListResult
-  verb(name: "edge_add", args?: Record<string, unknown>): EdgeAddResult
-  verb(name: "edge_rm", args?: Record<string, unknown>): EdgeRmResult
-  verb(name: "edge_list", args?: Record<string, unknown>): EdgeListResult
-  verb(name: "label_add", args?: Record<string, unknown>): PlainNodeResult
-  verb(name: "label_rm", args?: Record<string, unknown>): PlainNodeResult
-  verb(name: "comment", args?: Record<string, unknown>): PlainNodeResult
-  verb(name: "ref_add", args?: Record<string, unknown>): RefResult
-  verb(name: "ref_list", args?: Record<string, unknown>): RefResult
-  builtin(id: "readiness", args?: Record<string, string | boolean>): ReadinessResult
+  verb(name: "node_create", args?: Record<string, unknown>, opts?: { lockTimeoutMs?: number }): NodeResult
+  verb(name: "node_update", args?: Record<string, unknown>, opts?: { lockTimeoutMs?: number }): NodeResult
+  verb(name: "node_close", args?: Record<string, unknown>, opts?: { lockTimeoutMs?: number }): NodeResult
+  verb(name: "node_reopen", args?: Record<string, unknown>, opts?: { lockTimeoutMs?: number }): NodeResult
+  verb(name: "node_rm", args?: Record<string, unknown>, opts?: { lockTimeoutMs?: number }): NodeResult
+  verb(name: "node_show", args?: Record<string, unknown>, opts?: { lockTimeoutMs?: number }): NodeResult
+  verb(name: "node_list", args?: Record<string, unknown>, opts?: { lockTimeoutMs?: number }): NodeListResult
+  verb(name: "edge_add", args?: Record<string, unknown>, opts?: { lockTimeoutMs?: number }): EdgeAddResult
+  verb(name: "edge_rm", args?: Record<string, unknown>, opts?: { lockTimeoutMs?: number }): EdgeRmResult
+  verb(name: "edge_list", args?: Record<string, unknown>, opts?: { lockTimeoutMs?: number }): EdgeListResult
+  verb(name: "label_add", args?: Record<string, unknown>, opts?: { lockTimeoutMs?: number }): PlainNodeResult
+  verb(name: "label_rm", args?: Record<string, unknown>, opts?: { lockTimeoutMs?: number }): PlainNodeResult
+  verb(name: "comment", args?: Record<string, unknown>, opts?: { lockTimeoutMs?: number }): PlainNodeResult
+  verb(name: "ref_add", args?: Record<string, unknown>, opts?: { lockTimeoutMs?: number }): RefResult
+  verb(name: "ref_list", args?: Record<string, unknown>, opts?: { lockTimeoutMs?: number }): RefResult
+  builtin(id: "readiness", args?: Record<string, string | boolean>, opts?: { lockTimeoutMs?: number }): ReadinessResult
 }
 
 /**
@@ -423,8 +431,11 @@ export declare class Pim {
    * bundled, verified owner when none is live.
    */
   static open(store?: string | undefined | null, namespace?: string | undefined | null, opts?: OpenOptions | undefined | null): Pim
-  /** Capture the current committed EDN view. Call again after a write to refresh. */
-  readSession(): ReadSession
+  /**
+   * Capture the current committed EDN view. Call again after a write to refresh.
+   * `opts.lockTimeoutMs` bounds this call's lock waits only.
+   */
+  readSession(opts?: { lockTimeoutMs?: number }): ReadSession
   /**
    * The durable receipt of the last mutating command this handle
    * committed on a journal-authority store: `{status:
@@ -502,14 +513,15 @@ export declare class Pim {
    * Run the bound app's command `command` (a `[[commands]]` template or
    * builtin row), e.g. `run("create", {title: "t"})`. Switches are
    * `true`/`false` (or `"true"`/`"false"`), absent = the row default.
+   * `opts.lockTimeoutMs` bounds this call's lock waits only.
    */
-  run(command: string, args?: Record<string, string | boolean>, by?: string): any
+  run(command: string, args?: Record<string, string | boolean>, by?: string, opts?: { lockTimeoutMs?: number }): any
   /**
    * Run registry builtin `id` as the bound app enables it (its row's
    * `defaults` apply); a builtin the app does not enable throws
    * `[invalid_args]`, as the CLI does.
    */
-  builtin(id: 'readiness' | 'gate.resolve' | 'gate.show' | 'process', args?: Record<string, string | boolean>): any
+  builtin(id: 'readiness' | 'gate.resolve' | 'gate.show' | 'process', args?: Record<string, string | boolean>, opts?: { lockTimeoutMs?: number }): any
   /**
    * The namespace this handle was opened on, or `null` when none was
    * given (Python `Pim.namespace`).
@@ -519,9 +531,10 @@ export declare class Pim {
    * Run generic verb `name` (one of the snake_case verb names:
    * `node_create`, `graph_mount`, ...) with its argument object, whose
    * keys are the CLI long names. An unknown verb name throws
-   * `[invalid_args]` (Python `Pim.verb`).
+   * `[invalid_args]` (Python `Pim.verb`). `opts.lockTimeoutMs` bounds
+   * this call's lock waits only.
    */
-  verb(name: string, args?: Record<string, unknown>): any
+  verb(name: string, args?: Record<string, unknown>, opts?: { lockTimeoutMs?: number }): any
   /**
    * `pim graph mount FILE [--as NAME]`: `{file, as?, by?}`; `file` is a
    * path or `file:` DSN relative to `cwd`. Returns `status` ("mounted" or
@@ -697,19 +710,19 @@ export declare function doc(op: 'validate' | 'instantiate' | 'show' | 'ready' | 
  * refused as `conflict`). Errors throw an `Error` carrying `code`,
  * `details` and `exitCode`.
  */
-export declare function graphExport(fileDsn: string, opts?: { store?: string, namespace?: string, app?: string, replica?: string, raw?: boolean, 'sidecar-log'?: boolean, 'compress-on-close'?: boolean, actor?: string, cwd?: string }): any
+export declare function graphExport(fileDsn: string, opts?: { store?: string, namespace?: string, app?: string, replica?: string, raw?: boolean, 'sidecar-log'?: boolean, 'compress-on-close'?: boolean, 'lock-timeout-ms'?: number, actor?: string, cwd?: string }): any
 
 /**
  * `pim graph import --fork FILE_DSN`: the same graph state in the store
  * `opts` selects, under a fresh store identity.
  */
-export declare function graphFork(fileDsn: string, opts?: { store?: string, namespace?: string, app?: string, replica?: string, raw?: boolean, 'sidecar-log'?: boolean, 'compress-on-close'?: boolean, actor?: string, cwd?: string }): any
+export declare function graphFork(fileDsn: string, opts?: { store?: string, namespace?: string, app?: string, replica?: string, raw?: boolean, 'sidecar-log'?: boolean, 'compress-on-close'?: boolean, 'lock-timeout-ms'?: number, actor?: string, cwd?: string }): any
 
 /**
  * `pim graph import FILE_DSN`: restore the EDN archive `fileDsn` to the
  * store `opts` selects, preserving its identity and command chain.
  */
-export declare function graphImport(fileDsn: string, opts?: { store?: string, namespace?: string, app?: string, replica?: string, raw?: boolean, 'sidecar-log'?: boolean, 'compress-on-close'?: boolean, actor?: string, cwd?: string }): any
+export declare function graphImport(fileDsn: string, opts?: { store?: string, namespace?: string, app?: string, replica?: string, raw?: boolean, 'sidecar-log'?: boolean, 'compress-on-close'?: boolean, 'lock-timeout-ms'?: number, actor?: string, cwd?: string }): any
 
 /**
  * This binding build's identity: the linked native engine, the owner
@@ -744,6 +757,13 @@ export interface OpenOptions {
    * gate and lists the skipped commands in `commands_not_run`.
    */
   gateCommands?: boolean
+  /**
+   * `edn:` stores only: the longest one call waits for the store's
+   * locks, in whole milliseconds, summed over the call's acquisitions
+   * (default: `PIM_EDN_LOCK_TIMEOUT_MS`, else 10000; 0 = one attempt).
+   * A negative or fractional value throws `[invalid_args]`.
+   */
+  lockTimeoutMs?: number
 }
 
 /**
@@ -751,7 +771,7 @@ export interface OpenOptions {
  * is this package's version, as for [`status`]). Errors throw an `Error`
  * carrying `code`, `details` and `exitCode`.
  */
-export declare function prime(opts?: { store?: string, namespace?: string, app?: string, replica?: string, raw?: boolean, 'sidecar-log'?: boolean, 'compress-on-close'?: boolean, actor?: string, cwd?: string }): any
+export declare function prime(opts?: { store?: string, namespace?: string, app?: string, replica?: string, raw?: boolean, 'sidecar-log'?: boolean, 'compress-on-close'?: boolean, 'lock-timeout-ms'?: number, actor?: string, cwd?: string }): any
 
 /**
  * The digest pim records for a submitted result (ADR 0020): `kind`

@@ -234,7 +234,7 @@ export interface CommandReceipt {
 /**
  * The error's `details`. Built by crates/pim-app/src/envelope.rs `error_details`; empty for most errors. Open map by design: `contract_code` is merged into the details of the error it tags, and document errors add their own keys. Its named variants are listed in `x-variants`.
  *
- * Named variants: `ErrorDetailsContract`, `ErrorDetailsGateCommandRefused`, `ErrorDetailsCommandOutcome`, `ErrorDetailsNotCurrent`, `ErrorDetailsEmpty`. A key check does not narrow this type to a variant: check the variant's discriminator key, then cast, for example `value as ErrorDetailsContract`.
+ * Named variants: `ErrorDetailsContract`, `ErrorDetailsGateCommandRefused`, `ErrorDetailsCommandOutcome`, `ErrorDetailsNotCurrent`, `ErrorDetailsLockWait`, `ErrorDetailsEmpty`. A key check does not narrow this type to a variant: check the variant's discriminator key, then cast, for example `value as ErrorDetailsContract`.
  */
 export type ErrorDetails = { [key: string]: unknown }
 
@@ -279,6 +279,14 @@ export interface ErrorDetailsCommandOutcome {
    * Open map by design: the complete serialized pim-core `CommandOutcome`, whose shape depends on the outcome; untyped here (issue #113).
    */
   command: { [key: string]: unknown }
+}
+
+/**
+ * Details of a `db_busy` from the lock wait of an `edn:` store (`Error::LockWait`): `waited_ms` is the time the call waited for the store's locks, summed over its acquisitions, and `lock_timeout_ms` the wait in force. Built by crates/pim-app/src/envelope.rs `error_details`. Every other `db_busy` has no details.
+ */
+export interface ErrorDetailsLockWait {
+  waited_ms: number
+  lock_timeout_ms: number
 }
 
 /**
@@ -379,20 +387,20 @@ export interface ReadinessResult {
  * `x-operations`. Any other value resolves to the class's own signature.
  */
 export interface Pim {
-  verb(name: "node_create", args?: Record<string, unknown>): NodeResult
-  verb(name: "node_update", args?: Record<string, unknown>): NodeResult
-  verb(name: "node_close", args?: Record<string, unknown>): NodeResult
-  verb(name: "node_reopen", args?: Record<string, unknown>): NodeResult
-  verb(name: "node_rm", args?: Record<string, unknown>): NodeResult
-  verb(name: "node_show", args?: Record<string, unknown>): NodeResult
-  verb(name: "node_list", args?: Record<string, unknown>): NodeListResult
-  verb(name: "edge_add", args?: Record<string, unknown>): EdgeAddResult
-  verb(name: "edge_rm", args?: Record<string, unknown>): EdgeRmResult
-  verb(name: "edge_list", args?: Record<string, unknown>): EdgeListResult
-  verb(name: "label_add", args?: Record<string, unknown>): PlainNodeResult
-  verb(name: "label_rm", args?: Record<string, unknown>): PlainNodeResult
-  verb(name: "comment", args?: Record<string, unknown>): PlainNodeResult
-  verb(name: "ref_add", args?: Record<string, unknown>): RefResult
-  verb(name: "ref_list", args?: Record<string, unknown>): RefResult
-  builtin(id: "readiness", args?: Record<string, string | boolean>): ReadinessResult
+  verb(name: "node_create", args?: Record<string, unknown>, opts?: { lockTimeoutMs?: number }): NodeResult
+  verb(name: "node_update", args?: Record<string, unknown>, opts?: { lockTimeoutMs?: number }): NodeResult
+  verb(name: "node_close", args?: Record<string, unknown>, opts?: { lockTimeoutMs?: number }): NodeResult
+  verb(name: "node_reopen", args?: Record<string, unknown>, opts?: { lockTimeoutMs?: number }): NodeResult
+  verb(name: "node_rm", args?: Record<string, unknown>, opts?: { lockTimeoutMs?: number }): NodeResult
+  verb(name: "node_show", args?: Record<string, unknown>, opts?: { lockTimeoutMs?: number }): NodeResult
+  verb(name: "node_list", args?: Record<string, unknown>, opts?: { lockTimeoutMs?: number }): NodeListResult
+  verb(name: "edge_add", args?: Record<string, unknown>, opts?: { lockTimeoutMs?: number }): EdgeAddResult
+  verb(name: "edge_rm", args?: Record<string, unknown>, opts?: { lockTimeoutMs?: number }): EdgeRmResult
+  verb(name: "edge_list", args?: Record<string, unknown>, opts?: { lockTimeoutMs?: number }): EdgeListResult
+  verb(name: "label_add", args?: Record<string, unknown>, opts?: { lockTimeoutMs?: number }): PlainNodeResult
+  verb(name: "label_rm", args?: Record<string, unknown>, opts?: { lockTimeoutMs?: number }): PlainNodeResult
+  verb(name: "comment", args?: Record<string, unknown>, opts?: { lockTimeoutMs?: number }): PlainNodeResult
+  verb(name: "ref_add", args?: Record<string, unknown>, opts?: { lockTimeoutMs?: number }): RefResult
+  verb(name: "ref_list", args?: Record<string, unknown>, opts?: { lockTimeoutMs?: number }): RefResult
+  builtin(id: "readiness", args?: Record<string, string | boolean>, opts?: { lockTimeoutMs?: number }): ReadinessResult
 }

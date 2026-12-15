@@ -2406,6 +2406,12 @@
           }
         },
         {
+          "definition": "ErrorDetailsLockWait",
+          "discriminator": {
+            "key": "waited_ms"
+          }
+        },
+        {
           "definition": "ErrorDetailsEmpty",
           "discriminator": null
         }
@@ -2506,6 +2512,23 @@
       "required": [
         "command_status",
         "command"
+      ],
+      "additionalProperties": false
+    },
+    "ErrorDetailsLockWait": {
+      "type": "object",
+      "description": "Details of a `db_busy` from the lock wait of an `edn:` store (`Error::LockWait`): `waited_ms` is the time the call waited for the store's locks, summed over its acquisitions, and `lock_timeout_ms` the wait in force. Built by crates/pim-app/src/envelope.rs `error_details`. Every other `db_busy` has no details.",
+      "properties": {
+        "waited_ms": {
+          "type": "integer"
+        },
+        "lock_timeout_ms": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "waited_ms",
+        "lock_timeout_ms"
       ],
       "additionalProperties": false
     },
