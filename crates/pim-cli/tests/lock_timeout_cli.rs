@@ -100,6 +100,25 @@ fn keys(v: &Value) -> BTreeSet<String> {
 }
 
 #[test]
+fn redacting_compress_uses_the_cli_lock_timeout() {
+    let (dir, store) = issue_store();
+    let held = hold(&store);
+    let args = &[
+        "compress",
+        "--redact-value",
+        "absent-test-value",
+        "--lock-timeout-ms=30",
+    ];
+
+    let (code, envelope, _) = pim_env(dir.path(), args, &[("PIM_EDN_LOCK_TIMEOUT_MS", "0")]);
+    let (_, timeout) = busy(args, code, &envelope);
+    assert_eq!(timeout, 30);
+
+    drop(held);
+    assert_eq!(ok(dir.path(), args)["data"]["redacted"], json!(0));
+}
+
+#[test]
 fn the_flag_bounds_a_read_and_a_writing_app_command() {
     let (dir, store) = issue_store();
     let p = dir.path();

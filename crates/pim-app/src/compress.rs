@@ -263,7 +263,12 @@ fn run_with(
         }
     };
     let _budget = edn::LockBudget::enter(None);
-    let c = edn::compress_redacting(&path, edn::lock_wait(global.lock_timeout_ms)?, log, literals)?;
+    let c = edn::compress_redacting(
+        &path,
+        edn::lock_wait(global.lock_timeout_ms)?,
+        log,
+        literals,
+    )?;
     Ok((data(&c), human(&c)))
 }
 
