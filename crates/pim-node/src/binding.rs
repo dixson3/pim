@@ -28,6 +28,10 @@ fn to_napi(e: pim_core::Error) -> Error {
     Error::new(status, format!("[{}] {e}", e.code()))
 }
 
+/// The text a redacting `compress` writes in place of a named literal.
+#[napi]
+pub const REDACTION_MARKER: &str = facade::REDACTION_MARKER;
+
 /// The original low-level store handle (raw mutations, point reads,
 /// queries) over LadybugDB: `":memory:"` is owned by this handle; a
 /// directory path (or `ladybug:PATH`) is a persistent store reached through
@@ -288,7 +292,14 @@ impl Pim {
         self.done(r)
     }
 
-    #[napi(ts_args_type = "args?: { path?: string, log?: 'inline' | 'sidecar' }")]
+    /// `pim compress`: fold the journal of an `edn:` store into its
+    /// snapshot. `'redact-value'` (a list of literals) and
+    /// `'redact-values-file'` (the path of a file with one literal per
+    /// line) also replace each named literal with `REDACTION_MARKER`;
+    /// the file keeps the literal out of this process's arguments.
+    #[napi(
+        ts_args_type = "args?: { path?: string, log?: 'inline' | 'sidecar', 'redact-value'?: string[], 'redact-values-file'?: string }"
+    )]
     pub fn compress(&mut self, args: Option<Value>) -> Result<Value> {
         let r = self
             .inner

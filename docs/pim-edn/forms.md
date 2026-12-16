@@ -208,6 +208,8 @@ An `edn:` store (ADR 0021) is written by PIM and is not meant to be edited: ever
 
 The first command's parent is the genesis head, the sha256 of the canonical JSON of the header's format, version and store id. Each form is subject to the reader limits (16 MiB, 128 levels); the file as a whole has no size limit. A sidecar that exists is read after the store file, whatever `:log` says.
 
+`pim compress --redact-value TEXT` writes records in which each value that contained `TEXT` is the string `"[pim:redacted]"`. The forms, the header and the snapshot's `:head` and `:seq` are otherwise those of a plain compress, and no form marks the file as redacted. [Removing journal values](../adr/0022-removing-journal-values.md)
+
 Only the final line can be torn, and only when it has no newline. A complete, valid command that chains from the head is committed, and the next writer adds the newline. Anything else on that line was never acknowledged: a reader ignores it and the next writer truncates it. Every other defect is refused with `wal_error` and nothing is changed: a line that is not a valid form, a bad digest, a broken chain, a gap in the numbering, an unknown form, or a sidecar for another store or another head. [Format reader and printer](../../crates/pim-document/src/store_file.rs) · [Store backend](../../crates/pim-app/src/edn.rs) · [Record form](../../crates/pim-core/src/record.rs)
 
 ## Full-store graph backup

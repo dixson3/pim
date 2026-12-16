@@ -183,6 +183,78 @@ assert latest.node_list()["count"] == count + 1
 
 The session provides `node_list`, `node_show`, `ref_list`, `ref_show`, `graph_mounts`, `guard_show`, `rounds`, `invocations`, `run_show`, `run_ready`, and `readiness`. Use `namespace=` on any of these methods to read another namespace at the same cursor. Use the live `Pim` handle for writes, gate execution and compression. `Pim("offline:PATH")` also supports inspection, but reading a live EDN file that way can see a command before its writer finishes syncing. [EDN capture semantics](../../docs/adr/0021-edn-file-stores.md#amendment-for-committed-read-sessions-issue-73)
 
+## Removing a value from an EDN store
+
+When a secret such as an API key ends up in a store, `client.compress` can remove it while it rewrites the file. You name the text to remove, called a literal. PIM writes `[pim:redacted]` in place of every value that contains it. It also deletes the sidecar log, the `NAME-log.edn` file that a store opened with `sidecar_log` keeps its recent commands in. The package exports that marker text as the constant `pim.REDACTION_MARKER`.
+
+Run this example in an empty directory with the package installed. It writes the literal to a values file outside the store directory, one literal per line.
+
+```python
+import tempfile
+from pathlib import Path
+
+from pim import REDACTION_MARKER, Pim
+
+client = Pim("edn:work.edn", "work", create=True)
+node = client.node_create({"kind": "note", "prop-str": ["body=the key is zq-example-key-1"]})["node"]
+
+with tempfile.TemporaryDirectory() as outside:
+    values = Path(outside) / "values.txt"
+    values.write_text("zq-example-key-1\n")
+    result = client.compress(redact_values_file=values)
+
+print(result["redacted"])                                                    # 1
+print(client.node_show(id=node["id"])["node"]["props"]["body"] == REDACTION_MARKER)  # True
+print(b"zq-example-key-1" in Path("work.edn").read_bytes())                  # False
+```
+
+You can name literals in two ways, both keyword-only. When you use both in one call, the literals of the list are numbered first. PIM resolves a relative file path against the handle's `cwd`.
+
+| Argument | Value | Where the literal travels |
+|---|---|---|
+| `redact_values_file` | The path of a UTF-8 file with one literal per line | Only in the file. It stays out of your program's arguments and out of a command line. |
+| `redact_value` | A list of strings | In the list your program builds |
+
+PIM refuses an argument of the wrong type, such as a string where the list belongs, with `PimError` and the code `invalid_args`. The error does not quote the argument.
+
+PIM replaces the whole value that contains the literal. A literal matches as exact, case-sensitive text, so a different spelling, encoding or split of the same secret stays in the store.
+
+| Where the literal is | What `compress` does |
+|---|---|
+| A string or number inside a node prop value or an edge prop value, at any depth | Replaces the value |
+| A comment body, a close reason or the target of an external reference | Replaces the value |
+| A free-text result of a process run: an attempt's `outputs.NAME`, `result` and `reason`, a run's `outputs.NAME.value`, `outcome_reason`, `invocation.params` and `round_decision.reason`, and an occurrence's `definition.props.NAME` | Replaces the value |
+| An ID, namespace, kind, node status, prop name, nested key, label, edge type, reference kind or role, actor or replica name, time or stamp, or any node of the `_config` namespace | Refuses |
+| A prop of an element of a process definition in the store (kind `start-event`, `end-event`, `task` or `exclusive-gateway`), or the `outcome` or `pim-alias` prop of a sequence flow between two elements of that process. The digest PIM stores for a process definition covers these props. | Refuses |
+| A value PIM reads back: the props `app`, `app_hash`, `status` and `assignee` on any node, the edge prop `pim-alias`, the outputs named `route`, `candidates` and `verdict`, an occurrence's `definition.props` named `result`, `outputs`, `outcomes`, `default`, `rework` and `repeat`, every other prop of a run, occurrence or attempt that the row above does not list, the `gate` prop of a node and each `gate_result:ID` prop except its `detail`, and the props `hook_seals`, `hook_generation` and `completion_guard` of a task or epic of the `issue` app | Refuses |
+| A number PIM reads back, such as an attempt number or an output the process definition declares as a number or integer. When the records do not show the declared types, this covers every number in an attempt's `outputs` and `result` and in a run's `outputs`. | Refuses |
+| A string that equals the full ID of a node, edge or reference in the store | Refuses |
+
+A match in a protected position returns `invalid_args` and leaves the store file and its sidecar as they were. PIM refers to each literal by its number in the order you supplied it. For matches in record fields, the message identifies the node ID and field where it can show them without exposing the literal.
+
+A refused call raises `PimError` with `code == "invalid_args"`, and `client.last_error()` returns the same code and message.
+
+A redacting call returns the fields of a plain `compress` and four more:
+
+| Field | Meaning |
+|---|---|
+| `redacted` | The number of values PIM replaced |
+| `matched` | For each literal, in the order given, the number of values replaced |
+| `present_before` | For each literal, whether its text was in the store file or the sidecar before the rewrite |
+| `positions` | One `{"node": ..., "field": ...}` entry for each replaced value, such as `props.body` or `comments[0]` |
+
+A `matched` count of `0` with `present_before` `True` is what an overwritten value gives: the literal was in history that the rewrite dropped.
+
+A redaction has limits you need to plan around:
+
+- PIM matches only the exact text. It does not find the secret in another encoding or split across two values.
+- The rewrite drops history, as any compression does. A value that an earlier update overwrote is gone from the file afterwards, but it is not counted in `matched`.
+- PIM rewrites the store file and removes its sidecar and temporary journal files left by interrupted writes. Earlier exports, backups, and copies of the file can still hold the value.
+- PIM does not recompute IDs or stored digests. A node, edge or reference ID is a SHA-256 hash over the event that created it, including props given at creation. `result_sha256` on an attempt, `invocation.params_sha256` on a run and the digest PIM records when you mount a definition are hashes over content that may have held the value. Someone who can guess a short or predictable secret can test the guess against these hashes.
+- Redaction covers `edn:` stores. It does not cover `ladybug:` stores: `compress` on one raises `PimError` with the code `unsupported`.
+
+The binding tests run this redaction on a store with the value in a prop, two comments and a run attempt's outputs, then read the store, an export and a restored copy as bytes. They also cover the label refusal and a literal of the wrong type. The CLI tests in [`edn_redact_cli.rs`](../pim-cli/tests/edn_redact_cli.rs) and [`edn_redact_integrity_cli.rs`](../pim-cli/tests/edn_redact_integrity_cli.rs) exercise the other rows of the table through the same engine function.
+
 ## Settling a worker attempt
 
 Keep the occurrence, the attempt ID returned by the claim, and the submitted payload together. After a lost acknowledgement, the controller can replay the same submission. A controller that uses structured refusal reasons can require the capability before dispatch. This example surfaces a superseded assignment to the caller and preserves other errors for their handlers. [Recovery for every refusal code](../../docs/adr/0020-consumer-contract.md)
