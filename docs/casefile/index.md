@@ -19,6 +19,7 @@ These proposals describe how an orchestrator could plan work, invoke reusable pr
 
 - [Casefile ownership and execution model](casefile-model.md) — case identity, invocations, attempts, guidance, evidence, gates and selective export.
 - [Casefile storage and interoperability options](architecture-options.md) — PIM, Beads/Dolt, BDP/PostgreSQL and single-datastore transaction boundaries.
+- [Draft RFC on a BDP scope per Casefile](bdp-scope-rfc.md) — an alternative delivery sequence starts with a PostgreSQL scope lifecycle test and compares adapting PIM with building `bpim`. [RFC discussion](https://github.com/dixson3/pim/issues/125)
 
 ## Delivery sequence
 
